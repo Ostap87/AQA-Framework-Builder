@@ -1,0 +1,50 @@
+{{#if project.includeExamples}}
+"""The TestMu AI session settings, built with fake credentials and no network."""
+
+import inspect
+import json
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from playwright.sync_api import BrowserType
+
+# The module, not its function: pytest would collect a function named test... in a test file as a test.
+from {{py.packages.core}}.infra import PLAYWRIGHT_VERSION, testmu_ai
+
+FAKE = {"LT_USERNAME": "fake-user", "LT_ACCESS_KEY": "fake-key", "CLOUD_BUILD": "smoke"}
+
+
+@pytest.mark.smoke
+def test_the_capabilities_go_url_encoded_into_the_cdp_endpoint() -> None:
+    options = testmu_ai.testmu_ai_connect_options(FAKE, "chromium")
+    # The keys are the parameters of BrowserType.connect (Playwright 1.66 renamed ws_endpoint to endpoint).
+    inspect.signature(BrowserType.connect).bind(None, **options)
+    endpoint = options["endpoint"]
+
+    url = urlsplit(endpoint)
+    assert f"{url.scheme}://{url.netloc}{url.path}" == testmu_ai.TESTMU_ENDPOINT
+    assert json.loads(parse_qs(url.query)["capabilities"][0]) == {
+        "browserName": "Chrome",
+        "browserVersion": "latest",
+        "LT:Options": {
+            "platform": "Windows 11",
+            "build": "smoke",
+            "user": "fake-user",
+            "accessKey": "fake-key",
+            "tunnel": False,
+            "network": False,
+            "video": True,
+            "console": True,
+            "playwrightClientVersion": PLAYWRIGHT_VERSION,
+        },
+    }
+
+
+@pytest.mark.smoke
+def test_firefox_gets_the_playwright_build_and_missing_keys_are_a_clear_error() -> None:
+    endpoint = testmu_ai.testmu_ai_connect_options(FAKE, "firefox")["endpoint"]
+    caps = parse_qs(urlsplit(endpoint).query)["capabilities"][0]
+    assert json.loads(caps)["browserName"] == "pw-firefox"
+    with pytest.raises(ValueError, match="TestMu AI needs LT_USERNAME and LT_ACCESS_KEY"):
+        testmu_ai.testmu_ai_connect_options({"LT_USERNAME": "fake-user", "LT_ACCESS_KEY": " "}, "chromium")
+{{/if}}

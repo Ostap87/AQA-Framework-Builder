@@ -1,0 +1,37 @@
+{{#if project.includeExamples}}
+"""The Azure Playwright Workspaces settings, built with a made-up workspace and a fake token: no account, no network."""
+
+import inspect
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from playwright.sync_api import BrowserType
+
+from {{py.packages.core}}.infra.azure_playwright import API_VERSION, azure_playwright_connect_options
+
+WORKSPACE = (
+    "wss://eastus.api.playwright.microsoft.com/playwrightworkspaces/00000000-0000-0000-0000-000000000000/browsers"
+)
+FAKE = {"PLAYWRIGHT_SERVICE_URL": WORKSPACE, "PLAYWRIGHT_SERVICE_ACCESS_TOKEN": "fake-token"}
+
+
+@pytest.mark.smoke
+def test_every_browser_connects_to_the_workspace_with_the_token_and_exposes_this_machine() -> None:
+    options = azure_playwright_connect_options({**FAKE, "PLAYWRIGHT_SERVICE_RUN_ID": "smoke"}, "chromium")
+
+    url = urlsplit(options["endpoint"])
+    assert f"{url.scheme}://{url.netloc}{url.path}" == WORKSPACE
+    assert parse_qs(url.query) == {"os": ["linux"], "runId": ["smoke"], "api-version": [API_VERSION]}
+    assert options["headers"] == {"Authorization": "Bearer fake-token"}
+    assert options["expose_network"] == "<loopback>"
+    # The keys are the parameters of BrowserType.connect (Playwright 1.66 renamed ws_endpoint to endpoint).
+    inspect.signature(BrowserType.connect).bind(None, **options)
+
+
+@pytest.mark.smoke
+def test_a_missing_token_and_a_wrong_service_url_are_clear_errors() -> None:
+    with pytest.raises(ValueError, match="needs PLAYWRIGHT_SERVICE_URL and PLAYWRIGHT_SERVICE_ACCESS_TOKEN"):
+        azure_playwright_connect_options({"PLAYWRIGHT_SERVICE_URL": WORKSPACE}, "chromium")
+    with pytest.raises(ValueError, match="Set PLAYWRIGHT_SERVICE_URL"):
+        azure_playwright_connect_options({**FAKE, "PLAYWRIGHT_SERVICE_URL": "https://example.com/browsers"}, "chromium")
+{{/if}}

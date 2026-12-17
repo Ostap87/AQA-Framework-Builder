@@ -1,0 +1,65 @@
+{{#if project.includeExamples}}
+"""The Sauce Labs session settings, with fake credentials and a fake Session API: no account and no network."""
+
+import inspect
+import json
+import urllib.request
+
+import pytest
+from playwright.sync_api import BrowserType
+
+from {{py.packages.core}}.infra.sauce_labs import Response, sauce_labs_connect_options, sauce_region
+
+FAKE = {
+    "SAUCE_USERNAME": "fake-user",
+    "SAUCE_ACCESS_KEY": "fake-key",
+    "SAUCE_REGION": "eu-central",
+    "CLOUD_BUILD": "smoke",
+}
+ORIGIN = "https://ondemand.eu-central-1.saucelabs.com"
+
+
+@pytest.mark.smoke
+def test_the_session_api_is_asked_until_a_browser_is_ready() -> None:
+    requests: list[urllib.request.Request] = []
+
+    def fake_api(request: urllib.request.Request) -> Response:
+        requests.append(request)
+        if len(requests) == 1:
+            return 303, "/playwright/session/fake-job", b""
+        return 200, "", json.dumps({"value": {"sessionId": "fake-job", "wsEndpoint": "wss://fake.example/ws"}}).encode()
+
+    options = sauce_labs_connect_options(FAKE, "chromium", send=fake_api)
+
+    assert options == {"endpoint": "wss://fake.example/ws", "timeout": 180_000}
+    # The keys are the parameters of BrowserType.connect (Playwright 1.66 renamed ws_endpoint to endpoint).
+    inspect.signature(BrowserType.connect).bind(None, **options)
+    first, second = requests
+    assert (first.get_method(), first.full_url) == ("POST", f"{ORIGIN}/playwright/session")
+    assert first.unredirected_hdrs["Authorization"].startswith("Basic ")
+    assert isinstance(first.data, bytes)
+    body = json.loads(first.data)
+    assert body["browserName"] == "chromium"
+    assert body["platformName"] == "Linux"
+    assert body["sauce:options"] == {"name": "smoke chromium", "build": "smoke"}
+    assert (second.get_method(), second.full_url) == ("GET", f"{ORIGIN}/playwright/session/fake-job")
+
+
+@pytest.mark.smoke
+def test_a_refusal_a_foreign_redirect_missing_keys_and_an_unknown_region_are_clear_errors() -> None:
+    def refused(request: urllib.request.Request) -> Response:
+        return 400, "", json.dumps({"value": {"message": "Unsupported Playwright version"}}).encode()
+
+    def elsewhere(request: urllib.request.Request) -> Response:
+        return 303, "https://fake.example/steal", b""
+
+    with pytest.raises(RuntimeError, match=r"Unsupported Playwright version \(HTTP 400"):
+        sauce_labs_connect_options(FAKE, "chromium", send=refused)
+    with pytest.raises(RuntimeError, match="Location outside"):
+        sauce_labs_connect_options(FAKE, "chromium", send=elsewhere)
+    with pytest.raises(ValueError, match="Sauce Labs needs SAUCE_USERNAME and SAUCE_ACCESS_KEY"):
+        sauce_labs_connect_options({"SAUCE_USERNAME": "fake-user"}, "chromium")
+    assert sauce_region("") == "us-west-1"
+    with pytest.raises(ValueError, match='Unknown SAUCE_REGION "mars"'):
+        sauce_region("mars")
+{{/if}}

@@ -1,0 +1,24 @@
+"""Where the browsers of the tests run when not on this machine: the connect options of the conftest.py fixture."""
+
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+from collections.abc import Mapping
+{{/if}}
+from typing import Final
+
+PLAYWRIGHT_VERSION: Final = "{{py.playwright}}"
+"""The Playwright version of this project: a Playwright server must run the same one, and a cloud is told it."""
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+
+
+def cloud_build(environ: Mapping[str, str]) -> str:
+    """The build a cloud groups the sessions of one run under: CLOUD_BUILD (e.g. the CI run), else the project name."""
+    return environ.get("CLOUD_BUILD", "").strip() or {{json project.artifactId}}
+
+
+def required(environ: Mapping[str, str], keys: tuple[str, ...], message: str) -> list[str]:
+    """The values of the keys, stripped; a missing or blank one raises ValueError with the message."""
+    values = [environ.get(key, "").strip() for key in keys]
+    if not all(values):
+        raise ValueError(message)
+    return values
+{{/if}}

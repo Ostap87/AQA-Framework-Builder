@@ -1,0 +1,52 @@
+"""The cloud browsers of the tests: CLOUD_BROWSER picks one, `{{py.pm.run}}pytest -m cloud` runs the cloud test.
+
+The keys come from os.environ (python-dotenv has loaded .env.<ENV> into it; on CI, from its secrets) when a browser
+connects, never from the settings, so no secret is printed with them. Without CLOUD_BROWSER the browsers run locally.
+"""
+
+from collections.abc import Callable, Mapping
+from typing import Any
+
+{{#if has.azurePlaywright}}
+from .azure_playwright import azure_playwright_connect_options
+{{/if}}
+{{#if has.browserstackWeb}}
+from .browserstack import browserstack_connect_options
+{{/if}}
+{{#if has.sauceLabsWeb}}
+from .sauce_labs import sauce_labs_connect_options
+{{/if}}
+{{#if has.testmuAiWeb}}
+from .testmu_ai import testmu_ai_connect_options
+{{/if}}
+
+ConnectOptions = Callable[[Mapping[str, str], str], dict[str, Any]]
+
+CLOUDS: dict[str, ConnectOptions] = {
+{{#if has.azurePlaywright}}
+    "azure-playwright": azure_playwright_connect_options,
+{{/if}}
+{{#if has.browserstackWeb}}
+    "browserstack": browserstack_connect_options,
+{{/if}}
+{{#if has.sauceLabsWeb}}
+    "sauce-labs": sauce_labs_connect_options,
+{{/if}}
+{{#if has.testmuAiWeb}}
+    "testmu-ai": testmu_ai_connect_options,
+{{/if}}
+}
+"""CLOUD_BROWSER -> the connect options of that cloud for a Playwright engine (chromium, firefox, webkit)."""
+
+
+def cloud_connect_options(environ: Mapping[str, str], engine: str) -> dict[str, Any] | None:
+    """The `connect_options` of pytest-playwright for the cloud of CLOUD_BROWSER, or None without CLOUD_BROWSER.
+
+    Raises ValueError for an unknown cloud or a missing key, with the variable to set.
+    """
+    cloud = environ.get("CLOUD_BROWSER", "").strip()
+    if not cloud:
+        return None
+    if cloud not in CLOUDS:
+        raise ValueError(f'Unknown CLOUD_BROWSER "{cloud}"; expected one of: {", ".join(CLOUDS)}.')
+    return CLOUDS[cloud](environ, engine)

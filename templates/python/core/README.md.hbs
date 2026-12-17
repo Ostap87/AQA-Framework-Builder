@@ -418,6 +418,60 @@ Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there
 {{/if}}
 
 {{/if}}
+{{#if (or has.docker has.podman)}}
+## Containers
+
+`Dockerfile` builds an image with the tests on the official Playwright image
+(`mcr.microsoft.com/playwright/python:v{{py.playwright}}-noble`, with the browsers of Playwright {{py.playwright}}); uv installs Python
+{{py.version}} into it{{#if py.browsers.edge}}, and the image gets Microsoft Edge{{/if}}. `compose.yaml` runs it:
+
+| Command | What it does |
+| --- | --- |
+| `{{#if has.podman}}podman{{else}}docker{{/if}} compose build` | builds the image of the tests |
+| `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` | runs the smoke tests in a container, on the `{{defaultEnv}}` environment (`ENV` of your shell picks another) |
+| `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{py.pm.docker.run}}pytest` | runs another command in the container |
+{{#if has.playwrightServer}}
+| `{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright` | starts the Playwright server on port 3000 (`PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`) |
+| `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` | stops and removes the Playwright server (a `down` without the profile leaves it running) |
+{{/if}}
+
+The container reads `.env.<ENV>` when it exists and takes `BASE_URL`, the credentials{{#if (or has.playwrightServer (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}} and the remote browser keys{{/if}} from
+your shell; `.dockerignore` keeps `.venv/`, the caches and the `.env` files out of the image. Keep the image tag in step
+with `playwright` in `pyproject.toml`: the browsers of the image belong to that version.
+{{#if has.podman}}
+
+Podman: `podman compose` needs a compose provider (podman-compose or Docker Compose). The tests that start containers
+with Testcontainers (`{{py.pm.run}}pytest -m docker`) use the Podman socket: start it (`podman machine start` on Windows and
+macOS, `systemctl --user enable --now podman.socket` on Linux), point `DOCKER_HOST` at it (for example
+`unix://$XDG_RUNTIME_DIR/podman/podman.sock`) and set `TESTCONTAINERS_RYUK_DISABLED=true`: rootless Podman cannot run the
+cleanup container of Testcontainers.
+{{/if}}
+
+{{/if}}
+{{#if (or has.playwrightServer (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}}
+## Remote and cloud browsers
+
+The `connect_options` fixture of `{{py.conftest}}` connects the browsers of the web tests to {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}the cloud of `CLOUD_BROWSER`{{#if has.playwrightServer}}, else
+to {{/if}}{{/if}}{{#if has.playwrightServer}}the Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they launch on this machine. The
+keys come from the environment (`.env.<env>` or the CI secrets; see `.env.example`), not from `settings`.
+
+{{#if has.playwrightServer}}
+- **Playwright server**: start one of Playwright {{py.playwright}}{{#if (or has.docker has.podman)}} (`{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright`){{/if}} and set
+  `PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`: every web test then runs in its browsers, which open the addresses
+  of this machine through the connection. `{{py.pm.run}}pytest -m docker` starts a server with Testcontainers and opens the
+  demo app in it.
+{{/if}}
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+- **Cloud browsers**: `CLOUD_BROWSER` is {{#if has.azurePlaywright}}`azure-playwright` (Azure Playwright Workspaces), {{/if}}{{#if has.browserstackWeb}}`browserstack`
+  (BrowserStack Automate), {{/if}}{{#if has.sauceLabsWeb}}`sauce-labs` (Sauce Labs), {{/if}}{{#if has.testmuAiWeb}}`testmu-ai` (TestMu AI, formerly LambdaTest), {{/if}}with the keys of that cloud.
+  `{{py.pm.run}}pytest -m cloud` opens a page in a cloud browser and fails, naming the variable to set, while one is
+  missing. The clouds are paid: run them by hand or in a scheduled CI job with the keys in its secrets, never on pull
+  requests (CI runs `-m smoke`, which leaves `cloud` out). With `CLOUD_BROWSER` set, `{{py.pm.run}}pytest` runs every web
+  test in the cloud; a cloud browser reaches the addresses of this machine only through the tunnel of its cloud{{#if has.azurePlaywright}}
+  (Azure Playwright Workspaces exposes them itself){{/if}}.
+{{/if}}
+
+{{/if}}
 ## Technology stack
 
 | Component | What it does | Version |

@@ -1,0 +1,23 @@
+"""A Playwright server to connect the browsers of the tests to, instead of launching them on this machine."""
+
+from typing import Any, Final
+
+from . import PLAYWRIGHT_VERSION
+
+PLAYWRIGHT_IMAGE: Final = f"mcr.microsoft.com/playwright/python:v{PLAYWRIGHT_VERSION}-noble"
+"""The official image with the browsers of that version (compose.yaml and the docker test start the server in it)."""
+
+
+def remote_connect_options(endpoint: str) -> dict[str, Any] | None:
+    """The `connect_options` of pytest-playwright for the WebSocket URL of a Playwright server, or None to run locally.
+
+    The URL comes from PW_TEST_CONNECT_WS_ENDPOINT (e.g. ws://localhost:3000/). `<loopback>` lets the remote browser
+    open the addresses of this machine (localhost, 127.0.0.1) through the connection, so the demo app and a local
+    application under test need no extra network setup.
+    """
+    endpoint = endpoint.strip()
+    if not endpoint:
+        return None
+    if not endpoint.startswith(("ws://", "wss://")):
+        raise ValueError(f'PW_TEST_CONNECT_WS_ENDPOINT must be a ws:// or wss:// URL, not "{endpoint}".')
+    return {"endpoint": endpoint, "expose_network": "<loopback>"}
