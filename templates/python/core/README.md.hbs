@@ -314,6 +314,8 @@ read settings from there, never from `os.environ`. A value is looked up in this 
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test),
 `APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
+The password is left out of `repr()` and of pytest's comparison of `Settings` objects, so a failing assertion on settings
+does not print it; `dataclasses.asdict()`, `astuple()`, `vars()` and `__dict__` still contain it, so do not assert on them.
 {{#if project.includeExamples}}
 While `API_BASE_URL` is not set, the API base URL is the `/api` of the base URL. While `BASE_URL` is not set, the
 examples run against the demo application; set `BASE_URL` and `API_BASE_URL` once the page objects and clients point at

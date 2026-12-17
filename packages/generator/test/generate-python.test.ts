@@ -232,6 +232,7 @@ describe('generatePython (plan 9a)', () => {
       ]);
     }
     expect(text(gen(PYTHON_DEFAULTS), 'tests/test_config.py')).toContain('def test_settings_never_show_the_password() -> None:\n');
+    expect(text(gen(PYTHON_DEFAULTS), 'README.md')).toContain('`dataclasses.asdict()`, `astuple()`, `vars()` and `__dict__` still contain it');
   });
 
   it('writes one .env file per environment only with python-dotenv', () => {
