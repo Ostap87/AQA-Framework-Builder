@@ -13,13 +13,16 @@ details:
   en: >-
     Why chosen: the MinIO Python SDK (Apache-2.0), typed; a compact API for teams whose storage is MinIO on premises.
     What is generated: s3_test_server.py (RustFS rustfs/rustfs:1.0.7 through Testcontainers 4.15.0: MinIO no longer
-    publishes images of its server), docker_runtime.py and, with the examples, tests/utilities/test_minio.py (smoke: a
+    publishes images of its server),
+    the shared `docker/docker_runtime.py` (`require_docker`) and, with the examples, tests/utilities/test_minio.py
+    (smoke: a
     presigned link signed locally; docker: an object with its content type, a listing and a removal, a missing object).
     When not: the storage is Amazon S3 and the project already uses boto3 (choose one client).
   uk: >-
     Чому обирають: Python SDK від MinIO (Apache-2.0) з підказками типів; компактний API для команд, чиє сховище — MinIO
     у власній інфраструктурі. Що генерується: s3_test_server.py (RustFS rustfs/rustfs:1.0.7 через Testcontainers 4.15.0:
-    MinIO більше не публікує образів свого сервера), docker_runtime.py і, з прикладами, tests/utilities/test_minio.py
+    MinIO більше не публікує образів свого сервера),
+    спільний `docker/docker_runtime.py` (`require_docker`) і, з прикладами, tests/utilities/test_minio.py
     (smoke: підписане посилання, створене локально; docker: об'єкт із типом вмісту, перелік і видалення, відсутній
     об'єкт). Коли не підходить: сховище — Amazon S3, і проєкт уже використовує boto3 (оберіть один клієнт).
 status: active

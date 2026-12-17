@@ -15,14 +15,17 @@ details:
     mypy. What is generated: src/<package>/utilities/s3.py (settings from S3_ENDPOINT, S3_REGION and AWS_REGION, a
     client with path-style addresses for an S3-compatible endpoint, text objects, listings and deletes),
     s3_test_server.py (RustFS rustfs/rustfs:1.0.7 through Testcontainers 4.15.0: MinIO no longer publishes images of its
-    server), docker_runtime.py and, with the examples, tests/utilities/test_s3.py (smoke: the settings; docker: write
+    server),
+    the shared `docker/docker_runtime.py` (`require_docker`) and, with the examples, tests/utilities/test_s3.py (smoke:
+    the settings; docker: write
     and read, list and delete, a missing key). When not: the storage is not S3, or the project tests through MinIO's own
     client (choose one client).
   uk: >-
     Чому обирають: офіційний AWS SDK (Apache-2.0); boto3-stubs і mypy-boto3-s3 (MIT) дають клієнту S3 типи для mypy. Що
     генерується: src/<package>/utilities/s3.py (налаштування з S3_ENDPOINT, S3_REGION і AWS_REGION, клієнт із path-style
     адресами для S3-сумісного сервера, текстові об'єкти, переліки й видалення), s3_test_server.py (RustFS
-    rustfs/rustfs:1.0.7 через Testcontainers 4.15.0: MinIO більше не публікує образів свого сервера), docker_runtime.py
+    rustfs/rustfs:1.0.7 через Testcontainers 4.15.0: MinIO більше не публікує образів свого сервера),
+    спільний `docker/docker_runtime.py` (`require_docker`)
     і, з прикладами, tests/utilities/test_s3.py (smoke: налаштування; docker: запис і читання, перелік і видалення,
     відсутній ключ). Коли не підходить: сховище не S3 або проєкт працює через власний клієнт MinIO (оберіть один
     клієнт).

@@ -12,14 +12,16 @@ summary:
 details:
   en: >-
     Why chosen: the official client (Apache-2.0). It has no type hints, so mypy does not check its import (an override
-    in pyproject.toml). What is generated: docker_runtime.py and, with the examples, tests/utilities/test_gcs.py (smoke:
+    in pyproject.toml). What is generated:
+    the shared `docker/docker_runtime.py` (`require_docker`) and, with the examples, tests/utilities/test_gcs.py (smoke:
     a public link made without a request; docker, against fsouza/fake-gcs-server:1.56.1 through Testcontainers 4.15.0
     with anonymous credentials: a file with its content type, a listing by prefix, a missing file). When not: the
     storage is not Google Cloud, or the project needs typed calls (the S3-compatible XML API of Cloud Storage takes
     boto3).
   uk: >-
     Чому обирають: офіційний клієнт (Apache-2.0). Він не має підказок типів, тому mypy не перевіряє його імпорт (виняток
-    у pyproject.toml). Що генерується: docker_runtime.py і, з прикладами, tests/utilities/test_gcs.py (smoke: публічне
+    у pyproject.toml). Що генерується:
+    спільний `docker/docker_runtime.py` (`require_docker`) і, з прикладами, tests/utilities/test_gcs.py (smoke: публічне
     посилання без запиту; docker, на fsouza/fake-gcs-server:1.56.1 через Testcontainers 4.15.0 з анонімними обліковими
     даними: файл із типом вмісту, перелік за префіксом, відсутній файл). Коли не підходить: сховище не Google Cloud або
     проєкту потрібні типізовані виклики (S3-сумісний XML API Cloud Storage працює з boto3).

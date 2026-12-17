@@ -12,12 +12,16 @@ summary:
 details:
   en: >-
     Why chosen: the official Azure SDK for Python (MIT), typed; containers, blobs, metadata and SAS links. What is
-    generated: docker_runtime.py and, with the examples, tests/utilities/test_azure_blob.py (smoke: a read-only SAS
+    generated:
+    the shared `docker/docker_runtime.py` (`require_docker`) and, with the examples, tests/utilities/test_azure_blob.py
+    (smoke: a read-only SAS
     signed locally; docker, against mcr.microsoft.com/azure-storage/azurite:3.38.0 through Testcontainers 4.15.0: an
     upload with its content type, a listing by prefix, a missing blob). When not: the storage is not Azure.
   uk: >-
     Чому обирають: офіційний Azure SDK для Python (MIT) з підказками типів; контейнери, blob-и, метадані й
-    SAS-посилання. Що генерується: docker_runtime.py і, з прикладами, tests/utilities/test_azure_blob.py (smoke: SAS
+    SAS-посилання. Що генерується:
+    спільний `docker/docker_runtime.py` (`require_docker`) і, з прикладами, tests/utilities/test_azure_blob.py (smoke:
+    SAS
     лише для читання, підписаний локально; docker, на mcr.microsoft.com/azure-storage/azurite:3.38.0 через
     Testcontainers 4.15.0: завантаження з типом вмісту, перелік за префіксом, відсутній blob). Коли не підходить:
     сховище не Azure.
