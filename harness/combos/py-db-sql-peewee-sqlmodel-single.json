@@ -55,10 +55,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 15,
-    "smokeTestsMax": 15,
-    "fullTestsMin": 30,
-    "fullTestsMax": 30,
+    "smokeTestsMin": 18,
+    "smokeTestsMax": 18,
+    "fullTestsMin": 46,
+    "fullTestsMax": 46,
     "fullRunExceedsSmoke": true,
     "docker": true
   }
