@@ -10,9 +10,9 @@ an error, never followed. An example placeholder (`<tenant>`) left in a URL, the
 stops the client before any request. The client authenticates with HTTP Basic (client_secret_basic), or sends only
 its id when it has no secret (a public client). A Bearer token is cached until shortly before it expires (30 seconds,
 or half its lifetime when that is shorter), for a day at most; a refresh token is not used: the client gets a new
-token. An error names the endpoint, the HTTP status and the provider's error code, never a secret, and is raised
-without the frames of Authlib. The tokens and the Authorization values it returns have a masked repr (SecretText,
-Credential).
+token. An error names the endpoint (only its scheme when it has a query), the HTTP status and the provider's error
+code, never a secret, and is raised without the frames of Authlib. The tokens and the Authorization values it returns
+have a masked repr (SecretText, Credential).
 """
 
 import base64
@@ -239,11 +239,17 @@ def _client_secret_basic(
     return uri, headers, body
 
 
+def _shown_endpoint(endpoint: str) -> str:
+    """The token endpoint for an error message: only its scheme when it has a query, which can hold a password that
+    looks like a port, then a ? (`https://u:12?pw@idp`)."""
+    return _without_user_info(endpoint, query=False)
+
+
 def _check_token_response(endpoint: str) -> Callable[[requests.Response], requests.Response]:
     """A hook that runs before Authlib reads the response: anything but a Bearer token becomes an AuthError."""
 
     def check(response: requests.Response) -> requests.Response:
-        prefix = f"AuthClient: the token endpoint {endpoint} answered HTTP {response.status_code}"
+        prefix = f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} answered HTTP {response.status_code}"
         if 300 <= response.status_code < 400:
             raise AuthError(f"{prefix} (a redirect: the client does not follow it).")
         try:
@@ -390,10 +396,16 @@ class AuthClient:
                 failure = str(error)
             except requests.RequestException as error:
                 # The request carries the secret: only the kind of the failure is shown.
-                failure = f"AuthClient: the token endpoint {endpoint} is not reachable ({type(error).__name__})."
+                failure = (
+                    f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} is not reachable "
+                    f"({type(error).__name__})."
+                )
             except Exception as error:
                 # Authlib's errors, an answer it cannot read, anything else: never raised with the frames of Authlib.
-                failure = f"AuthClient: the token endpoint {endpoint} sent an unusable answer ({type(error).__name__})."
+                failure = (
+                    f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} sent an unusable answer "
+                    f"({type(error).__name__})."
+                )
         if failure:
             # Raised here, with no cause: the frames of Authlib keep the request form (the password) and the answer.
             raise AuthError(failure)

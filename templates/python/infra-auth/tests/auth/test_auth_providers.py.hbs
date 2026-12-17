@@ -46,6 +46,12 @@ def test_the_auth_variables_override_the_preset_and_the_secret_stays_hidden() ->
 
 
 @pytest.mark.smoke
+@pytest.mark.parametrize(("value", "allowed"), [("1", True), ("true", False)])
+def test_only_auth_allow_http_1_allows_http_to_another_host(value: str, allowed: bool) -> None:
+    assert auth_settings(environ={"AUTH_ALLOW_HTTP": value}).allow_http is allowed
+
+
+@pytest.mark.smoke
 def test_an_unknown_auth_provider_is_rejected_with_the_known_names() -> None:
     with pytest.raises(ValueError, match='Unknown AUTH_PROVIDER "no-such-provider"; expected one of: '):
         auth_settings(environ={"AUTH_PROVIDER": "no-such-provider"})

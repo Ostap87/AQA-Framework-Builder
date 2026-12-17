@@ -389,13 +389,13 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 ## Identity provider and secrets
 
 {{#if has.authClient}}
-- **Authlib** (`src/{{py.package}}/auth/auth_client.py`): `AuthClient(settings).access_token()` gets an OAuth 2.0 / OpenID
-  Connect access token (client credentials, or the password grant of a test user when `AUTH_USERNAME` is set), finds the
-  token endpoint through the issuer's discovery document and caches the token until 30 seconds (at most half of its
-  lifetime) before it expires, for a day at most; a token without a positive `expires_in` is not cached, one without
-  `expires_in` lives 300 seconds, and no refresh token is used (a new token is requested). `bearer_headers()`,
-  `BearerAuth(client)` and `AuthorizedSession(client)` (requests) send it; an error names the endpoint, the HTTP status
-  and the provider's error code, never a secret.
+- **Authlib** (`src/{{py.package}}/auth/auth_client.py`): `AuthClient(settings).access_token()` gets an OAuth 2.0 /
+  OpenID Connect access token (client credentials, or the password grant of a test user when `AUTH_USERNAME` is set),
+  finds the token endpoint through the issuer's discovery document and caches the token until 30 seconds (at most half
+  of its lifetime) before it expires, for a day at most; a token without a positive `expires_in` is not cached, one
+  without `expires_in` lives 300 seconds, and no refresh token is used (a new token is requested). `bearer_headers()`,
+  `BearerAuth(client)` and `AuthorizedSession(client)` (requests) send it; an error names the endpoint (only its scheme
+  when it has a query), the HTTP status and the provider's error code, never a secret.
   The password grant is deprecated (RFC 9700, section 2.4) and removed in OAuth 2.1, and it fails for users with MFA
   or a federated login: prefer client credentials.
 - **Token endpoint checks**: the client sends its secret only over https, or over http to `localhost`, `127.0.0.1` or
@@ -413,21 +413,24 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   `login.partner.microsoftonline.cn` for the cloud operated by 21Vianet).
 - **Secrets in test output**: the errors and the `repr()` of the settings (a URL with user info or a fragment, or an
   issuer with a query, shows its scheme only: `https://***`; a value that is no URL with a scheme only `***`) and of the
-  Authorization header hold no secret, and the example tests compare tokens and secrets as booleans. `access_token()`
-  returns a `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments and
-  local variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace
-  pytest's explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a text that may hold
-  the user info of a URL (an `@` after `//`, or `user:password@` at the start) with the masked token and the type and
-  size of the other operand. The operands are searched in the fields of dataclasses, attrs classes and named tuples and
-  the items of sequences, sets and mappings at any depth, but only the first 1000 items of each container and 10 000
-  values in total: an item beyond the 1000 is not checked (its URL not either), a value beyond the 10 000 masks the
-  comparison ("too large to check"), and `bytes` are not checked. Only `repr()` is masked: a string made from the token
-  (`str(token)`, a slice, `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert on the length
-  or the claims of a token, never on its text. pytest prints the arguments of the failing frames (of every frame under
-  `--tb=long`), those of requests, urllib3 and http.client included: a failed request sent with `BearerAuth` shows the
-  request bytes with the token there, a request of `AuthorizedSession`{{#if has.playwrightRequest}} or
-  `authorized_request`{{/if}} raises without those frames. pytest's `-l` (`--showlocals`) prints the local variables of
-  the failing frames: never use it in a run with real secrets.
+  Authorization header hold no secret, and the example tests compare tokens and secrets as booleans. Never put
+  credentials in a URL: a token URL may have a query (RFC 6749), so a password that looks like a port, then a `?`
+  (`https://u:12?pw@idp/token`), cannot be told from a query, and the https and placeholder checks and the `repr()` of
+  the settings show such a URL (the errors of the token endpoint show only its scheme). `access_token()` returns a
+  `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments and local
+  variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
+  explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a text that may hold the user
+  info of a URL (an `@` after `//`, or `user:password@` at the start) with the masked token and the type and size of the
+  other operand. The operands are searched in the fields of dataclasses, attrs classes and named tuples and the items of
+  sequences, sets and mappings at any depth, but only the first 1000 items of each container and 10 000 values in total:
+  an item beyond the 1000 is not checked (its URL not either), a value beyond the 10 000 masks the comparison ("too
+  large to check"), and `bytes` are not checked. Only `repr()` is masked: a string made from the token (`str(token)`, a
+  slice, `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert on the length or the claims of a
+  token, never on its text. pytest prints the arguments of the failing frames (of every frame under `--tb=long`), those
+  of requests, urllib3 and http.client included: a failed request sent with `BearerAuth` shows the request bytes with
+  the token there, a request of `AuthorizedSession`{{#if has.playwrightRequest}} or `authorized_request`{{/if}} raises
+  without those frames. pytest's `-l` (`--showlocals`) prints the local variables of the failing frames: never use it in
+  a run with real secrets.
 - **Providers** (`src/{{py.package}}/auth/providers.py`): the presets of {{#if has.keycloak}}Keycloak, {{/if}}{{#if has.entraId}}Microsoft Entra ID, {{/if}}{{#if has.okta}}Okta, {{/if}}{{#if has.auth0}}Auth0, {{/if}}{{#if has.genericOidc}}any OIDC provider, {{/if}}with placeholders;
   `AUTH_PROVIDER` picks one and every `AUTH_*` variable of `.env.example` overrides a value. The `auth_client` fixture
   gives the tests one client for the run.{{#if has.web}} `auth_storage_state` is a browser storage state with the token in

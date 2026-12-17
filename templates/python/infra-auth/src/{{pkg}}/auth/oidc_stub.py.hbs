@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
-from urllib.parse import parse_qsl, unquote_plus
+from urllib.parse import parse_qsl, unquote_plus, urlsplit
 
 STUB_CLIENT_ID = "stub-client"
 STUB_CLIENT_SECRET = "stub-only-secret"  # nosec B105  # a fixture of the stub, not a credential
@@ -33,6 +33,9 @@ STUB_ODD_CLIENTS: dict[str, dict[str, object]] = {
     "stub-mac-token": {"token_type": "mac"},
     "stub-expired-token": {"expires_in": 0},
     "stub-negative-expiry": {"expires_in": -60},
+    "stub-short-expiry": {"expires_in": 40},
+    "stub-string-expiry": {"expires_in": "120"},
+    "stub-no-expiry": {"expires_in": None},  # left out of the answer
 }
 # A public client whose token answer is JSON nested too deep for json (RecursionError).
 STUB_DEEP_JSON_CLIENT_ID = "stub-deep-json"
@@ -56,6 +59,8 @@ class OidcStub:
     """
 
     issuer: str
+    # The token endpoint the discovery document announces; empty: <issuer>/token. The fixture resets it per test.
+    token_endpoint: str = ""
     token_requests: list[dict[str, str]] = field(default_factory=list, repr=False)
     basic_credentials: list[tuple[str, str]] = field(default_factory=list, repr=False)
 
@@ -84,10 +89,16 @@ class _StubHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         stub = self.server.stub
         if self.path == "/.well-known/openid-configuration":
-            self._json(200, {"issuer": stub.issuer, "token_endpoint": f"{stub.issuer}/token"})
+            self._json(200, {"issuer": stub.issuer, "token_endpoint": stub.token_endpoint or f"{stub.issuer}/token"})
         elif self.path == "/other/.well-known/openid-configuration":
             # The document of another issuer: the client must reject it.
             self._json(200, {"issuer": stub.issuer, "token_endpoint": f"{stub.issuer}/token"})
+        elif self.path == "/moved/.well-known/openid-configuration":
+            # A redirect to the document of the stub: the client must not follow it.
+            self.send_response(302)
+            self.send_header("Location", "/.well-known/openid-configuration")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
         elif self.path == "/api/me":
             if self.headers.get("Authorization", "").startswith("Bearer token-"):
                 self._json(200, {"subject": STUB_CLIENT_ID})
@@ -115,7 +126,8 @@ class _StubHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        if self.path != "/token":
+        # A token endpoint may have a query (RFC 6749, section 3.2).
+        if urlsplit(self.path).path != "/token":
             self._json(404, {})
             return
         length = int(self.headers.get("Content-Length", "0"))
@@ -143,7 +155,7 @@ class _StubHandler(BaseHTTPRequestHandler):
             "expires_in": 300,
             **STUB_ODD_CLIENTS.get(client_id, {}),
         }
-        self._json(200, answer)
+        self._json(200, {key: value for key, value in answer.items() if value is not None})
 
 
 @contextmanager

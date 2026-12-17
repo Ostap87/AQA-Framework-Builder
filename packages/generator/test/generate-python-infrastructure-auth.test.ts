@@ -219,6 +219,12 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(tests).toContain('"https://idp.example.com/realms/aqa#frag",');
     expect(tests).toContain('def test_the_token_url_may_have_a_query() -> None:');
     expect(tests).toContain('def test_a_token_url_with_a_fragment_is_refused(url: str) -> None:');
+    // The errors of the token endpoint show only the scheme of a URL with a query (Java never prints it).
+    expect(client).toContain('def _shown_endpoint(endpoint: str) -> str:');
+    expect(client).toContain('prefix = f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} answered HTTP {response.status_code}"');
+    expect(client).toContain('f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} is not reachable "');
+    expect(client).toContain('f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} sent an unusable answer "');
+    expect(tests).toContain('def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: OidcStub) -> None:');
     expect(tests).toContain('def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:');
     expect(tests).toContain('("https://tester:stub/password@idp.example.com", "https://***"),');
     expect(tests).toContain('("tester:stub-password@idp.example.com:8443", "***"),');
@@ -236,7 +242,12 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     for (const value of ['10**400', '1e308', 'float("inf")', 'float("nan")', '-60', 'True']) {
       expect(stub, value).toContain(`{"expires_in": ${value}}`);
     }
+    for (const value of ['40', '"120"', 'None']) {
+      expect(stub, value).toContain(`{"expires_in": ${value}}`);
+    }
+    expect(stub).toContain('self._json(200, {key: value for key, value in answer.items() if value is not None})');
     expect(text(tree, 'tests/auth/test_auth_client.py')).toContain('def test_a_token_is_kept_for_a_day_at_most(');
+    expect(text(tree, 'tests/auth/test_auth_client.py')).toContain('def test_the_renewal_time_follows_the_expiry_of_the_token(');
   });
 
   it('publishes container ports on 127.0.0.1 also with TC_HOST=localhost, never for an ::1 host (R-P343)', () => {
@@ -399,7 +410,9 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     const tree = gen({ infrastructure: ['keycloak'] });
     const client = text(tree, `src/${PKG}/auth/auth_client.py`);
     expect(client).toContain('password: str = field(default="", repr=False, compare=False)');
-    expect(client).toContain('allow_redirects=False');
+    // Neither the discovery request nor the token request follows a redirect.
+    expect(client).toContain('                url, headers={"Accept": "application/json"}, timeout=TIMEOUT_SECONDS, allow_redirects=False\n');
+    expect(client).toContain('session.fetch_token(endpoint, allow_redirects=False, **_grant(settings))');
     expect(client).toContain('class Credential(SecretText):');
     expect(client).toContain('class AuthorizedSession(requests.Session):');
     expect(text(tree, `src/${PKG}/auth/api_request.py`)).toContain('class AuthorizedRequest:');
@@ -407,8 +420,18 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(text(tree, '.gitignore')).toMatch(/^\.auth\/$/m);
     const readme = text(tree, 'README.md');
     expect(readme).toContain('- **Token endpoint checks**');
-    expect(readme).toContain('never use it in a run with real secrets');
-    expect(readme).toContain('a request of `AuthorizedSession` or\n  `authorized_request` raises without those frames');
+    expect(readme).toContain('never use it in\n  a run with real secrets');
+    expect(readme).toContain('a request of `AuthorizedSession` or `authorized_request` raises\n  without those frames');
+    expect(readme).toContain('Never put\n  credentials in a URL: a token URL may have a query (RFC 6749)');
+    const stub = text(tree, `src/${PKG}/auth/oidc_stub.py`);
+    expect(stub).toContain('elif self.path == "/moved/.well-known/openid-configuration":');
+    expect(stub).toContain('"token_endpoint": stub.token_endpoint or f"{stub.issuer}/token"');
+    expect(text(tree, 'tests/auth/conftest.py')).toContain('    _oidc_server.token_endpoint = ""\n');
+    const tests = text(tree, 'tests/auth/test_auth_client.py');
+    expect(tests).toContain('def test_a_redirect_of_the_discovery_document_is_not_followed(oidc_stub: OidcStub) -> None:');
+    expect(tests).toContain('def test_the_token_endpoint_of_the_discovery_document_follows_the_url_rules(');
+    expect(tests).toContain('def test_http_to_another_host_is_allowed_with_the_opt_in() -> None:');
+    expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
   });
 
@@ -423,6 +446,7 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(vault).toContain('    if not url or (_host_of(url) and "?" not in url and "#" not in url):\n');
     expect(vault).toContain('shown["addr"] = _without_user_info(self.addr)');
     expect(vault).toContain('    __tracebackhide__ = True\n    host = _host_of(settings.addr)');
+    expect(text(tree, 'tests/secrets/test_vault_secret_store.py')).toContain('def test_http_to_another_host_is_allowed_with_the_opt_in() -> None:');
     expect(text(tree, `src/${PKG}/secrets/moto_server.py`)).toContain('with publish_port(container, HTTP_PORT):');
     expect(text(tree, `src/${PKG}/secrets/moto_server.py`)).toContain('endpoint=container_url(container, HTTP_PORT)');
     expect(text(tree, `src/${PKG}/secrets/vault_server.py`)).toContain('addr=container_url(container, HTTP_PORT)');
