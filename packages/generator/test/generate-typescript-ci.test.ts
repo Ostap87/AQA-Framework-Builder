@@ -104,7 +104,7 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
     expect(Object.keys(bitbucket['pipelines'].custom)).toEqual(['run-tests', 'nightly-full']);
   });
 
-  it('GitHub Actions checks out without persisting the token and keeps artifacts 7 days in every job', () => {
+  it('GitHub Actions checks out without persisting the token and keeps artifacts 7 days in every job; Jenkins drops archived files after 7 days', () => {
     const tree = ciProject('github-actions', { nonfunctional: ['axe-playwright', 'playwright-visual'] });
     const jobs = parse(text(tree, '.github/workflows/tests.yml'))['jobs'] as Record<string, any>;
     expect(Object.keys(jobs)).toEqual(['tests', 'nonfunctional', 'visual']);
@@ -113,6 +113,7 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
       expect(uses('actions/checkout@').map((s: any) => s['with']['persist-credentials']), name).toEqual([false]);
       expect(uses('actions/upload-artifact@').map((s: any) => s['with']['retention-days']), name).toEqual([7]);
     }
+    expect(text(ciProject('jenkins'), 'Jenkinsfile')).toContain("buildDiscarder(logRotator(numToKeepStr: '30', artifactDaysToKeepStr: '7'))");
   });
 
   it('Jenkinsfile and TeamCity settings (snapshot)', () => {

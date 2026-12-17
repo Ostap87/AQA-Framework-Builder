@@ -225,8 +225,13 @@ jobs:
             **/target/chaintest/
 {{/if}}
           if-no-files-found: ignore
+{{#if has.playwright}}
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.
+{{else}}
+          # Logs and test reports can hold the values the tests typed (passwords) and the request headers (bearer tokens):
+          # keep them a week, not the default 90 days.
+{{/if}}
           retention-days: 7
 {{#if has.qualityChecks}}
 
