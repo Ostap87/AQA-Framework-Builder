@@ -1,0 +1,40 @@
+{{#if project.includeExamples}}
+{{#if has.playwrightWeb}}
+"""The same home and login pages as test_login.py, in a browser Selenium WebDriver drives (BROWSER)."""
+{{else}}
+"""The home and login pages of the demo app, in a browser Selenium WebDriver drives (BROWSER)."""
+{{/if}}
+
+import pytest
+from selenium.webdriver.remote.webdriver import WebDriver
+
+from {{py.packages.ui}}.pages.selenium.home_page import HomePage
+from {{py.packages.ui}}.pages.selenium.login_page import LoginPage
+
+
+@pytest.mark.smoke
+def test_home_page_links_to_the_login_page(driver: WebDriver, base_url: str) -> None:
+    home = HomePage(driver, base_url)
+    home.open()
+    assert home.title() == "Demo SUT"
+
+    home.go_to_login()
+    assert driver.current_url.endswith("/login.html")
+
+
+@pytest.mark.smoke
+def test_user_logs_in_with_a_name_and_a_password(driver: WebDriver, base_url: str) -> None:
+    login = LoginPage(driver, base_url)
+    login.open()
+    login.log_in("demo-user", "demo-password")
+
+    assert login.message() == "Welcome, demo-user!"
+
+
+def test_login_without_a_password_shows_an_error(driver: WebDriver, base_url: str) -> None:
+    login = LoginPage(driver, base_url)
+    login.open()
+    login.log_in("demo-user", "")
+
+    assert login.message() == "Username and password are required."
+{{/if}}

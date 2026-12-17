@@ -18,7 +18,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 ## Prerequisites
 
 {{py.pm.readme.prerequisites}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 - **The browser{{#unless py.browsers.single}}s{{/unless}} of the web tests: {{py.browsers.title}}.** Every web test runs in {{#if py.browsers.single}}it{{else}}each of them{{/if}}:
 {{#if py.browsers.download}}
@@ -48,6 +48,12 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 - **Google Chrome, Chromium or Microsoft Edge for the browser-use agent** of the `ai` tests (`BROWSER_AGENT_BROWSER_PATH`
   picks one), and an LLM API key (`BROWSER_AGENT_API_KEY`); the other tests start no browser.
 {{/if}}
+{{#if py.browsers.webDriver}}
+- **An installed browser for the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests**: Google Chrome by default; set `BROWSER` to `edge` or
+  `firefox` for Microsoft Edge or Firefox. {{#if has.selenium}}Selenium Manager (part of the selenium package) downloads the matching driver
+  {{#if has.seleniumbase}}(SeleniumBase downloads its own into its package folder) {{/if}}{{else}}SeleniumBase downloads the matching driver into its package
+  folder {{/if}}on the first run, so nothing else is installed by hand.
+{{/if}}
 {{#if dockerHelper}}
 - **Docker** (optional), for the tests that start containers: a running Docker engine (Docker Desktop, or Docker
   Engine on Linux). Without one these tests skip themselves; on CI (`CI` set) or with `REQUIRE_DOCKER=1` they fail.
@@ -60,7 +66,7 @@ macOS, Linux, Git Bash:
 
 ```bash
 {{py.pm.readme.setupBash}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 {{#if py.browsers.download}}
 {{py.pm.run}}playwright install {{py.browsers.download}}
@@ -69,6 +75,9 @@ macOS, Linux, Git Bash:
 {{py.pm.run}}playwright install chromium   # or: export PW_CHANNEL=msedge
 {{/if}}
 {{/if}}
+{{#if py.browsers.webDriver}}
+# The WebDriver tests use the installed Google Chrome; for Edge or Firefox: export BROWSER=edge
+{{/if}}
 {{py.pm.run}}pytest -m smoke
 ```
 
@@ -76,7 +85,7 @@ Windows PowerShell:
 
 ```powershell
 {{py.pm.readme.setupPowershell}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 {{#if py.browsers.download}}
 {{py.pm.run}}playwright install {{py.browsers.download}}
@@ -84,6 +93,9 @@ Windows PowerShell:
 {{else}}
 $env:PW_CHANNEL = 'msedge'          # or: {{py.pm.run}}playwright install chromium
 {{/if}}
+{{/if}}
+{{#if py.browsers.webDriver}}
+# The WebDriver tests use the installed Google Chrome; for Edge or Firefox: $env:BROWSER = 'edge'
 {{/if}}
 {{py.pm.run}}pytest -m smoke
 ```
@@ -142,8 +154,8 @@ answers, and fails it instead on CI or with `REQUIRE_DOCKER=1` (`REQUIRE_DOCKER=
 without Docker cannot pass unnoticed.
 
 {{/if}}
-Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{#if has.playwrightRequest}}{{py.paths.apiTest}}{{else}}{{py.paths.requestsTest}}{{/if}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
-{{#if has.web}}
+Run one file or one test: `{{py.pm.run}}pytest {{#if has.playwrightWeb}}{{py.paths.webTest}}{{else}}{{#if has.selenium}}{{py.paths.seleniumTest}}{{else}}{{#if has.seleniumbase}}{{py.paths.seleniumbaseTest}}{{else}}{{#if py.paths.aiEngineTest}}{{py.paths.aiEngineTest}}{{else}}{{#if has.playwrightRequest}}{{py.paths.apiTest}}{{else}}{{py.paths.requestsTest}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
+{{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):
 `{{py.pm.run}}pytest -k {{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}` runs the tests of one browser, and
@@ -165,6 +177,18 @@ $env:PWDEBUG = '1'; {{py.pm.run}}pytest{{#if has.pytestXdist}} -n 0{{/if}}{{#if 
 ```
 
 In PowerShell the variable stays set for the session: `Remove-Item Env:PWDEBUG` turns the Inspector off again.
+{{/if}}
+{{#if has.selenium}}
+
+The Selenium tests run without a window in the browser `BROWSER` names: `chrome` (default), `edge` or `firefox`
+(`BROWSER=edge {{py.pm.run}}pytest`; in PowerShell `$env:BROWSER = 'edge'`). To watch a test, remove the headless argument
+in `start_driver()` in `{{py.paths.seleniumDriver}}`.
+{{/if}}
+{{#if has.seleniumbase}}
+
+SeleniumBase opens the browser `BROWSER` names (`chrome` by default, `edge`, `firefox`), without a window. Its own options
+win for one run: `{{py.pm.run}}pytest --browser=edge --headed --demo{{#if has.pytestXdist}} -n 0{{/if}}` shows the tests in a visible Edge window, slowed
+down and with every action highlighted.
 {{/if}}
 {{#if has.pytestXdist}}
 
@@ -209,7 +233,7 @@ Debugging with the plugins:
 - `{{py.pm.run}}pytest -s -n 0` shows the output of `print`, and `{{py.pm.run}}pytest -n 0 -k <test>` stops at a `breakpoint()` in
   the code: the workers of pytest-xdist discard that output and have no terminal for the debugger.
 {{/if}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if has.pytestTimeout}}
 - A pause in the Playwright Inspector counts towards the timeout (pytest-timeout recognises only Python debuggers),
   hence `--timeout 0` in the `PWDEBUG=1` command above.
@@ -238,7 +262,7 @@ and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 {{#each py.tree}}
-{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{/unless}}{{/if}}{{/if}}
+{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{else}}{{#unless @root.has.playwrightWeb}}; no example: it logs in with Playwright's browser{{/unless}}{{/unless}}{{/if}}{{/if}}
 {{/each}}
 ```
 
@@ -282,17 +306,12 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 │   {{#if (or has.web has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
 {{/if}}
 {{#if has.web}}
-│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             {{#if (or has.playwrightWeb has.selenium has.seleniumbase)}}page objects (locators and actions, no assertions){{else}}{{#if has.stagehand}}Stagehand session and page objects{{else}}the browser-use agent helper{{/if}}{{/if}}
 {{/if}}
-{{#unless has.web}}
-{{#if (or has.stagehand has.browserUse)}}
-│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             {{#if has.stagehand}}Stagehand session and page objects{{else}}the browser-use agent helper{{/if}}
-{{/if}}
-{{/unless}}
 {{#if (or has.pydantic has.jsonschema)}}
 │   └── schemas/           response schemas
 {{/if}}
-└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}test_config.py{{/if}}
+└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.playwrightWeb}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}test_config.py{{/if}}
 ```
 
 The code in `src/` is not installed as a package: pytest imports it through `pythonpath = ["src"]` in `pyproject.toml`
@@ -328,7 +347,7 @@ read settings from there, never from `os.environ`. A value is looked up in this 
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test),
-`APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
+`APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if py.browsers.webDriver}}, `BROWSER`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
 {{#if has.stagehand}}
 Stagehand: `STAGEHAND_BROWSER_PATH`, `STAGEHAND_MODEL`, `STAGEHAND_API_KEY` (see "AI browser tests").
 {{/if}}
@@ -352,11 +371,18 @@ $env:BASE_URL = 'http://127.0.0.1:4310'
 
 ## Reports
 
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 A trace and a screenshot of every failed browser test go to `test-results/playwright/` (open a trace with
 `{{py.pm.run}}playwright show-trace <zip>`). A trace records what the test typed (`fill()` values, passwords included) and
 the headers of the page's requests: do not run with real secrets while tracing is on in a public CI, and keep the
 retention of the CI artifacts short.
+{{/if}}
+{{#if has.selenium}}
+A screenshot of every failed Selenium test goes to `test-results/selenium/<test id>.png`.
+{{/if}}
+{{#if has.seleniumbase}}
+SeleniumBase keeps the log, a screenshot and the page source of every failed test in `latest_logs/` (the next run
+deletes them; with `--archive-logs` it moves them to `archived_logs/` instead).
 {{/if}}
 {{#if has.ci}}
 The JUnit results go to `test-results/junit.xml` (the CI shows them in its test view).
@@ -368,7 +394,7 @@ pytest-html writes a single-file report to `reports/report.html`.
 Allure: allure-pytest writes `allure-results/`; build the report with the [Allure CLI](https://allurereport.org/docs/install/)
 (`allure serve allure-results`).
 {{/if}}
-{{#unless (or has.web has.ci has.pytestHtml has.allurePytest)}}
+{{#unless (or has.playwrightWeb has.selenium has.seleniumbase has.ci has.pytestHtml has.allurePytest)}}
 pytest prints the results in the terminal; add pytest-html or allure-pytest (Reports step) for a report file.
 {{/unless}}
 
@@ -465,8 +491,20 @@ test-only credentials in the `ai` tests, never a real account's.
 On every change the CI configuration:
 
 {{py.pm.readme.ciInstall}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 - installs {{#if py.browsers.chosen}}the browsers of the web tests ({{py.browsers.title}}){{else}}Playwright's Chromium for the browser tests{{/if}};
+{{/if}}
+{{#if py.browsers.webDriver}}
+- uses Google Chrome for the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests ({{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}):
+{{#if (or has.githubActions has.azurePipelines)}}
+  - the hosted Ubuntu runners have it;
+{{/if}}
+{{#if (or has.gitlabCi has.bitbucketPipelines has.circleci)}}
+  - the container jobs install it from dl.google.com;
+{{/if}}
+{{#if (or has.jenkins has.teamcity)}}
+  - the Jenkins and TeamCity agents need it installed (or `BROWSER` set to an installed `edge` or `firefox`);
+{{/if}}
 {{/if}}
 {{#if has.ruff}}
 - checks the code with `{{py.pm.ciRun}}ruff check .` and `{{py.pm.ciRun}}ruff format --check .`;

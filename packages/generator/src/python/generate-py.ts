@@ -43,7 +43,7 @@ import {
   tomlString,
   uvVersionOf,
 } from './pyproject.ts';
-import { browsersOf } from './browsers.ts';
+import { browserPhrases, browsersOf } from './browsers.ts';
 import type { PyBrowsers } from './browsers.ts';
 import { pyLayoutOf } from './layout.ts';
 import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
@@ -194,17 +194,36 @@ export function learnEntry(name: string, version: string, summary: string): [str
   return [version !== 'n/a' && summary.includes(version) ? name : versioned, summary];
 }
 
+/**
+ * An option summary names the version of the catalog's default variant (`pytest 9.2.0: …`); a project that resolves
+ * another variant (pytest 9.1.1 with SeleniumBase, plan 9g QL1-6) reads the version it gets.
+ */
+export function variantVersionText(option: Option, version: string, text: string): string {
+  return option.versions.reduce(
+    (result, v) => (v.version === version ? result : result.split(`${option.name} ${v.version}`).join(`${option.name} ${version}`)),
+    text,
+  );
+}
+
+/** A catalog text as README and TUTORIAL show it: the package manager's words and the browsers of the project. */
+function catalogTextOf(pm: PythonPackageManager, browsers: PyBrowsers, text: string): string {
+  const phrased = pythonCatalogText(pm, flat(text));
+  return browserPhrases(browsers).reduce((result, [phrase, replacement]) => result.replace(phrase, replacement), phrased);
+}
+
 function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[]>): PyLearnContext {
   const steps: PyLearnContext['steps'] = [];
   const pm = pythonPackageManagerOf(resolved);
-  const catalogText = (text: string): string => pythonCatalogText(pm, flat(text));
+  const browsers = browsersOf(resolved);
+  const catalogText = (text: string): string => catalogTextOf(pm, browsers, text);
   for (const step of [...resolved.catalog.steps].sort((a, b) => a.order - b.order)) {
     if (step.id === LEARNING_STEP) continue;
     const options = resolved.options
       .filter(({ option }) => option.step === step.id)
       .map(({ option, variant, auto }) => {
         const files = producedBy.get(option.id) ?? [];
-        const summary = { en: catalogText(option.summary.en), uk: catalogText(option.summary.uk) };
+        const summaryOf = (text: string): string => variantVersionText(option, variant.version, catalogText(text));
+        const summary = { en: summaryOf(option.summary.en), uk: summaryOf(option.summary.uk) };
         const entry = (text: string): [string, string] => learnEntry(option.name, variant.version, text);
         const [headingEn, textEn] = entry(summary.en);
         const [headingUk, textUk] = entry(summary.uk);
@@ -322,6 +341,12 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       : {}),
   };
 
+  if (project.includeExamples) {
+    const chosen = (id: string): boolean => resolved.options.some(({ option }) => option.id === id);
+    if (chosen('stagehand')) py.paths.aiEngineTest = layout.place('tests/web/stagehand/test_login_stagehand.py');
+    else if (chosen('browser-use')) py.paths.aiEngineTest = layout.place('tests/web/browser_use/test_login_agent.py');
+  }
+
   let learn: PyLearnContext | null = null;
   const taggedRuns = taggedRunsOf(resolved);
   const taggedDocker = ({ variant }: ResolvedProject['options'][number]): boolean => (variant.taggedRuns ?? []).includes(DOCKER_TAG);
@@ -353,7 +378,10 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,
       name: option.name,
-      summary: pythonCatalogText(py.pm, flat(option.summary.en)).replace(/\|/g, '\\|'),
+      summary: variantVersionText(option, variant.version, catalogTextOf(py.pm, py.browsers, option.summary.en)).replace(
+        /\|/g,
+        '\\|',
+      ),
       version: variant.version,
     })),
     caveats: caveats(resolved),
@@ -376,11 +404,6 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     taggedRunsDeselect: taggedRunsDeselect(taggedRuns),
     dockerHelper,
   };
-  // Plan 9g (L2): `has.web` is the Playwright web UI (pytest-playwright, its page objects, `playwright install`); the AI
-  // engines of the Web UI step (Stagehand, browser-use) bring their own templates and leave it unset without Playwright.
-  if (!resolved.options.some(({ option, variant }) => option.step === 'web' && (variant.packages ?? []).some((p) => p.name === 'playwright'))) {
-    delete base.has['web'];
-  }
 
   const files: FileTree = new Map();
   const emit = (path: string, content: string, source: string): void => {

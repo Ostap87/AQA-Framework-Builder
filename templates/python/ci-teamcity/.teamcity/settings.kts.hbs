@@ -1,12 +1,15 @@
 // TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
-{{py.pm.ci.teamcityNote}}{{#if has.web}}{{#if py.browsers.download}} The agents also need the Linux
+{{py.pm.ci.teamcityNote}}{{#if has.playwrightWeb}}{{#if py.browsers.download}} The agents also need the Linux
 // libraries of Playwright's {{py.browsers.downloadTitle}}: install them once per agent {{py.pm.ci.depsWhere}} with
 // `{{py.pm.ci.depsCommand}} install-deps {{py.browsers.download}}`.{{/if}}{{/if}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.edge}}
 // Microsoft Edge must be installed on the agents: run `{{py.pm.ci.depsCommand}} install msedge` once.
 {{/if}}
+{{/if}}
+{{#if py.browsers.webDriver}}
+// The WebDriver tests need Google Chrome on the agents (or the browser BROWSER names: edge, firefox); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 // - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite by default; "Run..." chooses the
 //   suite and the environment
@@ -27,14 +30,14 @@ project {
 
 // Shared by both build types (an object: build types may not read script values).
 object {{py.pm.ci.teamcityObject}} {
-    // Installs {{py.pm.titleVersion}}, then the dependencies ({{py.pm.installSummary}}){{#if has.web}}{{#if py.browsers.download}} and Playwright's {{py.browsers.downloadTitle}}{{/if}}{{/if}}.
+    // Installs {{py.pm.titleVersion}}, then the dependencies ({{py.pm.installSummary}}){{#if has.playwrightWeb}}{{#if py.browsers.download}} and Playwright's {{py.browsers.downloadTitle}}{{/if}}{{/if}}.
     const val INSTALL = """
         set -e
 {{#if py.pm.ci.teamcitySetup}}
         {{py.pm.ci.teamcitySetup}}
 {{/if}}
         {{py.pm.agentInstall}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.download}}
         {{py.pm.agentRun}}playwright install {{py.browsers.download}}
 {{/if}}
@@ -48,6 +51,9 @@ object {{py.pm.ci.teamcityObject}} {
 {{/if}}
 {{#if has.allurePytest}}
         +:allure-results/** => allure-results.zip
+{{/if}}
+{{#if has.seleniumbase}}
+        +:latest_logs/** => latest_logs.zip
 {{/if}}
     """
 }

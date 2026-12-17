@@ -12,6 +12,12 @@ test-results/
 reports/
 allure-results/
 allure-report/
+{{#if has.seleniumbase}}
+# SeleniumBase: logs of failed tests and downloads
+latest_logs/
+archived_logs/
+downloaded_files/
+{{/if}}
 
 # Local environment and secrets: never commit
 .env

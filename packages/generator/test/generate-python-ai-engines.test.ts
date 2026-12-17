@@ -217,6 +217,50 @@ describe('QA L2: the Stagehand session lifecycle and the honest secret wording',
   });
 });
 
+describe('QA L2: the README of the AI engines with the web convention of L1 (R-P275, R-P276)', () => {
+  const runOneFile = (tree: FileTree): string => /^Run one file or one test: `uv run pytest ([^`]+)`/m.exec(text(tree, 'README.md'))![1]!;
+  const testsLine = (tree: FileTree): string => /^└── tests\/ .*$/m.exec(text(tree, 'README.md'))![0];
+
+  it('"Run one file" names the example of the engine, single and multi, and only with the examples', () => {
+    expect(runOneFile(gen(STAGEHAND))).toBe('tests/web/stagehand/test_login_stagehand.py');
+    expect(runOneFile(gen(BROWSER_USE))).toBe('tests/web/browser_use/test_login_agent.py');
+    for (const choices of [STAGEHAND, BROWSER_USE]) {
+      const multi = gen(choices, { structure: 'multi' });
+      const path = runOneFile(multi);
+      expect(multi.has(path), path).toBe(true);
+      const bare = gen(choices, { project: { ...PYTHON_DEFAULTS.project, includeExamples: false } });
+      expect(runOneFile(bare)).not.toMatch(/stagehand|browser_use/);
+    }
+    expect(runOneFile(gen({ ...BASE, web: ['playwright-web', 'stagehand'] }))).toBe('tests/web/test_login.py');
+  });
+
+  it('the tests tree shows web/ for the AI engines, and pages/ says what is there', () => {
+    expect(testsLine(gen(STAGEHAND))).toContain(': web/, api/, test_config.py');
+    expect(testsLine(gen(BROWSER_USE))).toContain(': web/, api/, test_config.py');
+    expect(text(gen(STAGEHAND), 'README.md')).toMatch(/── pages\/ +Stagehand session and page objects$/m);
+    expect(text(gen(BROWSER_USE), 'README.md')).toMatch(/── pages\/ +the browser-use agent helper$/m);
+    expect(at(gen(BROWSER_USE), '/pages/__init__.py')).toContain('browser-use agent helper');
+    expect(text(gen({ ...STAGEHAND, ci: [] }), 'README.md')).toContain('pytest prints the results in the terminal');
+  });
+
+  it('Stagehand goes with Selenium and SeleniumBase, browser-use with Selenium only', () => {
+    for (const web of [
+      ['stagehand', 'selenium'],
+      ['stagehand', 'seleniumbase'],
+      ['browser-use', 'selenium'],
+    ]) {
+      expect(issueCodes({ ...BASE, web }), web.join('+')).toEqual([]);
+      const tree = gen({ ...BASE, web });
+      const readme = text(tree, 'README.md');
+      expect(readme).toContain('## AI browser tests');
+      expect(readme).toContain('page objects (locators and actions, no assertions)');
+      expect(readme).toContain('`BROWSER`');
+      expect(text(tree, 'pyproject.toml')).not.toContain('pytest-playwright');
+    }
+    expect(issueCodes({ ...BASE, web: ['browser-use', 'seleniumbase'] })).toContain('SELECTED_DISABLED');
+  });
+});
+
 describe('the AI engine options (R-P262)', () => {
   it('their texts name no tool version', () => {
     for (const id of ['stagehand', 'browser-use']) {

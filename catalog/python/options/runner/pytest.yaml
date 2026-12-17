@@ -14,12 +14,14 @@ details:
   en: >-
     Why chosen: the most widely used test runner for Python; a failed plain assert shows the compared values, fixtures
     share setup between tests, and plugins add browsers (pytest-playwright) and reports. Its settings live in
-    [tool.pytest.ini_options] of pyproject.toml. MIT. When not: your team uses unittest or Robot Framework; this
+    [tool.pytest.ini_options] of pyproject.toml. With SeleniumBase the project gets pytest 9.1.1, the version that
+    SeleniumBase 4.60.2 pins. MIT. When not: your team uses unittest or Robot Framework; this
     catalog does not offer them.
   uk: >-
     Чому обирають: найпоширеніший тест-раннер для Python; assert, що не пройшов, показує порівнювані значення, фікстури
     дають тестам спільне налаштування, а плагіни додають браузери (pytest-playwright) і звіти. Його налаштування
-    лежать у [tool.pytest.ini_options] файлу pyproject.toml. MIT. Коли не підходить: команда використовує unittest
+    лежать у [tool.pytest.ini_options] файлу pyproject.toml. Із SeleniumBase проєкт отримує pytest 9.1.1 — версію, яку
+    фіксує SeleniumBase 4.60.2. MIT. Коли не підходить: команда використовує unittest
     чи Robot Framework; цей каталог їх не пропонує.
 status: active
 pricing:
@@ -30,6 +32,15 @@ default: true
 depth: full
 module: root
 versions:
+  # SeleniumBase pins pytest==9.1.1 (plan 9g, L1); the first variant whose requiresAnyOf holds is chosen.
+  - label: current
+    version: 9.1.1
+    requiresAnyOf: [seleniumbase]
+    artifacts: []
+    packages:
+      - name: pytest
+        version: 9.1.1
+        dev: true
   - label: current
     version: 9.2.0
     artifacts: []
@@ -39,8 +50,9 @@ versions:
         dev: true
 # No template folder of its own: conftest.py, the pytest settings and the base tests are part of templates/python/core.
 templates: []
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/pytest/
   - https://docs.pytest.org/en/stable/how-to/mark.html
+  - https://pypi.org/project/seleniumbase/4.60.2/
 docsUrl: https://docs.pytest.org/en/stable/

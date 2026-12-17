@@ -56,6 +56,16 @@ constraints:
       en: browser-use and Stagehand require different versions of websockets, so one project cannot install both; keep one of them.
       uk: browser-use і Stagehand потребують різних версій websockets, тож один проєкт не може встановити обидва; залиште один із них.
     fixStep: web
+  - type: conflictsWith
+    options: [seleniumbase]
+    reason:
+      en: >-
+        browser-use pins versions of idna and websockets that are older than the ones SeleniumBase requires, so one
+        project cannot install both; keep one of them, or pick plain Selenium.
+      uk: >-
+        browser-use фіксує версії idna і websockets, старіші за ті, яких вимагає SeleniumBase, тож один проєкт не може
+        встановити обидва; залиште один із них або оберіть звичайний Selenium.
+    fixStep: web
 depth: full
 module: ui
 versions:

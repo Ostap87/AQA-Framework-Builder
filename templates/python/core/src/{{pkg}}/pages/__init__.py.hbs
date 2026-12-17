@@ -1,8 +1,7 @@
 {{#if has.web}}
+{{#if (or has.playwrightWeb has.selenium has.seleniumbase has.stagehand)}}
 """Page objects of the web application under test."""
+{{else}}
+"""The browser-use agent helper for the web application under test."""
 {{/if}}
-{{#unless has.web}}
-{{#if (or has.stagehand has.browserUse)}}
-"""Page objects and helpers of the AI browser engines (Stagehand, browser-use)."""
 {{/if}}
-{{/unless}}
