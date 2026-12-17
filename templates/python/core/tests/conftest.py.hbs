@@ -7,7 +7,9 @@ import os
 {{/if}}
 {{/if}}
 {{#if (or project.includeExamples has.playwrightRequest has.loguru)}}
-from collections.abc import Iterator
+from collections.abc import {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}Callable, {{/if}}Iterator
+{{else if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+from collections.abc import Callable
 {{/if}}
 {{#unless (or project.includeExamples py.multi)}}
 from pathlib import Path
@@ -18,9 +20,11 @@ from typing import Any
 
 import pytest
 {{#if py.browsers.chosen}}
-from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}BrowserType, Playwright
+from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}Browser, {{/if}}BrowserType, Playwright
 {{else if has.playwrightRequest}}
-from playwright.sync_api import APIRequestContext, Playwright
+from playwright.sync_api import APIRequestContext, {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}Browser, BrowserType, {{/if}}Playwright
+{{else if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+from playwright.sync_api import Browser, BrowserType
 {{/if}}
 
 {{#if project.includeExamples}}
@@ -31,10 +35,13 @@ from demo_sut.server import running_demo_sut
 from {{py.packages.core}}.config.env import settings
 {{#if has.web}}
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
-{{pyImport py.packages.core ".infra" "ConnectOptions"}}
+{{pyImport py.packages.core ".infra" "SECRET_VARIABLES, ConnectOptions, connect"}}
 {{/if}}
 {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 {{pyImport py.packages.core ".infra.cloud_browser" "cloud_connect_options"}}
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
 {{/if}}
 {{#if has.playwrightServer}}
 {{pyImport py.packages.core ".infra.remote_browser" "remote_connect_options"}}
@@ -196,6 +203,32 @@ def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str)
     launch_args = {key: value for key, value in browser_type_launch_args.items() if key != "channel"}
     headers = {"x-playwright-launch-options": json.dumps(launch_args), **options.get("headers", {})}
     return ConnectOptions({**options, "headers": headers})
+
+
+@pytest.fixture(scope="session")
+def launch_browser(
+    browser_type_launch_args: dict[str, Any], browser_type: BrowserType, connect_options: ConnectOptions | None
+) -> Callable[..., Browser]:
+    """pytest-playwright's browser factory (the `browser` and `page` fixtures): a remote browser connects through
+    connect(), whose failure names no key, with the launch options of this call but no channel.
+    """
+
+    def launch(**kwargs: Any) -> Browser:
+        __tracebackhide__ = True  # pytest prints no local of this frame: the connect options
+        launch_options = {**browser_type_launch_args, **kwargs}
+        if connect_options is None:
+            return browser_type.launch(**launch_options)
+        remote_options = {key: value for key, value in launch_options.items() if key != "channel"}
+        headers = {**connect_options.get("headers", {}), "x-playwright-launch-options": json.dumps(remote_options)}
+        return connect(browser_type, ConnectOptions({**connect_options, "headers": headers}))
+
+    return launch
+
+
+# Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in every test report (the terminal,
+# junit.xml, the HTML report), and an assertion on ConnectOptions prints no dict diff. Another secret: pass the names
+# of its variables too.
+pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))
 {{/if}}
 {{/if}}
 {{#if has.playwrightRequest}}

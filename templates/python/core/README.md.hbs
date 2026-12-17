@@ -456,14 +456,18 @@ cleanup container of Testcontainers.
 The `connect_options` fixture of `{{py.conftest}}` connects the browsers of the web tests to {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}the cloud of `CLOUD_BROWSER`{{#if has.playwrightServer}}, else
 to {{/if}}{{/if}}{{#if has.playwrightServer}}the Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they launch on this machine. The
 keys come from the environment (`.env.<env>` or the CI secrets; see `.env.example`), not from `settings`.
+The connect options and every failure to connect name the endpoint without its query, never a key, and the conftest.py
+hooks mask the values of `SECRET_VARIABLES` (`{{py.packages.core}}.infra`) with `***` in every test report (terminal,
+junit.xml, HTML). `pytest --full-trace` turns off the hiding of the frames that hold the keys: do not use it with real keys.
 
 {{#if has.playwrightServer}}
 - **Playwright server**: start one of Playwright {{py.playwright}}{{#if (or has.docker has.podman)}} (`{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright`){{/if}} and set
   `PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`: every web test then runs in its browsers, which open the addresses
   of this machine through the connection. `{{py.pm.run}}pytest -m docker` starts a server with Testcontainers and opens the
   demo app in it. The server has no authentication: it is for local use only{{#if (or has.docker has.podman)}}, and `compose.yaml` publishes its port on
-  `127.0.0.1` alone{{/if}}. `ws://` is accepted for `localhost`, `127.0.0.1`, `::1` or a compose service name only; a server
-  on another host needs `wss://`, and its browsers do not reach the addresses of this machine.
+  `127.0.0.1` alone{{/if}}. `ws://` is accepted for `localhost`, `127.0.0.1`, `::1` or a compose service name only (a name without
+  dots that is not a number; any such name your resolver knows counts as local); a server on another host needs `wss://`,
+  and its browsers do not reach the addresses of this machine.
 {{/if}}
 {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 - **Cloud browsers**: `CLOUD_BROWSER` is {{#if has.azurePlaywright}}`azure-playwright` (Azure Playwright Workspaces), {{/if}}{{#if has.browserstackWeb}}`browserstack`

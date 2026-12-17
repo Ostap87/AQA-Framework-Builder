@@ -1,0 +1,81 @@
+"""Keeps secrets out of what pytest prints and saves (the terminal, junit.xml, the HTML report).
+
+The pytest hooks of `redaction_hooks` take the names of the environment variables that hold secrets: their values, also
+URL-encoded, become *** in the failure text and the captured output of every test report, and an assertion on a hidden
+type (ConnectOptions) prints its repr instead of a dict diff with the values.
+"""
+
+import os
+from collections.abc import Callable, Generator, Iterable, Mapping
+from typing import Final
+from urllib.parse import quote, quote_plus
+
+import pytest
+
+MASK: Final = "***"
+MIN_SECRET_LENGTH: Final = 6
+"""Shorter values are not masked: they would mask ordinary words of the report."""
+
+MakeReport = Callable[[pytest.Item, pytest.CallInfo[None]], Generator[None, pytest.TestReport, pytest.TestReport]]
+AssertReprCompare = Callable[[pytest.Config, str, object, object], list[str] | None]
+
+
+def secret_forms(values: Iterable[str]) -> list[str]:
+    """The values and their URL forms (quote, also keeping "/", and quote_plus), longest first; short ones left out."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    forms = {
+        form
+        for value in values
+        if len(value.strip()) >= MIN_SECRET_LENGTH
+        for form in (value.strip(), quote(value.strip(), safe=""), quote(value.strip()), quote_plus(value.strip()))
+    }
+    return sorted(forms, key=len, reverse=True)
+
+
+def environ_secrets(names: Iterable[str], environ: Mapping[str, str] | None = None) -> list[str]:
+    """`secret_forms` of the values of the variables (os.environ by default)."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets, os.environ
+    source = os.environ if environ is None else environ
+    return secret_forms(source.get(name, "") for name in names)
+
+
+def redact(text: str, secrets: Iterable[str]) -> str:
+    """The text with every secret replaced by ***."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    for secret in secrets:
+        text = text.replace(secret, MASK)
+    return text
+
+
+def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tuple[MakeReport, AssertReprCompare]:
+    """The pytest hooks `pytest_runtest_makereport` and `pytest_assertrepr_compare` that hide the secrets of the names.
+
+    Assign them in a conftest.py; the values are read when a report is made, so a variable set later is masked too.
+    """
+    variables = tuple(names)
+
+    @pytest.hookimpl(wrapper=True, trylast=True)
+    def pytest_runtest_makereport(
+        item: pytest.Item, call: pytest.CallInfo[None]
+    ) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+        __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+        report = yield
+        secrets = environ_secrets(variables)
+        if not secrets:
+            return report
+        if isinstance(report.longrepr, tuple):
+            path, line, reason = report.longrepr
+            report.longrepr = (path, line, redact(reason, secrets))
+        elif report.longrepr is not None:
+            text = str(report.longrepr)
+            if redact(text, secrets) != text:
+                report.longrepr = redact(text, secrets)
+        report.sections = [(title, redact(content, secrets)) for title, content in report.sections]
+        return report
+
+    def pytest_assertrepr_compare(config: pytest.Config, op: str, left: object, right: object) -> list[str] | None:
+        if isinstance(left, hidden) or isinstance(right, hidden):
+            return [f"{left!r} {op} {right!r}"]
+        return None
+
+    return pytest_runtest_makereport, pytest_assertrepr_compare

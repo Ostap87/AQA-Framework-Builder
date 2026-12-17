@@ -6,7 +6,7 @@ import os
 import pytest
 from playwright.sync_api import BrowserType, expect
 
-{{pyImport py.packages.core ".infra" "ConnectOptions"}}
+{{pyImport py.packages.core ".infra" "ConnectOptions, connect"}}
 {{pyImport py.packages.core ".infra.cloud_browser" "CLOUDS, cloud_connect_options"}}
 
 
@@ -31,7 +31,7 @@ def test_a_cloud_browser_renders_a_page(browser_type: BrowserType, connect_optio
             f"Set CLOUD_BROWSER to one of: {', '.join(CLOUDS)}, and the keys of that cloud (.env.example).",
             pytrace=False,
         )
-    browser = browser_type.connect(**connect_options)
+    browser = connect(browser_type, connect_options)
     try:
         page = browser.new_page()
         page.set_content("<h1>Hello from the cloud</h1>")

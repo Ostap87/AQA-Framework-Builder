@@ -4,10 +4,35 @@
 from collections.abc import Mapping
 {{/if}}
 from typing import Any, Final
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
+
+from playwright.sync_api import Browser, BrowserType
+from playwright.sync_api import Error as PlaywrightError
+
+from .redact import redact, secret_forms
 
 PLAYWRIGHT_VERSION: Final = "{{py.playwright}}"
 """The Playwright version of this project: a Playwright server must run the same one, and a cloud is told it."""
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+SECRET_VARIABLES: Final = (
+{{#if has.azurePlaywright}}
+    "PLAYWRIGHT_SERVICE_ACCESS_TOKEN",
+{{/if}}
+{{#if has.browserstackWeb}}
+    "BROWSERSTACK_ACCESS_KEY",
+{{/if}}
+{{#if has.sauceLabsWeb}}
+    "SAUCE_ACCESS_KEY",
+{{/if}}
+{{#if has.testmuAiWeb}}
+    "LT_ACCESS_KEY",
+{{/if}}
+)
+{{else}}
+SECRET_VARIABLES: Final[tuple[str, ...]] = ()
+{{/if}}
+"""The variables whose values the conftest.py redaction masks in every test report (redact.redaction_hooks)."""
+_LAUNCH_OPTIONS_HEADER: Final = "x-playwright-launch-options"
 
 
 class ConnectOptions(dict[str, Any]):
@@ -17,12 +42,40 @@ class ConnectOptions(dict[str, Any]):
     endpoint without its user, query and fragment, and the sorted keys: never a key, a token or a header value.
     """
 
-    def __repr__(self) -> str:
+    def shown_endpoint(self) -> str:
+        """The endpoint without its user, query and fragment."""
         url = urlsplit(str(self.get("endpoint", "")))
-        endpoint = f"{url.scheme}://{url.netloc.rpartition('@')[2]}{url.path}" if url.scheme else ""
-        return f"ConnectOptions(endpoint={endpoint!r}, keys={sorted(self)!r})"
+        return f"{url.scheme}://{url.netloc.rpartition('@')[2]}{url.path}" if url.scheme else ""
+
+    def secrets(self) -> list[str]:
+        """What may hold a key: the endpoint, its user, query and query values, the header values (`secret_forms`)."""
+        __tracebackhide__ = True  # pytest prints no local of this frame: the keys
+        endpoint = str(self.get("endpoint", ""))
+        url = urlsplit(endpoint)
+        headers: dict[str, str] = self.get("headers") or {}
+        values = [endpoint, url.query, url.fragment, url.netloc.rpartition("@")[0]]
+        values += [value for _, value in parse_qsl(url.query)]
+        values += [value for name, value in headers.items() if name != _LAUNCH_OPTIONS_HEADER]
+        return secret_forms(values)
+
+    def __repr__(self) -> str:
+        return f"ConnectOptions(endpoint={self.shown_endpoint()!r}, keys={sorted(self)!r})"
 
     __str__ = __repr__
+
+
+def connect(browser_type: BrowserType, options: ConnectOptions) -> Browser:
+    """BrowserType.connect whose failure names no key: a Playwright error (its message and call log name the endpoint
+    with its query, Playwright's frames hold the headers) becomes a ConnectionError with the endpoint without its query
+    and the first line of the message, the keys masked.
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys
+    try:
+        return browser_type.connect(**options)
+    except PlaywrightError as error:
+        reason = redact(error.message.splitlines()[0] if error.message else type(error).__name__, options.secrets())
+    # Raised outside the except block: the Playwright error, its message and its frames are gone.
+    raise ConnectionError(f"{browser_type.name} could not connect to {options.shown_endpoint()}: {reason}") from None
 {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 
 

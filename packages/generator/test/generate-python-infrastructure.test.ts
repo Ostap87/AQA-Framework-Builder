@@ -121,7 +121,8 @@ describe('Docker and Podman (R-P281..R-P283)', () => {
     expect(compose).not.toContain('CLOUD_BROWSER');
     const ignore = text(tree, '.dockerignore');
     const secrets = ['.env', '.env.*', '!.env.example', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', '.netrc', '.pypirc', 'pip.conf', 'secrets/'];
-    for (const line of ['.venv/', '.git/', ...secrets]) expect(ignore.split('\n')).toContain(line);
+    const caches = ['**/__pycache__/', '**/*.py[co]', '**/.pytest_cache/', '**/.mypy_cache/', '**/.ruff_cache/'];
+    for (const line of ['.venv/', '.git/', ...secrets, ...caches]) expect(ignore.split('\n')).toContain(line);
     const readme = text(tree, 'README.md');
     expect(readme).toContain('## Containers');
     expect(readme).toContain('docker compose run --rm tests');
@@ -179,7 +180,7 @@ describe('the Playwright server (R-P284)', () => {
 
   it('conftest.py connects the browsers when PW_TEST_CONNECT_WS_ENDPOINT is set, without the channel', () => {
     const conftest = text(tree, 'tests/conftest.py');
-    expect(conftest).toContain(`from ${PKG}.infra import ConnectOptions\nfrom ${PKG}.infra.remote_browser import remote_connect_options\n`);
+    expect(conftest).toContain(`from ${PKG}.infra import SECRET_VARIABLES, ConnectOptions, connect\nfrom ${PKG}.infra.redact import redaction_hooks\nfrom ${PKG}.infra.remote_browser import remote_connect_options\n`);
     expect(conftest).toContain('def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> ConnectOptions | None:');
     expect(conftest).toContain('    return ConnectOptions({**options, "headers": headers})\n');
     expect(conftest).toContain('    endpoint = os.environ.get("PW_TEST_CONNECT_WS_ENDPOINT", "")\n');
@@ -187,6 +188,14 @@ describe('the Playwright server (R-P284)', () => {
     expect(conftest).toContain('"x-playwright-launch-options"');
     expect(conftest).not.toContain('cloud_connect_options');
     expect(text(tree, '.env.example')).toContain('PW_TEST_CONNECT_WS_ENDPOINT=\n');
+  });
+
+  it('a host written as a number is no service name: plain ws:// is refused for it (QM1-R-3)', () => {
+    const module = text(tree, `src/${PKG}/infra/remote_browser.py`);
+    expect(module).toContain('_SERVICE_NAME: Final = re.compile(r"^(?=[a-z0-9-]*[a-z])(?!0x[0-9a-f]+$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")');
+    const test = text(tree, 'tests/infra/test_playwright_server.py');
+    for (const host of ['ws://167772165:3000/', 'ws://0x7f000001/']) expect(test).toContain(`"${host}"`);
+    expect(text(tree, 'README.md')).toContain('any such name your resolver knows counts as local');
   });
 
   it('with Docker, compose.yaml gets the server behind the playwright profile, on the same image', () => {
@@ -225,7 +234,7 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
     expect(only).toContain('"testmu-ai"');
     expect(only).not.toContain('browserstack');
     const conftest = text(tree, 'tests/conftest.py');
-    expect(conftest).toContain(`from ${PKG}.infra import ConnectOptions\nfrom ${PKG}.infra.cloud_browser import cloud_connect_options\n`);
+    expect(conftest).toContain(`from ${PKG}.infra import SECRET_VARIABLES, ConnectOptions, connect\nfrom ${PKG}.infra.cloud_browser import cloud_connect_options\nfrom ${PKG}.infra.redact import redaction_hooks\n`);
     expect(conftest).toContain('cloud_connect_options(os.environ, ');
     expect(conftest).toContain('raise pytest.fail.Exception(str(error), pytrace=False) from None');
   });
@@ -269,8 +278,38 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
       expect(text(all, `src/${PKG}/infra/${module}.py`), module).toMatch(hidden);
     }
     expect(text(all, `src/${PKG}/infra/sauce_labs.py`).match(/__tracebackhide__ = True/g)).toHaveLength(2);
-    expect(text(all, `src/${PKG}/infra/__init__.py`).match(/__tracebackhide__ = True/g)).toHaveLength(2);
+    expect(text(all, `src/${PKG}/infra/__init__.py`).match(/__tracebackhide__ = True/g)).toHaveLength(4);
     expect(text(all, 'tests/conftest.py')).toMatch(hidden);
+  });
+
+  it('the browsers connect through connect(), whose failure names no key (QM1-R-1)', () => {
+    const init = text(tree, `src/${PKG}/infra/__init__.py`);
+    expect(init).toContain('def connect(browser_type: BrowserType, options: ConnectOptions) -> Browser:');
+    expect(init).toContain('raise ConnectionError(f"{browser_type.name} could not connect to {options.shown_endpoint()}: {reason}") from None');
+    expect(text(tree, 'tests/infra/test_cloud_browser.py')).toContain('    browser = connect(browser_type, connect_options)\n');
+    const conftest = text(tree, 'tests/conftest.py');
+    expect(conftest).toMatch(/^def launch_browser\(\n/m);
+    expect(conftest).toContain('        return connect(browser_type, ConnectOptions({**connect_options, "headers": headers}))\n');
+    expect(conftest).not.toContain('browser_type.connect(');
+  });
+
+  it('conftest.py masks the cloud keys in every report and prints no dict diff of ConnectOptions (QM1-R-1, QM1-R-2)', () => {
+    const conftest = text(tree, 'tests/conftest.py');
+    expect(conftest).toContain('\npytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))\n');
+    const redact = text(tree, `src/${PKG}/infra/redact.py`);
+    expect(redact).toContain('def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tuple[MakeReport, AssertReprCompare]:');
+    expect(redact).toContain('    @pytest.hookimpl(wrapper=True, trylast=True)\n');
+    expect(redact).toContain('        report.sections = [(title, redact(content, secrets)) for title, content in report.sections]\n');
+    expect(redact).toContain('            return [f"{left!r} {op} {right!r}"]\n');
+    const init = text(tree, `src/${PKG}/infra/__init__.py`);
+    for (const key of ['PLAYWRIGHT_SERVICE_ACCESS_TOKEN', 'BROWSERSTACK_ACCESS_KEY', 'SAUCE_ACCESS_KEY', 'LT_ACCESS_KEY']) expect(init).toContain(`    "${key}",\n`);
+    expect(text(gen({ infrastructure: ['testmu-ai-web'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final = (\n    "LT_ACCESS_KEY",\n)\n');
+    expect(text(gen({ infrastructure: ['playwright-server'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final[tuple[str, ...]] = ()\n');
+    const smoke = text(tree, 'tests/infra/test_redact.py');
+    for (const name of ['test_the_report_hook_masks_the_failure_text_and_the_captured_output', 'test_a_failed_connect_names_the_endpoint_without_its_query_and_no_key']) {
+      expect(smoke).toContain(`def ${name}(`);
+    }
+    expect(text(tree, 'README.md')).toContain('`pytest --full-trace`');
   });
 
   it('Sauce Labs stops asking after TIMEOUT_SECONDS in all (QM1-2)', () => {
