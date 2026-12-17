@@ -8,6 +8,9 @@ from urllib.parse import unquote, urlsplit
 from peewee import Database{{#if (or has.mysql has.mariadb)}}, MySQLDatabase{{/if}}{{#if has.postgresql}}, PostgresqlDatabase{{/if}}{{#if has.sqlite}}, SqliteDatabase{{/if}}
 
 from {{py.packages.db}}.db.database import mask_url
+{{#if (or has.mysql has.mariadb)}}
+from {{py.packages.db}}.db.mysql import MYSQL_OPTION_TYPES
+{{/if}}
 {{#if (or has.postgresql has.mysql has.mariadb)}}
 from {{py.packages.db}}.db.url import connect_options
 {{/if}}
@@ -34,8 +37,8 @@ def open_peewee(url: str) -> Database:
     """A peewee database for `url` (`settings.db_url`, DB_URL); it connects on first use, in autocommit mode.
 
     The query parameters of a server URL (?connect_timeout=5) go to the driver's connect (db/url.py). Raises ValueError
-    for a scheme peewee has no backend for (the message masks the password). Close the database when the tests are
-    done.
+    for a query parameter the URL itself gives (?password=...) and for a scheme peewee has no backend for (the message
+    masks the password). Close the database when the tests are done.
     """
     scheme = url.partition(":")[0].lower()
 {{#if has.sqlite}}
@@ -68,7 +71,7 @@ def open_peewee(url: str) -> Database:
 {{/if}}
 {{/if}}
 {{#if (or has.mysql has.mariadb)}}
-        return MySQLDatabase(name, **(server | {"port": parts.port or 3306} | connect_options(url)))
+        return MySQLDatabase(name, **(server | {"port": parts.port or 3306} | connect_options(url, MYSQL_OPTION_TYPES)))
 {{/if}}
     schemes = ", ".join(PEEWEE_SCHEMES)
     raise ValueError(f'peewee has no backend for the database URL "{mask_url(url)}"; it starts with one of: {schemes}')

@@ -14,6 +14,19 @@ from {{py.packages.db}}.db.sql import (
 )
 from {{py.packages.db}}.db.url import connect_options
 
+MYSQL_OPTION_TYPES: dict[str, type] = {
+    "connect_timeout": int,
+    "read_timeout": int,
+    "write_timeout": int,
+    "max_allowed_packet": int,
+    "ssl_disabled": bool,
+    "ssl_verify_identity": bool,
+    "local_infile": bool,
+    "compress": bool,
+    "binary_prefix": bool,
+}
+"""The PyMySQL connect options a URL query gives as numbers or booleans; every other option stays text."""
+
 
 def to_mysql_statement(query: Sql) -> Statement:
     """The statement for PyMySQL: the markers are %s, and every % of the text is doubled (PyMySQL formats it)."""
@@ -23,7 +36,9 @@ def to_mysql_statement(query: Sql) -> Statement:
 def open_mysql(url: str) -> SqlDatabase:
     """A connection to MySQL or MariaDB for `url` (user and password may be percent-encoded), in autocommit mode.
 
-    The query parameters of `url` (?connect_timeout=5&charset=utf8mb4) go to `pymysql.connect` (db/url.py).
+    The query parameters of `url` (?connect_timeout=5&charset=utf8mb4) go to `pymysql.connect` (db/url.py): the ones
+    of MYSQL_OPTION_TYPES as numbers or booleans, the others as text. Raises ValueError for a query parameter the URL
+    itself gives (?password=...).
     """
     parts = urlsplit(url)
     options: dict[str, Any] = {
@@ -34,5 +49,5 @@ def open_mysql(url: str) -> SqlDatabase:
         "database": unquote(parts.path.lstrip("/")) or None,
         "autocommit": True,
     }
-    connection = pymysql.connect(**(options | connect_options(url)))
+    connection = pymysql.connect(**(options | connect_options(url, MYSQL_OPTION_TYPES)))
     return DbApiDatabase(connection, to_mysql_statement)

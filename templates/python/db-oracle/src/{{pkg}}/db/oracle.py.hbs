@@ -14,6 +14,21 @@ from {{py.packages.db}}.db.sql import (
 )
 from {{py.packages.db}}.db.url import connect_options
 
+ORACLE_OPTION_TYPES: dict[str, type] = {
+    "tcp_connect_timeout": float,
+    "expire_time": int,
+    "retry_count": int,
+    "retry_delay": int,
+    "https_proxy_port": int,
+    "sdu": int,
+    "stmtcachesize": int,
+    "disable_oob": bool,
+    "ssl_server_dn_match": bool,
+    "use_sni": bool,
+    "use_tcp_fast_open": bool,
+}
+"""The python-oracledb connect options a URL query gives as numbers or booleans; every other option stays text."""
+
 
 def to_oracle_statement(query: Sql) -> Statement:
     """The statement for python-oracledb: the markers are :1, :2, ..."""
@@ -24,7 +39,9 @@ def open_oracle(url: str) -> SqlDatabase:
     """A connection to Oracle for `url` (the path is the service name), in autocommit mode.
 
     Oracle returns the column names in upper case; the rows have them in lower case, as the other databases do. The
-    query parameters of `url` (?tcp_connect_timeout=5) go to `oracledb.connect` (db/url.py).
+    query parameters of `url` (?tcp_connect_timeout=5) go to `oracledb.connect` (db/url.py): the ones of
+    ORACLE_OPTION_TYPES as numbers or booleans, the others as text. Raises ValueError for a query parameter the URL
+    itself gives (?password=..., ?service_name=...).
     """
     parts = urlsplit(url)
     options: dict[str, Any] = {
@@ -32,6 +49,6 @@ def open_oracle(url: str) -> SqlDatabase:
         "password": unquote(parts.password or ""),
         "dsn": f"{parts.hostname or 'localhost'}:{parts.port or 1521}/{unquote(parts.path.lstrip('/'))}",
     }
-    connection = oracledb.connect(**(options | connect_options(url)))
+    connection = oracledb.connect(**(options | connect_options(url, ORACLE_OPTION_TYPES)))
     connection.autocommit = True
     return DbApiDatabase(connection, to_oracle_statement, lower_case_columns=True)

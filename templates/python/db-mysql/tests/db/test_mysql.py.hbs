@@ -24,7 +24,7 @@ def test_the_url_gives_the_connect_options(monkeypatch: pytest.MonkeyPatch) -> N
     opened: list[dict[str, Any]] = []
     monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
 
-    open_mysql("mysql://app:s%40cret@db:3306/tests?connect_timeout=5&charset=utf8mb4")
+    open_mysql("mysql://app:s%40cret@db:3306/tests?connect_timeout=5&charset=utf8mb4&program_name=007")
 
     assert opened == [
         {
@@ -36,6 +36,27 @@ def test_the_url_gives_the_connect_options(monkeypatch: pytest.MonkeyPatch) -> N
             "autocommit": True,
             "connect_timeout": 5,
             "charset": "utf8mb4",
+            "program_name": "007",
         }
     ]
+
+
+def test_a_numeric_password_and_database_stay_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[dict[str, Any]] = []
+    monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
+
+    open_mysql("mysql://app:123456@db:3306/2024")
+
+    assert (opened[0]["password"], opened[0]["database"]) == ("123456", "2024")
+
+
+@pytest.mark.parametrize("query", ["password=123456", "passwd=123456", "db=2024", "autocommit=false"])
+def test_a_query_never_overrides_the_url(monkeypatch: pytest.MonkeyPatch, query: str) -> None:
+    opened: list[dict[str, Any]] = []
+    monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
+
+    with pytest.raises(ValueError, match="which the URL itself gives"):
+        open_mysql(f"mysql://app:secret@db:3306/tests?{query}")
+
+    assert opened == []
 {{/if}}

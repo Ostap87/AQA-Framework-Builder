@@ -20,14 +20,37 @@ from {{py.packages.db}}.db.sql import SqlDatabase
 from {{py.packages.db}}.db.sqlite import open_sqlite
 {{/if}}
 
-_USER_PASSWORD = re.compile(r"(//[^/@:\s]*):[^/?#\s]*@")
-"""user:password@ up to the last @ before the path: a password may hold a raw @ too."""
-_PASSWORD_PARAMETER = re.compile(r"((?:password|pwd)=)[^&;\s]*", re.IGNORECASE)
+_USER = re.compile(r"//[^:/@?#\s]*:")
+_HOST = re.compile(r"@[\w.%:\[\]-]*(?=[/?#]|$)")
+"""An @ that may end the password: an @host[:port] followed by the path, the query, the fragment or the end."""
+_IN_QUERY = re.compile(r"[?&][^?&#=/]*=[^?&#]*$")
+_PORT = re.compile(r"[0-9]*(?:[/?#]|$)")
+_PASSWORD_PARAMETER = re.compile(r"((?:password|passwd|pwd)=)[^&;\s]*", re.IGNORECASE)
 
 
 def mask_url(url: str) -> str:
-    """The URL with the password replaced by *** (user:password@host, password= and pwd=), for messages and logs."""
-    return _PASSWORD_PARAMETER.sub(r"\1***", _USER_PASSWORD.sub(r"\1:***@", url, count=1))
+    """The URL with *** for the password (user:password@host, password=, passwd= and pwd=), for messages and logs.
+
+    A password may hold a raw @, :, /, ? or # too: it ends at the last @host before the query, and an @ of a query value
+    (?owner=a@b) stays. Where the URL is unclear, more is masked rather than less.
+    """
+    return _PASSWORD_PARAMETER.sub(r"\1***", _mask_user_password(url))
+
+
+def _mask_user_password(url: str) -> str:
+    user = _USER.search(url)
+    if user is None:
+        return url
+    hosts = list(_HOST.finditer(url, user.end()))
+    before_query = [host for host in hosts if _IN_QUERY.search(url, user.end(), host.start()) is None]
+    if before_query:
+        end = before_query[-1]
+    elif hosts and _PORT.match(url, user.end()) is None:
+        end = hosts[-1]
+    else:
+        # host:port and no password; an @ comes only in the query.
+        return url
+    return f"{url[: user.end()]}***{url[end.start() :]}"
 
 
 DRIVERS: dict[str, Callable[[str], SqlDatabase]] = {

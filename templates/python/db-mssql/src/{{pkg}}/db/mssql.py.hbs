@@ -14,6 +14,15 @@ from {{py.packages.db}}.db.sql import (
 )
 from {{py.packages.db}}.db.url import connect_options
 
+MSSQL_OPTION_TYPES: dict[str, type] = {
+    "login_timeout": int,
+    "timeout": int,
+    "arraysize": int,
+    "read_only": bool,
+    "use_datetime2": bool,
+}
+"""The pymssql connect options a URL query gives as numbers or booleans; every other option stays text."""
+
 
 def to_mssql_statement(query: Sql) -> Statement:
     """The statement for pymssql: named markers %(p1)s, %(p2)s, ... with the values in a dict.
@@ -34,7 +43,9 @@ def to_mssql_statement(query: Sql) -> Statement:
 def open_mssql(url: str) -> SqlDatabase:
     """A connection to SQL Server for `url` (the user and the password may be percent-encoded), in autocommit mode.
 
-    The query parameters of `url` (?login_timeout=5&tds_version=7.4) go to `pymssql.connect` (db/url.py).
+    The query parameters of `url` (?login_timeout=5&tds_version=7.4) go to `pymssql.connect` (db/url.py): the ones of
+    MSSQL_OPTION_TYPES as numbers or booleans, the others as text. Raises ValueError for a query parameter the URL
+    itself gives (?password=...).
     """
     parts = urlsplit(url)
     options: dict[str, Any] = {
@@ -45,5 +56,5 @@ def open_mssql(url: str) -> SqlDatabase:
         "database": unquote(parts.path.lstrip("/")),
         "autocommit": True,
     }
-    connection = pymssql.connect(**(options | connect_options(url)))
+    connection = pymssql.connect(**(options | connect_options(url, MSSQL_OPTION_TYPES)))
     return DbApiDatabase(connection, to_mssql_statement)

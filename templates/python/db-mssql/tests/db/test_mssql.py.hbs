@@ -83,7 +83,7 @@ def test_a_named_marker_in_the_text_is_rejected_with_values() -> None:
 
 
 def test_the_url_gives_the_connect_options(connections: list[RecordingConnection]) -> None:
-    open_mssql("mssql://sa:s%40cret@db:1433/tests?login_timeout=5&tds_version=7.4")
+    open_mssql("mssql://sa:s%40cret@db:1433/tests?login_timeout=5&tds_version=7.4&appname=007")
 
     assert connections[0].options == {
         "server": "db",
@@ -94,5 +94,14 @@ def test_the_url_gives_the_connect_options(connections: list[RecordingConnection
         "autocommit": True,
         "login_timeout": 5,
         "tds_version": "7.4",
+        "appname": "007",
     }
+
+
+@pytest.mark.parametrize("query", ["server=other", "port=1434", "password=123456", "database=2024"])
+def test_a_query_never_overrides_the_url(connections: list[RecordingConnection], query: str) -> None:
+    with pytest.raises(ValueError, match="which the URL itself gives"):
+        open_mssql(f"mssql://sa:secret@db:1433/tests?{query}")
+
+    assert connections == []
 {{/if}}

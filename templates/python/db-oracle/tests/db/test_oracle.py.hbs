@@ -30,7 +30,22 @@ def test_the_url_gives_the_connect_options(monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr(oracledb, "connect", connect)
 
-    open_oracle("oracle://app:s%40cret@db:1521/FREEPDB1?tcp_connect_timeout=5")
+    open_oracle("oracle://app:s%40cret@db:1521/FREEPDB1?tcp_connect_timeout=2.5&expire_time=1&program=007")
 
-    assert opened == [{"user": "app", "password": "s@cret", "dsn": "db:1521/FREEPDB1", "tcp_connect_timeout": 5}]
+    assert opened == [
+        {
+            "user": "app",
+            "password": "s@cret",
+            "dsn": "db:1521/FREEPDB1",
+            "tcp_connect_timeout": 2.5,
+            "expire_time": 1,
+            "program": "007",
+        }
+    ]
+
+
+@pytest.mark.parametrize("query", ["service_name=OTHER", "dsn=other:1521/X", "user=system"])
+def test_a_query_never_overrides_the_url(query: str) -> None:
+    with pytest.raises(ValueError, match="which the URL itself gives"):
+        open_oracle(f"oracle://app:secret@db:1521/FREEPDB1?{query}")
 {{/if}}
