@@ -3,10 +3,10 @@ step: db
 name: SQL Server (pymssql)
 summary:
   en: >-
-    Microsoft SQL Server through pymssql 2.4.8, whose wheels bundle FreeTDS (no ODBC driver to install). The shared
+    Microsoft SQL Server through pymssql 2.4.7, whose wheels bundle FreeTDS (no ODBC driver to install). The shared
     SQL layer and the users example, which runs on SQL Server 2022 in a container with Testcontainers.
   uk: >-
-    Microsoft SQL Server через pymssql 2.4.8, wheel-пакети якого містять FreeTDS (не треба встановлювати ODBC-драйвер).
+    Microsoft SQL Server через pymssql 2.4.7, wheel-пакети якого містять FreeTDS (не треба встановлювати ODBC-драйвер).
     Спільний SQL-шар і приклад users, який виконується на SQL Server 2022 у контейнері з Testcontainers.
 details:
   en: >-
@@ -35,11 +35,11 @@ depth: full
 module: db
 versions:
   - label: current
-    version: 2.4.8
+    version: 2.4.7
     artifacts: []
     packages:
       - name: pymssql
-        version: 2.4.8
+        version: 2.4.7
         dev: true
 templates: [db-sql, db-mssql]
 verifiedAt: "2026-12-17"

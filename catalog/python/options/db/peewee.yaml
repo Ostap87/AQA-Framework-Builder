@@ -11,14 +11,14 @@ summary:
 details:
   en: >-
     Why chosen: a short API that is quick to read in a test, a single package with no dependencies;
-    types-peewee (4.5.3.20261216) gives mypy its types. PostgreSQL goes through psycopg 3, MySQL and MariaDB through
+    types-peewee (4.5.3.20261126) gives mypy its types. PostgreSQL goes through psycopg 3, MySQL and MariaDB through
     PyMySQL. What is generated: db/peewee_database.py (open_peewee), and with the examples db/peewee_users.py (a
     UserModel and PeeweeUsers) and tests/db/test_users_peewee.py on the users contract. When not: SQL Server or Oracle
     is your database (peewee has no backend for them; their users tests skip); you need migrations with Alembic
     (use SQLAlchemy). MIT.
   uk: >-
     Чому обирають: короткий API, який легко читати в тесті, один пакет без залежностей; types-peewee
-    (4.5.3.20261216) дає mypy типи. PostgreSQL працює через psycopg 3, MySQL і MariaDB — через PyMySQL. Що
+    (4.5.3.20261126) дає mypy типи. PostgreSQL працює через psycopg 3, MySQL і MariaDB — через PyMySQL. Що
     генерується: db/peewee_database.py (open_peewee), а з прикладами — db/peewee_users.py (UserModel і PeeweeUsers) і
     tests/db/test_users_peewee.py на контракті users. Коли не підходить: ваша БД — SQL Server чи Oracle (peewee не має
     для них бекенда; їхні тести users пропускаються); потрібні міграції з Alembic (використайте SQLAlchemy). MIT.
@@ -54,7 +54,7 @@ versions:
         version: 4.5.3
         dev: true
       - name: types-peewee
-        version: 4.5.3.20261216
+        version: 4.5.3.20261126
         dev: true
 templates: [db-peewee]
 verifiedAt: "2026-12-17"

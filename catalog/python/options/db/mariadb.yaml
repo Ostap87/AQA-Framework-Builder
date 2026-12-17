@@ -40,7 +40,7 @@ versions:
         dev: true
         extras: [rsa]
       - name: types-pymysql
-        version: 1.2.4.20261216
+        version: 1.2.4.20261204
         dev: true
 templates: [db-sql, db-mysql]
 verifiedAt: "2026-12-17"

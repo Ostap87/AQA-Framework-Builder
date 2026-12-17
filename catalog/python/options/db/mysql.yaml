@@ -13,13 +13,13 @@ summary:
 details:
   en: >-
     Why chosen: pure Python, so it installs the same on every platform and Python version; SQLAlchemy and peewee
-    support it. types-pymysql (1.2.4.20261216) gives mypy its types. What is generated: db/mysql.py (open_mysql for
+    support it. types-pymysql (1.2.4.20261204) gives mypy its types. What is generated: db/mysql.py (open_mysql for
     mysql:// and mariadb:// URLs, an autocommit connection), the shared db/sql.py and db/database.py, and with the
     examples the users tests in tests/db/ (on mysql:8.4 when Testcontainers is selected). When not: the product uses
     another database; you need the speed of a C driver (mysqlclient) for bulk loads. MIT.
   uk: >-
     Чому обирають: чистий Python, тож встановлюється однаково на кожній платформі й версії Python; його підтримують
-    SQLAlchemy і peewee. types-pymysql (1.2.4.20261216) дає mypy типи. Що генерується: db/mysql.py (open_mysql для
+    SQLAlchemy і peewee. types-pymysql (1.2.4.20261204) дає mypy типи. Що генерується: db/mysql.py (open_mysql для
     URL mysql:// і mariadb://, з'єднання в режимі autocommit), спільні db/sql.py і db/database.py, а з прикладами —
     тести users у tests/db/ (на mysql:8.4, коли обрано Testcontainers). Коли не підходить: продукт використовує іншу
     БД; для масового завантаження потрібна швидкість драйвера на C (mysqlclient). MIT.
@@ -40,7 +40,7 @@ versions:
         dev: true
         extras: [rsa]
       - name: types-pymysql
-        version: 1.2.4.20261216
+        version: 1.2.4.20261204
         dev: true
 templates: [db-sql, db-mysql]
 verifiedAt: "2026-12-17"

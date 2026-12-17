@@ -3,10 +3,10 @@ step: db
 name: Redis (redis-py)
 summary:
   en: >-
-    Redis through redis-py 8.2.1: a key-value store with JSON values and an optional time to live. With
+    Redis through redis-py 8.2.0: a key-value store with JSON values and an optional time to live. With
     Testcontainers, a test against redis:7-alpine in a container.
   uk: >-
-    Redis через redis-py 8.2.1: сховище ключ-значення зі значеннями JSON і необов'язковим часом життя. З
+    Redis через redis-py 8.2.0: сховище ключ-значення зі значеннями JSON і необов'язковим часом життя. З
     Testcontainers — тест на redis:7-alpine у контейнері.
 details:
   en: >-
@@ -31,11 +31,11 @@ depth: full
 module: db
 versions:
   - label: current
-    version: 8.2.1
+    version: 8.2.0
     artifacts: []
     packages:
       - name: redis
-        version: 8.2.1
+        version: 8.2.0
         dev: true
 templates: [db-redis]
 verifiedAt: "2026-12-17"
