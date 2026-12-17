@@ -396,8 +396,8 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
 
   // 3b2. A Python project installs its `[dependency-groups] dev` group only (pip: `pip install --group dev`, plan 9b), so a
   // PyPI package without `dev: true` would land in `[project] dependencies`, which no install reads.
-  // 3b3. The schema lets a PyPI release keep its two segments as published (websockets 17.4, plan 9c QH-7); an npm (or any
-  // other) version has three.
+  // 3b3. The schema lets a PyPI release keep its two segments as published (websockets 17.4, plan 9c QH-7) or a fourth
+  // (stub packages); an npm (or any other) version has exactly three, with an optional -prerelease suffix.
   if (catalog.language === 'python') {
     for (const option of catalog.options) {
       (option.versions ?? []).forEach((variant, vi) => {
@@ -415,7 +415,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     for (const option of catalog.options) {
       (option.versions ?? []).forEach((variant, vi) => {
         (variant.packages ?? []).forEach((p, pi) => {
-          if (/^[0-9]+\.[0-9]+\.[0-9]+/.test(p.version)) return;
+          if (/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/.test(p.version)) return;
           issues.push({
             optionId: option.id,
             message: `${packageKind} ${p.name} has the version ${p.version}; outside Python a package version has three segments (major.minor.patch)`,
@@ -438,6 +438,23 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
             message: `${packageKind} ${p.name} has extras; only a PyPI package (a Python catalog) has extras`,
             ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'extras')),
           });
+        });
+      });
+    }
+  }
+
+  // 3b5. The schema's packageManager pattern is shared by every catalog: a Python option selects uv, Poetry or pip
+  // (plans 9a, 9b), any other option pnpm or Yarn with a three-segment version.
+  {
+    const allowed = catalog.language === 'python' ? /^(uv|poetry|pip)@/ : /^(pnpm|yarn)@[0-9]+\.[0-9]+\.[0-9]+$/;
+    const names = catalog.language === 'python' ? 'uv, poetry or pip' : 'pnpm or yarn with a major.minor.patch version';
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        if (variant.packageManager === undefined || allowed.test(variant.packageManager)) return;
+        issues.push({
+          optionId: option.id,
+          message: `the package manager ${variant.packageManager} is not one a ${catalog.language} catalog selects (${names})`,
+          ...at('option', option.id, jsonPointer('versions', vi, 'packageManager')),
         });
       });
     }

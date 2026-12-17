@@ -80,7 +80,10 @@ describe('validateCatalog', () => {
 
   it('accepts a two-part PEP 440 version for Poetry and pip only (plan 9b)', () => {
     const named = (packageManager: string) =>
-      catalog({ options: [option({ versions: [{ label: 'current', version: '1', artifacts: [], packageManager }] })] });
+      catalog({
+        language: /^(pnpm|yarn)@/.test(packageManager) ? 'typescript' : 'python',
+        options: [option({ versions: [{ label: 'current', version: '1', artifacts: [], packageManager }] })],
+      });
     for (const spec of ['pip@27.0', 'poetry@2.6', 'pip@26.3.1', 'uv@0.13.15', 'pnpm@12.29.0']) expect(messages(named(spec)), spec).toBe('');
     for (const spec of ['uv@0.13', 'pnpm@12.29', 'pip@27', 'pip@27.0.1.2']) expect(messages(named(spec)), spec).toMatch(/packageManager|pattern/);
   });
@@ -652,6 +655,36 @@ describe('validateCatalog', () => {
           'npm package websockets has the version 17.4; outside Python a package version has three segments (major.minor.patch)',
           '/versions/0/packages/0/version',
         ],
+      ]);
+    });
+
+    it('outside Python takes exactly major.minor.patch with an optional prerelease, as main did (no fourth segment, QPM-2)', () => {
+      const o = (version: string) =>
+        option({ id: 'zod', default: true, versions: [{ label: 'current' as const, version, artifacts: [], packages: [{ name: 'zod', version, dev: true }] }] });
+      const messages = (language: Catalog['language'], version: string) =>
+        validateCatalog(catalog({ language, options: [o(version)] }), schemas).map((i) => [i.message, i.pointer]);
+      expect(messages('typescript', '4.6.7')).toEqual([]);
+      expect(messages('typescript', '4.0.0-beta.1')).toEqual([]);
+      expect(messages('typescript', '4.6.7.1')).toEqual([
+        ['npm package zod has the version 4.6.7.1; outside Python a package version has three segments (major.minor.patch)', '/versions/0/packages/0/version'],
+      ]);
+      expect(messages('java', '4.6.7.1')).toHaveLength(1);
+      expect(messages('python', '2.33.0.20261030')).toEqual([]);
+    });
+
+    it('takes uv, Poetry or pip in a Python catalog and pnpm or Yarn (major.minor.patch) elsewhere as the package manager (QPM-2)', () => {
+      const o = (packageManager: string) => option({ id: 'pm', default: true, versions: [{ label: 'current' as const, version: '1', artifacts: [], packageManager }] });
+      const messages = (language: Catalog['language'], packageManager: string) =>
+        validateCatalog(catalog({ language, options: [o(packageManager)] }), schemas).map((i) => [i.message, i.pointer]);
+      expect(messages('typescript', 'pnpm@12.29.0')).toEqual([]);
+      expect(messages('typescript', 'yarn@4.12.0')).toEqual([]);
+      expect(messages('typescript', 'poetry@2.5')).toEqual([
+        ['the package manager poetry@2.5 is not one a typescript catalog selects (pnpm or yarn with a major.minor.patch version)', '/versions/0/packageManager'],
+      ]);
+      expect(messages('java', 'uv@0.13.15')).toHaveLength(1);
+      for (const pm of ['uv@0.13.15', 'poetry@2.5.3', 'pip@27.0']) expect(messages('python', pm)).toEqual([]);
+      expect(messages('python', 'pnpm@12.29.0')).toEqual([
+        ['the package manager pnpm@12.29.0 is not one a python catalog selects (uv, poetry or pip)', '/versions/0/packageManager'],
       ]);
     });
 
