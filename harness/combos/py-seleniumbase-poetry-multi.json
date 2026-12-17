@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyseleniumbasepoetrymulti",
     "version": "0.1.0",
-    "description": "Poetry project of modules with SeleniumBase and the requests API client, pytest-html, ruff and mypy, on Bitbucket Pipelines with the Ukrainian tutorial",
+    "description": "Poetry project of modules with SeleniumBase on pytest-xdist workers and the requests API client, pytest-html, ruff and mypy, on Bitbucket Pipelines with the Ukrainian tutorial",
     "environments": [
       "dev",
       "stage"
@@ -22,7 +22,8 @@
       "poetry"
     ],
     "runner": [
-      "pytest"
+      "pytest",
+      "pytest-xdist"
     ],
     "web": [
       "seleniumbase"

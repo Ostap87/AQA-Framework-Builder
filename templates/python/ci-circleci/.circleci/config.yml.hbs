@@ -70,7 +70,7 @@ jobs:
           command: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
 {{#if py.browsers.webDriver}}
-      # Google Chrome for the WebDriver tests (BROWSER=chrome; Selenium Manager downloads the matching driver; the image runs as root).
+      # Google Chrome for the WebDriver tests (BROWSER=chrome; {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}; the image runs as root).
       - run:
           name: Install Google Chrome
           command: curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update && apt-get install -y /tmp/chrome.deb
@@ -92,6 +92,11 @@ jobs:
       - store_artifacts:
           path: allure-results
           destination: allure-results
+{{/if}}
+{{#if has.seleniumbase}}
+      - store_artifacts:
+          path: latest_logs
+          destination: latest_logs
 {{/if}}
 
 workflows:

@@ -9,7 +9,7 @@
 {{/if}}
 {{/if}}
 {{#if py.browsers.webDriver}}
-// The WebDriver tests need Google Chrome on the agents (or the browser BROWSER names: edge, firefox); Selenium Manager downloads its driver.
+// The WebDriver tests need Google Chrome on the agents (or the browser BROWSER names: edge, firefox); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 // - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite by default; "Run..." chooses the
 //   suite and the environment
@@ -51,6 +51,9 @@ object {{py.pm.ci.teamcityObject}} {
 {{/if}}
 {{#if has.allurePytest}}
         +:allure-results/** => allure-results.zip
+{{/if}}
+{{#if has.seleniumbase}}
+        +:latest_logs/** => latest_logs.zip
 {{/if}}
     """
 }

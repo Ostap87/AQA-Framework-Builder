@@ -61,11 +61,14 @@ export interface PyBrowsers {
    * edge, firefox): env.py reads BROWSER and the CI images without a browser install Google Chrome.
    */
   webDriver: boolean;
+  /** Plan 9g (L1): a web-step option brings Playwright, so the CI installs Playwright's browsers (not only the API client). */
+  playwrightWeb: boolean;
 }
 
 /** The PyPI packages that make a project a Playwright one (PW_CHANNEL) or a WebDriver one (BROWSER). */
 const PLAYWRIGHT_PACKAGE = 'playwright';
 const WEBDRIVER_PACKAGE = 'selenium';
+const WEB_STEP = 'web';
 
 interface Browser extends PyBrowserTarget {
   install: string;
@@ -95,6 +98,9 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
   }
   const packages = new Set(resolved.options.flatMap(({ variant }) => (variant.packages ?? []).map((p) => p.name)));
   const webDriver = packages.has(WEBDRIVER_PACKAGE);
+  const playwrightWeb = resolved.options.some(
+    ({ option, variant }) => option.step === WEB_STEP && (variant.packages ?? []).some((p) => p.name === PLAYWRIGHT_PACKAGE),
+  );
   if (chosen.length === 0) {
     // Without Playwright (a WebDriver-only project) nothing reads PW_CHANNEL.
     const playwright = packages.has(PLAYWRIGHT_PACKAGE);
@@ -111,6 +117,7 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
       channelEnv: playwright,
       channelEnvName: playwright ? 'chromium' : '',
       webDriver,
+      playwrightWeb,
     };
   }
   const downloaded = chosen.filter((b) => b.install !== 'msedge');
@@ -130,5 +137,23 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
     channelEnv: chosen.some((b) => b.channel === CHANNEL_ENV),
     channelEnvName: chosen.find((b) => b.channel === CHANNEL_ENV)?.name ?? '',
     webDriver,
+    playwrightWeb,
   };
+}
+
+/**
+ * Plan 9g (L1, QL1-7): the CI summaries of the catalog name Playwright's Chromium as the default browser; a project with a
+ * WebDriver engine gets Google Chrome for those tests as well (or instead, without a Playwright web option).
+ */
+export function browserPhrases(browsers: PyBrowsers): [RegExp, string][] {
+  if (!browsers.webDriver) return [];
+  return browsers.playwrightWeb
+    ? [
+        [/\(Playwright's Chromium by default\)/g, "(Playwright's Chromium by default, Google Chrome for the WebDriver tests)"],
+        [/\(типово Chromium від Playwright\)/g, '(типово Chromium від Playwright, Google Chrome для WebDriver-тестів)'],
+      ]
+    : [
+        [/\(Playwright's Chromium by default\)/g, '(Google Chrome for the WebDriver tests)'],
+        [/\(типово Chromium від Playwright\)/g, '(Google Chrome для WebDriver-тестів)'],
+      ];
 }

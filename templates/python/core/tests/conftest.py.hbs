@@ -1,5 +1,12 @@
 """Fixtures of every test: the base URLs of the selected environment{{#if (or has.playwrightWeb has.seleniumbase)}}, the browser{{/if}}{{#if has.playwrightRequest}}, the API request context{{/if}}."""
 
+{{#if has.seleniumbase}}
+import os
+import shlex
+{{#if has.pytestXdist}}
+import warnings
+{{/if}}
+{{/if}}
 {{#if (or project.includeExamples has.playwrightRequest has.loguru)}}
 from collections.abc import Iterator
 {{/if}}
@@ -15,6 +22,11 @@ import pytest
 from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}BrowserType, Playwright
 {{else if has.playwrightRequest}}
 from playwright.sync_api import APIRequestContext, Playwright
+{{/if}}
+{{#if has.seleniumbase}}
+{{#if has.pytestXdist}}
+from seleniumbase import Driver
+{{/if}}
 {{/if}}
 
 {{#if project.includeExamples}}
@@ -162,11 +174,38 @@ def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[s
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config: pytest.Config) -> None:
-    """Hands BROWSER to SeleniumBase's --browser unless the command line sets it; headless unless --headed is given."""
-    if not any(arg == "--browser" or arg.startswith("--browser=") for arg in config.invocation_params.args):
+    """Hands BROWSER to SeleniumBase's --browser unless --browser is given; headless unless --headed is given.
+
+    --browser counts on the command line, in PYTEST_ADDOPTS and in the addopts of pyproject.toml.
+    """
+    args = [
+        *shlex.split(os.environ.get("PYTEST_ADDOPTS", "")),
+        *config.getini("addopts"),
+        *config.invocation_params.args,
+    ]
+    if not any(arg == "--browser" or arg.startswith("--browser=") for arg in args):
         config.option.browser = settings.browser
     if not config.option.headed:
         config.option.headless = True
+{{#if has.pytestXdist}}
+    if not hasattr(config, "workerinput") and config.getoption("numprocesses", None):
+        _download_driver(config)
+
+
+def _download_driver(config: pytest.Config) -> None:
+    """Starts the browser once in the pytest-xdist controller, so the workers find SeleniumBase's driver downloaded.
+
+    Workers that download the driver at the same time replace the file another worker runs (PermissionError on Windows).
+    """
+    shortcuts = {"use_chrome": "chrome", "use_edge": "edge", "use_firefox": "firefox"}
+    browser = next((name for dest, name in shortcuts.items() if config.getoption(dest, False)), config.option.browser)
+    if browser not in ("chrome", "edge", "firefox"):
+        return
+    try:
+        Driver(browser=browser, headless=True).quit()
+    except Exception as error:
+        warnings.warn(f"SeleniumBase could not prepare the {browser} driver: {error}", stacklevel=1)
+{{/if}}
 {{/if}}
 {{#if has.playwrightRequest}}
 

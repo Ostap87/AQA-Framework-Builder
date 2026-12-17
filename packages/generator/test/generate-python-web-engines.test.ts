@@ -184,6 +184,92 @@ describe('seleniumbase (plan 9g, L1)', () => {
   });
 });
 
+describe('QA of plan 9g, L1', () => {
+  const ALL_CI = { ...CONTAINER_CI, ...HOSTED_CI };
+  const DRIVER_TEXTS: [string, Record<string, string[]>][] = [
+    ['README.md', {}],
+    ['TUTORIAL.md', { learning: ['tutorial-en'] }],
+    ['TUTORIAL.md', { learning: ['tutorial-uk'] }],
+    ...Object.entries(CONTAINER_CI).map(([ci, { file, vcs }]): [string, Record<string, string[]>] => [file, { ci: [ci], vcs: [vcs] }]),
+  ];
+
+  it('QL1-1: a dead session (the test quit the driver) makes the screenshot hook warn instead of an INTERNALERROR', () => {
+    const conftest = text(gen(SELENIUM), 'tests/web/conftest.py');
+    expect(conftest).toContain('from selenium.common.exceptions import WebDriverException');
+    expect(conftest).toContain('from urllib3.exceptions import HTTPError');
+    expect(conftest).toMatch(/except \(WebDriverException, HTTPError\) as error:\n\s+warnings\.warn\(/);
+  });
+
+  it('QL1-2: with pytest-xdist the controller starts the browser once, so SeleniumBase downloads its driver once', () => {
+    const xdist = text(gen({ ...SELENIUMBASE, runner: ['pytest', 'pytest-xdist'] }), 'tests/conftest.py');
+    expect(xdist).toContain('from seleniumbase import Driver');
+    expect(xdist).toContain('if not hasattr(config, "workerinput") and config.getoption("numprocesses", None):');
+    expect(xdist).toContain('Driver(browser=browser, headless=True).quit()');
+    expect(text(gen(SELENIUMBASE), 'tests/conftest.py')).not.toContain('Driver(');
+  });
+
+  it('QL1-3: every CI keeps SeleniumBase\'s latest_logs/ as an artifact; Selenium alone has none', () => {
+    for (const [ci, { file, vcs }] of Object.entries(ALL_CI)) {
+      expect(text(gen({ ...SELENIUMBASE, ci: [ci], vcs: [vcs] }), file), ci).toContain('latest_logs');
+      expect(text(gen({ ...SELENIUM, ci: [ci], vcs: [vcs] }), file), ci).not.toContain('latest_logs');
+    }
+  });
+
+  it('QL1-4: the tutorial of a WebDriver-only project installs no Chromium in the CI', () => {
+    for (const learning of ['tutorial-en', 'tutorial-uk']) {
+      const tutorial = text(gen({ ...SELENIUM, learning: [learning] }), 'TUTORIAL.md');
+      expect(tutorial, learning).not.toMatch(/(installs|встановлює) Chromium/);
+      expect(text(gen({ learning: [learning] }), 'TUTORIAL.md'), learning).toMatch(/(installs|встановлює) Chromium/);
+    }
+  });
+
+  it('QL1-5: SeleniumBase downloads its own driver; Selenium Manager is named only with selenium', () => {
+    for (const [path, choices] of DRIVER_TEXTS) {
+      const base = text(gen({ ...SELENIUMBASE, ...choices }), path);
+      expect(base, path).not.toContain('Selenium Manager');
+      expect(base, path).toMatch(/SeleniumBase (downloads|завантажує)/);
+      const selenium = text(gen({ ...SELENIUM, ...choices }), path);
+      expect(selenium, path).toContain('Selenium Manager');
+      expect(selenium, path).not.toMatch(/SeleniumBase (downloads|завантажує)/);
+      const both = text(gen({ web: ['selenium', 'seleniumbase'], api: ['requests'], ...choices }), path);
+      expect(both, path).toContain('Selenium Manager');
+      expect(both, path).toMatch(/SeleniumBase (downloads|завантажує)/);
+    }
+  });
+
+  it('QL1-6: the README and the tutorial name the version of the chosen variant (pytest 9.1.1 with SeleniumBase)', () => {
+    const choices = { ...SELENIUMBASE, reports: ['pytest-html'] };
+    const readme = text(gen(choices), 'README.md');
+    expect(readme).toContain('| pytest | pytest 9.1.1: tests under tests/');
+    expect(readme).toContain('| pytest-html | pytest-html 4.0.2 writes');
+    expect(readme).not.toMatch(/pytest 9\.2\.0|pytest-html 4\.2\.0/);
+    expect(text(gen({ ...choices, learning: ['tutorial-en'] }), 'TUTORIAL.md')).toContain('- **pytest 9.1.1**: tests under tests/');
+    expect(text(gen({ ...choices, learning: ['tutorial-uk'] }), 'TUTORIAL.md')).toContain('- **pytest-html**: pytest-html 4.0.2 пише');
+    expect(text(gen({ ...SELENIUM, reports: ['pytest-html'] }), 'README.md')).toContain('| pytest | pytest 9.2.0: tests under tests/');
+  });
+
+  it('QL1-7: the CI summary names Google Chrome for the WebDriver tests, Playwright\'s Chromium only with Playwright', () => {
+    for (const [ci, { vcs }] of Object.entries(ALL_CI)) {
+      const webDriver = text(gen({ ...SELENIUM, ci: [ci], vcs: [vcs] }), 'README.md');
+      expect(webDriver, ci).not.toContain('Playwright\'s Chromium');
+      expect(webDriver, ci).toContain('the chosen browsers (Google Chrome for the WebDriver tests)');
+      const both = text(gen({ web: ['playwright-web', 'selenium'], ci: [ci], vcs: [vcs] }), 'README.md');
+      expect(both, ci).toContain('(Playwright\'s Chromium by default, Google Chrome for the WebDriver tests)');
+      expect(text(gen({ ci: [ci], vcs: [vcs] }), 'README.md'), ci).toContain('the chosen browsers (Playwright\'s Chromium by default)');
+    }
+    const uk = text(gen({ ...SELENIUM, learning: ['tutorial-uk'] }), 'TUTORIAL.md');
+    expect(uk).not.toContain('Chromium від Playwright');
+    expect(uk).toContain('обрані браузери (Google Chrome для WebDriver-тестів)');
+  });
+
+  it('QL1-8: BROWSER yields to --browser of the command line, PYTEST_ADDOPTS and the ini addopts', () => {
+    const conftest = text(gen(SELENIUMBASE), 'tests/conftest.py');
+    expect(conftest).toContain('shlex.split(os.environ.get("PYTEST_ADDOPTS", ""))');
+    expect(conftest).toContain('config.getini("addopts")');
+    expect(conftest).toContain('config.invocation_params.args');
+  });
+});
+
 describe('the browsers of a WebDriver-only project (plan 9g, L1)', () => {
   it('PW_CHANNEL only with Playwright: the API-only project keeps it', () => {
     expect(browsersOf(resolve(catalog, selection(SELENIUM))).channelEnv).toBe(false);

@@ -18,7 +18,7 @@
 {{/if}}
 {{/if}}
 {{#if py.browsers.webDriver}}
-// The WebDriver tests need Google Chrome on the agent (or the browser BROWSER names: edge, firefox); Selenium Manager downloads its driver.
+// The WebDriver tests need Google Chrome on the agent (or the browser BROWSER names: edge, firefox); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 // Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
 pipeline {
@@ -90,7 +90,7 @@ pipeline {
   post {
     always {
       junit testResults: 'test-results/junit.xml', allowEmptyResults: true
-      archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}', allowEmptyArchive: true
+      archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}{{#if has.seleniumbase}}, latest_logs/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }
   }

@@ -40,8 +40,9 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 {{/if}}
 {{#if py.browsers.webDriver}}
 - **An installed browser for the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests**: Google Chrome by default; set `BROWSER` to `edge` or
-  `firefox` for Microsoft Edge or Firefox. Selenium Manager (part of the selenium package) downloads the matching driver
-  on the first run, so nothing else is installed by hand.
+  `firefox` for Microsoft Edge or Firefox. {{#if has.selenium}}Selenium Manager (part of the selenium package) downloads the matching driver
+  {{#if has.seleniumbase}}(SeleniumBase downloads its own into its package folder) {{/if}}{{else}}SeleniumBase downloads the matching driver into its package
+  folder {{/if}}on the first run, so nothing else is installed by hand.
 {{/if}}
 {{#if dockerHelper}}
 - **Docker** (optional), for the tests that start containers: a running Docker engine (Docker Desktop, or Docker
@@ -433,7 +434,7 @@ On every change the CI configuration:
 - installs {{#if py.browsers.chosen}}the browsers of the web tests ({{py.browsers.title}}){{else}}Playwright's Chromium for the browser tests{{/if}};
 {{/if}}
 {{#if py.browsers.webDriver}}
-- uses Google Chrome for the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests (Selenium Manager downloads its driver):
+- uses Google Chrome for the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests ({{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}):
 {{#if (or has.githubActions has.azurePipelines)}}
   - the hosted Ubuntu runners have it;
 {{/if}}

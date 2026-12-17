@@ -87,7 +87,7 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 {{/if}}
 {{#if py.browsers.webDriver}}
 The {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests drive a browser installed on the computer: Google Chrome by default.
-Selenium Manager downloads the matching driver on the first run. For Microsoft Edge or Firefox, set `BROWSER` for the
+{{#if has.selenium}}Selenium Manager downloads the matching driver{{#if has.seleniumbase}}, SeleniumBase downloads its own{{/if}}{{else}}SeleniumBase downloads the matching driver{{/if}} on the first run. For Microsoft Edge or Firefox, set `BROWSER` for the
 terminal session:
 
 ```bash
@@ -461,7 +461,7 @@ Logs: every line the logger writes is printed with the output of a failed test a
 
 ## 7. Continuous integration
 
-The CI configuration of this project runs the same commands on a server: it {{py.pm.tutorialEn.ciInstalls}}{{#if has.web}}, installs {{#if py.browsers.chosen}}the browsers ({{py.browsers.title}}){{else}}Chromium{{/if}}{{/if}}{{#if py.browsers.webDriver}}, uses Google Chrome for the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests{{/if}}, runs {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke` on every
+The CI configuration of this project runs the same commands on a server: it {{py.pm.tutorialEn.ciInstalls}}{{#if has.playwrightWeb}}, installs {{#if py.browsers.chosen}}the browsers ({{py.browsers.title}}){{else}}Chromium{{/if}}{{/if}}{{#if py.browsers.webDriver}}, uses Google Chrome for the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests{{/if}}, runs {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke` on every
 change, and the full suite (`{{py.pm.ciRun}}pytest`) every night. The reports are kept as build artifacts, so you can download
 them for a failed run. Push the project to your Git server and open the pipeline view of your CI to watch the first run.
 Chosen CI: {{stepOptions.ci}}.

@@ -50,7 +50,7 @@ jobs:
 {{/if}}
 {{#if py.browsers.webDriver}}
 
-      # The WebDriver tests use the Google Chrome of the ubuntu-latest image (BROWSER=chrome); Selenium Manager downloads its driver.
+      # The WebDriver tests use the Google Chrome of the ubuntu-latest image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 {{#if has.ruff}}
 
@@ -84,5 +84,8 @@ jobs:
 {{/if}}
 {{#if has.allurePytest}}
             allure-results/
+{{/if}}
+{{#if has.seleniumbase}}
+            latest_logs/
 {{/if}}
           if-no-files-found: ignore
