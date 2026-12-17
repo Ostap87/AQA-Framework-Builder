@@ -5,6 +5,8 @@
 {{#if (eq py.pm.name "pip")}}
 # The hooks find the tools on PATH: commit from a shell (or an IDE) that uses the activated .venv.
 {{/if}}
+# `language: unsupported` needs pre-commit 4.4.0 or newer.
+minimum_pre_commit_version: '4.4.0'
 repos:
   - repo: local
     hooks:

@@ -12,7 +12,9 @@ from typing import Any
 
 import pytest
 
-from .support import docker_available, docker_target, docker_volume, reports_dir
+from {{dockerHelper.module}} import require_docker
+
+from .support import docker_target, docker_volume, reports_dir
 
 ZAP_IMAGE = "zaproxy/zap-stable:2.17.1"
 JSON_REPORT = "zap-report.json"
@@ -71,8 +73,7 @@ def test_the_scan_command_and_its_report_are_read(tmp_path: Path) -> None:
 
 @pytest.mark.security
 def test_the_baseline_scan_finds_no_high_risk_alert(base_url: str) -> None:
-    if not docker_available():
-        pytest.skip("Docker is not available: the ZAP scan runs in a container")
+    require_docker(cli=True)
     report_dir = reports_dir("zap", written_by_container=True)
     report_file = report_dir / JSON_REPORT
     report_file.unlink(missing_ok=True)
@@ -80,11 +81,12 @@ def test_the_baseline_scan_finds_no_high_risk_alert(base_url: str) -> None:
     command = zap_baseline_command(base_url, report_dir)
     scan = subprocess.run(command, timeout=600, check=False)  # nosec B603
 
-    # 0: no alert above the thresholds, 1: a FAIL, 2: a WARN (not with -I), 3: the scan itself failed.
+    # 0: the scan ran (no rules file is passed with -c, so every rule only warns and the High-risk check below decides),
+    # 1: a rule set to FAIL (only with a rules file you add: -c zap-rules.tsv), 3: the scan itself failed.
     assert report_file.is_file(), f"ZAP wrote no report (exit code {scan.returncode})"
     assert scan.returncode <= 1, f"the ZAP scan failed (exit code {scan.returncode})"
     alerts = zap_alerts(json.loads(report_file.read_text(encoding="utf-8")))
     for alert in alerts:
         print(f"ZAP [{alert.get('riskdesc')}] {alert.get('name')} ({alert.get('count', '?')} URLs)")
     assert high_alerts(alerts) == [], "ZAP reported high-risk alerts; see nonfunctional-reports/zap"
-    assert scan.returncode == 0, "ZAP reported a FAIL; see nonfunctional-reports/zap"
+    assert scan.returncode == 0, "a rule of the ZAP rules file is FAIL; see nonfunctional-reports/zap"
