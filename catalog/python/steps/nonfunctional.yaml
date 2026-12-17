@@ -1,0 +1,41 @@
+id: nonfunctional
+order: 17
+title:
+  en: Non-functional testing
+  uk: Нефункціональне тестування
+learn:
+  en: >-
+    Non-functional tests check how the system works rather than what it does: speed under load (performance),
+    accessibility, visual changes, security and resilience to failures. The everyday runs (uv run pytest and uv run
+    pytest -m smoke) only check their helpers and fast cases; the real checks carry their own pytest markers and run
+    with uv run pytest -m a11y, -m visual, -m perf, -m security or -m docker, so the everyday run stays fast and needs
+    neither Docker nor the network.
+  uk: >-
+    Нефункціональні тести перевіряють не що робить система, а як вона працює: швидкість під навантаженням
+    (продуктивність), доступність, візуальні зміни, безпеку й стійкість до збоїв. Щоденні запуски (uv run pytest і uv
+    run pytest -m smoke) лише перевіряють їхні допоміжні функції та швидкі випадки; справжні перевірки мають власні
+    маркери pytest і запускаються командами uv run pytest -m a11y, -m visual, -m perf, -m security або -m docker, тож
+    щоденний запуск лишається швидким і не потребує ні Docker, ні мережі.
+select: multi
+required: false
+groups:
+  - id: a11y
+    title:
+      en: "Accessibility (a11y)"
+      uk: "Доступність (a11y)"
+  - id: visual
+    title:
+      en: "Visual comparison"
+      uk: "Візуальне порівняння"
+  - id: perf
+    title:
+      en: "Performance"
+      uk: "Продуктивність"
+  - id: security
+    title:
+      en: "Security"
+      uk: "Безпека"
+  - id: resilience
+    title:
+      en: "Resilience"
+      uk: "Стійкість до збоїв"

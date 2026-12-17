@@ -1,0 +1,38 @@
+{{#if project.includeExamples}}
+"""tenacity: wait until a condition holds, and retry a flaky call a bounded number of times."""
+
+import time
+
+import pytest
+from tenacity import retry, stop_after_attempt, wait_none
+
+from {{py.packages.core}}.utilities.waiting import wait_until
+
+
+@pytest.mark.smoke
+def test_waits_until_the_job_is_done() -> None:
+    done_at = time.monotonic() + 0.3
+
+    status = wait_until(lambda: "done" if time.monotonic() >= done_at else None, timeout=5, interval=0.05)
+
+    assert status == "done"
+
+
+def test_a_condition_that_never_holds_times_out() -> None:
+    with pytest.raises(TimeoutError, match="did not hold"):
+        wait_until(lambda: False, timeout=0.3, interval=0.05)
+
+
+def test_a_flaky_call_is_retried_until_it_succeeds() -> None:
+    calls: list[int] = []
+
+    @retry(stop=stop_after_attempt(3), wait=wait_none(), reraise=True)
+    def flaky() -> str:
+        calls.append(1)
+        if len(calls) < 3:
+            raise ConnectionError("connection reset")
+        return "ok"
+
+    assert flaky() == "ok"
+    assert len(calls) == 3
+{{/if}}

@@ -1,0 +1,36 @@
+{{#if project.includeExamples}}
+"""pytest-mock: the `mocker` fixture replaces a call for one test and undoes it afterwards."""
+
+import time
+from collections.abc import Callable
+
+import pytest
+from pytest_mock import MockerFixture
+
+
+def wait_until_done(read_status: Callable[[], str], interval: float, tries: int) -> int:
+    """Code under test: polls a status until it is "done", sleeping `interval` seconds between tries."""
+    for attempt in range(1, tries + 1):
+        if read_status() == "done":
+            return attempt
+        time.sleep(interval)
+    raise RuntimeError(f"not done after {tries} tries")
+
+
+@pytest.mark.smoke
+def test_a_stub_answers_in_sequence_and_records_its_calls(mocker: MockerFixture) -> None:
+    read_status = mocker.Mock(side_effect=["queued", "running", "done"])
+    mocker.patch("time.sleep")
+
+    assert wait_until_done(read_status, 1, 5) == 3
+    assert read_status.call_count == 3
+
+
+def test_a_patched_sleep_skips_the_waiting(mocker: MockerFixture) -> None:
+    read_status = mocker.Mock(return_value="running")
+    sleep = mocker.patch("time.sleep")
+
+    with pytest.raises(RuntimeError, match="not done after 3 tries"):
+        wait_until_done(read_status, 60, 3)
+    assert sleep.call_args_list == [mocker.call(60)] * 3
+{{/if}}

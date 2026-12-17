@@ -1,0 +1,33 @@
+{{#if project.includeExamples}}
+"""Accessibility with axe-core: the smoke check stops on blocking violations of the login page; the a11y-marked scans
+fail on any violation of every page and run only with `{{py.pm.run}}pytest -m a11y`.
+"""
+
+import pytest
+from playwright.sync_api import Page
+
+from {{py.packages.ui}}.pages.a11y import AccessibilityChecker, blocking
+from {{py.packages.ui}}.pages.home_page import HomePage
+from {{py.packages.ui}}.pages.login_page import LoginPage
+
+
+@pytest.mark.smoke
+def test_the_login_page_has_no_critical_or_serious_violation(page: Page, browser_name: str) -> None:
+    LoginPage(page).open()
+
+    assert blocking(AccessibilityChecker(page).scan(f"login-smoke-{browser_name}")) == []
+
+
+@pytest.mark.a11y
+def test_the_home_page_has_no_violation(page: Page, browser_name: str) -> None:
+    HomePage(page).open()
+
+    assert AccessibilityChecker(page).scan(f"home-{browser_name}") == []
+
+
+@pytest.mark.a11y
+def test_the_login_page_has_no_violation(page: Page, browser_name: str) -> None:
+    LoginPage(page).open()
+
+    assert AccessibilityChecker(page).scan(f"login-{browser_name}") == []
+{{/if}}

@@ -242,6 +242,15 @@ CI-інструмент, що не є залежністю проєкту (trcli
 чи мінімальну версію Node.js — у `packages/generator/src/python/tools.ts` (невідома версія зупиняє генерацію).
 Комбінації 9e — `py-9e-*`, по одній TMS у кожній (крок tms — з одиничним вибором).
 
+**Python, план 9f.** Harness запускає pyright, bandit, vulture і deptry, коли їх вибрано, з тієї самої таблиці команд,
+що й генератор (`packages/generator/src/python/checks.ts`). Теговані запуски (`a11y`, `visual`, `perf`, `security`,
+`docker`) harness не виконує: запускайте їх вручну через `pytest -m <тег>` (`HARNESS_DOCKER=1` додає запуск `docker`).
+Тест, якому потрібен Docker, бере `require_docker` зі спільного `docker/docker_runtime.py` і оголошує тег `docker` у
+`taggedRuns`. `except (A, B):` без `as` пишіть через іменований кортеж: Ruff форматує його інакше для Python 3.14 і
+новіших. Комбінації 9f — `py-hardware-single`, `py-utilities-single`, `py-poetry-hardware-utilities-multi`,
+`py-nonfunctional-quality-single`, `py-poetry-patterns-gitlab-multi`, `py-pip-nonfunctional-bitbucket-multi` і
+`py-poetry-deptry-visual-single`.
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;

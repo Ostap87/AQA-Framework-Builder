@@ -138,6 +138,15 @@ the binary checked by SHA-256) report while the tests run; Azure Test Plans publ
 and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets. All of them work
 with uv, Poetry and pip, single and multi-module.
 
+**Python plan 9f.** Four new steps mirror Java and TypeScript. Hardware (QAT): Modbus (pymodbus), MQTT (paho-mqtt),
+OPC UA (asyncua), SCPI over a socket, serial (pyserial) and SNMP (pysnmp), each against a simulator in the test process.
+Utilities: tenacity, boto3, azure-storage-blob, google-cloud-storage, minio, paramiko, beautifulsoup4, pypdf, Mailpit,
+PyJWT, joserfc, cryptography, pytest-mock, responses, respx, time-machine and freezegun; the examples that start
+containers use the shared `docker` tag. Non-functional: axe, a pixelmatch visual comparison, Locust, the ZAP baseline
+scan in Docker, Toxiproxy and pip-audit, run as tagged tests in a separate non-functional CI job. Patterns: ADRs,
+AGENTS.md, object mothers and page objects as fixtures. Quality adds Pyright, Bandit, Vulture, deptry, pre-commit, Sonar
+(pysonar), gitleaks, Dependabot and Renovate.
+
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and

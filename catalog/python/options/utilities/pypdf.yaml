@@ -1,0 +1,44 @@
+id: pypdf
+step: utilities
+group: documents
+name: pypdf
+summary:
+  en: >-
+    pypdf 7.4.0 for reading the text of PDF documents (the role PDFBox plays for Java): reports, invoices and exports
+    that the system under test generates.
+  uk: >-
+    pypdf 7.4.0, щоб читати текст PDF-документів (роль PDFBox у Java): звіти, рахунки й експорти, які генерує система
+    під тестом.
+details:
+  en: >-
+    Why chosen: a pure-Python PDF library (BSD-3-Clause), typed and actively maintained, with no compiled dependency.
+    What is generated: src/<package>/utilities/pdf.py (pdf_text: the text of each page) and, with the examples,
+    tests/utilities/test_pdf.py (a one-page PDF built by hand, so the example needs no file). When not: the layout or
+    the images of a page matter (compare rendered pages instead).
+  uk: >-
+    Чому обирають: PDF-бібліотека на чистому Python (BSD-3-Clause) з підказками типів, що активно підтримується й не має
+    скомпільованих залежностей. Що генерується: src/<package>/utilities/pdf.py (pdf_text: текст кожної сторінки) і, з
+    прикладами, tests/utilities/test_pdf.py (одна сторінка PDF, зібрана вручну, тож прикладу не потрібен файл). Коли не
+    підходить: важливі макет чи зображення сторінки (порівнюйте відрендерені сторінки).
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: core
+versions:
+  - label: current
+    version: 7.4.0
+    artifacts: []
+    packages:
+      - name: pypdf
+        version: 7.4.0
+        dev: true
+templates: [util-core, util-pypdf]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pypdf/
+  - https://github.com/py-pdf/pypdf
+docsUrl: https://pypdf.readthedocs.io/
+githubRepo: py-pdf/pypdf

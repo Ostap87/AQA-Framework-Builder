@@ -1,0 +1,24 @@
+{{#if project.includeExamples}}
+"""Page fixtures: the tests receive opened page objects (tests/web/conftest.py) and only act and assert."""
+
+import re
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from {{py.packages.ui}}.pages.home_page import HomePage
+from {{py.packages.ui}}.pages.login_page import LoginPage
+from {{py.packages.ui}}.pages.pages import Pages
+
+
+@pytest.mark.smoke
+def test_the_login_page_fixture_is_opened(login_page: LoginPage) -> None:
+    expect(login_page.username).to_be_visible()
+
+
+def test_the_home_page_leads_to_the_login_page(home_page: HomePage, pages: Pages, page: Page) -> None:
+    home_page.go_to_login()
+
+    expect(page).to_have_url(re.compile(r"/login\.html$"))
+    expect(pages.get(LoginPage).submit).to_be_visible()
+{{/if}}

@@ -9,6 +9,7 @@
 import type { I18n } from '@fb/engine';
 import type { PyLayout, PyModule } from './layout.ts';
 import { tomlString } from './pyproject.ts';
+import { pythonCodePaths } from './checks.ts';
 
 /**
  * The build backend of every module (R-P52): pure Python (one wheel for every platform, no Rust toolchain), PEP 660
@@ -34,6 +35,15 @@ const KIND_TEXT: Record<string, I18n> = {
   'tests-protocols': { en: 'tests of other protocols and message formats', uk: 'тести інших протоколів і форматів повідомлень' },
   'tests-db': { en: 'database tests', uk: 'тести бази даних' },
   'tests-e2e': { en: 'end-to-end tests (the API and the browser together)', uk: 'наскрізні тести (API і браузер разом)' },
+  hardware: {
+    en: 'device clients, simulators and the QAT core (limits, test records)',
+    uk: 'клієнти пристроїв, симулятори та ядро QAT (межі, записи тестів)',
+  },
+  'tests-hardware': { en: 'hardware and QAT tests', uk: 'тести обладнання та QAT' },
+  'tests-nonfunctional': {
+    en: 'non-functional tests (load, security, resilience)',
+    uk: 'нефункціональні тести (навантаження, безпека, стійкість до збоїв)',
+  },
 };
 
 export interface PyModuleView extends PyModule {
@@ -76,6 +86,8 @@ export interface PyLayoutFacts {
   mypyFiles: string[];
   /** `mypyFiles` for README.md: "`conftest.py`, `demo_sut/`, `framework/` and `tests/`". */
   mypyFilesText: string;
+  /** The folders Bandit and Vulture scan (`checks.ts`): `src`, `tests`; multi: `conftest.py` and the module folders. */
+  codePaths: string[];
   /** The output path of `src/<package>/config/env.py`. */
   envPy: string;
   /** The module lines of the project tree (folders below the project root), in tree order. */
@@ -163,15 +175,21 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
       pathMap.push({ from: `src/${pkg}/protocols/`, to: folderOf(`src/${pkg}/protocols`) });
     }
     if (libraries.some((m) => m.kind === 'db')) pathMap.push({ from: `src/${pkg}/db/`, to: folderOf(`src/${pkg}/db`) });
+    if (libraries.some((m) => m.kind === 'hardware')) {
+      pathMap.push({ from: `src/${pkg}/hardware/`, to: folderOf(`src/${pkg}/hardware`) });
+    }
     pathMap.push({ from: 'tests/conftest.py', to: layout.place('tests/conftest.py') });
     pathMap.push({ from: 'tests/test_config.py', to: layout.place('tests/test_config.py') });
-    for (const [folder, kind] of [
+    const testFolders = [
       ['web', 'tests-ui'],
       ['api', 'tests-api'],
       ['protocols', 'tests-protocols'],
       ['db', 'tests-db'],
       ['e2e', 'tests-e2e'],
-    ] as const) {
+      ['hardware', 'tests-hardware'],
+      ['nonfunctional', 'tests-nonfunctional'],
+    ] as const;
+    for (const [folder, kind] of testFolders) {
       if (tests.some((m) => m.kind === kind)) pathMap.push({ from: `tests/${folder}/`, to: folderOf(`tests/${folder}`) });
     }
   }
@@ -189,6 +207,7 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
     mypyPath: libraries.map((m) => m.importRoot),
     mypyFiles,
     mypyFilesText: textList(mypyFiles.map((f) => `\`${f.endsWith('.py') ? f : `${f}/`}\``)),
+    codePaths: pythonCodePaths(layout.multi ? layout.modules.map((m) => m.dir) : []),
     envPy: layout.place(`src/${pkg}/config/env.py`),
     tree: treeLines(layout.modules),
     pathMap,
@@ -259,4 +278,42 @@ export function pyModuleFiles(layout: PyLayout, project: PyModuleProject): PyMod
       ...(module.library ? [{ path: `${packageDir}/py.typed`, content: '', ifAbsent: true }] : []),
     ];
   });
+}
+
+/**
+ * The example test of each utility option (plan 9f) that the default run selects, the files without a `docker` test
+ * first: `addopts` leaves the Docker tests out, so the S3, Azure Blob, Cloud Storage and MinIO files run only their smoke
+ * test there, and the Mailpit file, all Docker, would run nothing.
+ */
+const UTILITY_EXAMPLE_TESTS: [option: string, file: string][] = [
+  ['tenacity', 'test_tenacity.py'],
+  ['paramiko', 'test_ssh.py'],
+  ['beautifulsoup', 'test_beautifulsoup.py'],
+  ['pypdf', 'test_pdf.py'],
+  ['pyjwt', 'test_pyjwt.py'],
+  ['joserfc', 'test_joserfc.py'],
+  ['cryptography', 'test_cryptography.py'],
+  ['pytest-mock', 'test_pytest_mock.py'],
+  ['responses', 'test_responses.py'],
+  ['respx', 'test_respx.py'],
+  ['time-machine', 'test_time_machine.py'],
+  ['freezegun', 'test_freezegun.py'],
+  ['aws-sdk', 'test_s3.py'],
+  ['azure-sdk', 'test_azure_blob.py'],
+  ['google-cloud', 'test_gcs.py'],
+  ['minio', 'test_minio.py'],
+];
+
+/**
+ * The example test file README.md names under "Run one file": the web test, else an API test, else the hardware example,
+ * else the first utility example of the default run; '' when the project has none of them (no examples).
+ */
+export function oneTestOf(layout: PyLayout, has: Record<string, boolean>, includeExamples: boolean): string {
+  if (!includeExamples) return '';
+  if (has.web) return layout.place('tests/web/test_login.py');
+  if (has.playwrightRequest) return layout.place('tests/api/test_users.py');
+  if (has.requests) return layout.place('tests/api/test_users_requests.py');
+  if (has.hardware) return layout.place('tests/hardware/test_qat_core.py');
+  const utility = UTILITY_EXAMPLE_TESTS.find(([option]) => has[option]);
+  return utility === undefined ? '' : layout.place(`tests/utilities/${utility[1]}`);
 }

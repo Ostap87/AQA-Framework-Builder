@@ -1,0 +1,31 @@
+{{#if project.includeExamples}}
+"""Object Mother: named personas with unique, run-scoped ids."""
+
+import pytest
+
+from {{py.packages.core}}.config.env import settings
+from {{py.packages.core}}.data.user_mother import UserMother
+
+
+@pytest.mark.smoke
+def test_a_standard_user_is_complete_and_unique() -> None:
+    first = UserMother.standard()
+    second = UserMother.standard()
+
+    assert first["id"].startswith(f"{settings.run_id}-")
+    assert first["username"]
+    assert first["displayName"]
+    assert "@" in first["email"]
+    assert second["id"] != first["id"]
+
+
+def test_an_admin_is_marked_in_the_display_name() -> None:
+    assert UserMother.admin()["displayName"].startswith("Admin ")
+
+
+def test_with_email_keeps_the_given_address_and_a_unique_id() -> None:
+    user = UserMother.with_email("fixed@example.test")
+
+    assert user["email"] == "fixed@example.test"
+    assert user["id"] != UserMother.with_email("fixed@example.test")["id"]
+{{/if}}

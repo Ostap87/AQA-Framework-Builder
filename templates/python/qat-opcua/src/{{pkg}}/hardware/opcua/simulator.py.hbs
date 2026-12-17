@@ -1,0 +1,68 @@
+"""An OPC UA server in this process (asyncua), with the variables of a simulated device."""
+
+from types import TracebackType
+from typing import ClassVar, Self
+
+from asyncua import ua
+from asyncua.sync import Server, SyncNode
+
+from {{py.packages.hardware}}.hardware.qat.device import free_port
+
+
+class OpcUaSimulator:
+    """An OPC UA server on 127.0.0.1 and a free port with one Double variable per entry of `variables`.
+
+    The variables have the string node ids `Device/<name>` in the namespace `NAMESPACE_URI`, so a procedure runs in CI
+    without the device. Security mode None, anonymous access. asyncua runs the server on an asyncio loop in a
+    background thread; starting it takes a moment, so a test module shares one simulator where it can.
+    """
+
+    NAMESPACE_URI: ClassVar[str] = "urn:qat:simulator:device"
+
+    def __init__(self, variables: dict[str, float]) -> None:
+        self.endpoint_url = f"opc.tcp://127.0.0.1:{free_port()}/qat"
+        self._server = Server()
+        self._server.set_endpoint(self.endpoint_url)
+        self._server.set_server_name("QAT simulated device")
+        self._server.set_security_policy([ua.SecurityPolicyType.NoSecurity])
+        namespace = self._server.register_namespace(self.NAMESPACE_URI)
+        device = self._server.nodes.objects.add_object(namespace, "Device")
+        self._variables: dict[str, SyncNode] = {}
+        for name, value in variables.items():
+            node = device.add_variable(
+                ua.NodeId.string(f"Device/{name}", namespace), name, float(value), varianttype=ua.VariantType.Double
+            )
+            node.set_writable()
+            self._variables[name] = node
+        self._server.start()
+        self._running = True
+
+    def _variable(self, name: str) -> SyncNode:
+        node = self._variables.get(name)
+        if node is None:
+            raise KeyError(f"The simulator has no variable {name}")
+        return node
+
+    def set_value(self, name: str, value: float) -> None:
+        """Sets a variable, as the device would after a measurement."""
+        self._variable(name).write_value(ua.DataValue(ua.Variant(float(value), ua.VariantType.Double)))
+
+    def value(self, name: str) -> float:
+        """The value of a variable, for example one the test wrote."""
+        return float(self._variable(name).read_value())
+
+    def close(self) -> None:
+        if self._running:
+            self._running = False
+            self._server.stop()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.close()
