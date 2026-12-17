@@ -402,31 +402,32 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   `::1` (`AUTH_ALLOW_HTTP=1` allows http to another host: a test provider only); it follows no redirect, accepts only a
   discovery document whose `issuer` is the configured one (one trailing slash aside) and only `Bearer` tokens. A URL
   with user info or an `@` in its path or fragment, a backslash, whitespace or a control character is refused, as URL
-  parsers could read another host in it (an internationalised host goes in punycode, `xn--...`), and a `<placeholder>` left in the issuer, the client id,
-  the scope or the audience fails before any request. The issuer is the provider's own: Auth0
-  `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`; `https://<tenant>.auth0.com/` for older
-  US tenants) or your custom domain; Okta `https://<org>.okta.com/oauth2/default` (also `oktapreview.com`,
-  `okta-emea.com`, `okta-gov.com`, `okta.mil`) or your custom domain; Microsoft Entra ID
+  parsers could read another host in it (an internationalised host goes in punycode, `xn--...`), and so is an issuer
+  with a query (`?`: OpenID Connect issuers have none; the token URL may have one); a `<placeholder>` left in the
+  issuer, the client id, the scope or the audience fails before any request. The issuer is the provider's own: Auth0
+  `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`; `https://<tenant>.auth0.com/` for older US
+  tenants) or your custom domain; Okta `https://<org>.okta.com/oauth2/default` (also `oktapreview.com`, `okta-emea.com`,
+  `okta-gov.com`, `okta.mil`) or your custom domain; Microsoft Entra ID
   `https://login.microsoftonline.com/<tenant id>/v2.0` with the tenant id (a GUID, not a domain name or `common`;
   national clouds: `login.microsoftonline.us` for US Government, `login.partner.microsoftonline.cn` for the cloud
   operated by 21Vianet).
-- **Secrets in test output**: the errors and the `repr()` of the settings (a URL with user info shows only its scheme:
-  `https://***`; a value that is no URL with a scheme only `***`) and of the Authorization header hold no secret, and the example tests compare tokens and secrets as booleans.
-  `access_token()` returns a `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in
-  the arguments and local variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token
-  fixtures replace pytest's explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a
-  text that may hold the user info of a URL (an `@` after `//`, or `user:password@` at the start) with the masked
-  token and the type and size of the other operand. The operands are searched in the fields of dataclasses, attrs
-  classes and named tuples and the items of sequences, sets and mappings at any depth, but only the first 1000 items
-  of each container and 10 000 values in total: an item beyond the 1000 is not checked (its URL not either), a value
-  beyond the 10 000 masks the comparison ("too large to check"), and `bytes` are not checked. Only `repr()` is masked: a string made
-  from the token (`str(token)`, a slice, `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert
-  on the length or the claims of a token, never on its text.
-  pytest prints the arguments of the failing
-  frames (of every frame under `--tb=long`), those of requests, urllib3 and http.client included: a failed request
-  sent with `BearerAuth` shows the request bytes with the token there, a request of `AuthorizedSession`{{#if has.playwrightRequest}} or
-  `authorized_request`{{/if}} raises without those frames. pytest's `-l` (`--showlocals`) prints the local variables of
-  the failing frames: never use it in a run with real secrets.
+- **Secrets in test output**: the errors and the `repr()` of the settings (a URL with user info, or an issuer with a
+  query, shows only its scheme: `https://***`; a value that is no URL with a scheme only `***`) and of the Authorization
+  header hold no secret, and the example tests compare tokens and secrets as booleans. `access_token()` returns a
+  `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments and local
+  variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
+  explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a text that may hold the user
+  info of a URL (an `@` after `//`, or `user:password@` at the start) with the masked token and the type and size of the
+  other operand. The operands are searched in the fields of dataclasses, attrs classes and named tuples and the items of
+  sequences, sets and mappings at any depth, but only the first 1000 items of each container and 10 000 values in total:
+  an item beyond the 1000 is not checked (its URL not either), a value beyond the 10 000 masks the comparison ("too
+  large to check"), and `bytes` are not checked. Only `repr()` is masked: a string made from the token (`str(token)`, a
+  slice, `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert on the length or the claims of a
+  token, never on its text. pytest prints the arguments of the failing frames (of every frame under `--tb=long`), those
+  of requests, urllib3 and http.client included: a failed request sent with `BearerAuth` shows the request bytes with
+  the token there, a request of `AuthorizedSession`{{#if has.playwrightRequest}} or `authorized_request`{{/if}} raises
+  without those frames. pytest's `-l` (`--showlocals`) prints the local variables of the failing frames: never use it in
+  a run with real secrets.
 - **Providers** (`src/{{py.package}}/auth/providers.py`): the presets of {{#if has.keycloak}}Keycloak, {{/if}}{{#if has.entraId}}Microsoft Entra ID, {{/if}}{{#if has.okta}}Okta, {{/if}}{{#if has.auth0}}Auth0, {{/if}}{{#if has.genericOidc}}any OIDC provider, {{/if}}with placeholders;
   `AUTH_PROVIDER` picks one and every `AUTH_*` variable of `.env.example` overrides a value. The `auth_client` fixture
   gives the tests one client for the run.{{#if has.web}} `auth_storage_state` is a browser storage state with the token in
@@ -444,16 +445,17 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 {{/if}}
 {{#if has.hashicorpVault}}
-- **hvac** (`src/{{py.package}}/secrets/vault_secret_store.py`): `vault_secret_store().get("aqa/app", "password")` reads a
-  key of a secret of the KV version 2 engine of HashiCorp Vault (`VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_MOUNT`,
+- **hvac** (`src/{{py.package}}/secrets/vault_secret_store.py`): `vault_secret_store().get("aqa/app", "password")` reads
+  a key of a secret of the KV version 2 engine of HashiCorp Vault (`VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_MOUNT`,
   `VAULT_NAMESPACE`); the docker run tests it against a Vault dev server. The token goes only to an https Vault, or to
   http on `localhost` (`VAULT_ALLOW_HTTP=1` allows another host: a test server only), and a redirect is an error. An
-  address with user info or an `@` in its path or fragment, a backslash, whitespace or a control character is refused,
-  and an answer that is not a KV secret (the page of a proxy) is a `SecretError`.{{#unless has.authClient}} The `repr()` of `VaultSettings` masks the user
-  info of the address (it shows only `https://***`), and a pytest hook (`src/{{py.package}}/secrets/assertions.py`)
-  replaces the diff of a failed comparison of values that may hold a URL with user info (also in the fields of a
-  dataclass, a named tuple or a container, at any depth; only the first 1000 items of a container and 10 000 values in
-  total) with their types and sizes.{{/unless}}
+  address with user info or an `@` in its path or fragment, a query (`?`), a backslash, whitespace or a control
+  character is refused, and an answer that is not a KV secret (the page of a proxy) is a
+  `SecretError`.{{#unless has.authClient}} The `repr()` of `VaultSettings` masks the user info of the address (it shows
+  only `https://***`), and a pytest hook (`src/{{py.package}}/secrets/assertions.py`) replaces the diff of a failed
+  comparison of values that may hold a URL with user info (also in the fields of a dataclass, a named tuple or a
+  container, at any depth; only the first 1000 items of a container and 10 000 values in total) with their types and
+  sizes.{{/unless}}
   Licence: hvac is Apache-2.0, but the Vault server (also the `hashicorp/vault` image of the docker run) is under the
   Business Source License 1.1 (BUSL-1.1): using it to test your own systems is allowed, offering Vault as a competing
   service is not.

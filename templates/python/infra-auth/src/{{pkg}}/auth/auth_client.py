@@ -94,7 +94,7 @@ class AuthSettings:
     def __repr__(self) -> str:
         # The user info of a URL can hold a password: masked like the secrets, which repr() leaves out.
         shown = {item.name: getattr(self, item.name) for item in fields(self) if item.repr}
-        shown.update(issuer=_without_user_info(self.issuer), token_url=_without_user_info(self.token_url))
+        shown.update(issuer=_without_user_info(self.issuer, query=False), token_url=_without_user_info(self.token_url))
         return f"{type(self).__name__}({', '.join(f'{name}={value!r}' for name, value in shown.items())})"
 
 
@@ -134,12 +134,12 @@ _SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*")
 _SCHEMELESS_USER_INFO = re.compile(r"[^\s/@:]+:[^\s@]*@")
 
 
-def _without_user_info(url: str) -> str:
-    """`url` for repr(): of a plain URL (one host, no @ in the path or the fragment, see _host_of) the user info
-    masked, an @ in the query (`?email=me@corp.com`) kept; of any other value all but the scheme masked, since a
-    password with a / ? or # ends the authority early (`https://svc:12/pw@idp`) or the scheme is missing
-    (`user:password@host`): better too much masked than a password shown."""
-    if not url or _host_of(url):
+def _without_user_info(url: str, query: bool = True) -> str:
+    """`url` for repr(): of a plain URL (one host, no @ in the path or the fragment, see _host_of; no ? at all unless
+    `query`) the user info masked, an @ in the query (`?email=me@corp.com`) kept; of any other value all but the
+    scheme masked, since a password with a / ? or # ends the authority early (`https://svc:12/pw@idp`) or the scheme
+    is missing (`user:password@host`): better too much masked than a password shown."""
+    if not url or (_host_of(url) and (query or "?" not in url)):
         return _USER_INFO.sub("//***@", url)
     scheme, separator, _ = url.partition("://")
     return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"
@@ -170,16 +170,19 @@ def _host_of(url: str) -> str | None:
     return host if host == (sent_to or "").lower().strip("[]") else None
 
 
-def _url_problem(url: str, what: str, settings: AuthSettings) -> str:
-    """Why `url` cannot carry a secret, or "": one host for every parser, no placeholder left, https, or http to
-    localhost (or with allow_http)."""
+def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> str:
+    """Why `url` cannot carry a secret, or "": one host for every parser, no ? unless `query`, no placeholder left,
+    https, or http to localhost (or with allow_http)."""
     host = _host_of(url)
     if host is None:
         # The URL is not shown: user info can hold a password.
         return (
-            f"AuthClient: {what} must be a plain URL, without user info, an @ in its path, a backslash, whitespace or "
-            "control characters."
+            f"AuthClient: {what} must be a plain URL, without user info, an @ in its path or fragment, a backslash, "
+            "whitespace or control characters."
         )
+    if not query and "?" in url:
+        # Not shown either: a password that looks like a port, then a ? (`https://svc:12?pw@idp`), reads as a query.
+        return f"AuthClient: {what} must be a URL without a query (?)."
     if _has_placeholder(url):
         return f"AuthClient: replace the placeholder in {what} ({url})."
     scheme = urlsplit(url).scheme
@@ -188,12 +191,12 @@ def _url_problem(url: str, what: str, settings: AuthSettings) -> str:
     return f"AuthClient: {what} ({url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
 
 
-def _check_url(url: str, what: str, settings: AuthSettings) -> str:
+def _check_url(url: str, what: str, settings: AuthSettings, query: bool = True) -> str:
     """`url` when it can carry a secret (see _url_problem), or an AuthError."""
     # pytest leaves this frame out of a traceback, and `url` (which can hold a password in its user info) is deleted
     # before the raise, so neither --tb=long nor --full-trace prints it with the arguments of the frame.
     __tracebackhide__ = True
-    problem = _url_problem(url, what, settings)
+    problem = _url_problem(url, what, settings, query)
     if problem:
         del url
         raise AuthError(problem)
@@ -325,8 +328,9 @@ class AuthClient:
     def _fetch_discovery(self) -> Discovery:
         if not self._settings.issuer:
             raise AuthError("AuthClient: set the issuer (AUTH_ISSUER) or the token URL (AUTH_TOKEN_URL).")
-        # Checked before it is a local: a frame would show a URL with user info under --showlocals.
-        issuer = _check_url(self._settings.issuer, "the issuer (AUTH_ISSUER)", self._settings)
+        # Checked before it is a local: a frame would show a URL with user info under --showlocals. An issuer has no
+        # query (OpenID Connect Discovery 1.0, section 3; RFC 8414, section 2).
+        issuer = _check_url(self._settings.issuer, "the issuer (AUTH_ISSUER)", self._settings, query=False)
         url = f"{issuer.rstrip('/')}/.well-known/openid-configuration"
         try:
             response = requests.get(

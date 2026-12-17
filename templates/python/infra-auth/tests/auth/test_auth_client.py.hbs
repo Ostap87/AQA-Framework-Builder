@@ -224,11 +224,39 @@ def test_a_placeholder_in_the_client_id_scope_or_audience_is_never_sent(oidc_stu
 def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub: OidcStub, issuer: str) -> None:
     # urllib.parse reads 127.0.0.1 in the first one, urllib3 (which sends the request) evil.example; a password with a
     # / or # ends the authority early (host user, port 12), so an @ in the path or the fragment is refused too.
-    with pytest.raises(AuthError, match=r"the issuer \(AUTH_ISSUER\) must be a plain URL") as error:
+    refused = r"the issuer \(AUTH_ISSUER\) must be a plain URL, without user info, an @ in its path or fragment"
+    with pytest.raises(AuthError, match=refused) as error:
         AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
     shown = "stub-password" in str(error.value)
     assert not shown, "the URL with its user info is in the message"
     assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "issuer",
+    [
+        "http://127.0.0.1/realms/aqa?stub-password",
+        "http://user:12?stub-password@127.0.0.1",
+        "http://user:12/realms?stub-password@127.0.0.1",
+    ],
+)
+def test_an_issuer_with_a_query_is_refused(oidc_stub: OidcStub, issuer: str) -> None:
+    # An issuer has no query (OpenID Connect Discovery 1.0, section 3); a password that looks like a port, then a ?,
+    # reads as a query of host user, so neither the message nor the repr of the settings shows the URL.
+    with pytest.raises(AuthError, match=r"the issuer \(AUTH_ISSUER\) must be a URL without a query \(\?\)") as error:
+        AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
+    shown = "stub-password" in str(error.value) or "stub-password" in repr(AuthSettings(issuer=issuer))
+    assert not shown, "the URL is in the message or in the repr of the settings"
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_the_token_url_may_have_a_query() -> None:
+    # RFC 6749, section 3.2: the token endpoint may have a query; repr() keeps an @ in it.
+    url = "https://idp.example.com/token?tenant=me@corp.example"
+    assert AuthClient(AuthSettings(token_url=url)).token_endpoint() == url
+    assert f"token_url='{url}'" in repr(AuthSettings(token_url=url))
 
 
 @pytest.mark.smoke
@@ -243,12 +271,13 @@ def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub:
         ("https://tester:12/stub-password@idp.example.com", "https://***"),
         ("tester:stub-password@idp.example.com:8443", "***"),
         ("https://idp.example.com/me@corp.example#a@b", "https://***"),
-        ("https://idp.example.com/x?email=me@corp.example", "https://idp.example.com/x?email=me@corp.example"),
+        ("https://idp.example.com/x?email=me@corp.example", "https://***"),
+        ("https://idp.example.com/realms/aqa", "https://idp.example.com/realms/aqa"),
     ],
 )
 def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:
-    # A URL that is not plain (user info, also with a / ? or # in the password, an @ in the path or the fragment, or no
-    # scheme) shows only its scheme; an @ in the query of a plain URL is no user info: it stays.
+    # An issuer that is not plain (user info, also with a / ? or # in the password, an @ in the path or the fragment, a
+    # query, or no scheme) shows only its scheme; the token URL may have a query (test_the_token_url_may_have_a_query).
     assert f"issuer='{shown}'" in repr(AuthSettings(issuer=url))
     assert "password" not in repr(AuthSettings(token_url=url))
 
