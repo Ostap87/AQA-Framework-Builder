@@ -8,7 +8,7 @@ class LoginPage:
     """The login page of the demo app. SeleniumBase waits for every element it clicks, types into or reads."""
 
     USERNAME = "#username"
-    PASSWORD = "#password"
+    PASSWORD = "#password"  # nosec B105  # a CSS selector, not a password
     SUBMIT = '//button[normalize-space()="Log in"]'
     MESSAGE = '[role="status"]'
 
