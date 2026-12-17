@@ -4,6 +4,7 @@
  * (R-P2) and the uv version (R-P4). `pyproject.toml` itself is the `core/pyproject.toml.hbs` template (R-P6).
  */
 import type { ResolvedProject } from '@fb/engine';
+import { normalizePyPIName } from '@fb/engine';
 
 /**
  * Python 3.14 `keyword.kwlist` + `keyword.softkwlist`: an import package with one of these names cannot be imported (or
@@ -652,7 +653,7 @@ export function pythonTarget(version: string): string {
 
 /** The normalized name of a PyPI distribution (PEP 503): `Python_Dotenv` → `python-dotenv`. */
 export function normalizeDistribution(name: string): string {
-  return name.toLowerCase().replace(/[-_.]+/g, '-');
+  return normalizePyPIName(name);
 }
 
 /** The normalized names of the PyPI distributions of the resolved options and of what they are known to require. */

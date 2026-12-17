@@ -48,6 +48,11 @@ export function jsonPointer(...segments: (string | number)[]): string {
   return segments.map((s) => `/${String(s).replace(/~/g, '~0').replace(/\//g, '~1')}`).join('');
 }
 
+/** The normalized name of a PyPI distribution (PEP 503): `Python_Dotenv` → `python-dotenv`. */
+export function normalizePyPIName(name: string): string {
+  return name.toLowerCase().replace(/[-_.]+/g, '-');
+}
+
 interface SchemaError {
   instancePath: string;
   keyword: string;
@@ -372,14 +377,17 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
   // step (alternatives as well, e.g. @types/node 22 and 24 of the Node.js options; `singleSteps` is set in 2b).
   const alternatives = (a: Option, b: Option) => a.id === b.id || (a.step === b.step && singleSteps.has(a.step));
   const packageKind = catalog.language === 'typescript' ? 'npm package' : catalog.language === 'python' ? 'PyPI package' : 'package';
+  // PyPI names are keyed by their normalized form (PEP 503), as pyproject.toml does: typing_extensions is typing-extensions.
+  const packageKey = catalog.language === 'python' ? normalizePyPIName : (name: string) => name;
   const packages = new Map<string, { option: Option; version: string }[]>();
   for (const option of catalog.options) {
     (option.versions ?? []).forEach((variant, vi) => {
       if (variant.label !== 'current') return;
       (variant.packages ?? []).forEach((p, pi) => {
         const pointer = jsonPointer('versions', vi, 'packages', pi);
-        const earlier = packages.get(p.name) ?? [];
-        packages.set(p.name, [...earlier, { option, version: p.version }]);
+        const key = packageKey(p.name);
+        const earlier = packages.get(key) ?? [];
+        packages.set(key, [...earlier, { option, version: p.version }]);
         // Compared with the first earlier request that is not an alternative, so one drift is reported once.
         const first = earlier.find((e) => !alternatives(e.option, option));
         if (first !== undefined && first.version !== p.version) {
@@ -439,6 +447,19 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
             ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'extras')),
           });
         });
+      });
+    }
+  }
+
+  // 3b4b. envFiles (plan 9a, R-P31: .env.<environment> next to .env.example) is a Python generator flag; the other
+  // generators would drop it silently.
+  if (catalog.language !== 'python') {
+    for (const option of catalog.options) {
+      if (option.envFiles === undefined) continue;
+      issues.push({
+        optionId: option.id,
+        message: `option ${option.id} has envFiles; only an option of a Python catalog writes .env.<environment> files`,
+        ...at('option', option.id, jsonPointer('envFiles')),
       });
     }
   }

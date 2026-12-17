@@ -762,6 +762,40 @@ describe('validateCatalog', () => {
       }
     });
 
+    it('rejects envFiles on an option outside a Python catalog (RPM-2)', () => {
+      const o = option({ id: 'java-21', default: true, envFiles: true });
+      expect(validateCatalog(catalog({ language: 'python', options: [o] }), schemas)).toEqual([]);
+      for (const language of ['java', 'typescript'] as const) {
+        expect(validateCatalog(catalog({ language, options: [o] }), schemas)).toEqual([
+          {
+            optionId: 'java-21',
+            message: 'option java-21 has envFiles; only an option of a Python catalog writes .env.<environment> files',
+            entity: 'option',
+            entityId: 'java-21',
+            pointer: '/envFiles',
+          },
+        ]);
+      }
+    });
+
+    it('keys PyPI packages by their PEP 503 name: typing_extensions and typing-extensions are one package (RPM-4)', () => {
+      const pkg = (name: string, version: string) => [{ label: 'current' as const, version: '1', artifacts: [], packages: [{ name, version, dev: true }] }];
+      const a = option({ id: 'python-314', default: true, versions: pkg('typing_extensions', '4.16.0') });
+      const b = option({ id: 'ruff', step: 'quality', default: false, versions: pkg('typing.extensions', '4.15.0') });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      expect(validateCatalog(catalog({ language: 'python', steps, options: [a, b] }), schemas)).toEqual([
+        expect.objectContaining({
+          code: 'packageVersionConflict',
+          optionId: 'ruff',
+          message: "PyPI package typing.extensions is requested in version 4.16.0 by 'python-314' and 4.15.0 by 'ruff'; every option must use one version",
+        }),
+      ]);
+      // npm names are compared as written.
+      const c = option({ id: 'node-24', default: true, versions: pkg('lodash_es', '4.17.21') });
+      const d = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('lodash-es', '4.17.20') });
+      expect(validateCatalog(catalog({ language: 'typescript', steps, options: [c, d] }), schemas)).toEqual([]);
+    });
+
     it('accepts allowedScripts and taggedRuns (plan 7c3), and reports a package both allowed and blocked', () => {
       const withVariant = (id: string, variant: Record<string, unknown>) =>
         option({ id, default: id === 'java-21', versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: id, version: '1.0.0' }], ...variant }] });
