@@ -1,0 +1,69 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS NF Jest Tools Multi",
+    "artifactId": "ts-nf-jest-tools-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnfjesttoolsmulti",
+    "version": "0.1.0",
+    "description": "Jest with k6, ZAP and Toxiproxy in modules on Node.js 26 with pnpm, ESLint, Prettier and GitLab CI",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-26"
+    ],
+    "runner": [
+      "jest"
+    ],
+    "web": [],
+    "api": [
+      "fetch"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "k6",
+      "zap",
+      "toxiproxy"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [],
+    "buildtool": [
+      "pnpm"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 6,
+    "fullTestsMax": 6,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "scripts": [
+      "perf:k6",
+      "security:zap"
+    ]
+  }
+}

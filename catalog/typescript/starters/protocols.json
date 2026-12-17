@@ -45,6 +45,7 @@
     ],
     "utilities": [],
     "tms": [],
+    "nonfunctional": [],
     "patterns": [
       "adr"
     ],
@@ -55,6 +56,7 @@
     "ci": [
       "github-actions"
     ],
+    "infrastructure": [],
     "learning": []
   }
 }

@@ -1,0 +1,78 @@
+id: azure-playwright
+step: infrastructure
+group: cloud-browsers
+name: Azure Playwright Workspaces
+summary:
+  en: >-
+    @azure/playwright 1.1.6 with @azure/identity 4.14.1: playwright.service.config.ts runs the tests of
+    playwright.config.ts on the cloud browsers of an Azure Playwright workspace (test:azure), signed in through
+    Microsoft Entra ID. The smoke tests check the service settings with a made-up workspace, without an account.
+  uk: >-
+    @azure/playwright 1.1.6 з @azure/identity 4.14.1: playwright.service.config.ts запускає тести
+    playwright.config.ts на хмарних браузерах робочої області Azure Playwright (test:azure) із входом через Microsoft
+    Entra ID. Smoke-тести перевіряють налаштування сервісу з вигаданою робочою областю, без облікового запису.
+details:
+  en: >-
+    Why chosen: Microsoft's own cloud browsers for Playwright Test (formerly Microsoft Playwright Testing, whose package
+    is deprecated): up to 50 parallel workers without a browser lab, the same test code, sign-in
+    with Microsoft Entra ID. What is generated: playwright.service.config.ts (createAzurePlaywrightConfig, Linux
+    browsers, exposeNetwork <loopback> so the cloud browsers reach the demo app, DefaultAzureCredential), the test:azure
+    script (playwright test --config=playwright.service.config.ts --workers=20), src/infra/azurePlaywright.ts (checks
+    PLAYWRIGHT_SERVICE_URL first: without it the package stops the run with a bare message) and
+    tests/infra/azurePlaywright.spec.ts (smoke: the endpoint and the options, a fake credential, no network). Sign in
+    with az login before test:azure. The packages are MIT; the service is a paid Azure service. Not checked against
+    the real service by this builder. When not: your company has no Azure subscription, or your browsers run elsewhere.
+  uk: >-
+    Чому обирають: власні хмарні браузери Microsoft для Playwright Test (колишній Microsoft Playwright Testing, пакет якого
+    позначено як застарілий): до 50 паралельних воркерів без власної лабораторії браузерів, той
+    самий код тестів, вхід через Microsoft Entra ID. Що генерується: playwright.service.config.ts
+    (createAzurePlaywrightConfig, браузери Linux, exposeNetwork <loopback>, щоб хмарні браузери бачили
+    демо-застосунок, DefaultAzureCredential), скрипт test:azure (playwright test --config=playwright.service.config.ts
+    --workers=20), src/infra/azurePlaywright.ts (спершу перевіряє PLAYWRIGHT_SERVICE_URL: без неї пакет зупиняє запуск
+    з малозрозумілим повідомленням) і tests/infra/azurePlaywright.spec.ts (smoke: endpoint і параметри, фіктивні
+    облікові дані, без мережі). Перед test:azure увійдіть через az login. Пакети мають ліцензію MIT; сервіс — платний
+    сервіс Azure. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: у компанії немає
+    підписки Azure, або браузери запускаються деінде.
+status: active
+pricing:
+  model: paid
+  note:
+    en: The packages are free; the service is a paid Azure service (see the Azure pricing page).
+    uk: Пакети безкоштовні; сервіс — платний сервіс Azure (див. сторінку цін Azure).
+license:
+  spdx: MIT
+  note:
+    en: MIT is the licence of the npm packages; the cloud service is a paid Microsoft Azure service.
+    uk: MIT — ліцензія npm-пакетів; хмарний сервіс — платний сервіс Microsoft Azure.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The workspace runs the browsers of Playwright web tests; choose Playwright in the Web step.
+      uk: Робоча область запускає браузери вебтестів Playwright; оберіть Playwright на кроці Web.
+    fixStep: web
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.1.6
+    artifacts: []
+    packages:
+      - name: "@azure/playwright"
+        version: 1.1.6
+        dev: true
+      - name: "@azure/identity"
+        version: 4.14.1
+        dev: true
+    scripts:
+      test:azure: playwright test --config=playwright.service.config.ts --workers=20
+templates: [infra-azure-playwright]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@azure/playwright
+  - https://www.npmjs.com/package/@azure/identity
+  - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-use-service-config-file
+  - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-test-local-applications
+  - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-manage-authentication
+docsUrl: https://learn.microsoft.com/azure/app-testing/playwright-workspaces/
+githubRepo: Azure/azure-sdk-for-js

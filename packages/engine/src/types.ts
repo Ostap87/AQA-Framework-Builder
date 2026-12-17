@@ -86,6 +86,25 @@ export interface NpmPackage {
   loadedByName?: boolean;
 }
 
+/**
+ * How the generated `test`, `test:smoke` and `test:<tag>` scripts run a test runner (plan 7g). The tag syntax is a
+ * property of the runner's command line, not of a catalog option:
+ * - `grep`: `--grep @smoke`, `--grep-invert @docker` (Playwright Test);
+ * - `tags`: `--tagsFilter smoke`, `--tagsFilter "!docker"`, repeated flags are ANDed (Vitest's native tags);
+ * - `title`: the tag is part of the test title, and one `-t` regular expression picks the tests (Jest).
+ */
+export interface TestRunner {
+  /** Runs every test: `playwright test`, `vitest run`. */
+  command: string;
+  tagFilter: 'grep' | 'tags' | 'title';
+  /** The argument of a one-worker run: `--workers=1`. */
+  serial: string;
+  /** The argument that passes a run without tests: `--pass-with-no-tests`. */
+  passWithNoTests: string;
+  /** The runner's configuration file at the project root (`playwright.config.ts`); `tsconfig.json` includes it. */
+  configFile: string;
+}
+
 export interface VersionVariant {
   label: 'current' | 'previous' | 'newer';
   version: string;
@@ -129,6 +148,8 @@ export interface VersionVariant {
    * `lint: eslint .`; absent for Java options. A script name is defined by one option only.
    */
   scripts?: Record<string, string>;
+  /** The test runner the variant provides (TypeScript catalog, plan 7g); exactly one per TypeScript project. */
+  testRunner?: TestRunner;
   /**
    * The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), `<name>@<version>`
    * as in the `packageManager` field of package.json, e.g. `pnpm@12.29.0`; npm, the default, needs no option. Absent for
@@ -274,11 +295,23 @@ export interface RepoMetrics {
   latestRelease: { tag: string; publishedAt: string } | null;
 }
 
+/** npm metrics of a package (plan 7i2), written by `fb metrics` for a catalog with npm packages. */
+export interface PackageMetrics {
+  /** Downloads of the last 7 days (npm downloads API). */
+  weeklyDownloads: number;
+  /** `owner/name` of the package's GitHub repository (a key of `repositories`); `null` when not on GitHub. */
+  repository: string | null;
+}
+
 export interface CatalogMetrics {
   /** Date (YYYY-MM-DD) the metrics were collected. */
   collectedAt: string;
   source: string;
   repositories: Record<string, RepoMetrics>;
+  /** The npm downloads API (plan 7i2); present with `packages`. */
+  downloadsSource?: string;
+  /** npm packages (plan 7i2): absent for a catalog without packages; a package without an entry is normal. */
+  packages?: Record<string, PackageMetrics>;
 }
 
 /** Approximate smoke-run duration per complexity level (`build-time.json`, plan 3f2), measured by the harness. */
@@ -295,6 +328,8 @@ export interface CatalogBuildTime {
   host: string;
   basis: I18n;
   levels: Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>;
+  /** The same per package manager (plan 7i2, npm catalogs); the wizard prefers the selected one's. */
+  packageManagers?: Partial<Record<'npm' | 'pnpm' | 'yarn', Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>>>;
 }
 
 export interface Step {

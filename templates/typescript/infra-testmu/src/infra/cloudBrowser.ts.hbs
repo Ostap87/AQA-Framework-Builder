@@ -1,0 +1,26 @@
+import { env } from '{{importOf "src/config/env.ts"}}';
+import { testmuConnectOptions } from './testmuAi.ts';
+import type { ConnectOptions } from './testmuAi.ts';
+
+/** The clouds CLOUD_BROWSER can name. */
+export const CLOUD_BROWSERS = ['testmu-ai'] as const;
+
+/**
+ * The `connectOptions` of playwright.config.ts for CLOUD_BROWSER: `testmu-ai` connects every browser to TestMu AI with
+ * the LT_* credentials; empty: the browsers start on this machine.
+ */
+export function cloudConnectOptions(cloud: string = env.cloudBrowser): ConnectOptions | undefined {
+  if (cloud === '') return undefined;
+  if (cloud !== 'testmu-ai') {
+    throw new Error(`Unknown CLOUD_BROWSER "${cloud}"; expected one of: ${CLOUD_BROWSERS.join(', ')}.`);
+  }
+  const { testmu } = env;
+  return testmuConnectOptions(
+    {
+      ...testmu,
+      build: `{{project.artifactId}} ${env.name}`,
+      playwrightVersion: '{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}}',
+    },
+    testmu.tunnel,
+  );
+}

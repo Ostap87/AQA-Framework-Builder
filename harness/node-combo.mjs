@@ -3,14 +3,28 @@
 
 /**
  * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), `docker` (plan
- * 7c3: the project has tests tagged @docker, run by `test:docker`), `gitHook` (plan 7f1d1: the project has the gitleaks
+ * 7c3: the project has tests tagged @docker, run by `test:docker`), `cloud` (plan 7h: tests tagged @cloud, run by
+ * `test:cloud`), `container` (plan 7h: a Dockerfile and a compose file), `taggedRuns` (plan 7f2: the exact test count
+ * of every other `test:<tag>` script, `{ "a11y": 2 }`), `scripts` (plan 7f2: the tool scripts that
+ * HARNESS_NONFUNCTIONAL=1 runs, `["perf:k6", "audit"]`), `gitHook` (plan 7f1d1: the project has the gitleaks
  * pre-commit hook, and init-git must enable it, checked as for Java) and `husky` (plan 7f1d2: the project has the Husky
  * pre-commit hook with lint-staged; init-git must enable it, and a commit through it must format the staged files).
  */
 export const NODE_EXPECT_KEYS = [
-  'smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker', 'gitHook', 'husky',
+  'smokeTestsMin',
+  'smokeTestsMax',
+  'fullTestsMin',
+  'fullTestsMax',
+  'fullRunExceedsSmoke',
+  'docker',
+  'cloud',
+  'container',
+  'taggedRuns',
+  'scripts',
+  'gitHook',
+  'husky',
 ];
-const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker', 'gitHook', 'husky'];
+const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker', 'cloud', 'container', 'gitHook', 'husky'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a TypeScript combo; empty when it is absent or valid. */
@@ -28,7 +42,53 @@ export function nodeExpectProblems(expect) {
   for (const key of BOOLEAN_KEYS) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
+  const runs = expect.taggedRuns;
+  if (runs !== undefined) {
+    const valid =
+      typeof runs === 'object' && runs !== null && !Array.isArray(runs) &&
+      Object.values(runs).every((n) => Number.isInteger(n) && n >= 0);
+    if (!valid) problems.push('"expect.taggedRuns" must map each tag to a non-negative integer');
+    else if ('docker' in runs || 'smoke' in runs) problems.push('"expect.taggedRuns" must not list docker or smoke (they have keys of their own)');
+  }
+  const scripts = expect.scripts;
+  if (scripts !== undefined && !(Array.isArray(scripts) && scripts.length > 0 && scripts.every((s) => typeof s === 'string' && s !== ''))) {
+    problems.push('"expect.scripts" must be a non-empty list of script names');
+  }
   return problems;
+}
+
+/**
+ * Tags of `test:<tag>` scripts that the harness handles itself, or never runs: smoke, docker (plan 7c3), cloud (plan
+ * 7h: `expect.cloud`) and ai (plan 7g: the @ai tests of Stagehand need a model API key and run only through test:ai).
+ */
+const OWN_RUNS = new Set(['smoke', 'docker', 'cloud', 'ai']);
+
+/**
+ * The tags of the `test:<tag>` scripts of a generated package.json that run only the tests tagged @<tag> (plan 7f2:
+ * a11y, visual), without the runs of OWN_RUNS, which have checks of their own; sorted.
+ */
+export function nodeTaggedRuns(packageJson) {
+  return Object.entries(packageJson.scripts ?? {})
+    .map(([name, command]) => [/^test:(.+)$/.exec(name)?.[1], command])
+    .filter(([tag, command]) => tag !== undefined && !OWN_RUNS.has(tag) && String(command).includes(`--grep @${tag} `))
+    .map(([tag]) => tag)
+    .sort();
+}
+
+/**
+ * The first problem of `expect.taggedRuns` and `expect.scripts` against a generated package.json, or undefined: every
+ * tagged run needs its count, no count without its script, and every listed script must exist.
+ */
+export function nodeRunsProblem(expect, packageJson) {
+  const tags = nodeTaggedRuns(packageJson);
+  const expected = Object.keys(expect?.taggedRuns ?? {}).sort();
+  const missing = tags.filter((t) => !expected.includes(t));
+  if (missing.length > 0) return `package.json has ${missing.map((t) => `test:${t}`).join(', ')}: set its count in "expect.taggedRuns"`;
+  const extra = expected.filter((t) => !tags.includes(t));
+  if (extra.length > 0) return `"expect.taggedRuns" lists ${extra.join(', ')}, but package.json has no such test:<tag> script`;
+  const absent = (expect?.scripts ?? []).filter((s) => typeof packageJson.scripts?.[s] !== 'string');
+  if (absent.length > 0) return `"expect.scripts" lists ${absent.join(', ')}, not in package.json`;
+  return undefined;
 }
 
 /**
@@ -55,6 +115,65 @@ export function playwrightTaggedTests(report, tag) {
     (suite.specs ?? []).reduce((sum, spec) => sum + ((spec.tags ?? []).includes(bare) ? (spec.tests ?? []).length : 0), 0) +
     (suite.suites ?? []).reduce((sum, child) => sum + count(child), 0);
   return report.suites.reduce((sum, suite) => sum + count(suite), 0);
+}
+
+/**
+ * The runner of a generated project's test scripts (plan 7g), read from its `test` script (package.json data, never an
+ * option id): `playwright` (`playwright test …`), `vitest` (`vitest run …`) or `jest` (`node … jest/bin/jest.js …`).
+ * Throws on another command.
+ */
+export function nodeTestRunner(packageJson) {
+  const test = packageJson?.scripts?.test;
+  if (typeof test === 'string') {
+    if (/^playwright test\b/.test(test)) return 'playwright';
+    if (/^vitest\b/.test(test)) return 'vitest';
+    if (/(^|[\s/])jest(\.js)?(\s|$)/.test(test)) return 'jest';
+  }
+  throw new Error(`the harness cannot tell the test runner from the test script of package.json: ${JSON.stringify(test)}`);
+}
+
+/**
+ * The extra arguments of a counted run and its environment (plan 7g): the runner writes a JSON report to `reportPath`.
+ * Playwright: the list and JSON reporters, the path in PLAYWRIGHT_JSON_OUTPUT_NAME; Vitest: the default and JSON
+ * reporters, `--outputFile.json`; Jest: `--json --outputFile`. The arguments replace the configured reporters.
+ */
+export function nodeReportArguments(runner, reportPath) {
+  switch (runner) {
+    case 'playwright':
+      return { args: ['--reporter=list,json'], env: { PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath } };
+    case 'vitest':
+      return { args: ['--reporter=default', '--reporter=json', `--outputFile.json=${reportPath}`], env: {} };
+    case 'jest':
+      return { args: ['--json', `--outputFile=${reportPath}`], env: {} };
+    default:
+      throw new Error(`unknown test runner "${runner}"`);
+  }
+}
+
+/**
+ * Tests a Vitest or Jest run executed according to its Jest-format JSON report: passed and failed tests. Tests a tag
+ * filter left out are reported as skipped (Vitest) or pending (Jest) and do not count. Throws without the counts.
+ */
+export function jestFormatExecutedTests(report) {
+  const keys = ['numPassedTests', 'numFailedTests'];
+  if (!keys.every((k) => Number.isInteger(report?.[k]))) {
+    throw new Error('the JSON report has no numPassedTests/numFailedTests counts');
+  }
+  return report.numPassedTests + report.numFailedTests;
+}
+
+/**
+ * Executed (passed or failed) tests of a Jest-format JSON report tagged `tag` (with or without its @): a Vitest tag
+ * (`tags` of the result) or the tag as a word of a Jest title (`fullName`). Throws without a `testResults` list.
+ */
+export function jestFormatTaggedExecuted(report, tag) {
+  if (!Array.isArray(report?.testResults)) throw new Error('the JSON report has no testResults list');
+  const bare = tag.replace(/^@/, '');
+  const inTitle = new RegExp(`(^|\\s)@${bare.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`);
+  return report.testResults
+    .flatMap((file) => file.assertionResults ?? [])
+    .filter((t) => (t.status === 'passed' || t.status === 'failed') && ((t.tags ?? []).includes(bare) || inTitle.test(t.fullName ?? '')))
+    .length;
 }
 
 /**

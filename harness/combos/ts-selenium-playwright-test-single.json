@@ -1,0 +1,59 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Selenium Playwright Test Single",
+    "artifactId": "ts-selenium-playwright-test-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsseleniumplaywrighttestsingle",
+    "version": "0.1.0",
+    "description": "Selenium WebDriver page objects run by Playwright Test, next to the request fixture, npm on Node.js 24",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "selenium-webdriver"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [],
+    "buildtool": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}

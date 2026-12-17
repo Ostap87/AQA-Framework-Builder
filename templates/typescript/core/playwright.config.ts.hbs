@@ -1,3 +1,4 @@
+{{#if has.playwrightTest}}
 {{#if browsers.projects}}
 import { join, sep } from 'node:path';
 {{/if}}
@@ -8,6 +9,12 @@ import { reportPortalReporter } from '{{importOf "src/reporting/reportPortal.ts"
 {{/if}}
 {{#if has.azureTestPlans}}
 import { azureTestPlansReporter } from '{{importOf "src/reporting/azureTestPlans.ts"}}';
+{{/if}}
+{{#if has.playwrightServer}}
+import { remoteConnectOptions } from '{{importOf "src/infra/remoteBrowser.ts"}}';
+{{/if}}
+{{#if has.testmuAiWeb}}
+import { cloudConnectOptions } from '{{importOf "src/infra/cloudBrowser.ts"}}';
 {{/if}}
 {{#if browsers.projects}}
 
@@ -78,6 +85,18 @@ export default defineConfig({
     baseURL: env.baseUrl,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+{{#if (or has.playwrightServer has.testmuAiWeb)}}
+{{#if (eq has.playwrightServer has.testmuAiWeb)}}
+    // A Playwright server (PW_TEST_CONNECT_WS_ENDPOINT) or TestMu AI (CLOUD_BROWSER=testmu-ai); neither: local browsers.
+    connectOptions: remoteConnectOptions(env.browserWsEndpoint) ?? cloudConnectOptions(),
+{{else if has.playwrightServer}}
+    // A Playwright server (PW_TEST_CONNECT_WS_ENDPOINT) runs the browsers; unset, they start on this machine.
+    connectOptions: remoteConnectOptions(env.browserWsEndpoint),
+{{else}}
+    // TestMu AI runs the browsers when CLOUD_BROWSER=testmu-ai; unset, they start on this machine.
+    connectOptions: cloudConnectOptions(),
+{{/if}}
+{{/if}}
   },
   projects: [
 {{#if browsers.projects}}
@@ -124,3 +143,4 @@ export default defineConfig({
     : {}),
 {{/if}}
 });
+{{/if}}

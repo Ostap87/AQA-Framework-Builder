@@ -33,6 +33,12 @@ constraints:
       en: A browser runs the web tests; choose Playwright browser tests in the Web UI step.
       uk: Браузер запускає вебтести; оберіть Playwright browser tests на кроці Web UI.
     fixStep: web
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: Playwright downloads and starts this browser for Playwright Test; with Vitest or Jest the WebDriver engines pick the browser with the BROWSER variable.
+      uk: Playwright завантажує й запускає цей браузер для Playwright Test; з Vitest чи Jest рушії WebDriver обирають браузер змінною BROWSER.
+    fixStep: runner
 default: false
 depth: wired
 module: ui

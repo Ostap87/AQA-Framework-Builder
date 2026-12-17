@@ -23,7 +23,10 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
   const names = (ids: OptionId[]) => ids.map(name).join(', ');
   const level = t(`complexity.${c.level}`);
   const buildTime = resolved.catalog.buildTime;
-  const time = buildTimeFor(buildTime, c.level);
+  // Plan 7i2: an npm catalog measures each package manager; npm (no packageManager option) is the default.
+  const manager = buildTime?.packageManagers === undefined ? undefined : (packageManagerOf(resolved) ?? 'npm');
+  const time = buildTimeFor(buildTime, c.level, manager);
+  const ownTime = manager !== undefined && buildTime?.packageManagers?.[manager as 'npm' | 'pnpm' | 'yarn']?.[c.level] !== undefined;
   const dates = resolved.options.map((o) => o.option.verifiedAt);
   const range = verifiedRange(dates);
   const stale = dates.filter((d) => staleness(d, today).stale).length;
@@ -52,6 +55,7 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
           <div className="complexity-build-time">
             <p>
               {t('complexity.buildTime', { median: time.medianSeconds, min: time.minSeconds, max: time.maxSeconds, combos: time.combos })}
+              {ownTime && ` ${t('complexity.buildTimePackageManager', { manager: manager! })}`}
             </p>
             <p className="field-hint">
               {t('complexity.buildTimeBasis', { basis: buildTime.basis[lang], date: buildTime.measuredAt, host: buildTime.host })}
@@ -85,4 +89,10 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
       </section>
     </>
   );
+}
+
+/** The package manager of the selection (`pnpm` of `pnpm@12.29.0`), from the resolved variants' `packageManager`. */
+function packageManagerOf(resolved: ResolvedProject): string | undefined {
+  const spec = resolved.options.map((o) => o.variant.packageManager).find((p) => p !== undefined);
+  return spec === undefined ? undefined : spec.slice(0, spec.indexOf('@'));
 }

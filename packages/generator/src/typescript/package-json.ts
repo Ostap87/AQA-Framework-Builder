@@ -4,13 +4,14 @@
  * - `name` = `project.artifactId`, `version`, `description`, `private: true`, `type: module`,
  *   `engines.node` = `>=<runtimeVersion>` (the Node.js major of the `build` option), `packageManager` = `pnpm@<version>` or
  *   `yarn@<version>` when the project is not built with npm (plan 7b, `package-manager.ts`).
- * - `scripts`: `test`, `test:smoke` (`--grep @smoke`), `test:<tag>` for every tag of the variants' `taggedRuns`
- *   (plan 7c3, sorted, in one worker; `test` and `test:smoke` then skip those tags with `--grep-invert`), `typecheck`, then
+ * - `scripts`: `test`, `test:smoke` (only `@smoke`), `test:<tag>` for every tag of the variants' `taggedRuns`
+ *   (plan 7c3, sorted, in one worker; `test` and `test:smoke` then skip those tags), `typecheck`, then
  *   the `scripts` of the resolved options' version variants in resolution order (data, never option ids). Without
  *   example tests (`includeExamples: false`) the test scripts pass with no tests. Yarn runs no `prepare` script of the
  *   project, so with Yarn a `prepare` command runs in `postinstall` instead (after the `postinstall` of an option).
  *   A script names a file of the single layout as `{{path:<path>}}`; it becomes the placed path (plan 7c), so the
- *   command also fits a multi-module project.
+ *   command also fits a multi-module project. `{{pm:<command>}}` becomes that command of the project's package manager
+ *   (plan 7f2: `{{pm:audit}}`, see `package-manager.ts`), so one catalog script fits npm, pnpm and Yarn.
  * - `dependencies` / `devDependencies`: the `packages` of the resolved variants (`dev: true` → devDependencies), sorted by
  *   name, exact versions. The same name and version from two options is one entry; two versions of one name throw
  *   (`fb validate` reports it as `packageVersionConflict` first).
@@ -23,24 +24,50 @@
  *   `dependenciesMeta` marks it `built` (every `allowedScripts` name, last).
  * - Two spaces, trailing newline.
  */
-import type { ResolvedProject } from '@fb/engine';
+import type { ResolvedProject, TestRunner } from '@fb/engine';
 import { packageManagerOf } from './package-manager.ts';
+import type { PackageManager } from './package-manager.ts';
 import { tsLayoutOf } from './layout.ts';
+import { testRunnerOf } from './test-runner.ts';
+
+/** The commands of the package manager a catalog script may name as `{{pm:<command>}}` (plan 7f2). */
+const PM_COMMANDS = ['audit'] as const satisfies readonly (keyof PackageManager)[];
 
 /**
- * The scripts every TypeScript project has, in this order; `tags` (sorted) are the tagged runs (plan 7c3). Several tags
- * form one quoted regular expression, which cmd.exe and the POSIX shells both pass to Playwright as one argument. A
- * tagged run uses one worker: its tests start shared resources (Docker containers), one at a time, and parallel
- * Testcontainers workers race on the lock file of its reaper on Windows (EBUSY).
+ * The arguments that pick the tests tagged `only` (none: every test) without the tests tagged `skip`, in the runner's
+ * tag syntax (see `TestRunner`). Several tags form one quoted expression or regular expression, which cmd.exe and the
+ * POSIX shells both pass on as one argument.
  */
-function baseScripts(includeExamples: boolean, tags: string[]): Record<string, string> {
-  const noTests = includeExamples ? '' : ' --pass-with-no-tests';
-  const alternatives = tags.map((tag) => `@${tag}`).join('|');
-  const skip = tags.length === 0 ? '' : tags.length === 1 ? ` --grep-invert ${alternatives}` : ` --grep-invert "${alternatives}"`;
+function tagArguments(syntax: TestRunner['tagFilter'], only: string | undefined, skip: string[]): string {
+  const alternatives = skip.map((tag) => `@${tag}`).join('|');
+  switch (syntax) {
+    case 'grep': {
+      const invert = skip.length === 0 ? '' : skip.length === 1 ? ` --grep-invert ${alternatives}` : ` --grep-invert "${alternatives}"`;
+      return `${only === undefined ? '' : ` --grep @${only}`}${invert}`;
+    }
+    case 'tags':
+      return `${only === undefined ? '' : ` --tagsFilter ${only}`}${skip.map((tag) => ` --tagsFilter "!${tag}"`).join('')}`;
+    case 'title': {
+      if (skip.length === 0) return only === undefined ? '' : ` -t @${only}`;
+      const lookahead = skip.length === 1 ? `(?!.*${alternatives})` : `(?!.*(?:${alternatives}))`;
+      return ` -t "^${lookahead}${only === undefined ? '' : `.*@${only}`}"`;
+    }
+  }
+}
+
+/**
+ * The scripts every TypeScript project has, in this order; `tags` (sorted) are the tagged runs (plan 7c3). The commands
+ * come from the project's test runner (plan 7g). A tagged run uses one worker: its tests start shared resources (Docker
+ * containers), one at a time, and parallel Testcontainers workers race on the lock file of its reaper on Windows (EBUSY).
+ */
+function baseScripts(runner: TestRunner, includeExamples: boolean, tags: string[]): Record<string, string> {
+  const noTests = includeExamples ? '' : ` ${runner.passWithNoTests}`;
+  const run = (only: string | undefined, skip: string[], serial = ''): string =>
+    `${runner.command}${tagArguments(runner.tagFilter, only, skip)}${serial}${noTests}`;
   return {
-    test: `playwright test${skip}${noTests}`,
-    'test:smoke': `playwright test --grep @smoke${skip}${noTests}`,
-    ...Object.fromEntries(tags.map((tag) => [`test:${tag}`, `playwright test --grep @${tag} --workers=1${noTests}`])),
+    test: run(undefined, tags),
+    'test:smoke': run('smoke', tags),
+    ...Object.fromEntries(tags.map((tag) => [`test:${tag}`, run(tag, [], ` ${runner.serial}`)])),
     typecheck: 'tsc --noEmit',
   };
 }
@@ -66,7 +93,7 @@ export function taggedRunsOf(resolved: ResolvedProject): string[] {
 }
 
 function collect(resolved: ResolvedProject): Collected {
-  const scripts = baseScripts(resolved.project.includeExamples, taggedRunsOf(resolved));
+  const scripts = baseScripts(testRunnerOf(resolved), resolved.project.includeExamples, taggedRunsOf(resolved));
   const scriptOwner = new Map<string, string>(Object.keys(scripts).map((name) => [name, 'the generator']));
   const packages: Collected['packages'] = new Map();
   const peers: Collected['peers'] = new Map();
@@ -74,6 +101,7 @@ function collect(resolved: ResolvedProject): Collected {
   const blocked = new Set<string>();
   const allowed = new Set<string>();
   const layout = tsLayoutOf(resolved);
+  const pm = packageManagerOf(resolved);
 
   for (const { option, variant } of resolved.options) {
     for (const [name, command] of Object.entries(variant.scripts ?? {})) {
@@ -82,7 +110,11 @@ function collect(resolved: ResolvedProject): Collected {
         throw new Error(`npm script "${name}" is defined by both ${owner} and option "${option.id}".`);
       }
       scriptOwner.set(name, `option "${option.id}"`);
-      const placed = command.replace(/\{\{path:([^{}]+)\}\}/g, (_, path: string) => layout.place(path));
+      const placed = command
+        .replace(/\{\{path:([^{}]+)\}\}/g, (_, path: string) => layout.place(path))
+        .replace(/\{\{pm:([a-z]+)\}\}/g, (match, key: string) =>
+          (PM_COMMANDS as readonly string[]).includes(key) ? pm[key as (typeof PM_COMMANDS)[number]] : match,
+        );
       const unknown = /\{\{.*?\}\}/.exec(placed);
       if (unknown !== null) {
         throw new Error(`npm script "${name}" of option "${option.id}" has an unknown placeholder: ${unknown[0]}`);

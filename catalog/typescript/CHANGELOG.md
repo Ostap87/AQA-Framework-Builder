@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.22 - 2026-12-15
+## 2026.12.27 - 2026-12-15
 
 Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo. _(plan 7i1b)_
 
@@ -35,7 +35,7 @@ Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical
 - Domain preset `telecom`.
 - Domain preset `travel`.
 
-## 2026.12.21 - 2026-12-15
+## 2026.12.26 - 2026-12-15
 
 Starters for TypeScript: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols set every step at once on the wizard's first screen, each one a harness combo that builds and tests exactly that selection. _(plan 7i1a)_
 
@@ -50,7 +50,7 @@ Starters for TypeScript: Web UI + API, API only, Minimal, API + database, Hardwa
 - Starter `protocols`.
 - Starter `web-api`.
 
-## 2026.12.20 - 2026-12-15
+## 2026.12.25 - 2026-12-15
 
 Stricter and faster code checks in the Code quality step: the strict type-checked rules of typescript-eslint, Biome (lint and format in one tool, instead of ESLint and Prettier), Knip (unused files, exports and dependencies) and a Husky + lint-staged pre-commit hook. _(plan 7f1d2)_
 
@@ -63,7 +63,7 @@ Stricter and faster code checks in the Code quality step: the strict type-checke
 - **Husky + lint-staged** (`husky`), step `quality`: 9.1.7.
 - **Knip** (`knip`), step `quality`: 6.55.0.
 
-## 2026.12.19 - 2026-12-15
+## 2026.12.24 - 2026-12-15
 
 Dependency updates, secret scanning and Sonar in the Code quality step: Dependabot or Renovate, Gitleaks (a pre-commit hook and a CI job) and SonarQube Server / SonarQube Cloud (the SonarScanner for npm and a CI job). _(plan 7f1d1)_
 
@@ -76,7 +76,7 @@ Dependency updates, secret scanning and Sonar in the Code quality step: Dependab
 - **Renovate** (`renovate`), step `quality`: n/a.
 - **SonarQube Server / SonarQube Cloud** (`sonar`), step `quality`: 5.1.0.
 
-## 2026.12.18 - 2026-12-15
+## 2026.12.23 - 2026-12-15
 
 Cloud storage and mail in the Utilities step: Amazon S3 (AWS SDK v3), the MinIO client, Azure Blob Storage, Google Cloud Storage, Nodemailer and Mailpit, each with an example spec. _(plan 7f1c2)_
 
@@ -91,7 +91,7 @@ Cloud storage and mail in the Utilities step: Amazon S3 (AWS SDK v3), the MinIO 
 - **MinIO client** (`minio`), step `utilities`: 8.0.7.
 - **Nodemailer** (`nodemailer`), step `utilities`: 10.6.6.
 
-## 2026.12.17 - 2026-12-15
+## 2026.12.22 - 2026-12-15
 
 A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker and Sinon, each with an example spec, and the built-in helpers (expect.poll and toPass, retries, node:crypto, node:fs/promises) listed read-only. _(plan 7f1c1)_
 
@@ -109,7 +109,7 @@ A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Work
 - **Sinon.JS** (`sinon`), step `utilities`: 22.1.0.
 - **ssh2** (`ssh2`), step `utilities`: 1.17.0.
 
-## 2026.12.16 - 2026-12-15
+## 2026.12.21 - 2026-12-15
 
 A Hardware / QAT step: device clients and in-process simulators for Modbus TCP, MQTT, OPC UA, SNMP, SCPI and serial ports, and a QAT core (limits with pass, marginal and fail, every measurement collected before the verdict, JSON evidence) the procedures share. _(plan 7f1b)_
 
@@ -125,7 +125,7 @@ A Hardware / QAT step: device clients and in-process simulators for Modbus TCP, 
 - **SCPI over TCP (generated)** (`scpi-socket`), step `hardware`: n/a.
 - **Serial ports (serialport)** (`serialport`), step `hardware`: 13.0.0.
 
-## 2026.12.15 - 2026-12-15
+## 2026.12.20 - 2026-12-15
 
 A Patterns step: it describes the patterns every project uses (Page Object, fixtures, Service Object, test isolation, one configuration module, reporters) and offers architecture decision records in docs/adr/, AGENTS.md (with CLAUDE.md) for AI coding agents and an Object Mother (UserMother) for named test users. _(plan 7f1a)_
 
@@ -138,7 +138,7 @@ A Patterns step: it describes the patterns every project uses (Page Object, fixt
 - **AGENTS.md for coding agents** (`agents-md`), step `patterns`: n/a.
 - **Object Mother** (`object-mother`), step `patterns`: n/a.
 
-## 2026.12.14 - 2026-12-15
+## 2026.12.19 - 2026-12-15
 
 Xray, Zephyr Scale, TestRail and Azure Test Plans in the Test management step: Playwright writes test-results/junit.xml with the annotations of a test as properties, which the GitHub Actions workflow imports into Xray, Zephyr Scale or TestRail; the Azure Test Plans reporter publishes the results of the linked test cases to a test run when AZURE_TEST_PLAN_ID is set. _(plan 7e4)_
 
@@ -152,7 +152,7 @@ Xray, Zephyr Scale, TestRail and Azure Test Plans in the Test management step: P
 - **Xray** (`xray`), step `tms`: n/a.
 - **Zephyr Scale** (`zephyr-scale`), step `tms`: n/a.
 
-## 2026.12.13 - 2026-12-14
+## 2026.12.18 - 2026-12-14
 
 ReportPortal and test management: the ReportPortal agent sends the results to a launch when RP_ENABLE=true, the Qase reporter sends them to a Qase test run when QASE_MODE is not off, and Allure TestOps receives allure-results/ from allurectl in the CI; a new step "Test management" holds Qase and Allure TestOps. _(plan 7e3)_
 
@@ -167,7 +167,7 @@ ReportPortal and test management: the ReportPortal agent sends the results to a 
 - **Qase** (`qase`), step `tms`: 2.10.0.
 - **ReportPortal** (`reportportal`), step `reports`: 5.5.0.
 
-## 2026.12.12 - 2026-12-14
+## 2026.12.17 - 2026-12-14
 
 Configuration layers and winston: envalid checks the environment variables at start and lists all wrong ones at once, node-config and convict read config/<env>.json (the non-secret settings per environment, read after the environment variables and before the defaults), and winston writes the same JSON logs as pino to the console and test-results/logs/. _(plan 7e2)_
 
@@ -182,7 +182,7 @@ Configuration layers and winston: envalid checks the environment variables at st
 - **node-config** (`node-config`), step `config`: 5.0.1.
 - **winston** (`winston`), step `logging`: 3.19.0.
 
-## 2026.12.11 - 2026-12-14
+## 2026.12.16 - 2026-12-14
 
 Test data files and factories: JSON, YAML (yaml), CSV (csv-parse) and Excel (read-excel-file) readers of the users of testdata/<env>/ with a data-driven example that runs one test per user, and Fishery factories (users and orders with overrides, lists, associations, transient parameters and an afterBuild hook) that start from Faker's newUser() when Faker is chosen. _(plan 7e1)_
 
@@ -198,7 +198,7 @@ Test data files and factories: JSON, YAML (yaml), CSV (csv-parse) and Excel (rea
 - **YAML test data (yaml)** (`data-yaml`), step `data`: 2.9.1.
 - **Fishery (test data factories)** (`fishery`), step `data`: 2.4.0.
 
-## 2026.12.10 - 2026-12-14
+## 2026.12.15 - 2026-12-14
 
 Prisma ORM for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite: a schema.prisma and SQL migrations per provider, a client generated on every install (postinstall, db:generate) that reaches the database through the driver adapter of the URL scheme, and prisma migrate deploy for the migrations. With the examples it comes with a users model and migration and the users checks on a SQLite file and, with Testcontainers, on every chosen database but Oracle in a container. _(plan 7d4)_
 
@@ -212,6 +212,69 @@ Prisma ORM for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite: a schema.prism
 - **Prisma driver adapter for MySQL and MariaDB** (`prisma-mysql`), step `db`: 7.10.1 (hidden companion option).
 - **Prisma driver adapter for PostgreSQL** (`prisma-postgresql`), step `db`: 7.10.1 (hidden companion option).
 - **Prisma driver adapter for SQLite** (`prisma-sqlite`), step `db`: 7.10.1 (hidden companion option).
+
+## 2026.12.14 - 2026-12-14
+
+Non-functional checks: axe accessibility scans and Playwright screenshot comparison as tagged runs; k6, Gatling JS and Artillery load tests; Lighthouse audits through the installed browser; the ZAP baseline scan in Docker; the package manager's audit with OSV-Scanner in CI; Toxiproxy fault injection with Testcontainers. Each tool runs from its own package.json script, with a demo scenario against the demo application when the examples are chosen. _(plan 7f2)_
+
+### Added
+
+- Wizard step `nonfunctional`.
+- **Artillery** (`artillery`), step `nonfunctional`: 2.0.34.
+- **axe-core for Playwright** (`axe-playwright`), step `nonfunctional`: 4.14.1.
+- **Dependency audit (package manager and OSV-Scanner)** (`dependency-audit`), step `nonfunctional`: 2.7.1.
+- **Gatling JS** (`gatling-js`), step `nonfunctional`: 3.16.102.
+- **Grafana k6** (`k6`), step `nonfunctional`: 2.4.0.
+- **Lighthouse** (`lighthouse`), step `nonfunctional`: 13.8.0.
+- **Playwright screenshot comparison** (`playwright-visual`), step `nonfunctional`: 1.65.2.
+- **Toxiproxy (Testcontainers)** (`toxiproxy`), step `nonfunctional`: 2.13.0.
+- **ZAP (dynamic security scan)** (`zap`), step `nonfunctional`: 2.17.1.
+
+## 2026.12.13 - 2026-12-14
+
+Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright image of the project's version, a compose file with the chosen databases and brokers in profiles), a Playwright server, cloud browsers (BrowserStack, Sauce Labs, TestMu AI, Azure Playwright Workspaces), identity providers (Keycloak, Auth0, Okta, Microsoft Entra ID, any OIDC provider) through one fetch-based token client, and secrets from HashiCorp Vault and AWS Secrets Manager. With the examples Keycloak, the Playwright server, Vault and LocalStack run in containers in the @docker tests; the paid services have @cloud tests that skip themselves without credentials. _(plan 7h)_
+
+### Added
+
+- Wizard step `infrastructure`.
+- **OIDC token client** (`auth-client`), step `infrastructure`: n/a (hidden companion option).
+- **Auth0** (`auth0`), step `infrastructure`: n/a.
+- **AWS Secrets Manager** (`aws-secrets-manager`), step `infrastructure`: 3.1189.0.
+- **Azure Playwright Workspaces** (`azure-playwright`), step `infrastructure`: 1.1.6.
+- **BrowserStack Automate** (`browserstack-web`), step `infrastructure`: 1.81.8.
+- **Docker (Dockerfile + Compose)** (`docker`), step `infrastructure`: n/a.
+- **Microsoft Entra ID** (`entra-id`), step `infrastructure`: n/a.
+- **Generic OIDC provider** (`generic-oidc`), step `infrastructure`: n/a.
+- **HashiCorp Vault** (`hashicorp-vault`), step `infrastructure`: 2.2.2.
+- **Keycloak** (`keycloak`), step `infrastructure`: 26.8.2.
+- **Okta** (`okta`), step `infrastructure`: n/a.
+- **Playwright server (Docker)** (`playwright-server`), step `infrastructure`: 1.65.2.
+- **Podman** (`podman`), step `infrastructure`: n/a.
+- **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
+
+## 2026.12.11 - 2026-12-14
+
+Test runners and web engines: Vitest 5 and Jest 30 run the API, database, protocol and Testcontainers examples through a Playwright-style test API (src/fixtures.ts), with the same test, test:smoke and test:docker scripts; WebdriverIO and Selenium WebDriver (BROWSER picks Chrome, Edge or Firefox) and Stagehand, Browserbase's AI browser automation whose @ai tests run only through test:ai, work in any runner. With Vitest or Jest the options that need Playwright Test are unavailable, with the reason. _(plan 7g)_
+
+- Vitest needs vite (8.4.2, a required peer that pnpm and Yarn do not install by themselves); Jest runs as native ES modules with Node's type stripping (no ts-jest, which needs TypeScript below 6), so enum, namespace and decorators are not supported. Tests a tag filter leaves out are reported as skipped (Vitest) or pending (Jest); without Docker, Jest's @docker suites fail instead of skipping.
+- The WebDriver engines and Stagehand exclude the Playwright browser projects. Stagehand loads an unpacked extension, which a managed Edge or Chrome may forbid (then set STAGEHAND_BROWSER_PATH); its @ai tests cost LLM tokens and the CI does not run them.
+
+### Added
+
+- **Jest** (`jest`), step `runner`: 30.5.2.
+- **Selenium WebDriver** (`selenium-webdriver`), step `web`: 4.55.0.
+- **Stagehand (AI browser automation)** (`stagehand`), step `web`: 4.5.0.
+- **Playwright-style test API for Vitest and Jest** (`test-adapter`), step `runner`: 1 (hidden companion option).
+- **Vitest** (`vitest`), step `runner`: 5.1.2.
+- **WebdriverIO** (`webdriverio`), step `web`: 10.2.0.
+
+## 2026.12.10 - 2026-12-14
+
+Catalog tooling for npm: GitHub and npm metrics (weekly downloads) and build time per package manager for the wizard; the freshness bot, fb status and fb metrics check the npm registry. _(plan 7i2)_
+
+- metrics.json: stars, last push and latest release of every package repository, and weekly npm downloads of every package.
+- build-time.json: dependency install plus the first smoke run per complexity level, measured by the harness for npm, pnpm and Yarn.
 
 ## 2026.12.9 - 2026-12-14
 

@@ -1,0 +1,56 @@
+id: selenium-webdriver
+step: web
+name: Selenium WebDriver
+summary:
+  en: >-
+    Browser tests with selenium-webdriver 4.55.0, run by the chosen test runner: page objects for the demo pages and a
+    login test tagged @smoke. BROWSER picks Chrome, Edge or Firefox; Selenium Manager downloads the driver on first use.
+  uk: >-
+    Браузерні тести з selenium-webdriver 4.55.0, які запускає обраний тест-раннер: page object для демо-сторінок і тест
+    входу з тегом @smoke. BROWSER обирає Chrome, Edge або Firefox; Selenium Manager завантажує драйвер під час першого
+    запуску.
+details:
+  en: >-
+    Why chosen: the official JavaScript bindings of Selenium, the W3C WebDriver reference implementation; a team that
+    knows Selenium from Java or Python reads the page objects at once, and they run on any Selenium Grid. Types come
+    from @types/selenium-webdriver 4.35.7 (DefinitelyTyped lags the bindings by a few minor versions). Apache-2.0. When
+    not: the project needs Playwright's auto-waiting assertions and traces; choose Playwright browser tests with
+    Playwright Test.
+  uk: >-
+    Чому обирають: офіційні JavaScript-прив'язки Selenium, еталонної реалізації W3C WebDriver; команда, яка знає
+    Selenium із Java чи Python, одразу читає page object, і вони працюють на будь-якому Selenium Grid. Типи — з
+    @types/selenium-webdriver 4.35.7 (DefinitelyTyped відстає від прив'язок на кілька мінорних версій). Apache-2.0. Коли
+    не підходить: проєкту потрібні перевірки з автоочікуванням і траси Playwright; оберіть Playwright browser tests із
+    Playwright Test.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [chrome, edge, firefox, webkit]
+    reason:
+      en: The Browsers step adds Playwright projects, which would run the Selenium specs once per browser; Selenium picks its browser with BROWSER.
+      uk: Крок Browsers додає проєкти Playwright, які запускали б спеки Selenium для кожного браузера; Selenium обирає браузер змінною BROWSER.
+    fixStep: browsers
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.55.0
+    artifacts: []
+    packages:
+      - name: selenium-webdriver
+        version: 4.55.0
+        dev: true
+      - name: "@types/selenium-webdriver"
+        version: 4.35.7
+        dev: true
+templates: [web-selenium-webdriver]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/selenium-webdriver
+  - https://www.npmjs.com/package/@types/selenium-webdriver
+  - https://www.selenium.dev/documentation/selenium_manager/
+docsUrl: https://www.selenium.dev/documentation/webdriver/

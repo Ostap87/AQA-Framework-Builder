@@ -1,0 +1,64 @@
+id: zap
+step: nonfunctional
+group: security
+name: ZAP (dynamic security scan)
+summary:
+  en: >-
+    A dynamic security scan with ZAP 2.17.1: security:zap runs the baseline scan of the zaproxy/zap-stable Docker image
+    against the demo SUT (spider and passive rules), fails on a High alert and writes HTML and JSON reports to
+    nonfunctional-reports/zap.
+  uk: >-
+    Динамічне сканування безпеки з ZAP 2.17.1: security:zap запускає базове сканування Docker-образу zaproxy/zap-stable
+    проти демо-SUT (павук і пасивні правила), падає на алерті High і пише звіти HTML і JSON у
+    nonfunctional-reports/zap.
+details:
+  en: >-
+    Why chosen: ZAP (now maintained under Checkmarx) is the most used open-source DAST tool, and its packaged baseline
+    scan needs only Docker. What is generated: tests/nonfunctional/zap/zap.ts (the docker command and the High alerts of
+    a report), zap/run.ts (starts the demo SUT when it is on, runs zap-baseline.py with the target reachable from the
+    container: host.docker.internal on Windows and macOS, the host network on Linux; lists the alerts by risk and fails
+    on any High one) and a smoke test of both functions. Only passive rules run (no attack), so the scan is safe against
+    shared environments; the README shows the API scan (zap-api-scan.py) for an OpenAPI definition. The same check as
+    the Java catalog's ZAP option, without the Java client. Licence: Apache-2.0. When not: no Docker on the test
+    machines, or security testing is done by a separate team or a commercial DAST service.
+  uk: >-
+    Чому обирають: ZAP (тепер його супроводжують під Checkmarx) — найпоширеніший відкритий DAST-інструмент, а його
+    готове базове сканування потребує лише Docker. Що генерується: tests/nonfunctional/zap/zap.ts (команда docker і
+    алерти High зі звіту), zap/run.ts (запускає демо-SUT, коли його ввімкнено, і zap-baseline.py з ціллю, доступною з
+    контейнера: host.docker.internal у Windows і macOS, мережа хоста в Linux; виводить алерти за ризиком і падає на
+    будь-якому High) і smoke-тест обох функцій. Працюють лише пасивні правила (без атаки), тож сканування безпечне для
+    спільних середовищ; README показує сканування API (zap-api-scan.py) для визначення OpenAPI. Та сама перевірка, що в
+    опції ZAP каталогу Java, без Java-клієнта. Ліцензія: Apache-2.0. Коли не підходить: на тестових машинах немає
+    Docker, або тестування безпеки виконує окрема команда чи комерційний DAST-сервіс.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        The security:zap launcher runs as a .ts file with plain node, which needs Node.js 22.18 or newer; an older
+        Node.js 22 release fails with ERR_UNKNOWN_FILE_EXTENSION: update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Лаунчер security:zap запускається як .ts-файл звичайним node, а це потребує Node.js 22.18 або новішого; старіший
+        випуск Node.js 22 падає з ERR_UNKNOWN_FILE_EXTENSION: оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 2.17.1
+    artifacts: []
+    scripts:
+      "security:zap": node {{path:tests/nonfunctional/zap/run.ts}}
+templates: [nf-support, nf-zap]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://hub.docker.com/r/zaproxy/zap-stable/tags
+  - https://www.zaproxy.org/docs/docker/baseline-scan/
+  - https://www.zaproxy.org/docs/docker/about/
+  - https://github.com/zaproxy/zaproxy/blob/main/LICENSE
+docsUrl: https://www.zaproxy.org/docs/docker/baseline-scan/
+githubRepo: zaproxy/zaproxy

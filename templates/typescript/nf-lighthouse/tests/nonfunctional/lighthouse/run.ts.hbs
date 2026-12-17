@@ -1,0 +1,51 @@
+// `{{@root.pm.run}} lighthouse`: audits the pages of lighthouseConfig.ts on {{#if project.includeExamples}}the demo SUT (started when DEMO_SUT is true) or {{/if}}BASE_URL
+// and fails when a category scores below its threshold; the HTML reports go to nonfunctional-reports/lighthouse.
+// Playwright launches the browser (PW_CHANNEL=msedge or chrome: the installed Edge or Chrome; unset: Playwright's
+// Chromium) with a remote debugging port, and Lighthouse connects to it.
+import { writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import { chromium } from '@playwright/test';
+import lighthouse from 'lighthouse';
+import { env } from '{{importOf "src/config/env.ts"}}';
+import { reportsDir, withTarget } from '../support/tools.ts';
+import { LIGHTHOUSE_CONFIG, LIGHTHOUSE_PAGES, failedCategories, lighthouseFlags } from './lighthouseConfig.ts';
+
+/** A free TCP port of this machine for the debugging port. */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      server.close(() =>
+        typeof address === 'object' && address !== null ? resolve(address.port) : reject(new Error('no port')),
+      );
+    });
+  });
+}
+
+const reports = reportsDir('lighthouse');
+
+process.exitCode = await withTarget(async (baseUrl) => {
+  const port = await freePort();
+  const browser = await chromium.launch({ channel: env.browserChannel, args: [`--remote-debugging-port=${port}`] });
+  const failures: string[] = [];
+  try {
+    for (const page of LIGHTHOUSE_PAGES) {
+      const result = await lighthouse(`${baseUrl}${page}`, lighthouseFlags(port), LIGHTHOUSE_CONFIG);
+      if (result === undefined) throw new Error(`Lighthouse returned no result for ${page}`);
+      const name = page === '/' ? 'home' : page.replace(/^\/|\.html$/g, '').replace(/\W+/g, '-');
+      writeFileSync(join(reports, `${name}.html`), String(result.report));
+      const scores = Object.fromEntries(
+        Object.entries(result.lhr.categories).map(([id, category]) => [id, category.score]),
+      );
+      console.log(`${page}: ${JSON.stringify(scores)}`);
+      failures.push(...failedCategories(scores).map((failure) => `${page} ${failure}`));
+    }
+  } finally {
+    await browser.close();
+  }
+  for (const failure of failures) console.error(`Below the threshold: ${failure}`);
+  return failures.length === 0 ? 0 : 1;
+});

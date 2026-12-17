@@ -33,19 +33,41 @@ function artifacts(option: Option): string[] {
   return (variant?.artifacts ?? []).filter((a) => a.managedOnly !== true && a.plugin !== true).map((a) => `${a.groupId}:${a.artifactId}`);
 }
 
-/** Stars, last push and latest release of the option's repository, or "not on GitHub". */
+/** npm packages of the default variant that have metrics (plan 7i2), in catalog order. */
+function measuredPackages(option: Option, metrics: CatalogMetrics): string[] {
+  const variant = option.versions.find((v) => v.label === 'current' && v.requiresAnyOf === undefined) ?? option.versions[0];
+  return (variant?.packages ?? []).map((p) => p.name).filter((name) => metrics.packages?.[name] !== undefined);
+}
+
+/**
+ * Stars, last push and latest release of the option's repository, or "not on GitHub"; for npm packages (plan 7i2) the
+ * repository of the first measured package when the option names none, and each package's weekly downloads.
+ */
 function githubCell(option: Option, metrics: CatalogMetrics, lang: Lang, t: ReturnType<typeof useT>): ReactNode {
-  const repo = option.githubRepo === undefined ? undefined : metrics.repositories[option.githubRepo];
-  if (repo === undefined) return <span className="compare-none">{t('compare.noGithub')}</span>;
+  const packages = measuredPackages(option, metrics);
+  const repoName = option.githubRepo ?? packages.map((p) => metrics.packages![p]!.repository).find((r) => r !== null) ?? undefined;
+  const repo = repoName === undefined ? undefined : metrics.repositories[repoName];
+  const downloads = packages.map((p) => (
+    <li key={`npm-${p}`}>{t('compare.downloads', { name: p, count: numberFormat(lang).format(metrics.packages![p]!.weeklyDownloads) })}</li>
+  ));
+  if (repo === undefined) {
+    if (downloads.length === 0) return <span className="compare-none">{t('compare.noGithub')}</span>;
+    return (
+      <ul className="compare-list">
+        <li className="compare-none">{t('compare.noGithub')}</li>
+        {downloads}
+      </ul>
+    );
+  }
   return (
     <ul className="compare-list">
       <li>
         {isSafeUrl(repo.url) ? (
           <a href={repo.url} target="_blank" rel="noopener noreferrer">
-            {option.githubRepo} <span className="visually-hidden">{t('option.newTab')}</span>
+            {repoName} <span className="visually-hidden">{t('option.newTab')}</span>
           </a>
         ) : (
-          option.githubRepo
+          repoName
         )}
       </li>
       <li>{t('compare.stars', { count: numberFormat(lang).format(repo.stars) })}</li>
@@ -56,6 +78,7 @@ function githubCell(option: Option, metrics: CatalogMetrics, lang: Lang, t: Retu
           : t('compare.release', { tag: repo.latestRelease.tag, date: repo.latestRelease.publishedAt })}
       </li>
       {repo.archived && <li className="compare-archived">{t('compare.archived')}</li>}
+      {downloads}
     </ul>
   );
 }
@@ -130,7 +153,9 @@ export function CompareTable({ stepTitle, options, optionName, criteria = [], me
                     {c.label[lang]}
                   </th>
                 ))}
-                {metrics !== undefined && <th scope="col">{t('compare.github', { date: metrics.collectedAt })}</th>}
+                {metrics !== undefined && (
+                  <th scope="col">{t(metrics.packages === undefined ? 'compare.github' : 'compare.githubNpm', { date: metrics.collectedAt })}</th>
+                )}
                 <th scope="col">{t('compare.verified')}</th>
                 <th scope="col">{t('compare.docs')}</th>
               </tr>

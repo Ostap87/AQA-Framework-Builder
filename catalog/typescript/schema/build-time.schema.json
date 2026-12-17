@@ -25,6 +25,21 @@
         "moderate": { "$ref": "#/$defs/level" },
         "heavy": { "$ref": "#/$defs/level" }
       }
+    },
+    "packageManagers": {
+      "description": "The same levels per package manager of the generated project (plan 7i2, npm catalogs): the wizard shows the selected one's when measured, else levels.",
+      "type": "object",
+      "propertyNames": { "enum": ["npm", "pnpm", "yarn"] },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "lean": { "$ref": "#/$defs/level" },
+          "moderate": { "$ref": "#/$defs/level" },
+          "heavy": { "$ref": "#/$defs/level" }
+        }
+      }
     }
   },
   "$defs": {

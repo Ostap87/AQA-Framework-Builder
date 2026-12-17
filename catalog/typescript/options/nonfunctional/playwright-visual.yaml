@@ -1,0 +1,62 @@
+id: playwright-visual
+step: nonfunctional
+group: visual
+name: Playwright screenshot comparison
+summary:
+  en: >-
+    Visual comparison with Playwright's own expect(page).toHaveScreenshot(), no extra package: the login and home pages
+    are compared with baselines per browser and operating system in test:visual, with a small tolerance for
+    anti-aliasing.
+  uk: >-
+    Візуальне порівняння вбудованим у Playwright expect(page).toHaveScreenshot(), без додаткового пакета: сторінки входу
+    й головна порівнюються з еталонами для кожного браузера й операційної системи в test:visual, з невеликим допуском на
+    згладжування.
+details:
+  en: >-
+    Why chosen: Playwright Test compares screenshots itself (it waits until two screenshots match, then compares them
+    with the baseline pixel by pixel and writes the expected, actual and diff images to the report), so no paid service
+    (Applitools, Percy) is needed. What is generated: tests/web/visual.spec.ts (tagged @visual, animations off, the
+    caret hidden, maxDiffPixelRatio 0.01) and the test:visual run (one worker); test and test:smoke leave it out.
+    Baselines are files next to the spec, named per browser project and platform (login-chromium-linux.png): a missing
+    one fails the first run and is written, `playwright test --grep @visual --update-snapshots=all` re-records them.
+    They depend on the browser, the OS and the fonts: record the CI baselines in the Playwright Docker image (see the
+    README) and commit them. When not: layouts change too often for pixel baselines, or the team already uses a visual
+    testing service.
+  uk: >-
+    Чому обирають: Playwright Test сам порівнює знімки екрана (чекає, доки два знімки збіжуться, потім порівнює їх з
+    еталоном попіксельно й записує очікуване, фактичне зображення й різницю у звіт), тож платний сервіс (Applitools,
+    Percy) не потрібен. Що генерується: tests/web/visual.spec.ts (тег @visual, анімації вимкнено, курсор сховано,
+    maxDiffPixelRatio 0.01) і запуск test:visual (один воркер); test і test:smoke його не запускають. Еталони — файли
+    поруч зі специфікацією з назвою за браузерним проєктом і платформою (login-chromium-linux.png): відсутній еталон
+    валить перший запуск і записується, `playwright test --grep @visual --update-snapshots=all` перезаписує їх. Вони
+    залежать від браузера, ОС і шрифтів: записуйте еталони для CI в Docker-образі Playwright (див. README) і комітьте
+    їх. Коли не підходить: макети змінюються надто часто для піксельних еталонів або команда вже користується сервісом
+    візуального тестування.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The comparison takes screenshots of Playwright pages; choose Playwright in the Web UI step.
+      uk: Порівняння робить знімки сторінок Playwright; оберіть Playwright у кроці Web UI.
+    fixStep: web
+    alternatives: [playwright-web]
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 1.65.2
+    artifacts: []
+    taggedRuns: [visual]
+templates: [nf-visual]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@playwright/test
+  - https://playwright.dev/docs/test-snapshots
+  - https://playwright.dev/docs/api/class-pageassertions#page-assertions-to-have-screenshot-1
+  - https://playwright.dev/docs/docker
+docsUrl: https://playwright.dev/docs/test-snapshots

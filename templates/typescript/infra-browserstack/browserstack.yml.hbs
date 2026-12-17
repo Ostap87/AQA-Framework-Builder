@@ -1,0 +1,20 @@
+# BrowserStack Automate through the BrowserStack Node SDK: {{@root.pm.run}} test:browserstack runs the tests of
+# playwright.config.ts on the platforms below. The credentials come only from the BROWSERSTACK_USERNAME and
+# BROWSERSTACK_ACCESS_KEY environment variables (never write them here). Options:
+# https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/integrate-your-tests
+framework: playwright
+projectName: {{js project.name}}
+buildName: {{project.artifactId}}
+platforms:
+  - os: Windows
+    osVersion: 11
+    browserName: chrome
+    browserVersion: latest
+parallelsPerPlatform: 1
+# The SDK starts BrowserStack Local, so the cloud browsers reach the demo app and other addresses of this machine.
+browserstackLocal: true
+# Test Observability uploads the test results to BrowserStack; switch it on when your team uses it.
+testObservability: false
+debug: false
+networkLogs: false
+consoleLogs: errors

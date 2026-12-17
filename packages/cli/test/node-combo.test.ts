@@ -5,11 +5,17 @@ import {
   demoSutPort,
   harnessBrowserDownloads,
   harnessPackageManager,
+  jestFormatExecutedTests,
+  jestFormatTaggedExecuted,
   nodeCheckScripts,
   nodeCountProblem,
   nodeExpectProblems,
   nodeHomeVar,
   nodeMajorOf,
+  nodeReportArguments,
+  nodeRunsProblem,
+  nodeTaggedRuns,
+  nodeTestRunner,
   playwrightExecutedTests,
   playwrightTaggedTests,
 } from '../../../harness/node-combo.mjs';
@@ -142,5 +148,101 @@ describe('harness/node-combo.mjs', () => {
     expect(harnessBrowserDownloads({ browsers: ['chrome', 'edge', 'firefox', 'webkit'] })).toEqual(['firefox', 'webkit']);
     expect(harnessBrowserDownloads({ browsers: ['edge'] })).toEqual([]);
     expect(harnessBrowserDownloads({})).toEqual([]);
+  });
+
+  it('validates expect.taggedRuns and expect.scripts (plan 7f2)', () => {
+    expect(nodeExpectProblems({ taggedRuns: { a11y: 2, visual: 0 }, scripts: ['perf:k6', 'audit'] })).toEqual([]);
+    expect(nodeExpectProblems({ taggedRuns: { a11y: -1 } })).toEqual(['"expect.taggedRuns" must map each tag to a non-negative integer']);
+    expect(nodeExpectProblems({ taggedRuns: [2] })).toEqual(['"expect.taggedRuns" must map each tag to a non-negative integer']);
+    expect(nodeExpectProblems({ taggedRuns: { docker: 1 } })).toEqual([
+      '"expect.taggedRuns" must not list docker or smoke (they have keys of their own)',
+    ]);
+    expect(nodeExpectProblems({ scripts: [] })).toEqual(['"expect.scripts" must be a non-empty list of script names']);
+    expect(nodeExpectProblems({ scripts: ['audit', 1] })).toEqual(['"expect.scripts" must be a non-empty list of script names']);
+  });
+
+  it('finds the tagged runs of a package.json but smoke, docker, cloud and ai, and checks them against expect (plan 7f2)', () => {
+    const packageJson = {
+      scripts: {
+        test: 'playwright test --grep-invert "@a11y|@docker|@visual"',
+        'test:smoke': 'playwright test --grep @smoke --grep-invert "@a11y|@docker|@visual"',
+        'test:visual': 'playwright test --grep @visual --workers=1',
+        'test:docker': 'playwright test --grep @docker --workers=1',
+        'test:a11y': 'playwright test --grep @a11y --workers=1 --pass-with-no-tests',
+        'perf:k6': 'node tests/nonfunctional/k6/run.ts',
+      },
+    };
+    expect(nodeTaggedRuns(packageJson)).toEqual(['a11y', 'visual']);
+    expect(nodeTaggedRuns({ scripts: { test: 'playwright test', 'test:smoke': 'playwright test --grep @smoke' } })).toEqual([]);
+    // test:ai (plan 7g: never run by the harness) and test:cloud (plan 7h: expect.cloud) are not tagged runs.
+    expect(
+      nodeTaggedRuns({ scripts: { 'test:ai': 'playwright test --grep @ai --workers=1', 'test:cloud': 'playwright test --grep @cloud --workers=1' } }),
+    ).toEqual([]);
+    expect(nodeRunsProblem({ taggedRuns: { a11y: 2, visual: 2 }, scripts: ['perf:k6'] }, packageJson)).toBeUndefined();
+    expect(nodeRunsProblem({ taggedRuns: { a11y: 2 } }, packageJson)).toBe(
+      'package.json has test:visual: set its count in "expect.taggedRuns"',
+    );
+    expect(nodeRunsProblem({ taggedRuns: { a11y: 2, visual: 2, perf: 1 } }, packageJson)).toBe(
+      '"expect.taggedRuns" lists perf, but package.json has no such test:<tag> script',
+    );
+    expect(nodeRunsProblem({ taggedRuns: { a11y: 2, visual: 2 }, scripts: ['lighthouse'] }, packageJson)).toBe(
+      '"expect.scripts" lists lighthouse, not in package.json',
+    );
+    expect(nodeRunsProblem(undefined, { scripts: { test: 'playwright test' } })).toBeUndefined();
+  });
+});
+
+// Plan 7g: the harness reads the JSON report of the runner of the generated project's test scripts.
+describe('harness/node-combo.mjs runners (plan 7g)', () => {
+  it('tells the runner from the test script of package.json', () => {
+    expect(nodeTestRunner({ scripts: { test: 'playwright test --grep-invert @docker' } })).toBe('playwright');
+    expect(nodeTestRunner({ scripts: { test: 'vitest run --tagsFilter "!docker"' } })).toBe('vitest');
+    expect(
+      nodeTestRunner({ scripts: { test: 'node --experimental-vm-modules node_modules/jest/bin/jest.js -t "^(?!.*@docker)"' } }),
+    ).toBe('jest');
+    expect(() => nodeTestRunner({ scripts: { test: 'mocha' } })).toThrow(/cannot tell the test runner/);
+    expect(() => nodeTestRunner({})).toThrow(/cannot tell the test runner/);
+  });
+
+  it('asks each runner for a JSON report at the given path', () => {
+    expect(nodeReportArguments('playwright', 'out/a.json')).toEqual({
+      args: ['--reporter=list,json'],
+      env: { PLAYWRIGHT_JSON_OUTPUT_NAME: 'out/a.json' },
+    });
+    expect(nodeReportArguments('vitest', 'out/a.json')).toEqual({
+      args: ['--reporter=default', '--reporter=json', '--outputFile.json=out/a.json'],
+      env: {},
+    });
+    expect(nodeReportArguments('jest', 'out/a.json')).toEqual({ args: ['--json', '--outputFile=out/a.json'], env: {} });
+  });
+
+  const report = {
+    numPassedTests: 3,
+    numFailedTests: 1,
+    numPendingTests: 4,
+    testResults: [
+      {
+        assertionResults: [
+          { fullName: 'config is valid @smoke', status: 'passed', tags: [] },
+          { fullName: 'containers db works', status: 'passed', tags: ['docker'] },
+          { fullName: 'containers @docker db smoke @smoke', status: 'failed' },
+          { fullName: 'containers @docker skipped one', status: 'pending' },
+          { fullName: 'other db', status: 'skipped', tags: ['docker'] },
+          { fullName: 'not @dockerish', status: 'passed' },
+        ],
+      },
+    ],
+  };
+
+  it('counts passed and failed tests of a Jest-format report (Vitest, Jest), not skipped or pending ones', () => {
+    expect(jestFormatExecutedTests(report)).toBe(4);
+    expect(() => jestFormatExecutedTests({ numPassedTests: 1 })).toThrow(/numPassedTests\/numFailedTests/);
+  });
+
+  it('counts the executed tests with a tag: Vitest tags or the tag in a Jest title', () => {
+    expect(jestFormatTaggedExecuted(report, 'docker')).toBe(2);
+    expect(jestFormatTaggedExecuted(report, '@smoke')).toBe(2);
+    expect(jestFormatTaggedExecuted(report, 'ai')).toBe(0);
+    expect(() => jestFormatTaggedExecuted({}, 'docker')).toThrow(/testResults/);
   });
 });

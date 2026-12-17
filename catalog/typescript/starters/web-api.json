@@ -38,6 +38,7 @@
     "reports": [],
     "utilities": [],
     "tms": [],
+    "nonfunctional": [],
     "patterns": [
       "adr",
       "agents-md"
@@ -49,6 +50,7 @@
     "ci": [
       "github-actions"
     ],
+    "infrastructure": [],
     "learning": []
   }
 }

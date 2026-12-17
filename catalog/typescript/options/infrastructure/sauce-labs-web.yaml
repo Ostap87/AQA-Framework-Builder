@@ -1,0 +1,69 @@
+id: sauce-labs-web
+step: infrastructure
+group: cloud-browsers
+name: Sauce Labs
+summary:
+  en: >-
+    saucectl runs the project's Playwright tests in the Sauce Labs cloud (test:sauce) with .sauce/config.yml: the
+    Playwright version of package.json, Chromium on Windows 11. The credentials come only from SAUCE_USERNAME and
+    SAUCE_ACCESS_KEY; saucectl is installed once on the machine, and a smoke test checks the settings.
+  uk: >-
+    saucectl запускає Playwright-тести проєкту в хмарі Sauce Labs (test:sauce) з .sauce/config.yml: версія Playwright із
+    package.json, Chromium на Windows 11. Облікові дані беруться лише з SAUCE_USERNAME і SAUCE_ACCESS_KEY; saucectl
+    встановлюється на машину один раз, а smoke-тест перевіряє налаштування.
+details:
+  en: >-
+    Why chosen: saucectl is the way Sauce Labs runs Playwright: it uploads the project and runs it on Sauce Labs
+    machines, with test analytics. What is generated: .sauce/config.yml (apiVersion v1alpha, kind playwright, region
+    us-west-1, playwright.version package.json, configFile playwright.config.ts, one suite), .sauceignore, the
+    test:sauce script (saucectl run) and tests/infra/sauceLabs.spec.ts (smoke: the settings file, no network). saucectl
+    is not an npm dependency of the project: its npm package downloads a binary in an install script, so install it once
+    (npm install --global saucectl, Homebrew or the release binary). Sauce Labs lists Playwright versions up to 1.63 when
+    the catalog was checked; a newer version of the project fails there until Sauce Labs supports it. Commercial service
+    with a free trial. Not checked against the real service by this builder. When not: you run the browsers yourself,
+    or your company uses another cloud.
+  uk: >-
+    Чому обирають: saucectl — спосіб, яким Sauce Labs запускає Playwright: він вивантажує проєкт і запускає його на
+    машинах Sauce Labs з аналітикою тестів. Що генерується: .sauce/config.yml (apiVersion v1alpha, kind playwright,
+    регіон us-west-1, playwright.version package.json, configFile playwright.config.ts, один набір), .sauceignore,
+    скрипт test:sauce (saucectl run) і tests/infra/sauceLabs.spec.ts (smoke: файл налаштувань, без мережі). saucectl не є
+    npm-залежністю проєкту: його npm-пакет завантажує бінарник у скрипті встановлення, тож установіть його один раз (npm
+    install --global saucectl, Homebrew або бінарник релізу). На момент перевірки каталогу Sauce Labs перелічує версії
+    Playwright до 1.63; новіша версія проєкту там не запуститься, доки Sauce Labs її не підтримає. Комерційний сервіс із
+    пробним періодом. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: ви запускаєте
+    браузери самі або компанія користується іншою хмарою.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid plans; a free trial is available.
+    uk: Платні тарифи; є пробний період.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: saucectl itself is Apache-2.0; the cloud is a commercial service.
+    uk: Сам saucectl має ліцензію Apache-2.0; хмара — комерційний сервіс.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: saucectl runs Playwright web tests in the cloud; choose Playwright in the Web step.
+      uk: saucectl запускає вебтести Playwright у хмарі; оберіть Playwright на кроці Web.
+    fixStep: web
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    scripts:
+      test:sauce: saucectl run
+templates: [infra-sauce]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://docs.saucelabs.com/web-apps/automated-testing/playwright/
+  - https://docs.saucelabs.com/web-apps/automated-testing/playwright/yaml/
+  - https://docs.saucelabs.com/dev/cli/saucectl/
+  - https://www.npmjs.com/package/saucectl
+docsUrl: https://docs.saucelabs.com/web-apps/automated-testing/playwright/
+githubRepo: saucelabs/saucectl

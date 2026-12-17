@@ -1,0 +1,26 @@
+{{#if project.includeExamples}}
+{{#if (or has.logging has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { ZAP_IMAGE, highAlerts, zapAlerts, zapBaselineCommand } from './zap/zap.ts';
+
+// ZAP scans in `{{@root.pm.run}} security:zap` (Docker); the smoke test checks the command and how a report is judged.
+test.describe('ZAP baseline scan', () => {
+  test('reaches the host from the container and fails only on High alerts', { tag: '@smoke' }, () => {
+    const linux = zapBaselineCommand('http://127.0.0.1:4310', '/p/reports', 'linux');
+    expect(linux).toEqual(
+      expect.arrayContaining(['--network', 'host', ZAP_IMAGE, 'zap-baseline.py', 'http://127.0.0.1:4310']),
+    );
+    const windows = zapBaselineCommand('http://127.0.0.1:4310', 'C:\\p\\reports', 'win32');
+    expect(windows).toEqual(expect.arrayContaining(['C:/p/reports:/zap/wrk:rw', 'http://host.docker.internal:4310']));
+
+    const alert = (name: string, riskcode: string) => ({ name, riskcode, riskdesc: `risk ${riskcode}` });
+    const report = { site: [{ alerts: [alert('Missing header', '1'), alert('SQL Injection', '3')] }] };
+    expect(zapAlerts(report).map((a) => a.name)).toEqual(['SQL Injection', 'Missing header']);
+    expect(highAlerts(report).map((a) => a.name)).toEqual(['SQL Injection']);
+    expect(highAlerts({ site: [{ alerts: [alert('Missing header', '1')] }] })).toEqual([]);
+  });
+});
+{{/if}}

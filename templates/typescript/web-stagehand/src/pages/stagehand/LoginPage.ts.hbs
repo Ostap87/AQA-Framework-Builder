@@ -1,0 +1,34 @@
+{{#if project.includeExamples}}
+import type { Page, Stagehand } from '@browserbasehq/stagehand';
+import { urlOf } from './stagehand.ts';
+
+/** The login page of the demo app (Stagehand): plain locators, and the same steps in plain language for an LLM. */
+export class LoginPage {
+  constructor(
+    private readonly page: Page,
+    private readonly stagehand: Stagehand,
+  ) {}
+
+  async open(): Promise<void> {
+    await this.page.goto(urlOf('/login.html'));
+  }
+
+  async logIn(username: string, password: string): Promise<void> {
+    await this.page.locator('#username').fill(username);
+    await this.page.locator('#password').fill(password);
+    await this.page.locator('#login-button').click();
+  }
+
+  /** The same login, performed by the LLM from plain-language instructions (needs STAGEHAND_API_KEY). */
+  async logInWithAi(username: string, password: string): Promise<void> {
+    await this.stagehand.act(`type "${username}" into the Username field`);
+    await this.stagehand.act(`type "${password}" into the Password field`);
+    await this.stagehand.act('click the "Log in" button');
+  }
+
+  /** The result of the last login attempt (welcome text or error). */
+  async message(): Promise<string> {
+    return (await this.page.locator('[role="status"]').textContent())?.trim() ?? '';
+  }
+}
+{{/if}}

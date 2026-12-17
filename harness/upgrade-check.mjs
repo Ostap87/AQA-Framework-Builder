@@ -11,12 +11,18 @@
 //
 // Needs the git history of the old commits (CI: `fetch-depth: 0`) and a JDK per case as run-harness.mjs (JAVA_HOME or
 // JAVA_HOME_<N>_X64). Output: $HARNESS_OUT_DIR/upgrade (default harness/.out/upgrade). Exit code 1 when a case fails.
+// Plan 7i2: the ts-* cases do the same for TypeScript projects (an older TypeScript catalog → the current one): the own
+// file is a TypeScript module next to the first generated spec, the changed config value is BASE_URL of .env.dev, the
+// deleted generated file is .github/pull_request_template.md, and the smoke run is `npm install` + `npm run test:smoke`
+// on the Node.js major of the build option (node on PATH, HARNESS_NODE_<N> or fnm, as run-harness.mjs), with ENV=dev,
+// PW_CHANNEL (unset: msedge on Windows, chrome elsewhere) and an own DEMO_SUT_PORT per case (4391 and up).
 // Usage: node harness/upgrade-check.mjs [case ...]
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { delimiter, dirname, join, relative, resolve as resolvePath, sep } from 'node:path';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
 import { generateAtCommit } from '../packages/cli/src/upgrade/git-source.ts';
+import { defaultBrowserChannel, nodeHomeVar, nodeMajorOf } from './node-combo.mjs';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
@@ -24,9 +30,12 @@ const OUT_DIR = join(process.env.HARNESS_OUT_DIR ? resolvePath(process.env.HARNE
 const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 const IS_WINDOWS = process.platform === 'win32';
 const SMOKE = ['-B', '-q', 'test', '-Psmoke', '-Denv=dev'];
-const CURRENT_VERSION = JSON.parse(readFileSync(join(REPO_ROOT, 'catalog', 'java', 'catalog.json'), 'utf8')).catalogVersion;
+const catalogVersionOf = (language) => JSON.parse(readFileSync(join(REPO_ROOT, 'catalog', language, 'catalog.json'), 'utf8')).catalogVersion;
 const OWN_PARAGRAPH = 'Team note (upgrade check): run the smoke suite before every merge.';
 const OWN_CONFIG = ['timeout.seconds=10', 'timeout.seconds=15'];
+// Plan 7i2: the TypeScript counterpart of OWN_CONFIG, a value of .env.dev.
+const OWN_ENV = ['BASE_URL=https://dev.example.com', 'BASE_URL=https://dev.team.example.com'];
+const TS_DELETED = '.github/pull_request_template.md';
 
 /**
  * - from: the commit whose generator makes the project (undefined: the current code).
@@ -39,6 +48,12 @@ const CASES = {
   gradle: { from: '0bd43e5', combo: 'gradle-minimal-junit6-single' },
   'add-option': { combo: 'api-only-multi', args: ['--add', 'datafaker'] },
   conflict: { from: '0bd43e5', combo: 'api-only-multi', conflict: true },
+  // Plan 7i2: TypeScript projects (npm). fb upgrade looks for the base among the first-parent commits of HEAD, which in
+  // a pull request into main are main's own: d641e3a (#34) carries TypeScript catalog 2026.12.1, ed33a7f (#38) 2026.12.9.
+  'ts-single': { from: 'd641e3a', combo: 'ts-defaults-node24-single' },
+  'ts-multi': { from: 'ed33a7f', combo: 'ts-npm-api-renames-multi' },
+  'ts-add-option': { combo: 'ts-npm-api-renames-multi', args: ['--add', 'faker'] },
+  'ts-conflict': { from: 'ed33a7f', combo: 'ts-npm-api-renames-multi', conflict: true },
 };
 
 function javaMajor(javaBin) {
@@ -84,7 +99,7 @@ async function generateProject(name, { from, combo }) {
   rmSync(dir, { recursive: true, force: true });
   const selection = comboSelection(from, combo);
   if (from) {
-    const tree = await generateAtCommit(REPO_ROOT, from, 'java', selection);
+    const tree = await generateAtCommit(REPO_ROOT, from, selection.language ?? 'java', selection);
     for (const [path, file] of tree) {
       const target = join(dir, ...path.split('/'));
       mkdirSync(dirname(target), { recursive: true });
@@ -124,8 +139,31 @@ const write = (dir, path, text) => {
   writeFileSync(join(dir, ...path.split('/')), text);
 };
 
+/** Plan 7i2: the user edits of a TypeScript project (see the header). */
+function tsUserEdits(dir, selection) {
+  const all = files(dir);
+  const spec = all.find((p) => p.endsWith('.spec.ts') && !p.startsWith('node_modules/'));
+  if (!spec) throw new Error('no generated spec found');
+  const ownTest = `${spec.includes('/') ? spec.slice(0, spec.lastIndexOf('/') + 1) : ''}upgrade-check-own.ts`;
+  const ownTestText = `/** Written by the user, never generated. */\nexport function owner(): string {\n  return 'team';\n}\n`;
+  write(dir, ownTest, ownTestText);
+
+  const config = '.env.dev';
+  if (!all.includes(config) || !read(dir, config).includes(OWN_ENV[0])) throw new Error(`no ${OWN_ENV[0]} in ${config}`);
+  write(dir, config, read(dir, config).replace(OWN_ENV[0], OWN_ENV[1]));
+
+  const readme = read(dir, 'README.md');
+  const firstBreak = readme.indexOf('\n\n');
+  write(dir, 'README.md', `${readme.slice(0, firstBreak)}\n\n${OWN_PARAGRAPH}${readme.slice(firstBreak)}`);
+
+  if (!all.includes(TS_DELETED)) throw new Error(`no ${TS_DELETED} to delete`);
+  rmSync(join(dir, ...TS_DELETED.split('/')));
+  return { ownTest, ownTestText, config, configValue: OWN_ENV[1], deleted: TS_DELETED, selection };
+}
+
 /** Applies the scripted user edits and returns what to check afterwards. */
 function userEdits(dir, selection) {
+  if (selection.language === 'typescript') return tsUserEdits(dir, selection);
   const all = files(dir);
   const testsRoot = all.find((p) => /(^|\/)src\/test\/java\/.+\/tests\/[^/]+\.java$/.test(p));
   if (!testsRoot) throw new Error('no generated test class found');
@@ -146,13 +184,52 @@ function userEdits(dir, selection) {
   const deleted = all.find((p) => /ExampleTest\.java$/.test(p)) ?? all.find((p) => /^docs\/adr\/0\d+-.+\.md$/.test(p));
   if (!deleted) throw new Error('no generated example file to delete');
   rmSync(join(dir, ...deleted.split('/')));
-  return { ownTest, ownTestText, config, deleted, selection };
+  return { ownTest, ownTestText, config, configValue: OWN_CONFIG[1], deleted, selection };
 }
 
 function upgrade(dir, args, logPath) {
   const result = spawnSync(process.execPath, [CLI, 'upgrade', dir, ...args], { encoding: 'utf8', cwd: REPO_ROOT });
   writeFileSync(logPath, `$ fb upgrade ${args.join(' ')}\n${result.stdout}${result.stderr}`, { flag: 'a' });
   return result;
+}
+
+/** The major and the binary of the Node.js `bin` runs; undefined when it does not run (as run-harness.mjs). */
+function nodeAt(bin) {
+  const result = spawnSync(bin, ['-p', 'process.versions.node + " " + process.execPath'], { encoding: 'utf8' });
+  if (result.error || result.status !== 0) return undefined;
+  const match = /^(\d+)\.\S* (.+)$/.exec(result.stdout.trim());
+  return match ? { major: Number(match[1]), execPath: match[2] } : undefined;
+}
+
+/** Plan 7i2: the environment with Node.js `needed` first on PATH (node on PATH, HARNESS_NODE_<N>, fnm), or throws. */
+function nodeEnvFor(needed) {
+  const current = nodeAt('node');
+  if (current?.major === needed) return process.env;
+  const home = process.env[nodeHomeVar(needed)];
+  const fromVar = home ? nodeAt(join(home, IS_WINDOWS ? 'node.exe' : 'node')) : undefined;
+  const fnm = fromVar?.major === needed ? undefined : spawnSync('fnm', ['exec', `--using=${needed}`, 'node', '-p', 'process.execPath'], { encoding: 'utf8' });
+  const fromFnm = fnm && !fnm.error && fnm.status === 0 ? nodeAt(fnm.stdout.trim()) : undefined;
+  const found = [fromVar, fromFnm].find((n) => n?.major === needed);
+  if (!found) throw new Error(`Node.js ${needed} not found (set ${nodeHomeVar(needed)} or install it with fnm)`);
+  const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
+  return { ...process.env, [pathKey]: `${dirname(found.execPath)}${delimiter}${process.env[pathKey] ?? ''}` };
+}
+
+/** Plan 7i2: `npm install` and `npm run test:smoke` of a TypeScript project. */
+async function nodeSmoke(dir, selection, logPath, port) {
+  const needed = nodeMajorOf(selection.choices.build[0]);
+  const env = {
+    ...nodeEnvFor(needed),
+    ENV: 'dev',
+    PW_CHANNEL: process.env.PW_CHANNEL || defaultBrowserChannel(process.platform),
+    DEMO_SUT_PORT: String(port),
+  };
+  const npm = (args) => (IS_WINDOWS ? ['cmd', ['/c', 'npm', ...args]] : ['npm', args]);
+  for (const args of [['install', '--no-audit', '--no-fund'], ['run', 'test:smoke']]) {
+    const [command, commandArgs] = npm(args);
+    const run = await runLogged(command, commandArgs, { cwd: dir, env }, logPath);
+    if (run.code !== 0) throw new Error(`npm ${args.join(' ')} failed (exit ${run.code}${run.error ? `: ${run.error}` : ''}), see ${logPath}`);
+  }
 }
 
 async function smoke(dir, selection, logPath) {
@@ -184,6 +261,7 @@ async function runCase(name, spec) {
   const logPath = join(OUT_DIR, `${name}.log`);
   rmSync(logPath, { force: true });
   const { dir, selection } = await generateProject(name, spec);
+  const CURRENT_VERSION = catalogVersionOf(selection.language ?? 'java');
   const stampBefore = JSON.parse(read(dir, 'framework-builder.json'));
   const fromVersion = stampBefore.catalogVersion;
 
@@ -212,7 +290,7 @@ async function runCase(name, spec) {
   const result = upgrade(dir, spec.args ?? [], logPath);
   check(result.status === 0, `fb upgrade exit ${result.status}: ${result.stderr || result.stdout}`);
   check(read(dir, edits.ownTest) === edits.ownTestText, `${edits.ownTest} changed`);
-  check(read(dir, edits.config).includes(OWN_CONFIG[1]), `${edits.config} lost the user's value`);
+  check(read(dir, edits.config).includes(edits.configValue), `${edits.config} lost the user's value`);
   check(read(dir, 'README.md').includes(OWN_PARAGRAPH), 'README.md lost the user paragraph');
   check(!existsSync(join(dir, ...edits.deleted.split('/'))), `${edits.deleted} came back`);
   noMarkers(dir);
@@ -227,7 +305,8 @@ async function runCase(name, spec) {
     check(Object.values(stamp.selection.choices).flat().includes(id), `${id} not in the new selection`);
     check(report.includes(`(${id})`), `UPGRADE.md does not list ${id}`);
   }
-  await smoke(dir, stamp.selection, logPath);
+  if (stamp.selection.language === 'typescript') await nodeSmoke(dir, stamp.selection, logPath, 4391 + Object.keys(CASES).indexOf(name));
+  else await smoke(dir, stamp.selection, logPath);
   const summary = /^- Files: (.+)$/m.exec(report)?.[1] ?? '';
   return `${fromVersion} -> ${CURRENT_VERSION}, base ${base.split(' (')[0]}; ${summary}; smoke passed`;
 }

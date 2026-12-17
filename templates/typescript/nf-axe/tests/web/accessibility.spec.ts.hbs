@@ -1,0 +1,32 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "blocking, scanAccessibility" "src/pages/a11y/AccessibilityChecker.ts"}}
+import { HomePage } from '{{importOf "src/pages/HomePage.ts"}}';
+import { LoginPage } from '{{importOf "src/pages/LoginPage.ts"}}';
+
+// Accessibility with axe-core: the smoke check stops on blocking violations of the login page; the @a11y scans fail on
+// any violation of every page and run only through `{{@root.pm.run}} test:a11y`.
+test.describe('accessibility', () => {
+  test('the login page has no critical or serious violation', { tag: '@smoke' }, async ({ page }, testInfo) => {
+    await new LoginPage(page).open();
+
+    expect(blocking(await scanAccessibility(page, testInfo, 'login'))).toEqual([]);
+  });
+
+  test('the home page has no violation', { tag: '@a11y' }, async ({ page }, testInfo) => {
+    await new HomePage(page).open();
+
+    expect(await scanAccessibility(page, testInfo, 'home')).toEqual([]);
+  });
+
+  test('the login page has no violation', { tag: '@a11y' }, async ({ page }, testInfo) => {
+    await new LoginPage(page).open();
+
+    expect(await scanAccessibility(page, testInfo, 'login')).toEqual([]);
+  });
+});
+{{/if}}

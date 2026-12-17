@@ -296,6 +296,19 @@
             "uniqueItems": true,
             "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "not": { "const": "smoke" } }
           },
+          "testRunner": {
+            "description": "The test runner the variant provides (TypeScript catalog, plan 7g): how the generated test, test:smoke and test:<tag> scripts run it. command runs every test (playwright test, vitest run); tagFilter is how a script picks tests by tag: grep (--grep @tag / --grep-invert, Playwright Test), tags (--tagsFilter tag / --tagsFilter \"!tag\", Vitest's native tags) or title (the tags are part of the test title; one -t regular expression, Jest); serial is the argument of a one-worker run; passWithNoTests the argument that passes a run without tests; configFile the runner's configuration file at the project root, which tsconfig.json includes. Exactly one resolved option of a TypeScript project has it.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["command", "tagFilter", "serial", "passWithNoTests", "configFile"],
+            "properties": {
+              "command": { "description": "The command that runs every test, e.g. playwright test or vitest run.", "type": "string", "minLength": 1 },
+              "tagFilter": { "description": "How a script picks tests by tag: grep (Playwright Test --grep), tags (Vitest --tagsFilter) or title (one Jest -t regular expression over the test title).", "enum": ["grep", "tags", "title"] },
+              "serial": { "description": "The argument of a one-worker run, e.g. --workers=1.", "type": "string", "minLength": 1 },
+              "passWithNoTests": { "description": "The argument that passes a run without tests, e.g. --pass-with-no-tests.", "type": "string", "minLength": 1 },
+              "configFile": { "description": "The runner's configuration file at the project root, which tsconfig.json includes, e.g. vitest.config.ts.", "type": "string", "pattern": "^[A-Za-z0-9._-]+$" }
+            }
+          },
           "scripts": {
             "description": "npm scripts the variant adds to the generated package.json (TypeScript catalog, plan 7a), name to command, e.g. lint: eslint .; Java options have none. A script name is defined by one option only.",
             "type": "object",

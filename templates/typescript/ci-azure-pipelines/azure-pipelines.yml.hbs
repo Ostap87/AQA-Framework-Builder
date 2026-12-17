@@ -6,7 +6,9 @@
 {{#if (or has.sonar has.gitleaks)}}
 # - pull requests and "Run pipeline", in their own jobs: {{#if has.sonar}}the Sonar analysis{{/if}}{{#if (and has.sonar has.gitleaks)}} and {{/if}}{{#if has.gitleaks}}the secret scan of the git history{{/if}}
 {{/if}}
-trigger: none
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+# - nightly and "Run pipeline": the non-functional checks (job nonfunctional), not on pull requests
+{{/if}}trigger: none
 
 pr:
   branches:
@@ -62,9 +64,11 @@ jobs:
       - bash: {{@root.pm.installCi}}
         displayName: Install the dependencies
 
+{{#if has.playwrightTest}}
       - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
         displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 
+{{/if}}
       # Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}{{#if checks.knip}}, format check{{else}} and format check{{/if}}{{/if}}{{#if checks.knip}} and Knip{{/if}} run on pull requests and manual runs, not on the nightly run.
       - bash: |
           {{@root.pm.run}} typecheck
@@ -111,7 +115,9 @@ jobs:
         condition: succeededOrFailed()
         inputs:
           Contents: |
+{{#if has.playwrightTest}}
             playwright-report/**
+{{/if}}
             test-results/**
 {{#if has.allurePlaywright}}
             allure-results/**
@@ -183,4 +189,65 @@ jobs:
           tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
           "$dir/gitleaks" git --redact --verbose --no-banner .
         displayName: Scan the git history for secrets (gitleaks 8.30.1)
+{{/if}}
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+
+  # The non-functional checks run nightly and on manual runs, not on pull requests.
+  - job: nonfunctional
+    displayName: Non-functional checks
+    condition: ne(variables['Build.Reason'], 'PullRequest')
+{{#if (or has.lighthouse has.artillery)}}
+    variables:
+      # The Google Chrome of the agent image runs {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}{{#if has.playwrightVisual}}; test:visual keeps Playwright's Chromium{{/if}}.
+      PW_CHANNEL: chrome
+{{/if}}
+    steps:
+      - task: NodeTool@0
+        displayName: Use Node.js {{runtimeVersion}}
+        inputs:
+          versionSpec: '{{runtimeVersion}}.x'
+
+      - bash: {{@root.pm.installCi}}
+        displayName: Install the dependencies
+{{#if (or has.axePlaywright has.playwrightVisual)}}
+
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+        displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+
+      # Each check runs even when an earlier one failed; the step fails if any did.{{#if has.playwrightVisual}} The screenshot baselines
+      # of test:visual must come from this agent image (see the README).{{/if}}{{#if has.dependencyAudit}} OSV-Scanner checks
+      # {{@root.pm.lockFile}} against the OSV database and fails on any known vulnerability.{{/if}}
+      - bash: |
+          status=0
+{{#if has.dependencyAudit}}
+          docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}} scan source --lockfile={{@root.pm.lockFile}} || status=1
+{{/if}}
+{{#each taggedRuns}}
+{{#unless (eq this "docker")}}
+          {{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}} || status=1
+{{/unless}}
+{{/each}}
+{{#each stepScripts.nonfunctional}}
+          {{@root.pm.run}} {{this}} || status=1
+{{/each}}
+          exit $status
+        displayName: Run the non-functional checks
+
+      - task: CopyFiles@2
+        displayName: Collect the reports
+        condition: succeededOrFailed()
+        inputs:
+          Contents: |
+            nonfunctional-reports/**
+            playwright-report/**
+            test-results/**
+          TargetFolder: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish the reports
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
+          artifact: nonfunctional-reports
 {{/if}}

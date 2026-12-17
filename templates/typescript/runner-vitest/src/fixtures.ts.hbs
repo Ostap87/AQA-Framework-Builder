@@ -1,0 +1,131 @@
+import {
+  afterAll as afterAllHook,
+{{#if has.logging}}
+  afterEach,
+{{/if}}
+  beforeAll as beforeAllHook,
+{{#if has.logging}}
+  beforeEach,
+{{/if}}
+  describe as describeBlock,
+  expect,
+  test as vitestTest,
+} from 'vitest';
+{{#if has.logging}}
+import { logger } from './logging/logger.ts';
+{{/if}}
+
+/**
+ * The test API of Playwright Test that the specs use, on top of Vitest: import `test` and `expect` from here in every
+ * spec. `test(title, { tag: '@smoke' }, body)` becomes a test with the Vitest tag `smoke` (declared in vitest.config.ts),
+ * so `--tagsFilter smoke` picks it; a tag of `test.describe` applies to its tests. Only what the specs use is here: no
+ * fixtures (page, request) and no test.step.
+ */
+
+type Body = () => unknown;
+interface Details {
+  tag?: string | string[];
+}
+/** A describe block; `skipReason` is set when `test.skip(true, reason)` ran in one of its `test.beforeAll` hooks. */
+interface Suite {
+  parent?: Suite;
+  skipReason?: string;
+}
+
+/** Hooks start Docker containers and servers: they may take minutes. */
+const HOOK_TIMEOUT = 300_000;
+
+let registering: Suite = {};
+let running: Suite | undefined;
+
+/** Thrown by `test.skip` to end a `test.beforeAll` hook without failing it. */
+class SkipSuite extends Error {}
+
+const tagsOf = (details: Details | undefined): string[] =>
+  (details?.tag === undefined ? [] : [details.tag].flat()).map((tag) => tag.replace(/^@/, ''));
+
+function skipReasonOf(suite: Suite | undefined): string | undefined {
+  for (let s = suite; s !== undefined; s = s.parent) if (s.skipReason !== undefined) return s.skipReason;
+  return undefined;
+}
+
+function split<T>(detailsOrBody: Details | T, body: T | undefined): [Details | undefined, T] {
+  return body === undefined ? [undefined, detailsOrBody as T] : [detailsOrBody as Details, body];
+}
+
+function testFn(title: string, detailsOrBody: Details | Body, maybeBody?: Body): void {
+  const [details, body] = split(detailsOrBody, maybeBody);
+  const suite = registering;
+  vitestTest(title, { tags: tagsOf(details) }, async (context) => {
+    const reason = skipReasonOf(suite);
+    if (reason !== undefined) {
+      context.skip(reason);
+      return;
+    }
+    await body();
+  });
+}
+
+function describeFn(title: string, detailsOrBody: Details | (() => void), maybeBody?: () => void): void {
+  const [details, body] = split(detailsOrBody, maybeBody);
+  // Vitest collects a nested describe after its parent's body returned, so take the parent now.
+  const parent = registering;
+  describeBlock(title, { tags: tagsOf(details) }, () => {
+    registering = { parent };
+    try {
+      body();
+    } finally {
+      registering = parent;
+    }
+  });
+}
+
+export const test = Object.assign(testFn, {
+  describe: Object.assign(describeFn, {
+    /** Vitest runs the tests of a file one after the other already; the mode is ignored. */
+    configure: (options: { mode?: string }): void => {
+      void options;
+    },
+  }),
+  beforeAll: (body: Body): void => {
+    const suite = registering;
+    beforeAllHook(async () => {
+      running = suite;
+      try {
+        await body();
+      } catch (error) {
+        if (!(error instanceof SkipSuite)) throw error;
+      } finally {
+        running = undefined;
+      }
+    }, HOOK_TIMEOUT);
+  },
+  afterAll: (body: Body): void => {
+    afterAllHook(async () => {
+      await body();
+    }, HOOK_TIMEOUT);
+  },
+  /** In a `test.beforeAll` hook: when `condition` is true, ends the hook and skips every test of its describe block. */
+  skip: (condition: boolean, reason = 'skipped'): void => {
+    if (!condition) return;
+    if (running === undefined) throw new Error('test.skip(condition, reason) works inside test.beforeAll only.');
+    running.skipReason = reason;
+    throw new SkipSuite(reason);
+  },
+  /** The hooks of this file allow five minutes already (HOOK_TIMEOUT); kept for the Playwright-style specs. */
+  setTimeout: (timeout: number): void => {
+    void timeout;
+  },
+});
+{{#if has.logging}}
+
+// Logs the start and the result of every test, with its title (the auto `log` fixture of the Playwright projects).
+beforeEach((context) => {
+  logger.child({ test: context.task.fullName }).info('test started');
+});
+afterEach((context) => {
+  logger.child({ test: context.task.fullName }).info({ status: context.task.result?.state }, 'test finished');
+});
+{{/if}}
+
+export { expect };

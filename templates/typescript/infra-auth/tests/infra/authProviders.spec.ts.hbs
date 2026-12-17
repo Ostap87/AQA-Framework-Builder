@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { AUTH_PROVIDERS, authSettings } from '{{importOf "src/auth/authProviders.ts"}}';
+
+// The provider presets of the project: the selected identity providers, and AUTH_PROVIDER checked by name.
+test.describe('Identity provider settings', () => {
+  test('the presets of the selected providers', { tag: '@smoke' }, () => {
+    const names = Object.keys(AUTH_PROVIDERS);
+{{#if has.keycloak}}
+    expect(names).toContain('keycloak');
+{{/if}}
+{{#if has.entraId}}
+    expect(names).toContain('entra-id');
+{{/if}}
+{{#if has.okta}}
+    expect(names).toContain('okta');
+{{/if}}
+{{#if has.auth0}}
+    expect(names).toContain('auth0');
+{{/if}}
+{{#if has.genericOidc}}
+    expect(names).toContain('generic-oidc');
+{{/if}}
+    // Example issuers keep placeholders such as <tenant>: the URL is valid once they are filled in.
+    const issuers = Object.values(AUTH_PROVIDERS)
+      .map((preset) => preset.issuer.replaceAll(/<[^>]+>/g, 'example'))
+      .filter((issuer) => issuer !== '');
+    for (const issuer of issuers) expect(() => new URL(issuer)).not.toThrow();
+  });
+
+  test('an unknown AUTH_PROVIDER is rejected with the known names', { tag: '@smoke' }, () => {
+    expect(() => authSettings('no-such-provider')).toThrow(
+      /Unknown AUTH_PROVIDER "no-such-provider"; expected one of: /,
+    );
+  });
+});
+{{/if}}

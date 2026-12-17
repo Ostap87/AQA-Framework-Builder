@@ -35,6 +35,12 @@ constraints:
       uk: Помічник використовує page.routeWebSocket з Playwright; оберіть Playwright browser tests на кроці Web UI.
     fixStep: web
     alternatives: [playwright-web]
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: WebSocket routing is part of Playwright Test's browser page; choose Playwright Test in the Test runner step, or ws for Vitest and Jest.
+      uk: Маршрутизація WebSocket — частина браузерної сторінки Playwright Test; оберіть Playwright Test на кроці Test runner або ws для Vitest і Jest.
+    fixStep: runner
 depth: full
 module: ui
 versions:

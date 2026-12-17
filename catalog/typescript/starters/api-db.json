@@ -41,6 +41,7 @@
     "reports": [],
     "utilities": [],
     "tms": [],
+    "nonfunctional": [],
     "patterns": [
       "adr"
     ],
@@ -49,6 +50,7 @@
       "github"
     ],
     "ci": [],
+    "infrastructure": [],
     "learning": []
   }
 }

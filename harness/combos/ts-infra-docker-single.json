@@ -1,0 +1,69 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Infra Docker Single",
+    "artifactId": "ts-infra-docker-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsinfradockersingle",
+    "version": "0.1.0",
+    "description": "Docker image and compose file with PostgreSQL on npm and Node.js 24 with pino; the @docker tests start a Playwright server and the database with Testcontainers, and the image runs the smoke tests",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "docker",
+      "playwright-server"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "container": true
+  }
+}

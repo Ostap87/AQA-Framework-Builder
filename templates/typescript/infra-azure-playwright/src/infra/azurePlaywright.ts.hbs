@@ -1,0 +1,19 @@
+/**
+ * Azure Playwright Workspaces (formerly Microsoft Playwright Testing): playwright.service.config.ts runs the tests of
+ * playwright.config.ts on the workspace's cloud browsers. `@azure/playwright` reads the workspace's browser endpoint
+ * from PLAYWRIGHT_SERVICE_URL and stops the run when it is missing or malformed, so the service configuration checks it
+ * first and says what to do.
+ */
+const SERVICE_URL = /^wss:\/\/[a-z0-9-]+\.api\.playwright\.microsoft\.com\/playwrightworkspaces\/[^/]+\/browsers$/;
+
+/** PLAYWRIGHT_SERVICE_URL, checked: the browser endpoint of the workspace (Azure portal, the workspace's overview). */
+export function azureServiceUrl(value: string | undefined = process.env['PLAYWRIGHT_SERVICE_URL']): string {
+  const url = value?.trim() ?? '';
+  if (!SERVICE_URL.test(url)) {
+    throw new Error(
+      'Set PLAYWRIGHT_SERVICE_URL to the browser endpoint of your Azure Playwright workspace ' +
+        '(wss://<region>.api.playwright.microsoft.com/playwrightworkspaces/<workspace-id>/browsers), then sign in with az login.',
+    );
+  }
+  return url;
+}

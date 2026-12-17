@@ -49,9 +49,23 @@ export async function insertUser(connection: DrizzleConnection, user: User): Pro
 {{/if}}
   } catch (error) {
     // Drizzle wraps the driver's error ("Failed query: ..."); the driver's own one names the broken constraint.
+{{#if has.jest}}
+    throw error instanceof DrizzleQueryError && isErrorLike(error.cause) ? error.cause : error;
+{{else}}
     throw error instanceof DrizzleQueryError && error.cause instanceof Error ? error.cause : error;
+{{/if}}
   }
 }
+{{#if has.jest}}
+
+/**
+ * Whether `value` is an error. Jest runs the tests in a VM context with its own `Error`, so the driver's error, made
+ * outside it, fails `instanceof Error`: its shape is checked instead.
+ */
+function isErrorLike(value: unknown): value is Error {
+  return typeof value === 'object' && value !== null && 'message' in value && typeof value.message === 'string';
+}
+{{/if}}
 
 /** The user with `username`, or undefined. */
 export async function findUserByUsername(connection: DrizzleConnection, username: string): Promise<User | undefined> {

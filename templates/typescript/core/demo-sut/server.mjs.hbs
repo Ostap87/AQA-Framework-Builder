@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
 // The offline demo application the example tests run against: the HTML pages of this folder and JSON stubs of the API
-// under test, on node:http (no dependency). playwright.config.ts starts it before the tests (webServer); run it by hand
+// under test, on node:http (no dependency). {{#if has.testAdapter}}the global setup of {{runnerName}} starts it before the tests; run it by hand{{else}}playwright.config.ts starts it before the tests (webServer); run it by hand{{/if}}
 // with `node demo-sut/server.mjs`. Port: DEMO_SUT_PORT (default 4310), loopback interface only.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';

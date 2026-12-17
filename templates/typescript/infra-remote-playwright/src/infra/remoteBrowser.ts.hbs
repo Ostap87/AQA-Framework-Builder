@@ -1,0 +1,23 @@
+import type { PlaywrightWorkerOptions } from '@playwright/test';
+
+/** The `use.connectOptions` of playwright.config.ts: a browser server to connect to instead of a local browser. */
+type ConnectOptions = NonNullable<PlaywrightWorkerOptions['connectOptions']>;
+
+/** The Playwright version of this project; a Playwright server must run the same one (compose.yaml, the @docker test). */
+export const PLAYWRIGHT_VERSION = '{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}}';
+
+/** The official image with the browsers of that version. */
+export const PLAYWRIGHT_IMAGE = `mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble`;
+
+/**
+ * The `connectOptions` of playwright.config.ts: with the WebSocket URL of a Playwright server
+ * (PW_TEST_CONNECT_WS_ENDPOINT, e.g. ws://localhost:3000/) every browser runs on that server; without it, locally.
+ * `<loopback>` lets the remote browser open the addresses of this machine (localhost, 127.0.0.1) through the
+ * connection, so the demo app and a local application under test need no extra network setup.
+ */
+export function remoteConnectOptions(wsEndpoint: string): ConnectOptions | undefined {
+  if (wsEndpoint === '') return undefined;
+  if (!/^wss?:\/\//.test(wsEndpoint))
+    throw new Error(`PW_TEST_CONNECT_WS_ENDPOINT must be a ws:// or wss:// URL, not "${wsEndpoint}".`);
+  return { wsEndpoint, exposeNetwork: '<loopback>' };
+}

@@ -1,0 +1,23 @@
+// `{{@root.pm.run}} security:zap`: a ZAP baseline scan of {{#if project.includeExamples}}the demo SUT (started when DEMO_SUT is true) or {{/if}}BASE_URL in Docker; lists the
+// alerts by risk and fails on a High one. The HTML and JSON reports go to nonfunctional-reports/zap.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { reportsDir, runTool, withTarget } from '../support/tools.ts';
+import { highAlerts, zapAlerts, zapBaselineCommand } from './zap.ts';
+
+const reports = reportsDir('zap', true);
+
+process.exitCode = await withTarget(async (baseUrl) => {
+  const code = await runTool('docker', zapBaselineCommand(baseUrl, reports));
+  const reportPath = join(reports, 'zap-report.json');
+  // zap-baseline.py with -I exits 0 (no FAIL) or 1 (a FAIL rule); 2 and above mean the scan itself failed.
+  if (code > 1 || !existsSync(reportPath)) {
+    console.error(`The ZAP scan did not finish (exit code ${code})`);
+    return code === 0 ? 1 : code;
+  }
+  const report = JSON.parse(readFileSync(reportPath, 'utf8'));
+  for (const alert of zapAlerts(report)) console.log(`${alert.riskdesc}: ${alert.name}`);
+  const high = highAlerts(report);
+  if (high.length > 0) console.error(`${high.length} High alert(s): ${high.map((alert) => alert.name).join(', ')}`);
+  return high.length > 0 || code !== 0 ? 1 : 0;
+});

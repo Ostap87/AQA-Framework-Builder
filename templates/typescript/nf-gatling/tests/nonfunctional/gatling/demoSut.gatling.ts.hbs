@@ -1,0 +1,24 @@
+// A Gatling simulation in TypeScript. The Gatling CLI bundles it with esbuild and runs it on its own JVM (GraalVM), not
+// in Node.js or Playwright: `{{@root.pm.run}} perf:gatling` (run.ts) passes baseUrl, users and seconds as parameters.
+import { constantUsersPerSec, getParameter, global, scenario, simulation } from '@gatling.io/core';
+import { http, status } from '@gatling.io/http';
+
+export default simulation((setUp) => {
+  const baseUrl = getParameter('baseUrl', 'http://127.0.0.1:4310');
+  const users = parseInt(getParameter('users', '5'));
+  const seconds = parseInt(getParameter('seconds', '5'));
+
+  const httpProtocol = http.baseUrl(baseUrl).acceptHeader('text/html');
+{{#if project.includeExamples}}
+  const pages = scenario('Demo SUT pages')
+    .exec(http('home page').get('/').check(status().is(200)))
+    .exec(http('login page').get('/login.html').check(status().is(200)));
+{{else}}
+  const pages = scenario('Pages').exec(http('home page').get('/').check(status().is(200)));
+{{/if}}
+
+  // `users` new users per second for `seconds` seconds; the run fails when an assertion does.
+  setUp(pages.injectOpen(constantUsersPerSec(users).during(seconds)))
+    .protocols(httpProtocol)
+    .assertions(global().failedRequests().percent().lt(1.0), global().responseTime().percentile(95).lt(2000));
+});

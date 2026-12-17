@@ -14,5 +14,8 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
+{{#if has.azurePlaywright}}
+  "files": ["playwright.service.config.ts"],
+{{/if}}
 {{fitList '  "include": [' layout.tsconfigInclude "]" json=true}}
 }

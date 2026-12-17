@@ -2,7 +2,9 @@
 # - every push: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}}{{#if has.sonar}}, Sonar{{/if}}{{#if has.gitleaks}}, the secret scan{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke){{#if (or has.sonar has.gitleaks)}} as parallel jobs{{/if}}
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
-version: 2.1
+{{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
+#   (the nightly workflow also runs the non-functional checks, job nonfunctional{{#if has.dependencyAudit}}, and osv-scanner{{/if}})
+{{/if}}version: 2.1
 
 parameters:
   suite:
@@ -66,18 +68,22 @@ jobs:
       ENV: << parameters.env >>
     steps:
       - install
+{{#if has.playwrightTest}}
       # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
       - run:
           name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
           command: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
       - run:
           name: Run the << parameters.suite >> suite
           command: if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
       - store_test_results:
           path: test-results/junit.xml
+{{#if has.playwrightTest}}
       - store_artifacts:
           path: playwright-report
           destination: playwright-report
+{{/if}}
       - store_artifacts:
           path: test-results
           destination: test-results
@@ -130,6 +136,65 @@ jobs:
             tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
             "$dir/gitleaks" git --redact --verbose --no-banner .
 {{/if}}
+{{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
+
+  # {{#if (or has.k6 has.zap)}}The tools of {{#if has.k6}}perf:k6{{/if}}{{#if has.zap}}{{#if has.k6}} and {{/if}}security:zap{{/if}} run in Docker, which the node image job has no daemon for: run
+  # them on a machine with Docker. {{/if}}Each check runs even when an earlier one failed; the job fails if any did.{{#if has.playwrightVisual}}
+  # The screenshot baselines of test:visual must come from this image (see the README).{{/if}}
+  nonfunctional:
+    executor: node
+    environment:
+      ENV: {{defaultEnv}}
+{{#if (or has.lighthouse has.artillery)}}
+      # {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}} run in Google Chrome, installed below{{#if has.playwrightVisual}}; test:visual keeps Playwright's Chromium{{/if}}.
+      PW_CHANNEL: chrome
+{{/if}}
+    steps:
+      - install
+{{#if (or has.axePlaywright has.playwrightVisual has.lighthouse has.artillery)}}
+      - run:
+          name: Install the browsers and their system libraries
+          command: {{@root.pm.exec}} playwright install --with-deps{{#if (or has.axePlaywright has.playwrightVisual)}} {{@root.browsers.install}}{{/if}}{{#if (or has.lighthouse has.artillery)}} chrome{{/if}}
+{{/if}}
+      - run:
+          name: Run the non-functional checks
+          command: |
+            status=0
+{{#each taggedRuns}}
+{{#unless (eq this "docker")}}
+            {{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}} || status=1
+{{/unless}}
+{{/each}}
+{{#each stepScripts.nonfunctional}}
+{{#unless (or (eq this "perf:k6") (eq this "security:zap"))}}
+            {{@root.pm.run}} {{this}} || status=1
+{{/unless}}
+{{/each}}
+            exit $status
+      - store_artifacts:
+          path: nonfunctional-reports
+          destination: nonfunctional-reports
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+{{/if}}
+{{#if has.dependencyAudit}}
+
+  # OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database (https://osv.dev) and fails on any known vulnerability.
+  osv-scanner:
+    docker:
+      - image: ghcr.io/google/osv-scanner:v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}}
+        entrypoint: ['']
+    steps:
+      - checkout
+      - run:
+          name: Scan the dependencies
+          # Nothing to scan until {{@root.pm.lockFile}} is committed.
+          command: if [ -f {{@root.pm.lockFile}} ]; then /osv-scanner scan source --lockfile={{@root.pm.lockFile}}; else echo "{{@root.pm.lockFile}} is not committed"; fi
+{{/if}}
 
 workflows:
   tests:
@@ -152,3 +217,9 @@ workflows:
       - tests:
           suite: full
           env: {{defaultEnv}}
+{{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
+      - nonfunctional
+{{/if}}
+{{#if has.dependencyAudit}}
+      - osv-scanner
+{{/if}}

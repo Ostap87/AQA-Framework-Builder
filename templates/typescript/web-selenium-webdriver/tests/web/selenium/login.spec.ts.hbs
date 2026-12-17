@@ -1,0 +1,55 @@
+{{#if project.includeExamples}}
+{{#if (or has.logging has.testAdapter)}}
+import { expect, test } from '{{importOf "src/fixtures.ts"}}';
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import type { WebDriver } from 'selenium-webdriver';
+import { startDriver } from '{{importOf "src/pages/selenium/driver.ts"}}';
+import { HomePage } from '{{importOf "src/pages/selenium/HomePage.ts"}}';
+import { LoginPage } from '{{importOf "src/pages/selenium/LoginPage.ts"}}';
+
+// One browser session for the file (BROWSER: chrome, edge or firefox), against the demo app.
+test.describe('login (Selenium)', () => {
+  let driver: WebDriver | undefined;
+  const session = (): WebDriver => {
+    if (driver === undefined) throw new Error('The browser session did not start.');
+    return driver;
+  };
+
+  test.beforeAll(async () => {
+    // The first run downloads the driver.
+    test.setTimeout(120_000);
+    driver = await startDriver();
+  });
+
+  test.afterAll(async () => {
+    await driver?.quit();
+  });
+
+  test('home page links to the login page', { tag: '@smoke' }, async () => {
+    const home = new HomePage(session());
+    await home.open();
+    expect(await home.title()).toBe('Demo SUT');
+
+    await home.goToLogin();
+    expect(await session().getCurrentUrl()).toMatch(/\/login\.html$/);
+  });
+
+  test('user logs in with a name and a password', { tag: '@smoke' }, async () => {
+    const login = new LoginPage(session());
+    await login.open();
+    await login.logIn('demo-user', 'demo-password');
+
+    expect(await login.message()).toBe('Welcome, demo-user!');
+  });
+
+  test('login without a password shows an error', async () => {
+    const login = new LoginPage(session());
+    await login.open();
+    await login.logIn('demo-user', '');
+
+    expect(await login.message()).toBe('Username and password are required.');
+  });
+});
+{{/if}}

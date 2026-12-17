@@ -1,0 +1,76 @@
+{{#if project.includeExamples}}
+{{#if (or has.logging has.testAdapter)}}
+import { expect, test } from '{{importOf "src/fixtures.ts"}}';
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { LoginPage } from '{{importOf "src/pages/stagehand/LoginPage.ts"}}';
+{{fitImport "launchOptions, requireModel, startStagehand, urlOf" "src/pages/stagehand/stagehand.ts"}}
+import type { StagehandSession } from '{{importOf "src/pages/stagehand/stagehand.ts"}}';
+
+/** The login page of a started session; fails when Stagehand did not start. */
+function loginPageOf(session: StagehandSession | undefined): LoginPage {
+  if (session === undefined) throw new Error('Stagehand did not start.');
+  return new LoginPage(session.page, session.stagehand);
+}
+
+// Checks the configuration only: no browser and no LLM call.
+test('Stagehand is configured for a headless local browser', { tag: '@smoke' }, () => {
+  expect(launchOptions().headless).toBe(true);
+  expect(urlOf('/login.html')).toMatch(/^https?:\/\/.+\/login\.html$/);
+});
+
+// One browser for the file; the steps use plain locators, so no LLM is called.
+test.describe('login (Stagehand)', () => {
+  let session: StagehandSession | undefined;
+  const loginPage = (): LoginPage => loginPageOf(session);
+
+  test.beforeAll(async () => {
+    test.setTimeout(120_000);
+    session = await startStagehand();
+  });
+
+  test.afterAll(async () => {
+    await session?.close();
+  });
+
+  test('user logs in with a name and a password', async () => {
+    const login = loginPage();
+    await login.open();
+    await login.logIn('demo-user', 'demo-password');
+
+    expect(await login.message()).toBe('Welcome, demo-user!');
+  });
+
+  test('login without a password shows an error', async () => {
+    const login = loginPage();
+    await login.open();
+    await login.logIn('demo-user', '');
+
+    expect(await login.message()).toBe('Username and password are required.');
+  });
+});
+
+// The LLM performs the steps (act): run with {{@root.pm.run}} test:ai and STAGEHAND_API_KEY; never part of test or test:smoke.
+test.describe('login by plain-language steps (Stagehand AI)', { tag: '@ai' }, () => {
+  let session: StagehandSession | undefined;
+
+  test.beforeAll(async () => {
+    test.setTimeout(120_000);
+    requireModel();
+    session = await startStagehand();
+  });
+
+  test.afterAll(async () => {
+    await session?.close();
+  });
+
+  test('the LLM logs in from instructions', async () => {
+    const login = loginPageOf(session);
+    await login.open();
+    await login.logInWithAi('demo-user', 'demo-password');
+
+    expect(await login.message()).toBe('Welcome, demo-user!');
+  });
+});
+{{/if}}
