@@ -27,7 +27,7 @@ COPY --chown=seluser:seluser . .
 {{else}}
 {{#if has.playwright}}
 # Playwright: the official image with the browsers of the same Playwright version; the JDK is copied in from Temurin.
-FROM mcr.microsoft.com/playwright:v1.66.0-noble
+FROM mcr.microsoft.com/playwright:v{{lookup versions "playwright.version"}}-noble
 COPY --from=eclipse-temurin:{{#if (eq javaVersion 17)}}17.0.21.1_2{{else}}{{#if (eq javaVersion 25)}}25.0.5.1_2{{else}}21.0.13.1_2{{/if}}{{/if}}-jdk-noble /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="/opt/java/openjdk/bin:${PATH}"

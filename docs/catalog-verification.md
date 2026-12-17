@@ -34,7 +34,7 @@
 | `java-httpclient` | JDK 11+ | артефакту немає |
 | `okhttp` | 4.12.0 | 5.x у Maven потребує `okhttp-jvm`; Retrofit 3.0.0 залежить від `okhttp` 4.12.0 |
 | `retrofit` | 3.0.0, 2.12.0 | `converter-jackson` (Jackson 2) або `converter-gson`; конвертера для Jackson 3 немає |
-| `playwright-api` | 1.66.0 (з опції `playwright`) | `APIRequestContext`, окремого артефакту немає |
+| `playwright-api` | 1.66.0 (з опції `playwright`) (1.66.0 — пункт 31, перевірка 2026-12-17) | `APIRequestContext`, окремого артефакту немає |
 | `karate` | 2.1.4 | `io.karatelabs:karate-junit6`; Java 21+; JUnit `provided`; MIT, платні плагіни → freemium |
 | `json-schema-validator` | за версією REST Assured | `rest-assured-bom`; 7.0.0 приносить Jackson 3 (networknt 3.0.9) |
 | `jsonunit` | 6.4.1 | `json-unit-assertj`; Java 17; потрібна одна JSON-бібліотека |
@@ -282,7 +282,7 @@ java-client 10.x більше не пропонується (R-P3 плану 3g)
 | `avro` | `org.apache.avro:avro`, `avro-maven-plugin` 1.12.2 | Maven Central; commons-io 2.22.0, commons-codec 1.23.0, commons-lang3 3.22.0 закріплено; Apache-2.0 |
 | `websocket-okhttp` | `com.squareup.okhttp3:okhttp` 4.12.0 | те саме закріплення, що в опції API `okhttp`; Apache-2.0 |
 | `websocket-tyrus` | `org.glassfish.tyrus.bundles:tyrus-standalone-client` 2.2.2 | Maven Central; 2.3.0 — лише milestone (G11); EPL-2.0 OR GPL-2.0-with-classpath-exception |
-| `playwright-websocket` | n/a | Playwright 1.66.0 кроку Web (`routeWebSocket` з 1.48); потребує `playwright` |
+| `playwright-websocket` | n/a | Playwright 1.66.0 кроку Web (`routeWebSocket` з 1.48); потребує `playwright` (1.66.0 — пункт 31, перевірка 2026-12-17) |
 | `kafka-clients` | `org.apache.kafka:kafka-clients` 4.4.0; `org.testcontainers:testcontainers-kafka` 2.0.5 (test) | Maven Central; Apache-2.0 (Testcontainers — MIT) |
 | `rabbitmq` | `com.rabbitmq:amqp-client` 5.38.0; `org.testcontainers:testcontainers-rabbitmq` 2.0.5 (test) | Maven Central; Netty виключено (блокувальний IO); Apache-2.0 OR GPL-2.0 OR MPL-2.0 |
 
@@ -310,10 +310,10 @@ A11y, візуальне порівняння й Gatling працюють про
 
 | Опція | Версія в каталозі | Перевірено |
 |---|---|---|
-| `docker` | n/a; образи `eclipse-temurin:{17.0.21.1_2,21.0.13.1_2,25.0.5.1_2}-jdk-noble`, `mcr.microsoft.com/playwright:v1.66.0-noble`, `selenium/standalone-{chrome,firefox,edge}` (грід 4.54.0-20261124) | Docker Hub, MCR; позначено в новому майстрі; конфліктує з `podman`; Apache-2.0 (Docker Engine), Temurin — GPL-2.0 with Classpath Exception |
+| `docker` | n/a; образи `eclipse-temurin:{17.0.21.1_2,21.0.13.1_2,25.0.5.1_2}-jdk-noble`, `mcr.microsoft.com/playwright:v1.66.0-noble` (1.66.0 — пункт 31, перевірка 2026-12-17), `selenium/standalone-{chrome,firefox,edge}` (грід 4.54.0-20261124) | Docker Hub, MCR; позначено в новому майстрі; конфліктує з `podman`; Apache-2.0 (Docker Engine), Temurin — GPL-2.0 with Classpath Exception |
 | `podman` | n/a; ті самі образи | ті самі файли; лише Docker'ом (R-P10); Apache-2.0 |
 | `selenium-grid` | `org.testcontainers:testcontainers` 2.0.5 (test); образи `selenium/hub:4.54.0-20261124`, `selenium/node-{chrome,firefox,edge}` | Maven Central, Docker Hub; `jackson-annotations` 2.21 і `slf4j-api` 2.0.20 закріплено; потребує `selenium` або `selenide`, конфліктує з `serenity`; Apache-2.0 |
-| `playwright-server` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `mcr.microsoft.com/playwright:v1.66.0-noble` (`run-server`) | Maven Central, MCR; ті самі закріплення; потребує `playwright`; Apache-2.0 |
+| `playwright-server` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `mcr.microsoft.com/playwright:v1.66.0-noble` (`run-server`) (1.66.0 — пункт 31, перевірка 2026-12-17) | Maven Central, MCR; ті самі закріплення; потребує `playwright`; Apache-2.0 |
 | `browserstack-web`, `sauce-labs-web`, `testmu-ai-web` | n/a (можливості постачальника W3C) | документація постачальників; потребує `selenium` або `selenide`, конфліктує з `serenity` і між собою; пропрієтарні служби 💲 |
 | `keycloak` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `quay.io/keycloak/keycloak:26.8.2` | Maven Central, quay.io; ті самі закріплення; Apache-2.0 |
 | `entra-id`, `okta`, `auth0`, `generic-oidc` | n/a (згенерований `AuthClient` на JDK `HttpClient`) | документація OIDC постачальників; один провайдер на проєкт; пропрієтарні служби / згенерований код |

@@ -50,8 +50,8 @@ public class PlaywrightServerContainerTest {
 class PlaywrightServerContainerTest {
 {{/if}}
 
-    private static final String IMAGE = "mcr.microsoft.com/playwright:v1.66.0-noble";
-    private static final String RUN_SERVER = "npx -y playwright@1.66.0 run-server --port 3000 --host 0.0.0.0";
+    private static final String IMAGE = "mcr.microsoft.com/playwright:v{{lookup versions "playwright.version"}}-noble";
+    private static final String RUN_SERVER = "npx -y playwright@{{lookup versions "playwright.version"}} run-server --port 3000 --host 0.0.0.0";
     private static final int SERVER_PORT = 3000;
 
     private static GenericContainer<?> server;
