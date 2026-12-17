@@ -1,0 +1,52 @@
+{{#if project.includeExamples}}
+"""A power-supply procedure over SCPI, against an in-process simulated instrument.
+
+On the bench, point ScpiInstrument at the instrument (`ScpiInstrument("192.168.0.20")`); the procedure stays the same.
+"""
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.hardware}}.hardware.qat.evidence import finish_and_assert
+from {{py.packages.hardware}}.hardware.qat.limits import Limits
+from {{py.packages.hardware}}.hardware.qat.record import TestRecord
+from {{py.packages.hardware}}.hardware.scpi.instrument import ScpiInstrument
+from {{py.packages.hardware}}.hardware.scpi.simulator import ScpiSimulator
+
+
+@pytest.fixture
+def simulator() -> Iterator[ScpiSimulator]:
+    with ScpiSimulator() as simulator:
+        yield simulator
+
+
+@pytest.fixture
+def psu(simulator: ScpiSimulator) -> Iterator[ScpiInstrument]:
+    with ScpiInstrument("127.0.0.1", simulator.port) as psu:
+        yield psu
+
+
+@pytest.mark.smoke
+def test_sets_and_measures_the_output_of_a_power_supply(simulator: ScpiSimulator, psu: ScpiInstrument) -> None:
+    record = TestRecord("scpi-psu-output", psu.identify())
+
+    psu.write("*RST")
+    psu.write("SOUR:VOLT 12")
+    psu.write("OUTP ON")
+    record.check("output switched on", psu.query("OUTP?") == "1")
+    record.measure("output voltage", psu.query_number("MEAS:VOLT:DC?"), Limits.around(12, 0.1, "V"))
+    record.check("no instrument errors", psu.errors() == [])
+
+    finish_and_assert(record)
+    assert simulator.output_on
+
+
+def test_an_unknown_command_lands_in_the_error_queue(psu: ScpiInstrument) -> None:
+    psu.write("SOUR:CURR 1.5")
+
+    errors = psu.errors()
+
+    assert len(errors) == 1
+    assert errors[0].startswith("-113,")
+{{/if}}

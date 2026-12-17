@@ -132,7 +132,7 @@ answers, and fails it instead on CI or with `REQUIRE_DOCKER=1` (`REQUIRE_DOCKER=
 without Docker cannot pass unnoticed.
 
 {{/if}}
-Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{#if has.playwrightRequest}}{{py.paths.apiTest}}{{else}}{{py.paths.requestsTest}}{{/if}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
+Run one {{#if py.oneTest}}file or one {{/if}}test: {{#if py.oneTest}}`{{py.pm.run}}pytest {{py.oneTest}}`, {{/if}}`{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):
@@ -261,29 +261,35 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 ├── src/{{py.package}}/
-│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
+│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.faker has.loguru py.packages.hardware has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
 {{#if (or has.playwrightRequest has.requests)}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} api/               API clients
+│   {{#if (or has.web has.pydantic has.jsonschema has.faker has.loguru py.packages.hardware has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} api/               API clients
 {{/if}}
 {{#if has.faker}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.loguru)}}├──{{else}}└──{{/if}} data/              test data factory
+│   {{#if (or has.web has.pydantic has.jsonschema has.loguru py.packages.hardware has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} data/              test data factory
+{{/if}}
+{{#if py.packages.hardware}}
+│   {{#if (or has.web has.pydantic has.jsonschema has.loguru has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} hardware/          QAT core (qat/) and a client and a simulator per protocol
 {{/if}}
 {{#if has.loguru}}
-│   {{#if (or has.web has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
+│   {{#if (or has.web has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} log/               the logger
 {{/if}}
 {{#if has.web}}
-│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+│   {{#if (or has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
 {{/if}}
 {{#if (or has.pydantic has.jsonschema)}}
-│   └── schemas/           response schemas
+│   {{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} schemas/           response schemas
 {{/if}}
-└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}test_config.py{{/if}}
+{{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}
+│   └── utilities/         helpers of the utility libraries (waiting, cloud storage, SSH, PDF, e-mail)
+{{/if}}
+└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}{{#if py.packages.hardware}}hardware/, {{/if}}{{#if has.utilities}}utilities/, {{/if}}test_config.py{{/if}}
 ```
 
 The code in `src/` is not installed as a package: pytest imports it through `pythonpath = ["src"]` in `pyproject.toml`
 (`from {{py.package}}.config.env import settings`){{#if has.mypy}}, and mypy finds it through `mypy_path = "src"`{{/if}}.
 
-Put page objects in `src/{{py.package}}/pages`, API clients in `src/{{py.package}}/api`, fixtures in `tests/conftest.py`
+Put page objects in `src/{{py.package}}/pages`, API clients in `src/{{py.package}}/api`, {{#if py.packages.hardware}}device clients in `src/{{py.package}}/hardware`, {{/if}}fixtures in `tests/conftest.py`
 and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`; `{{py.pm.run}}pytest -m smoke` runs only
 those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
 {{/if}}
@@ -376,6 +382,155 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **loguru** (`src/{{py.package}}/log/logger.py`): `logger` and `component_logger(name)` write to the console (pytest
   shows it for failed tests) and to `test-results/logs/<process id>.log`; every line of a test carries its id.
   `LOG_LEVEL` sets the level (default `INFO`).
+{{/if}}
+
+{{/if}}
+{{#if py.packages.hardware}}
+## Hardware and firmware tests (QAT)
+
+Qualification and acceptance tests drive a device under test (DUT) or an instrument over its protocol and record
+every measurement against limits. The package `{{py.packages.hardware}}.hardware.qat`{{#if py.multi}} (in the framework hardware module){{/if}} holds the core:
+
+| Name | Role |
+| --- | --- |
+| `Device` | A DUT or instrument: `open()`, `identify()`, `close()`; use it in a `with` block. A failure raises `DeviceError` |
+| `Limits` | Low/high limits with a unit and an optional marginal band: `Limits.between(11.4, 12.6, "V").with_marginal(0.1)` |
+| `Measurement`, `Outcome` | One measured value and its outcome: `PASS`, `MARGINAL` (inside the limits but within the band of an edge) or `FAIL` |
+| `TestRecord` | One run of a procedure for one DUT on one station: `measure(...)`, `check(...)`, `finish()`, `assert_passed()`; `write()` stores it as JSON |
+| `TestStation` | Station and operator of the record: `QAT_STATION` and `QAT_OPERATOR`, else the host and user name |
+| `evidence.finish_and_assert(record)` | Finishes and stores the record{{#if has.allurePytest}}, attaches it to the Allure report{{/if}} and fails the test when the record failed |
+
+A record is modeled on the test records of OpenHTF: procedure, DUT identity, station, start and end time, outcome and
+the measurements. Every record is written to `test-results/qat-records/` (`QAT_RECORDS_DIR` changes it) as JSON; a
+MARGINAL measurement passes but is visible in the record.
+
+Protocols (one package each, with a client and an in-process simulator for CI):
+
+| Package | Protocol | Client | Simulator |
+| --- | --- | --- | --- |
+{{#if has.modbus}}
+| `hardware.modbus` | Modbus TCP (pymodbus) | `ModbusDevice`: holding registers | `ModbusSimulator`: a Modbus TCP server on a free loopback port |
+{{/if}}
+{{#if has.mqtt}}
+| `hardware.mqtt` | MQTT 3.1.1 (paho-mqtt) | `MqttDevice`: publish, subscribe, receive | `MqttSimulator`: a minimal broker for tests only (QoS 0 and 1, no retained messages) |
+{{/if}}
+{{#if has.opcua}}
+| `hardware.opcua` | OPC UA (asyncua) | `OpcUaDevice`: read and write variables | `OpcUaSimulator`: an OPC UA server without security on a free port |
+{{/if}}
+{{#if has.snmp}}
+| `hardware.snmp` | SNMP v2c (pysnmp) | `SnmpDevice`: GET, GETNEXT | `SnmpSimulator`: an SNMP agent on loopback UDP |
+{{/if}}
+{{#if has.serial}}
+| `hardware.serial` | Serial console (pyserial) | `SerialDevice`: one command line, one answer line | `SerialSimulator`: a fake firmware console in memory |
+{{/if}}
+{{#if has.scpiSocket}}
+| `hardware.scpi` | SCPI over raw TCP (LXI, port 5025; the standard library) | `ScpiInstrument`: write, query, error queue | `ScpiSimulator`: a DC power supply |
+{{/if}}
+
+**What runs in CI.** {{#if project.includeExamples}}The smoke tests in {{#if py.multi}}the hardware test module{{else}}`tests/hardware/`{{/if}} run each procedure against its simulator in the
+same process, so `{{py.pm.run}}pytest -m smoke` and the CI need no hardware.{{else}}Nothing hardware: add your tests.{{/if}}
+
+**Running on the bench.** Point the client at the real device instead of the simulator (host and port, the OPC UA
+endpoint, the serial port such as `COM3` or `/dev/ttyUSB0`, the instrument address) and keep the procedure.
+{{#if has.serial}}On Linux the user needs access to the serial port (usually the `dialout` group).
+{{/if}}
+{{#if has.opcua}}The OPC UA client connects without security, like the simulator; a production server usually needs a security policy and certificates (see `Client.set_security` of asyncua).
+{{/if}}
+
+{{/if}}
+{{#if has.utilities}}
+## Utilities
+
+{{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}
+Helpers in `{{py.packages.core}}.utilities`{{#if py.multi}} (in the framework core module){{/if}}:
+
+| Module | Library | What it gives |
+| --- | --- | --- |
+{{#if has.tenacity}}
+| `waiting` | tenacity | `wait_until(probe, timeout=..., interval=...)`: polls until the probe returns a value, else `TimeoutError` |
+{{/if}}
+{{#if has.awsSdk}}
+| `s3` | boto3 | `s3_settings()` (`S3_ENDPOINT` for an S3-compatible server, `S3_REGION`, else `AWS_REGION`), `s3_client(...)`, `put_text`, `get_text`, `list_keys`, `delete_object` |
+{{/if}}
+{{#if (or has.awsSdk has.minio)}}
+| `s3_test_server` | Testcontainers | `s3_test_server()`: an S3-compatible server (RustFS) in a container for the tests |
+{{/if}}
+{{#if has.paramiko}}
+| `ssh` | paramiko | `ssh_connection(host, port, username=..., password=... or key_filename=..., host_key=...)` and `run(command)`: exit code, stdout, stderr |
+| `ssh_test_server` | paramiko | `ssh_test_server(username, password, commands)`: an SSH server in the test process that answers commands from a table |
+{{/if}}
+{{#if has.pypdf}}
+| `pdf` | pypdf | `pdf_text(data)`: the text of each page of a PDF document |
+{{/if}}
+{{#if has.mailpit}}
+| `mailpit` | the standard library | `MailpitClient`: the messages a Mailpit server caught (SMTP in, REST API out); `start_mailpit()` starts one in a container |
+{{/if}}
+
+{{/if}}
+{{#if project.includeExamples}}
+The examples in {{#if py.multi}}the core module's `tests/utilities/`{{else}}`tests/utilities/`{{/if}} show each selected library:
+
+{{#if has.tenacity}}
+- waiting and retries (tenacity)
+{{/if}}
+{{#if has.awsSdk}}
+- S3 objects (boto3)
+{{/if}}
+{{#if has.azureSdk}}
+- Azure Blob Storage (azure-storage-blob)
+{{/if}}
+{{#if has.googleCloud}}
+- Google Cloud Storage (google-cloud-storage)
+{{/if}}
+{{#if has.minio}}
+- S3 objects (the MinIO client)
+{{/if}}
+{{#if has.paramiko}}
+- commands over SSH (paramiko)
+{{/if}}
+{{#if has.pypdf}}
+- the text of a PDF document (pypdf)
+{{/if}}
+{{#if has.mailpit}}
+- e-mail caught by Mailpit
+{{/if}}
+{{#if has.beautifulsoup}}
+- HTML parsing (beautifulsoup4 with the standard library's `html.parser`)
+{{/if}}
+{{#if has.pyjwt}}
+- JSON Web Tokens (PyJWT)
+{{/if}}
+{{#if has.joserfc}}
+- JWS, JWE and JWK (joserfc)
+{{/if}}
+{{#if has.cryptography}}
+- hashes, signatures and encryption (cryptography)
+{{/if}}
+{{#if has.pytestMock}}
+- the `mocker` fixture (pytest-mock)
+{{/if}}
+{{#if has.responses}}
+- HTTP mocks of requests (responses)
+{{/if}}
+{{#if has.respx}}
+- HTTP mocks of httpx (respx)
+{{/if}}
+{{#if has.timeMachine}}
+- a frozen clock (time-machine)
+{{/if}}
+{{#if has.freezegun}}
+- a frozen clock (freezegun)
+{{/if}}
+{{else}}
+No examples: add your tests.
+{{/if}}
+{{#if project.includeExamples}}
+{{#if (or has.awsSdk has.azureSdk has.googleCloud has.minio has.mailpit)}}
+
+**Tests that need Docker.** The examples that start their service in a container (Testcontainers) are marked
+`docker` ({{#if (or has.awsSdk has.minio)}}RustFS for S3, {{/if}}{{#if has.azureSdk}}Azurite for Azure Blob Storage, {{/if}}{{#if has.googleCloud}}fake-gcs-server for Cloud Storage, {{/if}}{{#if has.mailpit}}Mailpit for e-mail, {{/if}}each image at a fixed tag);
+they run only in the `docker` run of the Commands table.
+{{/if}}
 {{/if}}
 
 {{/if}}

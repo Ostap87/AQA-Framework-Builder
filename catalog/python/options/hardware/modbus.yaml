@@ -1,0 +1,54 @@
+id: modbus
+step: hardware
+group: protocols
+name: Modbus TCP (pymodbus)
+summary:
+  en: >-
+    pymodbus 3.16.3 as a Modbus TCP client for PLCs, drives, power meters and I/O modules, plus a generated in-process
+    Modbus server (simulator) on the library's own server, so the QAT smoke tests read and write registers over
+    loopback without hardware.
+  uk: >-
+    pymodbus 3.16.3 як Modbus TCP клієнт для ПЛК, приводів, лічильників енергії та модулів вводу-виводу, а також
+    згенерований вбудований Modbus-сервер (симулятор) на власному сервері бібліотеки, тож smoke-тести QAT читають і
+    записують регістри через loopback без обладнання.
+details:
+  en: >-
+    Why chosen: Modbus is still the most common register protocol of industrial and embedded devices, and pymodbus is
+    the most used Modbus library of Python, with a client and a server for simulators, actively maintained and typed
+    (BSD-3-Clause). What is generated: ModbusDevice (connect, read and write holding registers, unit id and timeout),
+    ModbusSimulator (a pymodbus server with a register image on 127.0.0.1 and a free port that answers an illegal
+    address with Modbus exception 2) and, with the examples, a smoke procedure that measures through the client against
+    the simulator, with limits and a JSON test record (the shared QAT core). When not: Modbus RTU over RS-485 (pymodbus
+    supports it with pyserial, but there is no generated code or simulator for it here), or a device that speaks only a
+    vendor protocol.
+  uk: >-
+    Чому обирають: Modbus досі найпоширеніший регістровий протокол промислових і вбудованих пристроїв, а pymodbus —
+    найпоширеніша Modbus-бібліотека Python з клієнтом і сервером для симуляторів, що активно підтримується й має
+    підказки типів (BSD-3-Clause). Що генерується: ModbusDevice (підключення, читання й запис holding-регістрів, unit id
+    і тайм-аут), ModbusSimulator (сервер pymodbus з образом регістрів на 127.0.0.1 і вільному порту, що на недопустиму
+    адресу відповідає Modbus-винятком 2) і, з прикладами, smoke-процедура, що вимірює через клієнт на симуляторі, з
+    межами й JSON-записом тесту (спільне ядро QAT). Коли не підходить: Modbus RTU через RS-485 (pymodbus його
+    підтримує разом із pyserial, але згенерованого коду й симулятора тут немає) або пристрій лише з протоколом
+    виробника.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 3.16.3
+    artifacts: []
+    packages:
+      - name: pymodbus
+        version: 3.16.3
+        dev: true
+templates: [qat-core, qat-modbus]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pymodbus/
+  - https://github.com/pymodbus-dev/pymodbus
+docsUrl: https://pymodbus.readthedocs.io/
+githubRepo: pymodbus-dev/pymodbus

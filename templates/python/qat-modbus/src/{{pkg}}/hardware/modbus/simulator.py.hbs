@@ -1,0 +1,82 @@
+"""A Modbus TCP slave (simulator) in this process, on pymodbus's own server."""
+
+import asyncio
+import threading
+from collections.abc import Coroutine
+from types import TracebackType
+from typing import Any, ClassVar, Self
+
+from pymodbus.server import ModbusTcpServer
+from pymodbus.simulator import DataType, SimData, SimDevice
+
+from {{py.packages.hardware}}.hardware.qat.device import free_port
+
+_READ_HOLDING_REGISTERS = 3
+_WRITE_SINGLE_REGISTER = 6
+
+
+class ModbusSimulator:
+    """A Modbus TCP slave on 127.0.0.1 with `registers` holding registers, all 0 at the start.
+
+    It answers an address it does not have with Modbus exception 2 (illegal data address), as a device does. The
+    server runs on an asyncio loop in a background thread, so a synchronous test drives it::
+
+        with ModbusSimulator() as simulator, ModbusDevice("127.0.0.1", simulator.port) as dut:
+            simulator.set_register(0, 1201)
+            assert dut.read_holding_register(0) == 1201
+    """
+
+    UNIT_ID: ClassVar[int] = 1
+
+    def __init__(self, registers: int = 16) -> None:
+        self.port = free_port()
+        device = SimDevice(self.UNIT_ID, [SimData(0, count=registers, values=0, datatype=DataType.REGISTERS)])
+        self._loop = asyncio.new_event_loop()
+        self._thread = threading.Thread(target=self._loop.run_forever, name="modbus-simulator", daemon=True)
+        self._thread.start()
+        try:
+            self._server = self._call(self._create(device))
+            self._call(self._server.serve_forever(background=True))
+        except BaseException:
+            # No `close` follows a failed constructor: stop the loop thread here, or it outlives the test.
+            self._stop_loop()
+            raise
+
+    async def _create(self, device: SimDevice) -> ModbusTcpServer:
+        return ModbusTcpServer(device, address=("127.0.0.1", self.port))
+
+    def _call[T](self, coroutine: Coroutine[Any, Any, T]) -> T:
+        return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result(timeout=5)
+
+    def set_register(self, address: int, value: int) -> None:
+        """Sets a holding register, as the device would after a measurement."""
+        self._call(self._server.async_setValues(self.UNIT_ID, _WRITE_SINGLE_REGISTER, address, [value]))
+
+    def register(self, address: int) -> int:
+        """The value of a holding register, for example one the test wrote."""
+        values = self._call(self._server.async_getValues(self.UNIT_ID, _READ_HOLDING_REGISTERS, address, 1))
+        return int(values[0])
+
+    def close(self) -> None:
+        if self._loop.is_closed():
+            return
+        try:
+            self._call(self._server.shutdown())
+        finally:
+            self._stop_loop()
+
+    def _stop_loop(self) -> None:
+        self._loop.call_soon_threadsafe(self._loop.stop)
+        self._thread.join(timeout=5)
+        self._loop.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.close()
