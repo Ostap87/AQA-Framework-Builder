@@ -1,0 +1,60 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Auth Keycloak Single",
+    "artifactId": "py-auth-keycloak-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyauthkeycloaksingle",
+    "version": "0.1.0",
+    "description": "Keycloak (Authlib token client, a browser storage state, Playwright requests with the bearer token, a docker run against a Keycloak container) with uv, ruff and mypy in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "infrastructure": [
+      "keycloak"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 17,
+    "smokeTestsMax": 17,
+    "fullTestsMin": 21,
+    "fullTestsMax": 21,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}
