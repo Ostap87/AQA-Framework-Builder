@@ -457,14 +457,6 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **Streaming manifests** (`{{py.packages.protocols}}.protocols.streaming.manifests`): `parse_hls` (m3u8) and
   `parse_dash` (mpegdash) read HLS playlists and DASH MPDs; `dash_segments` lists the segments of a SegmentTemplate.
 {{/if}}
-{{#if (or has.kafka has.rabbitmq)}}
-{{#if project.includeExamples}}
-
-The {{#if has.kafka}}Kafka{{#if has.rabbitmq}} and {{/if}}{{/if}}{{#if has.rabbitmq}}RabbitMQ{{/if}} tests that start a broker
-in a container (Testcontainers, they need Docker) are marked `docker` and left out of the default run:
-`{{py.pm.run}}pytest -m docker` runs them.
-{{/if}}
-{{/if}}
 
 {{/if}}
 {{#if (or has.ruff has.mypy)}}

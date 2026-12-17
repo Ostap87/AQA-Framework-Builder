@@ -64,12 +64,23 @@ describe('Python protocols step (plan 9c, stream H)', () => {
     expect(text(tree, 'pyproject.toml')).not.toContain('docker');
   });
 
-  it('kafka and rabbitmq add the docker marker and leave the docker tests out of the default run', () => {
+  it('kafka and rabbitmq are tagged docker: the shared marker, addopts filter and require_docker() helper', () => {
     for (const protocol of ['kafka', 'rabbitmq']) {
-      const pyproject = text(generatePy(select({ protocols: [protocol] })), 'pyproject.toml');
-      expect(pyproject).toContain('"docker: starts containers, left out of the default run (uv run pytest -m docker)",');
+      const tree = generatePy(select({ protocols: [protocol] }));
+      const pyproject = text(tree, 'pyproject.toml');
+      expect(pyproject).toContain('"docker: left out of the default run (uv run pytest -m docker)",');
       expect(pyproject).toContain('    "-m",\n    "not docker",\n');
+      expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(true);
+      expect(paths(tree).filter((p) => p.endsWith('/protocols/docker_runtime.py'))).toEqual([]);
+      const test = text(tree, `tests/protocols/test_${protocol}.py`);
+      expect(test).toContain(`from ${PKG}.docker.docker_runtime import (\n    require_docker,\n)\n`);
+      expect(test).toContain('    require_docker()\n');
     }
+    const multi = generatePy(select({ protocols: ['kafka', 'rabbitmq'] }, { structure: 'multi' }));
+    expect(multi.has(`framework/framework-core/src/${PKG}_core/docker/docker_runtime.py`)).toBe(true);
+    expect(text(multi, `tests/protocols-tests/${PKG}_protocols_tests/test_kafka.py`)).toContain(
+      `from ${PKG}_core.docker.docker_runtime import (\n`,
+    );
     expect(text(generatePy(select({ protocols: ['grpc', 'soap'] })), 'pyproject.toml')).not.toContain('not docker');
   });
 
@@ -162,10 +173,9 @@ describe('Python README of the API and protocol modules (plan 9c, stream H)', ()
     expect(readme).toContain(`\`uv run python -m ${PKG}_api.api.openapi.regenerate\``);
     expect(readme).toContain(`- **Kafka** (\`${PKG}_protocols.protocols.kafka.kafka_client\`)`);
     expect(readme).toContain(`(\`${PKG}_ui.pages.websocket.route_websocket\`)`);
-    expect(readme).toContain('The Kafka tests that start a broker');
+    expect(readme).toContain('| `uv run pytest -m docker` | runs only the tests marked `@pytest.mark.docker`');
     const noExamples = text(generatePy(select({ protocols: ['kafka'] }, { includeExamples: false })), 'README.md');
     expect(noExamples).toContain('## Protocol modules');
-    expect(noExamples).not.toContain('tests that start a broker');
     const plain = text(generatePy(defaults), 'README.md');
     expect(plain).not.toMatch(/## API modules|## Protocol modules/);
   });

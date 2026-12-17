@@ -10,8 +10,8 @@ import pytest
 from pika.exceptions import AMQPConnectionError, ChannelClosedByBroker
 from testcontainers.community.rabbitmq import RabbitMqContainer
 
-from {{py.packages.protocols}}.protocols.docker_runtime import (
-    docker_available,
+from {{dockerHelper.module}} import (
+    require_docker,
 )
 from {{py.packages.protocols}}.protocols.rabbitmq.rabbit_client import (
     RabbitConnection,
@@ -50,8 +50,7 @@ def test_connecting_without_a_broker_fails() -> None:
 
 @pytest.fixture(scope="module")
 def broker() -> Iterator[RabbitMqContainer]:
-    if not docker_available():
-        pytest.skip("Docker is not available")
+    require_docker()
     # The first run pulls the image.
     with RabbitMqContainer(RABBITMQ_IMAGE) as container:
         yield container

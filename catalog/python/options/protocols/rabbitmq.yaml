@@ -9,29 +9,29 @@ summary:
     Testcontainers, marked docker and run with pytest -m docker.
   uk: >-
     pika 1.5 з помічником RabbitConnection (JSON-повідомлення з текстовими заголовками, стійка черга, публікація,
-    читання наступних повідомлень із тайм-аутом), smoke-тести перетворення повідомлень без брокера та тести зі
-    справжнім брокером через Testcontainers, позначені docker, що запускаються через pytest -m docker.
+    читання наступних повідомлень із тайм-аутом), smoke-тести перетворення повідомлень без брокера та тести зі справжнім
+    брокером через Testcontainers, позначені docker, що запускаються через pytest -m docker.
 details:
   en: >-
     Why chosen: the AMQP 0-9-1 client the RabbitMQ documentation uses for Python, pure Python with its own type hints
     (BSD-3-Clause); its blocking connection keeps a test synchronous. What is generated:
     protocols/rabbitmq/rabbit_client.py, tests/protocols/test_rabbitmq.py (smoke: the message mapping; a refused
     connection without a broker; docker: starts rabbitmq:4.4.1-management-alpine with testcontainers 4.15, publishes and
-    reads messages, times out on an empty queue, returns a message that is not JSON to its queue, and reports the 404
-    of a missing queue) and protocols/docker_runtime.py (the docker tests skip themselves without a container
-    runtime). The default pytest run and pytest -m smoke leave the docker tests out; pytest -m docker runs them. When
-    not: the product speaks AMQP 1.0 or MQTT to RabbitMQ (another client), or the tests reach the queues only through
-    the product's own API.
+    reads messages, times out on an empty queue, returns a message that is not JSON to its queue, and reports the 404 of
+    a missing queue); the docker tests call require_docker() of docker/docker_runtime.py, which skips them without a
+    Docker engine and fails them on CI. The default pytest run and pytest -m smoke leave the docker tests out; pytest -m
+    docker runs them. When not: the product speaks AMQP 1.0 or MQTT to RabbitMQ (another client), or the tests reach the
+    queues only through the product's own API.
   uk: >-
-    Чому обирають: клієнт AMQP 0-9-1, який документація RabbitMQ використовує для Python, на чистому Python із
-    власними підказками типів (BSD-3-Clause); його блокуюче з'єднання лишає тест синхронним. Що генерується:
+    Чому обирають: клієнт AMQP 0-9-1, який документація RabbitMQ використовує для Python, на чистому Python із власними
+    підказками типів (BSD-3-Clause); його блокуюче з'єднання лишає тест синхронним. Що генерується:
     protocols/rabbitmq/rabbit_client.py, tests/protocols/test_rabbitmq.py (smoke: перетворення повідомлень; відмова
-    з'єднання без брокера; docker: запускає rabbitmq:4.4.1-management-alpine через testcontainers 4.15, публікує й
-    читає повідомлення, чекає до тайм-ауту на порожній черзі, повертає повідомлення, що не є JSON, у його чергу та
-    повідомляє 404 відсутньої черги) і protocols/docker_runtime.py (тести docker пропускаються без середовища
-    контейнерів). Звичайний запуск pytest і pytest -m smoke не запускають тести docker; їх запускає pytest -m docker.
-    Коли не підходить: продукт говорить із RabbitMQ через AMQP 1.0 чи MQTT (інший клієнт) або тести звертаються до
-    черг лише через власний API продукту.
+    з'єднання без брокера; docker: запускає rabbitmq:4.4.1-management-alpine через testcontainers 4.15, публікує й читає
+    повідомлення, чекає до тайм-ауту на порожній черзі, повертає повідомлення, що не є JSON, у його чергу та повідомляє
+    404 відсутньої черги); тести docker викликають require_docker() з docker/docker_runtime.py, що пропускає їх без
+    рушія Docker і провалює їх на CI. Звичайний запуск pytest і pytest -m smoke не запускають тести docker; їх запускає
+    pytest -m docker. Коли не підходить: продукт говорить із RabbitMQ через AMQP 1.0 чи MQTT (інший клієнт) або тести
+    звертаються до черг лише через власний API продукту.
 status: active
 pricing:
   model: free
@@ -50,7 +50,8 @@ versions:
       - name: testcontainers
         version: 4.15.0
         dev: true
-templates: [protocols-package, docker-tests, rabbitmq]
+    taggedRuns: [docker]
+templates: [protocols-package, rabbitmq]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/pika/

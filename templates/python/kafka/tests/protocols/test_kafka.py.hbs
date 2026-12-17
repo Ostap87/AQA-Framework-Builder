@@ -8,8 +8,8 @@ import pytest
 from confluent_kafka import Producer
 from testcontainers.community.kafka import KafkaContainer
 
-from {{py.packages.protocols}}.protocols.docker_runtime import (
-    docker_available,
+from {{dockerHelper.module}} import (
+    require_docker,
 )
 from {{py.packages.protocols}}.protocols.kafka.kafka_client import (
     KafkaEvent,
@@ -49,8 +49,7 @@ def test_a_tombstone_has_no_value() -> None:
 
 @pytest.fixture(scope="module")
 def bootstrap_servers() -> Iterator[str]:
-    if not docker_available():
-        pytest.skip("Docker is not available")
+    require_docker()
     # The first run pulls the image.
     with KafkaContainer(KAFKA_IMAGE).with_kraft() as broker:
         yield broker.get_bootstrap_server()
