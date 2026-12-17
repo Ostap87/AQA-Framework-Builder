@@ -431,13 +431,15 @@ Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there
 | `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` | runs the smoke tests in a container, on the `{{defaultEnv}}` environment (`ENV` of your shell picks another) |
 | `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{py.pm.docker.run}}pytest` | runs another command in the container |
 {{#if has.playwrightServer}}
-| `{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright` | starts the Playwright server on port 3000 (`PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`) |
+| `{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright` | starts the Playwright server on `127.0.0.1:3000` (`PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`) |
 | `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` | stops and removes the Playwright server (a `down` without the profile leaves it running) |
 {{/if}}
 
 The container reads `.env.<ENV>` when it exists and takes `BASE_URL`, the credentials{{#if (or has.playwrightServer (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}} and the remote browser keys{{/if}} from
 your shell; `.dockerignore` keeps `.venv/`, the caches and the `.env` files out of the image. Keep the image tag in step
-with `playwright` in `pyproject.toml`: the browsers of the image belong to that version.
+with `playwright` in `pyproject.toml`: the browsers of the image belong to that version. The image has only Playwright's
+own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}}, so `compose.yaml` clears `PW_CHANNEL` (a `PW_CHANNEL=chrome` of `.env.<ENV>` would fail
+there). The tests run as the unprivileged `pwuser` of the image, with 2 GB of shared memory for the browsers.
 {{#if has.podman}}
 
 Podman: `podman compose` needs a compose provider (podman-compose or Docker Compose). The tests that start containers
@@ -459,7 +461,9 @@ keys come from the environment (`.env.<env>` or the CI secrets; see `.env.exampl
 - **Playwright server**: start one of Playwright {{py.playwright}}{{#if (or has.docker has.podman)}} (`{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright`){{/if}} and set
   `PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`: every web test then runs in its browsers, which open the addresses
   of this machine through the connection. `{{py.pm.run}}pytest -m docker` starts a server with Testcontainers and opens the
-  demo app in it.
+  demo app in it. The server has no authentication: it is for local use only{{#if (or has.docker has.podman)}}, and `compose.yaml` publishes its port on
+  `127.0.0.1` alone{{/if}}. `ws://` is accepted for `localhost`, `127.0.0.1`, `::1` or a compose service name only; a server
+  on another host needs `wss://`, and its browsers do not reach the addresses of this machine.
 {{/if}}
 {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 - **Cloud browsers**: `CLOUD_BROWSER` is {{#if has.azurePlaywright}}`azure-playwright` (Azure Playwright Workspaces), {{/if}}{{#if has.browserstackWeb}}`browserstack`

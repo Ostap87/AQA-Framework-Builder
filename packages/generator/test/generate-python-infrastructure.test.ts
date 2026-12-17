@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { resolve, validateSelection } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
@@ -76,16 +77,26 @@ describe('Docker and Podman (R-P281..R-P283)', () => {
     expect(dockerfile).toContain('FROM ghcr.io/astral-sh/uv:0.13.15 AS uv\n');
     expect(dockerfile).toContain('FROM mcr.microsoft.com/playwright/python:v1.66.0-noble\n');
     expect(dockerfile).toContain('COPY --from=uv /uv /uvx /usr/local/bin/\n');
-    expect(dockerfile).toContain('RUN uv python install 3.14\n');
+    expect(dockerfile).toContain('RUN install -d -o pwuser -g pwuser /tests /opt/uv-python\nENV ');
+    expect(dockerfile).toContain('USER pwuser\nRUN uv python install 3.14\nWORKDIR /tests\nCOPY --chown=pwuser:pwuser . .\n');
     expect(dockerfile).toContain('RUN if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi\n');
     expect(dockerfile).toContain('CMD uv run pytest -m smoke\n');
     expect(dockerfile).not.toContain('msedge');
+    expect(dockerfile).not.toContain('USER root');
+    expect(dockerfile).toContain('docker build -t py-defaults . && docker run --rm --shm-size=2g py-defaults\n');
+  });
+
+  it('the image name of the build hint has no trailing dash (QM1-4)', () => {
+    const project = { ...PYTHON_DEFAULTS.project, artifactId: 'my-tests--' };
+    const dockerfile = text(gen({ infrastructure: ['docker'] }, { project }), 'Dockerfile');
+    expect(dockerfile).toContain('docker build -t my-tests . && docker run --rm --shm-size=2g my-tests\n');
   });
 
   it('Poetry and pip install into the image with the Python uv installed', () => {
     const poetry = text(gen({ buildtool: ['poetry'], infrastructure: ['docker'] }), 'Dockerfile');
     expect(poetry).toMatch(/^RUN python3\.14 -m venv \/opt\/poetry && \/opt\/poetry\/bin\/pip install poetry==[0-9.]+ && \/opt\/poetry\/bin\/poetry env use python3\.14 && \/opt\/poetry\/bin\/poetry sync$/m);
     expect(poetry).toContain('CMD /opt/poetry/bin/poetry run pytest -m smoke\n');
+    expect(poetry).toContain('RUN install -d -o pwuser -g pwuser /tests /opt/uv-python /opt/poetry\n');
     const pip = text(gen({ buildtool: ['pip'], infrastructure: ['docker'] }), 'Dockerfile');
     expect(pip).toMatch(/^RUN python3\.14 -m venv --clear \.venv && \.venv\/bin\/python -m pip install pip==[0-9.]+ && \.venv\/bin\/pip install --group dev$/m);
     expect(pip).toContain('CMD .venv/bin/pytest -m smoke\n');
@@ -95,23 +106,28 @@ describe('Docker and Podman (R-P281..R-P283)', () => {
 
   it('Microsoft Edge is installed into the image only when it is a chosen browser', () => {
     const dockerfile = text(gen({ browsers: ['chrome', 'edge'], infrastructure: ['docker'] }), 'Dockerfile');
-    expect(dockerfile).toContain('RUN uv run playwright install msedge\n');
+    expect(dockerfile).toContain('USER root\nRUN .venv/bin/playwright install msedge\nUSER pwuser\nCMD uv run pytest -m smoke\n');
   });
 
   it('compose.yaml runs the tests with the variables of the environment; .dockerignore keeps .venv and secrets out', () => {
     const tree = gen({ infrastructure: ['docker'] });
     const compose = text(tree, 'compose.yaml');
-    expect(compose).toMatch(/^ {2}tests:\n {4}build: \.\n {4}init: true\n {4}ipc: host\n/m);
+    expect(compose).toMatch(/^ {2}tests:\n {4}build: \.\n {4}init: true\n {4}# [^\n]*\n {4}shm_size: 2g\n/m);
+    expect(compose).not.toContain('ipc:');
+    expect(compose).toContain('    environment:\n      # The image has Playwright\'s own browsers only: a PW_CHANNEL of .env.<ENV> (e.g. chrome) is cleared.\n      - PW_CHANNEL=\n');
     expect(compose).toContain('      - path: .env.${ENV:-dev}\n        required: false\n');
     for (const key of ['ENV', 'BASE_URL', 'API_BASE_URL', 'APP_USERNAME', 'APP_PASSWORD']) expect(compose).toContain(`      - ${key}\n`);
     expect(compose).not.toContain('playwright:');
     expect(compose).not.toContain('CLOUD_BROWSER');
     const ignore = text(tree, '.dockerignore');
-    for (const line of ['.venv/', '.env', '.env.*', '!.env.example', '.git/']) expect(ignore.split('\n')).toContain(line);
+    const secrets = ['.env', '.env.*', '!.env.example', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', '.netrc', '.pypirc', 'pip.conf', 'secrets/'];
+    for (const line of ['.venv/', '.git/', ...secrets]) expect(ignore.split('\n')).toContain(line);
     const readme = text(tree, 'README.md');
     expect(readme).toContain('## Containers');
     expect(readme).toContain('docker compose run --rm tests');
     expect(readme).not.toContain('podman compose');
+    expect(readme).toContain('so `compose.yaml` clears `PW_CHANNEL`');
+    expect(readme).toContain('The tests run as the unprivileged `pwuser` of the image');
   });
 
   it('Podman gets the same files and a README for podman and the rootless socket', () => {
@@ -140,23 +156,32 @@ describe('the Playwright server (R-P284)', () => {
 
   it('remote_connect_options, the docker test and the Docker helper with testcontainers', () => {
     const module = text(tree, `src/${PKG}/infra/remote_browser.py`);
-    expect(module).toContain('def remote_connect_options(endpoint: str) -> dict[str, Any] | None:');
+    expect(module).toContain('def remote_connect_options(endpoint: str) -> ConnectOptions | None:');
     expect(module).toContain('must be a ws:// or wss:// URL');
-    expect(module).toContain('"expose_network": "<loopback>"');
-    expect(text(tree, `src/${PKG}/infra/__init__.py`)).toContain('PLAYWRIGHT_VERSION: Final = "1.66.0"');
+    expect(module).toContain('LOCAL_HOSTS: Final = ("localhost", "127.0.0.1", "::1")');
+    expect(module).toContain('    return ConnectOptions(endpoint=endpoint, expose_network="<loopback>")\n');
+    const init = text(tree, `src/${PKG}/infra/__init__.py`);
+    expect(init).toContain('PLAYWRIGHT_VERSION: Final = "1.66.0"');
+    expect(init).toContain('class ConnectOptions(dict[str, Any]):');
+    expect(init).toContain('    __str__ = __repr__\n');
     const test = text(tree, 'tests/infra/test_playwright_server.py');
     expect(test).toContain('@pytest.mark.smoke');
     expect(test).toContain('@pytest.mark.docker');
     expect(test).toContain('mcr.microsoft.com/playwright/python:v{PLAYWRIGHT_VERSION}-noble');
     expect(test).toContain('require_docker()');
+    expect(test).toContain('def test_ws_is_for_local_hosts_only_and_a_server_elsewhere_gets_no_address_of_this_machine()');
+    expect(test).toContain('def test_errors_and_the_repr_name_the_scheme_and_the_host_only()');
+    expect(test).toContain('.with_kwargs(user="pwuser", working_dir="/home/pwuser", init=True, shm_size="2g")');
+    expect(test).toContain('pip install -q --no-deps --only-binary=:all: playwright=={PLAYWRIGHT_VERSION}');
     expect(text(tree, `src/${PKG}/docker/docker_runtime.py`)).toContain('from testcontainers.core.docker_client import DockerClient');
     expect(text(tree, 'pyproject.toml')).toContain('"testcontainers==4.15.0",');
   });
 
   it('conftest.py connects the browsers when PW_TEST_CONNECT_WS_ENDPOINT is set, without the channel', () => {
     const conftest = text(tree, 'tests/conftest.py');
-    expect(conftest).toContain(`from ${PKG}.infra.remote_browser import remote_connect_options\n`);
-    expect(conftest).toContain('def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> dict[str, Any] | None:');
+    expect(conftest).toContain(`from ${PKG}.infra import ConnectOptions\nfrom ${PKG}.infra.remote_browser import remote_connect_options\n`);
+    expect(conftest).toContain('def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> ConnectOptions | None:');
+    expect(conftest).toContain('    return ConnectOptions({**options, "headers": headers})\n');
     expect(conftest).toContain('    endpoint = os.environ.get("PW_TEST_CONNECT_WS_ENDPOINT", "")\n');
     expect(conftest).toContain('        options = remote_connect_options(endpoint)\n');
     expect(conftest).toContain('"x-playwright-launch-options"');
@@ -168,7 +193,14 @@ describe('the Playwright server (R-P284)', () => {
     const compose = text(gen({ infrastructure: ['docker', 'playwright-server'] }), 'compose.yaml');
     expect(compose).toContain('      - PW_TEST_CONNECT_WS_ENDPOINT\n');
     expect(compose).toMatch(/^ {2}playwright:\n {4}profiles: \[playwright\]\n {4}image: mcr\.microsoft\.com\/playwright\/python:v1\.66\.0-noble\n/m);
-    expect(compose).toContain('/tmp/pw/bin/pip install -q playwright==1.66.0 && exec /tmp/pw/bin/playwright run-server --port 3000 --host 0.0.0.0');
+    expect(compose).toContain('/tmp/pw/bin/pip install -q --no-deps --only-binary=:all: playwright==1.66.0 && exec /tmp/pw/bin/playwright run-server --port 3000 --host 0.0.0.0');
+    // Quoted: ":all: " would make the item a mapping.
+    const command = (parse(compose) as { services: { playwright: { command: unknown[] } } }).services.playwright.command;
+    expect(command.every((part) => typeof part === 'string')).toBe(true);
+    // No authentication: the port is for this machine only (RM1-2).
+    expect(compose).toContain('    ports:\n      - "127.0.0.1:3000:3000"\n');
+    expect(compose).not.toContain('ipc:');
+    expect(text(gen({ infrastructure: ['docker', 'playwright-server'] }), 'README.md')).toContain('The server has no authentication');
   });
 });
 
@@ -193,7 +225,7 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
     expect(only).toContain('"testmu-ai"');
     expect(only).not.toContain('browserstack');
     const conftest = text(tree, 'tests/conftest.py');
-    expect(conftest).toContain(`from ${PKG}.infra.cloud_browser import cloud_connect_options\n`);
+    expect(conftest).toContain(`from ${PKG}.infra import ConnectOptions\nfrom ${PKG}.infra.cloud_browser import cloud_connect_options\n`);
     expect(conftest).toContain('cloud_connect_options(os.environ, ');
     expect(conftest).toContain('raise pytest.fail.Exception(str(error), pytrace=False) from None');
   });
@@ -217,6 +249,41 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
     const cloudTest = text(tree, 'tests/infra/test_cloud_browser.py');
     expect(cloudTest).toContain('@pytest.mark.cloud');
     expect(cloudTest).toContain('pytest.fail(');
+  });
+
+  it('every cloud returns ConnectOptions, whose repr hides the keys; the smoke tests check it (RM1-1)', () => {
+    for (const module of ['azure_playwright', 'browserstack', 'sauce_labs', 'testmu_ai']) {
+      expect(text(tree, `src/${PKG}/infra/${module}.py`), module).toMatch(/\) -> ConnectOptions:\n/);
+      expect(text(tree, `src/${PKG}/infra/${module}.py`), module).toContain('return ConnectOptions(');
+    }
+    for (const test of ['test_azure_playwright', 'test_browserstack', 'test_sauce_labs', 'test_testmu_ai']) {
+      expect(text(tree, `tests/infra/${test}.py`), test).toMatch(/^    assert repr\(options\) == str\(options\) == /m);
+    }
+    expect(text(tree, `src/${PKG}/infra/cloud_browser.py`)).toContain('CLOUDS: dict[str, CloudConnect] = {');
+  });
+
+  it('the frames that hold a key hide their locals from pytest (--showlocals) (RM1-1)', () => {
+    const all = gen({ infrastructure: ['playwright-server', ...CLOUDS] });
+    const hidden = /"""\n    __tracebackhide__ = True  # pytest prints no local of this frame/;
+    for (const module of ['azure_playwright', 'browserstack', 'sauce_labs', 'testmu_ai', 'cloud_browser', 'remote_browser']) {
+      expect(text(all, `src/${PKG}/infra/${module}.py`), module).toMatch(hidden);
+    }
+    expect(text(all, `src/${PKG}/infra/sauce_labs.py`).match(/__tracebackhide__ = True/g)).toHaveLength(2);
+    expect(text(all, `src/${PKG}/infra/__init__.py`).match(/__tracebackhide__ = True/g)).toHaveLength(2);
+    expect(text(all, 'tests/conftest.py')).toMatch(hidden);
+  });
+
+  it('Sauce Labs stops asking after TIMEOUT_SECONDS in all (QM1-2)', () => {
+    const module = text(tree, `src/${PKG}/infra/sauce_labs.py`);
+    expect(module).toContain('    deadline = clock() + TIMEOUT_SECONDS\n');
+    expect(module).toContain('raise RuntimeError(f"Sauce Labs gave no browser within {TIMEOUT_SECONDS} s');
+    expect(text(tree, 'tests/infra/test_sauce_labs.py')).toContain('def test_a_session_api_that_answers_303_forever_ends_after_the_timeout()');
+  });
+
+  it('the dispatcher names python-dotenv only when the project has it (QM1-3)', () => {
+    expect(text(tree, `src/${PKG}/infra/cloud_browser.py`)).toContain('python-dotenv has loaded .env.<ENV>');
+    const without = gen({ infrastructure: ['browserstack-web'], config: [] });
+    expect(text(without, `src/${PKG}/infra/cloud_browser.py`)).not.toContain('python-dotenv');
   });
 
   it('with Docker, compose.yaml passes the cloud variables through', () => {

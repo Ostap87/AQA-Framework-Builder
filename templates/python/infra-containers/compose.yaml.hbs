@@ -12,11 +12,14 @@ services:
   tests:
     build: .
     init: true
-    ipc: host
+    # The browsers need more shared memory than the default 64 MB.
+    shm_size: 2g
     env_file:
       - path: .env.${ENV:-{{defaultEnv}}{{!}}}
         required: false
     environment:
+      # The image has Playwright's own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}} only: a PW_CHANNEL of .env.<ENV> (e.g. chrome) is cleared.
+      - PW_CHANNEL=
       - ENV
       - BASE_URL
       - API_BASE_URL
@@ -59,18 +62,19 @@ services:
 
   # Playwright server ({{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright); PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/ from the host,
   # ws://playwright:3000/ from the tests service. The version must equal playwright in pyproject.toml; the server
-  # installs that playwright package from PyPI into a virtual environment when it starts.
+  # installs that playwright package (its wheel only, without dependencies) from PyPI into a virtual environment when it
+  # starts. It has no authentication: the port is published on 127.0.0.1 only, for this machine.
   playwright:
     profiles: [playwright]
     image: mcr.microsoft.com/playwright/python:v{{py.playwright}}-noble
     init: true
-    ipc: host
+    shm_size: 2g
     user: pwuser
     working_dir: /home/pwuser
     command:
       - /bin/sh
       - -c
-      - python3 -m virtualenv -q /tmp/pw && /tmp/pw/bin/pip install -q playwright=={{py.playwright}} && exec /tmp/pw/bin/playwright run-server --port 3000 --host 0.0.0.0
+      - 'python3 -m virtualenv -q /tmp/pw && /tmp/pw/bin/pip install -q --no-deps --only-binary=:all: playwright=={{py.playwright}} && exec /tmp/pw/bin/playwright run-server --port 3000 --host 0.0.0.0'
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
 {{/if}}
