@@ -1,0 +1,30 @@
+{{#if project.includeExamples}}
+"""The WebSocket echo server of the example tests, on the websockets server in a thread of the test process."""
+
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from websockets.sync.server import ServerConnection, serve
+
+HOST = "127.0.0.1"
+
+
+def _echo(connection: ServerConnection) -> None:
+    # Every message comes back as it was sent: text as text, binary as binary.
+    for message in connection:
+        connection.send(message)
+
+
+@contextmanager
+def running_echo_server() -> Iterator[str]:
+    """Serves the echo server on a free port of 127.0.0.1 and yields its ws:// URL."""
+    with serve(_echo, HOST, 0) as server:
+        thread = threading.Thread(target=server.serve_forever, name="websocket-echo", daemon=True)
+        thread.start()
+        try:
+            yield f"ws://{HOST}:{server.socket.getsockname()[1]}"
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+{{/if}}

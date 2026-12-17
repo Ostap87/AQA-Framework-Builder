@@ -1,0 +1,62 @@
+id: fhir
+step: protocols
+group: industry
+name: FHIR (fhir.resources)
+summary:
+  en: >-
+    fhir.resources 8.4 with an httpx client as an HL7 FHIR R4 client: the pydantic models of the FHIR R4B resources,
+    read and search helpers that return those models and raise an error with the OperationOutcome of the server, a
+    log line for every call when Loguru is selected, and example tests against a FHIR server of Patient resources in
+    the test process.
+  uk: >-
+    fhir.resources 8.4 з клієнтом httpx як клієнт HL7 FHIR R4: pydantic-моделі ресурсів FHIR R4B, помічники читання
+    й пошуку, що повертають ці моделі та викликають помилку з OperationOutcome сервера, рядок журналу для кожного
+    виклику, якщо обрано Loguru, та приклади тестів проти FHIR-сервера ресурсів Patient у процесі тестів.
+details:
+  en: >-
+    Why chosen: the resource models of FHIR for Python, typed and validated by pydantic, so a test reads
+    patient.name[0].family or bundle.entry with mypy checking the fields, and a malformed resource fails at the
+    model, not at an assertion. Python has no maintained FHIR REST client with types, so the helpers send the REST
+    calls with httpx (read, search) and accept application/fhir+json; a 4xx or 5xx raises FhirError with the status
+    and the OperationOutcome. The models are R4B (fhir.resources 8 has R5, R4B and STU3; R4B reads R4 servers).
+    When not: the system is not a FHIR server (HL7 v2 messages need another library), you need the FHIR validator
+    rules of the server (add the HL7 FHIR validator), or you need SMART on FHIR authorization (add it to the httpx
+    client). BSD-3-Clause.
+  uk: >-
+    Чому обирають: моделі ресурсів FHIR для Python, типізовані й перевірені pydantic, тож тест читає
+    patient.name[0].family чи bundle.entry, а mypy перевіряє поля, і хибний ресурс падає на моделі, а не на
+    перевірці. Python не має підтримуваного типізованого FHIR REST-клієнта, тож помічники надсилають REST-виклики
+    через httpx (читання, пошук) і приймають application/fhir+json; статус 4xx чи 5xx викликає FhirError зі статусом
+    та OperationOutcome. Моделі — R4B (fhir.resources 8 має R5, R4B і STU3; R4B читає сервери R4). Коли не підходить:
+    система не є FHIR-сервером (повідомлення HL7 v2 потребують іншої бібліотеки), потрібні правила FHIR-валідатора
+    сервера (додайте валідатор HL7 FHIR) або авторизація SMART on FHIR (додайте її до клієнта httpx). BSD-3-Clause.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 8.4.0
+    artifacts: []
+    packages:
+      - name: fhir.resources
+        version: 8.4.0
+        dev: true
+      - name: fhir-core
+        version: 1.1.13
+        dev: true
+      - name: httpx
+        version: 0.29.0
+        dev: true
+templates: [protocols-package, protocols-http, fhir]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/fhir.resources/
+  - https://github.com/nazrulworld/fhir.resources
+  - https://www.python-httpx.org/
+  - https://hl7.org/fhir/R4B/
+docsUrl: https://github.com/nazrulworld/fhir.resources#readme
+githubRepo: nazrulworld/fhir.resources

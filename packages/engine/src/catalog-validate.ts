@@ -396,6 +396,8 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
 
   // 3b2. A Python project installs its `[dependency-groups] dev` group only (pip: `pip install --group dev`, plan 9b), so a
   // PyPI package without `dev: true` would land in `[project] dependencies`, which no install reads.
+  // 3b3. The schema lets a PyPI release keep its two segments as published (websockets 17.4, plan 9c QH-7); an npm (or any
+  // other) version has three.
   if (catalog.language === 'python') {
     for (const option of catalog.options) {
       (option.versions ?? []).forEach((variant, vi) => {
@@ -405,6 +407,19 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
             optionId: option.id,
             message: `PyPI package ${p.name} has no dev: true; a Python project installs only its [dependency-groups] dev group, so every PyPI package must be dev: true`,
             ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi)),
+          });
+        });
+      });
+    }
+  } else {
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        (variant.packages ?? []).forEach((p, pi) => {
+          if (/^[0-9]+\.[0-9]+\.[0-9]+/.test(p.version)) return;
+          issues.push({
+            optionId: option.id,
+            message: `${packageKind} ${p.name} has the version ${p.version}; outside Python a package version has three segments (major.minor.patch)`,
+            ...at('option', option.id, `${jsonPointer('versions', vi, 'packages', pi)}/version`),
           });
         });
       });

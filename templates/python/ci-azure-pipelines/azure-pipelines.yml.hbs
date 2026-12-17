@@ -1,7 +1,7 @@
 # Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with {{py.pm.titleVersion}} and Python {{py.version}} ({{py.pm.ci.azurePythonNote}}).
-# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
+# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
 #   below; Azure Repos: a build validation branch policy on the main branch)
-# - nightly at 02:00 UTC on main: the full suite ({{py.pm.ciRun}}pytest)
+# - nightly at 02:00 UTC on main: the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 # - "Run pipeline": the chosen suite against the chosen environment
 trigger: none
 
@@ -70,6 +70,12 @@ jobs:
         displayName: Checks
         condition: ne(variables['Build.Reason'], 'Schedule')
 {{/if}}
+{{#if py.openapiCheck}}
+
+      # The committed client of users.yaml must match a fresh generation (regenerate.py).
+      - bash: {{py.pm.ciRun}}{{py.openapiCheck}}
+        displayName: Check the generated API client
+{{/if}}
 
       # The nightly (scheduled) run always runs the full suite.
       - bash: |
@@ -77,13 +83,22 @@ jobs:
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
           if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
         displayName: Run the tests
+{{#if py.propertyRun}}
+
+      # The property-based tests (marked property) are a tagged run of their own, with the full suite.
+      - bash: |
+          SUITE='$\{{ parameters.suite }}'
+          if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+          if [ "$SUITE" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
+        displayName: Run the property-based tests
+{{/if}}
 
       - task: PublishTestResults@2
         displayName: Publish the test results
         condition: succeededOrFailed()
         inputs:
           testResultsFormat: JUnit
-          testResultsFiles: test-results/junit.xml
+          testResultsFiles: test-results/junit{{#if py.propertyRun}}*{{/if}}.xml
           failTaskOnFailedTests: false
 
       - task: CopyFiles@2

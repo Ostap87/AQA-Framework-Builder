@@ -12,6 +12,32 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.4 - 2026-12-17
+
+Python gains five API options (httpx, Pact, DeepDiff, Schemathesis, openapi) and the Other protocols step: GraphQL, gRPC, Protobuf, Avro, Kafka, RabbitMQ, WebSocket, SOAP, FHIR and streaming manifests (plan 9c). _(plan 9c)_
+
+- New Python step `protocols` (order 7) with 11 options: gql 4.4.0, grpc 1.86.1, protobuf 7.37.0, avro 1.14.0, kafka 2.16.2, rabbitmq 1.5.1, websockets 17.4, playwright-websocket, soap 5.0.0, fhir 8.4.0, streaming-manifests 6.0.0; new api options httpx 0.29.0, pact 4.2.0, deepdiff 9.3.0, schemathesis 4.36.1, openapi 0.30.0. Kafka and RabbitMQ tests carry the `docker` tag, Schemathesis tests the `property` tag.
+
+### Added
+
+- Wizard step `protocols`.
+- **Avro payloads (fastavro)** (`avro`), step `protocols`: 1.14.0.
+- **DeepDiff** (`deepdiff`), step `api`: 9.3.0.
+- **FHIR (fhir.resources)** (`fhir`), step `protocols`: 8.4.0.
+- **GraphQL (gql)** (`gql`), step `protocols`: 4.4.0.
+- **gRPC (grpcio)** (`grpc`), step `protocols`: 1.86.1.
+- **HTTPX** (`httpx`), step `api`: 0.29.0.
+- **Apache Kafka (confluent-kafka)** (`kafka`), step `protocols`: 2.16.2.
+- **OpenAPI client (openapi-python-client)** (`openapi`), step `api`: 0.30.0.
+- **Pact (pact-python)** (`pact`), step `api`: 4.2.0.
+- **WebSocket in the browser (Playwright)** (`playwright-websocket`), step `protocols`: n/a.
+- **Protobuf payloads (protobuf)** (`protobuf`), step `protocols`: 7.37.0.
+- **RabbitMQ (pika)** (`rabbitmq`), step `protocols`: 1.5.1.
+- **Schemathesis (property-based API tests)** (`schemathesis`), step `api`: 4.36.1.
+- **SOAP (zeep)** (`soap`), step `protocols`: 5.0.0.
+- **Streaming manifests (m3u8, mpegdash)** (`streaming-manifests`), step `protocols`: 6.0.0.
+- **WebSocket (websockets)** (`websockets`), step `protocols`: 17.4.
+
 ## 2026.12.3 - 2026-12-17
 
 Python: a multi project without examples now passes ruff format (no extra blank line in the root conftest.py); PW_CHANNEL appears only in projects with Playwright web; Settings no longer shows APP_PASSWORD in repr() or in pytest's comparison of Settings objects; the GitHub Actions workflow keeps reports 7 days, does not persist the checkout token and pins astral-sh/setup-uv by commit; the Jenkinsfile deletes archived reports after 7 days. _(plan 9b-fix)_

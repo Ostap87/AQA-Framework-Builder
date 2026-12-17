@@ -1,0 +1,17 @@
+// A message of the protobuf payload tests (test_protobuf.py); replace it with the .proto of the system under test.
+syntax = "proto3";
+
+package events.v1;
+
+message UserEvent {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    CREATED = 1;
+    DELETED = 2;
+  }
+
+  string user_id = 1;
+  Kind kind = 2;
+  int64 timestamp_ms = 3;
+  map<string, string> attributes = 4;
+}

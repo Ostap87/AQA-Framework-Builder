@@ -1,0 +1,55 @@
+"""Consumer contracts of this framework (Pact, V4 specification) and their verification against a provider."""
+
+import os
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from pact import Pact, Verifier
+{{#if has.loguru}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("pact")
+{{/if}}
+
+# Pact reports anonymous usage statistics unless PACT_DO_NOT_TRACK is true. conftest.py sets it before pact is imported;
+# this covers a use of the module outside pytest. Remove both lines to allow the statistics.
+os.environ.setdefault("PACT_DO_NOT_TRACK", "true")
+
+CONSUMER = "{{project.artifactId}}"
+
+
+def consumer_pact(provider: str) -> Pact:
+    """A pact of this framework (the consumer) with `provider`.
+
+    Add its interactions, run them against `pact.serve()` (Pact's mock server answers only them), then
+    `pact.write_file(directory)` writes `<consumer>-<provider>.json`, which the provider verifies, usually after a
+    pact broker shares it. Writing merges the interactions into an existing file of the same pact.
+    """
+    return Pact(CONSUMER, provider).with_specification("V4")
+
+
+def verify_provider(
+    provider: str,
+    base_url: str,
+    pact_dir: Path,
+    states: Mapping[str, Callable[[], None]] | None = None,
+) -> None:
+    """Replays the interactions of the pact files of `pact_dir` against the provider at `base_url`.
+
+    The base URL may have a path (`http://127.0.0.1:4310/api`): the paths of the pact are relative to it. `states` sets
+    up each provider state of the interactions ("user 1 exists") before they run. Fails with Pact's report when the
+    provider does not honour an interaction.
+    """
+{{#if has.loguru}}
+    _log.debug("Pact verification of {} at {} with {}", provider, base_url, pact_dir)
+{{/if}}
+    verifier = Verifier(provider, host=urlsplit(base_url).hostname).add_transport(url=base_url).add_source(pact_dir)
+    verifier.set_coloured_output(enabled=False)
+    if states:
+        verifier.state_handler(dict(states), teardown=False)
+    try:
+        verifier.verify()
+    except RuntimeError as error:
+        raise AssertionError(f"{provider} does not honour the pact:\n{verifier.output(strip_ansi=True)}") from error

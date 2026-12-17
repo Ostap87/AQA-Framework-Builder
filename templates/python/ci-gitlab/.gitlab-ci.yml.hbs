@@ -1,6 +1,6 @@
 # GitLab CI/CD pipeline for {{project.name}}; the jobs run in {{py.pm.ci.imageText}}.
-# - merge requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
-# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{py.pm.ciRun}}pytest)
+# - merge requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
+# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
 workflow:
   rules:
@@ -69,13 +69,24 @@ tests:
     # {{#if @root.py.browsers.chosen}}The browsers ({{@root.py.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
     - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
+{{#if py.openapiCheck}}
+    # The committed client of users.yaml must match a fresh generation (regenerate.py).
+    - {{py.pm.ciRun}}{{py.openapiCheck}}
+{{/if}}
     - if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
+{{#if py.propertyRun}}
+    # The property-based tests (marked property) are a tagged run of their own, with the full suite.
+    - if [ "$SUITE" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
+{{/if}}
   artifacts:
     when: always
     expire_in: 14 days
     reports:
       junit:
         - test-results/junit.xml
+{{#if py.propertyRun}}
+        - test-results/junit-property.xml
+{{/if}}
     paths:
       - test-results/
 {{#if has.pytestHtml}}

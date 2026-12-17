@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+"""The WebSocket traffic of a page, mocked with page.route_web_socket (Playwright 1.48+): no WebSocket server needed."""
+
+import json
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from {{py.packages.ui}}.pages.websocket.route_websocket import (
+    mock_websocket,
+)
+
+# Nothing listens on this port: Playwright answers in place of the server.
+CHAT_URL = "ws://localhost:9/chat"
+
+
+def chat_page(url: str) -> str:
+    """A page that opens a WebSocket to `url`, sends "hello" once it is open and lists every message it receives."""
+    return (
+        '<ul id="messages"></ul>\n'
+        "<script>\n"
+        f"  const socket = new WebSocket({json.dumps(url)});\n"
+        '  socket.onopen = () => socket.send("hello");\n'
+        "  socket.onmessage = (event) => {\n"
+        '    const item = document.createElement("li");\n'
+        "    item.textContent = event.data;\n"
+        '    document.querySelector("#messages").append(item);\n'
+        "  };\n"
+        "</script>"
+    )
+
+
+@pytest.mark.smoke
+def test_a_mocked_socket_answers_the_page(page: Page) -> None:
+    mock_websocket(page, CHAT_URL, reply=lambda message: [f"echo: {message}", "bye"])
+
+    page.set_content(chat_page(CHAT_URL))
+
+    expect(page.get_by_role("listitem")).to_have_text(["echo: hello", "bye"])
+
+
+def test_a_mocked_socket_pushes_messages_as_soon_as_the_page_connects(page: Page) -> None:
+    mock_websocket(page, CHAT_URL, on_connect=["welcome", "price: 42"])
+
+    page.set_content(chat_page(CHAT_URL))
+
+    expect(page.get_by_role("listitem")).to_have_text(["welcome", "price: 42"])
+{{/if}}

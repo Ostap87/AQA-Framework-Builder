@@ -1,5 +1,8 @@
 """Fixtures of every test: the base URLs of the selected environment{{#if has.web}}, the browser{{/if}}{{#if has.playwrightRequest}}, the API request context{{/if}}."""
 
+{{#if py.conftestImports.os}}
+import os
+{{/if}}
 {{#if py.conftestImports.iterator}}
 from collections.abc import Iterator
 {{/if}}
@@ -32,6 +35,12 @@ from {{py.packages.core}}.log.logger import logger
 {{#if py.packageBeforeDemoSut}}
 from demo_sut.server import running_demo_sut
 {{/if}}
+{{/if}}
+{{#if has.pact}}
+
+# Pact reports anonymous usage statistics unless PACT_DO_NOT_TRACK is true. Set here, before a test module imports
+# pact, so that no test sends data; remove this line to allow it.
+os.environ.setdefault("PACT_DO_NOT_TRACK", "true")
 {{/if}}
 
 

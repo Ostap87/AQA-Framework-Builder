@@ -1,0 +1,66 @@
+{{#if project.includeExamples}}
+"""SOAP with zeep, against a server of users.wsdl in the test process (soap_stub.py)."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from zeep.exceptions import DTDForbidden, Fault
+
+from {{py.packages.protocols}}.protocols.soap.soap_client import (
+    create_soap_service,
+    soap_call,
+)
+from {{py.packages.protocols}}.protocols.soap.soap_stub import (
+    USERS_BINDING,
+    USERS_WSDL,
+    running_soap_stub,
+)
+
+
+@pytest.fixture(scope="module")
+def stub_url() -> Iterator[str]:
+    with running_soap_stub() as url:
+        yield url
+
+
+@pytest.mark.smoke
+def test_get_user_returns_the_user(stub_url: str) -> None:
+    # The WSDL from the server; its address is a placeholder, so the endpoint is given too.
+    service = create_soap_service(f"{stub_url}/users?wsdl", USERS_BINDING, f"{stub_url}/users")
+
+    assert soap_call(service, "GetUser", id=1) == {"id": 1, "username": "demo-user", "active": True}
+
+
+def test_get_user_of_an_unknown_id_answers_with_a_soap_fault(stub_url: str) -> None:
+    # The WSDL from the local file this time.
+    service = create_soap_service(USERS_WSDL, USERS_BINDING, f"{stub_url}/users")
+
+    with pytest.raises(Fault) as fault:
+        soap_call(service, "GetUser", id=99)
+
+    assert (fault.value.code, fault.value.message) == ("soap:Client", "User 99 not found")
+
+
+def test_a_wsdl_with_a_dtd_is_rejected(tmp_path: Path) -> None:
+    wsdl = tmp_path / "dtd.wsdl"
+    wsdl.write_text('<!DOCTYPE definitions><definitions xmlns="http://schemas.xmlsoap.org/wsdl/"/>', encoding="utf-8")
+
+    with pytest.raises(DTDForbidden):
+        create_soap_service(str(wsdl), USERS_BINDING, "http://127.0.0.1:9/users")
+
+
+@pytest.mark.parametrize("as_uri", [False, True], ids=["local-path", "file-url"])
+def test_a_wsdl_that_imports_a_local_document_is_rejected(tmp_path: Path, as_uri: bool) -> None:
+    (tmp_path / "other.wsdl").write_text('<definitions xmlns="http://schemas.xmlsoap.org/wsdl/"/>', encoding="utf-8")
+    location = (tmp_path / "other.wsdl").as_uri() if as_uri else "other.wsdl"
+    wsdl = tmp_path / "import.wsdl"
+    wsdl.write_text(
+        '<definitions xmlns="http://schemas.xmlsoap.org/wsdl/" targetNamespace="urn:import">'
+        f'<import namespace="urn:other" location="{location}"/></definitions>',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="only http"):
+        create_soap_service(str(wsdl), USERS_BINDING, "http://127.0.0.1:9/users")
+{{/if}}
