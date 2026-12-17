@@ -3,10 +3,10 @@
 English: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Дякуємо за допомогу! Найчастіше внесок — це новий інструмент у каталозі або оновлення наявного. Каталог — це дані:
-кожен інструмент, який пропонує майстер, — один YAML-файл у `catalog/<language>/` (`catalog/java/` або
-`catalog/typescript/`), а рушій, генератор і вебзастосунок читають його, не знаючи жодного інструмента на ім'я. Цей
-посібник показує, як безпечно змінювати ці дані; перевірка pull request (`fb validate`) підкаже файл і рядок того,
-чого ще бракує.
+кожен інструмент, який пропонує майстер, — один YAML-файл у `catalog/<language>/` (`catalog/java/`,
+`catalog/typescript/` або `catalog/python/`), а рушій, генератор і вебзастосунок читають його, не знаючи жодного
+інструмента на ім'я. Цей посібник показує, як безпечно змінювати ці дані; перевірка pull request (`fb validate`)
+підкаже файл і рядок того, чого ще бракує.
 
 ## Як можна допомогти
 
@@ -58,6 +58,7 @@ JSON Schema в `catalog/java/schema/` описують кожен файл ка�
 | `module` | Maven-модуль багатомодульного проєкту, який її отримує (`core`, `ui`, `api`, `db`, …, `root`) |
 | `default` | лише коли опцію слід вибрати наперед; ніколи для платного чи обмежувального інструмента |
 | `group` | група, оголошена кроком, якщо крок має групи |
+| `envFiles` | `true` лише тоді, коли опція пише файл `.env.<environment>` для кожного середовища поруч із `.env.example` (Python: python-dotenv); тоді назву середовища `example` відхилено |
 | `docsUrl`, `githubRepo` | офіційна документація; `owner/name` GitHub-репозиторію (потім запустіть `npm run fb -- metrics --write`) |
 | `criteria` | значення критеріїв порівняння кроку, якщо крок їх оголошує |
 
@@ -178,6 +179,18 @@ notes» його звіту: оновіть їх у pull request бота. Ло�
 `GH_TOKEN`), а оцінку часу збирання — `npm run harness -- <комбінації ts-*>` і потім
 `node harness/build-times.mjs --language typescript --timings <тека виводу harness>/timings.json`; закомітьте
 `catalog/typescript/metrics.json` і `catalog/typescript/build-time.json`.
+
+**Опції Python (план 9a).** Опція з `catalog/python/` має `artifacts: []` і перелічує свої пакети PyPI у `packages`
+(`name`, нормалізована за PEP 503 — малі літери, `-`, точна `version` з PyPI, `dev: true` для групи залежностей `dev`,
+інакше — `[project] dependencies`); згенерований `pyproject.toml` закріплює їх через `==`, за абеткою. `sourceUrls`
+містить щонайменше сторінку `https://pypi.org/project/<name>/` кожного пакета. Версія Python — це `version` варіанта
+опції кроку `build` (`"3.12"`, …), і кожен варіант `build` має `packageManager: "uv@x.y.z"`. `acceptPeers`,
+`blockedScripts`, `allowedScripts`, `scripts` і `taggedRuns` не використовуються. Інструмент без власних файлів (ruff,
+mypy, pytest-html, allure-pytest) має `templates: []` і діє лише через блоки `{{#if has.<id>}}` у
+`templates/python/core/pyproject.toml.hbs`. Код фреймворку лежить у `src/{{pkg}}/`. Новий або оновлений пакет може
+потребувати запису в мапі `DISTRIBUTIONS` у `packages/generator/src/python/pyproject.ts` (його імена імпорту й
+дистрибутиви, яких він потребує, — з його файла `RECORD` і `uv tree`): за нею пакет фреймворку й назва проєкту не
+збігаються з жодним установленим дистрибутивом; мапу підтримують вручну.
 
 ### 5. Ліцензія і ціна
 
@@ -327,8 +340,8 @@ docsUrl: https://example.org/my-tool/docs
 
 ## Додавання мови
 
-Сьогодні мов дві — Java і TypeScript (план 7a); наступна (Python) пройде ті самі кроки. Рушій не знає жодного id
-опції, тож мова — це переважно дані й один модуль генератора.
+Сьогодні мов три — Java, TypeScript (план 7a) і Python (план 9a); наступна пройде ті самі кроки. Рушій не знає жодного
+id опції, тож мова — це переважно дані й один модуль генератора.
 
 ### Метадані каталогу
 
@@ -352,14 +365,15 @@ docsUrl: https://example.org/my-tool/docs
    `packages/generator/src/generate.ts`. Він має лишатися чистим (без `fs`, `path`, `process`) і виводити прапорці
    шаблонів загально (`has.<id>`), без id опцій у коді.
 5. **Запуск у harness.** Комбінації `harness/combos/<prefix>-*.json` з `"language": "<id>"`; `harness/run-harness.mjs`
-   обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript). Кожна опція, яку можна вибрати, має бути
-   в якійсь комбінації своєї мови.
+   обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript, `runPythonCombo` для Python). Кожна опція,
+   яку можна вибрати, має бути в якійсь комбінації своєї мови.
 6. **Пакет застосунку.** Майстер сам пакує кожну теку `catalog/*` і `templates/*`
    (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); перевірте перемикач мови, завантаження ZIP
    (`npm run app:e2e`) і тест паритету ZIP, який порівнює ZIP браузера з ZIP CLI для кожної комбінації.
 7. **Документація й перевірки.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (усі каталоги), нові
-   комбінації через harness і доказ байтової ідентичності Java: згенеруйте кожну комбінацію Java до й після за
-   допомогою `node harness/generate-all.mjs <dir>` і порівняйте `node harness/compare-trees.mjs <before> <after>`.
+   комбінації через harness і доказ байтової ідентичності інших мов: згенеруйте кожну комбінацію Java і TypeScript до
+   й після за допомогою `node harness/generate-all.mjs <dir>` і порівняйте
+   `node harness/compare-trees.mjs <before> <after>`.
 
 ## Запуск перевірок
 

@@ -1,0 +1,42 @@
+"""A factory of test users with realistic random data (Faker)."""
+
+from typing import TypedDict
+
+from faker import Faker
+
+from {{py.package}}.config.env import settings
+
+_faker = Faker()
+_ID_CHARACTERS = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+
+class UserData(TypedDict):
+    """A test user as the factory creates it."""
+
+    id: str
+    """`<run id>-user-<random>`: unique per call; all ids of one run share the run id (easy to find and clean up)."""
+    username: str
+    displayName: str
+    email: str
+
+
+def unique_id(entity: str) -> str:
+    """`<run id>-<entity>-<8 random characters>`: unique per call."""
+    return f"{settings.run_id}-{entity}-{_faker.lexify('?' * 8, letters=_ID_CHARACTERS)}"
+
+
+def new_user() -> UserData:
+    """A new test user with realistic random data.
+
+    The e-mail address starts with the id, so it carries the run id and never clashes with another user's. To fix the
+    fields a test cares about, override them: `{**new_user(), "username": "fixed-name"}`.
+    """
+    user_id = unique_id("user")
+    first_name = _faker.first_name()
+    last_name = _faker.last_name()
+    return {
+        "id": user_id,
+        "username": _faker.user_name(),
+        "displayName": f"{first_name} {last_name}",
+        "email": f"{user_id}@example.test",
+    }

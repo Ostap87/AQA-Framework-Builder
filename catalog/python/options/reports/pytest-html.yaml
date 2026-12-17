@@ -1,0 +1,41 @@
+id: pytest-html
+step: reports
+name: pytest-html
+summary:
+  en: >-
+    pytest-html 4.2.0 writes a self-contained HTML report to reports/report.html on every run (--html,
+    --self-contained-html).
+  uk: >-
+    pytest-html 4.2.0 пише самодостатній HTML-звіт у reports/report.html під час кожного запуску (--html,
+    --self-contained-html).
+details:
+  en: >-
+    Why chosen: one HTML file with the result, duration and output of every test, which opens in any browser without
+    another tool and which a CI keeps as a single artifact. MPL-2.0. When not: you want history, trends and grouping by
+    feature across runs; pick Allure (both may be selected).
+  uk: >-
+    Чому обирають: один HTML-файл з результатом, тривалістю й виводом кожного тесту, який відкривається в будь-якому
+    браузері без іншого інструмента і який CI зберігає як один артефакт. MPL-2.0. Коли не підходить: потрібні
+    історія, тренди й групування за функціональністю між запусками; оберіть Allure (можна обрати обидва).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 4.2.0
+    artifacts: []
+    packages:
+      - name: pytest-html
+        version: 4.2.0
+        dev: true
+# No template folder of its own (R-P6): the plugin is configured in pyproject.toml of templates/python/core.
+templates: []
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/pytest-html/
+  - https://pytest-html.readthedocs.io/en/latest/
+docsUrl: https://pytest-html.readthedocs.io/en/latest/

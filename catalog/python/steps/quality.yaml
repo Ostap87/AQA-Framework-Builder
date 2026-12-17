@@ -1,0 +1,16 @@
+id: quality
+order: 10
+title:
+  en: Code quality
+  uk: Якість коду
+learn:
+  en: >-
+    Test code is code too. A linter finds likely bugs (an unused import, an undefined name) before a review, a
+    formatter keeps every file in one style, so reviews discuss logic instead of spacing, and a type checker finds
+    calls with wrong argument types before the tests run.
+  uk: >-
+    Тестовий код — теж код. Лінтер знаходить імовірні помилки (невикористаний імпорт, невизначене ім'я) ще до рев'ю,
+    форматер тримає всі файли в одному стилі, тож на рев'ю обговорюють логіку, а не відступи, а перевірка типів
+    знаходить виклики з аргументами неправильних типів ще до запуску тестів.
+select: multi
+required: false

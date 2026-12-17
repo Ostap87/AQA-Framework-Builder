@@ -1,0 +1,29 @@
+{{#if has.web}}
+{{#if project.includeExamples}}
+"""The login page of the demo app."""
+
+from playwright.sync_api import Page
+
+from {{py.package}}.pages.base_page import BasePage
+
+
+class LoginPage(BasePage):
+    """The login page of the demo app."""
+
+    def __init__(self, page: Page) -> None:
+        super().__init__(page, "/login.html")
+        self.username = page.get_by_label("Username")
+        self.password = page.get_by_label("Password")
+        self.submit = page.get_by_role("button", name="Log in")
+        self.message = page.get_by_role("status")
+        """The result of the last login attempt (welcome text or error)."""
+
+    def log_in(self, username: str, password: str) -> None:
+{{#if has.loguru}}
+        self._log.info("log in as {}", username)
+{{/if}}
+        self.username.fill(username)
+        self.password.fill(password)
+        self.submit.click()
+{{/if}}
+{{/if}}

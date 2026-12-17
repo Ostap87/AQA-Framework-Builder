@@ -7,6 +7,7 @@ import { httpNpmClient, NPM_DOWNLOADS_API, PACKAGE_MANAGER_PACKAGES } from '../f
 import type { NpmDownloadsClient, NpmManifestClient } from '../freshness/npm.ts';
 import { compareNpmVersions } from '../freshness/semver.ts';
 import { loadCatalogFromDir, loadSchemas } from '../fs-catalog.ts';
+import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { GithubNotFoundError, httpGithubClient } from './github.ts';
 import type { GithubClient } from './github.ts';
@@ -92,6 +93,7 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   }
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
+  rejectUnsupportedLanguage('metrics', await catalogLanguageOf(dir), 'catalogs', `the wizard shows no GitHub metrics for ${dir}.`);
   const catalog = await loadCatalogFromDir(dir);
   const optionRepos = [...new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])))].sort();
   const packageVersions = catalogPackages(catalog);

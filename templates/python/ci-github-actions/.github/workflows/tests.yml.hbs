@@ -1,0 +1,87 @@
+# Runs the pytest suite on Python {{py.version}} (.python-version) with uv {{py.uv}}:
+# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (uv run pytest -m smoke)
+# - nightly at 02:00 UTC: the full suite (uv run pytest)
+# - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
+name: tests
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment (ENV)
+        type: choice
+        options:
+{{#each project.environments}}
+          - '{{this}}'
+{{/each}}
+        default: '{{defaultEnv}}'
+      suite:
+        description: 'Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest)'
+        type: choice
+        options:
+          - smoke
+          - full
+        default: smoke
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
+      SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # uv installs Python {{py.version}} of .python-version by itself; the uv cache is kept between runs.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '{{py.uv}}'
+
+      # The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
+      - name: Install the dependencies
+        run: if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+{{#if has.web}}
+
+      - name: Install Playwright's Chromium and its system libraries
+        run: uv run playwright install --with-deps chromium
+{{/if}}
+{{#if has.ruff}}
+
+      - name: Lint
+        if: github.event_name != 'schedule'
+        run: uv run ruff check .
+
+      - name: Check the formatting
+        if: github.event_name != 'schedule'
+        run: uv run ruff format --check .
+{{/if}}
+{{#if has.mypy}}
+
+      - name: Type check
+        if: github.event_name != 'schedule'
+        run: uv run mypy
+{{/if}}
+
+      - name: Run the $\{{ env.SUITE }} suite
+        run: if [ "$SUITE" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            test-results/
+{{#if has.pytestHtml}}
+            reports/
+{{/if}}
+{{#if has.allurePytest}}
+            allure-results/
+{{/if}}
+          if-no-files-found: ignore

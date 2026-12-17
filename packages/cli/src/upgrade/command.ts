@@ -29,6 +29,7 @@ import type { FileContent, FileTree } from '@fb/generator';
 import { formatIssue } from '../format-issue.ts';
 import { loadCatalogFromDir } from '../fs-catalog.ts';
 import { fsTemplateSource } from '../fs-templates.ts';
+import { rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { chooseBase, commitsWithCatalogVersion, describeCommit, gitCandidate, isGitRoot, MAX_GIT_CANDIDATES, workingTreeGenerationKey } from './base.ts';
 import type { BaseCandidate, BaseResult } from './base.ts';
@@ -60,6 +61,8 @@ export interface UpgradeDeps {
   repoRoot: string;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
+  /** How many old commits may be rebuilt as BASE candidates; MAX_GIT_CANDIDATES by default (tests pass 0). */
+  maxGitCandidates?: number;
 }
 
 /** The selection keys a generated project records (as `fb generate` keeps), plus `language` when present. */
@@ -157,6 +160,12 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   if (!stamp.ok || stamp.kind !== 'stamp') throw new Error(`${STAMP_PATH} of "${dir}" is not a generator stamp.`);
   const stampSelection = (raw as { selection: Record<string, unknown> }).selection;
   const language = typeof stampSelection.language === 'string' ? stampSelection.language : 'java';
+  rejectUnsupportedLanguage(
+    'upgrade',
+    language,
+    'projects',
+    `generate the project again (fb generate --selection ${join(dir, STAMP_PATH)}), carry your changes over by hand and run uv lock.`,
+  );
   const fromVersion = stamp.catalogVersion;
 
   const catalogDir = values.catalog ?? join(deps.repoRoot, 'catalog', language);
@@ -223,6 +232,7 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     fromVersion,
     currentVersion: catalog.catalogVersion,
     baseRef: values['base-ref'],
+    maxGitCandidates: deps.maxGitCandidates ?? MAX_GIT_CANDIDATES,
     inProcessIsRepo: values.catalog === undefined && values.templates === undefined,
     inProcess: () => generate(resolve(catalog, applyRequiredDefaults(catalog, stamp.selection)), templates, { generatorVersion: GENERATOR_VERSION }),
     ours,
@@ -301,6 +311,7 @@ interface FindBaseOptions {
   fromVersion: string | undefined;
   currentVersion: string;
   baseRef: string | undefined;
+  maxGitCandidates: number;
   /** The in-process generator uses this repository's catalog and templates (no --catalog/--templates). */
   inProcessIsRepo: boolean;
   inProcess: () => FileTree;
@@ -337,6 +348,7 @@ async function findBase(options: FindBaseOptions): Promise<BaseResult> {
       }
       return;
     }
+    if (options.maxGitCandidates <= 0) return;
     const exclude = new Set<string>();
     if (options.fromVersion === options.currentVersion && options.inProcessIsRepo) {
       const key = await workingTreeGenerationKey(options.repoRoot, options.language);
@@ -346,7 +358,7 @@ async function findBase(options: FindBaseOptions): Promise<BaseResult> {
       options.repoRoot,
       options.language,
       options.fromVersion,
-      MAX_GIT_CANDIDATES,
+      options.maxGitCandidates,
       exclude,
     )) {
       enumerated++;

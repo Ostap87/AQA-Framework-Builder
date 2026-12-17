@@ -4,7 +4,7 @@ import type { Selection } from '@fb/engine';
 export interface ComboExpect {
   smokeTestsMin?: number;
   smokeTestsMax?: number;
-  /** TypeScript combos (plan 7a): executed tests of the full run (`npm test`). */
+  /** TypeScript and Python combos (plans 7a, 9a): executed tests of the full run (`npm test`, `uv run pytest`). */
   fullTestsMin?: number;
   fullTestsMax?: number;
   fullRunExceedsSmoke?: boolean;

@@ -1,0 +1,40 @@
+id: loguru
+step: logging
+name: Loguru
+summary:
+  en: >-
+    Loguru 0.8.0: one logger, configured once in the framework's logging module, that page objects, API clients and
+    tests import instead of print().
+  uk: >-
+    Loguru 0.8.0: один логер, налаштований один раз у модулі логування фреймворку, який page object, API-клієнти й
+    тести імпортують замість print().
+details:
+  en: >-
+    Why chosen: logging without the handler and formatter setup of the standard logging module, with coloured console
+    output, structured JSON records (serialize=True) and file rotation. When not: the standard logging module and
+    pytest's log capture are enough for your team. MIT.
+  uk: >-
+    Чому обирають: логування без налаштування обробників і форматерів стандартного модуля logging, з кольоровим
+    виводом у консоль, структурованими JSON-записами (serialize=True) і ротацією файлів. Коли не підходить: команді
+    достатньо стандартного модуля logging і перехоплення логів у pytest. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 0.8.0
+    artifacts: []
+    packages:
+      - name: loguru
+        version: 0.8.0
+        dev: true
+templates: [loguru]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/loguru/
+  - https://loguru.readthedocs.io/en/stable/
+docsUrl: https://loguru.readthedocs.io/en/stable/

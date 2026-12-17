@@ -1,18 +1,19 @@
 # AQA-Framework-Builder
-Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java) or npm project (TypeScript) with expert-curated, compatibility-checked libraries.
+Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java), npm project (TypeScript) or uv project (Python) with expert-curated, compatibility-checked libraries.
 
 Want to add or update a tool in the catalog? See [CONTRIBUTING.md](CONTRIBUTING.md)
 (українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md)).
 
 ## Languages
 
-The builder generates frameworks in two programming languages. Each language has its own catalog and template tree
+The builder generates frameworks in three programming languages. Each language has its own catalog and template tree
 (`catalog/<language>/`, `templates/<language>/`); the wizard and the CLI never mix the options of two catalogs.
 
 | Language | Catalog | Project | Test runner | Structures |
 |---|---|---|---|---|
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
 | TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
+| Python | `catalog/python` | uv; Python 3.12, 3.13 or 3.14 | pytest (pytest-playwright) | single |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -58,6 +59,33 @@ workspaces, one package `@<artifactId>/<module>` each, with the same module name
 packages, `playwright.config.ts`, `tsconfig.json` and the scripts stay at the root, so the commands are the same; a
 test imports the framework as `@<artifactId>/framework-ui/pages/LoginPage.ts`. With web and API together the
 `e2e-tests` module gets an example that creates a user through the API and logs in with the browser.
+
+**Picking Python (plan 9a).** The same way: choose Python in the wizard's header, or pass `--language python` (or a
+selection with `"language": "python"`) to the CLI:
+
+```sh
+npm run fb -- generate --selection harness/combos/py-defaults-single.json --out out
+npm run fb -- generate --language python --selection my-selection.json --out out --zip
+```
+
+**What a Python project contains.** The generated project needs [uv](https://docs.astral.sh/uv/) (the catalog pins
+uv 0.13.15); uv installs the Python of `.python-version` itself. `pyproject.toml` (PEP 621, exact `==` pins, the test
+tools in the `dev` dependency group; a test project, not an installable package: `[tool.uv] package = false`; no
+lockfile in the download — `uv sync` writes `uv.lock`, and the generated `init-git` script writes it before the first
+commit), `.python-version`, page objects in `src/<package>/pages`, API clients in `src/<package>/api`, configuration in
+`src/<package>/config/env.py` (`ENV` selects `.env.<env>`, default the first environment), web and API example tests
+marked `smoke` in `tests/`, and an offline demo system under test (`demo_sut/server.py` on Python's `http.server`,
+started by `tests/conftest.py` on a free port unless `BASE_URL` is set). `<package>` is the artifactId with `-` → `_`
+(`_pkg` is appended when that name is a Python keyword, a standard library module, a top-level name of the project or
+the import name of a dependency). Options add requests, pydantic, jsonschema, faker, loguru, the pytest-html and
+Allure reports, ruff and mypy (strict), code-host files and one of seven CI configurations, plus an English or
+Ukrainian `TUTORIAL.md`. After `uv sync`, `uv run pytest -m smoke` passes offline and `uv run pytest` runs everything;
+`uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy` check the code when chosen. The build step picks
+Python 3.12, 3.13 or 3.14 (default). Browsers: set `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser,
+otherwise run `uv run playwright install chromium` once. Python 9a has the single-module structure only, no presets or
+starters, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
+Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
+cover the Python catalog.
 
 ## Web app
 
@@ -463,6 +491,22 @@ example, every TypeScript combo on Windows:
 ```powershell
 $env:PW_CHANNEL='msedge'; $env:HARNESS_OUT_DIR='C:\fbh'
 npm run harness -- (Get-ChildItem harness/combos/ts-*.json).BaseName
+```
+
+Python combos (`harness/combos/py-*.json`, `"language": "python"`) need uv: the binary in `HARNESS_UV`, else `uv` on
+`PATH`, and it must be the catalog's uv version (a mismatch FAILs). The Python comes from uv only
+(`UV_PYTHON_DOWNLOADS=never`, `UV_MANAGED_PYTHON=1`; install them once with `uv python install 3.12 3.13 3.14`;
+`UV_PYTHON_INSTALL_DIR` and `UV_CACHE_DIR` are kept), never from `PATH`; without uv or the combo's Python the combo
+SKIPs. The harness generates the project, checks `.python-version`, runs `uv sync`, then every tool in the project's
+`.venv` (`uv run --no-sync python -P -m …`): `ruff check .` and `ruff format --check .` with ruff, `mypy` with mypy,
+`pytest -m smoke` and `pytest`, counting the tests from their JUnit XML, and checks that `reports/report.html`
+(pytest-html) and `allure-results` (allure-pytest) were written. `expect` keys are the TypeScript ones. The browser is
+`PW_CHANNEL`, and `PLAYWRIGHT_BROWSERS_PATH` points to an empty directory, so no downloaded browser can stand in.
+For example, every Python combo on Windows:
+
+```powershell
+$env:PW_CHANNEL='msedge'; $env:HARNESS_OUT_DIR='C:\fbh'; $env:HARNESS_UV='C:\tools\uv\uv.exe'
+npm run harness -- (Get-ChildItem harness/combos/py-*.json).BaseName
 ```
 
 Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire

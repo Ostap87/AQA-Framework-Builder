@@ -170,6 +170,25 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('catalog/java/**/*.yaml', 'templates/java/**') }}
           restore-keys: gradle-${{ runner.os }}-
 
+      # The harness also runs the Python combos (py-*, plan 9a R-P16) when it runs every combo (a Java bump, plan 7i2):
+      # uv and their Pythons as in ci.yml (`version` follows the catalog's uv@x.y.z, R-P4; continue-on-error so a
+      # download failure blocks only the Python combos).
+      - name: Set up uv
+        id: uv
+        if: steps.diff.outputs.java == 'true'
+        continue-on-error: true
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.15
+          enable-cache: true
+          cache-dependency-glob: |
+            catalog/python/**/*.yaml
+            templates/python/**
+      - name: Install the Pythons of the Python combos
+        if: steps.diff.outputs.java == 'true'
+        continue-on-error: true
+        run: uv python install 3.12 3.13 3.14
+
       - name: Install the OS libraries for the Playwright browsers
         if: steps.diff.outputs.versions == 'true'
         run: |
@@ -192,8 +211,10 @@ jobs:
           JAVA: ${{ steps.diff.outputs.java }}
           HARNESS_REQUIRE_ALL: '1'
           HARNESS_DOCKER: '1'
-          # The TypeScript combos (ts-*) use the runner's Google Chrome, as in ci.yml.
+          # The TypeScript (ts-*) and Python (py-*) combos use the runner's Google Chrome, as in ci.yml. The bot does not
+          # check the Python catalog (plan 9a R-P14): the py-* combos run with every combo, after a Java bump.
           PW_CHANNEL: chrome
+          HARNESS_UV: ${{ steps.uv.outputs.uv-path }}
 
       - name: Write the pull request body
         id: body

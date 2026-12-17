@@ -86,6 +86,10 @@
       "description": "Pre-selected in a new project. At most one default per single-select step; a required step needs a non-hidden default.",
       "type": "boolean"
     },
+    "envFiles": {
+      "description": "The option writes a .env.<environment> file for every environment next to .env.example, so no environment may be named example (plan 9a, R-P31).",
+      "type": "boolean"
+    },
     "group": {
       "description": "Id of a group declared in the step's groups (sub-heading in the wizard).",
       "type": "string",
@@ -247,16 +251,16 @@
             }
           },
           "packages": {
-            "description": "npm packages the variant adds to the generated package.json (TypeScript catalog, plan 7a); Java options have none. One package name has one version across every option.",
+            "description": "Packages the variant adds to the generated project: npm packages in package.json (TypeScript catalog, plan 7a), PyPI packages in pyproject.toml (Python catalog, plan 9a); Java options have none. One package name has one version across every option.",
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": false,
               "required": ["name", "version"],
               "properties": {
-                "name": { "description": "npm package name, e.g. @playwright/test or zod.", "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" },
-                "version": { "description": "Exact version from the npm registry (no range).", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" },
-                "dev": { "description": "true: a devDependencies entry; absent: dependencies.", "type": "boolean" },
+                "name": { "description": "npm or PyPI package name, e.g. @playwright/test, zod or pytest-playwright.", "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" },
+                "version": { "description": "Exact version from the npm registry or PyPI (no range); PyPI stub packages have a fourth date segment, e.g. 2.33.0.20261030.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?(-[0-9A-Za-z.-]+)?$" },
+                "dev": { "description": "true: a devDependencies entry (npm) or a [dependency-groups] dev entry (Python); absent: dependencies (npm) or [project] dependencies (Python).", "type": "boolean" },
                 "acceptPeers": {
                   "description": "Peer dependencies of this package whose declared range excludes the version the project pins (plan 7c); each must be a package of the project. npm: overrides in package.json; pnpm: overrides <package>><peer>:peer in pnpm-workspace.yaml; Yarn has no equivalent and warns.",
                   "type": "array",
@@ -308,9 +312,9 @@
             "additionalProperties": { "type": "string", "minLength": 1 }
           },
           "packageManager": {
-            "description": "The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), name@version as in the packageManager field of package.json, e.g. pnpm@12.29.0; npm, the default, needs no option. Java options have none.",
+            "description": "The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), name@version as in the packageManager field of package.json, e.g. pnpm@12.29.0; npm, the default, needs no option. Python build options select uv (plan 9a), e.g. uv@0.13.15. Java options have none.",
             "type": "string",
-            "pattern": "^(pnpm|yarn)@[0-9]+\\.[0-9]+\\.[0-9]+$"
+            "pattern": "^(pnpm|yarn|uv)@[0-9]+\\.[0-9]+\\.[0-9]+$"
           },
           "artifacts": {
             "description": "Maven artifacts the variant adds to the generated POM.",

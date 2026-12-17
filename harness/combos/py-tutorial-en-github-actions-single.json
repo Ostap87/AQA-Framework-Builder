@@ -1,0 +1,55 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Tutorial En Github Actions Single",
+    "artifactId": "py-tutorial-en-github-actions-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pytutorialengithubactionssingle",
+    "version": "0.1.0",
+    "description": "English tutorial on GitHub with GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -1,0 +1,17 @@
+## What changed
+
+<!-- One or two sentences: the feature or fix covered, and why. Link the issue. -->
+
+## Checklist
+
+- [ ] The smoke suite passes locally: `uv run pytest -m smoke` (ENV={{defaultEnv}})
+{{#if has.ruff}}
+- [ ] The lint passes: `uv run ruff check .`
+- [ ] The code is formatted: `uv run ruff format --check .` (`uv run ruff format .` fixes it)
+{{/if}}
+{{#if has.mypy}}
+- [ ] The types check: `uv run mypy`
+{{/if}}
+- [ ] New tests are marked (`@pytest.mark.smoke` only for fast, critical checks) and create their own data
+- [ ] No secrets, tokens or real user data in code, config or logs
+- [ ] Failure evidence (report, trace, screenshot, log) is attached for a changed or flaky test

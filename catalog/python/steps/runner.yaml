@@ -1,0 +1,16 @@
+id: runner
+order: 2
+title:
+  en: Test runner
+  uk: Тест-раннер
+learn:
+  en: >-
+    A test runner finds the test files, runs them and reports what passed and what failed. It collects the test_
+    functions, gives each test the fixtures it asks for (a browser page, the base URL), and lets markers such as smoke
+    pick a suite and hooks run before and after the tests.
+  uk: >-
+    Тест-раннер знаходить файли тестів, запускає їх і повідомляє, що пройшло, а що впало. Він збирає функції test_,
+    дає кожному тесту фікстури, які той просить (сторінку браузера, базову URL-адресу), а також дає змогу
+    маркерами на кшталт smoke вибирати набір тестів і запускати хуки до та після тестів.
+select: single
+required: true

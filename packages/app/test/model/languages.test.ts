@@ -18,9 +18,12 @@ import {
 } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
 import { exportJson, importJson } from '../../src/model/transfer.ts';
+import { pythonCatalog as py } from '../fixtures/python-catalog.ts';
 
 const java = bundledCatalogFor('java')!;
 const ts = bundledCatalogFor('typescript')!;
+/** Plan 9a: the three languages, Python as a small in-memory catalog. */
+const three: readonly Catalog[] = [java, ts, py];
 
 function fakeStorage(initial: Record<string, string> = {}): Storage {
   const m = new Map(Object.entries(initial));
@@ -60,8 +63,8 @@ function changedJavaState(): AppState {
 }
 
 describe('bundled languages', () => {
-  it('offers Java first, then TypeScript, and the two catalogs share no step-option pair by accident', () => {
-    expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript']);
+  it('offers Java first, then TypeScript, then Python (plan 9a)', () => {
+    expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript', 'python']);
     expect(ts.structures).toEqual(['single', 'multi']);
     expect(supportedStructures(java)).toEqual(['single', 'multi']);
     expect(supportedStructures(ts)).toEqual(['single', 'multi']);
@@ -168,7 +171,7 @@ describe('catalogForSelection', () => {
     };
     expect(pick({ project: {}, choices: {} })).toBe('java');
     expect(pick({ language: 'typescript' })).toBe('typescript');
-    expect(pick({ language: 'python' })).toEqual(uiMessage('error.language.unsupported'));
+    expect(pick({ language: 'cobol' })).toEqual(uiMessage('error.language.unsupported'));
     expect(pick({ language: 7 })).toEqual(uiMessage('error.language.unsupported'));
     // A one-language app (tests, a single catalog) has no TypeScript.
     expect(catalogForSelection(java, { language: 'typescript' }).ok).toBe(false);
@@ -208,7 +211,7 @@ describe('persistence per language (Review Focus 1)', () => {
   });
 
   it('a stored state of a language the app does not offer counts as nothing stored', () => {
-    const state = { ...initialState(ts), selection: { ...initialState(ts).selection, language: 'python' } };
+    const state = { ...initialState(ts), selection: { ...initialState(ts).selection, language: 'cobol' } };
     const storage = fakeStorage({ [STORAGE_KEY]: JSON.stringify(state) });
     expect(loadState(bundledCatalogs, storage)).toBeNull();
     // A one-language (Java) app does not read a TypeScript state as Java.
@@ -262,5 +265,97 @@ describe('share links and export/import carry the language only for non-Java (R-
     expect((JSON.parse(tsText) as { selection: Selection }).selection.language).toBe('typescript');
     expect(importJson(tsText, bundledCatalogs)).toEqual({ ok: true, selection: tsSelection, dropped: [] });
     expect(importJson(tsText, java)).toEqual({ ok: false, error: uiMessage('error.language.unsupported') });
+  });
+});
+
+describe('Python, the third language (plan 9a, in-memory catalog)', () => {
+  it('Python defaults carry `language: python`, are single-module, valid and hold only Python ids', () => {
+    const state = initialState(py);
+    expect(state.selection.language).toBe('python');
+    expect(state.selection.structure).toBe('single');
+    expect(supportedStructures(py)).toEqual(['single']);
+    expect(state.selection.choices).toEqual({ build: ['python-314'], runner: ['pytest'], web: ['playwright-web'] });
+    onlyIdsOf(py, state.selection);
+    expect(validateSelection(py, state.selection)).toEqual([]);
+    expect(createReducer(py)(state, { type: 'setStructure', structure: 'multi' })).toBe(state);
+  });
+
+  it('Java to Python and back: Python defaults with the project kept, then the changed Java state again', () => {
+    const javaState = changedJavaState();
+    const pyState = switchLanguage(py, javaState, null);
+    expect(pyState.selection.language).toBe('python');
+    expect(pyState.selection.structure).toBe('single');
+    expect(pyState.selection.moduleRenames).toBeUndefined();
+    expect(pyState.selection.project).toEqual(javaState.selection.project);
+    onlyIdsOf(py, pyState.selection);
+    expect(switchLanguage(java, pyState, javaState).selection).toEqual(javaState.selection);
+  });
+
+  it('picks the Python catalog for `language: python` only when the app has one', () => {
+    expect(catalogForSelection(three, { language: 'python' })).toEqual({ ok: true, catalog: py });
+    expect(catalogForSelection([java, ts], { language: 'python' }).ok).toBe(false);
+    expect(withCatalogLanguage(py, initialState(java).selection).language).toBe('python');
+  });
+
+  it('sanitize keeps only Python ids and reads a multi selection as single', () => {
+    const mixed: Selection = {
+      ...initialState(py).selection,
+      structure: 'multi',
+      choices: { build: ['node-24', 'python-312'], runner: ['playwright-test', 'pytest'], web: ['playwright-web'] },
+    };
+    const result = sanitize(py, mixed);
+    expect(result.selection.structure).toBe('single');
+    expect(result.selection.choices).toEqual({ build: ['python-312'], runner: ['pytest'], web: ['playwright-web'] });
+    expect(result.selection.language).toBe('python');
+    expect(result.dropped).toContain('structure');
+    onlyIdsOf(py, result.selection);
+  });
+
+  it('keeps one state per language for all three', () => {
+    const storage = fakeStorage();
+    const javaState = changedJavaState();
+    save(javaState, storage);
+    const tsState = switchLanguage(ts, javaState, loadLanguageState(ts, storage));
+    save(tsState, storage);
+    const pyState = createReducer(py)(switchLanguage(py, tsState, loadLanguageState(py, storage)), {
+      type: 'toggleOption',
+      stepId: 'build',
+      optionId: 'python-312',
+    });
+    save(pyState, storage);
+
+    expect(loadState(three, storage)?.state).toEqual(pyState);
+    const map = JSON.parse(storage.getItem(LANGUAGES_KEY)!) as Record<string, AppState>;
+    expect(Object.keys(map).sort()).toEqual(['java', 'python', 'typescript']);
+    expect(loadLanguageState(java, storage)).toEqual(javaState);
+    expect(loadLanguageState(ts, storage)).toEqual(tsState);
+    expect(loadLanguageState(py, storage)).toEqual(pyState);
+    // An app without Python does not read the current Python state.
+    expect(loadState([java, ts], storage)).toBeNull();
+  });
+
+  it('a Python link round-trips with its language and switches a Java wizard to Python', () => {
+    const selection = initialState(py).selection;
+    const hash = toShareHash(selection);
+    expect(decompressFromEncodedURIComponent(hash.slice('#cfg='.length))).toContain('"language":"python"');
+    expect(fromShareHash(hash, three)).toEqual({ ok: true, selection, dropped: [] });
+    expect(fromShareHash(hash, [java, ts])).toEqual({ ok: false, error: uiMessage('error.language.unsupported') });
+
+    const javaState = changedJavaState();
+    const opened = openShareLink(three, javaState, hash, true);
+    expect(opened.ok).toBe(true);
+    if (!opened.ok) return;
+    expect(opened.state.selection.language).toBe('python');
+    expect(opened.state.stepIndex).toBe(py.steps.length);
+    onlyIdsOf(py, opened.state.selection);
+    expect(opened.previous).toEqual(javaState);
+  });
+
+  it('the export envelope carries `language: python`; import round-trips it', () => {
+    const selection = initialState(py).selection;
+    const text = exportJson(selection, py.catalogVersion);
+    expect((JSON.parse(text) as { selection: Selection }).selection.language).toBe('python');
+    expect(importJson(text, three)).toEqual({ ok: true, selection, dropped: [] });
+    expect(importJson(text, [java, ts])).toEqual({ ok: false, error: uiMessage('error.language.unsupported') });
   });
 });

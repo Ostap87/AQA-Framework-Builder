@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { loadOptionFiles } from '../fs-catalog.ts';
+import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { httpMavenClient } from '../freshness/maven.ts';
 import { httpNpmClient } from '../freshness/npm.ts';
@@ -62,7 +63,9 @@ export async function statusCommand(argv: string[], deps: StatusDeps): Promise<n
     throw new UsageError(`--inactive-days must be a positive whole number, got "${inactiveText}".`);
   }
 
-  const files = await loadOptionFiles(values.catalog ?? deps.defaultCatalogDir);
+  const dir = values.catalog ?? deps.defaultCatalogDir;
+  rejectUnsupportedLanguage('status', await catalogLanguageOf(dir), 'catalogs', `review the PyPI packages and GitHub repositories of ${dir} by hand.`);
+  const files = await loadOptionFiles(dir);
   const env = deps.env ?? process.env;
   const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'] || undefined;
   const http = deps.maven === undefined || deps.pom === undefined ? httpMavenClient() : undefined;

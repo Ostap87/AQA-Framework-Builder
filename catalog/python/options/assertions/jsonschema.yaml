@@ -1,0 +1,46 @@
+id: jsonschema
+step: assertions
+name: jsonschema
+summary:
+  en: >-
+    jsonschema 4.26.0 checks API responses against JSON Schema documents; types-jsonschema 4.26.0.20261006 adds its
+    type hints for mypy.
+  uk: >-
+    jsonschema 4.26.0 перевіряє API-відповіді за документами JSON Schema; types-jsonschema 4.26.0.20261006 додає його
+    підказки типів для mypy.
+details:
+  en: >-
+    Why chosen: JSON Schema is a language-neutral standard, so a schema can come from the service team or an OpenAPI
+    document and be shared with test projects in other languages; a failed check names the path of the field that does
+    not match. When not: you prefer to describe responses as typed Python classes; pick Pydantic (both may be
+    selected). MIT (types-jsonschema: Apache-2.0).
+  uk: >-
+    Чому обирають: JSON Schema — незалежний від мови стандарт, тож схему може надати команда сервісу чи документ
+    OpenAPI, і нею можуть користуватися тестові проєкти, написані іншими мовами; невдала перевірка називає шлях до
+    поля, що не збігається. Коли не підходить: вам зручніше описувати відповіді типізованими класами Python;
+    оберіть Pydantic (можна обрати обидва). MIT (types-jsonschema: Apache-2.0).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 4.26.0
+    artifacts: []
+    packages:
+      - name: jsonschema
+        version: 4.26.0
+        dev: true
+      - name: types-jsonschema
+        version: 4.26.0.20261006
+        dev: true
+templates: [jsonschema]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/jsonschema/
+  - https://pypi.org/project/types-jsonschema/
+  - https://python-jsonschema.readthedocs.io/
+docsUrl: https://python-jsonschema.readthedocs.io/

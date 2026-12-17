@@ -1,0 +1,55 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Tutorial Uk Gitlab Single",
+    "artifactId": "py-tutorial-uk-gitlab-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pytutorialukgitlabsingle",
+    "version": "0.1.0",
+    "description": "Ukrainian tutorial on Python 3.12 on GitLab with GitLab CI/CD",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-312"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true
+  }
+}

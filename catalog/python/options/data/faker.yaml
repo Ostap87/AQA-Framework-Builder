@@ -1,0 +1,38 @@
+id: faker
+step: data
+name: Faker
+summary:
+  en: >-
+    Faker 40.69.0 generates realistic test data: a factory that builds unique users for the tests.
+  uk: >-
+    Faker 40.69.0 генерує правдоподібні тестові дані: фабрика, що створює унікальних користувачів для тестів.
+details:
+  en: >-
+    Why chosen: the most widely used fake-data library for Python, with providers for names, addresses, e-mails and
+    more in many locales; seeding it makes a run reproducible. When not: tests use fixed records from files or a
+    database snapshot. MIT.
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека фейкових даних для Python з провайдерами імен, адрес, електронних адрес
+    тощо для багатьох локалей; seed робить запуск відтворюваним. Коли не підходить: тести використовують фіксовані
+    записи з файлів чи знімка бази даних. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 40.69.0
+    artifacts: []
+    packages:
+      - name: faker
+        version: 40.69.0
+        dev: true
+templates: [faker]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/faker/
+  - https://faker.readthedocs.io/en/master/
+docsUrl: https://faker.readthedocs.io/en/master/

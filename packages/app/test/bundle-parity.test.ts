@@ -7,11 +7,12 @@ import { bundledCatalog, bundledCatalogFor, bundledCatalogs } from '../src/data/
 import { bundledLanguages, bundledTemplates, bundledTemplatesFor } from '../src/data/template-bundle.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
-/** Every language folder under catalog/ (plan 7a: java, typescript). */
+/** Every language folder under catalog/ (plan 7a: java, typescript; plan 9a: python). */
 const LANGUAGES = readdirSync(join(ROOT, 'catalog'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name as Language)
   .sort();
+const EXPECTED_LANGUAGES: Language[] = ['java', 'typescript', 'python'];
 
 describe('bundled catalog', () => {
   it('deep-equals the catalog loaded from disk', async () => {
@@ -20,11 +21,11 @@ describe('bundled catalog', () => {
   });
 
   it('bundles every language catalog, each deep-equal to the disk one, Java first then by catalog order', async () => {
-    expect(LANGUAGES).toEqual(['java', 'typescript']);
+    expect(LANGUAGES).toEqual([...EXPECTED_LANGUAGES].sort());
     for (const language of LANGUAGES) {
       expect(bundledCatalogFor(language), language).toEqual(await loadCatalogFromDir(join(ROOT, 'catalog', language)));
     }
-    expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript']);
+    expect(bundledCatalogs.map((c) => c.language)).toEqual(EXPECTED_LANGUAGES);
     expect(bundledCatalogFor('java')).toBe(bundledCatalog);
   });
 });
@@ -66,7 +67,7 @@ describe('bundled templates', () => {
   });
 
   it('pairs each bundled catalog with its templates, in the catalog order', () => {
-    expect([...bundledLanguages.keys()]).toEqual(['java', 'typescript']);
+    expect([...bundledLanguages.keys()]).toEqual(EXPECTED_LANGUAGES);
     for (const [language, bundle] of bundledLanguages) {
       expect(bundle.catalog).toBe(bundledCatalogFor(language));
       expect(bundle.templates).toBe(bundledTemplatesFor(language));

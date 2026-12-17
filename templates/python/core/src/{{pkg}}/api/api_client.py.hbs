@@ -1,0 +1,59 @@
+{{#if has.playwrightRequest}}
+"""Thin base of the API clients on Playwright's request context."""
+{{#if has.loguru}}
+
+import time
+from collections.abc import Callable
+{{/if}}
+
+from playwright.sync_api import APIRequestContext, APIResponse
+
+from {{py.package}}.api.paths import relative_path
+{{#if has.loguru}}
+from {{py.package}}.log.logger import component_logger
+{{/if}}
+
+
+class ApiClient:
+    """Base of the API clients on Playwright's request context.
+
+    The request context is the `api_request` fixture of tests/conftest.py, whose base URL is the API base URL of the
+    selected environment. Paths are relative to it, without a leading slash: `users/1`; a URL with a scheme or a host, a
+    leading slash or a backslash raises ValueError (see `relative_path`), so no request leaves the API's host. Clients
+    return the raw response; the tests make the assertions.{{#if has.loguru}} Every call is logged (DEBUG level) with its
+    method, path, status and duration.{{/if}}
+    """
+
+    def __init__(self, request: APIRequestContext) -> None:
+        self._request = request
+{{#if has.loguru}}
+        self._log = component_logger(type(self).__name__)
+
+    def _get(self, path: str) -> APIResponse:
+        return self._logged("GET", path, self._request.get)
+
+    def _post(self, path: str, data: object) -> APIResponse:
+        return self._logged("POST", path, lambda url: self._request.post(url, data=data))
+
+    def _delete(self, path: str) -> APIResponse:
+        return self._logged("DELETE", path, self._request.delete)
+
+    def _logged(self, method: str, path: str, send: Callable[[str], APIResponse]) -> APIResponse:
+        url = relative_path(path)
+        started = time.perf_counter()
+        response = send(url)
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        self._log.debug("API call {} {} -> {} in {:.0f} ms", method, path, response.status, elapsed_ms)
+        return response
+{{else}}
+
+    def _get(self, path: str) -> APIResponse:
+        return self._request.get(relative_path(path))
+
+    def _post(self, path: str, data: object) -> APIResponse:
+        return self._request.post(relative_path(path), data=data)
+
+    def _delete(self, path: str) -> APIResponse:
+        return self._request.delete(relative_path(path))
+{{/if}}
+{{/if}}

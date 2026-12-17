@@ -1,0 +1,60 @@
+id: azure-pipelines
+step: ci
+name: Azure Pipelines
+summary:
+  en: >-
+    An azure-pipelines.yml pipeline: uv with the Python version of .python-version, uv sync --locked once uv.lock is
+    committed (uv sync before), Playwright's Chromium with its system dependencies when browser tests are chosen, then
+    Ruff and mypy when chosen and uv run pytest -m smoke with JUnit XML in test-results/junit.xml. Reports are
+    published as pipeline artifacts.
+  uk: >-
+    Конвеєр azure-pipelines.yml: uv з версією Python з .python-version, uv sync --locked, щойно uv.lock закомічено (до
+    того — uv sync), Chromium від Playwright з його системними залежностями, якщо обрано браузерні тести, далі Ruff і
+    mypy, якщо їх обрано, та uv run pytest -m smoke з JUnit XML у test-results/junit.xml. Звіти публікуються як
+    артефакти конвеєра.
+details:
+  en: >-
+    Why chosen: your company works in Azure DevOps; the pipeline runs on Microsoft-hosted Ubuntu agents. It triggers on
+    Azure Repos, GitHub and Bitbucket Cloud repositories. When not: the code is on GitLab, or you have no free parallel
+    job and no self-hosted agent.
+  uk: >-
+    Чому обирають: компанія працює в Azure DevOps; конвеєр виконується на хмарних агентах Ubuntu від Microsoft. Він
+    запускається для репозиторіїв Azure Repos, GitHub і Bitbucket Cloud. Коли не підходить: код у GitLab або немає ні
+    безкоштовного паралельного завдання, ні власного агента.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: One free Microsoft-hosted parallel job (1,800 minutes a month) for private projects, granted on request.
+    uk: Одне безкоштовне хмарне паралельне завдання (1800 хвилин на місяць) для приватних проєктів, надається на запит.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Microsoft service; the generated azure-pipelines.yml belongs to your project.
+    uk: Хмарний сервіс Microsoft; згенерований azure-pipelines.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [azure-repos, github, bitbucket]
+    reason:
+      en: >-
+        Azure Pipelines triggers on Azure Repos, GitHub and Bitbucket Cloud repositories. With GitLab, use GitLab CI/CD,
+        Jenkins or TeamCity.
+      uk: >-
+        Azure Pipelines запускається для репозиторіїв Azure Repos, GitHub і Bitbucket Cloud. З GitLab оберіть GitLab
+        CI/CD, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [gitlab-ci, jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [ci-azure-pipelines]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/ecosystems/python?view=azure-devops
+  - https://azure.microsoft.com/en-us/pricing/details/devops/azure-devops-services/
+  - https://docs.astral.sh/uv/getting-started/installation/
+  - https://playwright.dev/python/docs/ci
+docsUrl: https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/?view=azure-pipelines

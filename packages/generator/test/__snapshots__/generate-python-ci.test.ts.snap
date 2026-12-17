@@ -1,0 +1,211 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Python CI templates (plan 9a) > Jenkinsfile and TeamCity settings (snapshot) 1`] = `
+"// Jenkins declarative pipeline for PY Defaults (Linux agents).
+// - every build of a branch or pull request (Multibranch Pipeline): lint, format check, type check, the chosen suite, smoke by default
+// - nightly around 02:00 (timer trigger): the full suite (uv run pytest)
+// - "Build with Parameters": the chosen suite against the chosen environment
+// The build installs uv 0.13.15 into the workspace (.uv/bin, with the official installer: the agent needs curl), and uv
+// installs Python 3.14 of .python-version when the agent does not have it.
+// The agent needs the Linux libraries of Playwright's Chromium: install them once on the agent (uv on its PATH) with
+// \`sudo uvx --from playwright==1.66.0 playwright install-deps chromium\`. The build downloads Chromium itself.
+// Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    timeout(time: 60, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    disableConcurrentBuilds()
+  }
+
+  triggers {
+    cron('H 2 * * *')
+  }
+
+  parameters {
+    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest)')
+    choice(name: 'ENV', choices: ['dev', 'stage'], description: 'Environment (ENV)')
+  }
+
+  stages {
+    stage('Install') {
+      steps {
+        script {
+          // The nightly timer build runs the full suite; other builds run the chosen one.
+          def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+          env.SUITE = nightly ? 'full' : (params.SUITE ?: 'smoke')
+          env.ENV = params.ENV ?: 'dev'
+        }
+        sh '''curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/0.13.15/install.sh | env UV_UNMANAGED_INSTALL="$WORKSPACE/.uv/bin" sh'''
+        // The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
+        sh 'if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi'
+        sh '.uv/bin/uv run playwright install chromium'
+      }
+    }
+
+    stage('Checks') {
+      // Lint and format check, type check; skipped on the nightly run.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+        sh '.uv/bin/uv run ruff check .'
+        sh '.uv/bin/uv run ruff format --check .'
+        sh '.uv/bin/uv run mypy'
+      }
+    }
+
+    stage('Tests') {
+      steps {
+        sh 'if [ "$SUITE" = full ]; then .uv/bin/uv run pytest; else .uv/bin/uv run pytest -m smoke; fi'
+      }
+    }
+  }
+
+  post {
+    always {
+      junit testResults: 'test-results/junit.xml', allowEmptyResults: true
+      archiveArtifacts artifacts: 'test-results/**, allure-results/**', allowEmptyArchive: true
+      cleanWs()
+    }
+  }
+}
+"
+`;
+
+exports[`Python CI templates (plan 9a) > Jenkinsfile and TeamCity settings (snapshot) 2`] = `
+"// TeamCity settings for PY Defaults (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
+// settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
+// Linux agents with curl: the build installs uv 0.13.15 into the checkout directory (.uv/bin, with the official installer),
+// and uv installs Python 3.14 of .python-version when the agent does not have it. The agents also need the Linux
+// libraries of Playwright's Chromium: install them once per agent (uv on its PATH) with
+// \`sudo uvx --from playwright==1.66.0 playwright install-deps chromium\`.
+// - Tests: every commit (VCS trigger): lint, format check, type check, the smoke suite by default; "Run..." chooses the
+//   suite and the environment
+// - Nightly full run: every night at 02:00 (server time), the full suite (uv run pytest)
+import jetbrains.buildServer.configs.kotlin.*
+import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
+import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
+import jetbrains.buildServer.configs.kotlin.buildSteps.script
+import jetbrains.buildServer.configs.kotlin.triggers.schedule
+import jetbrains.buildServer.configs.kotlin.triggers.vcs
+
+version = "2026.03"
+
+project {
+    buildType(Tests)
+    buildType(NightlyFull)
+}
+
+// Shared by both build types (an object: build types may not read script values).
+object Uv {
+    // Installs uv 0.13.15, then the dependencies (uv sync --locked once uv.lock is committed) and Playwright's Chromium.
+    const val INSTALL = """
+        curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/0.13.15/install.sh | env UV_UNMANAGED_INSTALL="%teamcity.build.checkoutDir%/.uv/bin" sh
+        if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi
+        .uv/bin/uv run playwright install chromium
+    """
+
+    const val REPORTS = """
+        +:test-results/** => test-results.zip
+        +:allure-results/** => allure-results.zip
+    """
+}
+
+object Tests : BuildType({
+    name = "Tests"
+    description = "Ruff and mypy checks, then the chosen suite against the chosen environment"
+    artifactRules = Uv.REPORTS.trimIndent()
+
+    params {
+        select("env.SUITE", "smoke", label = "Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest)", options = listOf("smoke", "full"))
+        select(
+            "env.ENV", "dev", label = "Environment (ENV)",
+            options = listOf("dev", "stage"),
+        )
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Uv.INSTALL.trimIndent()
+        }
+        script {
+            name = "Checks"
+            scriptContent = """
+                .uv/bin/uv run ruff check .
+                .uv/bin/uv run ruff format --check .
+                .uv/bin/uv run mypy
+            """.trimIndent()
+        }
+        script {
+            name = "Run the tests"
+            scriptContent = """
+                if [ "%env.SUITE%" = full ]; then .uv/bin/uv run pytest; else .uv/bin/uv run pytest -m smoke; fi
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+})
+
+object NightlyFull : BuildType({
+    name = "Nightly full run"
+    description = "The full suite (uv run pytest) against dev, every night"
+    artifactRules = Uv.REPORTS.trimIndent()
+
+    params {
+        param("env.ENV", "dev")
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Uv.INSTALL.trimIndent()
+        }
+        script {
+            name = "Run the full suite"
+            scriptContent = ".uv/bin/uv run pytest"
+        }
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 2
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+})
+"
+`;

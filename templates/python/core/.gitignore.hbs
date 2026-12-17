@@ -1,0 +1,30 @@
+# The virtual environment uv creates (uv.lock is committed)
+.venv/
+
+# uv installed and cached by CI jobs inside the checkout
+.uv/
+.uv-cache/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Test output and reports
+test-results/
+reports/
+allure-results/
+allure-report/
+
+# Local environment and secrets: never commit
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

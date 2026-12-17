@@ -1,0 +1,107 @@
+# CircleCI configuration for {{project.name}}; the jobs run in Astral's uv image ghcr.io/astral-sh/uv (uv {{py.uv}}, Python {{py.version}} of .python-version).
+# - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (uv run pytest -m smoke)
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
+version: 2.1
+
+parameters:
+  suite:
+    type: enum
+    enum: [smoke, full]
+    default: smoke
+  env:
+    type: enum
+    enum: [{{#each project.environments}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}]
+    default: '{{defaultEnv}}'
+  nightly:
+    type: boolean
+    default: false
+
+executors:
+  uv:
+    docker:
+      - image: ghcr.io/astral-sh/uv:{{py.uv}}-python{{py.version}}-trixie
+
+commands:
+  install:
+    description: Install the dependencies (uv sync --locked once uv.lock is committed)
+    steps:
+      - checkout
+      - run:
+          name: Install the dependencies
+          command: if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+
+jobs:
+{{#if (or has.ruff has.mypy)}}
+  checks:
+    executor: uv
+    steps:
+      - install
+{{#if has.ruff}}
+      - run:
+          name: Lint
+          command: uv run ruff check .
+      - run:
+          name: Check the formatting
+          command: uv run ruff format --check .
+{{/if}}
+{{#if has.mypy}}
+      - run:
+          name: Type check
+          command: uv run mypy
+{{/if}}
+
+{{/if}}
+  tests:
+    executor: uv
+    parameters:
+      suite:
+        type: string
+      env:
+        type: string
+    environment:
+      ENV: << parameters.env >>
+    steps:
+      - install
+{{#if has.web}}
+      # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
+      - run:
+          name: Install Playwright's Chromium and its system libraries
+          command: uv run playwright install --with-deps chromium
+{{/if}}
+      - run:
+          name: Run the << parameters.suite >> suite
+          command: if [ "<< parameters.suite >>" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
+      - store_test_results:
+          path: test-results/junit.xml
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+{{#if has.pytestHtml}}
+      - store_artifacts:
+          path: reports
+          destination: reports
+{{/if}}
+{{#if has.allurePytest}}
+      - store_artifacts:
+          path: allure-results
+          destination: allure-results
+{{/if}}
+
+workflows:
+  tests:
+    when:
+      not: << pipeline.parameters.nightly >>
+    jobs:
+{{#if (or has.ruff has.mypy)}}
+      - checks
+{{/if}}
+      - tests:
+          suite: << pipeline.parameters.suite >>
+          env: << pipeline.parameters.env >>
+  nightly-full:
+    when: << pipeline.parameters.nightly >>
+    jobs:
+      - tests:
+          suite: full
+          env: '{{defaultEnv}}'
