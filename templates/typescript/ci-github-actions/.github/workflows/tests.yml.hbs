@@ -39,6 +39,9 @@ jobs:
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The later steps need no git token: do not leave it in the git config for the tests and their dependencies.
+          persist-credentials: false
 
 {{#if (eq pm.name "npm")}}
       # The npm download cache is keyed on package.json, so it also works before {{@root.pm.lockFile}} is committed.
@@ -99,6 +102,9 @@ jobs:
             monocart-report/
 {{/if}}
           if-no-files-found: ignore
+          # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
+          # not the default 90 days.
+          retention-days: 7
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length)}}
 
   # The non-functional checks run nightly and on manual runs, not on pull requests. Each runs in its own step, after a
@@ -114,6 +120,9 @@ jobs:
 {{/if}}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The later steps need no git token: do not leave it in the git config for the tests and their dependencies.
+          persist-credentials: false
 
 {{#if (eq pm.name "npm")}}
       - uses: actions/setup-node@v7
@@ -169,6 +178,9 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+          # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
+          # not the default 90 days.
+          retention-days: 7
 {{/if}}
 {{#if has.playwrightVisual}}
 
@@ -184,6 +196,9 @@ jobs:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The later steps need no git token: do not leave it in the git config for the tests and their dependencies.
+          persist-credentials: false
 
 {{#if (eq pm.name "npm")}}
       - uses: actions/setup-node@v7
@@ -215,4 +230,7 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+          # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
+          # not the default 90 days.
+          retention-days: 7
 {{/if}}
