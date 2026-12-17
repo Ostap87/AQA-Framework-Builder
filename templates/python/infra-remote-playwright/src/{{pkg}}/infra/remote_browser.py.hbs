@@ -10,11 +10,13 @@ PLAYWRIGHT_IMAGE: Final = f"mcr.microsoft.com/playwright/python:v{PLAYWRIGHT_VER
 """The official image with the browsers of that version (compose.yaml and the docker test start the server in it)."""
 LOCAL_HOSTS: Final = ("localhost", "127.0.0.1", "::1")
 """The hosts of this machine; a single-label host (the `playwright` service of compose.yaml) counts as local too."""
-_SERVICE_NAME: Final = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
+# A compose service name: one label with a letter, not a number in disguise (ws://167772165/ or ws://0x7f000001/ is an
+# IPv4 address). Any other dotless name the local resolver knows counts as local too.
+_SERVICE_NAME: Final = re.compile(r"^(?=[a-z0-9-]*[a-z])(?!0x[0-9a-f]+$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 
 
 def is_local_host(host: str) -> bool:
-    """Whether the host is this machine or a container next to it: LOCAL_HOSTS or a name without dots."""
+    """Whether the host is this machine or a container next to it: LOCAL_HOSTS or a name without dots, not a number."""
     return host in LOCAL_HOSTS or _SERVICE_NAME.match(host) is not None
 
 
