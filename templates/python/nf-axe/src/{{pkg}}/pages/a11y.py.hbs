@@ -1,0 +1,57 @@
+"""Accessibility scans with axe-core (axe-playwright-python, https://github.com/pamelafox/axe-playwright-python).
+
+Automatic rules find about half of the WCAG issues: keyboard use and screen readers still need a manual check.
+"""
+
+import json
+from typing import Any, TypedDict, cast
+
+from axe_playwright_python.sync_playwright import Axe
+from playwright.sync_api import Page
+
+from {{py.packages.core}}.config.env import PROJECT_ROOT
+
+WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]
+"""The WCAG 2.0, 2.1 and 2.2 rules of levels A and AA."""
+REPORTS_DIR = PROJECT_ROOT / "nonfunctional-reports" / "a11y"
+_AXE = Axe()
+
+
+class Violation(TypedDict):
+    """One axe violation, shortened for the report."""
+
+    id: str
+    impact: str
+    help: str
+    help_url: str
+    targets: list[str]
+
+
+class AccessibilityChecker:
+    """Scans the page that is open and writes the violations to nonfunctional-reports/a11y/<name>.json."""
+
+    def __init__(self, page: Page) -> None:
+        self.page = page
+
+    def scan(self, name: str) -> list[Violation]:
+        """The WCAG A and AA violations of the page that is open; `name` names the JSON report."""
+        options = {"runOnly": {"type": "tag", "values": WCAG_TAGS}, "resultTypes": ["violations"]}
+        response = cast("dict[str, Any]", _AXE.run(self.page, options=options).response)
+        violations = [
+            Violation(
+                id=found["id"],
+                impact=found.get("impact") or "unknown",
+                help=found["help"],
+                help_url=found["helpUrl"],
+                targets=[" ".join(str(part) for part in node["target"]) for node in found["nodes"]],
+            )
+            for found in response["violations"]
+        ]
+        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        (REPORTS_DIR / f"{name}.json").write_text(json.dumps(violations, indent=2), encoding="utf-8")
+        return violations
+
+
+def blocking(violations: list[Violation]) -> list[Violation]:
+    """The violations that block users: impact critical or serious."""
+    return [violation for violation in violations if violation["impact"] in ("critical", "serious")]

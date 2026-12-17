@@ -1,0 +1,91 @@
+"""Load test: Locust runs locustfile.py headless against the application under test and its statistics are checked.
+
+Locust runs in its own process: its gevent patches the standard library, which must not happen inside pytest. The
+CSV statistics and the HTML report are in nonfunctional-reports/locust.
+"""
+
+import csv
+import subprocess  # nosec B404  # runs Locust with fixed arguments, no shell
+import sys
+from pathlib import Path
+
+import pytest
+
+from .support import reports_dir
+
+LOCUSTFILE = Path(__file__).with_name("locustfile.py")
+USERS = 10
+SPAWN_RATE = 5
+RUN_TIME = "10s"
+MAX_FAILURE_RATIO = 0.01
+MAX_P95_MS = 500.0
+
+
+def locust_command(host: str, csv_prefix: Path) -> list[str]:
+    """The command that runs the scenario headless for RUN_TIME and writes `<prefix>_stats.csv` and `<prefix>.html`."""
+    return [
+        sys.executable,
+        "-m",
+        "locust",
+        "-f",
+        str(LOCUSTFILE),
+        "--headless",
+        "--host",
+        host,
+        "--users",
+        str(USERS),
+        "--spawn-rate",
+        str(SPAWN_RATE),
+        "--run-time",
+        RUN_TIME,
+        "--csv",
+        str(csv_prefix),
+        "--html",
+        f"{csv_prefix}.html",
+        "--only-summary",
+    ]
+
+
+def aggregated(stats_csv: Path) -> dict[str, str]:
+    """The "Aggregated" row of a Locust `_stats.csv` file: the totals of every request."""
+    with stats_csv.open(newline="", encoding="utf-8") as file:
+        for row in csv.DictReader(file):
+            if row["Name"] == "Aggregated":
+                return row
+    raise AssertionError(f"{stats_csv} has no Aggregated row")
+
+
+def failure_ratio(row: dict[str, str]) -> float:
+    """The share of failed requests of a statistics row (0 when no request was sent)."""
+    requests = int(row["Request Count"])
+    return int(row["Failure Count"]) / requests if requests else 0.0
+
+
+@pytest.mark.smoke
+def test_the_statistics_of_a_run_are_read(tmp_path: Path) -> None:
+    stats = tmp_path / "run_stats.csv"
+    stats.write_text(
+        "Type,Name,Request Count,Failure Count,95%\nGET,/,98,1,120\n,Aggregated,200,1,130\n", encoding="utf-8"
+    )
+
+    row = aggregated(stats)
+    command = locust_command("http://127.0.0.1:1", tmp_path / "run")
+
+    assert row["95%"] == "130"
+    assert failure_ratio(row) == 0.005
+    assert command[command.index("--host") + 1] == "http://127.0.0.1:1"
+    assert command[command.index("--html") + 1] == f"{tmp_path / 'run'}.html"
+
+
+@pytest.mark.perf
+def test_the_application_keeps_up_with_ten_users(base_url: str) -> None:
+    prefix = reports_dir("locust") / "load"
+    command = locust_command(base_url, prefix)
+    run = subprocess.run(command, timeout=120, check=False)  # nosec B603
+
+    # Locust exits with 1 when a request failed; the thresholds below decide.
+    assert run.returncode in (0, 1), f"Locust failed to run (exit code {run.returncode})"
+    row = aggregated(Path(f"{prefix}_stats.csv"))
+    assert int(row["Request Count"]) > 0, "Locust sent no request"
+    assert failure_ratio(row) <= MAX_FAILURE_RATIO, f"{row['Failure Count']} of {row['Request Count']} requests failed"
+    assert float(row["95%"]) <= MAX_P95_MS, f"the 95th percentile is {row['95%']} ms (at most {MAX_P95_MS:.0f} ms)"

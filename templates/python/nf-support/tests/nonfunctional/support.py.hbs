@@ -1,0 +1,40 @@
+"""Shared by the non-functional tests: where the reports go and how a Docker container reaches this machine."""
+
+import re
+import sys
+from pathlib import Path
+
+from {{py.packages.core}}.config.env import PROJECT_ROOT
+
+REPORTS_ROOT = PROJECT_ROOT / "nonfunctional-reports"
+"""The reports of the non-functional tools, one folder per tool (git-ignored; the CI keeps them as an artifact)."""
+_LOCAL_HOST = re.compile(r"//(localhost|127\.0\.0\.1)(?=[:/]|$)")
+
+
+def reports_dir(tool: str, *, written_by_container: bool = False) -> Path:
+    """The reports folder of `tool` (nonfunctional-reports/<tool>), created when missing.
+
+    A folder a Docker container writes to is opened to every user on Linux and macOS: the images run as their own
+    user, not as the owner of the folder.
+    """
+    folder = REPORTS_ROOT / tool
+    folder.mkdir(parents=True, exist_ok=True)
+    if written_by_container and sys.platform != "win32":
+        folder.chmod(0o777)  # a git-ignored report folder that the user of the container writes to
+    return folder
+
+
+def docker_target(url: str, platform: str = sys.platform) -> tuple[list[str], str]:
+    """The `docker run` arguments and the URL with which a container reaches `url` of this machine.
+
+    On Linux the container shares the host network, so the URL stays; Docker Desktop (Windows, macOS) reaches the
+    host as host.docker.internal.
+    """
+    if platform == "linux":
+        return ["--network", "host"], url
+    return [], _LOCAL_HOST.sub("//host.docker.internal", url, count=1)
+
+
+def docker_volume(host_dir: Path, container_dir: str, mode: str = "rw") -> str:
+    """A Docker volume argument for a folder of this machine (Docker Desktop takes Windows paths with `/`)."""
+    return f"{host_dir.as_posix()}:{container_dir}:{mode}"

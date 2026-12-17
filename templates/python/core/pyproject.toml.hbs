@@ -158,3 +158,97 @@ module = ["google.cloud.storage.*"]
 ignore_missing_imports = true
 {{/if}}
 {{/if}}
+{{#if has.axePlaywright}}
+
+# axe-playwright-python ships no type information (no py.typed).
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.pyright}}
+
+[tool.pyright]
+pythonVersion = "{{py.version}}"
+typeCheckingMode = "standard"
+{{#if (or (eq py.pm.name "pip") (eq py.pm.name "poetry"))}}
+# The packages come from the project's .venv, also when pyright runs outside it (without {{#if (eq py.pm.name "pip")}}the activated .venv{{else}}`poetry run`{{/if}}).
+venvPath = "."
+venv = ".venv"
+{{/if}}
+{{#if py.multi}}
+extraPaths = [
+{{#each py.mypyPath}}
+    {{json this}},
+{{/each}}
+]
+include = [
+{{#each py.mypyFiles}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+extraPaths = ["src"]
+include = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
+{{/if}}
+{{/if}}
+{{#if has.bandit}}
+
+[tool.bandit]
+# `{{checkCommands.bandit}}` scans the framework and the tests; these folders stay out when a scan of `.`
+# or a pre-commit hook meets them (the caches are the ones of the CI jobs).
+{{#if project.includeExamples}}
+# demo_sut/ stands in for the system under test.
+exclude_dirs = [".venv", "node_modules", ".uv-cache", ".poetry-cache", ".pip-cache", "demo_sut"]
+{{else}}
+exclude_dirs = [".venv", "node_modules", ".uv-cache", ".poetry-cache", ".pip-cache"]
+{{/if}}
+# B101 (assert_used): an assert is how a pytest test checks.
+skips = ["B101"]
+{{/if}}
+{{#if has.vulture}}
+
+[tool.vulture]
+{{#if project.includeExamples}}
+# demo_sut/ stands in for the system under test: the search covers the framework and the tests.
+{{/if}}
+{{#if py.multi}}
+paths = [
+{{#each py.codePaths}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+paths = ["src", "tests"]
+{{/if}}
+min_confidence = 80
+{{/if}}
+{{#if has.deptry}}
+
+[tool.deptry]
+extend_exclude = ["node_modules"]
+# The import packages of the project{{#if py.multi}} (one per module){{/if}}: deptry finds only the folders at the project root by itself.
+known_first_party = [
+{{#if py.multi}}
+{{#each py.modules}}
+    {{json package}},
+{{/each}}
+{{else}}
+    {{json py.packages.core}},
+{{/if}}
+{{#if project.includeExamples}}
+    "demo_sut",
+{{/if}}
+]
+# DEP004 (a development dependency imported): every package of a test framework is a development dependency.
+ignore = ["DEP004"]
+{{#if py.multi}}
+
+[tool.deptry.per_rule_ignores]
+# DEP002 (a dependency not imported): the project installs its modules through these dependencies.
+DEP002 = [
+{{#each py.modules}}
+    {{json distribution}},
+{{/each}}
+]
+{{/if}}
+{{/if}}

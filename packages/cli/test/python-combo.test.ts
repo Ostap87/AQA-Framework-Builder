@@ -317,6 +317,17 @@ describe('harness/python-combo.mjs', () => {
     expect(pythonCheckCommands({ quality: [] })).toEqual([]);
     expect(pythonCheckCommands(undefined)).toEqual([]);
   });
+  it('runs the checks of pyright, bandit, vulture and deptry when they are chosen (plan 9f, K2)', () => {
+    expect(pythonCheckCommands({ quality: ['bandit'] }, ['modules/core', 'modules/web-tests', 'tools/data'])).toEqual([
+      ['bandit', '-c', 'pyproject.toml', '-r', 'conftest.py', 'modules', 'tools', '-q'],
+    ]);
+    expect(pythonCheckCommands({ quality: ['deptry', 'vulture', 'bandit', 'pyright', 'gitleaks'] })).toEqual([
+      ['pyright'],
+      ['bandit', '-c', 'pyproject.toml', '-r', 'src', 'tests', '-q'],
+      ['vulture'],
+      ['deptry', '.'],
+    ]);
+  });
 
   // Plan 9b: Poetry or pip instead of uv.
   it('reads the package manager of the buildtool option from the catalog, uv without one', () => {

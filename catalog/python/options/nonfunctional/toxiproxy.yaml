@@ -1,0 +1,61 @@
+id: toxiproxy
+step: nonfunctional
+group: resilience
+name: Toxiproxy (Testcontainers)
+summary:
+  en: >-
+    Resilience tests with Toxiproxy 2.13.0 started by Testcontainers 4.15.0: a proxy in front of a service, a latency
+    toxic that turns a call into a timeout and a disabled proxy that refuses connections, in uv run pytest -m docker.
+  uk: >-
+    Тести стійкості з Toxiproxy 2.13.0, який запускає Testcontainers 4.15.0: проксі перед сервісом, токсин затримки,
+    що перетворює виклик на тайм-аут, і вимкнений проксі, що відмовляє у з'єднаннях, в uv run pytest -m docker.
+details:
+  en: >-
+    Why chosen: Toxiproxy (by Shopify) simulates the network faults a client must survive (latency, a closed
+    connection, a slow or cut stream) between the test and a real service, and Testcontainers starts and removes its
+    container from the test, so the test needs only Docker; it is the Toxiproxy option of the TypeScript catalog. What
+    is generated: tests/nonfunctional/test_toxiproxy.py (marked docker): a module fixture starts the pinned
+    ghcr.io/shopify/toxiproxy image and a proxy to its own API as the service under test, a small client of the
+    Toxiproxy HTTP API adds and removes toxics, and three tests check a call through the proxy, a timeout under 1.5 s
+    of added latency and the refused connection of a disabled proxy. Point the proxy at your own service (a container
+    of the same network or a host port) to test how its client handles the faults. The default run leaves the docker
+    tests out; they run only with uv run pytest -m docker. Licence: MIT (Toxiproxy), Apache-2.0 (Testcontainers). When
+    not: the faults are injected in the infrastructure (a service mesh such as Istio, Chaos Mesh), or the tests cannot
+    use Docker.
+  uk: >-
+    Чому обирають: Toxiproxy (від Shopify) імітує мережеві збої, які клієнт має пережити (затримку, закрите
+    з'єднання, повільний чи обірваний потік), між тестом і справжнім сервісом, а Testcontainers запускає й видаляє
+    його контейнер із тесту, тож тесту потрібен лише Docker; це опція Toxiproxy з каталогу TypeScript. Що генерується:
+    tests/nonfunctional/test_toxiproxy.py (маркер docker): фікстура модуля запускає закріплений образ
+    ghcr.io/shopify/toxiproxy і проксі до його власного API як сервісу, що тестується, невеликий клієнт HTTP API
+    Toxiproxy додає й прибирає токсини, а три тести перевіряють виклик через проксі, тайм-аут під 1,5 с доданої
+    затримки й відмову в з'єднанні вимкненого проксі. Спрямуйте проксі на власний сервіс (контейнер тієї самої мережі
+    або порт хоста), щоб перевірити, як його клієнт переживає збої. Звичайний запуск пропускає тести docker; вони
+    запускаються лише через uv run pytest -m docker. Ліцензія: MIT (Toxiproxy), Apache-2.0 (Testcontainers). Коли не
+    підходить: збої вносить інфраструктура (service mesh, як-от Istio, Chaos Mesh), або тести не можуть
+    використовувати Docker.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 2.13.0
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+    taggedRuns: [docker]
+templates: [nf-support, nf-toxiproxy]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://github.com/Shopify/toxiproxy/releases
+  - https://github.com/Shopify/toxiproxy/blob/main/LICENSE
+  - https://pypi.org/project/testcontainers/
+  - https://testcontainers-python.readthedocs.io/en/latest/core/README.html
+docsUrl: https://github.com/Shopify/toxiproxy#readme
+githubRepo: Shopify/toxiproxy

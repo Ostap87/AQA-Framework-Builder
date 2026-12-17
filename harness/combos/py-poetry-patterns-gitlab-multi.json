@@ -1,0 +1,78 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Poetry Patterns Gitlab Multi",
+    "artifactId": "py-poetry-patterns-gitlab-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypoetrypatternsgitlabmulti",
+    "version": "0.1.0",
+    "description": "Poetry multi with every pattern (ADRs, AGENTS.md, object mothers, page objects as fixtures), axe, Locust and pip-audit as a test module, Pyright, Bandit, Vulture, deptry, pre-commit and Renovate on GitLab CI",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "poetry"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "locust",
+      "pip-audit"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md",
+      "object-mother",
+      "page-object"
+    ],
+    "quality": [
+      "ruff",
+      "mypy",
+      "pyright",
+      "bandit",
+      "vulture",
+      "deptry",
+      "pre-commit",
+      "renovate"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 15,
+    "fullTestsMax": 15,
+    "fullRunExceedsSmoke": true
+  }
+}

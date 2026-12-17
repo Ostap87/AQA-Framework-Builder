@@ -1,6 +1,7 @@
 // Pure helpers of the harness for Python combos (plan 9a R-P16: uv + pytest; plan 9b: Poetry or pip instead of uv), used by run-harness.mjs
 // (`runPythonCombo`) and tested in packages/cli/test/python-combo.test.ts. No file system, no processes.
 import { join, resolve } from 'node:path';
+import { pythonCodePaths, pythonExtraChecks } from '../packages/generator/src/python/checks.ts';
 
 /**
  * `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos), and
@@ -248,14 +249,17 @@ export function uvEnvironment(env) {
 }
 
 /**
- * The static checks of a Python combo (R-P16): ruff check and ruff format --check with ruff, mypy with mypy. Each is a
- * module name and its arguments, run with `uvRunModule`.
+ * The static checks of a Python combo (R-P16): ruff check and ruff format --check with ruff, mypy with mypy, then the
+ * code checks of the generator's table (`PY_EXTRA_CHECKS`, plan 9f K2: Pyright, Bandit, Vulture, deptry) with the code
+ * paths of the project (`moduleDirs`: the module folders of a multi project, none for a single one), so the harness runs
+ * the commands of the generated CI files and README. Each is a module name and its arguments, run with `uvRunModule`.
  */
-export function pythonCheckCommands(choices) {
+export function pythonCheckCommands(choices, moduleDirs = []) {
   const quality = choices?.quality ?? [];
   const commands = [];
   if (quality.includes('ruff')) commands.push(['ruff', 'check', '.'], ['ruff', 'format', '--check', '.']);
   if (quality.includes('mypy')) commands.push(['mypy']);
+  for (const { args } of pythonExtraChecks(quality, pythonCodePaths(moduleDirs))) commands.push(args);
   return commands;
 }
 
