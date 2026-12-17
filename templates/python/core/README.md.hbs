@@ -392,10 +392,10 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **Authlib** (`src/{{py.package}}/auth/auth_client.py`): `AuthClient(settings).access_token()` gets an OAuth 2.0 / OpenID
   Connect access token (client credentials, or the password grant of a test user when `AUTH_USERNAME` is set), finds the
   token endpoint through the issuer's discovery document and caches the token until 30 seconds (at most half of its
-  lifetime) before it expires; a token without a positive `expires_in` is not cached, one without `expires_in` lives
-  300 seconds, and no refresh token is used (a new token is requested). `bearer_headers()`, `BearerAuth(client)` and
-  `AuthorizedSession(client)` (requests) send it; an error names the endpoint, the HTTP status and the provider's
-  error code, never a secret.
+  lifetime) before it expires, for a day at most; a token without a positive `expires_in` is not cached, one without
+  `expires_in` lives 300 seconds, and no refresh token is used (a new token is requested). `bearer_headers()`,
+  `BearerAuth(client)` and `AuthorizedSession(client)` (requests) send it; an error names the endpoint, the HTTP status
+  and the provider's error code, never a secret.
   The password grant is deprecated (RFC 9700, section 2.4) and removed in OAuth 2.1, and it fails for users with MFA
   or a federated login: prefer client credentials.
 - **Token endpoint checks**: the client sends its secret only over https, or over http to `localhost`, `127.0.0.1` or
@@ -412,8 +412,11 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   operated by 21Vianet).
 - **Secrets in test output**: the errors and the `repr()` of the settings and of the Authorization header hold no
   secret, and the example tests compare tokens and secrets as booleans. `access_token()` returns a `SecretText`, a
-  `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in a failed comparison and in the arguments and
-  local variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}; `str(token)` is the plain value.
+  `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments and local variables it
+  prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's text diff of a
+  failed `==` or `in` with the token. Only `repr()` is masked: a string made from the token (`str(token)`, a slice,
+  `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert on the length or the claims of a
+  token, never on its text.
   pytest prints the arguments of the failing
   frames (of every frame under `--tb=long`), those of requests, urllib3 and http.client included: a failed request
   sent with `BearerAuth` shows the request bytes with the token there, a request of `AuthorizedSession`{{#if has.playwrightRequest}} or

@@ -26,9 +26,13 @@ _STUB_SECRETS = {STUB_CLIENT_ID: STUB_CLIENT_SECRET, STUB_SPECIAL_CLIENT_ID: STU
 STUB_ODD_CLIENTS: dict[str, dict[str, object]] = {
     "stub-malformed-expiry": {"expires_in": "soon"},
     "stub-infinite-expiry": {"expires_in": float("inf")},  # sent as the JSON extension Infinity
+    "stub-nan-expiry": {"expires_in": float("nan")},  # sent as the JSON extension NaN
     "stub-boolean-expiry": {"expires_in": True},
+    "stub-huge-expiry": {"expires_in": 10**400},  # an integer no float can hold
+    "stub-endless-expiry": {"expires_in": 1e308},
     "stub-mac-token": {"token_type": "mac"},
     "stub-expired-token": {"expires_in": 0},
+    "stub-negative-expiry": {"expires_in": -60},
 }
 {{#if has.web}}
 # A page of the stub app: it shows the token the app finds in localStorage, as a single-page app would use it.

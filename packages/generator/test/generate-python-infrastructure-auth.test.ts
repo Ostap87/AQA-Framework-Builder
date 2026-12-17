@@ -146,9 +146,34 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
   it('masks the access token in reprs, also inside the storage state, and proves it with a failing test', () => {
     expect(text(tree, `src/${PKG}/auth/auth_client.py`)).toContain('class SecretText(str):');
     expect(text(tree, `src/${PKG}/auth/storage_state.py`)).toContain('"value": SecretText(token)');
-    expect(text(tree, 'tests/auth/test_auth_storage_state.py')).toContain(
-      'def test_a_failed_test_never_shows_the_token_of_auth_storage_state(',
+    expect(text(tree, `src/${PKG}/auth/fixtures.py`)).toContain(
+      '@pytest.hookimpl(tryfirst=True)\ndef pytest_assertrepr_compare(op: str, left: object, right: object) -> list[str] | None:',
     );
+    const leakCheck = text(tree, 'tests/auth/test_auth_storage_state.py');
+    expect(leakCheck).toContain('def test_a_failed_test_never_shows_the_token_of_auth_storage_state(');
+    expect(leakCheck).toContain('def test_compares_the_token(auth_storage_state):');
+    expect(leakCheck).toContain('assert "4 failed" in run.stdout');
+  });
+
+  it('caps the lifetime of a token at a day and reads expires_in with int(), as Authlib does (R-P341)', () => {
+    const client = text(tree, `src/${PKG}/auth/auth_client.py`);
+    expect(client).toContain('MAX_LIFETIME_SECONDS: Final = 86400\n');
+    expect(client).toContain('isinstance(value, float) and not math.isfinite(value)');
+    expect(client).toContain('return float(min(max(int(cast(str, expires_in)), 0), MAX_LIFETIME_SECONDS))');
+    // Converted inside the guarded block: an unusable expires_in is an AuthError, never a bare OverflowError.
+    expect(client).toMatch(/fetch_token\(endpoint, [^\n]+\n {16}lifetime = _lifetime\(token\.get\("expires_in"\)\)\n {12}except AuthError/);
+    const stub = text(tree, `src/${PKG}/auth/oidc_stub.py`);
+    for (const value of ['10**400', '1e308', 'float("inf")', 'float("nan")', '-60', 'True']) {
+      expect(stub, value).toContain(`{"expires_in": ${value}}`);
+    }
+    expect(text(tree, 'tests/auth/test_auth_client.py')).toContain('def test_a_token_is_kept_for_a_day_at_most(');
+  });
+
+  it('publishes container ports on 127.0.0.1 also with TC_HOST=localhost, never for an ::1 host (R-P343)', () => {
+    const runtime = text(tree, `src/${PKG}/docker/docker_runtime.py`);
+    expect(runtime).toContain('_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1"})\n');
+    expect(runtime).toContain('if override and override.strip().lower() not in _LOOPBACK_HOSTS:');
+    expect(runtime).toContain('connection_mode_override not in (None, ConnectionMode.docker_host)');
   });
 
   it('documents the AUTH_* keys in .env.example and the README', () => {

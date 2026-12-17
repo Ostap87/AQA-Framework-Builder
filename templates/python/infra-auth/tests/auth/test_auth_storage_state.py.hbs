@@ -15,7 +15,7 @@ from {{py.packages.core}}.auth.oidc_stub import STUB_CLIENT_ID, STUB_CLIENT_SECR
 from {{py.packages.core}}.auth.storage_state import origin_of, token_storage_state
 
 LEAK_CHECK_TOKEN = "fake-token-of-the-leak-check"  # nosec B105  # a fixture of the inner run, not a credential
-# Two failing tests that take the real auth_storage_state fixture, with a client that returns a plain str token.
+# Failing tests that take the real auth_storage_state fixture, with a client that returns a plain str token.
 LEAK_CHECK_TESTS = f"""
 import pytest
 
@@ -35,12 +35,25 @@ def auth_client() -> FakeClient:
     return FakeClient()
 
 
+def token_of(state):
+    return state["origins"][0]["localStorage"][0]["value"]
+
+
 def test_takes_the_storage_state(auth_storage_state):
     assert not auth_storage_state["origins"]
 
 
 def test_compares_the_storage_state(auth_storage_state):
     assert auth_storage_state == dict(cookies=[], origins=[])
+
+
+def test_compares_the_token(auth_storage_state):
+    assert token_of(auth_storage_state) == "fake-token-of-another-check"
+
+
+def test_looks_for_the_token_in_a_text(auth_storage_state):
+    token = token_of(auth_storage_state)
+    assert token not in "a log line with " + str(token)
 """
 
 
@@ -69,7 +82,8 @@ def test_the_storage_state_belongs_to_the_origin_of_the_url() -> None:
 @pytest.mark.smoke
 @pytest.mark.parametrize("options", [[], ["--tb=long", "--showlocals", "-vv"]], ids=["default", "long-showlocals"])
 def test_a_failed_test_never_shows_the_token_of_auth_storage_state(tmp_path: Path, options: list[str]) -> None:
-    # pytest prints the fixtures a failed test takes, both sides of a failed == and, with --showlocals, the locals.
+    # pytest prints the fixtures a failed test takes, both sides of a failed == and, with --showlocals, the locals; its
+    # text diff of a comparison with the token is replaced by the hook of the token fixtures.
     (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     (tmp_path / "test_leak_check.py").write_text(LEAK_CHECK_TESTS, encoding="utf-8")
     report = tmp_path / "junit.xml"
@@ -86,8 +100,9 @@ def test_a_failed_test_never_shows_the_token_of_auth_storage_state(tmp_path: Pat
     )
     output = run.stdout + run.stderr + report.read_text(encoding="utf-8")
 
-    assert "2 failed" in run.stdout, run.stdout[-2000:]
+    assert "4 failed" in run.stdout, run.stdout[-2000:]
     assert "'***'" in output, "The failures do not show the masked storage state."
+    assert "A token (SecretText) is compared" in output, "The comparisons with the token keep pytest's text diff."
     leaked = LEAK_CHECK_TOKEN in output
     assert not leaked, "A failed test shows the token of auth_storage_state."
 {{/if}}

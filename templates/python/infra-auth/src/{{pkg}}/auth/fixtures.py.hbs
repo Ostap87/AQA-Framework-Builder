@@ -4,19 +4,21 @@
 {{#if has.web}}
 `auth_storage_state`: a browser storage state with its token in localStorage of the base URL (see storage_state.py).
 {{/if}}
-The client asks the provider for a token only when a test uses it.
+The client asks the provider for a token only when a test uses it. A failed comparison with a token shows its masked
+repr instead of pytest's text diff (`pytest_assertrepr_compare`).
 """
 
 {{#if has.web}}
 import os
-
 {{/if}}
+import reprlib
+
 import pytest
 {{#if has.web}}
 from playwright.sync_api import StorageState
 {{/if}}
 
-from {{py.packages.core}}.auth.auth_client import AuthClient
+from {{py.packages.core}}.auth.auth_client import AuthClient, SecretText
 from {{py.packages.core}}.auth.providers import auth_settings
 {{#if has.web}}
 from {{py.packages.core}}.auth.storage_state import DEFAULT_STORAGE_KEY, token_storage_state
@@ -31,6 +33,25 @@ def auth_client() -> AuthClient:
     except ValueError as error:
         pytest.fail(str(error), pytrace=False)
     return AuthClient(settings)
+
+
+def _shown(value: object) -> str:
+    if isinstance(value, str) and not isinstance(value, SecretText):
+        # Compared with a token, a str may be (a part of) one: only its length is shown.
+        return f"<a str of {len(value)} characters>"
+    return reprlib.repr(value)
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_assertrepr_compare(op: str, left: object, right: object) -> list[str] | None:
+    """The explanation of a failed comparison (==, in, not in, ...) with a token: pytest's own one diffs the
+    characters of the two str, the value of the token included."""
+    if not (isinstance(left, SecretText) or isinstance(right, SecretText)):
+        return None
+    return [
+        f"{_shown(left)} {op} {_shown(right)}",
+        "A token (SecretText) is compared: its text is not shown. Assert on its length or its claims instead.",
+    ]
 {{#if has.web}}
 
 

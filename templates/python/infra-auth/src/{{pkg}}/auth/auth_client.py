@@ -9,12 +9,14 @@ have no user info, backslash or control character (a host another URL parser cou
 an error, never followed. An example placeholder (`<tenant>`) left in a URL, the client id, the scope or the audience
 stops the client before any request. The client authenticates with HTTP Basic (client_secret_basic), or sends only
 its id when it has no secret (a public client). A Bearer token is cached until shortly before it expires (30 seconds,
-or half its lifetime when that is shorter); a refresh token is not used: the client gets a new token. An error names
-the endpoint, the HTTP status and the provider's error code, never a secret, and is raised without the frames of
-Authlib. The tokens and the Authorization values it returns have a masked repr (SecretText, Credential).
+or half its lifetime when that is shorter), for a day at most; a refresh token is not used: the client gets a new
+token. An error names the endpoint, the HTTP status and the provider's error code, never a secret, and is raised
+without the frames of Authlib. The tokens and the Authorization values it returns have a masked repr (SecretText,
+Credential).
 """
 
 import base64
+import math
 import threading
 import time
 from collections.abc import Callable
@@ -33,6 +35,8 @@ from urllib3.util import parse_url
 REFRESH_MARGIN_SECONDS: Final = 30.0
 # Without an expires_in a token counts as valid for 5 minutes.
 DEFAULT_LIFETIME_SECONDS: Final = 300.0
+# A token is kept for a day at most, whatever its expires_in (1e308 would keep it for ever).
+MAX_LIFETIME_SECONDS: Final = 86400
 TIMEOUT_SECONDS: Final = 30.0
 LOOPBACK_HOSTS: Final = frozenset({"localhost", "127.0.0.1", "::1"})
 
@@ -42,11 +46,13 @@ class AuthError(RuntimeError):
 
 
 class SecretText(str):
-    """A secret (an access token) whose repr is masked; its text (str(), ==, the bytes on the wire) is the value.
+    """A secret (an access token) whose repr() is masked; its text (str(), ==, the bytes on the wire) is the value.
 
-    pytest prints the arguments of the frames of a failure (all of them under `--tb=long`), the locals under
-    `--showlocals` and both sides of a failed ==, the frames of requests, urllib3 and Playwright included, and the
-    dicts and lists that hold the value by the repr of their items.
+    Only repr() is masked: the arguments and the locals pytest prints (`--tb=long`, `--showlocals`), its repr of the
+    dicts and lists that hold the value, logging with %r and tracebacks that show locals. pytest's text diff of a failed
+    == or `in` shows the characters of a str, so the token fixtures (fixtures.py) replace the explanation of a
+    comparison with a SecretText operand. A str made from it (str(), slices, +, format(), f-strings, .upper()) is a
+    plain str that shows the value everywhere: assert on the length or the claims of a token, never on its text.
     """
 
     __slots__ = ()
@@ -202,9 +208,9 @@ def _check_token_response(endpoint: str) -> Callable[[requests.Response], reques
 
 
 def _is_seconds(value: object) -> bool:
-    """Whether Authlib can read `value` as expires_in (it calls int() on it, with the token in its locals); a JSON
-    true is not a number of seconds, and Infinity overflows int()."""
-    if isinstance(value, bool):
+    """Whether Authlib can read `value` as expires_in (it calls int() on it, with the token in its locals): a JSON
+    true, NaN and Infinity are not a number of seconds."""
+    if isinstance(value, bool) or (isinstance(value, float) and not math.isfinite(value)):
         return False
     try:
         int(cast(str, value))
@@ -214,10 +220,11 @@ def _is_seconds(value: object) -> bool:
 
 
 def _lifetime(expires_in: object) -> float:
-    """Seconds of expires_in (some providers send a string); 0 when it is not positive (the token is not cached)."""
+    """Seconds of expires_in (some providers send a string), read with int() as Authlib reads it (10**400 does not
+    overflow a float): 0 when it is not positive (the token is not cached), MAX_LIFETIME_SECONDS at most."""
     if expires_in is None:
         return DEFAULT_LIFETIME_SECONDS
-    return max(float(cast(float | str, expires_in)), 0.0)
+    return float(min(max(int(cast(str, expires_in)), 0), MAX_LIFETIME_SECONDS))
 
 
 class AuthClient:
@@ -315,6 +322,7 @@ class AuthClient:
         with session:
             try:
                 token = session.fetch_token(endpoint, allow_redirects=False, **_grant(settings))
+                lifetime = _lifetime(token.get("expires_in"))
             except AuthError as error:
                 failure = str(error)
             except requests.RequestException as error:
@@ -325,7 +333,6 @@ class AuthClient:
         if failure:
             # Raised here, with no cause: the frames of Authlib keep the request form (the password) and the answer.
             raise AuthError(failure)
-        lifetime = _lifetime(token.get("expires_in"))
         return SecretText(token["access_token"]), requested + lifetime - min(REFRESH_MARGIN_SECONDS, lifetime / 2)
 
 

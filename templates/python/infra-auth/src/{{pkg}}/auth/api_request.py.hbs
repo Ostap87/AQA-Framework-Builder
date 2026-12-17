@@ -60,7 +60,9 @@ def _attempt(method: Callable[..., APIResponse], url: str, kwargs: dict[str, Any
         return method(url, **kwargs)
     except Error as error:
         masked = type(error)(_mask(error.message))
-        # The name and the stack of the original error, masked too; the frames and the cause are left out.
+        # The name and the stack of the original error, masked too; the frames and the cause are left out. Error has no
+        # public setter for them (read-only properties over `_name` and `_stack`, which Playwright's own parse_error
+        # sets the same way): this depends on Playwright's internals and keeps `name` (e.g. "TimeoutError") for callers.
         masked._name = error.name
         masked._stack = _mask(error.stack) if error.stack is not None else None
     return masked

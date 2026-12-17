@@ -14,7 +14,8 @@ cookie needs a real login instead: log in once in the browser and save `context.
 (`.auth/` is git-ignored: the file holds the session of the user).
 
 The token in the storage state is a SecretText: pytest prints the fixtures of a failed test (`auth_storage_state = ...`)
-and both sides of a failed ==, and the token shows there as '***'; Playwright sends its text.
+and the dicts of a failed ==, and the token shows there as '***' (see SecretText for what it does not mask); Playwright
+sends its text.
 """
 
 from urllib.parse import urlsplit
