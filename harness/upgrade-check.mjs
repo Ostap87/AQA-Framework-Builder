@@ -48,11 +48,12 @@ const CASES = {
   gradle: { from: '0bd43e5', combo: 'gradle-minimal-junit6-single' },
   'add-option': { combo: 'api-only-multi', args: ['--add', 'datafaker'] },
   conflict: { from: '0bd43e5', combo: 'api-only-multi', conflict: true },
-  // Plan 7i2: TypeScript projects (npm; 3da0b0d carries TypeScript catalog 2026.12.2, 5b43a31 2026.12.3, 17af63c 2026.12.4).
-  'ts-single': { from: '3da0b0d', combo: 'ts-defaults-node24-single' },
-  'ts-multi': { from: '5b43a31', combo: 'ts-npm-api-renames-multi' },
+  // Plan 7i2: TypeScript projects (npm). fb upgrade looks for the base among the first-parent commits of HEAD, which in
+  // a pull request into main are main's own: d641e3a (#34) carries TypeScript catalog 2026.12.1, ed33a7f (#38) 2026.12.9.
+  'ts-single': { from: 'd641e3a', combo: 'ts-defaults-node24-single' },
+  'ts-multi': { from: 'ed33a7f', combo: 'ts-npm-api-renames-multi' },
   'ts-add-option': { combo: 'ts-npm-api-renames-multi', args: ['--add', 'faker'] },
-  'ts-conflict': { from: '17af63c', combo: 'ts-npm-api-renames-multi', conflict: true },
+  'ts-conflict': { from: 'ed33a7f', combo: 'ts-npm-api-renames-multi', conflict: true },
 };
 
 function javaMajor(javaBin) {
