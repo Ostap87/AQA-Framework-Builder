@@ -39,7 +39,8 @@ versions:
       - name: testcontainers
         version: 4.15.0
         dev: true
-templates: [util-core, util-docker, util-mailpit]
+    taggedRuns: [docker]
+templates: [util-core, util-mailpit]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://github.com/axllent/mailpit

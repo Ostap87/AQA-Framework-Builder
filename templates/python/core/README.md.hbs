@@ -465,9 +465,6 @@ Helpers in `{{py.packages.core}}.utilities`{{#if py.multi}} (in the framework co
 {{#if has.mailpit}}
 | `mailpit` | the standard library | `MailpitClient`: the messages a Mailpit server caught (SMTP in, REST API out); `start_mailpit()` starts one in a container |
 {{/if}}
-{{#if (or has.awsSdk has.azureSdk has.googleCloud has.minio has.mailpit)}}
-| `docker_runtime` | Testcontainers | `require_docker()`: skips the test when no Docker engine answers |
-{{/if}}
 
 {{/if}}
 {{#if project.includeExamples}}
@@ -527,14 +524,13 @@ The examples in {{#if py.multi}}the core module's `tests/utilities/`{{else}}`tes
 {{else}}
 No examples: add your tests.
 {{/if}}
+{{#if project.includeExamples}}
 {{#if (or has.awsSdk has.azureSdk has.googleCloud has.minio has.mailpit)}}
 
-**Tests that need Docker.** A test that starts its service in a container (Testcontainers) is marked `docker`{{#if project.includeExamples}}, as
-the examples are ({{#if (or has.awsSdk has.minio)}}RustFS for S3, {{/if}}{{#if has.azureSdk}}Azurite for Azure Blob Storage, {{/if}}{{#if has.googleCloud}}fake-gcs-server for Cloud Storage, {{/if}}{{#if has.mailpit}}Mailpit for e-mail, {{/if}}each image at a fixed tag){{/if}}.
-These tests are left out of the default run (`addopts` in `pyproject.toml`), so the CI needs no Docker; `-m smoke` does
-not select them either, because they are not marked `smoke`.{{#if project.includeExamples}} `{{py.pm.run}}pytest -m docker` runs them, and
-`require_docker()` skips them when no Docker engine answers.{{else}} `require_docker()` (`utilities/docker_runtime.py`) skips such a
-test when no Docker engine answers.{{/if}}
+**Tests that need Docker.** The examples that start their service in a container (Testcontainers) are marked
+`docker` ({{#if (or has.awsSdk has.minio)}}RustFS for S3, {{/if}}{{#if has.azureSdk}}Azurite for Azure Blob Storage, {{/if}}{{#if has.googleCloud}}fake-gcs-server for Cloud Storage, {{/if}}{{#if has.mailpit}}Mailpit for e-mail, {{/if}}each image at a fixed tag);
+they run only in the `docker` run of the Commands table.
+{{/if}}
 {{/if}}
 
 {{/if}}

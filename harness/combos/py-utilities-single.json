@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyutilitiessingle",
     "version": "0.1.0",
-    "description": "Every utility library with its examples (the tests marked docker left out of the run), with ruff and mypy on Python 3.12",
+    "description": "Every utility library with its examples (the tests tagged docker in a run of their own), with ruff and mypy on Python 3.12",
     "environments": [
       "dev"
     ],
@@ -65,6 +65,7 @@
     "smokeTestsMax": 17,
     "fullTestsMin": 37,
     "fullTestsMax": 37,
-    "fullRunExceedsSmoke": true
+    "fullRunExceedsSmoke": true,
+    "docker": true
   }
 }

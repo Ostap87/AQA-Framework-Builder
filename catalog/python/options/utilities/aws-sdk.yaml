@@ -50,7 +50,8 @@ versions:
       - name: testcontainers
         version: 4.15.0
         dev: true
-templates: [util-core, util-docker, util-s3-server, util-aws-s3]
+    taggedRuns: [docker]
+templates: [util-core, util-s3-server, util-aws-s3]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/boto3/

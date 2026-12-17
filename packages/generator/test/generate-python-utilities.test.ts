@@ -40,17 +40,19 @@ const text = (tree: FileTree, path: string): string => {
 };
 const paths = (tree: FileTree, prefix: string): string[] => [...tree.keys()].filter((p) => p.startsWith(prefix)).sort();
 const PKG = 'py_defaults_single';
-const DOCKER_MARKER = '"docker: needs a Docker engine';
+const DOCKER_MARKER = '"docker: left out of the default run';
 const DOCKER_FILTER = '    "-m",\n    "not docker",\n';
 
 describe('Python utilities step (plan 9f, K1)', () => {
   it('every utility: the helpers in the framework package and an example test per library', () => {
     const tree = generatePy(select(ALL));
     expect(paths(tree, `src/${PKG}/utilities/`)).toEqual(
-      ['__init__', 'docker_runtime', 'mailpit', 'pdf', 's3', 's3_test_server', 'ssh', 'ssh_test_server', 'waiting'].map(
+      ['__init__', 'mailpit', 'pdf', 's3', 's3_test_server', 'ssh', 'ssh_test_server', 'waiting'].map(
         (name) => `src/${PKG}/utilities/${name}.py`,
       ),
     );
+    expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(true);
+    expect(text(tree, 'tests/utilities/test_gcs.py')).toContain(`from ${PKG}.docker.docker_runtime import require_docker`);
     expect(paths(tree, 'tests/utilities/')).toHaveLength(18);
     expect(text(tree, 'tests/utilities/test_tenacity.py')).toContain(`from ${PKG}.utilities.waiting import`);
     const pyproject = text(tree, 'pyproject.toml');
@@ -76,10 +78,11 @@ describe('Python utilities step (plan 9f, K1)', () => {
     expect(pyproject).not.toContain('google.cloud');
   });
 
-  it('one docker option is enough for the marker and the filter; the docker helper comes with it', () => {
+  it('one docker option is enough for the tagged run (taggedRuns: docker); the shared Docker helper comes with it', () => {
     const tree = generatePy(select(['mailpit']));
     expect(text(tree, 'pyproject.toml')).toContain(DOCKER_FILTER);
-    expect(tree.has(`src/${PKG}/utilities/docker_runtime.py`)).toBe(true);
+    expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(true);
+    expect(tree.has(`src/${PKG}/utilities/docker_runtime.py`)).toBe(false);
     expect(tree.has(`src/${PKG}/utilities/s3_test_server.py`)).toBe(false);
   });
 
@@ -96,6 +99,8 @@ describe('Python utilities step (plan 9f, K1)', () => {
     expect(tree.has(`${core}/src/${PKG}_core/utilities/waiting.py`)).toBe(true);
     expect(tree.has(`${core}/src/${PKG}_core/utilities/s3_test_server.py`)).toBe(true);
     expect(text(tree, `${core}/tests/utilities/test_s3.py`)).toContain(`from ${PKG}_core.utilities.s3 import`);
+    expect(text(tree, `${core}/tests/utilities/test_s3.py`)).toContain(`from ${PKG}_core.docker.docker_runtime import require_docker`);
+    expect(tree.has(`${core}/src/${PKG}_core/docker/docker_runtime.py`)).toBe(true);
     expect(paths(tree, 'src/')).toEqual([]);
     expect(text(tree, 'pyproject.toml')).toContain(DOCKER_FILTER);
     const readme = text(tree, 'README.md');
@@ -111,7 +116,8 @@ describe('Python utilities step (plan 9f, K1)', () => {
     expect(readme).toContain('| `s3_test_server` |');
     expect(readme).not.toContain('| `ssh` |');
     expect(readme).toContain('- S3 objects (the MinIO client)\n');
-    expect(readme).toContain('`uv run pytest -m docker` runs them');
+    expect(readme).toContain('they run only in the `docker` run of the Commands table.');
+    expect(readme).toContain('| `uv run pytest -m docker` |');
     expect(text(generatePy(select(['respx'])), 'README.md')).not.toContain('pytest -m docker');
     expect(text(generatePy(select([])), 'README.md')).not.toContain('## Utilities');
   });
@@ -128,17 +134,18 @@ describe('Python utilities step (plan 9f, K1)', () => {
       return file;
     };
     expect(oneFile(['aws-sdk', 'respx', 'tenacity'])).toBe('tests/utilities/test_tenacity.py');
-    // The Docker examples are left out of the default run: no file of theirs.
-    expect(oneFile(['aws-sdk', 'mailpit'])).toBeUndefined();
+    // A file with Docker tests only when nothing else is left: its smoke test runs; the Mailpit file has none.
+    expect(oneFile(['aws-sdk', 'mailpit'])).toBe('tests/utilities/test_s3.py');
+    expect(oneFile(['mailpit'])).toBeUndefined();
     expect(oneFile(ALL, { project: { ...defaults.project, includeExamples: false } })).toBeUndefined();
     expect(oneFile(['freezegun'], { structure: 'multi' })).toBe('framework-core/tests/utilities/test_freezegun.py');
   });
 
-  it('without the examples: the Docker paragraph names no `-m docker` run', () => {
-    const readme = text(generatePy(select(['minio'], { project: { ...defaults.project, includeExamples: false } })), 'README.md');
-    expect(readme).toContain('**Tests that need Docker.**');
-    expect(readme).toContain('because they are not marked `smoke`.');
-    expect(readme).not.toContain('pytest -m docker');
+  it('without the examples: no Docker paragraph of the utilities, the tagged run stays (R-P123)', () => {
+    const tree = generatePy(select(['minio'], { project: { ...defaults.project, includeExamples: false } }));
+    expect(text(tree, 'README.md')).not.toContain('**Tests that need Docker.**');
+    expect(text(tree, 'pyproject.toml')).toContain(DOCKER_FILTER);
+    expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(true);
   });
 
   it('.env.example: the S3 keys commented out with aws-sdk only', () => {

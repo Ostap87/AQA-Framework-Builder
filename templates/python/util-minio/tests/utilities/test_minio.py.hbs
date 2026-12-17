@@ -8,7 +8,7 @@ import pytest
 from minio import Minio
 from minio.error import S3Error
 
-from {{py.packages.core}}.utilities.docker_runtime import require_docker
+from {{dockerHelper.module}} import require_docker
 from {{py.packages.core}}.utilities.s3_test_server import s3_test_server
 
 BUCKET = "test-files"

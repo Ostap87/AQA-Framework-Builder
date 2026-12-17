@@ -244,8 +244,9 @@ export function pyModuleFiles(layout: PyLayout, project: PyModuleProject): PyMod
 }
 
 /**
- * The example test of each utility option (plan 9f) that the default run selects: the Docker examples (S3, Azure Blob,
- * Cloud Storage, MinIO, Mailpit) are left out of it by `addopts`, so a file of theirs would run nothing.
+ * The example test of each utility option (plan 9f) that the default run selects, the files without a `docker` test
+ * first: `addopts` leaves the Docker tests out, so the S3, Azure Blob, Cloud Storage and MinIO files run only their smoke
+ * test there, and the Mailpit file, all Docker, would run nothing.
  */
 const UTILITY_EXAMPLE_TESTS: [option: string, file: string][] = [
   ['tenacity', 'test_tenacity.py'],
@@ -260,6 +261,10 @@ const UTILITY_EXAMPLE_TESTS: [option: string, file: string][] = [
   ['respx', 'test_respx.py'],
   ['time-machine', 'test_time_machine.py'],
   ['freezegun', 'test_freezegun.py'],
+  ['aws-sdk', 'test_s3.py'],
+  ['azure-sdk', 'test_azure_blob.py'],
+  ['google-cloud', 'test_gcs.py'],
+  ['minio', 'test_minio.py'],
 ];
 
 /**

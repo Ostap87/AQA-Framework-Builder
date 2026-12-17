@@ -8,7 +8,7 @@ import pytest
 from botocore.exceptions import ClientError
 from mypy_boto3_s3 import S3Client
 
-from {{py.packages.core}}.utilities.docker_runtime import require_docker
+from {{dockerHelper.module}} import require_docker
 from {{py.packages.core}}.utilities.s3 import (
     S3Settings,
     delete_object,
