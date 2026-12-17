@@ -1,8 +1,17 @@
 # Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with {{py.pm.titleVersion}} and Python {{py.version}} ({{py.pm.ci.azurePythonNote}}).
-# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
+# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{py.pm.ciRun}}pytest)
 # - "Run pipeline": the chosen suite against the chosen environment
+{{#if (or ciTaggedRuns.length has.pipAudit)}}
+# - nightly and "Run pipeline": the non-functional checks (the nonfunctional job)
+{{/if}}
+{{#if has.sonar}}
+# - pull requests and "Run pipeline": the Sonar analysis, when the SONAR_TOKEN secret variable exists (the sonar job)
+{{/if}}
+{{#if has.gitleaks}}
+# - pull requests and "Run pipeline": the secret scan of the git history with gitleaks (the secrets job)
+{{/if}}
 trigger: none
 
 pr:
@@ -55,9 +64,13 @@ jobs:
       - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
         displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 {{/if}}
-{{#if (or has.ruff has.mypy)}}
+{{#if (or has.ruff has.mypy extraChecks.length)}}
 
-      # {{#if has.ruff}}Lint and format check{{#if has.mypy}}, type check{{/if}}{{else}}Type check{{/if}} run on pull requests and manual runs, not on the nightly run.
+{{#if (or has.ruff has.mypy)}}
+      # {{#if has.ruff}}Lint and format check{{#if has.mypy}}, type check{{/if}}{{else}}Type check{{/if}}{{#if extraChecks.length}}, the code checks{{/if}} run on pull requests and manual runs, not on the nightly run.
+{{else}}
+      # The code checks run on pull requests and manual runs, not on the nightly run.
+{{/if}}
       - bash: |
           set -e
 {{#if has.ruff}}
@@ -67,6 +80,9 @@ jobs:
 {{#if has.mypy}}
           {{py.pm.ciRun}}mypy
 {{/if}}
+{{#each extraChecks}}
+          {{@root.py.pm.ciRun}}{{command}}
+{{/each}}
         displayName: Checks
         condition: ne(variables['Build.Reason'], 'Schedule')
 {{/if}}
@@ -106,3 +122,129 @@ jobs:
         inputs:
           targetPath: $(Build.ArtifactStagingDirectory)/test-reports
           artifact: test-reports
+{{#if (or ciTaggedRuns.length has.pipAudit)}}
+
+  # The non-functional checks run nightly and on manual runs, not on pull requests.
+  - job: nonfunctional
+    displayName: Non-functional checks
+    condition: ne(variables['Build.Reason'], 'PullRequest')
+    steps:
+{{py.pm.ci.azureSetup}}
+
+      - bash: {{py.pm.ciInstall}}
+        displayName: Install the dependencies
+{{#if ciInstallsBrowsers}}
+
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+        displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+
+      # Each check runs even when an earlier one failed; the step fails if any did.
+{{#if ciDockerOnlyRuns.length}}
+      # The ZAP scan needs the docker CLI of the agent. Azure Pipelines sets TF_BUILD, not CI, so REQUIRE_DOCKER=1 makes
+      # the test fail without Docker instead of skipping it.
+{{/if}}
+{{#if has.toxiproxy}}
+      # The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+{{/if}}
+{{#if has.visualComparator}}
+      # The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
+{{/if}}
+      - bash: |
+          status=0
+{{#if has.pipAudit}}
+          {{py.pm.ciRun}}pip-audit --skip-editable || status=1
+{{/if}}
+{{#each ciTaggedRuns}}
+          {{@root.py.pm.ciRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml || status=1
+{{/each}}
+          exit $status
+        displayName: Run the non-functional checks
+{{#if ciDockerOnlyRuns.length}}
+        env:
+          REQUIRE_DOCKER: '1'
+{{/if}}
+{{#if ciTaggedRuns.length}}
+
+      - task: PublishTestResults@2
+        displayName: Publish the test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: test-results/junit-*.xml
+          testRunTitle: Non-functional checks
+          failTaskOnFailedTests: false
+{{/if}}
+
+      - task: CopyFiles@2
+        displayName: Collect the reports
+        condition: succeededOrFailed()
+        inputs:
+          Contents: |
+            nonfunctional-reports/**
+            test-results/**
+          TargetFolder: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish the reports
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
+          artifact: nonfunctional-reports
+{{/if}}
+{{#if has.sonar}}
+
+  # Sonar runs when the SONAR_TOKEN secret variable exists (Edit > Variables). SONAR_HOST_URL selects a SonarQube
+  # Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional.
+  - job: sonar
+    displayName: Sonar
+    condition: ne(variables['Build.Reason'], 'Schedule')
+    steps:
+      - checkout: self
+        fetchDepth: 0
+
+{{py.pm.ci.azureSetup}}
+
+      - bash: {{py.pm.ciInstall}}
+        displayName: Install the dependencies
+
+      # An undefined variable stays the literal text $(NAME), so the script treats that as unset, and so are empty ones:
+      # the scanner reads these variables from the environment, and they would override sonar-project.properties. The
+      # scanner downloads its Java runtime from the server.
+      - bash: |
+          set -e
+          unset_if_empty() { case "${!1}" in '' | '$('*')') unset "$1" ;; esac; }
+          for name in SONAR_TOKEN SONAR_HOST_URL SONAR_ORGANIZATION SONAR_PROJECT_KEY; do unset_if_empty "$name"; done
+          if [ -z "${SONAR_TOKEN:-}" ]; then
+            echo "SONAR_TOKEN is not set: the Sonar analysis is skipped."
+            exit 0
+          fi
+          {{py.pm.ciRun}}pysonar
+        displayName: Run the Sonar analysis
+        env:
+          SONAR_TOKEN: $(SONAR_TOKEN)
+          SONAR_HOST_URL: $(SONAR_HOST_URL)
+          SONAR_ORGANIZATION: $(SONAR_ORGANIZATION)
+          SONAR_PROJECT_KEY: $(SONAR_PROJECT_KEY)
+{{/if}}
+{{#if has.gitleaks}}
+
+  # The secret scan reads the whole git history with gitleaks (the pinned release binary, checksum checked; .gitleaks.toml
+  # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
+  - job: secrets
+    displayName: Secret scan
+    condition: ne(variables['Build.Reason'], 'Schedule')
+    steps:
+      - checkout: self
+        fetchDepth: 0
+
+      - bash: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+          "$dir/gitleaks" git --redact --verbose --no-banner .
+        displayName: Scan the git history for secrets (gitleaks 8.30.1)
+{{/if}}

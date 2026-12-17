@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+"""A sensor acceptance procedure over OPC UA, against an in-process asyncua server.
+
+On the bench, point OpcUaDevice at the endpoint of the PLC or device and its namespace URI; the procedure stays the
+same.
+"""
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.hardware}}.hardware.opcua.device import OpcUaDevice
+from {{py.packages.hardware}}.hardware.opcua.simulator import OpcUaSimulator
+from {{py.packages.hardware}}.hardware.qat.device import DeviceError
+from {{py.packages.hardware}}.hardware.qat.evidence import finish_and_assert
+from {{py.packages.hardware}}.hardware.qat.limits import Limits
+from {{py.packages.hardware}}.hardware.qat.record import TestRecord
+
+
+@pytest.fixture(scope="module")
+def simulator() -> Iterator[OpcUaSimulator]:
+    with OpcUaSimulator({"Temperature": 23.5, "Pressure": 1.013, "SetPoint": 0}) as simulator:
+        yield simulator
+
+
+@pytest.fixture
+def dut(simulator: OpcUaSimulator) -> Iterator[OpcUaDevice]:
+    with OpcUaDevice(simulator.endpoint_url, OpcUaSimulator.NAMESPACE_URI) as dut:
+        yield dut
+
+
+@pytest.mark.smoke
+def test_reads_and_writes_device_variables(simulator: OpcUaSimulator, dut: OpcUaDevice) -> None:
+    record = TestRecord("opcua-sensor-acceptance", dut.identify())
+
+    record.measure("temperature", dut.read_double("Device/Temperature"), Limits.between(15, 35, "degC"))
+    record.measure("pressure", dut.read_double("Device/Pressure"), Limits.around(1.0, 0.05, "bar"))
+    dut.write_double("Device/SetPoint", 42)
+    record.measure("set point read back", dut.read_double("Device/SetPoint"), Limits.around(42, 0.001))
+
+    finish_and_assert(record)
+    assert simulator.value("SetPoint") == pytest.approx(42)
+
+
+def test_a_variable_the_device_does_not_have_is_a_device_error(dut: OpcUaDevice) -> None:
+    with pytest.raises(DeviceError, match="Reading Device/Humidity failed"):
+        dut.read_double("Device/Humidity")
+{{/if}}

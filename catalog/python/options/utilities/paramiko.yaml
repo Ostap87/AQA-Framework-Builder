@@ -1,0 +1,52 @@
+id: paramiko
+step: utilities
+group: ssh
+name: Paramiko (SSH)
+summary:
+  en: >-
+    paramiko 5.1.0 for running commands on a server over SSH and reading their output and exit code (the role JSch plays
+    for Java), with a generated SSH server in the test process.
+  uk: >-
+    paramiko 5.1.0, щоб виконувати команди на сервері через SSH і читати їхній вивід і код завершення (роль JSch у
+    Java), зі згенерованим SSH-сервером у процесі тестів.
+details:
+  en: >-
+    Why chosen: the SSH implementation of Python (LGPL-2.1, used as a library), typed through types-paramiko; it is a
+    client and a server. What is generated: src/<package>/utilities/ssh.py (ssh_connection with a password or a key
+    file; an unknown host key is rejected, not trusted on first use), ssh_test_server.py (a paramiko server on a free
+    local port with a new host key, one user and a table of commands) and, with the examples,
+    tests/utilities/test_ssh.py (a command and its output, an unknown command with code 127, a wrong password, an
+    unknown host key). When not: the host is reached through an API or an agent rather than SSH.
+  uk: >-
+    Чому обирають: реалізація SSH для Python (LGPL-2.1, використовується як бібліотека) з типами types-paramiko; це і
+    клієнт, і сервер. Що генерується: src/<package>/utilities/ssh.py (ssh_connection з паролем або файлом ключа;
+    невідомий ключ хоста відхиляється, а не приймається за першим підключенням), ssh_test_server.py (сервер paramiko на
+    вільному локальному порту з новим ключем хоста, одним користувачем і таблицею команд) і, з прикладами,
+    tests/utilities/test_ssh.py (команда та її вивід, невідома команда з кодом 127, неправильний пароль, невідомий ключ
+    хоста). Коли не підходить: до хоста звертаються через API чи агента, а не через SSH.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-2.1-or-later
+depth: full
+module: core
+versions:
+  - label: current
+    version: 5.1.0
+    artifacts: []
+    packages:
+      - name: paramiko
+        version: 5.1.0
+        dev: true
+      - name: types-paramiko
+        version: 5.1.0.20261125
+        dev: true
+templates: [util-core, util-paramiko]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/paramiko/
+  - https://github.com/paramiko/paramiko
+  - https://pypi.org/project/types-paramiko/
+docsUrl: https://docs.paramiko.org/
+githubRepo: paramiko/paramiko

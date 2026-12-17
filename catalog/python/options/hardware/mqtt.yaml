@@ -1,0 +1,57 @@
+id: mqtt
+step: hardware
+group: protocols
+name: MQTT (paho-mqtt)
+summary:
+  en: >-
+    paho-mqtt 2.2.0 as the client of IoT devices and gateways, plus a generated in-process MQTT 3.1.1 broker, so the QAT
+    smoke tests publish commands and receive telemetry at QoS 1 without a device or a broker installation.
+  uk: >-
+    paho-mqtt 2.2.0 як клієнт IoT-пристроїв і шлюзів, а також згенерований брокер MQTT 3.1.1 у процесі тестів, тож
+    smoke-тести QAT публікують команди й отримують телеметрію з QoS 1 без пристрою та без встановленого брокера.
+details:
+  en: >-
+    Why chosen: MQTT is the publish-subscribe protocol of IoT devices and gateways, and paho-mqtt is the Eclipse Paho
+    client for Python, the most used one, typed (EPL-2.0 OR BSD-3-Clause). What is generated: MqttDevice (connect with
+    MQTT 3.1.1, subscribe and publish at QoS 1, a queue of received messages with a timeout so none is lost before the
+    test asks for it), MqttSimulator (a small broker written in the standard library on 127.0.0.1 and a free port:
+    QoS 0 and 1, the + and # wildcards, no retained messages and no persistent sessions) and, with the examples, a smoke
+    procedure in which a simulated device sends telemetry and receives a command, measured with limits into a JSON test
+    record (the shared QAT core). The broker is generated code rather than a library because the Python brokers bring
+    many dependencies of their own. When not: the devices talk to a managed broker with its own SDK (AWS IoT, Azure IoT
+    Hub), or MQTT 5 features, retained messages or sessions are under test (point MqttDevice at a real broker such as
+    Mosquitto).
+  uk: >-
+    Чому обирають: MQTT — протокол публікації й підписки IoT-пристроїв і шлюзів, а paho-mqtt — клієнт Eclipse Paho для
+    Python, найпоширеніший, із підказками типів (EPL-2.0 OR BSD-3-Clause). Що генерується: MqttDevice (підключення за
+    MQTT 3.1.1, підписка й публікація з QoS 1, черга отриманих повідомлень із тайм-аутом, тож жодне не губиться до
+    того, як тест його попросить), MqttSimulator (невеликий брокер на стандартній бібліотеці на 127.0.0.1 і вільному
+    порту: QoS 0 і 1, шаблони + і #, без збережених повідомлень і без постійних сесій) і, з прикладами,
+    smoke-процедура, у якій симульований пристрій надсилає телеметрію й отримує команду, що вимірюється з межами в
+    JSON-запис тесту (спільне ядро QAT). Брокер — згенерований код, а не бібліотека, бо брокери на Python тягнуть
+    багато власних залежностей. Коли не підходить: пристрої працюють із керованим брокером зі своїм SDK (AWS IoT,
+    Azure IoT Hub) або тестуються можливості MQTT 5, збережені повідомлення чи сесії (спрямуйте MqttDevice на
+    справжній брокер, наприклад Mosquitto).
+status: active
+pricing:
+  model: free
+license:
+  spdx: EPL-2.0 OR BSD-3-Clause
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 2.2.0
+    artifacts: []
+    packages:
+      - name: paho-mqtt
+        version: 2.2.0
+        dev: true
+templates: [qat-core, qat-mqtt]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/paho-mqtt/
+  - https://github.com/eclipse-paho/paho.mqtt.python
+  - https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html
+docsUrl: https://eclipse.dev/paho/files/paho.mqtt.python/html/index.html
+githubRepo: eclipse-paho/paho.mqtt.python

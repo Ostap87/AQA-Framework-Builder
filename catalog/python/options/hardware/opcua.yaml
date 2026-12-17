@@ -1,0 +1,54 @@
+id: opcua
+step: hardware
+group: protocols
+name: OPC UA (asyncua)
+summary:
+  en: >-
+    asyncua 2.2.0 as the OPC UA client of PLCs, SCADA and machine controllers, plus a generated in-process OPC UA server
+    (simulator) with device variables, so the QAT smoke tests read and write nodes without a machine.
+  uk: >-
+    asyncua 2.2.0 як OPC UA-клієнт ПЛК, SCADA та контролерів верстатів, а також згенерований OPC UA-сервер у процесі
+    тестів (симулятор) зі змінними пристрою, тож smoke-тести QAT читають і записують вузли без верстата.
+details:
+  en: >-
+    Why chosen: OPC UA is the standard information model and protocol of industrial automation (Industry 4.0), and
+    asyncua (FreeOpcUa) is the maintained client and server stack of Python, typed, with a synchronous wrapper that
+    plain pytest tests call directly (LGPL-3.0-or-later: using it as a library does not make your code LGPL). What is
+    generated: OpcUaDevice (connect without security to an endpoint, find the namespace of the device by its URI, read
+    and write Double variables by string node id), OpcUaSimulator (an asyncua server on 127.0.0.1 and a free port with
+    Double variables under urn:qat:simulator:device) and, with the examples, a smoke procedure that sets a value and
+    measures it with limits into a JSON test record (the shared QAT core). asyncua brings cryptography and a few other
+    packages. When not: the server allows only signed and encrypted sessions (extend OpcUaDevice with
+    Client.set_security), or the plant uses a vendor protocol through a gateway.
+  uk: >-
+    Чому обирають: OPC UA — стандартна інформаційна модель і протокол промислової автоматизації (Industry 4.0), а
+    asyncua (FreeOpcUa) — підтримуваний стек клієнта й сервера для Python із підказками типів і синхронною обгорткою,
+    яку звичайні тести pytest викликають напряму (LGPL-3.0-or-later: використання як бібліотеки не робить ваш код
+    LGPL). Що генерується: OpcUaDevice (підключення без захисту до кінцевої точки, пошук простору імен пристрою за URI,
+    читання й запис змінних Double за рядковим ідентифікатором вузла), OpcUaSimulator (сервер asyncua на 127.0.0.1 і
+    вільному порту зі змінними Double у urn:qat:simulator:device) і, з прикладами, smoke-процедура, що задає значення
+    й вимірює його з межами в JSON-запис тесту (спільне ядро QAT). asyncua тягне cryptography та ще кілька пакетів.
+    Коли не підходить: сервер дозволяє лише підписані й зашифровані сесії (розширте OpcUaDevice через
+    Client.set_security) або виробництво працює з протоколом виробника через шлюз.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-3.0-or-later
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 2.2.0
+    artifacts: []
+    packages:
+      - name: asyncua
+        version: 2.2.0
+        dev: true
+templates: [qat-core, qat-opcua]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/asyncua/
+  - https://github.com/FreeOpcUa/opcua-asyncio
+docsUrl: https://opcua-asyncio.readthedocs.io/
+githubRepo: FreeOpcUa/opcua-asyncio

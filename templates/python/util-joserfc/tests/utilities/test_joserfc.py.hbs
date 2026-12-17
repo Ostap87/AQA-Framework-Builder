@@ -1,0 +1,43 @@
+{{#if project.includeExamples}}
+"""joserfc: signed tokens (JWS/JWT) and encrypted ones (JWE), with the claims checked separately from the signature."""
+
+import time
+
+import pytest
+from joserfc import errors, jwe, jwk, jwt
+
+# A test-only secret; real keys come from the system under test.
+SIGNING_KEY = jwk.OctKey.import_key(b"test-only-secret-of-at-least-32-bytes!")
+CLAIMS = jwt.JWTClaimsRegistry(iss={"essential": True, "value": "aqa-tests"})
+
+
+def token(expires_in: int) -> str:
+    now = int(time.time())
+    claims = {"sub": "user-42", "iss": "aqa-tests", "role": "tester", "iat": now, "exp": now + expires_in}
+    return jwt.encode({"alg": "HS256"}, claims, SIGNING_KEY)
+
+
+@pytest.mark.smoke
+def test_verifies_the_signature_and_then_the_claims() -> None:
+    verified = jwt.decode(token(300), SIGNING_KEY)
+    CLAIMS.validate(verified.claims)
+
+    assert verified.header["alg"] == "HS256"
+    assert verified.claims["role"] == "tester"
+
+
+def test_an_expired_token_has_a_valid_signature_but_fails_the_claims() -> None:
+    verified = jwt.decode(token(-60), SIGNING_KEY)
+
+    with pytest.raises(errors.ExpiredTokenError):
+        CLAIMS.validate(verified.claims)
+
+
+def test_an_encrypted_payload_is_read_only_with_its_key() -> None:
+    key = jwk.OctKey.generate_key(256)
+    encrypted = jwe.encrypt_compact({"alg": "dir", "enc": "A256GCM"}, b"card 4111", key)
+
+    assert jwe.decrypt_compact(encrypted, key).plaintext == b"card 4111"
+    with pytest.raises(errors.DecodeError):
+        jwe.decrypt_compact(encrypted, jwk.OctKey.generate_key(256))
+{{/if}}

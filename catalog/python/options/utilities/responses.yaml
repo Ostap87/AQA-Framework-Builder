@@ -1,0 +1,47 @@
+id: responses
+step: utilities
+group: mocks
+name: responses (mocks for requests)
+summary:
+  en: >-
+    responses 0.26.3 mocks the HTTP services that a requests client calls: answers, errors and outages without a
+    network, with every call recorded.
+  uk: >-
+    responses 0.26.3 імітує HTTP-сервіси, які викликає клієнт requests: відповіді, помилки й недоступність без мережі,
+    із записом кожного виклику.
+details:
+  en: >-
+    Why chosen: the mock library of requests by Sentry (Apache-2.0), typed; a call without a mock fails, so nothing
+    leaves the test process. It installs requests 2.34.2, the version of the requests option. What is generated: with
+    the examples, tests/utilities/test_responses.py (a mocked answer, an outage, a call without a mock). When not: the
+    client uses httpx (choose respx), or the test checks the real service.
+  uk: >-
+    Чому обирають: бібліотека моків для requests від Sentry (Apache-2.0) з підказками типів; виклик без мока падає, тож
+    ніщо не виходить за межі процесу тестів. Вона встановлює requests 2.34.2, версію опції requests. Що генерується: з
+    прикладами, tests/utilities/test_responses.py (імітована відповідь, недоступність, виклик без мока). Коли не
+    підходить: клієнт використовує httpx (оберіть respx) або тест перевіряє справжній сервіс.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 0.26.3
+    artifacts: []
+    packages:
+      - name: responses
+        version: 0.26.3
+        dev: true
+      - name: requests
+        version: 2.34.2
+        dev: true
+templates: [util-core, util-responses]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/responses/
+  - https://github.com/getsentry/responses
+docsUrl: https://github.com/getsentry/responses#readme
+githubRepo: getsentry/responses

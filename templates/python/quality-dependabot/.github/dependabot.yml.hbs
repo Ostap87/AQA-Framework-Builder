@@ -1,0 +1,44 @@
+version: 2
+# Dependabot opens one pull request a week with the minor and patch updates of the Python packages (pyproject.toml{{#if py.pm.lockFile}} and
+# {{py.pm.lockFile}}{{/if}}); major updates come as separate pull requests. `cooldown`: a version is proposed only 3 days after
+# its release. https://docs.github.com/en/code-security/dependabot
+updates:
+  - package-ecosystem: {{#if (eq py.pm.name "uv")}}uv{{else}}pip{{/if}}
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    groups:
+      test-stack:
+        update-types:
+          - minor
+          - patch
+{{#if has.githubActions}}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns:
+          - '*'
+{{/if}}
+{{#if has.preCommit}}
+{{#if has.gitleaks}}
+  # The rev of the gitleaks hook in .pre-commit-config.yaml (the local hooks use the versions of pyproject.toml).
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      pre-commit-hooks:
+        patterns:
+          - '*'
+{{/if}}
+{{/if}}

@@ -1048,7 +1048,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
     if (versionProblem) return fail(versionProblem);
     counts.push(`${pm.tool} ${pm.version}`);
   }
-  const checks = pythonCheckCommands(selection.choices);
+  const checks = pythonCheckCommands(selection.choices, projectModules.map((m) => m.dir));
   const modules = ['pytest', ...new Set(checks.map(([module]) => module))];
   const venvDir = join(projectDir, '.venv');
   const probeCommand = pythonVenvProbe(pm.tool, tools, modules);

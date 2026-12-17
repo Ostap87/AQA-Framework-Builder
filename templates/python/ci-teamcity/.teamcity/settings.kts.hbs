@@ -8,9 +8,18 @@
 // Microsoft Edge must be installed on the agents: run `{{py.pm.ci.depsCommand}} install msedge` once.
 {{/if}}
 {{/if}}
-// - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite by default; "Run..." chooses the
+// - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite by default; "Run..." chooses the
 //   suite and the environment
 // - Nightly full run: every night at 02:00 (server time), the full suite ({{py.pm.ciRun}}pytest)
+{{#if (or ciTaggedRuns.length has.pipAudit)}}
+// - Non-functional checks: every night at 03:00 (server time){{#if has.pipAudit}}, pip-audit{{/if}}{{#each ciTaggedRuns}}, pytest -m {{this}}{{/each}}
+{{/if}}
+{{#if has.sonar}}
+// - Sonar: every commit, when the env.SONAR_TOKEN password parameter is set in the project
+{{/if}}
+{{#if has.gitleaks}}
+// - Secret scan: every commit, gitleaks over the whole git history (agent-side checkout; the agent needs curl, tar, sha256sum)
+{{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -23,6 +32,24 @@ version = "2026.03"
 project {
     buildType(Tests)
     buildType(NightlyFull)
+{{#if (or ciTaggedRuns.length has.pipAudit)}}
+    buildType(NonFunctional)
+{{/if}}
+{{#if has.sonar}}
+    buildType(Sonar)
+{{/if}}
+{{#if has.gitleaks}}
+    buildType(SecretScan)
+{{/if}}
+{{#if has.sonar}}
+
+    params {
+        password("env.SONAR_TOKEN", "", label = "Sonar token", description = "Empty: the Sonar build skips the analysis")
+        text("env.SONAR_HOST_URL", "", label = "SonarQube Server URL", description = "Empty: SonarQube Cloud", allowEmpty = true)
+        text("env.SONAR_ORGANIZATION", "", label = "SonarQube Cloud organization", allowEmpty = true)
+        text("env.SONAR_PROJECT_KEY", "", label = "Sonar project key", description = "Empty: sonar-project.properties", allowEmpty = true)
+    }
+{{/if}}
 }
 
 // Shared by both build types (an object: build types may not read script values).
@@ -54,7 +81,7 @@ object {{py.pm.ci.teamcityObject}} {
 
 object Tests : BuildType({
     name = "Tests"
-    description = "{{#if (or has.ruff has.mypy)}}{{#if has.ruff}}Ruff{{#if has.mypy}} and mypy{{/if}}{{else}}mypy{{/if}} checks, then the{{else}}The{{/if}} chosen suite against the chosen environment"
+    description = "{{#if (or has.ruff has.mypy)}}{{#if has.ruff}}Ruff{{#if has.mypy}} and mypy{{/if}}{{else}}mypy{{/if}}{{#if extraChecks.length}} and the code{{/if}} checks, then the{{else}}{{#if extraChecks.length}}The code checks, then the{{else}}The{{/if}}{{/if}} chosen suite against the chosen environment"
     artifactRules = {{py.pm.ci.teamcityObject}}.REPORTS.trimIndent()
 
     params {
@@ -74,7 +101,7 @@ object Tests : BuildType({
             name = "Install"
             scriptContent = {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent()
         }
-{{#if (or has.ruff has.mypy)}}
+{{#if (or has.ruff has.mypy extraChecks.length)}}
         script {
             name = "Checks"
             scriptContent = """
@@ -86,6 +113,9 @@ object Tests : BuildType({
 {{#if has.mypy}}
                 {{py.pm.agentRun}}mypy
 {{/if}}
+{{#each extraChecks}}
+                {{@root.py.pm.agentRun}}{{command}}
+{{/each}}
             """.trimIndent()
         }
 {{/if}}
@@ -152,3 +182,151 @@ object NightlyFull : BuildType({
         }
     }
 })
+{{#if (or ciTaggedRuns.length has.pipAudit)}}
+
+object NonFunctional : BuildType({
+    name = "Non-functional checks"
+    description = "The non-functional checks against {{defaultEnv}}, every night"
+    artifactRules = """
+        +:nonfunctional-reports/** => nonfunctional-reports.zip
+        +:test-results/** => test-results.zip
+    """.trimIndent()
+
+    params {
+        param("env.ENV", "{{defaultEnv}}")
+{{#if ciDockerOnlyRuns.length}}
+        // TeamCity does not set CI: without Docker the tests that need it fail instead of skipping.
+        param("env.REQUIRE_DOCKER", "1")
+{{/if}}
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent()
+        }
+        script {
+            name = "Run the non-functional checks"
+            // Each check runs even when an earlier one failed; the step fails if any did.
+{{#if ciDockerOnlyRuns.length}}
+            // The ZAP scan needs the docker CLI on the agent; the REQUIRE_DOCKER parameter above makes it fail without
+            // Docker instead of skipping.
+{{/if}}
+{{#if has.toxiproxy}}
+            // The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+{{/if}}
+{{#if has.visualComparator}}
+            // The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
+{{/if}}
+            // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
+            scriptContent = """
+                status=0
+{{#if has.pipAudit}}
+                {{py.pm.agentRun}}pip-audit --skip-editable || status=1
+{{/if}}
+{{#each ciTaggedRuns}}
+                {{@root.py.pm.agentRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml || status=1
+{{/each}}
+                exit ${'$'}status
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 3
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit{{#if ciTaggedRuns.length}}*{{/if}}.xml"
+        }
+    }
+})
+{{/if}}
+{{#if has.sonar}}
+
+object Sonar : BuildType({
+    name = "Sonar"
+    description = "The Sonar analysis; skipped while env.SONAR_TOKEN is empty"
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent()
+        }
+        script {
+            name = "Run the Sonar analysis"
+            // The scanner downloads its Java runtime from the server and reads SONAR_HOST_URL, SONAR_ORGANIZATION and
+            // SONAR_PROJECT_KEY from the environment; empty ones are unset, so they do not override
+            // sonar-project.properties. Kotlin reads a dollar sign before a name or a brace itself; ${'$'} passes a
+            // literal one to the shell.
+            scriptContent = """
+                if [ -z "${'$'}SONAR_TOKEN" ]; then
+                  echo "SONAR_TOKEN is not set: the Sonar analysis is skipped."
+                  exit 0
+                fi
+                [ -n "${'$'}SONAR_HOST_URL" ] || unset SONAR_HOST_URL
+                [ -n "${'$'}SONAR_ORGANIZATION" ] || unset SONAR_ORGANIZATION
+                [ -n "${'$'}SONAR_PROJECT_KEY" ] || unset SONAR_PROJECT_KEY
+                {{py.pm.agentRun}}pysonar
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+})
+{{/if}}
+{{#if has.gitleaks}}
+
+object SecretScan : BuildType({
+    name = "Secret scan"
+    description = "gitleaks over the whole git history (.gitleaks.toml holds the rules)"
+
+    vcs {
+        root(DslContext.settingsRoot)
+        // gitleaks reads the history from the .git directory, which only an agent-side checkout has.
+        checkoutMode = CheckoutMode.ON_AGENT
+    }
+
+    steps {
+        script {
+            name = "Scan the git history for secrets (gitleaks 8.30.1)"
+            // The pinned release binary, checksum checked. Kotlin reads a dollar sign before a name itself; ${'$'} passes a
+            // literal one to the shell.
+            scriptContent = """
+                set -eu
+                dir="$(mktemp -d)"
+                trap 'rm -rf "${'$'}dir"' EXIT
+                curl -sSfL -o "${'$'}dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+                echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  ${'$'}dir/gitleaks.tar.gz" | sha256sum -c -
+                tar -xzf "${'$'}dir/gitleaks.tar.gz" -C "${'$'}dir" gitleaks
+                "${'$'}dir/gitleaks" git --redact --verbose --no-banner .
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+})
+{{/if}}

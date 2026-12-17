@@ -1,0 +1,45 @@
+id: cryptography
+step: utilities
+group: security
+name: cryptography
+summary:
+  en: >-
+    cryptography 51.0.1 for hashes, symmetric encryption and signatures in tests (the role Bouncy Castle plays for
+    Java): checksums, encrypted fields and signed data of the system under test.
+  uk: >-
+    cryptography 51.0.1 для хешів, симетричного шифрування й підписів у тестах (роль Bouncy Castle у Java): контрольні
+    суми, зашифровані поля й підписані дані системи під тестом.
+details:
+  en: >-
+    Why chosen: the standard cryptography package of Python (Apache-2.0 or BSD-3-Clause), typed, maintained by the
+    Python Cryptographic Authority on OpenSSL. What is generated: with the examples,
+    tests/utilities/test_cryptography.py (a SHA-256 checksum, a Fernet token read only with its key, an ECDSA signature
+    that holds for the signed data only). When not: a checksum is all the tests need (hashlib of the standard library).
+  uk: >-
+    Чому обирають: стандартний криптографічний пакет Python (Apache-2.0 або BSD-3-Clause) з підказками типів, який
+    підтримує Python Cryptographic Authority на OpenSSL. Що генерується: з прикладами,
+    tests/utilities/test_cryptography.py (контрольна сума SHA-256, токен Fernet, що читається лише своїм ключем, підпис
+    ECDSA, дійсний лише для підписаних даних). Коли не підходить: тестам потрібна лише контрольна сума (hashlib зі
+    стандартної бібліотеки).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0 OR BSD-3-Clause
+depth: full
+module: core
+versions:
+  - label: current
+    version: 51.0.1
+    artifacts: []
+    packages:
+      - name: cryptography
+        version: 51.0.1
+        dev: true
+templates: [util-core, util-cryptography]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/cryptography/
+  - https://github.com/pyca/cryptography
+docsUrl: https://cryptography.io/
+githubRepo: pyca/cryptography

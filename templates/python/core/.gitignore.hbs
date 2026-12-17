@@ -12,6 +12,12 @@ test-results/
 reports/
 allure-results/
 allure-report/
+{{#if has.nonfunctional}}
+nonfunctional-reports/
+{{/if}}
+{{#if has.sonar}}
+.scannerwork/
+{{/if}}
 
 # Local environment and secrets: never commit
 .env
