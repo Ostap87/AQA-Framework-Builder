@@ -20,7 +20,7 @@ depth: dependency
 module: db
 versions:
   - label: current
-    version: 13.13.0
+    version: 13.14.0
     artifacts:
       - groupId: org.flywaydb
         artifactId: flyway-database-oracle
@@ -31,7 +31,7 @@ versions:
       - groupId: org.flywaydb
         artifactId: flyway-database-oracle
         scope: runtime
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/flywaydb/flyway-database-oracle/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/flywaydb/flyway-database-oracle/13.13.0/flyway-database-oracle-13.13.0.pom

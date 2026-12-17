@@ -12,6 +12,68 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.28 - 2026-12-14
+
+Freshness bot: 28 version bump(s) from Maven Central. _(freshness bot)_
+
+- `ca.uhn.hapi.fhir:hapi-fhir-base`, `ca.uhn.hapi.fhir:hapi-fhir-structures-r4` 9.0.0 → 9.0.1 (options: hapi-fhir).
+- `com.google.cloud:libraries-bom` 26.94.0 → 26.95.0 (options: google-cloud).
+- `com.google.protobuf:protobuf-java`, `com.google.protobuf:protobuf-java-util`, `com.google.protobuf:protoc` 4.36.2 → 4.37.0 (options: protobuf-java).
+- `com.icegreen:greenmail` 2.1.16 → 2.1.17 (options: greenmail).
+- `com.nimbusds:nimbus-jose-jwt` 10.11 → 10.11.1 (options: nimbus-jose-jwt).
+- `com.squareup.okhttp3:okhttp` 4.12.0 → 4.12.1 (options: okhttp, websocket-okhttp).
+- `io.github.bonigarcia:selenium-jupiter` 6.3.2 → 6.4.0 (options: selenium-jupiter).
+- `io.github.classgraph:classgraph` 5.0.2 → 5.0.3 (options: classgraph).
+- `io.github.classgraph:classgraph` 6.0.2 → 6.0.3 (options: classgraph).
+- `io.netty:netty-bom` 4.2.19.Final → 4.2.22.Final (options: azure-sdk, mqtt-hivemq, opcua-milo).
+- `io.opentelemetry:opentelemetry-bom` 1.68.0 → 1.69.0 (options: google-cloud).
+- `io.qameta.allure:allure-bom`, `io.qameta.allure:allure-jupiter`, `io.qameta.allure:allure-testng` 3.1.1 → 3.2.0 (options: allure, allure-cucumber).
+- `io.qase:qase-junit5-reporter` 4.1.67 → 4.1.70 (options: qase).
+- `io.qase:qase-testng-reporter` 4.1.67 → 4.1.70 (options: qase).
+- `net.serenity-bdd:serenity-screenplay`, `net.serenity-bdd:serenity-screenplay-webdriver` 5.4.2 → 5.4.3 (options: screenplay).
+- `org.apache.groovy:groovy-bom` 5.1.3 → 5.1.4 (options: rest-assured).
+- `org.apache.poi:poi-ooxml` 6.0.0 → 6.0.1 (options: data-excel).
+- `org.flywaydb:flyway-core` 13.13.0 → 13.14.0 (options: flyway).
+- `org.flywaydb:flyway-database-oracle` 13.13.0 → 13.14.0 (options: flyway-oracle).
+- `org.flywaydb:flyway-database-postgresql` 13.13.0 → 13.14.0 (options: flyway-postgresql).
+- `org.flywaydb:flyway-mysql` 13.13.0 → 13.14.0 (options: flyway-mysql).
+- `org.flywaydb:flyway-sqlserver` 13.13.0 → 13.14.0 (options: flyway-sqlserver).
+- `org.hibernate.orm:hibernate-core` 7.4.17.Final → 7.4.18.Final (options: hibernate).
+- `org.liquibase:liquibase-core` 5.0.4 → 5.0.5 (options: liquibase).
+- `org.mongodb:mongodb-driver-sync` 5.16.0 → 5.17.0 (options: mongodb).
+- `org.seleniumhq.selenium:selenium-bom`, `org.seleniumhq.selenium:selenium-java` 4.54.0 → 4.55.0 (options: appium-android, appium-ios, selenide, selenium).
+- `org.xerial:sqlite-jdbc` 3.54.1.0 → 3.55.0.0 (options: sqlite).
+- `software.amazon.awssdk:bom` 2.59.16 → 2.60.4 (options: aws-sdk, aws-secrets-manager).
+
+### Changed
+
+- **Allure Report 2** (`allure`): 3.1.1, 2.35.6 → 3.2.0, 2.35.6.
+- **Allure adapter for Cucumber** (`allure-cucumber`): 3.1.1, 2.35.6 → 3.2.0, 2.35.6.
+- **AWS SDK for Java 2 (S3)** (`aws-sdk`): 2.59.16 → 2.60.4.
+- **AWS Secrets Manager** (`aws-secrets-manager`): 2.59.16 → 2.60.4.
+- **ClassGraph** (`classgraph`): 6.0.2, 5.0.2 → 6.0.3, 5.0.3.
+- **Excel test data** (`data-excel`): 6.0.0, 5.5.1 → 6.0.1, 5.5.1.
+- **Flyway** (`flyway`): 13.13.0, 12.11.0 → 13.14.0, 12.11.0.
+- **Flyway MySQL and MariaDB support** (`flyway-mysql`): 13.13.0, 12.11.0 → 13.14.0, 12.11.0.
+- **Flyway Oracle support** (`flyway-oracle`): 13.13.0, 12.11.0 → 13.14.0, 12.11.0.
+- **Flyway PostgreSQL support** (`flyway-postgresql`): 13.13.0, 12.11.0 → 13.14.0, 12.11.0.
+- **Flyway SQL Server support** (`flyway-sqlserver`): 13.13.0, 12.11.0 → 13.14.0, 12.11.0.
+- **Google Cloud Storage** (`google-cloud`): 26.94.0 → 26.95.0.
+- **GreenMail** (`greenmail`): 2.1.16 → 2.1.17.
+- **HAPI FHIR (FHIR R4)** (`hapi-fhir`): 9.0.0 → 9.0.1.
+- **Hibernate ORM** (`hibernate`): 7.4.17.Final, 6.6.59.Final → 7.4.18.Final, 6.6.59.Final.
+- **Liquibase** (`liquibase`): 5.0.4, 4.33.0 → 5.0.5, 4.33.0.
+- **MongoDB** (`mongodb`): 5.16.0 → 5.17.0.
+- **Nimbus JOSE + JWT** (`nimbus-jose-jwt`): 10.11 → 10.11.1.
+- **OkHttp** (`okhttp`): 4.12.0 → 4.12.1.
+- **Protocol Buffers (protobuf-java)** (`protobuf-java`): 4.36.2 → 4.37.0.
+- **Qase** (`qase`): 4.1.67 → 4.1.70.
+- **Screenplay (Serenity BDD)** (`screenplay`): 5.4.2 → 5.4.3.
+- **Selenium WebDriver 4** (`selenium`): 4.54.0 → 4.55.0.
+- **Selenium-Jupiter** (`selenium-jupiter`): 6.3.2 → 6.4.0.
+- **SQLite** (`sqlite`): 3.54.1.0 → 3.55.0.0.
+- **WebSocket (OkHttp)** (`websocket-okhttp`): 4.12.0 → 4.12.1.
+
 ## 2026.12.27 - 2026-12-12
 
 Multi-language catalogs: catalog.json gets a title and a wizard order, and the option schema gets the npm fields packages and scripts (used by the new TypeScript catalog); no Java option changed. _(plan 7a)_

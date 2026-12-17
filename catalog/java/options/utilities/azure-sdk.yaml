@@ -94,7 +94,7 @@ versions:
       # azure-core-http-netty needs Netty 4.2.19 while reactor-netty asks for 4.2.17 on eight modules; the BOM puts them on one version.
       - groupId: io.netty
         artifactId: netty-bom
-        version: 4.2.19.Final
+        version: 4.2.22.Final
         scope: import
         type: pom
       - groupId: com.azure
@@ -112,7 +112,7 @@ versions:
         version: 2.0.20
         scope: compile
         managedOnly: true
-verifiedAt: "2026-12-06"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/azure/azure-sdk-bom/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/azure/azure-storage-blob/maven-metadata.xml

@@ -72,7 +72,7 @@ autoInclude:
     ifSelected: [cucumber]
 versions:
   - label: current
-    version: 3.1.1
+    version: 3.2.0
     requiresAnyOf: [junit6]
     artifacts:
       - groupId: io.qameta.allure
@@ -94,7 +94,7 @@ versions:
         artifactId: allure-jupiter
         scope: test
   - label: current
-    version: 3.1.1
+    version: 3.2.0
     requiresAnyOf: [testng]
     artifacts:
       - groupId: io.qameta.allure
@@ -106,7 +106,7 @@ versions:
         scope: test
 templates:
   - reports-allure
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://github.com/allure-framework/allure-java
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-bom/maven-metadata.xml

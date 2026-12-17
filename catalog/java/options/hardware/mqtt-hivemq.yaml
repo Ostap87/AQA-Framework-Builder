@@ -90,7 +90,7 @@ versions:
       # The client is built on Netty 4.1.140; it runs on the 4.2.19 line the Azure SDK option imports (one Netty line per project).
       - groupId: io.netty
         artifactId: netty-bom
-        version: 4.2.19.Final
+        version: 4.2.22.Final
         scope: import
         type: pom
       - groupId: com.hivemq
@@ -110,7 +110,7 @@ versions:
 templates:
   - qat-core
   - qat-mqtt
-verifiedAt: "2026-12-08"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/hivemq/hivemq-mqtt-client/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/hivemq/hivemq-mqtt-client/1.4.2/hivemq-mqtt-client-1.4.2.pom

@@ -71,7 +71,7 @@ versions:
       # every Groovy module on that version, also when another library declares Groovy 4 (e.g. Serenity BDD).
       - groupId: org.apache.groovy
         artifactId: groovy-bom
-        version: 5.1.3
+        version: 5.1.4
         scope: import
         type: pom
       - groupId: io.rest-assured
@@ -109,7 +109,7 @@ versions:
 templates:
   - api-common
   - api-rest-assured
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/rest-assured/rest-assured/
   - https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/6.3.0/rest-assured-parent-6.3.0.pom
