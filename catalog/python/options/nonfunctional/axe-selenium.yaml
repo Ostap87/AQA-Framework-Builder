@@ -16,31 +16,39 @@ details:
   en: >-
     Why chosen: axe-core is the de-facto accessibility rules engine (used by Lighthouse and the browser dev tools). The
     Python bindings for Selenium on PyPI bundle old axe-core releases (axe-selenium-python 3.0.0: 4.10.2,
-    selenium-axe-python 2.2.0: 4.9.1), so the project carries axe-core 4.14.1 itself (vendor/axe-core/axe.min.js from the
-    npm package, with its licence) and runs it through the WebDriver's execute_script, with no extra package or service.
-    What is generated: pages/webdriver_a11y.py (AccessibilityChecker checks the SHA-256 of the script, injects it into
-    the page, runs axe with the WCAG 2.0/2.1/2.2 A and AA tags and writes the violations with impact, rule, help link and
-    the failing elements to nonfunctional-reports/a11y/<name>.json) and a test file per engine
-    (tests/web/test_accessibility_selenium.py, tests/web/test_accessibility_seleniumbase.py): the smoke check fails on a
-    critical or serious violation of the login page, the tests marked a11y fail on any violation of every demo page and
-    run only with uv run pytest -m a11y; the default run leaves them out. To update axe-core, replace the script and its
-    hash in the checker. Licence: MPL-2.0. When not: the project uses Playwright (choose axe-core for Playwright), or
-    accessibility is audited by hand only; axe finds about half of WCAG issues automatically, keyboard and screen reader
-    checks stay manual, and the content of iframes is not scanned.
+    selenium-axe-python 2.2.0: 4.9.1), so the project carries axe-core 4.14.1 itself (vendor/axe-core/axe.min.js from
+    the npm package, with its licence and a README on its source and update) and runs it through the WebDriver's
+    execute_async_script, with no extra package or service. What is generated: pages/webdriver_a11y.py
+    (AccessibilityChecker checks the SHA-256 of the script, sends it with every scan and runs that copy in a scope of
+    its own, so a window.axe of the page never stands in for it, runs axe with the WCAG 2.0/2.1/2.2 A and AA tags on the
+    top document, iframes left out, and writes the page URL and the violations with impact, rule, help link and the
+    failing elements to nonfunctional-reports/a11y/<name>.json; a navigation during the scan fails it) and a test file
+    per engine (tests/web/test_accessibility_selenium.py, tests/web/test_accessibility_seleniumbase.py): the smoke check
+    fails on a critical or serious violation of the login page, the tests marked a11y fail on any violation of every
+    demo page and run only with uv run pytest -m a11y; the default run leaves them out. To update axe-core, follow
+    vendor/axe-core/README.md (script, version and hash). Licence: MPL-2.0. When not: the tests drive the browser with
+    Playwright only (choose axe-core for Playwright; with Playwright and Selenium or SeleniumBase in one project, both
+    options can be chosen, each scanning its own browser), or accessibility is audited by hand only; axe finds about
+    half of WCAG issues automatically, keyboard and screen reader checks stay manual, and the content of iframes is not
+    scanned.
   uk: >-
     Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовують Lighthouse і інструменти
     розробника браузерів). Python-обгортки для Selenium на PyPI містять старі випуски axe-core (axe-selenium-python
     3.0.0: 4.10.2, selenium-axe-python 2.2.0: 4.9.1), тож проєкт несе axe-core 4.14.1 сам (vendor/axe-core/axe.min.js з
-    npm-пакета разом із ліцензією) і запускає його через execute_script WebDriver, без додаткового пакета чи сервісу. Що
-    генерується: pages/webdriver_a11y.py (AccessibilityChecker перевіряє SHA-256 скрипта, впроваджує його в сторінку,
-    запускає axe з тегами WCAG 2.0/2.1/2.2 рівнів A і AA і пише порушення з впливом, правилом, посиланням на довідку й
-    елементами, що не пройшли, у nonfunctional-reports/a11y/<name>.json) і файл тестів для кожного рушія
+    npm-пакета разом із ліцензією та README про походження й оновлення) і запускає його через execute_async_script
+    WebDriver, без додаткового пакета чи сервісу. Що генерується: pages/webdriver_a11y.py (AccessibilityChecker
+    перевіряє SHA-256 скрипта, надсилає його з кожним скануванням і виконує цю копію у власній області видимості, тож
+    window.axe сторінки її не підмінить, запускає axe з тегами WCAG 2.0/2.1/2.2 рівнів A і AA на верхньому документі без
+    iframe і пише URL сторінки й порушення з впливом, правилом, посиланням на довідку й елементами, що не пройшли, у
+    nonfunctional-reports/a11y/<name>.json; навігація під час сканування його валить) і файл тестів для кожного рушія
     (tests/web/test_accessibility_selenium.py, tests/web/test_accessibility_seleniumbase.py): smoke-перевірка падає на
     критичному чи серйозному порушенні сторінки входу, тести з маркером a11y падають на будь-якому порушенні кожної
     демосторінки й запускаються лише через uv run pytest -m a11y; звичайний запуск їх пропускає. Щоб оновити axe-core,
-    замініть скрипт і його хеш у перевірнику. Ліцензія: MPL-2.0. Коли не підходить: проєкт використовує Playwright
-    (оберіть axe-core для Playwright) або доступність перевіряють лише вручну; axe автоматично знаходить приблизно
-    половину проблем WCAG, перевірки клавіатурою й читачем екрана лишаються ручними, вміст iframe не сканується.
+    дотримуйтесь vendor/axe-core/README.md (скрипт, версія й хеш). Ліцензія: MPL-2.0. Коли не підходить: тести керують
+    браузером лише через Playwright (оберіть axe-core для Playwright; якщо в проєкті є і Playwright, і Selenium чи
+    SeleniumBase, можна обрати обидві опції — кожна сканує свій браузер) або доступність перевіряють лише вручну; axe
+    автоматично знаходить приблизно половину проблем WCAG, перевірки клавіатурою й читачем екрана лишаються ручними,
+    вміст iframe не сканується.
 status: active
 pricing:
   model: free

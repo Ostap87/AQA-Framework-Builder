@@ -6,6 +6,8 @@ export function pythonExpectProblems(expect: unknown): string[];
 export function pythonTaggedRunsOf(text: string): string[];
 /** Why `expect.docker` does not match the tags of the project (set exactly when docker is one), or undefined. */
 export function pythonDockerProblem(expect: { docker?: unknown } | undefined, tags: string[]): string | undefined;
+/** Why `expect[tag]` does not match the tags of the project (set exactly when `tag` is one), or undefined. */
+export function pythonTagExpectProblem(expect: Record<string, unknown> | undefined, tags: string[], tag: string): string | undefined;
 /** pytest arguments selecting the tests of `tags`, with `-n 0` when the pyproject.toml (`text`) starts xdist workers. */
 export function pythonTaggedRunArgs(tags: string[], text: string): string[];
 /** The node ids printed by `pytest --collect-only -q`. */

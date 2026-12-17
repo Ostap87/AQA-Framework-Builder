@@ -5,9 +5,10 @@ import { pythonCodePaths, pythonExtraChecks } from '../packages/generator/src/py
 
 /**
  * `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos), and
- * `docker` (plan 9b, R-P119): the project has tests tagged docker, out of the default run.
+ * `docker` (plan 9b, R-P119): the project has tests tagged docker, out of the default run; `a11y` (plan 9h, L1): the same for
+ * the tests tagged a11y, which the harness runs (axe-core against the demo pages, as the Java a11y run).
  */
-export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker'];
+export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker', 'a11y'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a Python combo; empty when it is absent or valid. */
@@ -22,7 +23,7 @@ export function pythonExpectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  for (const key of ['fullRunExceedsSmoke', 'docker']) {
+  for (const key of ['fullRunExceedsSmoke', 'docker', 'a11y']) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
@@ -37,13 +38,18 @@ export function pythonTaggedRunsOf(text) {
   return filter ? filter[1].split(' or ').map((tag) => tag.trim()).filter(Boolean) : [];
 }
 
+/** Why `expect[tag]` does not match the `tags` of the project, or undefined: it must be set exactly when `tag` is one. */
+export function pythonTagExpectProblem(expect, tags, tag) {
+  const tagged = tags.includes(tag);
+  if (Boolean(expect?.[tag]) === tagged) return undefined;
+  return tagged
+    ? `pyproject.toml leaves the ${tag} tests out of the default run: set "expect.${tag}": true`
+    : `"expect.${tag}" is set, but pyproject.toml has no ${tag} tag`;
+}
+
 /** Why `expect.docker` does not match the `tags` of the project, or undefined: it must be set exactly when docker is one. */
 export function pythonDockerProblem(expect, tags) {
-  const tagged = tags.includes('docker');
-  if (Boolean(expect?.docker) === tagged) return undefined;
-  return tagged
-    ? 'pyproject.toml leaves the docker tests out of the default run: set "expect.docker": true'
-    : '"expect.docker" is set, but pyproject.toml has no docker tag';
+  return pythonTagExpectProblem(expect, tags, 'docker');
 }
 
 /**
@@ -127,7 +133,8 @@ export function taggedCollectionProblem(count, tags, examples) {
  * executes at least one (skipped tests do not count), without them none.
  */
 export function taggedRunCountProblem(tag, executed, examples) {
-  if (examples && executed < 1) return `the ${tag} run executed no test (all skipped or none found); is the Docker daemon running?`;
+  const hint = tag === 'docker' ? '; is the Docker daemon running?' : '';
+  if (examples && executed < 1) return `the ${tag} run executed no test (all skipped or none found)${hint}`;
   if (!examples && executed > 0) return `the ${tag} run of a project without examples ran ${executed} tests`;
   return undefined;
 }

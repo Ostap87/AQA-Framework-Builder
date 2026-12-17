@@ -109,9 +109,11 @@ describe('axe-selenium (plan 9h, L1)', () => {
   it('Selenium: a smoke check of the login page and an a11y scan of each demo page', () => {
     const tree = gen(SELENIUM);
     const test = text(tree, 'tests/web/test_accessibility_selenium.py');
-    expect(test).toContain(`from ${PKG}.pages.webdriver_a11y import AccessibilityChecker, blocking`);
+    expect(test).toContain(`from ${PKG}.pages.webdriver_a11y import (\n    AXE_VERSION,\n    AccessibilityChecker,\n    blocking,\n)`);
     expect(test).toContain(`from ${PKG}.pages.selenium.login_page import LoginPage`);
-    expect(test.match(/@pytest\.mark\.smoke/g)).toHaveLength(1);
+    expect(test.match(/@pytest\.mark\.smoke/g)).toHaveLength(2);
+    expect(test).toContain('    driver.execute_script(PLANTED_AXE, AXE_VERSION)\n');
+    expect(test).toContain('assert "planted-by-the-page" not in [violation["id"] for violation in violations]');
     expect(test.match(/@pytest\.mark\.a11y/g)).toHaveLength(2);
     expect(test).toContain('scan(f"selenium-login-smoke-{settings.browser}")');
     expect(tree.has('tests/web/test_accessibility_seleniumbase.py')).toBe(false);
@@ -119,10 +121,14 @@ describe('axe-selenium (plan 9h, L1)', () => {
     expect(tree.has(`src/${PKG}/pages/a11y.py`)).toBe(false);
   });
 
-  it('SeleniumBase: the checker scans the driver of the sb fixture', () => {
+  it('SeleniumBase: the checker scans the driver of the sb fixture, narrowed from Optional for Pyright', () => {
     const tree = gen({ ...SELENIUMBASE, quality: ['ruff', 'mypy', 'deptry'] });
     const test = text(tree, 'tests/web/test_accessibility_seleniumbase.py');
-    expect(test).toContain('AccessibilityChecker(sb.driver)');
+    expect(test).toContain('    assert sb.driver is not None\n    driver: ScriptDriver = sb.driver\n    return AccessibilityChecker(driver)\n');
+    expect(test).not.toContain('AccessibilityChecker(sb.driver)');
+    expect(test.match(/checker\(sb\)\.scan\(/g)).toHaveLength(4);
+    expect(test.match(/@pytest\.mark\.smoke/g)).toHaveLength(2);
+    expect(test).toContain('    sb.execute_script(PLANTED_AXE, AXE_VERSION)\n');
     expect(test).toContain('scan(f"seleniumbase-login-smoke-{sb.browser}")');
     expect(test.match(/@pytest\.mark\.a11y/g)).toHaveLength(2);
     expect(tree.has('tests/web/test_accessibility_selenium.py')).toBe(false);
@@ -154,9 +160,112 @@ describe('axe-selenium (plan 9h, L1)', () => {
     expect(tree.has('vendor/axe-core/LICENSE')).toBe(true);
     const test = [...tree.keys()].find((path) => path.endsWith('/test_accessibility_selenium.py'));
     expect(test).toMatch(/^tests\/ui-tests\//);
-    expect(text(tree, test!)).toContain(`from ${PKG}_ui.pages.webdriver_a11y import AccessibilityChecker, blocking`);
+    expect(text(tree, test!)).toContain(`from ${PKG}_ui.pages.webdriver_a11y import (\n    AXE_VERSION,\n    AccessibilityChecker,\n    blocking,\n)`);
   });
 
+  it('every scan runs the verified axe-core in a scope of its own, never window.axe of the page, on the top document only', () => {
+    const checker = text(gen(SELENIUM), CHECKER);
+    expect(checker).toContain('const [expected, options, htmlLimit, done] = arguments;');
+    expect(checker).toContain('  axeCore = (function (module, exports, define) {\n/* the verified axe.min.js */\n;\n    return module.exports;\n  })({ exports: {} }, undefined, undefined);\n');
+    expect(checker).toContain('if (!axeCore || typeof axeCore.run !== "function" || axeCore.version !== expected) {');
+    expect(checker).toContain('axeCore.run(document, options).then(');
+    expect(checker).toContain('    return _RUN_AXE.replace(_AXE_SOURCE_SLOT, _axe_source(), 1)\n');
+    expect(checker).toContain('self.driver.execute_async_script(script, AXE_VERSION, AXE_OPTIONS, HTML_LIMIT)');
+    // The only window.axe left is in the docstrings: no script reads it.
+    expect(checker).not.toMatch(/window\.axe\.|window\.axe &&|_inject|execute_script\(_axe_source/);
+    expect(checker).toContain('AXE_OPTIONS = {"runOnly": {"type": "tag", "values": WCAG_TAGS}, "resultTypes": ["violations"], "iframes": False}');
+    expect(checker).toContain('an editor or git changed its line endings or trailing whitespace');
+  });
+
+  it('the report name is a file name: no path out of the reports directory', () => {
+    const checker = text(gen(SELENIUM), CHECKER);
+    expect(checker).toContain('REPORT_NAME_FORBIDDEN = "/\\\\:"');
+    expect(checker).toContain('        if not name.strip(".") or any(char in name for char in REPORT_NAME_FORBIDDEN):\n            raise ValueError(');
+  });
+  it('the browser returns a small payload; the report keeps the URL and the version; timeouts and navigations are named', () => {
+    const checker = text(gen(SELENIUM), CHECKER);
+    for (const field of ['id: rule.id', 'impact: rule.impact', 'help: rule.help', 'helpUrl: rule.helpUrl', 'target: node.target', 'html: short(node.html)', 'failureSummary: node.failureSummary']) {
+      expect(checker, field).toContain(field);
+    }
+    expect(checker).not.toContain('violations: results.violations }');
+    expect(checker).toContain('HTML_LIMIT = 300');
+    expect(checker).toContain('report = {"url": result.get("url") or url, "axe_version": AXE_VERSION, "violations": violations}');
+    expect(checker).toContain('" >> ".join(part)');
+    expect(checker).toContain('kind.__name__ in ("TimeoutException", "ScriptTimeoutException")');
+    expect(checker).toContain('driver.set_script_timeout(120)');
+    expect(checker).toContain('the page navigated during the axe scan');
+    expect(checker).not.toMatch(/^(from|import) selenium/m);
+  });
+
+  it('a browser-free smoke test checks the report with a fake WebDriver, with the examples only', () => {
+    const test = text(gen(SELENIUM), 'tests/web/test_accessibility_report.py');
+    expect(test).toContain(`from ${PKG}.pages.webdriver_a11y import (\n    AXE_SCRIPT,\n    AXE_VERSION,\n    AccessibilityChecker,\n    blocking,\n)`);
+    expect(test.match(/@pytest\.mark\.smoke/g)).toHaveLength(5);
+    expect(test).toContain('vendored in script and args[0] == AXE_VERSION');
+    expect(test).toContain('for name in ("../escape", "sub/dir", "sub\\\\dir", "C:report", "..", ""):');
+    expect(test).not.toContain('@pytest.mark.a11y');
+    expect(gen(SELENIUM, {}, { includeExamples: false }).has('tests/web/test_accessibility_report.py')).toBe(false);
+    const multi = gen(SELENIUMBASE, { structure: 'multi' });
+    expect([...multi.keys()].find((path) => path.endsWith('/test_accessibility_report.py'))).toMatch(/^tests\/ui-tests\//);
+  });
+
+  it('.editorconfig and .gitattributes leave vendor/ as published, only with axe-selenium', () => {
+    const tree = gen(SELENIUM);
+    const plain = gen({ web: ['selenium'], api: ['requests'] });
+    const editorconfig = text(tree, '.editorconfig');
+    expect(editorconfig.startsWith(text(plain, '.editorconfig'))).toBe(true);
+    expect(editorconfig).toContain('\n[vendor/**]\ncharset = unset\nend_of_line = unset\ninsert_final_newline = unset\ntrim_trailing_whitespace = false\n');
+    expect(text(plain, '.editorconfig')).not.toContain('vendor');
+    const gitattributes = text(tree, '.gitattributes');
+    expect(gitattributes.startsWith(text(plain, '.gitattributes'))).toBe(true);
+    expect(gitattributes).toMatch(/\nvendor\/\*\* -text -diff\n$/);
+    expect(text(plain, '.gitattributes')).not.toContain('vendor');
+  });
+
+  it('vendor/axe-core/README.md gives the provenance and the update; Renovate tracks AXE_VERSION in its own pull request', () => {
+    const readme = text(gen(SELENIUM), 'vendor/axe-core/README.md');
+    for (const fact of [
+      'https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz',
+      'sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==',
+      AXE_SHA256,
+      `\`src/${PKG}/pages/webdriver_a11y.py\``,
+    ]) expect(readme, fact).toContain(fact);
+    expect(readme).not.toContain('Renovate');
+    const multiReadme = text(gen(SELENIUM, { structure: 'multi' }), 'vendor/axe-core/README.md');
+    expect(multiReadme).toContain(`\`framework/framework-ui/src/${PKG}_ui/pages/webdriver_a11y.py\``);
+
+    const renovated = gen({ ...SELENIUM, quality: ['renovate'] });
+    expect(text(renovated, 'vendor/axe-core/README.md')).toContain('With Renovate, a pull request bumps `AXE_VERSION` only');
+    const config = JSON.parse(text(renovated, 'renovate.json')) as { customManagers: unknown[]; packageRules: Record<string, unknown>[] };
+    expect(config.customManagers).toEqual([
+      {
+        customType: 'regex',
+        managerFilePatterns: ['**/pages/webdriver_a11y.py'],
+        matchStrings: ['AXE_VERSION = "(?<currentValue>[^"]+)"'],
+        depNameTemplate: 'axe-core',
+        datasourceTemplate: 'npm',
+        versioningTemplate: 'npm',
+      },
+    ]);
+    expect(new RegExp('AXE_VERSION = "(?<currentValue>[^"]+)"').exec(text(renovated, CHECKER))?.groups?.['currentValue']).toBe('4.14.1');
+    expect(config.packageRules[0]).toMatchObject({ groupName: 'test stack (minor and patch)', matchDepNames: ['!axe-core'] });
+    expect(config.packageRules[1]).toMatchObject({ matchDepNames: ['axe-core'], matchManagers: ['custom.regex'] });
+    const plain = JSON.parse(text(gen({ web: ['selenium'], api: ['requests'], quality: ['renovate'] }), 'renovate.json')) as Record<string, unknown>;
+    expect(plain).not.toHaveProperty('customManagers');
+    expect(JSON.stringify(plain)).not.toContain('axe');
+  });
+
+  it('README: the multi paths of the checker and the examples, and the smoke check of axe-core', () => {
+    const readme = text(gen(SELENIUMBASE, { structure: 'multi' }), 'README.md');
+    expect(readme).toContain(`\`framework/framework-ui/src/${PKG}_ui/pages/webdriver_a11y.py\``);
+    expect(readme).toMatch(/`tests\/ui-tests\/[a-z_]+\/test_accessibility_seleniumbase\.py`/);
+    expect(readme).toMatch(/`tests\/ui-tests\/[a-z_]+\/test_accessibility_report\.py`/);
+    expect(readme).not.toContain('`tests/web/test_accessibility');
+    expect(readme).not.toContain(`src/${PKG}/pages/webdriver_a11y.py`);
+    expect(readme).toContain('the axe-core smoke checks of the login page run axe-core in the browser');
+    expect(readme).toContain('`iframes: false`');
+    expect(text(gen({ web: ['selenium'], api: ['requests'] }), 'README.md')).not.toContain('axe-core smoke checks');
+  });
   it('every CI runs the a11y tests in the non-functional job with Google Chrome and no Playwright', () => {
     for (const [ci, { file, vcs }] of Object.entries({ ...CONTAINER_CI, ...HOSTED_CI })) {
       const content = text(gen({ ...SELENIUM, ci: [ci], vcs: [vcs] }), file);
@@ -189,7 +298,9 @@ describe('axe-selenium (plan 9h, L1)', () => {
     expect(readme).toContain('- **Accessibility, axe-core in the WebDriver browser** (`uv run pytest -m a11y`)');
     expect(readme).toContain(`\`src/${PKG}/pages/webdriver_a11y.py\``);
     expect(readme).toContain('`vendor/axe-core/axe.min.js`');
-    expect(readme).toContain('Example: `tests/web/test_accessibility_selenium.py`.');
+    expect(readme).toContain('Examples:\n  `tests/web/test_accessibility_selenium.py`\n  (a smoke test plants a `window.axe` in the page to show it is not used); `tests/web/test_accessibility_report.py` checks the\n  checker with a fake WebDriver in the smoke run.');
+    expect(readme).toContain('runs that copy in a scope of its own (a `window.axe` of the page never stands in for it)');
+    expect(readme).not.toContain('unless the page already runs');
     expect(readme).not.toContain('pages/a11y.py');
     const sonar = text(gen({ ...SELENIUM, quality: ['sonar'] }), 'sonar-project.properties');
     expect(sonar).toMatch(/^sonar\.exclusions=.*,vendor\/\*\*$/m);

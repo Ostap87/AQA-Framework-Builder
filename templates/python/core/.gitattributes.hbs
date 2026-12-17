@@ -7,3 +7,7 @@
 *.png -text
 *.jpg -text
 *.zip -text
+{{#if has.axeSelenium}}
+# axe-core as published on npm (its SHA-256 is checked): no line-ending conversion, no text diff.
+vendor/** -text -diff
+{{/if}}

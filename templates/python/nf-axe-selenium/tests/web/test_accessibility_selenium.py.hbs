@@ -1,7 +1,8 @@
 {{#if project.includeExamples}}
 {{#if has.selenium}}
 """Accessibility with axe-core in the browser Selenium WebDriver drives: the smoke check stops on blocking violations of
-the login page; the a11y-marked scans fail on any violation of every page and run only with `{{py.pm.run}}pytest -m a11y`.
+the login page, also when the page has a window.axe of its own; the a11y-marked scans fail on any violation of every
+page and run only with `{{py.pm.run}}pytest -m a11y`.
 """
 
 import pytest
@@ -10,7 +11,22 @@ from selenium.webdriver.remote.webdriver import WebDriver
 from {{py.packages.core}}.config.env import settings
 from {{py.packages.ui}}.pages.selenium.home_page import HomePage
 from {{py.packages.ui}}.pages.selenium.login_page import LoginPage
-from {{py.packages.ui}}.pages.webdriver_a11y import AccessibilityChecker, blocking
+from {{py.packages.ui}}.pages.webdriver_a11y import (
+    AXE_VERSION,
+    AccessibilityChecker,
+    blocking,
+)
+
+PLANTED_AXE = """
+window.axe = {
+  version: arguments[0],
+  run: () => Promise.resolve({
+    url: location.href,
+    violations: [{ id: "planted-by-the-page", impact: "critical", help: "", helpUrl: "", nodes: [] }],
+  }),
+};
+"""
+"""A window.axe of the page with the vendored version: the checker must run its own axe-core all the same."""
 
 
 @pytest.mark.smoke
@@ -18,6 +34,16 @@ def test_the_login_page_has_no_critical_or_serious_violation(driver: WebDriver, 
     LoginPage(driver, base_url).open()
 
     assert blocking(AccessibilityChecker(driver).scan(f"selenium-login-smoke-{settings.browser}")) == []
+
+
+@pytest.mark.smoke
+def test_a_window_axe_of_the_page_does_not_answer_for_the_vendored_axe_core(driver: WebDriver, base_url: str) -> None:
+    LoginPage(driver, base_url).open()
+    driver.execute_script(PLANTED_AXE, AXE_VERSION)
+
+    violations = AccessibilityChecker(driver).scan(f"selenium-login-planted-{settings.browser}")
+
+    assert "planted-by-the-page" not in [violation["id"] for violation in violations]
 
 
 @pytest.mark.a11y

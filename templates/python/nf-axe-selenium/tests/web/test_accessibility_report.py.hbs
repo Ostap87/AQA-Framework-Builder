@@ -1,0 +1,121 @@
+{{#if project.includeExamples}}
+"""The axe-core checker without a browser: a fake WebDriver answers its scan, so the smoke run checks the script it
+sends, the report, and the scans that fail (an error of axe-core, a navigation, a timeout, a report name with a path).
+"""
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from {{py.packages.ui}}.pages.webdriver_a11y import (
+    AXE_SCRIPT,
+    AXE_VERSION,
+    AccessibilityChecker,
+    blocking,
+)
+
+PAGE = "https://example.test/login"
+RESULT: dict[str, Any] = {
+    "url": PAGE,
+    "violations": [
+        {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast",
+            "nodes": [
+                {"target": ["#login"], "html": '<button id="login">', "failureSummary": "Fix any of the following"},
+                {"target": [["demo-app", "#inner"]], "html": '<span id="inner">', "failureSummary": None},
+            ],
+        },
+        {
+            "id": "region",
+            "impact": "moderate",
+            "help": "All page content should be contained by landmarks",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region",
+            "nodes": [],
+        },
+    ],
+}
+
+
+class TimeoutException(Exception):
+    """Named like the exception Selenium raises when a script outruns the script timeout."""
+
+
+class FakeDriver:
+    """Answers execute_async_script like a browser on PAGE with axe-core: with `result`, or with `error`."""
+
+    def __init__(
+        self, result: dict[str, Any] = RESULT, *, error: Exception | None = None, moves_to: str = PAGE
+    ) -> None:
+        self.current_url = PAGE
+        self.timeouts = SimpleNamespace(script=30)
+        self.result = result
+        self.error = error
+        self.moves_to = moves_to
+        self.scans: list[tuple[str, tuple[Any, ...]]] = []
+
+    def execute_script(self, _script: str, /, *_args: Any) -> Any:
+        return 1500
+
+    def execute_async_script(self, script: str, /, *args: Any) -> Any:
+        self.scans.append((script, args))
+        self.current_url = self.moves_to
+        if self.error is not None:
+            raise self.error
+        return self.result
+
+
+@pytest.mark.smoke
+def test_every_scan_runs_the_vendored_axe_core_and_reports_the_failing_elements(tmp_path: Path) -> None:
+    driver = FakeDriver()
+    checker = AccessibilityChecker(driver, tmp_path)
+
+    checker.scan("first")
+    violations = checker.scan("fake")
+
+    vendored = AXE_SCRIPT.read_text(encoding="utf-8")
+    assert [vendored in script and args[0] == AXE_VERSION for script, args in driver.scans] == [True, True]
+    report = json.loads((tmp_path / "fake.json").read_text(encoding="utf-8"))
+    assert report["url"] == PAGE
+    assert report["axe_version"] == AXE_VERSION
+    assert report["violations"] == violations
+    assert [node["target"] for node in violations[0]["nodes"]] == ["#login", "demo-app >> #inner"]
+    assert [violation["id"] for violation in blocking(violations)] == ["color-contrast"]
+
+
+@pytest.mark.smoke
+def test_an_error_of_axe_core_fails_the_scan(tmp_path: Path) -> None:
+    driver = FakeDriver({"error": f"the vendored script is axe-core 4.8.0, expected {AXE_VERSION}"})
+
+    with pytest.raises(RuntimeError, match="axe-core failed on .*expected"):
+        AccessibilityChecker(driver, tmp_path).scan("fake")
+
+
+@pytest.mark.smoke
+def test_a_navigation_during_the_scan_fails(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="navigated during the axe scan"):
+        AccessibilityChecker(FakeDriver(moves_to="https://example.test/home"), tmp_path).scan("fake")
+
+
+@pytest.mark.smoke
+def test_a_scan_that_outruns_the_script_timeout_names_the_timeout(tmp_path: Path) -> None:
+    driver = FakeDriver(error=TimeoutException("script timeout"))
+
+    with pytest.raises(TimeoutError, match="script timeout of 30 s .*1500 elements"):
+        AccessibilityChecker(driver, tmp_path).scan("fake")
+
+
+@pytest.mark.smoke
+def test_a_report_name_with_a_path_is_refused(tmp_path: Path) -> None:
+    checker = AccessibilityChecker(FakeDriver(), tmp_path)
+
+    for name in ("../escape", "sub/dir", "sub\\dir", "C:report", "..", ""):
+        with pytest.raises(ValueError, match="is not a file name"):
+            checker.scan(name)
+    assert list(tmp_path.iterdir()) == []
+{{/if}}
