@@ -321,10 +321,12 @@ test('TypeScript (plan 7f2): the Non-functional testing step adds axe, k6 and th
   await openApp(page);
   await picker(page).getByText('TypeScript', { exact: true }).click();
   await expectSteps(page, TS_STEP_TITLES);
-  // The step comes right after Reports and before Code quality.
+  // The step comes after Reports and before Code quality: as in Java, right after Test management and before Patterns & architecture.
   const index = TS_STEP_TITLES.indexOf('Non-functional testing');
-  expect(TS_STEP_TITLES[index - 1]).toBe('Reports');
-  expect(TS_STEP_TITLES[index + 1]).toBe('Code quality');
+  expect(index).toBeGreaterThan(TS_STEP_TITLES.indexOf('Reports'));
+  expect(index).toBeLessThan(TS_STEP_TITLES.indexOf('Code quality'));
+  expect(TS_STEP_TITLES[index - 1]).toBe('Test management');
+  expect(TS_STEP_TITLES[index + 1]).toBe('Patterns & architecture');
   const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
   const choose = [/^axe-core for Playwright/, /^Grafana k6/, /^Dependency audit/];
   for (const title of TS_STEP_TITLES.slice(1)) {
