@@ -8,9 +8,9 @@ fails when a script of the page could intercept the copy while it loads (an acce
 accessor on Object.prototype) and when run or version of the loaded copy are not its own data properties; before the
 run starts, window.axe is the page's again. A page script can still tamper with the built-ins axe-core uses (Promise,
 Array, DOM methods): the check is no defence against a hostile page. The browser returns only the fields the report
-keeps; reports and errors name the page without its query and fragment, which may carry tokens. The content of iframes
-is not scanned (`iframes: false`): axe needs its script in every frame, and the checker evaluates it in the top document
-only.
+keeps; reports and errors name the page without its user info, query and fragment, which may carry secrets. The
+content of iframes is not scanned (`iframes: false`): axe needs its script in every frame, and the checker evaluates it
+in the top document only.
 Automatic rules find about half of the WCAG issues: keyboard use and screen readers still need a manual check.
 """
 
@@ -206,8 +206,13 @@ def violations_of(result: dict[str, Any]) -> list[Violation]:
 
 
 def _shown(url: str) -> str:
-    """The page URL a report or an error names: without its query and fragment, which may carry tokens."""
-    return urlsplit(url)._replace(query="", fragment="").geturl()
+    """The page URL a report or an error names: without its user info, query and fragment, which may carry secrets."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if ":" in host:
+        host = f"[{host}]"
+    netloc = host if parts.port is None else f"{host}:{parts.port}"
+    return parts._replace(netloc=netloc, query="", fragment="").geturl()
 
 
 def _unless_failing(explain: Callable[[], str | None]) -> str | None:

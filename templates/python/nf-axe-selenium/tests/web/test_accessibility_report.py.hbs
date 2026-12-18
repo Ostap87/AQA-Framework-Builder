@@ -1,7 +1,7 @@
 {{#if project.includeExamples}}
 """The axe-core checker without a browser: a fake WebDriver answers its scan, so the smoke run checks the script it
-sends, the report without the query of the page, and the scans that fail (a changed axe.min.js, an error of axe-core, a
-navigation, a timeout, a browser that dies with the scan, a bad report name).
+sends, the report without the user info and query of the page, and the scans that fail (a changed axe.min.js, an
+error of axe-core, a navigation, a timeout, a browser that dies with the scan, a bad report name).
 """
 
 import json
@@ -115,6 +115,21 @@ def test_reports_and_errors_name_the_page_without_its_query_and_fragment(tmp_pat
     with pytest.raises(RuntimeError, match="failed on https://example.test/login: axe-core broke"):
         AccessibilityChecker(failing, tmp_path).scan("failing")
     assert json.loads((tmp_path / "fake.json").read_text(encoding="utf-8"))["url"] == PAGE
+
+
+@pytest.mark.smoke
+def test_reports_and_errors_name_the_page_without_its_user_info(tmp_path: Path) -> None:
+    page = "http://u:secret@127.0.0.1:8080/page"
+    AccessibilityChecker(FakeDriver({**RESULT, "url": page}, at=page), tmp_path).scan("fake")
+    with pytest.raises(RuntimeError) as failed:
+        AccessibilityChecker(FakeDriver({"error": "axe-core broke"}, at=page), tmp_path).scan("failing")
+
+    report = (tmp_path / "fake.json").read_text(encoding="utf-8")
+    assert json.loads(report)["url"] == "http://127.0.0.1:8080/page"
+    assert "secret" not in report
+    assert "secret" not in str(failed.value)
+    assert "http://127.0.0.1:8080/page" in str(failed.value)
+    assert webdriver_a11y._shown("http://u:p@[::1]:8080/page?q=1") == "http://[::1]:8080/page"
 
 
 @pytest.mark.smoke

@@ -213,7 +213,8 @@ describe('axe-selenium (plan 9h, L1)', () => {
     expect(checker).not.toContain('violations: results.violations }');
     expect(checker).toContain('HTML_LIMIT = 300');
     expect(checker).toContain('report = {"url": _shown(result.get("url") or url), "axe_version": AXE_VERSION, "violations": violations}');
-    expect(checker).toContain('    return urlsplit(url)._replace(query="", fragment="").geturl()\n');
+    expect(checker).toContain('    netloc = host if parts.port is None else f"{host}:{parts.port}"\n    return parts._replace(netloc=netloc, query="", fragment="").geturl()\n');
+    expect(checker).toContain('    if ":" in host:\n        host = f"[{host}]"\n');
     expect(checker).toContain('raise RuntimeError(f"axe-core failed on {_shown(url)}: {result[\'error\']}")');
     expect(checker).toContain('from {_shown(url)} to {_shown(now)}');
     // On the error path the driver may be gone: asking it again must not replace the error of the scan.
@@ -229,11 +230,13 @@ describe('axe-selenium (plan 9h, L1)', () => {
   it('a browser-free smoke test checks the report with a fake WebDriver, with the examples only', () => {
     const test = text(gen(SELENIUM), 'tests/web/test_accessibility_report.py');
     expect(test).toContain(`from ${PKG}.pages.webdriver_a11y import (\n    AXE_SCRIPT,\n    AXE_VERSION,\n    AccessibilityChecker,\n    blocking,\n)`);
-    expect(test.match(/@pytest\.mark\.smoke/g)).toHaveLength(8);
+    expect(test.match(/@pytest\.mark\.smoke/g)).toHaveLength(9);
     expect(test).toContain('    changed.write_bytes(AXE_SCRIPT.read_bytes() + b"\\n")\n');
     expect(test).toContain('    finally:\n        webdriver_a11y._axe_source.cache_clear()\n        webdriver_a11y._run_axe_script.cache_clear()\n    assert driver.scans == []\n');
     expect(test).toContain('    with pytest.raises(TimeoutException, match="script timeout"):\n');
     expect(test).toContain('PAGE_WITH_TOKEN = f"{PAGE}?token=secret#state"');
+    expect(test).toContain('    page = "http://u:secret@127.0.0.1:8080/page"\n');
+    expect(test).toContain('    assert "secret" not in str(failed.value)\n');
     expect(test).toContain('vendored in script and args[0] == AXE_VERSION');
     expect(test).toContain('paths = ["../escape", "sub/dir", "sub\\\\dir", "C:report", "..", ""]');
     expect(test).toContain('not_on_windows = ["a*b", "a?b", \'a"b\', "a<b>", "a|b", "a\\tb"]');
@@ -337,7 +340,7 @@ describe('axe-selenium (plan 9h, L1)', () => {
     expect(readme).toContain('Examples:\n  `tests/web/test_accessibility_selenium.py`\n  (smoke tests plant a `window.axe` in the page to show it is not used, and hooks that could intercept axe-core to show\n  they fail the scan); `tests/web/test_accessibility_report.py` checks the checker with a fake WebDriver in the smoke run.');
     expect(readme).toContain('runs that copy in a scope of its own (an axe-core the page ships does not replace it; the\n  scan fails when a script of the page could intercept that copy while it loads');
     expect(readme).toContain('(`name`: 1 to 200 letters, digits, `_`, `.` or `-`, at most 200 bytes in\n  UTF-8)');
-    expect(readme).toContain('(without its query and fragment, which may carry tokens; errors name it the same way)');
+    expect(readme).toContain('(without its user info, query and fragment, which may carry secrets; errors name it the same way)');
     expect(readme).not.toContain('unless the page already runs');
     expect(readme).not.toContain('pages/a11y.py');
     const sonar = text(gen({ ...SELENIUM, quality: ['sonar'] }), 'sonar-project.properties');

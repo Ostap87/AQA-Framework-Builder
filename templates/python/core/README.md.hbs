@@ -479,8 +479,8 @@ check the helpers without the external tool{{#if has.axeSelenium}} (but the axe-
   4.14.1 with every scan and runs that copy in a scope of its own (an axe-core the page ships does not replace it; the
   scan fails when a script of the page could intercept that copy while it loads, though a hostile page can still tamper
   with the built-ins axe-core uses), runs the WCAG 2.0, 2.1 and 2.2 A and AA rules and writes the URL of the page
-  (without its query and fragment, which may carry tokens; errors name it the same way), the axe-core version and the
-  violations (rule, impact, help link and the failing elements with their selector, shortened HTML and failure summary)
+  (without its user info, query and fragment, which may carry secrets; errors name it the same way), the axe-core
+  version and the violations (rule, impact, help link and the failing elements with their selector, shortened HTML and failure summary)
   to `nonfunctional-reports/a11y/<name>.json` (`name`: 1 to 200 letters, digits, `_`, `.` or `-`, at most 200 bytes in
   UTF-8); `blocking(violations)` keeps the critical and serious ones, which fail the test. A navigation during the scan fails it; when axe outruns the
   WebDriver script timeout, the error names the timeout and the number of elements of the page (raise the timeout with
