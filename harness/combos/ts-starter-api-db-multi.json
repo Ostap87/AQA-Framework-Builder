@@ -1,0 +1,67 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Starter Api Db Multi",
+    "artifactId": "ts-starter-api-db-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsstarterapidbmulti",
+    "version": "0.1.0",
+    "description": "Starter api-db: the Playwright request client with Ajv and node-postgres as npm workspaces on Node.js 24; the @docker tests start PostgreSQL with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "testcontainers"
+    ],
+    "hardware": [],
+    "assertions": [
+      "ajv"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

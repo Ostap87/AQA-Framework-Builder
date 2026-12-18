@@ -1,5 +1,5 @@
 {{#if project.includeExamples}}
-{{#if (or has.pino has.testAdapter)}}
+{{#if (or has.logging has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';
@@ -51,7 +51,7 @@ test.describe('MongoDB (container)', { tag: '@docker' }, () => {
     container = await new MongoDBContainer(MONGO_IMAGE).start();
     // The container is a one-member replica set; directConnection talks to it without discovering the members.
     client = await openMongo(`${container.getConnectionString()}?directConnection=true`);
-    await users().createIndex({ username: 1 }, { unique: true });
+    await users().createIndexes([{ key: { username: 1 }, unique: true }]);
     await users().insertOne(toDocument(DEMO_USER));
   });
 

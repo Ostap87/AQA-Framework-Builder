@@ -1,0 +1,52 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { SerialPort } from 'serialport';
+{{fitImport "Limits" "src/hardware/qat/limits.ts"}}
+{{fitImport "TestRecord" "src/hardware/qat/testRecord.ts"}}
+{{fitImport "SerialDevice" "src/hardware/serial/serialDevice.ts"}}
+{{fitImport "SerialSimulator" "src/hardware/serial/serialSimulator.ts"}}
+{{fitImport "finishAndAssert" "src/hardware/qat/evidence.ts"}}
+
+/** The firmware console of the fake: version, board temperature and an LED. */
+function firmware(command: string): string {
+  if (command === 'VER?') return '1.2.3';
+  if (command === 'TEMP?') return '41.5';
+  if (command.startsWith('LED ')) return 'OK';
+  return 'ERR unknown command';
+}
+
+// A firmware console procedure over a serial link, against serialport's in-memory mock port. On the bench, use
+// SerialDevice.at('COM3', 115200) (or '/dev/ttyUSB0'); the procedure stays the same.
+test.describe('Serial console procedure against the simulator', () => {
+  test('queries a firmware console over a serial link', { tag: '@smoke' }, async () => {
+    const simulator = new SerialSimulator(firmware);
+    const dut = new SerialDevice(simulator.link);
+    try {
+      await dut.open();
+      const record = TestRecord.start('serial-firmware-check', await dut.identify());
+
+      record.check('firmware version', (await dut.query('VER?')) === '1.2.3');
+      record.measure(
+        'board temperature',
+        await dut.queryNumber('TEMP?'),
+        Limits.between(0, 85, 'degC').withMarginal(10),
+      );
+      record.check('LED switched on', (await dut.query('LED ON')) === 'OK');
+
+      await finishAndAssert(record);
+      expect(simulator.written).toEqual(['VER?', 'TEMP?', 'LED ON']);
+    } finally {
+      await dut.close();
+    }
+  });
+
+  test('the native serial binding lists the ports of this machine', async () => {
+    // Proves that the prebuilt binding of @serialport/bindings-cpp loads; a machine without ports lists none.
+    expect(Array.isArray(await SerialPort.list())).toBe(true);
+  });
+});
+{{/if}}

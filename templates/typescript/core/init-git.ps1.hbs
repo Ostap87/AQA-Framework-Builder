@@ -11,7 +11,26 @@ if (-not (Test-Path -Path '.git')) {
     Invoke-Git init -q
     Invoke-Git symbolic-ref HEAD refs/heads/main
 }
-# Commit the lockfile with the project, so every machine and the CI install the same dependency tree.
+{{#if has.husky}}
+# Husky runs .husky/pre-commit before every commit ({{#if has.gitleaks}}the gitleaks scan, then {{/if}}lint-staged); it points core.hooksPath at
+# .husky/_ on every install of the dependencies.
+if (Test-Path -Path 'node_modules/husky/bin.js') {
+    node node_modules/husky/bin.js
+    if ($LASTEXITCODE -ne 0) { throw "husky failed with exit code $LASTEXITCODE" }
+    Write-Output "Git hooks: core.hooksPath is $(git config --get core.hooksPath) (Husky)."
+} else {
+    Write-Output "Git hooks: run '{{pm.install}}' to turn on the Husky pre-commit hook."
+}
+{{else if has.gitleaks}}
+# The pre-commit hook in .githooks scans every commit for secrets (with gitleaks installed, see the README).
+$hooksPath = git config --get core.hooksPath
+if (-not $hooksPath) {
+    Invoke-Git config core.hooksPath .githooks
+    Write-Output 'Git hooks: core.hooksPath is .githooks (the gitleaks pre-commit hook).'
+} elseif ($hooksPath -ne '.githooks') {
+    Write-Warning "Git hooks: core.hooksPath is already $hooksPath, so .githooks/pre-commit is not used; add it to your hooks yourself."
+}
+{{/if}}# Commit the lockfile with the project, so every machine and the CI install the same dependency tree.
 if (-not (Test-Path -Path '{{pm.lockFile}}')) {
     Write-Output 'Creating {{pm.lockFile}} ({{pm.lockOnly}})...'
     try {
@@ -23,8 +42,8 @@ if (-not (Test-Path -Path '{{pm.lockFile}}')) {
     if (-not $locked) { Write-Warning "Could not create {{pm.lockFile}}: run '{{pm.install}}' later and commit it." }
 }
 Invoke-Git add -A
-# Windows file systems do not store the executable bit: record it for the Unix script.
-Invoke-Git update-index --chmod=+x init-git.sh
+# Windows file systems do not store the executable bit: record it for the Unix {{#if has.gitleaks}}scripts{{else}}script{{/if}}.
+Invoke-Git update-index --chmod=+x init-git.sh{{#if has.gitleaks}} .githooks/pre-commit{{/if}}
 
 git diff --cached --quiet
 if ($LASTEXITCODE -eq 0) {

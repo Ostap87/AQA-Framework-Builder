@@ -1,0 +1,62 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Xray Single",
+    "artifactId": "ts-xray-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsxraysingle",
+    "version": "0.1.0",
+    "description": "Xray annotations in the JUnit report, imported by GitHub Actions, with dotenv and envalid",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv",
+      "envalid"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "tms": [
+      "xray"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true
+  }
+}

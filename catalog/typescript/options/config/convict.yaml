@@ -1,0 +1,59 @@
+id: convict
+step: config
+name: convict
+summary:
+  en: >-
+    convict 6.2.5 as the file layer of src/config/env.ts: config/<env>.json per environment (ENV picks it), checked
+    against a schema, so an unknown key or a value of the wrong type stops the run; an environment variable wins over
+    the file.
+  uk: >-
+    convict 6.2.5 як шар файлів у src/config/env.ts: config/<env>.json для кожного середовища (його обирає ENV),
+    перевірений за схемою, тож невідомий ключ чи значення неправильного типу зупиняють запуск; змінна середовища має
+    перевагу над файлом.
+details:
+  en: >-
+    Why chosen: Mozilla's schema-first configuration (about 2 million downloads a week): each key of the file has a
+    type and a description in one schema in src/config/env.ts, so a typo such as baseURl fails at start-up instead of
+    being ignored. The keys are the camelCase form of the environment variables (BASE_URL → baseUrl); the precedence
+    (environment variable, file, default) and the typed env object do not change. Apache-2.0; the types come from
+    @types/convict. When not: you want several merged files per environment without a schema (node-config). Only one
+    file layer per project: it cannot be combined with node-config.
+  uk: >-
+    Чому обирають: конфігурація від Mozilla, що починається зі схеми (близько 2 мільйонів завантажень на тиждень):
+    кожен ключ файлу має тип і опис в одній схемі в src/config/env.ts, тож одрук на кшталт baseURl зупиняє запуск, а
+    не ігнорується. Ключі — це змінні середовища в camelCase (BASE_URL → baseUrl); порядок пріоритетів (змінна
+    середовища, файл, значення за замовчуванням) і типізований об'єкт env не змінюються. Apache-2.0; типи дає
+    @types/convict. Коли не підходить: потрібно кілька об'єднаних файлів на середовище без схеми (node-config). Лише
+    один шар файлів на проєкт: не поєднується з node-config.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [node-config]
+    reason:
+      en: A project has one configuration file layer; convict cannot be combined with node-config.
+      uk: У проєкті один шар файлів конфігурації; convict не поєднується з node-config.
+    fixStep: config
+    alternatives: [node-config]
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 6.2.5
+    artifacts: []
+    packages:
+      - name: convict
+        version: 6.2.5
+      - name: "@types/convict"
+        version: 6.1.6
+        dev: true
+templates: [config-file]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/convict
+  - https://www.npmjs.com/package/@types/convict
+  - https://github.com/mozilla/node-convict
+docsUrl: https://github.com/mozilla/node-convict/tree/master/packages/convict#readme

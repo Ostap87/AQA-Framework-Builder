@@ -1,0 +1,36 @@
+id: prisma-postgresql
+step: db
+name: Prisma driver adapter for PostgreSQL
+summary:
+  en: >-
+    @prisma/adapter-pg, added automatically when Prisma and PostgreSQL are selected: the Prisma client reaches
+    PostgreSQL through the project's pg driver.
+  uk: >-
+    @prisma/adapter-pg — додається автоматично, коли обрано Prisma і PostgreSQL: клієнт Prisma працює з PostgreSQL
+    через драйвер pg проєкту.
+details:
+  en: >-
+    Added automatically, not selectable. @prisma/adapter-pg 7.10.1 (Apache-2.0), the same release as Prisma; it uses the
+    pg of the PostgreSQL option.
+  uk: >-
+    Додається автоматично, самостійно не обирається. @prisma/adapter-pg 7.10.1 (Apache-2.0), той самий випуск, що й
+    Prisma; використовує pg з опції PostgreSQL.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 7.10.1
+    artifacts: []
+    packages:
+      - name: "@prisma/adapter-pg"
+        version: 7.10.1
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@prisma/adapter-pg
+  - https://github.com/prisma/prisma/tree/main/packages/adapter-pg
+docsUrl: https://www.prisma.io/docs/orm/overview/databases/postgresql

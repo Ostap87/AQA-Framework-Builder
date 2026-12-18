@@ -85,11 +85,14 @@ What the app offers:
   generated README (standards, tools that are not options, caveats). It only adds: it never overrides an option you
   chose, never pre-selects a paid or restrictive-license tool and never makes the selection invalid. Switching the
   domain withdraws what the previous one added and you have not touched; a starter keeps the domain. The CLI applies a
-  preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain.
+  preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain. TypeScript has the
+  same fourteen domains (plan 7i1b), recommending its own options (for example FHIR through fhir-kit-client, Faker,
+  Kafka, gRPC, SOAP) with notes rewritten for Node.js.
 - **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
-  project details; the notice offers your previous selection back. Each starter is a harness combo.
+  project details; the notice offers your previous selection back. Each starter is a harness combo. TypeScript has
+  six of them (plan 7i1a): Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,
@@ -451,10 +454,12 @@ option: `node` on `PATH` when it matches, else the directory in `HARNESS_NODE_<m
 `HARNESS_NODE_26`), else the version `fnm` has installed (`fnm install 22`, `fnm install 26`); without it the combo
 SKIPs. The harness generates the project, installs it with its package manager (pnpm and Yarn through a Corepack the
 harness installs once per run), downloads Firefox/WebKit when the combo chose them, runs `typecheck` (and `lint` /
-`format:check` when the project has them), then `test:smoke` and the full run, counting the tests from the runner's
+`format:check` / `knip` when the project has them), then `test:smoke` and the full run, counting the tests from the runner's
 JSON report (Playwright, Vitest or Jest, chosen from the project's `test` script; for Vitest and Jest the executed
 tests are the passed and failed ones), and a last `test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
-`fullTestsMin` / `fullTestsMax` and `fullRunExceedsSmoke`. The browser is `PW_CHANNEL` (default `msedge` on Windows,
+`fullTestsMin` / `fullTestsMax` and `fullRunExceedsSmoke`, plus `docker`, `gitHook` (as for Java) and `husky`: a combo
+with the Husky + lint-staged option, whose init-git must set `core.hooksPath` to `.husky/_`, and whose hook must format
+an unformatted JSON file in a commit (with Prettier or Biome). The browser is `PW_CHANNEL` (default `msedge` on Windows,
 `chrome` elsewhere; CI sets Chrome on ubuntu and Edge on windows); the WebDriver engines get `BROWSER` (default
 `edge` when `PW_CHANNEL` is `msedge`, else `chrome`), and Stagehand uses `STAGEHAND_BROWSER_PATH` when it is set (a
 Chromium without a policy that blocks extensions). Each combo gets its own demo port from 4311. For

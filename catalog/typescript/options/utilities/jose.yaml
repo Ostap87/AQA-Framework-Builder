@@ -1,0 +1,44 @@
+id: jose
+step: utilities
+group: security
+name: jose (JWT, JWS, JWE)
+summary:
+  en: >-
+    jose 6.3.1 signs, verifies and decodes JSON Web Tokens in tests: build a token for an API call, check the claims of
+    a token the product issued, reject an expired one. With an example spec.
+  uk: >-
+    jose 6.3.1 підписує, перевіряє й декодує JSON Web Token у тестах: створити токен для виклику API, перевірити
+    claims токена, який видав продукт, відхилити прострочений. Із прикладом специфікації.
+details:
+  en: >-
+    Why chosen: the JWT, JWS, JWE and JWK library of the Node.js ecosystem (MIT, no dependencies, types included), the
+    counterpart of Nimbus JOSE + JWT for Java; it runs on the Web Crypto API, so the same code works in Node.js and the
+    browser. What is generated: with the examples, tests/utilities/jose.spec.ts (HS256 with a test-only secret; real
+    keys come from the environment). When not: the product's tokens are opaque, or an identity provider's SDK already
+    hands the tests a token.
+  uk: >-
+    Чому обирають: бібліотека JWT, JWS, JWE та JWK екосистеми Node.js (MIT, без залежностей, типи вбудовані), аналог
+    Nimbus JOSE + JWT для Java; вона працює на Web Crypto API, тож той самий код працює в Node.js і в браузері. Що
+    генерується: із прикладами — tests/utilities/jose.spec.ts (HS256 з секретом лише для тестів; справжні ключі беруться
+    з оточення). Коли не підходить: токени продукту непрозорі або SDK постачальника ідентичності вже видає тестам
+    токен.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 6.3.1
+    artifacts: []
+    packages:
+      - name: jose
+        version: 6.3.1
+templates: [util-jose]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/jose
+  - https://github.com/panva/jose
+docsUrl: https://github.com/panva/jose/tree/main/docs

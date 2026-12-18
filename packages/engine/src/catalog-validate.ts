@@ -393,7 +393,8 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     });
   }
 
-  // 3c. An accepted peer (plan 7c) names a package of the catalog: the generator overrides it with the project's version.
+  // 3c. An accepted peer (plan 7c) or a pinned dependency (plan 7d4) names a package of the catalog: the generator
+  // overrides it with the project's version.
   const packageNames = new Set(catalog.options.flatMap((o) => (o.versions ?? []).flatMap((v) => (v.packages ?? []).map((p) => p.name))));
   for (const option of catalog.options) {
     (option.versions ?? []).forEach((variant, vi) => {
@@ -404,6 +405,14 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
             optionId: option.id,
             message: `npm package ${p.name} accepts the peer ${peer}, which no option of the catalog adds as a package`,
             ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'acceptPeers', ri)),
+          });
+        });
+        (p.pinDependencies ?? []).forEach((dependency, ri) => {
+          if (packageNames.has(dependency)) return;
+          issues.push({
+            optionId: option.id,
+            message: `npm package ${p.name} pins its dependency ${dependency}, which no option of the catalog adds as a package`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'pinDependencies', ri)),
           });
         });
       });

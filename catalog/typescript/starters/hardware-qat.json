@@ -1,0 +1,60 @@
+{
+  "id": "hardware-qat",
+  "order": 4,
+  "title": {
+    "en": "Hardware QAT",
+    "uk": "QAT для обладнання"
+  },
+  "summary": {
+    "en": "Qualification and acceptance procedures for devices over Modbus TCP, MQTT, OPC UA, SNMP, a serial console and SCPI on Playwright Test with Allure. Every procedure runs against an in-process simulator, so no hardware is needed in CI.",
+    "uk": "Кваліфікаційні та приймальні процедури для пристроїв через Modbus TCP, MQTT, OPC UA, SNMP, послідовну консоль і SCPI на Playwright Test з Allure. Кожна процедура працює з вбудованим симулятором, тож у CI обладнання не потрібне."
+  },
+  "harnessCombo": "ts-starter-hardware-qat-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [
+      "modbus-serial",
+      "mqtt",
+      "node-opcua",
+      "net-snmp",
+      "serialport",
+      "scpi-socket"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [
+      "allure-playwright"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  }
+}

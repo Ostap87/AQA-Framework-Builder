@@ -1,0 +1,63 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Azure Test Plans Single",
+    "artifactId": "ts-azure-test-plans-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsazuretestplanssingle",
+    "version": "0.1.0",
+    "description": "Azure Test Plans reporter, off without AZURE_TEST_PLAN_ID, with Azure Pipelines, convict, envalid and winston",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv",
+      "convict",
+      "envalid"
+    ],
+    "logging": [
+      "winston"
+    ],
+    "reports": [],
+    "tms": [
+      "azure-test-plans"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "azure-repos"
+    ],
+    "ci": [
+      "azure-pipelines"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -1,5 +1,5 @@
 import { ClientError, GraphQLClient } from 'graphql-request';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('graphql');
@@ -8,12 +8,12 @@ const log = componentLogger('graphql');
 /**
  * A graphql-request client for the GraphQL endpoint `endpoint` (e.g. `${env.apiBaseUrl}/graphql`). A response with
  * `errors` rejects with a ClientError (see graphqlErrors); `client.request<Data>(query, variables)` returns `data`.
-{{#if has.pino}}
+{{#if has.logging}}
  * Every call is logged (debug level).
 {{/if}}
  */
 export function createGraphqlClient(endpoint: string): GraphQLClient {
-{{#if has.pino}}
+{{#if has.logging}}
   return new GraphQLClient(endpoint, {
     responseMiddleware: (response, request) => {
       const result = response instanceof ClientError ? response.response : response instanceof Error ? null : response;

@@ -1,16 +1,19 @@
 id: config
-order: 11
+order: 12
 title:
   en: Configuration
   uk: Конфігурація
 learn:
   en: >-
     Configuration keeps the values that differ between environments (base URL, timeouts, credentials) out of the code,
-    so one test runs against dev or stage. The environment variable ENV picks the environment; the default is dev.
+    so one test runs against dev or stage. The environment variable ENV picks the environment; the default is dev. A
+    config file per environment keeps the non-secret settings in the repository, and a schema check fails the run at
+    once on a wrong value instead of in the middle of a test.
   uk: >-
     Конфігурація тримає значення, які відрізняються між середовищами (базова URL-адреса, тайм-аути, облікові дані),
     поза кодом, тож один тест запускається і на dev, і на stage. Змінна середовища ENV обирає середовище; за
-    замовчуванням це dev.
+    замовчуванням це dev. Файл конфігурації для кожного середовища тримає несекретні налаштування в репозиторії, а
+    перевірка схеми зупиняє запуск одразу на хибному значенні, а не посеред тесту.
 select: multi
 required: false
 defaults:

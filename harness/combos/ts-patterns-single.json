@@ -1,0 +1,67 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Patterns Single",
+    "artifactId": "ts-patterns-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspatternssingle",
+    "version": "0.1.0",
+    "description": "ADRs, AGENTS.md and an Object Mother on Fishery and Faker, with Pino, ESLint, Prettier and a Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [
+      "faker",
+      "fishery"
+    ],
+    "config": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "tms": [],
+    "patterns": [
+      "adr",
+      "agents-md",
+      "object-mother"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true
+  }
+}

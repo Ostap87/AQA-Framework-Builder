@@ -1,0 +1,89 @@
+{{#if project.includeExamples}}
+{{#if (or has.logging has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { text } from 'node:stream/consumers';
+import * as Minio from 'minio';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "startS3TestServer" "src/utilities/s3TestServer.ts"}}
+{{fitImport "S3TestServer" "src/utilities/s3TestServer.ts" type=true}}
+
+// The MinIO client works with any S3-compatible server; the @docker tests use one in a container through `test:docker`.
+test.describe('MinIO client', () => {
+  test('a presigned download link is made without a server', { tag: '@smoke' }, async () => {
+    // With the region set, the client signs locally and never asks the server for it.
+    const client = new Minio.Client({
+      endPoint: 'storage.example.com',
+      useSSL: true,
+      accessKey: 'reader',
+      secretKey: 'reader-secret',
+      region: 'us-east-1',
+    });
+
+    const url = new URL(await client.presignedGetObject('reports', 'daily.pdf', 600));
+
+    expect(url.origin + url.pathname).toBe('https://storage.example.com/reports/daily.pdf');
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('600');
+    expect(url.searchParams.get('X-Amz-Credential')).toMatch(/^reader\/\d{8}\/us-east-1\/s3\/aws4_request$/);
+  });
+});
+
+test.describe('MinIO client against a bucket (container)', { tag: '@docker' }, () => {
+  test.describe.configure({ mode: 'default' });
+  let server: S3TestServer | undefined;
+  let client: Minio.Client;
+  const bucket = 'uploads';
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    test.setTimeout(300_000);
+    server = await startS3TestServer();
+    client = new Minio.Client({
+      endPoint: server.host,
+      port: server.port,
+      useSSL: false,
+      accessKey: server.accessKey,
+      secretKey: server.secretKey,
+      region: 'us-east-1',
+    });
+    await client.makeBucket(bucket);
+  });
+
+  test.afterAll(async () => {
+    await server?.stop();
+  });
+
+  test('an uploaded object is read back with its metadata', async () => {
+    await client.putObject(bucket, 'notes/hello.txt', 'Hello, storage', undefined, { 'Content-Type': 'text/plain' });
+
+    expect(await text(await client.getObject(bucket, 'notes/hello.txt'))).toBe('Hello, storage');
+    const stat = await client.statObject(bucket, 'notes/hello.txt');
+    expect(stat.size).toBe(14);
+    expect(stat.metaData['content-type']).toBe('text/plain');
+  });
+
+  test('a presigned link downloads the object without keys', async () => {
+    await client.putObject(bucket, 'shared/report.csv', 'id,total\n1,9.5\n');
+
+    const response = await fetch(await client.presignedGetObject(bucket, 'shared/report.csv', 60));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('id,total\n1,9.5\n');
+  });
+
+  test('the objects under a prefix are listed', async () => {
+    await client.putObject(bucket, 'list/a.txt', 'a');
+    await client.putObject(bucket, 'list/b.txt', 'b');
+
+    // A recursive listing has objects only, no prefixes.
+    const names: Array<string | undefined> = [];
+    // The stream yields BucketItem objects, but its async iterator is typed any.
+    const items = client.listObjectsV2(bucket, 'list/', true) as AsyncIterable<Minio.BucketItem>;
+    for await (const item of items) names.push(item.name);
+
+    expect(names.sort()).toEqual(['list/a.txt', 'list/b.txt']);
+  });
+});
+{{/if}}

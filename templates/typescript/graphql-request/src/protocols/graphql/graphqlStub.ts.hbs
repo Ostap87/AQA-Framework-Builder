@@ -1,5 +1,6 @@
 {{#if project.includeExamples}}
 import { readFileSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { buildSchema, graphql } from 'graphql';
 {{fitImport "readBody, sendJson, startHttpStub" "src/protocols/httpStub.ts"}}
@@ -31,18 +32,25 @@ const rootValue = {
  * users.graphql with graphql-js, so an unknown field or a wrong variable type is a real GraphQL validation error.
  */
 export function startGraphqlStub(): Promise<HttpStub> {
-  return startHttpStub(async (request, response) => {
-    if (request.method !== 'POST' || request.url !== '/graphql') {
-      sendJson(response, 404, { errors: [{ message: 'Not found' }] });
-      return;
-    }
-    const { query, variables, operationName } = JSON.parse(await readBody(request)) as {
-      query: string;
-      variables?: Record<string, unknown>;
-      operationName?: string;
-    };
-    const result = await graphql({ schema, source: query, rootValue, variableValues: variables, operationName });
-    sendJson(response, 200, result);
+  return startHttpStub((request, response) => {
+    answer(request, response).catch((error: unknown) => {
+      // A body that is not JSON, for example: a GraphQL error instead of an unhandled rejection.
+      sendJson(response, 400, { errors: [{ message: error instanceof Error ? error.message : 'Bad request' }] });
+    });
   });
+}
+
+async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== 'POST' || request.url !== '/graphql') {
+    sendJson(response, 404, { errors: [{ message: 'Not found' }] });
+    return;
+  }
+  const { query, variables, operationName } = JSON.parse(await readBody(request)) as {
+    query: string;
+    variables?: Record<string, unknown>;
+    operationName?: string;
+  };
+  const result = await graphql({ schema, source: query, rootValue, variableValues: variables, operationName });
+  sendJson(response, 200, result);
 }
 {{/if}}

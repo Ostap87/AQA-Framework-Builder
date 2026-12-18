@@ -142,7 +142,7 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 {{#if has.faker}}
 | Фабрика тестових даних | `{{pathOf "src/data/users.ts"}}` |
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 | Логер | `{{pathOf "src/logging/logger.ts"}}` (логи — у `test-results/logs/`) |
 {{/if}}
 {{#if project.includeExamples}}
@@ -323,7 +323,8 @@ test('the demo user is active', { tag: '@smoke' }, async () => {
 ```
 
 Тепер підсумок враховує й ваші тести, а перевірка типів охоплює нові файли.{{#if has.eslint}} `{{@root.pm.run}} lint` перевіряє їх за
-правилами ESLint проєкту.{{/if}}{{#if has.prettier}} `{{@root.pm.run}} format` форматує їх так само, як решту коду.{{/if}}
+правилами ESLint проєкту.{{/if}}{{#if has.prettier}} `{{@root.pm.run}} format` форматує їх так само, як решту коду.{{/if}}{{#if has.biome}} `{{@root.pm.run}} lint` перевіряє їх
+за правилами Biome, а `{{@root.pm.run}} format` форматує їх так само, як решту коду.{{/if}}
 {{else}}
 
 Проєкт згенеровано без прикладів тестів і без демозастосунку, тож вправ тут немає: напишіть перший spec-файл у
@@ -354,7 +355,7 @@ Allure: запуск також записує сирі результати в 
 
 Monocart: запуск також записує звіт в одному файлі — `monocart-report/index.html`; відкрийте його в браузері.
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 
 Логи: кожен рядок логера — це JSON; він друкується разом із виводом тестів і зберігається в `test-results/logs/`.
 Задайте `LOG_LEVEL=debug`, щоб бачити кожен виклик API.
@@ -364,8 +365,8 @@ Monocart: запуск також записує звіт в одному фай
 ## 7. Безперервна інтеграція
 
 CI-конфігурація цього проєкту запускає ті самі npm-скрипти на сервері: встановлює залежності
-(`{{@root.pm.ci}}`, щойно закомічено `{{@root.pm.lockFile}}`), встановлює {{#if browsers.projects}}браузери{{else}}Chromium{{/if}}, виконує `{{@root.pm.run}} typecheck`{{#if has.eslint}}, `{{@root.pm.run}} lint`{{/if}}{{#if has.prettier}},
-`{{@root.pm.run}} format:check`{{/if}} і `{{@root.pm.run}} test:smoke` на кожну зміну, а повний набір (`{{@root.pm.test}}`) — щоночі. Звіти зберігаються
+(`{{@root.pm.ci}}`, щойно закомічено `{{@root.pm.lockFile}}`), встановлює {{#if browsers.projects}}браузери{{else}}Chromium{{/if}}, виконує `{{@root.pm.run}} typecheck`{{#if checks.lint}}, `{{@root.pm.run}} lint`{{/if}}{{#if checks.format}},
+`{{@root.pm.run}} format:check`{{/if}}{{#if checks.knip}}, `{{@root.pm.run}} knip`{{/if}} і `{{@root.pm.run}} test:smoke` на кожну зміну, а повний набір (`{{@root.pm.test}}`) — щоночі. Звіти зберігаються
 як артефакти збірки, тож HTML-звіт невдалого запуску можна завантажити. Надішліть проєкт на свій Git-сервер і
 відкрийте сторінку пайплайнів вашого CI, щоб побачити перший запуск. Обраний CI: {{stepOptions.ci}}.
 {{/if}}

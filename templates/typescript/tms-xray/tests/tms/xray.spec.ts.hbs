@@ -1,0 +1,20 @@
+{{#if project.includeExamples}}
+import { expect, test } from '@playwright/test';
+
+// A test linked to Xray: Playwright's JUnit reporter writes every annotation of a test as a <property> of its test case
+// in test-results/junit.xml, and the Xray import reads test_key (the Xray test; replace DEMO-1 with yours) and
+// requirements (the stories the test covers; replace DEMO-2, several keys are separated by commas). Without the import
+// the annotations do nothing.
+const xray = {
+  tag: '@smoke',
+  annotation: [
+    { type: 'test_key', description: 'DEMO-1' },
+    { type: 'requirements', description: 'DEMO-2' },
+  ],
+};
+
+test('is linked to its Xray test and requirement', xray, () => {
+  const links = test.info().annotations.map(({ type, description }) => `${type}=${description ?? ''}`);
+  expect(links).toEqual(['test_key=DEMO-1', 'requirements=DEMO-2']);
+});
+{{/if}}

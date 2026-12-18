@@ -1,0 +1,40 @@
+{{#if project.includeExamples}}
+import sinon from 'sinon';
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+/** Code under test: polls a status until it is "done", waiting `intervalMs` between tries. */
+async function waitUntilDone(readStatus: () => Promise<string>, intervalMs: number, tries: number): Promise<number> {
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    if ((await readStatus()) === 'done') return attempt;
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+  throw new Error(`not done after ${tries} tries`);
+}
+
+test.describe('Sinon', () => {
+  test.afterEach(() => sinon.restore());
+
+  test('a stub answers in sequence and records its calls', { tag: '@smoke' }, async () => {
+    const readStatus = sinon.stub<[], Promise<string>>();
+    readStatus.onCall(0).resolves('queued').onCall(1).resolves('running').resolves('done');
+
+    expect(await waitUntilDone(readStatus, 1, 5)).toBe(3);
+    sinon.assert.calledThrice(readStatus);
+  });
+
+  test('fake timers skip the waiting', async () => {
+    const clock = sinon.useFakeTimers();
+    const readStatus = sinon.stub<[], Promise<string>>().resolves('running');
+
+    const result = waitUntilDone(readStatus, 60_000, 3);
+    const failure = expect(result).rejects.toThrow('not done after 3 tries');
+    await clock.tickAsync(3 * 60_000);
+    await failure;
+    expect(readStatus.callCount).toBe(3);
+  });
+});
+{{/if}}

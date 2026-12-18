@@ -28,11 +28,11 @@ function notFound(diagnostics: string): OperationOutcome {
 export function startFhirStub(): Promise<HttpStub> {
   return startHttpStub((request, response) => {
     const url = new URL(request.url ?? '/', `http://${request.headers.host ?? '127.0.0.1'}`);
-    const read = /^\/fhir\/Patient\/([^/]+)$/.exec(url.pathname);
-    if (request.method === 'GET' && read) {
-      const patient = PATIENTS.find(({ id }) => id === read[1]);
+    const readId = /^\/fhir\/Patient\/([^/]+)$/.exec(url.pathname)?.[1];
+    if (request.method === 'GET' && readId !== undefined) {
+      const patient = PATIENTS.find(({ id }) => id === readId);
       if (patient) sendJson(response, 200, patient, FHIR_JSON);
-      else sendJson(response, 404, notFound(`Patient/${read[1]} is not known`), FHIR_JSON);
+      else sendJson(response, 404, notFound(`Patient/${readId} is not known`), FHIR_JSON);
       return;
     }
     if (request.method === 'GET' && url.pathname === '/fhir/Patient') {
@@ -44,12 +44,15 @@ export function startFhirStub(): Promise<HttpStub> {
         resourceType: 'Bundle',
         type: 'searchset',
         total: matches.length,
-        entry: matches.map((patient) => ({ fullUrl: `${url.origin}/fhir/Patient/${patient.id}`, resource: patient })),
+        entry: matches.map((patient) => ({
+          fullUrl: `${url.origin}/fhir/Patient/${patient.id ?? ''}`,
+          resource: patient,
+        })),
       };
       sendJson(response, 200, bundle, FHIR_JSON);
       return;
     }
-    sendJson(response, 404, notFound(`${request.method} ${url.pathname} is not supported`), FHIR_JSON);
+    sendJson(response, 404, notFound(`${request.method ?? 'A request'} ${url.pathname} is not supported`), FHIR_JSON);
   });
 }
 {{/if}}

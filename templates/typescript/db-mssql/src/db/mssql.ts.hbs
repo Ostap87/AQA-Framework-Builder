@@ -34,9 +34,12 @@ export async function openMssql(url: string): Promise<SqlDatabase> {
     async query<T>(query: Sql): Promise<T[]> {
       const { text, values } = toMssqlStatement(query);
       const request = pool.request();
-      values.forEach((value, index) => request.input(`p${index + 1}`, value));
+      values.forEach((value, index) => {
+        request.input(`p${index + 1}`, value);
+      });
       const result = await request.query(text);
-      return (result.recordset ?? []) as T[];
+      // A statement without a result set (INSERT, for example) has no recordset, though its type says otherwise.
+      return (result.recordset as T[] | undefined) ?? [];
     },
     close: () => pool.close(),
   };

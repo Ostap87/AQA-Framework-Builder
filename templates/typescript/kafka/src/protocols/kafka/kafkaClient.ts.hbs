@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { KafkaJS } from '@confluentinc/kafka-javascript';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('kafka');
@@ -66,7 +66,7 @@ export async function produce(kafka: KafkaJS.Kafka, topic: string, events: Kafka
   const producer = kafka.producer();
   await producer.connect();
   try {
-{{#if has.pino}}
+{{#if has.logging}}
     log.debug({ topic, events }, 'Kafka produce');
 {{/if}}
     await producer.send({ topic, messages: events.map(toKafkaMessage) });
@@ -95,30 +95,34 @@ export async function consumeEvents(
       const timer = setTimeout(() => {
         reject(new Error(`${events.length} of ${count} Kafka events on "${topic}" within ${timeoutMs} ms`));
       }, timeoutMs);
+      const take = (message: ConsumedMessage): void => {
+        if (!reading) return;
+        let event: KafkaEvent;
+        try {
+          event = fromKafkaMessage(message);
+        } catch (error) {
+          // Thrown from eachMessage, the error would make the consumer read the message again and again.
+          reading = false;
+          clearTimeout(timer);
+          const value = message.value?.toString('utf8') ?? '(no value)';
+          reject(new Error(`A Kafka event on "${topic}" is not JSON: ${value}`, { cause: error }));
+          return;
+        }
+{{#if has.logging}}
+        log.debug({ topic, event }, 'Kafka consume');
+{{/if}}
+        events.push(event);
+        if (events.length === count) {
+          reading = false;
+          clearTimeout(timer);
+          resolve(events);
+        }
+      };
       consumer
         .run({
-          eachMessage: async ({ message }) => {
-            if (!reading) return;
-            let event: KafkaEvent;
-            try {
-              event = fromKafkaMessage(message);
-            } catch (error) {
-              // Thrown from eachMessage, the error would make the consumer read the message again and again.
-              reading = false;
-              clearTimeout(timer);
-              const value = message.value?.toString('utf8');
-              reject(new Error(`A Kafka event on "${topic}" is not JSON: ${value}`, { cause: error }));
-              return;
-            }
-{{#if has.pino}}
-            log.debug({ topic, event }, 'Kafka consume');
-{{/if}}
-            events.push(event);
-            if (events.length === count) {
-              reading = false;
-              clearTimeout(timer);
-              resolve(events);
-            }
+          eachMessage: ({ message }) => {
+            take(message);
+            return Promise.resolve();
           },
         })
         .catch((error: unknown) => {

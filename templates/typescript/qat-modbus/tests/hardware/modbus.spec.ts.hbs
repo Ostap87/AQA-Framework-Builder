@@ -1,0 +1,55 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "ModbusDevice" "src/hardware/modbus/modbusDevice.ts"}}
+{{fitImport "ModbusSimulator" "src/hardware/modbus/modbusSimulator.ts"}}
+{{fitImport "Limits" "src/hardware/qat/limits.ts"}}
+{{fitImport "TestRecord" "src/hardware/qat/testRecord.ts"}}
+{{fitImport "finishAndAssert" "src/hardware/qat/evidence.ts"}}
+
+// A power-supply acceptance procedure over Modbus TCP, against the in-process simulator. On the bench, point
+// ModbusDevice at the device (new ModbusDevice('192.168.0.10')); the procedure stays the same.
+test.describe('Modbus TCP procedure against the simulator', () => {
+  test('reads and commands holding registers', { tag: '@smoke' }, async () => {
+    const simulator = await ModbusSimulator.start();
+    const dut = new ModbusDevice('127.0.0.1', simulator.port, ModbusSimulator.UNIT_ID);
+    try {
+      simulator.setRegister(0, 1201); // output voltage in 10 mV steps
+      simulator.setRegister(1, 415); // temperature in 0.1 degC steps
+      await dut.open();
+      const record = TestRecord.start('modbus-psu-acceptance', await dut.identify());
+
+      record.measure(
+        'output voltage',
+        (await dut.readHoldingRegister(0)) / 100,
+        Limits.between(11.4, 12.6, 'V').withMarginal(0.1),
+      );
+      record.measure('temperature', (await dut.readHoldingRegister(1)) / 10, Limits.between(0, 70, 'degC'));
+      await dut.writeHoldingRegister(2, 500);
+      record.check('set point written', (await dut.readHoldingRegister(2)) === 500);
+
+      await finishAndAssert(record);
+      expect(record.measurements).toHaveLength(3);
+      expect(simulator.register(2)).toBe(500);
+    } finally {
+      await dut.close();
+      await simulator.close();
+    }
+  });
+
+  test('an address the device does not have is a device error', async () => {
+    const simulator = await ModbusSimulator.start(4);
+    const dut = new ModbusDevice('127.0.0.1', simulator.port, ModbusSimulator.UNIT_ID);
+    try {
+      await dut.open();
+      await expect(dut.readHoldingRegister(10)).rejects.toThrow('Reading 1 holding register(s) at 10 failed');
+    } finally {
+      await dut.close();
+      await simulator.close();
+    }
+  });
+});
+{{/if}}

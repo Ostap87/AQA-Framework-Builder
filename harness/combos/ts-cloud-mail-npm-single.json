@@ -1,0 +1,68 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Cloud Mail Npm Single",
+    "artifactId": "ts-cloud-mail-npm-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tscloudmailnpmsingle",
+    "version": "0.1.0",
+    "description": "Every cloud storage and mail utility with pino logging, ESLint and Prettier on npm and Node.js 24; the @docker tests start RustFS, Azurite, fake-gcs-server and Mailpit with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "utilities": [
+      "aws-sdk-s3",
+      "minio",
+      "azure-storage-blob",
+      "google-cloud-storage",
+      "nodemailer",
+      "mailpit"
+    ],
+    "tms": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

@@ -1,0 +1,45 @@
+id: winston
+step: logging
+name: winston
+summary:
+  en: >-
+    winston 3.19.0 writes JSON logs with a timestamp: a logger in src/logging whose level comes from LOG_LEVEL, used by
+    the page objects and API clients, with a child logger per test. The alternative to pino.
+  uk: >-
+    winston 3.19.0 пише JSON-логи з часовою міткою: логер у src/logging, рівень якого задає LOG_LEVEL; ним
+    користуються page object і API-клієнти, а кожен тест має дочірній логер. Альтернатива pino.
+details:
+  en: >-
+    Why chosen: the most downloaded Node.js logger (about 40 million downloads a week), familiar to many teams, with
+    transports and formats that plug in without code changes. src/logging/logger.ts wraps it in the same small Logger
+    interface as the pino option (log.info('message'), log.debug({ fields }, 'message'), child({ fields })), so the
+    page objects, API clients and protocol clients log the same way with either logger. The log file is written
+    synchronously, because winston's File transport loses the last lines when a Playwright worker exits. When not:
+    you want the fastest logger with the smallest overhead (pino). MIT.
+  uk: >-
+    Чому обирають: найпопулярніший логер Node.js (близько 40 мільйонів завантажень на тиждень), знайомий багатьом
+    командам, із транспортами та форматами, що підключаються без зміни коду. src/logging/logger.ts обгортає його в той
+    самий невеликий інтерфейс Logger, що й опція pino (log.info('message'), log.debug({ fields }, 'message'),
+    child({ fields })), тож page object, API-клієнти та клієнти протоколів логують однаково з будь-яким логером. Файл
+    логу пишеться синхронно, бо транспорт File у winston втрачає останні рядки, коли воркер Playwright завершується.
+    Коли не підходить: потрібен найшвидший логер із найменшими накладними витратами (pino). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 3.19.0
+    artifacts: []
+    packages:
+      - name: winston
+        version: 3.19.0
+templates: [winston]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/winston
+  - https://github.com/winstonjs/winston
+docsUrl: https://github.com/winstonjs/winston#readme

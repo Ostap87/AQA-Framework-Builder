@@ -1,0 +1,61 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Quality Sonar Gitleaks Dependabot Single",
+    "artifactId": "ts-quality-sonar-gitleaks-dependabot-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsqualitysonargitleaksdependabotsingle",
+    "version": "0.1.0",
+    "description": "Dependabot, Gitleaks (pre-commit hook and CI job) and the SonarQube scan job on GitHub with GitHub Actions and Azure Pipelines",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier",
+      "dependabot",
+      "gitleaks",
+      "sonar"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions",
+      "azure-pipelines"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true,
+    "gitHook": true
+  }
+}

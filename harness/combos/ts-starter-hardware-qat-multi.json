@@ -1,0 +1,70 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Starter Hardware Qat Multi",
+    "artifactId": "ts-starter-hardware-qat-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsstarterhardwareqatmulti",
+    "version": "0.1.0",
+    "description": "Starter hardware-qat: every hardware option with the QAT core as npm workspaces on Node.js 24 without web or API, with Pino, Allure, ADRs and GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [
+      "modbus-serial",
+      "mqtt",
+      "node-opcua",
+      "net-snmp",
+      "serialport",
+      "scpi-socket"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [
+      "allure-playwright"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true
+  }
+}

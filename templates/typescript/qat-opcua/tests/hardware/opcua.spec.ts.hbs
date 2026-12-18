@@ -1,0 +1,39 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "OpcUaDevice" "src/hardware/opcua/opcUaDevice.ts"}}
+{{fitImport "OpcUaSimulator" "src/hardware/opcua/opcUaSimulator.ts"}}
+{{fitImport "Limits" "src/hardware/qat/limits.ts"}}
+{{fitImport "TestRecord" "src/hardware/qat/testRecord.ts"}}
+{{fitImport "finishAndAssert" "src/hardware/qat/evidence.ts"}}
+
+// A sensor acceptance procedure over OPC UA, against an in-process node-opcua server. On the bench, point OpcUaDevice
+// at the endpoint of the PLC or device and its namespace URI; the procedure stays the same.
+test.describe('OPC UA procedure against the simulator', () => {
+  // The first run creates the PKI folders and certificates of node-opcua, which takes a few seconds.
+  test.setTimeout(120_000);
+
+  test('reads and writes device variables', { tag: '@smoke' }, async () => {
+    const simulator = await OpcUaSimulator.start({ Temperature: 23.5, Pressure: 1.013, SetPoint: 0 });
+    const dut = new OpcUaDevice(simulator.endpointUrl, OpcUaSimulator.NAMESPACE_URI);
+    try {
+      await dut.open();
+      const record = TestRecord.start('opcua-sensor-acceptance', await dut.identify());
+
+      record.measure('temperature', await dut.readDouble('Device/Temperature'), Limits.between(15, 35, 'degC'));
+      record.measure('pressure', await dut.readDouble('Device/Pressure'), Limits.around(1.0, 0.05, 'bar'));
+      await dut.writeDouble('Device/SetPoint', 42);
+      record.measure('set point read back', await dut.readDouble('Device/SetPoint'), Limits.around(42, 0.001));
+
+      await finishAndAssert(record);
+      expect(simulator.value('SetPoint')).toBeCloseTo(42, 9);
+    } finally {
+      await dut.close();
+      await simulator.close();
+    }
+  });
+});
+{{/if}}

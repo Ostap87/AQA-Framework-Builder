@@ -1,0 +1,38 @@
+id: prisma-mysql
+step: db
+name: Prisma driver adapter for MySQL and MariaDB
+summary:
+  en: >-
+    @prisma/adapter-mariadb, added automatically when Prisma and MySQL or MariaDB are selected: the Prisma client
+    reaches both through MariaDB Connector/Node.js.
+  uk: >-
+    @prisma/adapter-mariadb — додається автоматично, коли обрано Prisma і MySQL чи MariaDB: клієнт Prisma працює з
+    обома через MariaDB Connector/Node.js.
+details:
+  en: >-
+    Added automatically, not selectable. @prisma/adapter-mariadb 7.10.1 (Apache-2.0), the same release as Prisma, is
+    the Prisma adapter for MySQL as well; it brings the mariadb connector 3.5.4 it is built for, so with the MariaDB
+    option (3.5.5) the project has two copies of the connector.
+  uk: >-
+    Додається автоматично, самостійно не обирається. @prisma/adapter-mariadb 7.10.1 (Apache-2.0), той самий випуск, що
+    й Prisma, — адаптер Prisma і для MySQL; він приносить конектор mariadb 3.5.4, під який зібраний, тож з опцією
+    MariaDB (3.5.5) у проєкті дві копії конектора.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 7.10.1
+    artifacts: []
+    packages:
+      - name: "@prisma/adapter-mariadb"
+        version: 7.10.1
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@prisma/adapter-mariadb
+  - https://github.com/prisma/prisma/tree/main/packages/adapter-mariadb
+docsUrl: https://www.prisma.io/docs/orm/overview/databases/mysql

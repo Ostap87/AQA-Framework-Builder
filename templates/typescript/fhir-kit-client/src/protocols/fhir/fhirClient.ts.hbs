@@ -1,7 +1,7 @@
-import { Client{{#if has.pino}}, RESPONSE_KEY{{/if}} } from 'fhir-kit-client';
-import type { {{#if has.pino}}FhirResponse, {{/if}}SearchParams } from 'fhir-kit-client';
+import { Client{{#if has.logging}}, RESPONSE_KEY{{/if}} } from 'fhir-kit-client';
+import type { {{#if has.logging}}FhirResponse, {{/if}}SearchParams } from 'fhir-kit-client';
 import type { Bundle, FhirResource } from 'fhir/r4.js';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('fhir');
@@ -12,7 +12,7 @@ export function createFhirClient(baseUrl: string): Client {
   return new Client({ baseUrl });
 }
 
-{{#if has.pino}}
+{{#if has.logging}}
 /** The HTTP status of a FHIR response (fhir-kit-client keeps the fetch Response in a hidden property). */
 function status(resource: unknown): number | undefined {
   return (resource as FhirResponse)[RESPONSE_KEY]?.status;
@@ -29,7 +29,7 @@ export async function readResource<T extends FhirResource>(
   id: string,
 ): Promise<T> {
   const resource = await client.read({ resourceType, id });
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ resourceType, id, status: status(resource) }, 'FHIR read');
 {{/if}}
   return resource as unknown as T;
@@ -42,7 +42,7 @@ export async function searchResources<T extends FhirResource>(
   searchParams: SearchParams,
 ): Promise<Bundle<T>> {
   const bundle = await client.search({ resourceType, searchParams });
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ resourceType, searchParams, status: status(bundle) }, 'FHIR search');
 {{/if}}
   return bundle as unknown as Bundle<T>;

@@ -9,6 +9,14 @@ playwright/.cache/
 allure-results/
 allure-report/
 monocart-report/
+{{#if has.sonar}}
+# The working folder of the SonarScanner (sonar)
+.scannerwork/
+{{/if}}
+{{#if has.qase}}
+# The local report of the Qase reporter (QASE_MODE=report)
+build/qase-report/
+{{/if}}
 {{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}
 
 # The reports of the non-functional tools (perf:*, lighthouse, security:zap)
@@ -22,6 +30,11 @@ nonfunctional-reports/
 
 # The pact files the consumer contract tests write (shared with the provider through a pact broker, not git)
 pacts/
+{{/if}}
+{{#if has.prisma}}
+
+# The Prisma clients prisma generate writes (db:generate, postinstall)
+/{{pathOf "src/db/prisma/generated/"}}
 {{/if}}
 
 # Local environment and secrets: never commit

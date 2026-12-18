@@ -1,0 +1,15 @@
+{{#if (or has.mysql has.mariadb)}}
+import { defineConfig } from 'prisma/config';
+import { prismaCliUrl } from './cliUrl.ts';
+
+// The Prisma CLI on {{#if has.mysql}}MySQL{{#if has.mariadb}} and MariaDB{{/if}}{{else}}MariaDB{{/if}}, from the project root (see README.md), for example:
+// DB_URL=<url> {{@root.pm.exec}} prisma migrate dev --config {{pathOf "src/db/prisma/mysql.config.ts"}} --name <what_changed>
+const url = process.env['DB_URL'];
+
+export default defineConfig({
+  schema: 'mysql/schema.prisma',
+  migrations: { path: 'mysql/migrations' },
+  // prisma generate needs no database; prisma migrate works on the one of DB_URL.
+  ...(url === undefined ? {} : { datasource: { url: prismaCliUrl(url) } }),
+});
+{{/if}}

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { applyRequiredDefaults, resolve, validateCatalog, validateSelection } from '@fb/engine';
+import { applyPreset, applyRequiredDefaults, defaultSelection, resolve, validateCatalog, validateSelection } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { readCombo } from '../../../harness/combo.mjs';
@@ -11,8 +11,15 @@ const TS_DIR = join(REPO, 'catalog', 'typescript');
 const JAVA_DIR = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
 
-/** The steps of ruling R-T11, the package manager and browsers of plan 7b, the protocols of plan 7c2 and the databases of plan 7d, in wizard order. */
-const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'nonfunctional', 'quality', 'vcs', 'ci', 'infrastructure', 'learning'];
+/**
+ * The steps of ruling R-T11, the package manager and browsers of plan 7b, the protocols of plan 7c2, the databases of
+ * plan 7d, the hardware of plan 7f1b, the nonfunctional step of plan 7f2 and the infrastructure step of plan 7h, in
+ * wizard order.
+ */
+const TS_STEPS = [
+  'build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'hardware', 'assertions', 'data', 'config',
+  'logging', 'reports', 'utilities', 'tms', 'nonfunctional', 'patterns', 'quality', 'vcs', 'ci', 'infrastructure', 'learning',
+];
 /** Options whose feature is part of Playwright Test or of a non-npm service, and the package managers: no npm packages of their own. */
 const WITHOUT_PACKAGES = new Set([
   'playwright-web', 'playwright-request', 'fetch', 'playwright-websocket',
@@ -27,6 +34,21 @@ const WITHOUT_PACKAGES = new Set([
   'chrome', 'edge', 'firefox', 'webkit',
   // node:sqlite is part of Node.js (plan 7d).
   'sqlite',
+  // JSON.parse and node:fs read JSON test data (plan 7e1).
+  'data-json',
+  // allurectl in the CI streams allure-results/ to Allure TestOps; nothing is installed in the project (plan 7e3).
+  'allure-testops',
+  // Playwright's JUnit reporter writes the report; the CI step sends it with curl or trcli (plan 7e4).
+  'xray', 'zephyr-scale', 'testrail',
+  // Markdown files and plain TypeScript generated into the project (plan 7f1a).
+  'adr', 'agents-md', 'object-mother',
+  // SCPI over a raw TCP socket with node:net (plan 7f1b).
+  'scpi-socket',
+  // Config files for GitHub Dependabot and the Renovate app; the Gitleaks binary runs in the pre-commit hook and the
+  // CI job, not from npm (plan 7f1d1).
+  'dependabot', 'renovate', 'gitleaks',
+  // Rule sets of the typescript-eslint package that the eslint option installs (plan 7f1d2).
+  'eslint-strict',
   // Playwright Test's toHaveScreenshot, the ZAP Docker image and the package manager's own audit (plan 7f2).
   'playwright-visual', 'zap', 'dependency-audit',
   // Plan 7h: container files, a globally installed saucectl, a CDP endpoint, and the fetch-based OIDC client.
@@ -37,8 +59,10 @@ const WITHOUT_PACKAGES = new Set([
 const PRERELEASE_PINS = new Set(['drizzle']);
 
 let ts: Catalog;
+let java: Catalog;
 beforeAll(async () => {
   ts = await loadCatalogFromDir(TS_DIR);
+  java = await loadCatalogFromDir(JAVA_DIR);
 });
 
 describe('TypeScript catalog (plan 7a Task 2)', () => {
@@ -115,6 +139,41 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
     const resolved = resolve(ts, effective);
     expect(resolved.language).toBe('typescript');
     expect(resolved.runtimeVersion).toBe(24);
+  });
+
+  it('has the starters of plan 7i1a in order, each equal to its harness combo and valid', () => {
+    const starters = ts.starters ?? [];
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'minimal', 'api-db', 'hardware-qat', 'protocols']);
+    for (const starter of starters) {
+      const combo = JSON.parse(readFileSync(join(COMBOS, `${starter.harnessCombo}.json`), 'utf8'));
+      expect(combo.language, starter.id).toBe('typescript');
+      expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({ structure: combo.structure, choices: combo.choices });
+      // Every step is listed, so applying a starter never falls back to the step defaults.
+      expect(Object.keys(starter.choices).sort(), starter.id).toEqual([...TS_STEPS].sort());
+      expect(validateSelection(ts, { language: 'typescript', project: combo.project, structure: starter.structure, choices: starter.choices }), starter.id).toEqual([]);
+      expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).toMatch(/[Ѐ-ӿ]/);
+      expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).not.toMatch(/\?\?/);
+    }
+  });
+
+  it('has the fourteen domain presets of plan 7i1b in the Java order, each equal to its harness combo and valid', () => {
+    const presets = ts.presets ?? [];
+    expect(presets.map((p) => p.id)).toEqual(java.presets!.map((p) => p.id));
+    for (const preset of presets) {
+      expect(preset.harnessCombo, preset.id).toBe(`ts-preset-${preset.id}-single`);
+      const combo = JSON.parse(readFileSync(join(COMBOS, `${preset.harnessCombo}.json`), 'utf8'));
+      expect([combo.language, combo.structure, combo.preset], preset.id).toEqual(['typescript', 'single', preset.id]);
+      const base = defaultSelection(ts, combo.project);
+      const start = applyRequiredDefaults(ts, { ...base, language: 'typescript', structure: 'single', choices: { ...base.choices } });
+      expect(applyPreset(ts, start, preset.id).selection.choices, preset.id).toEqual(combo.choices);
+      expect(validateSelection(ts, { language: 'typescript', project: combo.project, structure: 'single', choices: combo.choices, preset: preset.id }), preset.id).toEqual([]);
+      const uk = [preset.title.uk, preset.summary.uk, ...preset.notes.map((n) => n.uk), ...preset.recommends.map((r) => r.reason.uk)].join(' ');
+      expect(uk, preset.id).toMatch(/[Ѐ-ӿ]/);
+      expect(uk, preset.id).not.toMatch(/\?\?/);
+      // Java-only tools are named only where no Node.js equivalent exists (EU DSS, the HL7 FHIR Validator).
+      const en = [preset.summary.en, ...preset.notes.map((n) => n.en), ...preset.recommends.map((r) => r.reason.en)].join(' ');
+      expect(en.replace(/\([^)]*\bJava\b[^)]*\)/g, ''), preset.id).not.toMatch(/\b(Java|JVM|JUnit|REST Assured|Awaitility|Gatling)\b/);
+    }
   });
 
   it('pins one @types/node per Node.js major', () => {

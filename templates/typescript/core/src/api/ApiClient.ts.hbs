@@ -3,6 +3,8 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
 {{#if has.pino}}
 import type { Logger } from 'pino';
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+{{else if has.logging}}
+import { componentLogger, type Logger } from '{{importOf "src/logging/logger.ts"}}';
 {{/if}}
 
 /**
@@ -15,24 +17,24 @@ import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
  * URL is the API base URL of the selected environment). Paths are relative, without a leading slash: `users/1`.
 {{/if}}
  * Clients return the raw response; the tests make the assertions.
-{{#if has.pino}}
+{{#if has.logging}}
  * Every call is logged (debug level) with its method, path, status and duration.
 {{/if}}
  */
 export class ApiClient {
   protected readonly request: APIRequestContext;
-{{#if has.pino}}
+{{#if has.logging}}
   protected readonly log: Logger;
 {{/if}}
 
   constructor(request: APIRequestContext) {
     this.request = request;
-{{#if has.pino}}
+{{#if has.logging}}
     this.log = componentLogger(this.constructor.name);
 {{/if}}
   }
 
-{{#if has.pino}}
+{{#if has.logging}}
   protected get(path: string): Promise<APIResponse> {
     return this.logged('GET', path, () => this.request.get(path));
   }

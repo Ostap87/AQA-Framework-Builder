@@ -1,0 +1,42 @@
+{{#if project.includeExamples}}
+import { expect, test } from '@playwright/test';
+import type { ReportPortalSettings } from '{{importOf "src/config/env.ts"}}';
+import { reportPortalReporter } from '{{importOf "src/reporting/reportPortal.ts"}}';
+
+// Checks the ReportPortal wiring of playwright.config.ts without a server: the agent is added only when RP_ENABLE is
+// true, and only with every required variable.
+const enabled: ReportPortalSettings = {
+  enabled: true,
+  endpoint: 'https://reportportal.example.com/api/v2',
+  apiKey: 'key',
+  project: 'tests',
+  launch: 'smoke',
+};
+
+test.describe('ReportPortal reporter', () => {
+  test('is not added when RP_ENABLE is not true', { tag: '@smoke' }, () => {
+    expect(reportPortalReporter({ ...enabled, enabled: false, endpoint: '', apiKey: '' }, 'dev')).toEqual([]);
+  });
+
+  test('sends the launch to the configured server, with the environment', { tag: '@smoke' }, () => {
+    expect(reportPortalReporter(enabled, 'staging')).toEqual([
+      [
+        '@reportportal/agent-js-playwright',
+        {
+          endpoint: 'https://reportportal.example.com/api/v2',
+          apiKey: 'key',
+          project: 'tests',
+          launch: 'smoke',
+          attributes: [{ key: 'env', value: 'staging' }],
+        },
+      ],
+    ]);
+  });
+
+  test('stops the run when a required variable is missing', { tag: '@smoke' }, () => {
+    expect(() => reportPortalReporter({ ...enabled, apiKey: '', project: '' }, 'dev')).toThrow(
+      'RP_ENABLE is true, but RP_API_KEY, RP_PROJECT are not set.',
+    );
+  });
+});
+{{/if}}

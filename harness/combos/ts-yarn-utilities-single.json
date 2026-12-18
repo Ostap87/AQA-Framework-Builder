@@ -1,0 +1,66 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Utilities Single",
+    "artifactId": "ts-yarn-utilities-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarnutilitiessingle",
+    "version": "0.1.0",
+    "description": "lodash, Day.js, cheerio, jose, ssh2 and Sinon on Yarn and Node.js 22, API tests only",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "buildtool": [
+      "yarn"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [
+      "lodash",
+      "dayjs",
+      "cheerio",
+      "jose",
+      "ssh2",
+      "sinon"
+    ],
+    "tms": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -1,0 +1,25 @@
+{{#if has.mssql}}
+// The Prisma schema on SQL Server: its models are what the client generated from it (generated/mssql) queries, and
+// prisma migrate dev writes the migrations from it (see ../README.md).
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/mssql"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+// The URL comes from DB_URL, through mssql.config.ts for the CLI and openPrisma for the client.
+datasource db {
+  provider = "sqlserver"
+}
+{{#if project.includeExamples}}
+
+model User {
+  id          Int    @id
+  username    String @unique @db.VarChar(50)
+  displayName String @map("display_name") @db.VarChar(100)
+
+  @@map("users")
+}
+{{/if}}
+{{/if}}

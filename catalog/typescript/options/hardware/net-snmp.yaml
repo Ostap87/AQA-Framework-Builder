@@ -1,0 +1,60 @@
+id: net-snmp
+step: hardware
+group: protocols
+name: SNMP (net-snmp)
+summary:
+  en: >-
+    net-snmp 3.29.3 as an SNMP v2c manager for UPSs, PDUs, switches and other networked devices, plus a generated
+    in-process SNMP agent (simulator), so the QAT smoke tests read objects by OID without a device.
+  uk: >-
+    net-snmp 3.29.3 як SNMP v2c-менеджер для ДБЖ, PDU, комутаторів та інших мережевих пристроїв, а також згенерований
+    SNMP-агент у процесі тестів (симулятор), тож smoke-тести QAT читають об'єкти за OID без пристрою.
+details:
+  en: >-
+    Why chosen: SNMP is how networked power, cooling and network equipment reports its state, and net-snmp is the SNMP
+    library of Node.js with both the manager and an agent (MIT; types from @types/net-snmp). What is generated:
+    SnmpDevice (a v2c session, get, getNext and numeric reads by OID, errors of the agent as DeviceError),
+    SnmpSimulator (an agent on 127.0.0.1 and a free UDP port with sysDescr, sysName and the scalar objects the test
+    puts) and, with the examples, a smoke procedure that reads the health of a UPS with limits into a JSON test record
+    (the shared QAT core). When not: the device needs SNMP v3 with authentication and privacy (net-snmp supports it;
+    extend SnmpDevice), or traps are under test (add a trap receiver).
+  uk: >-
+    Чому обирають: через SNMP мережеве обладнання живлення, охолодження й мережі повідомляє свій стан, а net-snmp —
+    SNMP-бібліотека Node.js і з менеджером, і з агентом (MIT; типи з @types/net-snmp). Що генерується: SnmpDevice
+    (сесія v2c, get, getNext і числові читання за OID, помилки агента як DeviceError), SnmpSimulator (агент на
+    127.0.0.1 і вільному UDP-порту з sysDescr, sysName і скалярними об'єктами, які додає тест) і, з прикладами,
+    smoke-процедура, що читає стан ДБЖ із межами в JSON-запис тесту (спільне ядро QAT). Коли не підходить: пристрій
+    потребує SNMP v3 з автентифікацією й шифруванням (net-snmp його підтримує; розширте SnmpDevice) або тестуються
+    trap-повідомлення (додайте їхній приймач).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The QAT core attaches the JSON test record to the Playwright Test report (test.info().attach); choose Playwright Test in the Test runner step.
+      uk: Ядро QAT прикріплює JSON-запис випробування до звіту Playwright Test (test.info().attach); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 3.29.3
+    artifacts: []
+    packages:
+      - name: net-snmp
+        version: 3.29.3
+      - name: "@types/net-snmp"
+        version: 3.23.0
+        dev: true
+templates: [qat-core, qat-snmp]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/net-snmp
+  - https://www.npmjs.com/package/@types/net-snmp
+  - https://github.com/markabrahams/node-net-snmp
+docsUrl: https://github.com/markabrahams/node-net-snmp#readme
+githubRepo: markabrahams/node-net-snmp

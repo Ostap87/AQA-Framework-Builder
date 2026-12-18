@@ -1,0 +1,29 @@
+{{#if project.includeExamples}}
+{{#if has.mssql}}
+BEGIN TRY
+
+BEGIN TRAN;
+
+-- CreateTable
+CREATE TABLE [dbo].[users] (
+    [id] INT NOT NULL,
+    [username] VARCHAR(50) NOT NULL,
+    [display_name] VARCHAR(100) NOT NULL,
+    CONSTRAINT [users_pkey] PRIMARY KEY CLUSTERED ([id]),
+    CONSTRAINT [users_username_key] UNIQUE NONCLUSTERED ([username])
+);
+
+COMMIT TRAN;
+
+END TRY
+BEGIN CATCH
+
+IF @@TRANCOUNT > 0
+BEGIN
+    ROLLBACK TRAN;
+END;
+THROW
+
+END CATCH
+{{/if}}
+{{/if}}

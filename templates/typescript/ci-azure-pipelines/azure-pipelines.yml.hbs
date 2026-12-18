@@ -1,8 +1,11 @@
 # Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with Node.js {{runtimeVersion}} (.nvmrc).
-# - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
+# - pull requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{@root.pm.test}})
 # - "Run pipeline": the chosen suite against the chosen environment
+{{#if (or has.sonar has.gitleaks)}}
+# - pull requests and "Run pipeline", in their own jobs: {{#if has.sonar}}the Sonar analysis{{/if}}{{#if (and has.sonar has.gitleaks)}} and {{/if}}{{#if has.gitleaks}}the secret scan of the git history{{/if}}
+{{/if}}
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
 # - nightly and "Run pipeline": the non-functional checks (job nonfunctional), not on pull requests
 {{/if}}trigger: none
@@ -36,6 +39,12 @@ parameters:
     values:
       - smoke
       - full
+{{#if has.azureTestPlans}}
+  - name: testPlan
+    displayName: 'Azure Test Plans: id of the test plan that receives the results (AZURE_TEST_PLAN_ID); none: not sent'
+    type: string
+    default: none
+{{/if}}
 
 pool:
   vmImage: ubuntu-latest
@@ -60,14 +69,17 @@ jobs:
         displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 
 {{/if}}
-      # Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}} and format check{{/if}} run on pull requests and manual runs, not on the nightly run.
+      # Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}{{#if checks.knip}}, format check{{else}} and format check{{/if}}{{/if}}{{#if checks.knip}} and Knip{{/if}} run on pull requests and manual runs, not on the nightly run.
       - bash: |
           {{@root.pm.run}} typecheck
-{{#if has.eslint}}
+{{#if checks.lint}}
           {{@root.pm.run}} lint
 {{/if}}
-{{#if has.prettier}}
+{{#if checks.format}}
           {{@root.pm.run}} format:check
+{{/if}}
+{{#if checks.knip}}
+          {{@root.pm.run}} knip
 {{/if}}
         displayName: Checks
         condition: ne(variables['Build.Reason'], 'Schedule')
@@ -78,6 +90,17 @@ jobs:
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
           if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
         displayName: Run the tests
+{{#if has.azureTestPlans}}
+        # The Azure Test Plans reporter signs in with the job access token (the build service identity needs Test
+        # Management read and write on the project) and creates a test run only when the run names a test plan.
+        env:
+          AZURE_DEVOPS_ORG_URL: $(System.CollectionUri)
+          AZURE_DEVOPS_PROJECT: $(System.TeamProject)
+          AZURE_DEVOPS_TOKEN: $(System.AccessToken)
+          AZURE_DEVOPS_AUTH_TYPE: accessToken
+          $\{{ if ne(parameters.testPlan, 'none') }}:
+            AZURE_TEST_PLAN_ID: $\{{ parameters.testPlan }}
+{{/if}}
 
       - task: PublishTestResults@2
         displayName: Publish the test results
@@ -110,6 +133,63 @@ jobs:
         inputs:
           targetPath: $(Build.ArtifactStagingDirectory)/test-reports
           artifact: test-reports
+{{#if has.sonar}}
+
+  # Sonar runs when the SONAR_TOKEN secret variable exists (Edit > Variables). SONAR_HOST_URL selects a SonarQube
+  # Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional. The scanner
+  # downloads its Java runtime from the server.
+  - job: sonar
+    displayName: Sonar
+    condition: ne(variables['Build.Reason'], 'Schedule')
+    steps:
+      - checkout: self
+        fetchDepth: 0
+
+      - task: NodeTool@0
+        displayName: Use Node.js {{runtimeVersion}}
+        inputs:
+          versionSpec: '{{runtimeVersion}}.x'
+
+      # An undefined variable stays the literal text $(NAME), so the script treats that as unset.
+      - bash: |
+          unset_if_literal() { case "${!1}" in '$('*')') unset "$1" ;; esac; }
+          for name in SONAR_TOKEN SONAR_HOST_URL SONAR_ORGANIZATION SONAR_PROJECT_KEY; do unset_if_literal "$name"; done
+          if [ -z "${SONAR_TOKEN:-}" ]; then
+            echo "SONAR_TOKEN is not set: the Sonar analysis is skipped."
+            exit 0
+          fi
+          [ -n "${SONAR_HOST_URL:-}" ] || unset SONAR_HOST_URL
+          [ -n "${SONAR_ORGANIZATION:-}" ] || unset SONAR_ORGANIZATION
+          {{@root.pm.installCi}}
+          {{@root.pm.exec}} sonar-scanner-npm ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
+        displayName: Run the Sonar analysis
+        env:
+          SONAR_TOKEN: $(SONAR_TOKEN)
+          SONAR_HOST_URL: $(SONAR_HOST_URL)
+          SONAR_ORGANIZATION: $(SONAR_ORGANIZATION)
+          SONAR_PROJECT_KEY: $(SONAR_PROJECT_KEY)
+{{/if}}
+{{#if has.gitleaks}}
+
+  # The secret scan reads the whole git history with gitleaks (the pinned release binary, checksum checked; .gitleaks.toml
+  # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
+  - job: secrets
+    displayName: Secret scan
+    condition: ne(variables['Build.Reason'], 'Schedule')
+    steps:
+      - checkout: self
+        fetchDepth: 0
+
+      - bash: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+          "$dir/gitleaks" git --redact --verbose --no-banner .
+        displayName: Scan the git history for secrets (gitleaks 8.30.1)
+{{/if}}
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
 
   # The non-functional checks run nightly and on manual runs, not on pull requests.

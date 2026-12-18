@@ -1,0 +1,72 @@
+id: aws-sdk-s3
+step: utilities
+group: cloud
+name: AWS SDK for JavaScript v3 (Amazon S3)
+summary:
+  en: >-
+    @aws-sdk/client-s3 3.1189.0 reads and writes objects in Amazon S3 or any S3-compatible storage: s3Client, putText,
+    getText, listKeys and deleteObject in src/utilities/s3.ts, with the settings from the environment, and an
+    S3-compatible server in a container for the @docker tests that run with test:docker.
+  uk: >-
+    @aws-sdk/client-s3 3.1189.0 читає й записує об'єкти в Amazon S3 або будь-якому S3-сумісному сховищі: s3Client,
+    putText, getText, listKeys і deleteObject у src/utilities/s3.ts з налаштуваннями із середовища та S3-сумісний сервер
+    у контейнері для тестів @docker, що запускаються через test:docker.
+details:
+  en: >-
+    Why chosen: the official S3 client of AWS (Apache-2.0), the counterpart of the AWS SDK for Java; modular, with its
+    own types. What is generated: src/utilities/s3.ts (S3_REGION overrides the region the SDK finds itself, S3_ENDPOINT
+    with path-style addresses and a default region, keys from the AWS default chain), src/utilities/s3TestServer.ts (RustFS rustfs/rustfs:1.0.7, an S3-compatible
+    server, through Testcontainers 12.2.2: MinIO no longer publishes images of its server and LocalStack's repository is
+    archived), docker/dockerRuntime.ts and, with the examples, tests/utilities/s3.spec.ts (smoke: the settings; @docker:
+    write, read, list, delete, a missing key). When not: the files live in another cloud, or the tests reach them only
+    through the product's own API.
+  uk: >-
+    Чому обирають: офіційний S3-клієнт AWS (Apache-2.0), аналог AWS SDK для Java; модульний, із власними типами. Що
+    генерується: src/utilities/s3.ts (S3_REGION перекриває регіон, який SDK знаходить сам, S3_ENDPOINT з path-style
+    адресами та типовим регіоном, ключі з типового
+    ланцюжка AWS), src/utilities/s3TestServer.ts (RustFS rustfs/rustfs:1.0.7, S3-сумісний сервер, через Testcontainers
+    12.2.2: MinIO більше не публікує образів свого сервера, а репозиторій LocalStack архівовано), docker/dockerRuntime.ts
+    і, із прикладами, tests/utilities/s3.spec.ts (smoke: налаштування; @docker: запис, читання, перелік, видалення,
+    відсутній ключ). Коли не підходить: файли лежать в іншій хмарі або тести звертаються до них лише через власний API
+    продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.1189.0
+    artifacts: []
+    packages:
+      - name: "@aws-sdk/client-s3"
+        version: 3.1189.0
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+    # The install scripts of the Testcontainers dependencies (SSH tunnels, a CPU feature probe, protobufjs) are not needed.
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [util-aws-s3, util-s3-server, docker-tests]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/@aws-sdk/client-s3
+  - https://github.com/aws/aws-sdk-js-v3
+  - https://hub.docker.com/r/rustfs/rustfs/tags
+  - https://github.com/rustfs/rustfs
+  - https://github.com/minio/minio
+  - https://github.com/localstack/localstack
+  - https://www.npmjs.com/package/testcontainers
+docsUrl: https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/client/s3/

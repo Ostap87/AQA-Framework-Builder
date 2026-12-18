@@ -1,0 +1,13 @@
+{{#if project.includeExamples}}
+{{#if has.sqlite}}
+-- CreateTable
+CREATE TABLE "users" (
+    "id" INTEGER NOT NULL PRIMARY KEY,
+    "username" TEXT NOT NULL,
+    "display_name" TEXT NOT NULL
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "users_username_key" ON "users"("username");
+{{/if}}
+{{/if}}

@@ -1,0 +1,37 @@
+{{#if project.includeExamples}}
+import { decodeJwt, errors, jwtVerify, SignJWT } from 'jose';
+{{#if (or has.logging has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+// A test-only secret; real tokens come from the system under test.
+const secret = new TextEncoder().encode('test-only-secret-of-at-least-32-bytes!');
+
+function token(expiresIn: string | number): Promise<string> {
+  return new SignJWT({ role: 'tester' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject('user-42')
+    .setIssuer('aqa-tests')
+    .setIssuedAt()
+    .setExpirationTime(expiresIn)
+    .sign(secret);
+}
+
+test.describe('JWT (jose)', () => {
+  test('signs a token and verifies its claims', { tag: '@smoke' }, async () => {
+    const { payload } = await jwtVerify(await token('5m'), secret, { issuer: 'aqa-tests' });
+
+    expect(payload.sub).toBe('user-42');
+    expect(payload['role']).toBe('tester');
+  });
+
+  test('rejects an expired token and still decodes its claims', async () => {
+    const expired = await token(Math.floor(Date.now() / 1000) - 60);
+
+    await expect(jwtVerify(expired, secret)).rejects.toBeInstanceOf(errors.JWTExpired);
+    expect(decodeJwt(expired).sub).toBe('user-42');
+  });
+});
+{{/if}}

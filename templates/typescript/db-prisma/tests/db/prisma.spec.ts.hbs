@@ -1,0 +1,146 @@
+{{#if project.includeExamples}}
+{{#if (or has.sqlite has.testcontainers)}}
+{{#if has.sqlite}}
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+{{/if}}
+{{/if}}
+{{#if (or has.logging has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { prismaCliUrl } from '{{importOf "src/db/prisma/cliUrl.ts"}}';
+{{#if (or has.sqlite has.testcontainers)}}
+{{fitImport "migratePrisma, openPrisma, prismaProvider" "src/db/prisma/prisma.ts"}}
+{{fitImport "findUserByUsername, insertUser" "src/db/prisma/users.ts"}}
+{{else}}
+import { prismaProvider } from '{{importOf "src/db/prisma/prisma.ts"}}';
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}
+{{#if has.oracle}}
+import { ORACLE, SQL_CONTAINERS } from '{{importOf "tests/db/sqlContainers.ts"}}';
+{{else}}
+import { SQL_CONTAINERS } from '{{importOf "tests/db/sqlContainers.ts"}}';
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if (or has.sqlite has.testcontainers)}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+import type { UsersStore } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+// Prisma ORM (db/prisma): the provider comes from the URL alone; the users example runs the migrations with
+// prisma migrate deploy and the queries of the generated client on a SQLite file and, with Testcontainers, on every
+// selected database{{#if has.oracle}} but Oracle{{/if}} in a container (@docker, `test:docker`).
+test.describe('Prisma providers', () => {
+  test('the URL scheme selects the provider', { tag: '@smoke' }, () => {
+{{#if has.postgresql}}
+    expect(prismaProvider('postgresql://tester:secret@localhost:5432/tests')).toBe('postgresql');
+{{/if}}
+{{#if has.mysql}}
+    expect(prismaProvider('mysql://tester:secret@localhost:3306/tests')).toBe('mysql');
+{{/if}}
+{{#if has.mariadb}}
+    expect(prismaProvider('mariadb://tester:secret@localhost:3306/tests')).toBe('mysql');
+{{/if}}
+{{#if has.mssql}}
+    expect(prismaProvider('mssql://sa:secret@localhost:1433/tests')).toBe('mssql');
+{{/if}}
+{{#if has.sqlite}}
+    expect(prismaProvider('sqlite:tests.db')).toBe('sqlite');
+{{/if}}
+  });
+
+  test('a URL scheme without a Prisma driver adapter is rejected', () => {
+    expect(() => prismaProvider('redis://localhost:6379')).toThrow(
+      'Prisma has no driver adapter for the URL scheme "redis"',
+    );
+  });
+
+  test('the Prisma CLI gets the URL in its own form', () => {
+{{#if has.postgresql}}
+    expect(prismaCliUrl('postgresql://tester:secret@localhost:5432/tests')).toBe(
+      'postgresql://tester:secret@localhost:5432/tests',
+    );
+{{/if}}
+{{#if has.mysql}}
+    expect(prismaCliUrl('mysql://tester:secret@localhost:3306/tests')).toBe(
+      'mysql://tester:secret@localhost:3306/tests',
+    );
+{{/if}}
+{{#if has.mariadb}}
+    expect(prismaCliUrl('mariadb://tester:secret@localhost:3306/tests')).toBe(
+      'mysql://tester:secret@localhost:3306/tests',
+    );
+{{/if}}
+{{#if has.mssql}}
+    expect(prismaCliUrl('mssql://sa:p%3Bss%7D@localhost:1433/tests?encrypt=false')).toBe(
+      'sqlserver://localhost:1433;database={tests};user={sa};password={p;ss}}};encrypt=false;trustServerCertificate=true',
+    );
+    expect(prismaCliUrl('mssql://sa:secret@db.example.com/tests')).toBe(
+      'sqlserver://db.example.com:1433;database={tests};user={sa};password={secret};encrypt=true;trustServerCertificate=false',
+    );
+{{/if}}
+{{#if has.sqlite}}
+    expect(prismaCliUrl('sqlite:tests.db')).toBe(`file:${join(process.cwd(), 'tests.db')}`);
+    expect(() => prismaCliUrl('sqlite::memory:')).toThrow('prisma migrate needs a SQLite file');
+{{/if}}
+  });
+});
+{{#if (or has.sqlite has.testcontainers)}}
+
+/** The users table of `url` through Prisma, after the Prisma migrations. */
+async function openPrismaUsers(url: string): Promise<UsersStore> {
+  await migratePrisma(url);
+  const connection = openPrisma(url);
+  return {
+    insertUser: (user) => insertUser(connection, user),
+    findUserByUsername: (username) => findUserByUsername(connection, username),
+    migrate: () => migratePrisma(url),
+    close: () => connection.close(),
+  };
+}
+{{#if has.sqlite}}
+
+usersSuite('Prisma on SQLite (a file)', {
+  duplicateError: /Unique constraint failed/,
+  migrations: true,
+  start: async () => {
+    // prisma migrate deploy works on a file, not in memory.
+    const folder = mkdtempSync(join(tmpdir(), 'prisma-'));
+    return {
+      users: await openPrismaUsers(`sqlite:${join(folder, 'tests.db')}`),
+      stop: () => {
+        rmSync(folder, { recursive: true, force: true });
+        return Promise.resolve();
+      },
+    };
+  },
+});
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}
+
+{{#if has.oracle}}
+// Prisma has no Oracle driver adapter.
+for (const container of SQL_CONTAINERS.filter((container) => container !== ORACLE)) {
+{{else}}
+for (const container of SQL_CONTAINERS) {
+{{/if}}
+  usersSuite(`Prisma on ${container.name} (container)`, {
+    docker: true,
+    duplicateError: /Unique constraint failed/,
+    migrations: true,
+    start: async () => {
+      const { url, stop } = await container.start();
+      return { users: await openPrismaUsers(url), stop };
+    },
+  });
+}
+{{/if}}
+{{/if}}
+{{/if}}
+{{/if}}

@@ -1,0 +1,11 @@
+{{#if project.includeExamples}}
+import { expect, test } from '@playwright/test';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+// A test linked to a Qase case: the QaseID annotation holds the case id in the project of QASE_TESTOPS_PROJECT
+// (replace 1 with your case). With QASE_MODE=testops the result goes to that case; with QASE_MODE off (the default)
+// the annotation does nothing.
+test('the Qase mode is a known one', { tag: '@smoke', annotation: { type: 'QaseID', description: '1' } }, () => {
+  expect(['off', 'report', 'testops']).toContain(env.qaseMode);
+});
+{{/if}}

@@ -1,0 +1,59 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset E commerce Retail Single",
+    "artifactId": "ts-preset-ecommerce-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresetecommercesingle",
+    "version": "0.1.0",
+    "description": "The E-commerce / Retail domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "data": [
+      "faker"
+    ],
+    "utilities": [
+      "mailpit"
+    ]
+  },
+  "preset": "ecommerce",
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset Health Fitness Single",
+    "artifactId": "ts-preset-health-fitness-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresethealthfitnesssingle",
+    "version": "0.1.0",
+    "description": "The Health & Fitness domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "data": [
+      "faker"
+    ]
+  },
+  "preset": "health-fitness",
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}

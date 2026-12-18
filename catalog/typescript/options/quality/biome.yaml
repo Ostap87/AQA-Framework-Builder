@@ -1,0 +1,59 @@
+id: biome
+step: quality
+group: checks
+name: Biome
+summary:
+  en: >-
+    Biome 2.6.11 lints and formats the code with one tool and a biome.json: the lint script runs its recommended rules,
+    format rewrites the files and format:check fails when a file is not formatted. Replaces ESLint and Prettier.
+  uk: >-
+    Biome 2.6.11 перевіряє й форматує код одним інструментом за biome.json: скрипт lint запускає його рекомендовані
+    правила, format переписує файли, а format:check падає, коли файл не відформатовано. Замінює ESLint і Prettier.
+details:
+  en: >-
+    Why chosen: one fast native binary instead of ESLint, typescript-eslint and Prettier; it formats like Prettier (single
+    quotes, trailing commas, 120 columns, the settings of the Prettier option) and gives the same lint, format and
+    format:check scripts, so the CI and the pull request checklist stay the same. It has no rules that read the
+    TypeScript types and no Playwright plugin, so it does not see a missing await before an assertion or a forgotten
+    test.only. Markdown files and the generated files are left as written. MIT OR Apache-2.0. When not: you need the
+    Playwright or the type-aware lint rules; choose ESLint (with the strict rules) and Prettier instead.
+  uk: >-
+    Чому обирають: один швидкий нативний інструмент замість ESLint, typescript-eslint і Prettier; форматує як Prettier
+    (одинарні лапки, кінцеві коми, 120 символів — налаштування опції Prettier) і дає ті самі скрипти lint, format і
+    format:check, тож CI і чекліст pull request не змінюються. Не має правил, що читають типи TypeScript, і плагіна
+    Playwright, тож не бачить пропущеного await перед перевіркою чи забутого test.only. Файли Markdown і згенеровані
+    файли лишаються як є. MIT OR Apache-2.0. Коли не підходить: потрібні правила Playwright чи правила з типами;
+    оберіть ESLint (із суворими правилами) і Prettier.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT OR Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [eslint, prettier]
+    reason:
+      en: Biome lints and formats the code itself; choose either Biome or ESLint and Prettier.
+      uk: Biome сам перевіряє й форматує код; оберіть або Biome, або ESLint і Prettier.
+    fixStep: quality
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 2.6.11
+    artifacts: []
+    packages:
+      - name: "@biomejs/biome"
+        version: 2.6.11
+        dev: true
+    scripts:
+      lint: biome lint .
+      format: biome format --write .
+      "format:check": biome format .
+templates: [biome]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/@biomejs/biome
+  - https://biomejs.dev/reference/configuration/
+  - https://github.com/biomejs/biome
+docsUrl: https://biomejs.dev/guides/getting-started/

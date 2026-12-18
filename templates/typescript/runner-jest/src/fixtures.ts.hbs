@@ -1,18 +1,18 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
   afterAll as afterAllHook,
-{{#if has.pino}}
+{{#if has.logging}}
   afterEach,
 {{/if}}
   beforeAll as beforeAllHook,
-{{#if has.pino}}
+{{#if has.logging}}
   beforeEach,
 {{/if}}
   describe as describeBlock,
   expect as jestExpect,
   test as jestTest,
 } from '@jest/globals';
-{{#if has.pino}}
+{{#if has.logging}}
 import { logger } from './logging/logger.ts';
 {{/if}}
 
@@ -78,12 +78,14 @@ function describeFn(title: string, detailsOrBody: Details | (() => void), maybeB
   });
 }
 
+// test.describe.configure and test.setTimeout take an argument in Playwright; Jest needs neither.
+const ignoreMode: (options: { mode?: string }) => void = () => {};
+const ignoreTimeout: (timeout: number) => void = () => {};
+
 export const test = Object.assign(testFn, {
   describe: Object.assign(describeFn, {
     /** Jest runs the tests of a file one after the other already; the mode is ignored. */
-    configure: (options: { mode?: string }): void => {
-      void options;
-    },
+    configure: ignoreMode,
   }),
   beforeAll: (body: Body): void => {
     const suite = registering;
@@ -111,9 +113,7 @@ export const test = Object.assign(testFn, {
     throw new SkipSuite(reason);
   },
   /** The hooks of this file allow five minutes already (HOOK_TIMEOUT); kept for the Playwright-style specs. */
-  setTimeout: (timeout: number): void => {
-    void timeout;
-  },
+  setTimeout: ignoreTimeout,
 });
 
 /** The matchers of `expect.poll`: each retries until it passes or the timeout ends. */
@@ -148,7 +148,7 @@ function poll(probe: () => unknown, options: { timeout?: number } = {}): PollMat
 }
 
 export const expect = Object.assign(jestExpect, { poll });
-{{#if has.pino}}
+{{#if has.logging}}
 
 // Logs the start and the end of every test, with its title (the auto `log` fixture of the Playwright projects).
 beforeEach(() => {

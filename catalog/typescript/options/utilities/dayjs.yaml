@@ -1,0 +1,44 @@
+id: dayjs
+step: utilities
+group: helpers
+name: Day.js
+summary:
+  en: >-
+    Day.js 1.11.23 for dates in tests: build dates relative to a fixed moment in UTC, parse the date format of the UI
+    strictly and compare dates. With an example spec.
+  uk: >-
+    Day.js 1.11.23 для дат у тестах: дати відносно фіксованого моменту в UTC, строгий розбір формату дати з інтерфейсу
+    та порівняння дат. Із прикладом специфікації.
+details:
+  en: >-
+    Why chosen: a 2 kB immutable date library with a Moment.js-like API and types included (MIT); plugins add UTC,
+    time zones and custom formats (import utc from 'dayjs/plugin/utc.js'). What is generated: with the examples,
+    tests/utilities/dayjs.spec.ts (the utc and customParseFormat plugins). When not: the tests need only ISO strings
+    and Date, or the project already uses date-fns or Luxon; the built-in Temporal API replaces both once every
+    supported Node.js has it.
+  uk: >-
+    Чому обирають: незмінна бібліотека дат на 2 кБ з API, схожим на Moment.js, і вбудованими типами (MIT); плагіни
+    додають UTC, часові пояси й власні формати (import utc from 'dayjs/plugin/utc.js'). Що генерується: із прикладами —
+    tests/utilities/dayjs.spec.ts (плагіни utc і customParseFormat). Коли не підходить: тестам вистачає ISO-рядків і
+    Date або проєкт уже використовує date-fns чи Luxon; вбудований Temporal API замінить їх, коли він буде в кожному
+    підтримуваному Node.js.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.11.23
+    artifacts: []
+    packages:
+      - name: dayjs
+        version: 1.11.23
+templates: [util-dayjs]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/dayjs
+  - https://day.js.org/docs/en/plugin/plugin
+docsUrl: https://day.js.org/

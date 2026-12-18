@@ -1,0 +1,61 @@
+id: data-excel
+step: data
+name: Excel test data (read-excel-file)
+summary:
+  en: >-
+    read-excel-file 9.3.26 reads test users from the first sheet of an .xlsx workbook. Adds usersFromExcel in
+    src/data/testData.ts and writeWorkbook (fflate 0.8.4) in src/data/workbook.ts; the example writes the workbook
+    itself before it reads it.
+  uk: >-
+    read-excel-file 9.3.26 читає тестових користувачів із першого аркуша книги .xlsx. Додає usersFromExcel у
+    src/data/testData.ts і writeWorkbook (fflate 0.8.4) у src/data/workbook.ts; приклад сам записує книгу перед
+    читанням.
+details:
+  en: >-
+    Why chosen: business users keep test data in Excel, and read-excel-file (MIT, maintained, no known vulnerabilities)
+    reads .xlsx without Excel installed. ExcelJS 4.4.0, the better-known library, has not been released since 2023 and
+    installs deprecated packages with known vulnerabilities, so it is not offered. A generated project is made of text
+    templates and cannot contain a binary .xlsx, so no users.xlsx is generated: writeWorkbook writes a minimal
+    workbook (one sheet of text cells) with fflate (MIT, no dependencies), and the example writes the three demo users
+    into its output folder and reads them back. Put your own workbook into testdata/<env>/users.xlsx; the first sheet
+    needs the header row id, name, email. When not: the data does not come from a spreadsheet (CSV, JSON and YAML are
+    easier to review in a diff).
+  uk: >-
+    Чому обирають: бізнес-користувачі тримають тестові дані в Excel, а read-excel-file (MIT, підтримується, без відомих
+    вразливостей) читає .xlsx без установленого Excel. ExcelJS 4.4.0, відоміша бібліотека, не випускалася з 2023 року
+    і встановлює застарілі пакети з відомими вразливостями, тож її не пропонуємо. Згенерований проєкт складається з
+    текстових шаблонів і не може містити двійковий .xlsx, тож users.xlsx не генерується: writeWorkbook записує
+    мінімальну книгу (один аркуш текстових клітинок) за допомогою fflate (MIT, без залежностей), а приклад записує
+    трьох демо-користувачів у свою теку виводу й читає їх назад. Власну книгу покладіть у testdata/<env>/users.xlsx;
+    перший аркуш має містити рядок заголовка id, name, email. Коли не підходить: дані не надходять із таблиці (CSV,
+    JSON і YAML легше переглядати в diff).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The data file example writes its files to the output folder of the Playwright Test test (test.info().outputPath); choose Playwright Test in the Test runner step.
+      uk: Приклад файлів даних пише файли в теку результатів тесту Playwright Test (test.info().outputPath); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 9.3.26
+    artifacts: []
+    packages:
+      - name: read-excel-file
+        version: 9.3.26
+      - name: fflate
+        version: 0.8.4
+templates: [data-files]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/read-excel-file
+  - https://gitlab.com/catamphetamine/read-excel-file
+  - https://www.npmjs.com/package/fflate
+docsUrl: https://gitlab.com/catamphetamine/read-excel-file

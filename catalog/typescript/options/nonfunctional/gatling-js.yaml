@@ -67,9 +67,11 @@ versions:
       - name: "@gatling.io/http"
         version: 3.16.102
         dev: true
+      # Run by tests/nonfunctional/gatling/run.ts through its gatling binary, which Knip does not see.
       - name: "@gatling.io/cli"
         version: 3.16.102
         dev: true
+        loadedByName: true
     # esbuild ships its binary as an optional platform package; its postinstall only checks it.
     blockedScripts: [esbuild]
     scripts:

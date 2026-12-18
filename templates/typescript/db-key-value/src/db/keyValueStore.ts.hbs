@@ -12,7 +12,8 @@ export interface KeyValueStore {
 
 /** The stored text of `value`: JSON. */
 export function encodeValue(value: unknown): string {
-  const text = JSON.stringify(value);
+  // JSON.stringify returns undefined for undefined, a function or a symbol, though its type says string.
+  const text = JSON.stringify(value) as string | undefined;
   if (text === undefined) throw new Error(`A value of type ${typeof value} cannot be stored as JSON`);
   return text;
 }

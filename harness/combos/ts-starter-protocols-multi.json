@@ -1,0 +1,73 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Starter Protocols Multi",
+    "artifactId": "ts-starter-protocols-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsstarterprotocolsmulti",
+    "version": "0.1.0",
+    "description": "Starter protocols: GraphQL, SOAP, gRPC, Protobuf, ws and Kafka with the Playwright request client as npm workspaces on Node.js 24 without a browser; the @docker test starts a Kafka broker",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "graphql-request",
+      "soap",
+      "grpc-js",
+      "protobufjs",
+      "ws",
+      "kafka"
+    ],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [
+      "allure-playwright"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 20,
+    "fullTestsMax": 20,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

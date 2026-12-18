@@ -6,11 +6,14 @@
 
 - [ ] The smoke suite passes locally: `{{@root.pm.run}} test:smoke` (ENV={{defaultEnv}})
 - [ ] The types check: `{{@root.pm.run}} typecheck`
-{{#if has.eslint}}
+{{#if checks.lint}}
 - [ ] The lint passes: `{{@root.pm.run}} lint`
 {{/if}}
-{{#if has.prettier}}
+{{#if checks.format}}
 - [ ] The code is formatted: `{{@root.pm.run}} format:check` (`{{@root.pm.run}} format` fixes it)
+{{/if}}
+{{#if checks.knip}}
+- [ ] Nothing is left unused: `{{@root.pm.run}} knip` (files, exports, dependencies)
 {{/if}}
 - [ ] New tests are tagged (`@smoke` only for fast, critical checks) and create their own data
 - [ ] No secrets, tokens or real user data in code, config or logs

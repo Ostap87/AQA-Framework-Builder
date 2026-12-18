@@ -1,0 +1,66 @@
+id: modbus-serial
+step: hardware
+group: protocols
+name: Modbus TCP (modbus-serial)
+summary:
+  en: >-
+    modbus-serial 8.0.25 as a Modbus TCP master for PLCs, drives, power meters and I/O modules, plus a generated
+    in-process Modbus slave (simulator) on the library's ServerTCP, so the QAT smoke tests read and write registers over
+    loopback without hardware.
+  uk: >-
+    modbus-serial 8.0.25 як Modbus TCP master для ПЛК, приводів, лічильників енергії та модулів вводу-виводу, а також
+    згенерований вбудований Modbus slave (симулятор) на ServerTCP бібліотеки, тож smoke-тести QAT читають і записують
+    регістри через loopback без обладнання.
+details:
+  en: >-
+    Why chosen: Modbus is still the most common register protocol of industrial and embedded devices, and modbus-serial
+    is the most used Modbus library of Node.js, with a promise API, a TCP server for simulators and types included
+    (ISC). What is generated: ModbusDevice (connect, read and write holding registers, unit id and timeout),
+    ModbusSimulator (a ServerTCP slave with a register image on 127.0.0.1 and a free port that answers an illegal
+    address with Modbus exception 2) and, with the examples, a smoke procedure that measures through the client against
+    the simulator, with limits and a JSON test record (the shared QAT core). The library brings serialport as an
+    optional dependency for Modbus RTU; the install script of its native binding is blocked in package.json (npm) or
+    pnpm-workspace.yaml (pnpm), and Yarn 4 does not run it; the prebuilt binary is used. When not: Modbus RTU over
+    RS-485 (modbus-serial supports it, but there is no generated code or simulator for it here), or a device that
+    speaks only a vendor protocol.
+  uk: >-
+    Чому обирають: Modbus досі найпоширеніший регістровий протокол промислових і вбудованих пристроїв, а modbus-serial —
+    найпоширеніша Modbus-бібліотека Node.js з promise-API, TCP-сервером для симуляторів і вбудованими типами (ISC). Що
+    генерується: ModbusDevice (підключення, читання й запис holding-регістрів, unit id і тайм-аут), ModbusSimulator
+    (slave на ServerTCP з образом регістрів на 127.0.0.1 і вільному порту, що на недопустиму адресу відповідає
+    Modbus-винятком 2) і, з прикладами, smoke-процедура, що вимірює через клієнт на симуляторі, з межами й
+    JSON-записом тесту (спільне ядро QAT). Бібліотека тягне serialport як необов'язкову залежність для Modbus RTU;
+    скрипт встановлення його нативного зв'язування заблоковано в package.json (npm) або pnpm-workspace.yaml (pnpm),
+    а Yarn 4 його не запускає,
+    використовується готовий бінарник. Коли не підходить: Modbus RTU через RS-485 (modbus-serial його підтримує, але
+    згенерованого коду й симулятора тут немає) або пристрій лише з протоколом виробника.
+status: active
+pricing:
+  model: free
+license:
+  spdx: ISC
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The QAT core attaches the JSON test record to the Playwright Test report (test.info().attach); choose Playwright Test in the Test runner step.
+      uk: Ядро QAT прикріплює JSON-запис випробування до звіту Playwright Test (test.info().attach); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 8.0.25
+    artifacts: []
+    packages:
+      - name: modbus-serial
+        version: 8.0.25
+    # serialport is an optional dependency of modbus-serial; its native binding ships prebuilt binaries.
+    blockedScripts: ["@serialport/bindings-cpp"]
+templates: [qat-core, qat-modbus]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/modbus-serial
+  - https://github.com/yaacov/node-modbus-serial
+docsUrl: https://github.com/yaacov/node-modbus-serial#readme
+githubRepo: yaacov/node-modbus-serial

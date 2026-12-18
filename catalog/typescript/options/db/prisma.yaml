@@ -1,0 +1,100 @@
+id: prisma
+step: db
+name: Prisma ORM
+summary:
+  en: >-
+    Prisma ORM 7.10.1, the ORM whose schema is its own language: schema.prisma describes the models, prisma generate
+    writes a typed client from it, openPrisma(url) connects the client of the DB_URL scheme through a driver adapter and
+    migratePrisma applies the SQL migrations; a users example shows inserting and reading rows.
+  uk: >-
+    Prisma ORM 7.10.1 — ORM зі схемою власною мовою: schema.prisma описує моделі, prisma generate пише з неї
+    типізований клієнт, openPrisma(url) підключає клієнт за схемою DB_URL через адаптер драйвера, а migratePrisma
+    застосовує SQL-міграції; приклад users показує вставлення й читання рядків.
+details:
+  en: >-
+    Why chosen: the most used TypeScript ORM, with a typed client generated from a declarative schema (Apache-2.0); since
+    version 7 the client is TypeScript that runs on the project's own drivers (driver adapters) instead of a query engine
+    binary. What is generated: db/prisma with a schema.prisma and the migrations of each database (postgresql, mysql for
+    MySQL and MariaDB, mssql, sqlite), a Prisma config per database, prisma.ts (openPrisma picks the client and the
+    driver adapter by the URL scheme; migratePrisma runs prisma migrate deploy, which keeps track in _prisma_migrations),
+    generate.mjs, which writes the clients to db/prisma/generated (not committed; the postinstall and db:generate scripts
+    run it), a README and, with the examples, the users model and its migrations, db/prisma/users.ts and
+    tests/db/prisma.spec.ts: the providers in smoke, the CLI URLs, the users example on a SQLite file and, with
+    Testcontainers, on every selected database in a container. It adds prisma 7.10.1 as a dev dependency and the driver
+    adapter of each selected database: @prisma/adapter-pg, @prisma/adapter-mariadb (with the MariaDB connector, for MySQL too),
+    @prisma/adapter-mssql and @prisma/adapter-better-sqlite3 with better-sqlite3. The install scripts of prisma and
+    @prisma/engines run (the latter downloads the schema engine the migrate commands use). When not: the product uses
+    Oracle (Prisma has no driver adapter for it), or a generated client and a schema language of its own are too much
+    (choose Drizzle, Kysely or TypeORM).
+  uk: >-
+    Чому обирають: найпоширеніша ORM для TypeScript, з типізованим клієнтом, який генерується з декларативної схеми
+    (Apache-2.0); з версії 7 клієнт — це TypeScript, що працює на власних драйверах проєкту (адаптери драйверів), а не
+    на бінарному рушії запитів. Що генерується: db/prisma зі schema.prisma й міграціями кожної БД (postgresql, mysql для
+    MySQL і MariaDB, mssql, sqlite), конфігурація Prisma для кожної БД, prisma.ts (openPrisma обирає клієнт і адаптер
+    драйвера за схемою URL; migratePrisma виконує prisma migrate deploy, що веде облік у _prisma_migrations),
+    generate.mjs, що пише клієнти в db/prisma/generated (не комітиться; його запускають скрипти postinstall і
+    db:generate), README і, з прикладами, модель users та її міграції, db/prisma/users.ts і tests/db/prisma.spec.ts:
+    провайдери у smoke, URL для CLI, приклад users на файлі SQLite і, з Testcontainers, на кожній обраній БД у контейнері. Додає prisma
+    7.10.1 як dev-залежність і адаптер драйвера кожної обраної БД: @prisma/adapter-pg, @prisma/adapter-mariadb (з
+    конектором MariaDB, також для MySQL), @prisma/adapter-mssql і @prisma/adapter-better-sqlite3 з better-sqlite3.
+    Скрипти встановлення prisma і @prisma/engines виконуються (другий завантажує рушій схеми для команд migrate). Коли
+    не підходить: продукт використовує Oracle (Prisma не має для нього адаптера драйвера) або згенерований клієнт і
+    власна мова схеми — це забагато (оберіть Drizzle, Kysely чи TypeORM).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, sqlite]
+    reason:
+      en: Prisma maps tables of a SQL database, so it needs a SQL database driver other than Oracle.
+      uk: Prisma відображає таблиці SQL-БД, тому їй потрібен драйвер SQL-БД, окрім Oracle.
+    fixStep: db
+  - type: warnWith
+    options: [oracle]
+    reason:
+      en: >-
+        Prisma has no Oracle driver adapter: openPrisma rejects oracle:// URLs and the Prisma examples skip Oracle. Use
+        TypeORM, Knex or the sql tag for Oracle.
+      uk: >-
+        Prisma не має адаптера драйвера для Oracle: openPrisma відхиляє URL oracle://, а приклади Prisma оминають
+        Oracle. Для Oracle оберіть TypeORM, Knex або тег sql.
+depth: full
+module: db
+autoInclude:
+  - option: prisma-postgresql
+    ifSelected: [postgresql]
+  - option: prisma-mysql
+    ifSelected: [mysql, mariadb]
+  - option: prisma-mssql
+    ifSelected: [mssql]
+  - option: prisma-sqlite
+    ifSelected: [sqlite]
+  - option: better-sqlite3
+    ifSelected: [sqlite]
+versions:
+  - label: current
+    version: 7.10.1
+    artifacts: []
+    # Exact pins: the CLI writes the client the runtime of @prisma/client runs, so both must be the same release.
+    packages:
+      - name: "@prisma/client"
+        version: 7.10.1
+      - name: prisma
+        version: 7.10.1
+        dev: true
+    # prisma checks the Node.js version; @prisma/engines downloads the schema engine of the migrate commands.
+    allowedScripts: ["@prisma/engines", prisma]
+    scripts:
+      db:generate: node {{path:src/db/prisma/generate.mjs}}
+      postinstall: node {{path:src/db/prisma/generate.mjs}}
+templates: [db-prisma]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/prisma
+  - https://www.npmjs.com/package/@prisma/client
+  - https://github.com/prisma/prisma
+  - https://www.prisma.io/docs/orm/overview/databases/database-drivers
+docsUrl: https://www.prisma.io/docs/orm

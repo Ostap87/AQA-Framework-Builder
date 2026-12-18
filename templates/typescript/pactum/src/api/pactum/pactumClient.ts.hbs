@@ -1,6 +1,6 @@
 import pactum from 'pactum';
 import { env } from '{{importOf "src/config/env.ts"}}';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('pactum');
@@ -15,6 +15,12 @@ pactum.events.pactumEvents.on(pactum.events.EVENT_TYPES.AFTER_RESPONSE, ({ reque
   log.debug({ method: request.method, url: request.url, status: response.statusCode }, 'API call');
 });
 {{/if}}
+
+/** What `await spec()...` resolves with: the response, its body parsed as JSON in `json`. */
+export interface PactumResponse {
+  statusCode: number;
+  json: unknown;
+}
 
 /**
  * PactumJS against the API under test: sets the API base URL of the selected environment and a 10-second timeout, and

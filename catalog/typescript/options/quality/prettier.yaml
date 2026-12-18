@@ -1,5 +1,6 @@
 id: prettier
 step: quality
+group: checks
 name: Prettier
 summary:
   en: >-
@@ -23,6 +24,13 @@ pricing:
   model: free
 license:
   spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [biome]
+    reason:
+      en: Biome lints and formats the code itself; choose either Biome or ESLint and Prettier.
+      uk: Biome сам перевіряє й форматує код; оберіть або Biome, або ESLint і Prettier.
+    fixStep: quality
 depth: wired
 module: root
 versions:

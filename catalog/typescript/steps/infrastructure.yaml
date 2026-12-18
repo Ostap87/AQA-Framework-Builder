@@ -1,7 +1,7 @@
 id: infrastructure
 # Plan 7h (R-T400): as in the Java catalog (plan 3k), the last step before the tutorial, because the compose file reads
 # the choices of the db, protocols and browsers steps.
-order: 18
+order: 22
 title:
   en: Infrastructure
   uk: Інфраструктура

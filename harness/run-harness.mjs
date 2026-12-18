@@ -83,6 +83,12 @@
 //   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test (plan
 //   7d: none in a project without examples, whose scripts pass with no tests); without HARNESS_DOCKER it prints that the
 //   docker run was skipped.
+//   Plan 7f1d1: `gitHook` must be set exactly when the project has .githooks/pre-commit (the gitleaks option); then, after
+//   the test runs, the generated init-git script is checked as for Java (see `gitHook` above).
+//   Plan 7f1d2: `husky` must be set exactly when the project has .husky/pre-commit (the Husky + lint-staged option); then
+//   init-git must leave core.hooksPath at .husky/_, and a commit of an unformatted harness-format.json through the hook
+//   must pass and store the file formatted when lint-staged runs Prettier or Biome (with the gitleaks hook as well, the
+//   fake key commit must still be stopped). The `knip` script runs with the static checks when the project has it.
 //   Plan 7f2: every other `test:<tag>` script (test:a11y, test:visual) needs its exact count in `expect.taggedRuns`; each
 //   runs once with --update-snapshots=all (recording the screenshot baselines), then counted. With
 //   HARNESS_NONFUNCTIONAL=1 the scripts of `expect.scripts` (perf:k6, lighthouse, security:zap, audit, …) must pass too;
@@ -460,41 +466,62 @@ async function checkTutorial(projectDir, mvnw, wrapper, smoke) {
 }
 
 /**
- * Runs the generated init-git script of `projectDir` and checks the secret-scanning pre-commit hook (`expect.gitHook`):
- * resolves to `{ note }` when it works, else to `{ problem }`.
+ * Runs the generated init-git script of `projectDir` and checks its pre-commit hook (`expect.gitHook`, `expect.husky`):
+ * resolves to `{ note }` when it works, else to `{ problem }`. With Husky (.husky/pre-commit, plan 7f1d2) core.hooksPath
+ * must be .husky/_ and a commit of an unformatted JSON file must store it formatted when lint-staged runs a formatter;
+ * the gitleaks hook (.githooks/pre-commit) must be executable and, with HARNESS_GITLEAKS, stop a fake key either way.
+ * `baseEnv` is the environment of the combo (a TypeScript combo's Node.js first on PATH, for the Husky hook).
  */
-async function checkGitHook(projectDir, logPath) {
-  const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
+async function checkGitHook(projectDir, logPath, baseEnv = process.env) {
+  const pathKey = Object.keys(baseEnv).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
   const globalConfig = join(OUT_DIR, 'harness-empty.gitconfig');
   writeFileSync(globalConfig, '');
   const env = {
-    ...process.env,
+    ...baseEnv,
     GIT_AUTHOR_NAME: 'Harness', GIT_AUTHOR_EMAIL: 'harness@example.com',
     GIT_COMMITTER_NAME: 'Harness', GIT_COMMITTER_EMAIL: 'harness@example.com',
     // A user's global core.hooksPath would (rightly) keep init-git from setting its own.
     GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1',
   };
-  if (GITLEAKS) env[pathKey] = `${dirname(GITLEAKS)}${delimiter}${process.env[pathKey] ?? ''}`;
+  if (GITLEAKS) env[pathKey] = `${dirname(GITLEAKS)}${delimiter}${baseEnv[pathKey] ?? ''}`;
+  const husky = existsSync(join(projectDir, '.husky', 'pre-commit'));
+  const gitleaksHook = existsSync(join(projectDir, '.githooks', 'pre-commit'));
   const [command, args] = IS_WINDOWS
     ? ['powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'init-git.ps1']]
     : ['sh', ['init-git.sh']];
   const init = await runLogged(command, args, { cwd: projectDir, env }, logPath);
   if (init.code !== 0) return { problem: init.error ? `init-git did not run: ${init.error}` : `init-git failed (exit code ${init.code})` };
   const git = (gitArgs) => spawnSync('git', gitArgs, { cwd: projectDir, env, encoding: 'utf8' });
-  const head = git(['rev-parse', 'HEAD']);
+  let head = git(['rev-parse', 'HEAD']);
   if (head.status !== 0) return { problem: 'init-git created no commit' };
   const hooksPath = git(['config', '--get', 'core.hooksPath']).stdout.trim();
-  if (hooksPath !== '.githooks') return { problem: `core.hooksPath is "${hooksPath}" after init-git, expected .githooks` };
-  if (!git(['ls-files', '-s', '.githooks/pre-commit']).stdout.startsWith('100755 ')) {
+  const expectedHooksPath = husky ? '.husky/_' : '.githooks';
+  if (hooksPath !== expectedHooksPath) return { problem: `core.hooksPath is "${hooksPath}" after init-git, expected ${expectedHooksPath}` };
+  if (gitleaksHook && !git(['ls-files', '-s', '.githooks/pre-commit']).stdout.startsWith('100755 ')) {
     return { problem: '.githooks/pre-commit is not committed as executable (100755)' };
   }
-  if (!GITLEAKS) return { note: 'git hook enabled (blocked-commit check skipped: HARNESS_GITLEAKS not set)' };
+  const notes = [husky ? 'Husky hook enabled' : 'git hook enabled'];
+  if (husky) {
+    const formats = /prettier|biome/.test(readFileSync(join(projectDir, '.lintstagedrc.json'), 'utf8'));
+    writeFileSync(join(projectDir, 'harness-format.json'), '{"harness":true}');
+    if (git(['add', 'harness-format.json']).status !== 0) return { problem: 'git add of harness-format.json failed' };
+    const commit = await runLogged('git', ['commit', '-q', '-m', 'harness: lint-staged'], { cwd: projectDir, env }, logPath);
+    if (commit.code !== 0) return { problem: `a commit through the Husky hook failed (exit code ${commit.code})` };
+    const stored = git(['show', 'HEAD:harness-format.json']).stdout;
+    if (formats && stored !== '{ "harness": true }\n') {
+      return { problem: `lint-staged did not format the committed harness-format.json: ${JSON.stringify(stored)}` };
+    }
+    notes.push(formats ? 'lint-staged formatted a commit' : 'commit through lint-staged');
+    head = git(['rev-parse', 'HEAD']);
+  }
+  if (!gitleaksHook) return { note: notes.join(', ') };
+  if (!GITLEAKS) return { note: `${notes.join(', ')} (blocked-commit check skipped: HARNESS_GITLEAKS not set)` };
   writeFileSync(join(projectDir, 'harness-leak.properties'), `aws_access_key_id=${FAKE_AWS_KEY}\n`);
   if (git(['add', 'harness-leak.properties']).status !== 0) return { problem: 'git add of the fake key failed' };
   const commit = await runLogged('git', ['commit', '-q', '-m', 'harness: fake key'], { cwd: projectDir, env }, logPath);
   if (commit.code === 0) return { problem: 'the pre-commit hook let a commit with a fake AWS key through' };
   if (git(['rev-parse', 'HEAD']).stdout !== head.stdout) return { problem: 'HEAD moved although the pre-commit hook failed' };
-  return { note: 'git hook enabled, first commit scanned, fake key commit stopped' };
+  return { note: `${notes.join(', ')}, first commit scanned, fake key commit stopped` };
 }
 
 /** Problems with a combo's `expect` block; empty when it is absent or valid. */
@@ -747,6 +774,14 @@ async function runNodeCombo(name) {
       );
     }
   }
+  const hasGitHook = existsSync(join(projectDir, '.githooks', 'pre-commit'));
+  if (Boolean(expect?.gitHook) !== hasGitHook) {
+    return fail(hasGitHook ? 'the project has .githooks/pre-commit: set "expect.gitHook": true' : '"expect.gitHook" is set, but the project has no .githooks/pre-commit');
+  }
+  const hasHusky = existsSync(join(projectDir, '.husky', 'pre-commit'));
+  if (Boolean(expect?.husky) !== hasHusky) {
+    return fail(hasHusky ? 'the project has .husky/pre-commit: set "expect.husky": true' : '"expect.husky" is set, but the project has no .husky/pre-commit');
+  }
   const hasDockerfile = existsSync(join(projectDir, 'Dockerfile'));
   if (Boolean(expect?.container) !== hasDockerfile) {
     return fail(
@@ -915,6 +950,11 @@ async function runNodeCombo(name) {
       console.log('  container check skipped (HARNESS_DOCKER not set)');
       counts.push('container check skipped');
     }
+  }
+  if (expect?.gitHook || expect?.husky) {
+    const hook = await checkGitHook(projectDir, logPath, env);
+    if (hook.problem) return fail(hook.problem);
+    counts.push(hook.note);
   }
   // Plan 7i2: the install and the first smoke run feed catalog/typescript/build-time.json (harness/build-times.mjs).
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}`, nodeTiming: { packageManager: pm.name, installSeconds, smokeSeconds } };

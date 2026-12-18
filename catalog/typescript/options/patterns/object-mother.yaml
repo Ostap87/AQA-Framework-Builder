@@ -1,0 +1,47 @@
+id: object-mother
+step: patterns
+name: Object Mother
+summary:
+  en: >-
+    UserMother in src/data returns ready-made, named test users (standard, admin, with a given e-mail) with unique,
+    run-scoped ids - built on the Fishery factory or Faker when they are chosen - so tests ask for a persona instead of
+    assembling one; with an example test that checks it.
+  uk: >-
+    UserMother у src/data повертає готових іменованих тестових користувачів (звичайний, адміністратор, із заданою
+    поштою) з унікальними ідентифікаторами запуску — на основі фабрики Fishery або Faker, якщо їх обрано, — тож тести
+    просять персону, а не збирають її; із прикладом тесту, що це перевіряє.
+details:
+  en: >-
+    Why chosen: an Object Mother gives the common test objects one name and one place, so a change of what a standard
+    user is touches one function, and every persona keeps an id that starts with the run id, so parallel workers and
+    repeated runs never collide. It is plain TypeScript, so nothing is added to package.json; with Fishery it calls
+    userFactory.build, with Faker it calls newUser, and without them it builds the user itself. When not: your tests
+    need many slightly different objects - a factory (Fishery) with overrides scales better than one function per
+    variant. Free, no paid plan.
+  uk: >-
+    Чому обирають: Object Mother дає типовим тестовим об'єктам одну назву й одне місце, тож зміна того, що таке
+    звичайний користувач, зачіпає одну функцію, а кожна персона має ідентифікатор, що починається з ідентифікатора
+    запуску, тож паралельні воркери й повторні запуски не конфліктують. Це звичайний TypeScript, тож до package.json
+    нічого не додається; з Fishery він викликає userFactory.build, з Faker — newUser, а без них будує користувача сам.
+    Коли не підходить: тестам потрібно багато трохи різних об'єктів — фабрика (Fishery) з перевизначеннями
+    масштабується краще, ніж окрема функція на кожен варіант. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the module is generated into your project.
+    uk: Жодна бібліотека не додається; модуль генерується у ваш проєкт.
+depth: full
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - patterns-object-mother
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://martinfowler.com/bliki/ObjectMother.html
+docsUrl: https://martinfowler.com/bliki/ObjectMother.html

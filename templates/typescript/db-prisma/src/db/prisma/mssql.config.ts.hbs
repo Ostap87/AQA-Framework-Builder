@@ -1,0 +1,15 @@
+{{#if has.mssql}}
+import { defineConfig } from 'prisma/config';
+import { prismaCliUrl } from './cliUrl.ts';
+
+// The Prisma CLI on SQL Server, from the project root (see README.md), for example:
+// DB_URL=<url> {{@root.pm.exec}} prisma migrate dev --config {{pathOf "src/db/prisma/mssql.config.ts"}} --name <what_changed>
+const url = process.env['DB_URL'];
+
+export default defineConfig({
+  schema: 'mssql/schema.prisma',
+  migrations: { path: 'mssql/migrations' },
+  // prisma generate needs no database; prisma migrate works on the one of DB_URL.
+  ...(url === undefined ? {} : { datasource: { url: prismaCliUrl(url) } }),
+});
+{{/if}}

@@ -1,0 +1,10 @@
+{
+{{#if has.biome}}
+  "*": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"
+{{else if has.eslint}}
+  "*.{ts,mts,cts,js,mjs,cjs}": {{#if has.prettier}}["eslint --fix --no-warn-ignored", "prettier --write"],
+  "*.{json,md,yml,yaml,graphql,gql,html,css}": "prettier --write --ignore-unknown"{{else}}"eslint --fix --no-warn-ignored"{{/if}}
+{{else}}
+  "*": "prettier --write --ignore-unknown"
+{{/if}}
+}

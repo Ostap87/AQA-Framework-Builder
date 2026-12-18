@@ -5,8 +5,10 @@
  * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), `docker` (plan
  * 7c3: the project has tests tagged @docker, run by `test:docker`), `cloud` (plan 7h: tests tagged @cloud, run by
  * `test:cloud`), `container` (plan 7h: a Dockerfile and a compose file), `taggedRuns` (plan 7f2: the exact test count
- * of every other `test:<tag>` script, `{ "a11y": 2 }`) and `scripts` (plan 7f2: the tool scripts that
- * HARNESS_NONFUNCTIONAL=1 runs, `["perf:k6", "audit"]`).
+ * of every other `test:<tag>` script, `{ "a11y": 2 }`), `scripts` (plan 7f2: the tool scripts that
+ * HARNESS_NONFUNCTIONAL=1 runs, `["perf:k6", "audit"]`), `gitHook` (plan 7f1d1: the project has the gitleaks
+ * pre-commit hook, and init-git must enable it, checked as for Java) and `husky` (plan 7f1d2: the project has the Husky
+ * pre-commit hook with lint-staged; init-git must enable it, and a commit through it must format the staged files).
  */
 export const NODE_EXPECT_KEYS = [
   'smokeTestsMin',
@@ -19,8 +21,10 @@ export const NODE_EXPECT_KEYS = [
   'container',
   'taggedRuns',
   'scripts',
+  'gitHook',
+  'husky',
 ];
-const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker', 'cloud', 'container'];
+const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker', 'cloud', 'container', 'gitHook', 'husky'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a TypeScript combo; empty when it is absent or valid. */
@@ -219,12 +223,12 @@ export function demoSutPort(name, names) {
 
 /**
  * The npm scripts the harness runs as static checks of a generated project, in order: `typecheck` always (every
- * project has it; a missing script fails the combo), `lint`, `format:check` and `api:types:check` (plan 7c: the
- * generated OpenAPI types match the spec) when package.json defines them.
+ * project has it; a missing script fails the combo), `lint`, `format:check`, `knip` (plan 7f1d2) and `api:types:check`
+ * (plan 7c: the generated OpenAPI types match the spec) when package.json defines them.
  */
 export function nodeCheckScripts(packageJson) {
   const scripts = packageJson?.scripts ?? {};
-  return ['typecheck', ...['lint', 'format:check', 'api:types:check'].filter((s) => typeof scripts[s] === 'string')];
+  return ['typecheck', ...['lint', 'format:check', 'knip', 'api:types:check'].filter((s) => typeof scripts[s] === 'string')];
 }
 
 /** The Node.js major of a TypeScript combo's build option (`node-24` -> 24), or undefined for another value. */

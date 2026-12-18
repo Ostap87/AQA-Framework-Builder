@@ -1,13 +1,13 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { evaluate, parseSelectionDocument, resolve } from '@fb/engine';
+import { defaultSelection, evaluate, parseSelectionDocument, resolve } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
-import { generateTypeScript, tsTemplateFlags } from '../src/typescript/generate-ts.ts';
+import { generateTypeScript, ormDialectOf, tsTemplateFlags } from '../src/typescript/generate-ts.ts';
 import { buildPackageJson, packageScripts, pnpmSettingsSummary, workspaceFiles } from '../src/typescript/package-json.ts';
 import { browsersOf } from '../src/typescript/browsers.ts';
 import { packageManagerOf } from '../src/typescript/package-manager.ts';
@@ -89,15 +89,21 @@ describe('buildPackageJson (plan 7a)', () => {
       'api:types:check',
       // Plan 7f2: the tool scripts of the nonfunctional step.
       'audit',
+      // Plan 7d4: prisma generate (db:generate, and postinstall after an install).
+      'db:generate',
       'format',
       'format:check',
+      'knip',
       'lighthouse',
       'lint',
       'perf:artillery',
       'perf:gatling',
       'perf:k6',
+      'postinstall',
+      'prepare',
       'report:allure',
       'security:zap',
+      'sonar',
       // Plan 7h: the cloud runs of the infrastructure step.
       'test:azure',
       'test:browserstack',
@@ -290,7 +296,10 @@ describe('generateTypeScript (plan 7a)', () => {
 describe('peer overrides, blocked install scripts and placed paths (plan 7c)', () => {
   // A synthetic catalog entry on the axios option: a dev tool whose peer range excludes the project's TypeScript and a
   // dependency with an install analytics script.
-  const patched = (selection: Selection, patch: { acceptPeers?: string[]; blockedScripts?: string[]; scripts?: Record<string, string> }): ResolvedProject => {
+  const patched = (
+    selection: Selection,
+    patch: { acceptPeers?: string[]; pinDependencies?: string[]; blockedScripts?: string[]; scripts?: Record<string, string> },
+  ): ResolvedProject => {
     const resolved = resolveTs(selection);
     return {
       ...resolved,
@@ -301,7 +310,16 @@ describe('peer overrides, blocked install scripts and placed paths (plan 7c)', (
               ...o,
               variant: {
                 ...o.variant,
-                packages: [...(o.variant.packages ?? []), { name: 'tool', version: '1.0.0', dev: true, ...(patch.acceptPeers ? { acceptPeers: patch.acceptPeers } : {}) }],
+                packages: [
+                  ...(o.variant.packages ?? []),
+                  {
+                    name: 'tool',
+                    version: '1.0.0',
+                    dev: true,
+                    ...(patch.acceptPeers ? { acceptPeers: patch.acceptPeers } : {}),
+                    ...(patch.pinDependencies ? { pinDependencies: patch.pinDependencies } : {}),
+                  },
+                ],
                 ...(patch.blockedScripts ? { blockedScripts: patch.blockedScripts } : {}),
                 ...(patch.scripts ? { scripts: patch.scripts } : {}),
               },
@@ -359,6 +377,36 @@ describe('peer overrides, blocked install scripts and placed paths (plan 7c)', (
   it('throws when an accepted peer is not a package of the project', () => {
     expect(() => buildPackageJson(patched(withChoices(api), { acceptPeers: ['react'] }))).toThrow(
       /npm package "tool" \(option "axios"\) accepts the peer "react", which is not a package of the project/,
+    );
+  });
+
+  it('pinned dependencies (plan 7d4) take the project version: npm overrides, pnpm overrides, Yarn resolutions', () => {
+    const npm = manifestOf(patched(withChoices(api), { acceptPeers: ['typescript'], pinDependencies: ['axios'] }));
+    const axios = (npm['dependencies'] as Record<string, string>)['axios'];
+    expect(npm['overrides']).toEqual({ tool: { typescript: '$typescript', axios: '$axios' } });
+    expect(npm).not.toHaveProperty('resolutions');
+
+    expect(pnpmYaml(patched(withChoices({ ...api, buildtool: ['pnpm'] }), { pinDependencies: ['axios'] }))).toBe(
+      [
+        '# Dependencies of a package that take the version this project pins instead of their own.',
+        'overrides:',
+        `  'tool>axios': ${axios}`,
+        '',
+      ].join('\n'),
+    );
+    const both = pnpmYaml(patched(withChoices({ ...api, buildtool: ['pnpm'] }), { acceptPeers: ['typescript'], pinDependencies: ['axios'] }));
+    expect(both).toContain(`overrides:\n  'tool>typescript:peer': 6.0.3\n  'tool>axios': ${axios}\n`);
+    expect(both!.match(/^overrides:/gm)).toHaveLength(1);
+
+    const yarn = manifestOf(patched(withChoices({ ...api, buildtool: ['yarn'] }), { acceptPeers: ['typescript'], pinDependencies: ['axios'] }));
+    expect(yarn['resolutions']).toEqual({ 'tool/axios': axios });
+    expect(yarn).not.toHaveProperty('overrides');
+    expect(Object.keys(yarn).indexOf('resolutions')).toBe(Object.keys(yarn).indexOf('devDependencies') + 1);
+  });
+
+  it('throws when a pinned dependency is not a package of the project', () => {
+    expect(() => buildPackageJson(patched(withChoices(api), { pinDependencies: ['react'] }))).toThrow(
+      /npm package "tool" \(option "axios"\) pins its dependency "react", which is not a package of the project/,
     );
   });
 
@@ -709,6 +757,944 @@ describe('protocols (plan 7c2)', () => {
     const multiReadme = text(generate(resolveTs({ ...withChoices(protocols), structure: 'multi' }), TEMPLATES, META), 'README.md');
     expect(multiReadme).toContain('| `framework/framework-protocols/` | `@ts-defaults-node24-single/framework-protocols` | protocol clients (`src/protocols/`) |');
     expect(multiReadme).toContain('| `tests/protocols-tests/` | `@ts-defaults-node24-single/protocols-tests` | protocol specs |');
+  });
+});
+
+describe('test data files and Fishery (plan 7e1)', () => {
+  const FILES = ['data-json', 'data-yaml', 'data-csv', 'data-excel'];
+  const dataPaths = (tree: FileTree): string[] => [...tree.keys()].filter((p) => p.includes('data/') || p.startsWith('testdata/')).sort();
+  const tree = (data: string[], project: Partial<Selection['project']> = {}): FileTree => generate(resolveTs(withChoices({ data }, project)), TEMPLATES, META);
+
+  it('parsers are dependencies; JSON adds no package; Excel reads with read-excel-file and writes with fflate', () => {
+    expect(pkg(withChoices({ data: [...FILES, 'fishery'] }))['dependencies']).toEqual({
+      'csv-parse': '7.0.3',
+      dotenv: '18.0.10',
+      fflate: '0.8.4',
+      fishery: '2.4.0',
+      'read-excel-file': '9.3.26',
+      yaml: '2.9.1',
+    });
+    expect(pkg(withChoices({ data: ['data-json'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('each option writes only its own files; the data files are per environment', () => {
+    expect(dataPaths(tree(['data-json']))).toEqual(['src/data/testData.ts', 'testdata/dev/users.json', 'testdata/stage/users.json', 'tests/data/users-data.spec.ts']);
+    expect(dataPaths(tree(['data-yaml']))).toEqual(['src/data/testData.ts', 'testdata/dev/users.yaml', 'testdata/stage/users.yaml', 'tests/data/users-data.spec.ts']);
+    expect(dataPaths(tree(['data-csv']))).toEqual(['src/data/testData.ts', 'testdata/dev/users.csv', 'testdata/stage/users.csv', 'tests/data/users-data.spec.ts']);
+    expect(dataPaths(tree(['data-excel']))).toEqual(['src/data/testData.ts', 'src/data/workbook.ts', 'tests/data/users-data.spec.ts']);
+    expect(dataPaths(tree(['fishery']))).toEqual(['src/data/factories.ts', 'tests/data/factories.spec.ts']);
+    const all = tree(FILES);
+    expect(text(all, 'testdata/stage/users.csv')).toBe(
+      'id,name,email\nstage-user-1,Ada Lovelace,ada.lovelace@example.test\nstage-user-2,Grace Hopper,grace.hopper@example.test\nstage-user-3,Alan Turing,alan.turing@example.test\n',
+    );
+    expect(JSON.parse(text(all, 'testdata/dev/users.json'))).toEqual(
+      expect.arrayContaining([{ id: 'dev-user-2', name: 'Grace Hopper', email: 'grace.hopper@example.test' }]),
+    );
+  });
+
+  it('without example tests writes the readers, the factories and the data files but no specs', () => {
+    const paths = dataPaths(tree([...FILES, 'fishery'], { includeExamples: false }));
+    expect(paths).toEqual(expect.arrayContaining(['src/data/testData.ts', 'src/data/workbook.ts', 'src/data/factories.ts', 'testdata/dev/users.yaml']));
+    expect(paths.filter((p) => p.startsWith('tests/'))).toEqual([]);
+  });
+
+  it('testData.ts imports only the parsers of the chosen formats', () => {
+    const json = text(tree(['data-json']), 'src/data/testData.ts');
+    expect(json).toContain("import { readFileSync } from 'node:fs';");
+    expect(json).not.toMatch(/csv-parse|read-excel-file|from 'yaml'|usersFromExcel/);
+    const excel = text(tree(['data-excel']), 'src/data/testData.ts');
+    expect(excel).toContain("import { existsSync } from 'node:fs';");
+    expect(excel).toContain("import readXlsxFile from 'read-excel-file/node';");
+    expect(excel).not.toMatch(/readFileSync|function readText|usersFromJson/);
+    const all = text(tree(FILES), 'src/data/testData.ts');
+    for (const reader of ['usersFromJson', 'usersFromYaml', 'usersFromCsv', 'usersFromExcel']) expect(all).toContain(`export ${reader === 'usersFromExcel' ? 'async ' : ''}function ${reader}(`);
+    expect(text(tree(FILES, { includeExamples: true }), 'tests/data/users-data.spec.ts')).toContain('writeWorkbook(path, [');
+  });
+
+  it('Fishery builds on newUser() with Faker, on a sequence without; both share the run id of env.ts', () => {
+    const withFaker = tree(['faker', 'fishery']);
+    expect(text(withFaker, 'src/data/factories.ts')).toContain('Factory.define<User>(() => newUser());');
+    const alone = tree(['fishery']);
+    expect(text(alone, 'src/data/factories.ts')).toContain('Factory.define<User>(({ sequence }) => {');
+    expect(text(alone, 'src/data/factories.ts')).not.toContain('newUser');
+    expect(text(alone, 'src/config/env.ts')).toContain("const runId = read('RUN_ID'");
+    expect(text(tree(['data-json']), 'src/config/env.ts')).not.toContain('runId');
+  });
+
+  it('multi-module: readers and factories in the core module, the data files at the root', () => {
+    const multi = generate(resolveTs({ ...withChoices({ data: [...FILES, 'fishery'] }), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...multi.keys()];
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'framework/framework-core/src/data/testData.ts',
+        'framework/framework-core/src/data/workbook.ts',
+        'framework/framework-core/src/data/factories.ts',
+        'framework/framework-core/tests/data/users-data.spec.ts',
+        'framework/framework-core/tests/data/factories.spec.ts',
+        'testdata/dev/users.json',
+        'testdata/stage/users.csv',
+      ]),
+    );
+    expect(text(multi, 'framework/framework-core/src/data/testData.ts')).toContain(
+      "export const TEST_DATA_DIR = resolve(import.meta.dirname, '..', '..', '..', '..', 'testdata', env.name);",
+    );
+    expect(text(tree(FILES), 'src/data/testData.ts')).toContain("export const TEST_DATA_DIR = resolve(import.meta.dirname, '..', '..', 'testdata', env.name);");
+  });
+
+  it('the README describes the readers and the factories', () => {
+    const readme = text(tree([...FILES, 'fishery']), 'README.md');
+    expect(readme).toContain('- **Fishery** (`src/data/factories.ts`)');
+    expect(readme).toContain('- **Test data files** (`src/data/testData.ts`)');
+    expect(readme).toContain("`usersFromJson('users.json')`, `usersFromYaml('users.yaml')`, `usersFromCsv('users.csv')`, `await usersFromExcel('users.xlsx')`");
+    expect(readme).toContain('root (`testdata/dev/`, `testdata/stage/`)');
+    expect(readme).not.toContain('ships no workbook');
+    expect(text(tree(['data-excel']), 'README.md')).toContain('The project ships no workbook: put your `users.xlsx` into these folders.');
+    const pino = generate(resolveTs(withChoices({ data: ['data-json'], logging: ['pino'] })), TEMPLATES, META);
+    expect(text(pino, 'README.md')).toMatch(/data-driven tests\)\.( Example: `[^`]+`\.)?\n- \*\*pino\*\*/);
+  });
+
+  it('the CSV reader ignores the case of the headers; JSON, YAML and CSV drop a byte order mark', () => {
+    const csv = text(tree(['data-csv']), 'src/data/testData.ts');
+    expect(csv).toContain('columns: (header: string[]) => header.map((title) => title.trim().toLowerCase()),');
+    expect(csv).toContain("return readFileSync(path, 'utf8').replace(/^\\uFEFF/, '');");
+    expect(text(tree(['data-csv'], { includeExamples: true }), 'tests/data/users-data.spec.ts')).toContain(
+      "writeFileSync(path, '\\uFEFFId,Name,Email\\n",
+    );
+  });
+});
+
+describe('winston and the configuration layers (plan 7e2)', () => {
+  const tree = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}): FileTree =>
+    generate(resolveTs(withChoices(choices, project)), TEMPLATES, META);
+  const stateOf = (config: string[], id: string) => evaluate(catalog, withChoices({ config }))[id];
+  const allText = (files: FileTree): string => [...files.keys()].map((path) => text(files, path)).join('\n');
+
+  it('winston replaces pino: the same Logger API in src/logging/logger.ts, no pino import anywhere', () => {
+    expect(pkg(withChoices({ logging: ['winston'] }))['dependencies']).toEqual({ dotenv: '18.0.10', winston: '3.19.0' });
+    const files = tree({ logging: ['winston'] });
+    const logger = text(files, 'src/logging/logger.ts');
+    expect(logger).toContain("import winston from 'winston';");
+    expect(logger).toContain('new winston.transports.Stream({ stream: fileStream })');
+    expect(logger).toContain('export function componentLogger(component: string): Logger {');
+    expect(allText(files)).not.toMatch(/from 'pino'/);
+    expect(text(files, 'src/api/ApiClient.ts')).toContain("import { componentLogger, type Logger } from '../logging/logger.ts';");
+    expect(text(files, 'src/fixtures.ts')).toContain("import { logger, type Logger } from './logging/logger.ts';");
+    expect(text(files, 'src/config/env.ts')).toContain('Level of the winston logger (LOG_LEVEL): error, warn, info (default)');
+    expect(text(files, 'README.md')).toContain('- **winston**');
+    expect(text(files, 'src/logging/logger.ts')).toContain('{ ...fields, payload }');
+  });
+
+  it('node-config and convict are one file layer: they exclude each other; envalid fits both', () => {
+    expect(stateOf(['node-config'], 'convict')?.state).toBe('disabled');
+    expect(stateOf(['convict'], 'node-config')?.state).toBe('disabled');
+    expect(stateOf(['node-config'], 'envalid')?.state).toBe('enabled');
+    expect(stateOf(['convict', 'envalid'], 'dotenv')?.state).toBe('enabled');
+    expect(pkg(withChoices({ config: ['node-config'] }))['dependencies']).toEqual({ config: '5.0.1' });
+    const convict = pkg(withChoices({ config: ['convict', 'envalid'] }));
+    expect(convict['dependencies']).toEqual({ convict: '6.2.5', envalid: '9.0.0' });
+    expect(convict['devDependencies']).toHaveProperty('@types/convict', '6.1.6');
+  });
+
+  it('a file layer writes config/<env>.json and reads it after the environment variable', () => {
+    const files = tree({ config: ['dotenv', 'node-config'] });
+    expect(JSON.parse(text(files, 'config/stage.json'))).toEqual({
+      baseUrl: 'https://stage.example.com',
+      apiBaseUrl: 'https://api.stage.example.com',
+      demoSut: true,
+    });
+    const env = text(files, 'src/config/env.ts');
+    expect(env).toContain("process.env['NODE_CONFIG_ENV'] = name;");
+    expect(env).toContain("const fileConfig = createRequire(import.meta.url)('config') as Config;");
+    expect(env).toContain('return process.env[key]?.trim() || fileSetting(fileKey) || fallback;');
+    // The .env file keeps the secrets only, so it does not hide the JSON settings.
+    expect(text(files, '.env.dev')).not.toMatch(/^BASE_URL=/m);
+    expect(text(files, '.env.example')).toContain('config/<env>.json (read with node-config)');
+    expect(text(files, 'README.md')).toContain('3. `config/<env>.json` at the project root (see below).');
+    expect(text(files, 'README.md')).toContain('(`BASE_URL` →\n`baseUrl`, `API_BASE_URL` → `apiBaseUrl`)');
+    expect(text(files, '.env.example')).toContain('(BASE_URL → baseUrl)');
+    expect(JSON.parse(text(tree({ config: ['convict'] }, { includeExamples: false }), 'config/dev.json'))).toEqual({
+      baseUrl: 'https://dev.example.com',
+      apiBaseUrl: 'https://api.dev.example.com',
+    });
+  });
+
+  it('the convict schema has the keys of the selected settings only', () => {
+    const plain = text(tree({ config: ['convict'] }, { includeExamples: false }), 'src/config/env.ts');
+    expect(plain).toContain("baseUrl: setting('Base URL of the web application (BASE_URL).'),");
+    expect(plain).toContain("fileConfig.validate({ allowed: 'strict' });");
+    expect(plain).not.toMatch(/demoSut: setting|logLevel: setting|dbUrl: setting|from 'dotenv'/);
+    const full = text(tree({ config: ['convict'], logging: ['winston'], db: ['postgresql'] }), 'src/config/env.ts');
+    expect(full).toContain("demoSutPort: setting('Port of the demo app (DEMO_SUT_PORT).', 'port'),");
+    expect(full).toContain("logLevel: setting('Level of the logger (LOG_LEVEL).'),");
+    expect(full).toContain("dbUrl: setting('URL of the SQL database (DB_URL).'),");
+  });
+
+  it('envalid imports only the validators it uses and checks the log levels of the chosen logger', () => {
+    const bare = text(tree({ config: ['envalid'] }, { includeExamples: false }), 'src/config/env.ts');
+    expect(bare).toContain("import { cleanEnv, url } from 'envalid';");
+    expect(bare).not.toContain('LOG_LEVEL');
+    const full = text(tree({ config: ['envalid'], logging: ['pino'] }), 'src/config/env.ts');
+    expect(full).toContain("import { cleanEnv, port, str, url } from 'envalid';");
+    expect(full).toContain("DEMO_SUT_PORT: port({ default: undefined, desc: 'Port of the demo app' }),");
+    expect(full).toContain("choices: ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']");
+    expect(full).toContain('if (invalid.length > 0) throw new Error(`Invalid environment variables: ${invalid.join');
+  });
+
+  it('multi-module: config/ at the root, found from the core module', () => {
+    const multi = generate(resolveTs({ ...withChoices({ config: ['convict'] }), structure: 'multi' }), TEMPLATES, META);
+    expect([...multi.keys()]).toEqual(expect.arrayContaining(['config/dev.json', 'config/stage.json']));
+    expect(text(multi, 'framework/framework-core/src/config/env.ts')).toContain(
+      "const configFile = resolve(import.meta.dirname, '..', '..', '..', '..', 'config', `${name}.json`);",
+    );
+  });
+});
+
+describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
+  const tree = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}): FileTree =>
+    generate(resolveTs(withChoices(choices, project)), TEMPLATES, META);
+  const stateOf = (choices: Record<string, string[]>, id: string) => evaluate(catalog, withChoices(choices))[id];
+
+  it('ReportPortal: a dev dependency, a reporter only with RP_ENABLE=true, the settings in env.ts', () => {
+    expect(pkg(withChoices({ reports: ['reportportal'] }))['devDependencies']).toHaveProperty('@reportportal/agent-js-playwright', '5.5.0');
+    const files = tree({ reports: ['reportportal'] });
+    const config = text(files, 'playwright.config.ts');
+    expect(config).toContain("import { reportPortalReporter } from './src/reporting/reportPortal.ts';");
+    expect(config).toContain('...reportPortalReporter(env.reportPortal, env.name),');
+    const reporter = text(files, 'src/reporting/reportPortal.ts');
+    expect(reporter).toContain('if (!settings.enabled) return [];');
+    expect(reporter).toContain("'@reportportal/agent-js-playwright',");
+    const env = text(files, 'src/config/env.ts');
+    expect(env).toContain("enabled: read('RP_ENABLE', 'false') === 'true',");
+    expect(env).toContain("launch: read('RP_LAUNCH', 'ts-defaults-node24-single'),");
+    expect(env).not.toContain('qaseMode');
+    expect(text(files, '.env.example')).toContain('REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=');
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain("RP_ENABLE: ${{ secrets.RP_API_KEY != '' && 'true' || 'false' }}");
+    expect(workflow).not.toMatch(/QASE_|ALLURE_/);
+    expect(text(files, 'README.md')).toContain('ReportPortal: with `RP_ENABLE=true`');
+    expect(text(files, 'tests/reporting/reportportal.spec.ts')).toContain("from '../../src/reporting/reportPortal.ts';");
+  });
+
+  it('Qase: the reporter only when QASE_MODE is not off, a linked example test, the local report ignored', () => {
+    expect(pkg(withChoices({ tms: ['qase'] }))['devDependencies']).toHaveProperty('playwright-qase-reporter', '2.10.0');
+    const files = tree({ tms: ['qase'] });
+    expect(text(files, 'playwright.config.ts')).toContain(
+      "...(env.qaseMode === 'off' ? [] : [['playwright-qase-reporter', {}] as const]),",
+    );
+    expect(text(files, 'src/config/env.ts')).toContain("qaseMode: process.env['QASE_MODE']?.trim() || 'off',");
+    expect(text(files, 'tests/tms/qase.spec.ts')).toContain("annotation: { type: 'QaseID', description: '1' }");
+    expect(text(files, '.gitignore')).toContain('build/qase-report/');
+    expect(text(files, '.github/workflows/tests.yml')).toContain(
+      "QASE_MODE: ${{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}",
+    );
+    expect(text(files, 'README.md')).toContain('## Test management');
+    const noExamples = tree({ tms: ['qase'] }, { includeExamples: false });
+    expect(noExamples.has('tests/tms/qase.spec.ts')).toBe(false);
+    expect(text(noExamples, 'README.md')).not.toContain('tests/tms/qase.spec.ts');
+  });
+
+  it('envalid checks RP_ENABLE, RP_ENDPOINT and QASE_MODE only when they are chosen', () => {
+    const both = text(tree({ config: ['envalid'], reports: ['reportportal'], tms: ['qase'] }), 'src/config/env.ts');
+    expect(both).toContain("RP_ENDPOINT: url({ default: undefined, desc: 'API URL of the ReportPortal server' }),");
+    expect(both).toContain("choices: ['off', 'report', 'testops'],");
+    const none = text(tree({ config: ['envalid'] }), 'src/config/env.ts');
+    expect(none).not.toMatch(/RP_|QASE_/);
+  });
+
+  it('convict reads the non-secret ReportPortal settings from config/<env>.json, never the API key', () => {
+    const env = text(tree({ config: ['convict'], reports: ['reportportal'] }), 'src/config/env.ts');
+    expect(env).toContain("rpEnable: setting('Send the results to ReportPortal (RP_ENABLE).', Boolean),");
+    expect(env).toContain("rpProject: setting('ReportPortal project (RP_PROJECT).'),");
+    expect(env).not.toMatch(/rpApiKey/);
+    expect(env).toContain("apiKey: process.env['RP_API_KEY']?.trim() || '',");
+  });
+
+  it('Allure TestOps needs allure-playwright and wraps the CI run in allurectl watch', () => {
+    expect(stateOf({}, 'allure-testops')?.state).toBe('disabled');
+    expect(stateOf({ reports: ['allure-playwright'] }, 'allure-testops')?.state).toBe('enabled');
+    const files = tree({ reports: ['allure-playwright'], tms: ['allure-testops'] });
+    expect(pkg(withChoices({ reports: ['allure-playwright'], tms: ['allure-testops'] }))['devDependencies']).not.toHaveProperty('allurectl');
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain('https://github.com/allure-framework/allurectl/releases/download/2.24.3/allurectl_linux_amd64');
+    expect(workflow).toContain('if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi');
+    expect(workflow).toContain('ALLURE_RESULTS: allure-results');
+    expect(text(files, 'README.md')).toContain('allurectl watch -- npm test');
+    expect([...files.keys()].some((p) => p.includes('tms'))).toBe(false);
+  });
+
+  it('the CI secrets reach only the test step: not the job env, the install or the allurectl download', () => {
+    const testStep = (workflow: string, secrets: string[]) => {
+      const runStep = workflow.indexOf('      - name: Run the ${{ env.SUITE }} suite');
+      expect(runStep).toBeGreaterThan(0);
+      const beforeRun = workflow.slice(0, runStep);
+      expect(beforeRun).not.toMatch(/: \$\{\{ secrets\.[A-Z_]+ \}\}/);
+      const runEnv = workflow.slice(runStep, workflow.indexOf('        run:', runStep));
+      for (const secret of secrets) expect(runEnv).toContain(`          ${secret}: \${{ secrets.${secret} }}`);
+      expect(workflow.match(/secrets\.[A-Z_]+ \}\}/g)).toHaveLength(secrets.length);
+      return beforeRun;
+    };
+    const rpAllure = text(tree({ reports: ['allure-playwright', 'reportportal'], tms: ['allure-testops'] }), '.github/workflows/tests.yml');
+    const beforeRun = testStep(rpAllure, ['RP_API_KEY', 'ALLURE_TOKEN']);
+    expect(beforeRun).toContain("HAS_ALLURE_TOKEN: ${{ secrets.ALLURE_TOKEN != '' }}");
+    expect(beforeRun).toContain("if: env.HAS_ALLURE_TOKEN == 'true'");
+    testStep(text(tree({ tms: ['qase'] }), '.github/workflows/tests.yml'), ['QASE_TESTOPS_API_TOKEN']);
+  });
+
+  it('README has no triple blank lines with Allure TestOps and a CI other than GitHub Actions', () => {
+    const readme = text(tree({ reports: ['allure-playwright'], tms: ['allure-testops'], ci: ['jenkins'] }), 'README.md');
+    expect(readme).toContain('## Test management');
+    expect(readme).not.toContain('The GitHub Actions workflow installs allurectl');
+    expect(readme).not.toMatch(/\n\n\n/);
+  });
+});
+
+describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
+  const tree = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}): FileTree =>
+    generate(resolveTs(withChoices(choices, project)), TEMPLATES, META);
+  const junit = "['junit', { outputFile: 'test-results/junit.xml' }],";
+  /** The text of the workflow step named `name`, up to the next step. */
+  const step = (workflow: string, name: string): string => {
+    const start = workflow.indexOf(`      - name: ${name}`);
+    expect(start, name).toBeGreaterThan(0);
+    const next = workflow.indexOf('\n      - ', start + 1);
+    return workflow.slice(start, next === -1 ? undefined : next);
+  };
+  /** Every `${{ secrets.X }}` of the workflow is in the env of the step `name`, and nowhere else. */
+  const secretsOnlyIn = (workflow: string, name: string, secrets: string[]) => {
+    const env = step(workflow, name);
+    for (const secret of secrets) expect(env).toContain(`          ${secret}: \${{ secrets.${secret} }}`);
+    expect(workflow.match(/secrets\.[A-Z_]+ \}\}/g)).toHaveLength(secrets.length);
+  };
+
+  it('Xray, Zephyr Scale and TestRail add no package; their JUnit report is written even without a CI', () => {
+    const base = pkg(withChoices({}))['devDependencies'];
+    for (const id of ['xray', 'zephyr-scale', 'testrail']) {
+      expect(pkg(withChoices({ tms: [id] }))['devDependencies'], id).toEqual(base);
+      expect(text(tree({ tms: [id], ci: [] }), 'playwright.config.ts'), id).toContain(junit);
+    }
+    expect(text(tree({ ci: [] }), 'playwright.config.ts')).not.toContain("'junit'");
+    expect(text(tree({}), 'playwright.config.ts')).toContain(junit);
+  });
+
+  it('Xray: an example test with test_key and requirements; the workflow imports the report after the tests', () => {
+    const files = tree({ tms: ['xray'] });
+    const example = text(files, 'tests/tms/xray.spec.ts');
+    expect(example).toContain("{ type: 'test_key', description: 'DEMO-1' }");
+    expect(example).toContain("{ type: 'requirements', description: 'DEMO-2' }");
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain("HAS_XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID != '' }}");
+    const upload = step(workflow, 'Import the results into Xray');
+    expect(upload).toContain("if: always() && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
+    expect(upload).toContain('https://xray.cloud.getxray.app/api/v2/authenticate');
+    expect(upload).toContain('"https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"');
+    expect(upload).toContain('XRAY_PROJECT_KEY: ${{ vars.XRAY_PROJECT_KEY }}');
+    secretsOnlyIn(workflow, 'Import the results into Xray', ['XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET']);
+    const readme = text(files, 'README.md');
+    expect(readme).toContain('## Test management');
+    expect(readme).toContain('tests/tms/xray.spec.ts');
+    const noExamples = tree({ tms: ['xray'] }, { includeExamples: false });
+    expect(noExamples.has('tests/tms/xray.spec.ts')).toBe(false);
+    expect(text(noExamples, 'README.md')).not.toContain('tests/tms/xray.spec.ts');
+  });
+
+  it('Zephyr Scale: no files of its own; the workflow sends the zipped report with autoCreateTestCases', () => {
+    const files = tree({ tms: ['zephyr-scale'] });
+    expect([...files.keys()].some((p) => p.includes('tms'))).toBe(false);
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain("HAS_ZEPHYR_TOKEN: ${{ secrets.ZEPHYR_TOKEN != '' }}");
+    const upload = step(workflow, 'Send the results to Zephyr Scale');
+    expect(upload).toContain('zip -j');
+    expect(upload).toContain('/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true');
+    secretsOnlyIn(workflow, 'Send the results to Zephyr Scale', ['ZEPHYR_TOKEN']);
+    expect(text(files, 'README.md')).toContain('PROJ_T12_');
+  });
+
+  it('TestRail: an example test with test_id; trcli 1.16.1 matches the case by that property', () => {
+    const files = tree({ tms: ['testrail'] });
+    expect(text(files, 'tests/tms/testrail.spec.ts')).toContain("annotation: { type: 'test_id', description: 'C1' }");
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain("HAS_TESTRAIL_API_KEY: ${{ secrets.TESTRAIL_API_KEY != '' }}");
+    expect(workflow).toContain('uses: actions/setup-python@v7');
+    const upload = step(workflow, 'Send the results to TestRail');
+    expect(upload).toContain('pip install trcli==1.16.1');
+    expect(upload).toContain('parse_junit -f test-results/junit.xml --case-matcher property');
+    secretsOnlyIn(workflow, 'Send the results to TestRail', ['TESTRAIL_API_KEY']);
+    expect(text(files, 'README.md')).toContain('--case-matcher property');
+  });
+
+  it('Azure Test Plans: a dev dependency, a reporter only with AZURE_TEST_PLAN_ID, the settings in env.ts', () => {
+    expect(pkg(withChoices({ tms: ['azure-test-plans'] }))['devDependencies']).toHaveProperty(
+      '@alex_neo/playwright-azure-reporter',
+      '1.23.0',
+    );
+    const files = tree({ tms: ['azure-test-plans'] });
+    const config = text(files, 'playwright.config.ts');
+    expect(config).toContain("import { azureTestPlansReporter } from './src/reporting/azureTestPlans.ts';");
+    expect(config).toContain('...azureTestPlansReporter(env.azureTestPlans, env.name),');
+    const reporter = text(files, 'src/reporting/azureTestPlans.ts');
+    expect(reporter).toContain("if (settings.planId === '') return [];");
+    expect(reporter).toContain("testCaseIdZone: 'annotation',");
+    const env = text(files, 'src/config/env.ts');
+    expect(env).toContain("planId: read('AZURE_TEST_PLAN_ID', ''),");
+    expect(env).toContain("token: process.env['AZURE_DEVOPS_TOKEN']?.trim() || '',");
+    expect(text(files, '.env.example')).toContain('AZURE_TEST_PLAN_ID=');
+    expect(text(files, 'tests/tms/azureTestPlans.spec.ts')).toContain("annotation: { type: 'TestCase', description: '1' }");
+    const workflow = text(files, '.github/workflows/tests.yml');
+    secretsOnlyIn(workflow, 'Run the ${{ env.SUITE }} suite', ['AZURE_DEVOPS_TOKEN']);
+    // Without the secret (a pull request from a fork) the plan stays empty, so the reporter is off instead of failing the run.
+    expect(workflow).toContain("AZURE_TEST_PLAN_ID: ${{ secrets.AZURE_DEVOPS_TOKEN != '' && vars.AZURE_TEST_PLAN_ID || '' }}");
+    expect(text(files, 'README.md')).toContain('AZURE_TEST_PLAN_ID');
+    expect(tree({ tms: ['azure-test-plans'] }, { includeExamples: false }).has('tests/tms/azureTestPlans.spec.ts')).toBe(false);
+  });
+
+  it('Azure Pipelines passes the job access token and the test plan of the run to the reporter', () => {
+    const pipeline = text(tree({ tms: ['azure-test-plans'], ci: ['azure-pipelines'] }), 'azure-pipelines.yml');
+    expect(pipeline).toContain('  - name: testPlan');
+    expect(pipeline).toContain('AZURE_DEVOPS_TOKEN: $(System.AccessToken)');
+    expect(pipeline).toContain('AZURE_DEVOPS_AUTH_TYPE: accessToken');
+    expect(pipeline).toContain("${{ if ne(parameters.testPlan, 'none') }}:");
+    expect(text(tree({ ci: ['azure-pipelines'] }), 'azure-pipelines.yml')).not.toMatch(/AZURE_DEVOPS|testPlan/);
+  });
+
+  it('envalid and convict know the Azure DevOps settings; the token stays in the environment', () => {
+    const envalid = text(tree({ config: ['envalid'], tms: ['azure-test-plans'] }), 'src/config/env.ts');
+    expect(envalid).toContain("AZURE_DEVOPS_ORG_URL: url({ default: undefined, desc: 'URL of the Azure DevOps organization' }),");
+    expect(envalid).toContain("choices: ['pat', 'accessToken'],");
+    expect(text(tree({ config: ['envalid'] }), 'src/config/env.ts')).not.toContain('AZURE_');
+    const convict = text(tree({ config: ['convict'], tms: ['azure-test-plans'] }), 'src/config/env.ts');
+    expect(convict).toContain("azureTestPlanId: setting('Azure Test Plans plan that receives the results (AZURE_TEST_PLAN_ID).'),");
+    expect(convict).not.toMatch(/azureDevopsToken/);
+  });
+
+  it('README has no triple blank lines with each of them and a CI other than GitHub Actions', () => {
+    for (const id of ['xray', 'zephyr-scale', 'testrail', 'azure-test-plans']) {
+      const readme = text(tree({ tms: [id], ci: ['jenkins'] }), 'README.md');
+      expect(readme, id).toContain('## Test management');
+      expect(readme, id).not.toMatch(/\n\n\n/);
+      expect(text(tree({ tms: [id], ci: ['jenkins'] }), 'playwright.config.ts'), id).toContain(junit);
+    }
+  });
+});
+
+describe('patterns, ADRs, AGENTS.md and Object Mother (plan 7f1a)', () => {
+  const tree = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}, structure: Selection['structure'] = 'single'): FileTree =>
+    generate(resolveTs({ ...withChoices(choices, project), structure }), TEMPLATES, META);
+
+  it('the patterns step lists the built-in patterns and chooses ADRs and AGENTS.md by default', () => {
+    const step = catalog.steps.find((s) => s.id === 'patterns')!;
+    expect(step.select).toBe('multi');
+    expect(step.defaults?.map((d) => d.id)).toEqual(['page-object', 'fixtures', 'service-object', 'test-isolation', 'config-module', 'reporters']);
+    const options = catalog.options.filter((o) => o.step === 'patterns');
+    expect(options.map((o) => [o.id, o.default === true])).toEqual([
+      ['adr', true],
+      ['agents-md', true],
+      ['object-mother', false],
+    ]);
+    expect(defaultSelection(catalog, defaults.project).choices['patterns']).toEqual(['adr', 'agents-md']);
+  });
+
+  it('nothing of the step is written when no option of it is chosen', () => {
+    const files = tree({});
+    expect([...files.keys()].filter((p) => /^docs\/adr\/|AGENTS\.md|CLAUDE\.md|userMother/.test(p))).toEqual([]);
+    expect(text(files, 'README.md')).not.toContain('## Architecture and patterns');
+  });
+
+  it('ADRs: one MADR record per step with a choice, listed in docs/adr/README.md; versions pinned in package.json', () => {
+    const files = tree({ patterns: ['adr'] });
+    const records = [...files.keys()].filter((p) => p.startsWith('docs/adr/')).sort();
+    expect(records[0]).toBe('docs/adr/0001-build.md');
+    expect(records).toContain('docs/adr/README.md');
+    expect(records.some((p) => /^docs\/adr\/\d{4}-patterns\.md$/.test(p))).toBe(true);
+    const index = text(files, 'docs/adr/README.md');
+    expect(index).toContain('| 0001 | [Node.js version: Node.js 24 LTS](0001-build.md) | accepted |');
+    const build = text(files, 'docs/adr/0001-build.md');
+    expect(build).toMatch(/^---\nstatus: accepted\ndate: \d{4}-\d{2}-\d{2}\n/);
+    expect(build).toContain('* Node.js 24 LTS (chosen)');
+    expect(build).toContain('* Node.js 22 LTS');
+    expect(build).toContain('the versions are pinned in `package.json`');
+    expect(build).not.toMatch(/pom\.xml|Maven|Gradle|mvnw/);
+    expect(text(files, 'README.md')).toContain('### Architecture decision records');
+    expect(tree({ patterns: ['adr'] }, {}, 'multi').has('docs/adr/README.md')).toBe(true);
+  });
+
+  it('AGENTS.md: the commands of the package manager, the layout and the conventions; CLAUDE.md imports it', () => {
+    const files = tree({ patterns: ['agents-md'], quality: ['eslint', 'prettier'] });
+    const agents = text(files, 'AGENTS.md');
+    expect(agents).toContain('`npm run test:smoke`');
+    expect(agents).toContain('`npm run typecheck`, `npm run lint` and `npm run format:check`');
+    expect(agents).toContain('`src/pages/`');
+    expect(agents).toContain("{ tag: '@smoke' }");
+    expect(agents).not.toMatch(/mvnw|pom\.xml|Thread\.sleep|ADR/);
+    expect(Buffer.byteLength(agents)).toBeLessThan(8192);
+    expect(text(files, 'CLAUDE.md').split('\n')[0]).toBe('@AGENTS.md');
+    expect(text(files, 'README.md')).toContain('### Instructions for coding agents');
+
+    const yarnMulti = text(tree({ patterns: ['agents-md', 'adr'], buildtool: ['yarn'] }, {}, 'multi'), 'AGENTS.md');
+    expect(yarnMulti).toContain('`yarn run test:smoke`');
+    expect(yarnMulti).toContain('`framework/framework-core/`');
+    expect(yarnMulti).toContain('`docs/adr/`');
+  });
+
+  it('AGENTS.md stays under 8 KiB with every module and many options', () => {
+    const full = readCombo(join(ROOT, 'harness', 'combos', 'ts-pnpm-full-multi.json')).selection as Selection;
+    const selection = { ...full, choices: { ...full.choices, patterns: ['adr', 'agents-md', 'object-mother'] } };
+    expect(Buffer.byteLength(text(generate(resolveTs(selection), TEMPLATES, META), 'AGENTS.md'))).toBeLessThan(8192);
+  });
+
+  it('Object Mother: personas on the run id, on Faker or on the Fishery factory, with a smoke spec', () => {
+    const plain = tree({ patterns: ['object-mother'] });
+    const mother = text(plain, 'src/data/userMother.ts');
+    expect(mother).toContain("import { env } from '../config/env.ts';");
+    expect(mother).toContain('export const UserMother = {');
+    expect(text(plain, 'src/config/env.ts')).toContain('runId,');
+    const spec = text(plain, 'tests/data/userMother.spec.ts');
+    expect(spec).toContain("from '../../src/data/userMother.ts'");
+    expect(spec.match(/tag: '@smoke'/g)).toHaveLength(1);
+    expect(text(plain, 'README.md')).toContain('### Object Mother');
+
+    expect(text(tree({ patterns: ['object-mother'], data: ['faker'] }), 'src/data/userMother.ts')).toContain(
+      "import { newUser, type TestUser as User } from './users.ts';",
+    );
+    expect(text(tree({ patterns: ['object-mother'], data: ['faker', 'fishery'] }), 'src/data/userMother.ts')).toContain(
+      "import { userFactory, type User } from './factories.ts';",
+    );
+    expect(tree({ patterns: ['object-mother'] }, { includeExamples: false }).has('tests/data/userMother.spec.ts')).toBe(false);
+    expect(text(tree({ patterns: ['object-mother'] }), 'README.md')).toContain('- **Service Object**: `UsersApi`');
+    const bareReadme = text(tree({ patterns: ['object-mother'] }, { includeExamples: false }), 'README.md');
+    expect(bareReadme).not.toContain('UsersApi');
+    expect(bareReadme).toContain('built on `ApiClient`');
+    const multi = tree({ patterns: ['object-mother'] }, {}, 'multi');
+    expect(multi.has('framework/framework-core/src/data/userMother.ts')).toBe(true);
+    expect(multi.has('framework/framework-core/tests/data/userMother.spec.ts')).toBe(true);
+  });
+});
+
+describe('hardware and QAT (plan 7f1b)', () => {
+  const ALL = ['modbus-serial', 'mqtt', 'node-opcua', 'net-snmp', 'scpi-socket', 'serialport'];
+  const hardware = { hardware: ALL };
+  const tree = (ids: string[], project: Partial<Selection['project']> = {}, extra: Record<string, string[]> = {}): FileTree =>
+    generate(resolveTs(withChoices({ hardware: ids, ...extra }, project)), TEMPLATES, META);
+  const QAT = ['src/hardware/qat/device.ts', 'src/hardware/qat/evidence.ts', 'src/hardware/qat/limits.ts', 'src/hardware/qat/testRecord.ts'];
+  const OWN: Record<string, string[]> = {
+    'modbus-serial': ['src/hardware/modbus/modbusDevice.ts', 'src/hardware/modbus/modbusSimulator.ts'],
+    mqtt: ['src/hardware/mqtt/mqttDevice.ts', 'src/hardware/mqtt/mqttSimulator.ts'],
+    'node-opcua': ['src/hardware/opcua/opcUaDevice.ts', 'src/hardware/opcua/opcUaSimulator.ts'],
+    'net-snmp': ['src/hardware/snmp/snmpDevice.ts', 'src/hardware/snmp/snmpSimulator.ts'],
+    'scpi-socket': ['src/hardware/scpi/scpiInstrument.ts', 'src/hardware/scpi/scpiSimulator.ts'],
+    serialport: ['src/hardware/serial/serialDevice.ts', 'src/hardware/serial/serialSimulator.ts'],
+  };
+  const SPEC: Record<string, string> = {
+    'modbus-serial': 'tests/hardware/modbus.spec.ts',
+    mqtt: 'tests/hardware/mqtt.spec.ts',
+    'node-opcua': 'tests/hardware/opcua.spec.ts',
+    'net-snmp': 'tests/hardware/snmp.spec.ts',
+    'scpi-socket': 'tests/hardware/scpi.spec.ts',
+    serialport: 'tests/hardware/serial.spec.ts',
+  };
+  const hardwarePaths = (files: FileTree): string[] => [...files.keys()].filter((p) => p.includes('hardware')).sort();
+
+  it('the hardware step comes after the databases, optional and multi-select, with the protocols and instruments groups', () => {
+    const ids = catalog.steps.map((s) => s.id);
+    expect(ids.indexOf('hardware')).toBe(ids.indexOf('db') + 1);
+    const step = catalog.steps.find((s) => s.id === 'hardware')!;
+    expect(step.select).toBe('multi');
+    expect(step.required).toBe(false);
+    expect(step.groups?.map((g) => g.id)).toEqual(['protocols', 'instruments']);
+    const options = catalog.options.filter((o) => o.step === 'hardware');
+    expect(options.map((o) => [o.id, o.group]).sort()).toEqual([
+      ['modbus-serial', 'protocols'],
+      ['mqtt', 'protocols'],
+      ['net-snmp', 'protocols'],
+      ['node-opcua', 'protocols'],
+      ['scpi-socket', 'instruments'],
+      ['serialport', 'instruments'],
+    ]);
+    expect(defaultSelection(catalog, defaults.project).choices['hardware'] ?? []).toEqual([]);
+  });
+
+  it('pins the libraries; the SCPI socket adds no package; the broker of the MQTT simulator is a dependency', () => {
+    const manifest = pkg(withChoices(hardware));
+    expect(manifest['dependencies']).toMatchObject({
+      aedes: '2.1.0',
+      'modbus-serial': '8.0.25',
+      mqtt: '5.17.0',
+      'net-snmp': '3.29.3',
+      'node-opcua': '2.193.0',
+      serialport: '13.0.0',
+    });
+    expect(manifest['devDependencies']).toMatchObject({ '@types/net-snmp': '3.23.0' });
+    expect(pkg(withChoices({ hardware: ['scpi-socket'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('serialport and modbus-serial never run the install script of the native serial binding (npm and pnpm)', () => {
+    for (const id of ['serialport', 'modbus-serial']) {
+      expect(pkg(withChoices({ hardware: [id] }))['allowScripts'], id).toEqual({ '@serialport/bindings-cpp': false });
+    }
+    const pnpm = generate(resolveTs(withChoices({ hardware: ['serialport'], buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("allowBuilds:\n  '@serialport/bindings-cpp': false\n");
+    for (const id of ['mqtt', 'node-opcua', 'net-snmp', 'scpi-socket']) expect(pkg(withChoices({ hardware: [id] })), id).not.toHaveProperty('allowScripts');
+  });
+
+  it('MQTT and OPC UA warn on Node.js 22 (their packages need a newer 22.x)', () => {
+    const on22 = evaluate(catalog, withChoices({ ...hardware, build: ['node-22'] }));
+    for (const id of ['mqtt', 'node-opcua']) {
+      const state = on22[id];
+      expect(state?.state, id).toBe('enabled');
+      expect(state?.state === 'enabled' ? state.warnings.map((w) => w.en) : [], id).toEqual([expect.stringContaining('22.')]);
+    }
+    const on24 = evaluate(catalog, withChoices(hardware));
+    for (const id of ALL) expect(on24[id]?.state === 'enabled' ? on24[id].warnings : ['not enabled'], id).toEqual([]);
+  });
+
+  it('writes the devices and simulators always and the specs only with the examples', () => {
+    const own = Object.values(OWN).flat();
+    expect(hardwarePaths(tree(ALL))).toEqual([...QAT, ...own, 'tests/hardware/qatCore.spec.ts', ...Object.values(SPEC)].sort());
+    const bare = hardwarePaths(tree(ALL, { includeExamples: false }));
+    expect(bare).toEqual([...QAT, ...own].sort());
+  });
+
+  it('each option writes the QAT core and only its own files', () => {
+    for (const id of ALL) {
+      expect(hardwarePaths(tree([id])), id).toEqual([...QAT, ...OWN[id]!, 'tests/hardware/qatCore.spec.ts', SPEC[id]!].sort());
+    }
+    expect(hardwarePaths(tree([]))).toEqual([]);
+  });
+
+  it('the specs take test and expect from the fixtures with pino, from Playwright Test without', () => {
+    const logged = tree(['mqtt'], {}, { logging: ['pino'] });
+    expect(text(logged, 'tests/hardware/mqtt.spec.ts')).toContain("import { expect, test } from '../../src/fixtures.ts';");
+    const plain = tree(['mqtt']);
+    expect(text(plain, 'tests/hardware/mqtt.spec.ts')).toContain("import { expect, test } from '@playwright/test';");
+    expect(text(plain, 'tests/hardware/mqtt.spec.ts')).toContain("import { finishAndAssert } from '../../src/hardware/qat/evidence.ts';");
+    expect(text(plain, 'src/hardware/qat/evidence.ts')).toContain("test.info().attach(`QAT record ${record.procedure}`");
+  });
+
+  it('multi-module: the devices in the hardware module, the specs in its test module', () => {
+    const files = generate(resolveTs({ ...withChoices(hardware), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...files.keys()];
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        ...[...QAT, ...Object.values(OWN).flat()].map((p) => `framework/framework-hardware/${p}`),
+        ...['qatCore', 'modbus', 'mqtt', 'opcua', 'scpi', 'serial', 'snmp'].map((n) => `tests/hardware-tests/${n}.spec.ts`),
+      ]),
+    );
+    expect(text(files, 'tests/hardware-tests/modbus.spec.ts')).toContain(
+      "from '@ts-defaults-node24-single/framework-hardware/hardware/modbus/modbusDevice.ts';",
+    );
+  });
+
+  it('the README describes the QAT core, the bench and each library; the module table lists the hardware modules', () => {
+    const readme = text(tree(ALL), 'README.md');
+    expect(readme).toContain('## Hardware and QAT');
+    for (const name of ['**Modbus TCP**', '**MQTT**', '**OPC UA**', '**SNMP**', '**SCPI**', '**Serial port**']) expect(readme).toContain(name);
+    for (const variable of ['QAT_STATION', 'QAT_OPERATOR', 'QAT_RECORDS_DIR']) expect(readme).toContain(variable);
+    expect(readme).toContain('`src/hardware/`');
+    expect(text(tree(['scpi-socket']), 'README.md')).not.toContain('**Modbus TCP**');
+    expect(text(tree([]), 'README.md')).not.toContain('## Hardware and QAT');
+    const multiReadme = text(generate(resolveTs({ ...withChoices(hardware), structure: 'multi' }), TEMPLATES, META), 'README.md');
+    expect(multiReadme).toContain('| `framework/framework-hardware/` | `@ts-defaults-node24-single/framework-hardware` | devices, simulators and the QAT core (`src/hardware/`) |');
+    expect(multiReadme).toContain('| `tests/hardware-tests/` | `@ts-defaults-node24-single/hardware-tests` | hardware and QAT specs |');
+  });
+});
+
+describe('utilities (plan 7f1c1)', () => {
+  const ALL = ['lodash', 'dayjs', 'cheerio', 'pdfjs-dist', 'jose', 'ssh2', 'msw', 'sinon'];
+  const tree = (ids: string[], project: Partial<Selection['project']> = {}, extra: Record<string, string[]> = {}): FileTree =>
+    generate(resolveTs(withChoices({ utilities: ids, ...extra }, project)), TEMPLATES, META);
+  const SPEC: Record<string, string> = {
+    lodash: 'tests/utilities/lodash.spec.ts',
+    dayjs: 'tests/utilities/dayjs.spec.ts',
+    cheerio: 'tests/utilities/cheerio.spec.ts',
+    'pdfjs-dist': 'tests/utilities/pdf.spec.ts',
+    jose: 'tests/utilities/jose.spec.ts',
+    ssh2: 'tests/utilities/ssh.spec.ts',
+    msw: 'tests/utilities/msw.spec.ts',
+    sinon: 'tests/utilities/sinon.spec.ts',
+  };
+  const OWN: Record<string, string[]> = { 'pdfjs-dist': ['src/utilities/pdf.ts'], ssh2: ['src/utilities/ssh.ts', 'src/utilities/sshTestServer.ts'] };
+  const utilityPaths = (files: FileTree): string[] => [...files.keys()].filter((p) => p.includes('utilities/')).sort();
+
+  it('the utilities step comes after the reports, optional and multi-select, with groups and the built-in helpers', () => {
+    const ids = catalog.steps.map((s) => s.id);
+    expect(ids.indexOf('utilities')).toBe(ids.indexOf('reports') + 1);
+    expect(ids.indexOf('tms')).toBe(ids.indexOf('utilities') + 1);
+    const step = catalog.steps.find((s) => s.id === 'utilities')!;
+    expect(step.select).toBe('multi');
+    expect(step.required).toBe(false);
+    expect(step.groups?.map((g) => g.id)).toEqual(['helpers', 'documents', 'security', 'ssh', 'mocks', 'cloud', 'mail']);
+    expect(step.defaults?.map((d) => d.id)).toEqual(['waiting', 'retries', 'crypto', 'files']);
+    const options = catalog.options.filter((o) => o.step === 'utilities' && ALL.includes(o.id));
+    expect(options.map((o) => [o.id, o.group]).sort()).toEqual([
+      ['cheerio', 'documents'],
+      ['dayjs', 'helpers'],
+      ['jose', 'security'],
+      ['lodash', 'helpers'],
+      ['msw', 'mocks'],
+      ['pdfjs-dist', 'documents'],
+      ['sinon', 'mocks'],
+      ['ssh2', 'ssh'],
+    ]);
+    expect(defaultSelection(catalog, defaults.project).choices['utilities'] ?? []).toEqual([]);
+  });
+
+  it('pins the libraries: the ones of src/ and the specs as dependencies, the mocks and the types as dev dependencies', () => {
+    const manifest = pkg(withChoices({ utilities: ALL }));
+    expect(manifest['dependencies']).toEqual({
+      cheerio: '1.2.0',
+      dayjs: '1.11.23',
+      dotenv: '18.0.10',
+      jose: '6.3.1',
+      lodash: '4.18.1',
+      'pdfjs-dist': '6.5.438',
+      ssh2: '1.17.0',
+    });
+    expect(manifest['devDependencies']).toMatchObject({
+      '@types/lodash': '4.17.28',
+      '@types/sinon': '22.0.2',
+      '@types/ssh2': '1.15.6',
+      msw: '3.0.10',
+      sinon: '22.1.0',
+    });
+  });
+
+  it('ssh2 never runs its install script nor that of cpu-features (npm and pnpm); the other utilities run none', () => {
+    expect(pkg(withChoices({ utilities: ['ssh2'] }))['allowScripts']).toEqual({ 'cpu-features': false, ssh2: false });
+    const pnpm = generate(resolveTs(withChoices({ utilities: ['ssh2'], buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("allowBuilds:\n  'cpu-features': false\n  'ssh2': false\n");
+    for (const id of ALL.filter((i) => i !== 'ssh2')) expect(pkg(withChoices({ utilities: [id] })), id).not.toHaveProperty('allowScripts');
+  });
+
+  it('pdf.js and MSW warn on Node.js 22 (they need a newer 22.x); the others do not', () => {
+    const on22 = evaluate(catalog, withChoices({ utilities: ALL, build: ['node-22'] }));
+    for (const id of ALL) {
+      const state = on22[id];
+      expect(state?.state, id).toBe('enabled');
+      const warnings = state?.state === 'enabled' ? state.warnings.map((w) => w.en) : [];
+      expect(warnings, id).toEqual(['pdfjs-dist', 'msw'].includes(id) ? [expect.stringContaining('22.1')] : []);
+    }
+    const on24 = evaluate(catalog, withChoices({ utilities: ALL }));
+    for (const id of ALL) expect(on24[id]?.state === 'enabled' ? on24[id].warnings : ['not enabled'], id).toEqual([]);
+  });
+
+  it('writes the helpers of pdf.js and ssh2 always and one spec per library only with the examples', () => {
+    expect(utilityPaths(tree(ALL))).toEqual([...Object.values(OWN).flat(), ...Object.values(SPEC)].sort());
+    expect(utilityPaths(tree(ALL, { includeExamples: false }))).toEqual(Object.values(OWN).flat().sort());
+    for (const id of ALL) expect(utilityPaths(tree([id])), id).toEqual([...(OWN[id] ?? []), SPEC[id]!].sort());
+    expect(utilityPaths(tree([]))).toEqual([]);
+  });
+
+  it('the specs take test and expect from the fixtures with pino, from Playwright Test without; ssh2 is imported as a CommonJS default', () => {
+    const logged = tree(['jose'], {}, { logging: ['pino'] });
+    expect(text(logged, 'tests/utilities/jose.spec.ts')).toContain("import { expect, test } from '../../src/fixtures.ts';");
+    const plain = tree(ALL);
+    for (const spec of Object.values(SPEC)) expect(text(plain, spec), spec).toContain("import { expect, test } from '@playwright/test';");
+    expect(text(plain, 'tests/utilities/pdf.spec.ts')).toContain("import { pdfText } from '../../src/utilities/pdf.ts';");
+    expect(text(plain, 'src/utilities/ssh.ts')).toContain("import ssh2 from 'ssh2';");
+    expect(text(plain, 'tests/utilities/msw.spec.ts')).toContain("server.listen({ onUnhandledFrame: 'error' })");
+  });
+
+  it('multi-module: the helpers and the specs in the core module', () => {
+    const files = generate(resolveTs({ ...withChoices({ utilities: ALL }), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...files.keys()];
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        ...Object.values(OWN).flat().map((p) => `framework/framework-core/${p}`),
+        ...Object.values(SPEC).map((p) => `framework/framework-core/${p}`),
+      ]),
+    );
+    expect(text(files, 'framework/framework-core/tests/utilities/ssh.spec.ts')).toContain("import { SshClient } from '../../src/utilities/ssh.ts';");
+  });
+
+  it('the README describes the built-in helpers and each chosen library', () => {
+    const readme = text(tree(ALL), 'README.md');
+    expect(readme).toContain('## Utilities');
+    for (const name of ['expect.poll', 'toPass', 'retries', 'node:crypto', 'node:fs/promises']) expect(readme).toContain(name);
+    for (const name of ['### lodash', '### Day.js', '### cheerio', '### pdf.js', '### jose', '### ssh2', '### Mock Service Worker', '### Sinon']) {
+      expect(readme).toContain(name);
+    }
+    expect(readme).toContain('`src/utilities/`');
+    expect(text(tree(['jose']), 'README.md')).not.toContain('### lodash');
+    expect(text(tree([]), 'README.md')).not.toContain('## Utilities');
+  });
+
+  it('"Added by the chosen options" lists utilities only when they add files (a helper or an example spec)', () => {
+    const heading = 'Added by the chosen options';
+    const readme = (ids: string[], includeExamples: boolean): string => text(tree(ids, { includeExamples }), 'README.md');
+    expect(readme([], false)).not.toContain(heading);
+    expect(readme(['lodash', 'msw'], false)).not.toContain(heading);
+    expect(readme(['lodash'], true)).toContain(heading);
+    expect(readme(['ssh2'], false)).toContain(heading);
+    expect(readme(['pdfjs-dist'], false)).toContain(heading);
+  });
+});
+
+describe('cloud storage and mail (plan 7f1c2)', () => {
+  const ALL = ['aws-sdk-s3', 'minio', 'azure-storage-blob', 'google-cloud-storage', 'nodemailer', 'mailpit'];
+  const DOCKER = ALL.filter((id) => id !== 'nodemailer');
+  const tree = (ids: string[], project: Partial<Selection['project']> = {}, extra: Record<string, string[]> = {}): FileTree =>
+    generate(resolveTs(withChoices({ utilities: ids, ...extra }, project)), TEMPLATES, META);
+  const SPEC: Record<string, string> = {
+    'aws-sdk-s3': 'tests/utilities/s3.spec.ts',
+    minio: 'tests/utilities/minio.spec.ts',
+    'azure-storage-blob': 'tests/utilities/azureBlob.spec.ts',
+    'google-cloud-storage': 'tests/utilities/gcs.spec.ts',
+    nodemailer: 'tests/utilities/nodemailer.spec.ts',
+    mailpit: 'tests/utilities/mailpit.spec.ts',
+  };
+  const OWN: Record<string, string[]> = {
+    'aws-sdk-s3': ['src/utilities/s3.ts', 'src/utilities/s3TestServer.ts'],
+    minio: ['src/utilities/s3TestServer.ts'],
+    mailpit: ['src/utilities/mailpit.ts'],
+  };
+  const DOCKER_RUNTIME = 'src/docker/dockerRuntime.ts';
+  const paths = (files: FileTree): string[] => [...files.keys()].filter((p) => p.includes('utilities/') || p.includes('docker/')).sort();
+  const unique = (list: string[]): string[] => [...new Set(list)].sort();
+
+  it('adds the groups Cloud storage and Mail to the utilities step', () => {
+    const step = catalog.steps.find((s) => s.id === 'utilities')!;
+    expect(step.groups?.find((g) => g.id === 'cloud')?.title.en).toBe('Cloud storage');
+    expect(step.groups?.find((g) => g.id === 'mail')?.title.en).toBe('Mail');
+    const options = catalog.options.filter((o) => o.step === 'utilities' && ALL.includes(o.id));
+    expect(options.map((o) => [o.id, o.group]).sort()).toEqual([
+      ['aws-sdk-s3', 'cloud'],
+      ['azure-storage-blob', 'cloud'],
+      ['google-cloud-storage', 'cloud'],
+      ['mailpit', 'mail'],
+      ['minio', 'cloud'],
+      ['nodemailer', 'mail'],
+    ]);
+    expect(catalog.options.filter((o) => o.step === 'utilities').length).toBe(14);
+  });
+
+  it('pins the clients as dependencies and Testcontainers with its modules as dev dependencies', () => {
+    const manifest = pkg(withChoices({ utilities: ALL }));
+    expect(manifest['dependencies']).toEqual({
+      '@aws-sdk/client-s3': '3.1189.0',
+      '@azure/storage-blob': '12.34.0',
+      '@google-cloud/storage': '9.0.0',
+      dotenv: '18.0.10',
+      'google-auth-library': '11.4.0',
+      minio: '8.0.7',
+      nodemailer: '10.6.6',
+    });
+    expect(manifest['devDependencies']).toMatchObject({
+      '@testcontainers/azurite': '12.2.2',
+      '@testcontainers/gcloud': '12.2.2',
+      testcontainers: '12.2.2',
+    });
+    expect(manifest['devDependencies']).not.toHaveProperty('@types/nodemailer');
+    expect(pkg(withChoices({ utilities: ['nodemailer'] }))['devDependencies']).not.toHaveProperty('testcontainers');
+    expect(pkg(withChoices({ utilities: ['mailpit'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('Google Cloud Storage takes the project google-auth-library (one copy, so the pass-through client type fits)', () => {
+    expect(pkg(withChoices({ utilities: ['google-cloud-storage'] }))['overrides']).toEqual({
+      '@google-cloud/storage': { 'google-auth-library': '$google-auth-library' },
+    });
+    const pnpm = generate(resolveTs(withChoices({ utilities: ['google-cloud-storage'], buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("overrides:\n  '@google-cloud/storage>google-auth-library': 11.4.0\n");
+    const yarn = JSON.parse(text(generate(resolveTs(withChoices({ utilities: ['google-cloud-storage'], buildtool: ['yarn'] })), TEMPLATES, META), 'package.json')) as Record<string, unknown>;
+    expect(yarn['resolutions']).toEqual({ '@google-cloud/storage/google-auth-library': '11.4.0' });
+    expect(pkg(withChoices({ utilities: ['aws-sdk-s3', 'minio', 'azure-storage-blob', 'nodemailer', 'mailpit'] }))).not.toHaveProperty('overrides');
+  });
+
+  it('the container options add test:docker and block the install scripts of the Testcontainers dependencies; Nodemailer does neither', () => {
+    for (const id of DOCKER) {
+      const manifest = pkg(withChoices({ utilities: [id] }));
+      expect((manifest['scripts'] as Record<string, string>)['test:docker'], id).toBe('playwright test --grep @docker --workers=1');
+      expect(manifest['allowScripts'], id).toEqual({ 'cpu-features': false, protobufjs: false, ssh2: false });
+    }
+    const mail = pkg(withChoices({ utilities: ['nodemailer'] }));
+    expect(mail['scripts']).not.toHaveProperty('test:docker');
+    expect(mail).not.toHaveProperty('allowScripts');
+  });
+
+  it('the container options warn on Node.js 22 (Testcontainers needs 22.22); Nodemailer does not', () => {
+    const on22 = evaluate(catalog, withChoices({ utilities: ALL, build: ['node-22'] }));
+    for (const id of ALL) {
+      const state = on22[id];
+      expect(state?.state, id).toBe('enabled');
+      const warnings = state?.state === 'enabled' ? state.warnings.map((w) => w.en) : [];
+      expect(warnings, id).toEqual(DOCKER.includes(id) ? [expect.stringContaining('22.22')] : []);
+    }
+    const on24 = evaluate(catalog, withChoices({ utilities: ALL }));
+    for (const id of ALL) expect(on24[id]?.state === 'enabled' ? on24[id].warnings : ['not enabled'], id).toEqual([]);
+  });
+
+  it('writes the helpers always, the Docker check with a container option and one spec per library only with the examples', () => {
+    const helpers = unique([...Object.values(OWN).flat(), DOCKER_RUNTIME]);
+    expect(paths(tree(ALL))).toEqual(unique([...helpers, ...Object.values(SPEC)]));
+    expect(paths(tree(ALL, { includeExamples: false }))).toEqual(helpers);
+    for (const id of ALL) {
+      const docker = DOCKER.includes(id) ? [DOCKER_RUNTIME] : [];
+      expect(paths(tree([id])), id).toEqual(unique([...(OWN[id] ?? []), ...docker, SPEC[id]!]));
+    }
+    expect(paths(tree(['aws-sdk-s3', 'minio'])).filter((p) => p.endsWith('s3TestServer.ts'))).toEqual(['src/utilities/s3TestServer.ts']);
+  });
+
+  it('the specs import the helpers, the fixtures with pino and skip the container tests without Docker', () => {
+    const logged = tree(['aws-sdk-s3'], {}, { logging: ['pino'] });
+    expect(text(logged, 'tests/utilities/s3.spec.ts')).toContain("import { expect, test } from '../../src/fixtures.ts';");
+    const plain = tree(ALL);
+    for (const spec of Object.values(SPEC)) expect(text(plain, spec), spec).toContain("import { expect, test } from '@playwright/test';");
+    for (const id of DOCKER) {
+      const spec = text(plain, SPEC[id]!);
+      expect(spec, id).toContain("import { dockerAvailable } from '../../src/docker/dockerRuntime.ts';");
+      expect(spec, id).toContain("{ tag: '@docker' }");
+      expect(spec, id).toContain("test.skip(!(await dockerAvailable()), 'Docker is not available');");
+    }
+    expect(text(plain, 'tests/utilities/s3.spec.ts')).toContain("from '../../src/utilities/s3.ts';");
+    expect(text(plain, 'tests/utilities/minio.spec.ts')).toContain("from '../../src/utilities/s3TestServer.ts';");
+    expect(text(plain, 'tests/utilities/gcs.spec.ts')).toContain('authClient: new PassThroughClient()');
+    expect(text(plain, 'src/utilities/s3TestServer.ts')).toContain("Wait.forHttp('/health/ready', S3_PORT)");
+    expect(text(plain, 'tests/utilities/nodemailer.spec.ts')).not.toContain('@docker');
+  });
+
+  it('the S3 client leaves the AWS region to the SDK chain and defaults it only for an S3-compatible server', () => {
+    const s3 = text(tree(['aws-sdk-s3']), 'src/utilities/s3.ts');
+    expect(s3).toContain("environment['S3_REGION'] ?? (endpoint ? (environment['AWS_REGION'] ?? 'us-east-1') : undefined)");
+    expect(s3).toContain('...(region ? { region } : {})');
+    const spec = text(tree(['aws-sdk-s3']), 'tests/utilities/s3.spec.ts');
+    expect(spec).toContain('expect(s3Config({ AWS_REGION: \'eu-west-1\' })).toEqual({});');
+  });
+
+  it('the Mailpit spec sends over SMTP with Nodemailer when it is chosen, through the HTTP API otherwise', () => {
+    const both = text(tree(['nodemailer', 'mailpit']), 'tests/utilities/mailpit.spec.ts');
+    expect(both).toContain("import nodemailer from 'nodemailer';");
+    expect(both).toContain('a message sent over SMTP arrives');
+    expect(both).toContain('a message sent through the HTTP API');
+    const alone = text(tree(['mailpit']), 'tests/utilities/mailpit.spec.ts');
+    expect(alone).not.toContain('nodemailer');
+    expect(alone).toContain('a message sent through the HTTP API');
+  });
+
+  it('multi-module: the helpers, the Docker check and the specs in the core module', () => {
+    const files = generate(resolveTs({ ...withChoices({ utilities: ALL }), structure: 'multi' }), TEMPLATES, META);
+    expect([...files.keys()]).toEqual(
+      expect.arrayContaining(
+        [...Object.values(OWN).flat(), DOCKER_RUNTIME, ...Object.values(SPEC)].map((p) => `framework/framework-core/${p}`),
+      ),
+    );
+  });
+
+  it('the README describes each chosen library, Docker for the container tests and the helpers', () => {
+    const readme = text(tree(ALL), 'README.md');
+    for (const name of ['### Amazon S3', '### MinIO', '### Azure Blob Storage', '### Google Cloud Storage', '### Nodemailer', '### Mailpit']) {
+      expect(readme).toContain(name);
+    }
+    expect(readme).toContain('the S3 client, the S3 test server, and the Mailpit client');
+    expect(readme).toContain('`src/docker/`');
+    expect(readme).toContain('Docker');
+    expect(text(tree(['nodemailer']), 'README.md')).not.toContain('`src/docker/`');
+    expect(text(tree(['minio']), 'README.md')).not.toContain('### Amazon S3');
+    const ssh = text(generate(resolveTs(withChoices({ utilities: ['pdfjs-dist', 'ssh2'] })), TEMPLATES, META), 'README.md');
+    expect(ssh).toContain('the PDF text reader and the SSH client and test server');
+  });
+
+  it('"Added by the chosen options" lists a container option without the examples (its helpers and the Docker check)', () => {
+    const heading = 'Added by the chosen options';
+    expect(text(tree(['nodemailer'], { includeExamples: false }), 'README.md')).not.toContain(heading);
+    for (const id of DOCKER) expect(text(tree([id], { includeExamples: false }), 'README.md'), id).toContain(heading);
   });
 });
 
@@ -1091,6 +2077,131 @@ describe('ORMs (plan 7d3)', () => {
     for (const name of ['**Drizzle ORM**', '**TypeORM**']) expect(readme).toContain(name);
     expect(readme).toContain('`npx drizzle-kit generate --config src/db/drizzle/postgresql.config.ts --name');
     expect(readme).toMatch(/Drizzle[^]*on every database but Oracle in a container/);
+  });
+});
+
+describe('Prisma ORM (plan 7d4)', () => {
+  const tree = (db: string[], project: Partial<Selection['project']> = {}): FileTree => generate(resolveTs(withChoices({ db }, project)), TEMPLATES, META);
+  const paths = (db: string[], project: Partial<Selection['project']> = {}): string[] =>
+    [...tree(db, project).keys()].filter((p) => p.includes('prisma')).sort();
+  const stateOf = (db: string[], id: string) => evaluate(catalog, withChoices({ db }))[id];
+
+  it('pins the client, the CLI and the driver adapter of each chosen database; the adapter of SQLite takes the catalog better-sqlite3', () => {
+    const json = pkg(withChoices({ db: ['postgresql', 'mariadb', 'mssql', 'sqlite', 'prisma'] }));
+    expect(json['dependencies']).toMatchObject({
+      '@prisma/adapter-better-sqlite3': '7.10.1',
+      '@prisma/adapter-mariadb': '7.10.1',
+      '@prisma/adapter-mssql': '7.10.1',
+      '@prisma/adapter-pg': '7.10.1',
+      '@prisma/client': '7.10.1',
+      'better-sqlite3': '13.2.0',
+    });
+    expect(json['devDependencies']).toHaveProperty('prisma', '7.10.1');
+    expect(json['overrides']).toEqual({ '@prisma/adapter-better-sqlite3': { 'better-sqlite3': '$better-sqlite3' } });
+    expect(json['scripts']).toMatchObject({ 'db:generate': 'node src/db/prisma/generate.mjs', postinstall: 'node src/db/prisma/generate.mjs' });
+    expect(json['allowScripts']).toMatchObject({ '@prisma/engines': true, prisma: true, 'better-sqlite3': false });
+    const postgres = JSON.stringify(pkg(withChoices({ db: ['postgresql', 'prisma'] })));
+    expect(postgres).not.toMatch(/adapter-(mariadb|mssql|better-sqlite3)|better-sqlite3/);
+  });
+
+  it('needs a SQL database other than Oracle and warns about Oracle', () => {
+    expect(stateOf([], 'prisma')?.state).toBe('disabled');
+    expect(stateOf(['oracle'], 'prisma')?.state).toBe('disabled');
+    expect(stateOf(['mongodb'], 'prisma')?.state).toBe('disabled');
+    const prisma = stateOf(['postgresql', 'oracle'], 'prisma');
+    expect(prisma?.state === 'hidden' ? [] : prisma?.warnings.map((w) => w.en)).toEqual([expect.stringContaining('Oracle')]);
+  });
+
+  it('writes a schema, a config and a migration folder per provider; the example model and migration come with the examples', () => {
+    const all = ['postgresql', 'mysql', 'mssql', 'oracle', 'sqlite', 'prisma', 'testcontainers'];
+    const providers = ['mssql', 'mysql', 'postgresql', 'sqlite'];
+    const runners = [
+      'src/db/prisma/README.md',
+      'src/db/prisma/cliUrl.ts',
+      'src/db/prisma/generate.mjs',
+      'src/db/prisma/prisma.ts',
+      ...providers.flatMap((p) => [`src/db/prisma/${p}.config.ts`, `src/db/prisma/${p}/migrations/migration_lock.toml`, `src/db/prisma/${p}/schema.prisma`]),
+    ].sort();
+    expect(paths(all, { includeExamples: false })).toEqual(runners);
+    expect(paths(all)).toEqual(
+      [
+        ...runners,
+        ...providers.map((p) => `src/db/prisma/${p}/migrations/20260101000000_create_users/migration.sql`),
+        'src/db/prisma/users.ts',
+        'tests/db/prisma.spec.ts',
+      ].sort(),
+    );
+    // MariaDB uses the MySQL provider.
+    expect(paths(['mariadb', 'prisma'], { includeExamples: false }).filter((p) => p.endsWith('.prisma'))).toEqual(['src/db/prisma/mysql/schema.prisma']);
+    const bare = tree(all, { includeExamples: false });
+    for (const p of providers) expect(text(bare, `src/db/prisma/${p}/schema.prisma`), p).not.toContain('model ');
+    expect(text(bare, 'src/db/prisma/mssql/schema.prisma')).toContain('provider = "sqlserver"');
+    const full = tree(all);
+    expect(text(full, 'src/db/prisma/postgresql/schema.prisma')).toContain('model User {');
+    expect(text(full, 'tests/db/prisma.spec.ts')).toContain('SQL_CONTAINERS.filter((container) => container !== ORACLE)');
+  });
+
+  it('the generated clients are ignored by git and ESLint; the CLI URL converts only the schemes of the chosen databases', () => {
+    const files = generate(resolveTs(withChoices({ db: ['postgresql', 'prisma'], quality: ['eslint'] })), TEMPLATES, META);
+    expect(text(files, '.gitignore')).toContain('/src/db/prisma/generated/');
+    expect(text(files, 'eslint.config.mjs')).toContain("'src/db/prisma/generated/',");
+    expect(text(files, 'src/db/prisma/cliUrl.ts')).toMatch(/export function prismaCliUrl\(url: string\): string \{\n {2}return url;\n\}/);
+    const all = text(tree(['mariadb', 'mssql', 'sqlite', 'prisma']), 'src/db/prisma/cliUrl.ts');
+    for (const fn of ['sqlServerUrl', 'sqliteFileUrl', "replace(/^mariadb:/i, 'mysql:')"]) expect(all).toContain(fn);
+    expect(text(tree(['postgresql']), '.gitignore')).not.toContain('prisma');
+  });
+
+  it('multi-module: in the db module; the root postinstall generates the clients there', () => {
+    const raw = { ...withChoices({ db: ['postgresql', 'prisma', 'testcontainers'], buildtool: ['pnpm'] }), structure: 'multi' as const };
+    const multi = generate(resolveTs(raw), TEMPLATES, META);
+    expect([...multi.keys()]).toEqual(
+      expect.arrayContaining([
+        'framework/framework-db/src/db/prisma/prisma.ts',
+        'framework/framework-db/src/db/prisma/postgresql.config.ts',
+        'framework/framework-db/src/db/prisma/postgresql/schema.prisma',
+        'tests/db-tests/prisma.spec.ts',
+      ]),
+    );
+    expect(pkg(raw)['scripts']).toMatchObject({ postinstall: 'node framework/framework-db/src/db/prisma/generate.mjs' });
+    expect(text(multi, 'tests/db-tests/prisma.spec.ts')).toContain("from '@ts-defaults-node24-single/framework-db/db/prisma/prisma.ts'");
+  });
+
+  it('the README describes Prisma', () => {
+    const readme = text(tree(['postgresql', 'oracle', 'prisma', 'testcontainers']), 'README.md');
+    expect(readme).toContain('**Prisma ORM**');
+    expect(readme).toMatch(/Prisma[^]*on every database but Oracle in a container/);
+  });
+});
+
+describe('Drizzle and Prisma on one SQL dialect (plan 7f1d2)', () => {
+  const tree = (db: string[]): FileTree => generate(resolveTs(withChoices({ db })), TEMPLATES, META);
+  const files = ['src/db/drizzle/drizzle.ts', 'src/db/drizzle/users.ts', 'src/db/prisma/prisma.ts', 'src/db/prisma/users.ts'];
+
+  it('ormDialect is the one dialect (MariaDB and MySQL share one), else null; Oracle does not count', () => {
+    expect(ormDialectOf({ postgresql: true, oracle: true })).toBe('postgresql');
+    expect(ormDialectOf({ mysql: true, mariadb: true })).toBe('mysql');
+    expect(ormDialectOf({ sqlite: true })).toBe('sqlite');
+    expect(ormDialectOf({ postgresql: true, sqlite: true })).toBeNull();
+    expect(ormDialectOf({ oracle: true })).toBeNull();
+  });
+
+  it('takes the dialect directly: no switch with one case (an always-true comparison for the strict lint rules)', () => {
+    for (const dialect of ['postgresql', 'mariadb', 'mssql', 'sqlite']) {
+      const one = tree([dialect, 'drizzle', 'prisma', ...(dialect === 'sqlite' ? [] : ['testcontainers'])]);
+      for (const file of files) expect(text(one, file), `${dialect} ${file}`).not.toMatch(/switch \((dialect|provider|connection\.)/);
+    }
+    const sqlite = tree(['sqlite', 'drizzle', 'prisma']);
+    // node:sqlite migrates synchronously: no async function without an await.
+    expect(text(sqlite, 'src/db/drizzle/drizzle.ts')).toContain(
+      'export function migrateDrizzle(connection: DrizzleConnection): Promise<void> {',
+    );
+    expect(text(sqlite, 'src/db/drizzle/users.ts')).toContain('await connection.db.insert(sqliteUsers).values(user);');
+    expect(text(tree(['mariadb', 'drizzle']), 'src/db/drizzle/users.ts')).toContain('.from(mysqlUsers).where(eq(mysqlUsers.username, username));');
+    expect(text(tree(['postgresql', 'drizzle', 'testcontainers']), 'src/db/drizzle/drizzle.ts')).toContain(
+      '  await migratePostgres(connection.db, { migrationsFolder });',
+    );
+    const two = tree(['postgresql', 'sqlite', 'drizzle', 'prisma', 'testcontainers']);
+    for (const file of files) expect(text(two, file), file).toMatch(/switch \((dialect|provider|connection\.)/);
   });
 });
 

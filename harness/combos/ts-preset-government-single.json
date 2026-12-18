@@ -1,0 +1,62 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset Government Public sector Single",
+    "artifactId": "ts-preset-government-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresetgovernmentsingle",
+    "version": "0.1.0",
+    "description": "The Government / Public sector domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "utilities": [
+      "pdfjs-dist",
+      "jose"
+    ],
+    "protocols": [
+      "soap"
+    ],
+    "data": [
+      "faker"
+    ]
+  },
+  "preset": "government",
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true
+  }
+}
