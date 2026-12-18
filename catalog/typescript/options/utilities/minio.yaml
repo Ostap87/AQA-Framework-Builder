@@ -1,0 +1,67 @@
+id: minio
+step: utilities
+group: cloud
+name: MinIO client
+summary:
+  en: >-
+    minio 8.0.7, the MinIO client for any S3-compatible storage (MinIO, Amazon S3, RustFS, Ceph): objects with metadata,
+    presigned links and listings, with an S3-compatible server in a container for the @docker tests that run with
+    test:docker.
+  uk: >-
+    minio 8.0.7 — клієнт MinIO для будь-якого S3-сумісного сховища (MinIO, Amazon S3, RustFS, Ceph): об'єкти з
+    метаданими, підписані посилання й переліки, а також S3-сумісний сервер у контейнері для тестів @docker, що
+    запускаються через test:docker.
+details:
+  en: >-
+    Why chosen: the MinIO JavaScript SDK (Apache-2.0), the counterpart of the MinIO Java client; a compact API with its
+    own types, for teams whose storage is MinIO on premises. What is generated: src/utilities/s3TestServer.ts (RustFS
+    rustfs/rustfs:1.0.7 through Testcontainers 12.2.2: MinIO no longer publishes images of its server),
+    docker/dockerRuntime.ts and, with the examples, tests/utilities/minio.spec.ts (smoke: a presigned link signed
+    locally; @docker: put and stat with metadata, a presigned download, a listing). When not: the storage is Amazon S3
+    and the project already uses the AWS SDK (choose one client).
+  uk: >-
+    Чому обирають: JavaScript SDK від MinIO (Apache-2.0), аналог Java-клієнта MinIO; компактний API з власними типами для
+    команд, чиє сховище — MinIO у власній інфраструктурі. Що генерується: src/utilities/s3TestServer.ts (RustFS
+    rustfs/rustfs:1.0.7 через Testcontainers 12.2.2: MinIO більше не публікує образів свого сервера),
+    docker/dockerRuntime.ts і, із прикладами, tests/utilities/minio.spec.ts (smoke: підписане посилання, створене
+    локально; @docker: запис і метадані, завантаження за підписаним посиланням, перелік). Коли не підходить: сховище —
+    Amazon S3, і проєкт уже використовує AWS SDK (оберіть один клієнт).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 8.0.7
+    artifacts: []
+    packages:
+      - name: minio
+        version: 8.0.7
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+    # The install scripts of the Testcontainers dependencies (SSH tunnels, a CPU feature probe, protobufjs) are not needed.
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [util-minio, util-s3-server, docker-tests]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/minio
+  - https://github.com/minio/minio-js
+  - https://github.com/minio/minio
+  - https://hub.docker.com/r/rustfs/rustfs/tags
+  - https://www.npmjs.com/package/testcontainers
+docsUrl: https://github.com/minio/minio-js#readme

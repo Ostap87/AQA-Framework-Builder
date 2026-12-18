@@ -43,7 +43,9 @@ const OPTION_FILES: Record<string, { step: string; files: string[] }> = {
   ajv: { step: 'assertions', files: ['src/schemas/jsonSchema.ts', 'src/schemas/user.schema.json'] },
   faker: { step: 'data', files: ['src/data/users.ts'] },
   pino: { step: 'logging', files: ['src/logging/logger.ts'] },
+  winston: { step: 'logging', files: ['src/logging/logger.ts'] },
   'allure-playwright': { step: 'reports', files: ['allurerc.mjs'] },
+  reportportal: { step: 'reports', files: ['src/reporting/reportPortal.ts', 'tests/reporting/reportportal.spec.ts'] },
   eslint: { step: 'quality', files: ['eslint.config.mjs'] },
   prettier: { step: 'quality', files: ['.prettierrc.json', '.prettierignore'] },
   'tutorial-en': { step: 'learning', files: ['TUTORIAL.md'] },
@@ -54,7 +56,8 @@ const ALL: Record<string, string[]> = {
   assertions: ['zod', 'ajv'],
   data: ['faker'],
   logging: ['pino'],
-  reports: ['allure-playwright', 'monocart-reporter'],
+  reports: ['allure-playwright', 'monocart-reporter', 'reportportal'],
+  tms: ['qase'],
   quality: ['eslint', 'prettier'],
   ci: ['github-actions', 'jenkins', 'teamcity', 'circleci'],
   learning: ['tutorial-en'],
@@ -144,6 +147,8 @@ describe('TypeScript option templates (plan 7a Task 4)', () => {
     const plain = gen(withChoices({ ci: [] }));
     expect(text(plain, 'tests/api/users.spec.ts')).not.toMatch(/schema|newUser/i);
     expect(text(plain, 'playwright.config.ts')).not.toContain('junit');
+    // Only the list and HTML reporters fit on one line, as Prettier prints them (plan 7f1d2).
+    expect(text(plain, 'playwright.config.ts')).toContain("  reporter: [['list'], ['html', { open: 'never' }]],\n");
     expect(text(plain, 'src/config/env.ts')).not.toMatch(/LOG_LEVEL|RUN_ID/);
   });
 

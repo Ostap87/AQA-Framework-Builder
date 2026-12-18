@@ -1,0 +1,58 @@
+{{#if project.includeExamples}}
+import { readFile } from 'node:fs/promises';
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "Limits" "src/hardware/qat/limits.ts"}}
+{{fitImport "TestRecord" "src/hardware/qat/testRecord.ts"}}
+{{fitImport "TestStation" "src/hardware/qat/testRecord.ts" type=true}}
+{{fitImport "finishAndAssert" "src/hardware/qat/evidence.ts"}}
+
+// The QAT core without a device: limits, soft collection of measurements and the JSON test record.
+test.describe('QAT core', () => {
+  const station: TestStation = { station: 'bench-1', operator: 'qa-operator' };
+
+  test('judges values as pass, marginal or fail', { tag: '@smoke' }, () => {
+    const supply = Limits.between(11.4, 12.6, 'V').withMarginal(0.1);
+
+    expect(supply.evaluate(12.0)).toBe('PASS');
+    expect(supply.evaluate(12.55), 'within 0.1 V of the high limit').toBe('MARGINAL');
+    expect(supply.evaluate(11.4), 'the limit itself is inside, but marginal').toBe('MARGINAL');
+    expect(supply.evaluate(12.7)).toBe('FAIL');
+    expect(supply.evaluate(Number.NaN), 'NaN never passes').toBe('FAIL');
+    expect(Limits.around(5, 0.25, 'V').evaluate(5.2)).toBe('PASS');
+  });
+
+  test('collects every measurement and fails once with all failures', { tag: '@smoke' }, () => {
+    const record = TestRecord.start('soft-collection', 'DUT-0001', station);
+    record.measure('output voltage', 13.1, Limits.between(11.4, 12.6, 'V'));
+    record.measure('ripple', 0.02, Limits.between(0, 0.05, 'V'));
+    record.check('firmware version', false);
+
+    expect(record.outcome).toBe('FAIL');
+    expect(record.measurements).toHaveLength(3);
+    expect(() => record.assertPassed()).toThrow(/output voltage[\s\S]*firmware version/);
+    expect(() => record.assertPassed()).not.toThrow(/ripple/);
+  });
+
+  test('writes the record as JSON evidence', { tag: '@smoke' }, async () => {
+    const record = TestRecord.start('json-evidence', 'DUT "quoted"', station);
+    record.measure('temperature', 41.5, Limits.between(0, 70, 'degC').withMarginal(5));
+
+    const file = await finishAndAssert(record);
+    const json = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+
+    expect(file.replaceAll('\\', '/')).toContain('test-results/qat-records/json-evidence');
+    expect(json).toMatchObject({
+      procedure: 'json-evidence',
+      dut: 'DUT "quoted"',
+      station: 'bench-1',
+      operator: 'qa-operator',
+      outcome: 'PASS',
+      measurements: [{ name: 'temperature', value: 41.5, unit: 'degC', low: 0, high: 70, outcome: 'PASS' }],
+    });
+  });
+});
+{{/if}}

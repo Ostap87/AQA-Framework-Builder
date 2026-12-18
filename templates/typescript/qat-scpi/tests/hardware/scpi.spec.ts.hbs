@@ -1,0 +1,54 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "Limits" "src/hardware/qat/limits.ts"}}
+{{fitImport "TestRecord" "src/hardware/qat/testRecord.ts"}}
+{{fitImport "ScpiInstrument" "src/hardware/scpi/scpiInstrument.ts"}}
+{{fitImport "ScpiSimulator" "src/hardware/scpi/scpiSimulator.ts"}}
+{{fitImport "finishAndAssert" "src/hardware/qat/evidence.ts"}}
+
+// A power-supply procedure over SCPI, against an in-process simulated instrument. On the bench, point ScpiInstrument
+// at the instrument (new ScpiInstrument('192.168.0.20')); the procedure stays the same.
+test.describe('SCPI procedure against the simulator', () => {
+  test('sets and measures the output of a power supply', { tag: '@smoke' }, async () => {
+    const simulator = await ScpiSimulator.start();
+    const psu = new ScpiInstrument('127.0.0.1', simulator.port);
+    try {
+      await psu.open();
+      const record = TestRecord.start('scpi-psu-output', await psu.identify());
+
+      await psu.write('*RST');
+      await psu.write('SOUR:VOLT 12');
+      await psu.write('OUTP ON');
+      record.check('output switched on', (await psu.query('OUTP?')) === '1');
+      record.measure('output voltage', await psu.queryNumber('MEAS:VOLT:DC?'), Limits.around(12, 0.1, 'V'));
+      record.check('no instrument errors', (await psu.errors()).length === 0);
+
+      await finishAndAssert(record);
+      expect(simulator.outputOn).toBe(true);
+    } finally {
+      await psu.close();
+      await simulator.close();
+    }
+  });
+
+  test('an unknown command lands in the error queue', async () => {
+    const simulator = await ScpiSimulator.start();
+    const psu = new ScpiInstrument('127.0.0.1', simulator.port);
+    try {
+      await psu.open();
+      await psu.write('SOUR:CURR 1.5');
+
+      const errors = await psu.errors();
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatch(/^-113,/);
+    } finally {
+      await psu.close();
+      await simulator.close();
+    }
+  });
+});
+{{/if}}

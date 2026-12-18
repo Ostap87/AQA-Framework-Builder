@@ -1,0 +1,47 @@
+{
+  "id": "minimal",
+  "order": 2,
+  "title": {
+    "en": "Minimal",
+    "uk": "Мінімальний"
+  },
+  "summary": {
+    "en": "Playwright Test on Node.js 24 in one package and nothing else: a base to add your own tools to.",
+    "uk": "Playwright Test на Node.js 24 в одному пакеті і нічого більше: основа, до якої ви додаєте свої інструменти."
+  },
+  "harnessCombo": "ts-starter-minimal-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

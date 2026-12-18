@@ -1,0 +1,56 @@
+id: ssh2
+step: utilities
+group: ssh
+name: ssh2
+summary:
+  en: >-
+    ssh2 1.17.0 runs commands on a server over SSH: SshClient in src/utilities/ssh.ts (password or key, stdout, stderr
+    and the exit code) and SshTestServer, an SSH server in the test process, so the example spec needs no host.
+  uk: >-
+    ssh2 1.17.0 виконує команди на сервері через SSH: SshClient у src/utilities/ssh.ts (пароль або ключ, stdout, stderr
+    і код виходу) та SshTestServer — SSH-сервер у процесі тестів, тож приклад специфікації не потребує хоста.
+details:
+  en: >-
+    Why chosen: the SSH2 client and server of Node.js in pure JavaScript (MIT), the counterpart of JSch for Java; it
+    covers exec, shells, SFTP and port forwarding, typed by @types/ssh2 1.15.6. Its install script only builds an
+    optional faster cipher, so the project never runs it nor that of cpu-features (npm, pnpm and Yarn). What is
+    generated: src/utilities/ssh.ts, src/utilities/sshTestServer.ts (ed25519 host key per start, one user, a table of
+    commands) and, with the examples, tests/utilities/ssh.spec.ts. When not: the servers are reached through an
+    automation tool (Ansible, a cloud run-command API), or only files move (use the SFTP of ssh2 or an S3 bucket).
+  uk: >-
+    Чому обирають: SSH2-клієнт і сервер для Node.js на чистому JavaScript (MIT), аналог JSch для Java; він підтримує
+    exec, оболонки, SFTP і переадресацію портів, з типами @types/ssh2 1.15.6. Його скрипт встановлення лише збирає
+    необов'язковий швидший шифр, тож проєкт ніколи не запускає ні його, ні скрипт cpu-features (npm, pnpm і Yarn). Що
+    генерується: src/utilities/ssh.ts, src/utilities/sshTestServer.ts (новий ключ хоста ed25519 на кожен запуск, один
+    користувач, таблиця команд) і, із прикладами, tests/utilities/ssh.spec.ts. Коли не підходить: до серверів
+    звертаються через інструмент автоматизації (Ansible, API run-command хмари) або лише передають файли (SFTP з ssh2
+    чи кошик S3).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: The npm metadata names no license; the LICENSE file of the package is MIT.
+    uk: Метадані npm не називають ліцензії; файл LICENSE пакета — MIT.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.17.0
+    artifacts: []
+    packages:
+      - name: ssh2
+        version: 1.17.0
+      - name: "@types/ssh2"
+        version: 1.15.6
+        dev: true
+    # The install script of ssh2 builds an optional native cipher binding; cpu-features is its optional dependency.
+    blockedScripts: [cpu-features, ssh2]
+templates: [util-ssh2]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/ssh2
+  - https://github.com/mscdex/ssh2
+  - https://www.npmjs.com/package/@types/ssh2
+docsUrl: https://github.com/mscdex/ssh2#readme

@@ -15,7 +15,7 @@ export async function openMariadb(url: string): Promise<SqlDatabase> {
       const { text, values } = toMariadbStatement(query);
       const rows: unknown = await connection.query(text, values);
       // The rows array also carries the column metadata (meta); a statement that is not a query returns an OK packet.
-      return Array.isArray(rows) ? (rows.map((row) => ({ ...row })) as T[]) : [];
+      return Array.isArray(rows) ? ((rows as Record<string, unknown>[]).map((row) => ({ ...row })) as T[]) : [];
     },
     close: () => connection.end(),
   };

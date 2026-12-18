@@ -1,0 +1,42 @@
+id: cheerio
+step: utilities
+group: documents
+name: cheerio
+summary:
+  en: >-
+    cheerio 1.2.0 reads HTML without a browser: rows of a table, links and texts of a page, an e-mail or an export,
+    with CSS selectors and a jQuery-like API. With an example spec.
+  uk: >-
+    cheerio 1.2.0 читає HTML без браузера: рядки таблиці, посилання й тексти сторінки, листа чи експорту, через
+    CSS-селектори та API, схоже на jQuery. Із прикладом специфікації.
+details:
+  en: >-
+    Why chosen: the usual HTML parser of Node.js (MIT, types included), the counterpart of jsoup for Java; it parses
+    markup that an API, a server-rendered page or a mail returns in milliseconds, where opening it in a browser would
+    be slow. What is generated: with the examples, tests/utilities/cheerio.spec.ts. When not: the page needs
+    JavaScript to render (use Playwright's page), or the response is JSON or XML.
+  uk: >-
+    Чому обирають: звичний HTML-парсер Node.js (MIT, типи вбудовані), аналог jsoup для Java; він за мілісекунди
+    розбирає розмітку, яку повертає API, сторінка з серверним рендерингом або лист, тоді як відкривати її в браузері
+    повільно. Що генерується: із прикладами — tests/utilities/cheerio.spec.ts. Коли не підходить: сторінка потребує
+    JavaScript для відображення (використовуйте page з Playwright) або відповідь — JSON чи XML.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.2.0
+    artifacts: []
+    packages:
+      - name: cheerio
+        version: 1.2.0
+templates: [util-cheerio]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/cheerio
+  - https://github.com/cheeriojs/cheerio
+docsUrl: https://cheerio.js.org/

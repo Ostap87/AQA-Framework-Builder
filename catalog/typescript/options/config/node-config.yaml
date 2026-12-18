@@ -1,0 +1,55 @@
+id: node-config
+step: config
+name: node-config
+summary:
+  en: >-
+    node-config 5.0.1 as the file layer of src/config/env.ts: config/<env>.json per environment (ENV picks it), with
+    the keys in camelCase (BASE_URL → baseUrl); an environment variable wins over the file.
+  uk: >-
+    node-config 5.0.1 як шар файлів у src/config/env.ts: config/<env>.json для кожного середовища (його обирає ENV),
+    ключі в camelCase (BASE_URL → baseUrl); змінна середовища має перевагу над файлом.
+details:
+  en: >-
+    Why chosen: the most used configuration library for Node.js (about 2 million downloads a week). The non-secret
+    settings of each environment live in a versioned JSON file instead of the shell or a git-ignored .env file, and
+    node-config also merges config/default.json and an untracked config/local.json (or local-<env>.json) when you add
+    them. env.ts sets NODE_CONFIG_DIR and NODE_CONFIG_ENV before it loads the library, so the files are found from any
+    working directory; the precedence (environment variable, file, default) and the typed env object do not change.
+    MIT. When not: you want the file checked against a schema (convict), or every value comes from CI variables. Only
+    one file layer per project: it cannot be combined with convict.
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека конфігурації для Node.js (близько 2 мільйонів завантажень на тиждень).
+    Несекретні налаштування кожного середовища лежать у версіонованому JSON-файлі, а не в оболонці чи в .env-файлі,
+    який ігнорує git; node-config також об'єднує config/default.json і неверсіонований config/local.json (або
+    local-<env>.json), якщо їх додати. env.ts задає NODE_CONFIG_DIR і NODE_CONFIG_ENV до завантаження бібліотеки, тож
+    файли знаходяться з будь-якої робочої теки; порядок пріоритетів (змінна середовища, файл, значення за
+    замовчуванням) і типізований об'єкт env не змінюються. MIT. Коли не підходить: потрібна перевірка файлу за схемою
+    (convict) або всі значення надходять зі змінних CI. Лише один шар файлів на проєкт: не поєднується з convict.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [convict]
+    reason:
+      en: A project has one configuration file layer; node-config cannot be combined with convict.
+      uk: У проєкті один шар файлів конфігурації; node-config не поєднується з convict.
+    fixStep: config
+    alternatives: [convict]
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 5.0.1
+    artifacts: []
+    packages:
+      - name: config
+        version: 5.0.1
+templates: [config-file]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/config
+  - https://github.com/node-config/node-config
+docsUrl: https://github.com/node-config/node-config/wiki

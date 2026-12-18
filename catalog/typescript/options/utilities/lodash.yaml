@@ -1,0 +1,48 @@
+id: lodash
+step: utilities
+group: helpers
+name: lodash
+summary:
+  en: >-
+    lodash 4.18.1 for collections and objects in tests: group, sum and sort test data, pick the fields under test from
+    a response, compare payloads deeply. With an example spec.
+  uk: >-
+    lodash 4.18.1 для колекцій та об'єктів у тестах: групування, сумування й сортування тестових даних, вибір полів
+    відповіді, які перевіряються, глибоке порівняння payload. Із прикладом специфікації.
+details:
+  en: >-
+    Why chosen: the most used utility library of npm (MIT), the counterpart of Guava and Commons Lang for Java:
+    groupBy, orderBy, pick, omit, get, isEqual and many more, typed by @types/lodash 4.17.28. lodash is a CommonJS
+    package, so the code imports its default export (import lodash from 'lodash'). What is generated: with the
+    examples, tests/utilities/lodash.spec.ts. When not: modern JavaScript already covers the job (Object.groupBy,
+    Array.prototype.toSorted, structuredClone), or the project prefers the smaller ESM rewrite es-toolkit.
+  uk: >-
+    Чому обирають: найуживаніша бібліотека утиліт npm (MIT), аналог Guava та Commons Lang для Java: groupBy, orderBy,
+    pick, omit, get, isEqual та багато інших, з типами @types/lodash 4.17.28. lodash — пакет CommonJS, тож код
+    імпортує його типовий експорт (import lodash from 'lodash'). Що генерується: із прикладами —
+    tests/utilities/lodash.spec.ts. Коли не підходить: сучасний JavaScript уже робить потрібне (Object.groupBy,
+    Array.prototype.toSorted, structuredClone) або проєкт віддає перевагу меншій ESM-переробці es-toolkit.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 4.18.1
+    artifacts: []
+    packages:
+      - name: lodash
+        version: 4.18.1
+      - name: "@types/lodash"
+        version: 4.17.28
+        dev: true
+templates: [util-lodash]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/lodash
+  - https://www.npmjs.com/package/@types/lodash
+  - https://www.npmjs.com/package/es-toolkit
+docsUrl: https://lodash.com/docs/

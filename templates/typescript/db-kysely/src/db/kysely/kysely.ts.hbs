@@ -106,5 +106,7 @@ export async function migrateKysely<Database>(db: Kysely<Database>): Promise<voi
     }),
   });
   const { error } = await migrator.migrateToLatest();
-  if (error !== undefined) throw error instanceof Error ? error : new Error(String(error));
+  if (error !== undefined) {
+    throw error instanceof Error ? error : new Error('Kysely migration failed', { cause: error });
+  }
 }

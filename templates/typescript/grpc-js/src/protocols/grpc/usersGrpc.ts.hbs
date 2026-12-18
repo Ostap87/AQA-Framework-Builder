@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import * as grpc from '@grpc/grpc-js';
-{{#if has.pino}}
+{{#if has.logging}}
 {{fitImport "grpcService, loadProto, logCalls" "src/protocols/grpc/grpcClient.ts"}}
 {{else}}
 {{fitImport "grpcService, loadProto" "src/protocols/grpc/grpcClient.ts"}}
@@ -29,10 +29,10 @@ export interface UserServiceClient extends grpc.Client {
   getUser: UnaryMethod<GetUserRequest, User>;
 }
 
-/** A client of users.v1.UserService at `address` (host:port), without TLS{{#if has.pino}}, logging every call{{/if}}. */
+/** A client of users.v1.UserService at `address` (host:port), without TLS{{#if has.logging}}, logging every call{{/if}}. */
 export function createUserServiceClient(address: string): UserServiceClient {
   const UserService = grpcService(usersProto, 'users.v1.UserService');
-{{#if has.pino}}
+{{#if has.logging}}
   return new UserService(address, grpc.credentials.createInsecure(), {
     interceptors: [logCalls],
   }) as unknown as UserServiceClient;

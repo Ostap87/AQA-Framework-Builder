@@ -1,0 +1,47 @@
+{{#if project.includeExamples}}
+import * as cheerio from 'cheerio';
+{{#if (or has.logging has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+// Markup as a server, an e-mail or an export returns it; cheerio reads it without a browser.
+const html = `
+  <table id="prices">
+    <thead><tr><th>Product</th><th>Price</th></tr></thead>
+    <tbody>
+      <tr data-sku="A-1"><td>Keyboard</td><td>49.90</td></tr>
+      <tr data-sku="B-2"><td>Mouse</td><td>19.50</td></tr>
+    </tbody>
+  </table>
+  <a href="/terms" class="legal">Terms</a>`;
+
+test.describe('cheerio', () => {
+  test('reads rows of an HTML table', { tag: '@smoke' }, () => {
+    const $ = cheerio.load(html);
+    const rows = $('#prices tbody tr')
+      .map((_, row) => ({
+        sku: $(row).attr('data-sku'),
+        name: $(row).find('td').first().text(),
+        price: Number($(row).find('td').last().text()),
+      }))
+      .get();
+
+    expect(rows).toEqual([
+      { sku: 'A-1', name: 'Keyboard', price: 49.9 },
+      { sku: 'B-2', name: 'Mouse', price: 19.5 },
+    ]);
+  });
+
+  test('checks links of a page without a browser', () => {
+    const $ = cheerio.load(html);
+    expect($('a.legal').attr('href')).toBe('/terms');
+    expect(
+      $('th')
+        .map((_, cell) => $(cell).text())
+        .get(),
+    ).toEqual(['Product', 'Price']);
+  });
+});
+{{/if}}

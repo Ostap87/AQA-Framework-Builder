@@ -1,0 +1,63 @@
+id: sonar
+step: quality
+group: platforms
+name: SonarQube Server / SonarQube Cloud
+summary:
+  en: >-
+    Adds the SonarScanner for npm (@sonar/scan 5.1.0), a sonar-project.properties and a Sonar job to every chosen CI.
+    The job analyses main and test code (never on the nightly run) once the SONAR_TOKEN secret exists; without it the
+    job is skipped.
+  uk: >-
+    Додає SonarScanner for npm (@sonar/scan 5.1.0), sonar-project.properties і завдання Sonar до кожного обраного CI.
+    Завдання аналізує основний і тестовий код (ніколи на нічному запуску), щойно з'явиться секрет SONAR_TOKEN; без
+    нього завдання пропускається.
+details:
+  en: >-
+    Why chosen: SonarQube is the most common code quality platform; it keeps the history of findings and can gate pull
+    requests with a quality gate. The scanner reads the token and the server URL from the SONAR_TOKEN and SONAR_HOST_URL
+    variables (no URL means SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY overrides the
+    default key, the package.json name. The specs are analysed as test code, like the Playwright rules of ESLint.
+    Coverage is not measured: in a test framework it is meaningless. No Java is needed: the scanner downloads a JRE from
+    the server. When not: ESLint and Prettier are enough and you do not want to run a server or pay for private Cloud
+    projects. SonarQube Cloud is free up to 50,000 lines of private code (Team from $34 a month); the SonarQube
+    Community Build server is free.
+  uk: >-
+    Чому обирають: SonarQube — найпоширеніша платформа якості коду; вона зберігає історію знахідок і може зупиняти pull
+    request через quality gate. Сканер бере токен і адресу сервера зі змінних SONAR_TOKEN і SONAR_HOST_URL (без адреси —
+    SonarQube Cloud, якому ще потрібна SONAR_ORGANIZATION); SONAR_PROJECT_KEY замінює ключ за замовчуванням — назву з
+    package.json. Специфікації аналізуються як тестовий код, як і в правилах Playwright для ESLint. Покриття не
+    вимірюється: у тестовому фреймворку воно не має сенсу. Java не потрібна: сканер завантажує JRE із сервера. Коли не
+    підходить: ESLint і Prettier достатньо, а тримати сервер чи платити за приватні проєкти в Cloud ви не хочете.
+    SonarQube Cloud безкоштовний до 50 000 рядків приватного коду (Team від $34 на місяць); сервер SonarQube Community
+    Build безкоштовний.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: SonarQube Cloud is free up to 50,000 lines of private code (Team from $34 a month); the Community Build server is free.
+    uk: SonarQube Cloud безкоштовний до 50 000 рядків приватного коду (Team від $34 на місяць); сервер Community Build безкоштовний.
+license:
+  spdx: LGPL-3.0-only
+  note:
+    en: The SonarScanner for npm is LGPL-3.0 and runs only as a dev tool; SonarQube Cloud is a hosted service.
+    uk: SonarScanner for npm — LGPL-3.0 і працює лише як інструмент розробки; SonarQube Cloud — хмарний сервіс.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 5.1.0
+    artifacts: []
+    packages:
+      - name: "@sonar/scan"
+        version: 5.1.0
+        dev: true
+    scripts:
+      sonar: sonar-scanner-npm
+templates: [quality-sonar]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/@sonar/scan
+  - https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/npm/introduction
+  - https://www.sonarsource.com/plans-and-pricing/
+docsUrl: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/npm/introduction
+githubRepo: SonarSource/sonar-scanner-npm

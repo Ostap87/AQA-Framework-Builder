@@ -1,0 +1,67 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Utilities Single",
+    "artifactId": "ts-utilities-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsutilitiessingle",
+    "version": "0.1.0",
+    "description": "Every utility (lodash, Day.js, cheerio, pdf.js, jose, ssh2, MSW, Sinon) with Pino logging on npm and Node.js 24, API tests only",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "utilities": [
+      "lodash",
+      "dayjs",
+      "cheerio",
+      "pdfjs-dist",
+      "jose",
+      "ssh2",
+      "msw",
+      "sinon"
+    ],
+    "tms": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 19,
+    "fullTestsMax": 19,
+    "fullRunExceedsSmoke": true
+  }
+}

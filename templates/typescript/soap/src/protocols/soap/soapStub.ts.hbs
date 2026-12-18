@@ -20,13 +20,15 @@ export async function startSoapStub(): Promise<HttpStub> {
   const services = {
     UserService: {
       UserPort: {
-        GetUser: ({ id }: { id: number }) => {
+        // node-soap receives the id as XML text.
+        GetUser: ({ id }: { id: string }) => {
           const user = USERS.find((candidate) => candidate.id === Number(id));
           if (!user) {
             const fault: ISoapFaultError = {
               Fault: { faultcode: 'soap:Client', faultstring: `User ${id} not found`, statusCode: 500 },
             };
-            throw fault;
+            // node-soap answers with the `Fault` of what the operation throws.
+            throw Object.assign(new Error(`User ${id} not found`), fault);
           }
           return user;
         },

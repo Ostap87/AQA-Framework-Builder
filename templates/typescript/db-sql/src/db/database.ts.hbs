@@ -17,7 +17,7 @@ import type { SqlDatabase } from './sql.ts';
 {{#if has.sqlite}}
 import { openSqlite } from './sqlite.ts';
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('db');
@@ -70,7 +70,7 @@ export function openDatabase(url: string): Promise<SqlDatabase> {
       new Error(`No driver for the database URL "${maskUrl(url)}"; it starts with one of: ${schemes}`),
     );
   }
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ url: maskUrl(url) }, 'Open database');
 {{/if}}
   return open(url);

@@ -1,0 +1,25 @@
+{{#if has.sqlite}}
+// The Prisma schema on SQLite: its models are what the client generated from it (generated/sqlite) queries, and
+// prisma migrate dev writes the migrations from it (see ../README.md).
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/sqlite"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+// The URL comes from DB_URL, through sqlite.config.ts for the CLI and openPrisma for the client.
+datasource db {
+  provider = "sqlite"
+}
+{{#if project.includeExamples}}
+
+model User {
+  id          Int    @id
+  username    String @unique
+  displayName String @map("display_name")
+
+  @@map("users")
+}
+{{/if}}
+{{/if}}

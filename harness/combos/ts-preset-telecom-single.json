@@ -1,0 +1,61 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset Telecom Single",
+    "artifactId": "ts-preset-telecom-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresettelecomsingle",
+    "version": "0.1.0",
+    "description": "The Telecom domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "protocols": [
+      "grpc-js",
+      "protobufjs",
+      "kafka"
+    ],
+    "hardware": [
+      "net-snmp"
+    ]
+  },
+  "preset": "telecom",
+  "expect": {
+    "smokeTestsMin": 12,
+    "smokeTestsMax": 12,
+    "fullTestsMin": 19,
+    "fullTestsMax": 19,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

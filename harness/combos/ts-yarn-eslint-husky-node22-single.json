@@ -1,0 +1,60 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Eslint Husky Node22 Single",
+    "artifactId": "ts-yarn-eslint-husky-node22-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarneslinthuskynode22single",
+    "version": "0.1.0",
+    "description": "ESLint and Husky + lint-staged 16 (no formatter) with Yarn on Node.js 22 on GitHub with GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "buildtool": [
+      "yarn"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "husky"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true,
+    "husky": true
+  }
+}

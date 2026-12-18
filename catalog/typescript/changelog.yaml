@@ -4,6 +4,446 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.27
+    date: 2026-12-15
+    source: plan 7i1b
+    summary:
+      en: "Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo."
+      uk: "Доменні пресети для TypeScript: чотирнадцять доменів Java-каталогу (медицина, здоров'я й фітнес, фінанси, страхування, автомобільна галузь, ставки на спорт, електронна комерція, телеком, держсектор, медіа, ігри, освіта, логістика, подорожі) попередньо вибирають свої опції TypeScript і додають до README розділ Domain notes; кожен із них — комбінація harness."
+    notes:
+      - en: Java options without a TypeScript counterpart in the catalog (Appium, Prowide, Bouncy Castle, Awaitility) are not recommended; the notes name the Node.js way instead (expect.poll and toPass for polling, node:crypto for cryptography). The counterparts of axe, Gatling, ZAP, visual comparison, OWASP Dependency-Check and HashiCorp Vault (axe-playwright, gatling-js, zap, playwright-visual, dependency-audit, hashicorp-vault; 2026.12.13 and 2026.12.14) are not recommended by the presets yet.
+        uk: Java-опції без відповідника в каталозі TypeScript (Appium, Prowide, Bouncy Castle, Awaitility) не рекомендуються; натомість нотатки називають спосіб Node.js (expect.poll і toPass для очікування, node:crypto для криптографії). Відповідники axe, Gatling, ZAP, візуального порівняння, OWASP Dependency-Check і HashiCorp Vault (axe-playwright, gatling-js, zap, playwright-visual, dependency-audit, hashicorp-vault; 2026.12.13 і 2026.12.14) пресети поки не рекомендують.
+    changes:
+      presets:
+        added: [ automotive, ecommerce, edtech, finance, gaming, government, health-fitness, insurance, logistics, media, medical, sport-betting, telecom, travel ]
+  - catalogVersion: 2026.12.26
+    date: 2026-12-15
+    source: plan 7i1a
+    summary:
+      en: "Starters for TypeScript: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols set every step at once on the wizard's first screen, each one a harness combo that builds and tests exactly that selection."
+      uk: "Готові набори для TypeScript: «Web UI + API», «Лише API», «Мінімальний», «API + база даних», «QAT для обладнання» і «API та протоколи» задають усі кроки одразу на першому екрані майстра; кожен із них — комбінація harness, що збирає й тестує саме цей вибір."
+    notes:
+      - en: The Java starters BDD with Cucumber, Mobile + API and TestNG + Selenium have no TypeScript counterpart (BDD, mobile and TestNG are outside the TypeScript catalog; Selenium has been in it since 2026.12.11). The Infrastructure and Non-functional testing steps reached the TypeScript catalog in 2026.12.13 and 2026.12.14; TypeScript starters for them, like the Java web starters with non-functional checks and with infrastructure, are not added yet.
+        uk: Java-набори «BDD із Cucumber», «Мобільні + API» і «TestNG + Selenium» не мають відповідника в TypeScript (BDD, мобільне тестування й TestNG поза каталогом TypeScript; Selenium є в ньому з 2026.12.11). Кроки «Інфраструктура» та «Нефункціональне тестування» потрапили до каталогу TypeScript у 2026.12.13 і 2026.12.14; TypeScript-набори для них, як Java веб-набори з нефункціональними перевірками та з інфраструктурою, ще не додано.
+    changes:
+      starters:
+        added: [ api-db, api-only, hardware-qat, minimal, protocols, web-api ]
+  - catalogVersion: 2026.12.25
+    date: 2026-12-15
+    source: plan 7f1d2
+    summary:
+      en: "Stricter and faster code checks in the Code quality step: the strict type-checked rules of typescript-eslint, Biome (lint and format in one tool, instead of ESLint and Prettier), Knip (unused files, exports and dependencies) and a Husky + lint-staged pre-commit hook."
+      uk: "Суворіші й швидші перевірки коду на кроці «Якість коду»: суворі правила typescript-eslint з перевіркою типів, Biome (лінтер і форматер в одному інструменті, замість ESLint і Prettier), Knip (невикористані файли, експорти й залежності) та pre-commit-хук Husky + lint-staged."
+    notes:
+      - en: "Biome excludes ESLint and Prettier. The new group Git hooks holds Husky + lint-staged, which needs ESLint, Prettier or Biome: before every commit lint-staged fixes and checks the staged files (after the Gitleaks scan when Gitleaks is chosen). lint-staged 17 needs Node.js 22.22.1 or later, so Node.js 22 gets lint-staged 16. With Yarn the postinstall script turns the hook on, because Yarn does not run prepare."
+        uk: "Biome виключає ESLint і Prettier. Нова група «Git-хуки» містить Husky + lint-staged, що потребує ESLint, Prettier або Biome: перед кожним комітом lint-staged виправляє й перевіряє проіндексовані файли (після сканування Gitleaks, якщо його обрано). lint-staged 17 потребує Node.js 22.22.1 або новішого, тому для Node.js 22 ставиться lint-staged 16. З Yarn хук вмикає скрипт postinstall, бо Yarn не виконує prepare."
+    changes:
+      options:
+        added:
+          - id: biome
+            name: Biome
+            step: quality
+            status: active
+            versions: [ 2.6.11 ]
+          - id: eslint-strict
+            name: Strict type-checked lint rules
+            step: quality
+            status: active
+            versions: [ 8.75.0 ]
+          - id: husky
+            name: Husky + lint-staged
+            step: quality
+            status: active
+            versions: [ 9.1.7 ]
+          - id: knip
+            name: Knip
+            step: quality
+            status: active
+            versions: [ 6.55.0 ]
+  - catalogVersion: 2026.12.24
+    date: 2026-12-15
+    source: plan 7f1d1
+    summary:
+      en: "Dependency updates, secret scanning and Sonar in the Code quality step: Dependabot or Renovate, Gitleaks (a pre-commit hook and a CI job) and SonarQube Server / SonarQube Cloud (the SonarScanner for npm and a CI job)."
+      uk: "Оновлення залежностей, пошук секретів і Sonar на кроці «Якість коду»: Dependabot або Renovate, Gitleaks (pre-commit-хук і CI-завдання) та SonarQube Server / SonarQube Cloud (SonarScanner для npm і CI-завдання)."
+    notes:
+      - en: "The step now groups its options: checks (ESLint, Prettier), dependency updates, the analysis platform and secret scanning. The Sonar and secret-scan jobs run in each of the seven CI systems with the CI's test trigger (GitHub Actions, Azure Pipelines and GitLab: pull requests and manual runs; Bitbucket: pull requests; CircleCI: every push; Jenkins and TeamCity: every build or commit), never on the nightly run; the Sonar job skips the analysis until the SONAR_TOKEN secret exists. Dependabot needs the GitHub host."
+        uk: "Опції кроку тепер згруповано: перевірки (ESLint, Prettier), оновлення залежностей, платформа аналізу та пошук секретів. Завдання Sonar і пошуку секретів виконуються в кожній із семи CI-систем разом із тестами (GitHub Actions, Azure Pipelines і GitLab: pull request і ручні запуски; Bitbucket: pull request; CircleCI: кожен push; Jenkins і TeamCity: кожна збірка чи коміт), але не на нічному запуску; завдання Sonar пропускає аналіз, доки немає секрету SONAR_TOKEN. Dependabot потребує хостингу GitHub."
+    changes:
+      options:
+        added:
+          - id: dependabot
+            name: Dependabot
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: gitleaks
+            name: Gitleaks
+            step: quality
+            status: active
+            versions: [ 8.30.1 ]
+          - id: renovate
+            name: Renovate
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: sonar
+            name: SonarQube Server / SonarQube Cloud
+            step: quality
+            status: active
+            versions: [ 5.1.0 ]
+  - catalogVersion: 2026.12.23
+    date: 2026-12-15
+    source: plan 7f1c2
+    summary:
+      en: "Cloud storage and mail in the Utilities step: Amazon S3 (AWS SDK v3), the MinIO client, Azure Blob Storage, Google Cloud Storage, Nodemailer and Mailpit, each with an example spec."
+      uk: "Хмарні сховища й пошта на кроці «Утиліти»: Amazon S3 (AWS SDK v3), клієнт MinIO, Azure Blob Storage, Google Cloud Storage, Nodemailer і Mailpit, кожна з прикладом специфікації."
+    notes:
+      - en: "The service tests are tagged @docker and run through test:docker against containers: RustFS as the S3-compatible server (MinIO no longer publishes server images), Azurite, fake-gcs-server and Mailpit. Without Docker they are skipped. The smoke examples need no service. Mailpit is the test mail server (the analog of GreenMail); Nodemailer sends the mail (the analog of Angus Mail)."
+        uk: "Тести із сервісами мають тег @docker і запускаються через test:docker проти контейнерів: RustFS як S3-сумісний сервер (MinIO більше не публікує образів сервера), Azurite, fake-gcs-server і Mailpit. Без Docker вони пропускаються. Smoke-прикладам не потрібен жоден сервіс. Mailpit — тестовий поштовий сервер (аналог GreenMail); Nodemailer надсилає листи (аналог Angus Mail)."
+    changes:
+      options:
+        added:
+          - id: aws-sdk-s3
+            name: AWS SDK for JavaScript v3 (Amazon S3)
+            step: utilities
+            status: active
+            versions: [ 3.1189.0 ]
+          - id: azure-storage-blob
+            name: Azure Blob Storage
+            step: utilities
+            status: active
+            versions: [ 12.34.0 ]
+          - id: google-cloud-storage
+            name: Google Cloud Storage
+            step: utilities
+            status: active
+            versions: [ 9.0.0 ]
+          - id: mailpit
+            name: Mailpit
+            step: utilities
+            status: active
+            versions: [ 1.35.1 ]
+          - id: minio
+            name: MinIO client
+            step: utilities
+            status: active
+            versions: [ 8.0.7 ]
+          - id: nodemailer
+            name: Nodemailer
+            step: utilities
+            status: active
+            versions: [ 10.6.6 ]
+  - catalogVersion: 2026.12.22
+    date: 2026-12-15
+    source: plan 7f1c1
+    summary:
+      en: "A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker and Sinon, each with an example spec, and the built-in helpers (expect.poll and toPass, retries, node:crypto, node:fs/promises) listed read-only."
+      uk: "Крок «Утиліти»: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker і Sinon, кожна з прикладом специфікації, та вбудовані помічники (expect.poll і toPass, retries, node:crypto, node:fs/promises) у переліку лише для читання."
+    notes:
+      - en: "The examples need no service: the PDF is built in code and SSH runs against an in-process server. The install scripts of ssh2 and cpu-features never run. pdf.js needs Node.js 22.13 or later and MSW 22.12 or later; MSW intercepts every call of the test process, the request fixture included, but not the browser."
+        uk: "Прикладам не потрібен жоден сервіс: PDF будується в коді, а SSH працює із сервером у процесі тестів. Скрипти встановлення ssh2 і cpu-features ніколи не запускаються. pdf.js потребує Node.js 22.13 або новішого, а MSW — 22.12 або новішого; MSW перехоплює всі виклики процесу тестів, зокрема фікстуру request, але не браузер."
+    changes:
+      steps:
+        added: [ utilities ]
+      options:
+        added:
+          - id: cheerio
+            name: cheerio
+            step: utilities
+            status: active
+            versions: [ 1.2.0 ]
+          - id: dayjs
+            name: Day.js
+            step: utilities
+            status: active
+            versions: [ 1.11.23 ]
+          - id: jose
+            name: jose (JWT, JWS, JWE)
+            step: utilities
+            status: active
+            versions: [ 6.3.1 ]
+          - id: lodash
+            name: lodash
+            step: utilities
+            status: active
+            versions: [ 4.18.1 ]
+          - id: msw
+            name: Mock Service Worker (MSW)
+            step: utilities
+            status: active
+            versions: [ 3.0.10 ]
+          - id: pdfjs-dist
+            name: pdf.js (pdfjs-dist)
+            step: utilities
+            status: active
+            versions: [ 6.5.438 ]
+          - id: sinon
+            name: Sinon.JS
+            step: utilities
+            status: active
+            versions: [ 22.1.0 ]
+          - id: ssh2
+            name: ssh2
+            step: utilities
+            status: active
+            versions: [ 1.17.0 ]
+  - catalogVersion: 2026.12.21
+    date: 2026-12-15
+    source: plan 7f1b
+    summary:
+      en: "A Hardware / QAT step: device clients and in-process simulators for Modbus TCP, MQTT, OPC UA, SNMP, SCPI and serial ports, and a QAT core (limits with pass, marginal and fail, every measurement collected before the verdict, JSON evidence) the procedures share."
+      uk: "Крок «Обладнання / QAT»: клієнти пристроїв і симулятори в процесі тестів для Modbus TCP, MQTT, OPC UA, SNMP, SCPI і послідовних портів та ядро QAT (межі з вердиктами «пройдено», «на межі» й «не пройдено», збирання всіх вимірювань перед вердиктом, JSON-докази), спільне для процедур."
+    notes:
+      - en: The examples run against local simulators, so no device is needed. serialport has prebuilt native bindings; pnpm and Yarn block its build script and the prebuilds still load. MQTT (Aedes) needs Node.js 22.19 or later and OPC UA 22.13 or later.
+        uk: Приклади працюють із локальними симуляторами, тож пристрій не потрібен. serialport має готові нативні збірки; pnpm і Yarn блокують його скрипт збирання, а готові збірки однаково завантажуються. MQTT (Aedes) потребує Node.js 22.19 або новішого, а OPC UA — 22.13 або новішого.
+    changes:
+      steps:
+        added: [ hardware ]
+      options:
+        added:
+          - id: modbus-serial
+            name: Modbus TCP (modbus-serial)
+            step: hardware
+            status: active
+            versions: [ 8.0.25 ]
+          - id: mqtt
+            name: MQTT (MQTT.js)
+            step: hardware
+            status: active
+            versions: [ 5.17.0 ]
+          - id: net-snmp
+            name: SNMP (net-snmp)
+            step: hardware
+            status: active
+            versions: [ 3.29.3 ]
+          - id: node-opcua
+            name: OPC UA (node-opcua)
+            step: hardware
+            status: active
+            versions: [ 2.193.0 ]
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            step: hardware
+            status: active
+            versions: [ n/a ]
+          - id: serialport
+            name: Serial ports (serialport)
+            step: hardware
+            status: active
+            versions: [ 13.0.0 ]
+  - catalogVersion: 2026.12.20
+    date: 2026-12-15
+    source: plan 7f1a
+    summary:
+      en: "A Patterns step: it describes the patterns every project uses (Page Object, fixtures, Service Object, test isolation, one configuration module, reporters) and offers architecture decision records in docs/adr/, AGENTS.md (with CLAUDE.md) for AI coding agents and an Object Mother (UserMother) for named test users."
+      uk: "Крок «Патерни»: описує патерни, які використовує кожен проєкт (Page Object, фікстури, Service Object, ізоляція тестів, один модуль конфігурації, репортери), і пропонує записи архітектурних рішень у docs/adr/, AGENTS.md (з CLAUDE.md) для ШІ-агентів, що пишуть код, та Object Mother (UserMother) для іменованих тестових користувачів."
+    notes:
+      - en: The new options add no package. ADRs and AGENTS.md are on by default; AGENTS.md follows the package manager and the layout and stays under 8 KiB. UserMother builds on Fishery, else on Faker, else on the run id alone.
+        uk: Нові опції не додають пакетів. ADR і AGENTS.md увімкнено за замовчуванням; AGENTS.md враховує менеджер пакетів і структуру та має менше ніж 8 КіБ. UserMother будується на Fishery, інакше на Faker, інакше лише на ідентифікаторі прогону.
+    changes:
+      steps:
+        added: [ patterns ]
+      options:
+        added:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: agents-md
+            name: AGENTS.md for coding agents
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: object-mother
+            name: Object Mother
+            step: patterns
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.19
+    date: 2026-12-15
+    source: plan 7e4
+    summary:
+      en: "Xray, Zephyr Scale, TestRail and Azure Test Plans in the Test management step: Playwright writes test-results/junit.xml with the annotations of a test as properties, which the GitHub Actions workflow imports into Xray, Zephyr Scale or TestRail; the Azure Test Plans reporter publishes the results of the linked test cases to a test run when AZURE_TEST_PLAN_ID is set."
+      uk: "Xray, Zephyr Scale, TestRail і Azure Test Plans у кроці «Управління тестами»: Playwright записує test-results/junit.xml з анотаціями тесту як властивостями, і воркфлоу GitHub Actions імпортує його в Xray, Zephyr Scale чи TestRail; репортер Azure Test Plans публікує результати пов’язаних тест-кейсів у тестовий прогін, коли задано AZURE_TEST_PLAN_ID."
+    notes:
+      - en: "Xray, Zephyr Scale and TestRail add no package: a test links to Xray with the test_key and requirements annotations, to TestRail with test_id (trcli 1.16.1, --case-matcher property) and to Zephyr Scale by the case key at the start of the test name. The JUnit report is written even without a CI."
+        uk: "Xray, Zephyr Scale і TestRail не додають пакетів: тест пов’язується з Xray анотаціями test_key і requirements, з TestRail анотацією test_id (trcli 1.16.1, --case-matcher property), а із Zephyr Scale ключем кейсу на початку назви тесту. Звіт JUnit записується й без CI."
+      - en: Azure Test Plans uses @alex_neo/playwright-azure-reporter 1.23.0 and the TestCase annotation; Azure Pipelines signs in with the job access token (System.AccessToken) and takes the test plan from the testPlan parameter, other CI servers use a personal access token.
+        uk: Azure Test Plans використовує @alex_neo/playwright-azure-reporter 1.23.0 і анотацію TestCase; Azure Pipelines входить із токеном доступу завдання (System.AccessToken) і бере тестовий план із параметра testPlan, інші CI-сервери використовують персональний токен доступу.
+    changes:
+      options:
+        added:
+          - id: azure-test-plans
+            name: Azure Test Plans
+            step: tms
+            status: active
+            versions: [ 1.23.0 ]
+          - id: testrail
+            name: TestRail
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: xray
+            name: Xray
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: zephyr-scale
+            name: Zephyr Scale
+            step: tms
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.18
+    date: 2026-12-14
+    source: plan 7e3
+    summary:
+      en: 'ReportPortal and test management: the ReportPortal agent sends the results to a launch when RP_ENABLE=true, the Qase reporter sends them to a Qase test run when QASE_MODE is not off, and Allure TestOps receives allure-results/ from allurectl in the CI; a new step "Test management" holds Qase and Allure TestOps.'
+      uk: "ReportPortal і управління тестами: агент ReportPortal надсилає результати в запуск, коли RP_ENABLE=true, репортер Qase надсилає їх у тестовий прогін Qase, коли QASE_MODE не off, а Allure TestOps отримує allure-results/ від allurectl у CI; новий крок «Управління тестами» містить Qase і Allure TestOps."
+    notes:
+      - en: Without RP_ENABLE=true the ReportPortal agent is not loaded, so the tests run without a server; with it, a missing RP_ENDPOINT, RP_API_KEY or RP_PROJECT stops the run at start. REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true switches off the Google Analytics event that the ReportPortal client sends when a launch starts.
+        uk: Без RP_ENABLE=true агент ReportPortal не завантажується, тож тести працюють без сервера; з ним відсутні RP_ENDPOINT, RP_API_KEY чи RP_PROJECT зупиняють запуск на старті. REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true вимикає подію Google Analytics, яку клієнт ReportPortal надсилає на початку запуску.
+      - en: "playwright-qase-reporter is pinned to 2.10.0: 2.11.0 depends on qase-javascript-commons ~2.13.0, which is not published. The reporter is added only when QASE_MODE is report or testops, because in the off mode it still prints a line for every test."
+        uk: "playwright-qase-reporter закріплено на 2.10.0: 2.11.0 залежить від qase-javascript-commons ~2.13.0, якого не опубліковано. Репортер додається лише тоді, коли QASE_MODE дорівнює report чи testops, бо в режимі off він однаково друкує рядок для кожного тесту."
+      - en: Allure TestOps needs allure-playwright (Reports step); the GitHub Actions workflow installs allurectl 2.24.3 and runs the tests through allurectl watch once the ALLURE_TOKEN secret exists.
+        uk: Allure TestOps потребує allure-playwright (крок «Звіти»); воркфлоу GitHub Actions встановлює allurectl 2.24.3 і запускає тести через allurectl watch, щойно з’являється секрет ALLURE_TOKEN.
+    changes:
+      steps:
+        added: [ tms ]
+      options:
+        added:
+          - id: allure-testops
+            name: Allure TestOps
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: qase
+            name: Qase
+            step: tms
+            status: active
+            versions: [ 2.10.0 ]
+          - id: reportportal
+            name: ReportPortal
+            step: reports
+            status: active
+            versions: [ 5.5.0 ]
+  - catalogVersion: 2026.12.17
+    date: 2026-12-14
+    source: plan 7e2
+    summary:
+      en: "Configuration layers and winston: envalid checks the environment variables at start and lists all wrong ones at once, node-config and convict read config/<env>.json (the non-secret settings per environment, read after the environment variables and before the defaults), and winston writes the same JSON logs as pino to the console and test-results/logs/."
+      uk: "Шари конфігурації та winston: envalid перевіряє змінні середовища на старті й одразу перелічує всі хибні, node-config і convict читають config/<env>.json (несекретні налаштування для кожного середовища — читаються після змінних середовища й перед значеннями за замовчуванням), а winston пише ті самі JSON-логи, що й pino, у консоль і в test-results/logs/."
+    notes:
+      - en: The lookup order of a setting is the environment variable, then .env.<env> (with dotenv, which loads it into the environment), then config/<env>.json (with node-config or convict), then the default; .env.<env> keeps only the credentials when a config file is chosen. node-config and convict exclude each other.
+        uk: Порядок пошуку налаштування — змінна середовища, далі .env.<env> (з dotenv, який завантажує його в змінні середовища), далі config/<env>.json (з node-config або convict), далі значення за замовчуванням; коли обрано файл конфігурації, у .env.<env> лишаються тільки облікові дані. node-config і convict виключають одне одного.
+      - en: "convict validates config/<env>.json strictly: an unknown key or a wrong format (a port outside 0-65535) fails at start with the key; it reads neither process.env nor the command line, so the order above holds."
+        uk: "convict перевіряє config/<env>.json суворо: невідомий ключ або хибний формат (порт поза 0-65535) зупиняє запуск із назвою ключа; він не читає ні process.env, ні командний рядок, тож порядок вище зберігається."
+      - en: winston writes every line synchronously to test-results/logs/<process id>.log, because its File transport loses the last lines when a Playwright worker exits; the Logger API (logger, componentLogger, child) is the one of pino.
+        uk: winston записує кожен рядок синхронно в test-results/logs/<id процесу>.log, бо його транспорт File втрачає останні рядки, коли воркер Playwright завершується; API Logger (logger, componentLogger, child) той самий, що й у pino.
+    changes:
+      options:
+        added:
+          - id: convict
+            name: convict
+            step: config
+            status: active
+            versions: [ 6.2.5 ]
+          - id: envalid
+            name: envalid
+            step: config
+            status: active
+            versions: [ 9.0.0 ]
+          - id: node-config
+            name: node-config
+            step: config
+            status: active
+            versions: [ 5.0.1 ]
+          - id: winston
+            name: winston
+            step: logging
+            status: active
+            versions: [ 3.19.0 ]
+  - catalogVersion: 2026.12.16
+    date: 2026-12-14
+    source: plan 7e1
+    summary:
+      en: "Test data files and factories: JSON, YAML (yaml), CSV (csv-parse) and Excel (read-excel-file) readers of the users of testdata/<env>/ with a data-driven example that runs one test per user, and Fishery factories (users and orders with overrides, lists, associations, transient parameters and an afterBuild hook) that start from Faker's newUser() when Faker is chosen."
+      uk: "Файли тестових даних і фабрики: читачі користувачів із testdata/<env>/ у форматах JSON, YAML (yaml), CSV (csv-parse) та Excel (read-excel-file) з прикладом, керованим даними, що запускає окремий тест для кожного користувача, і фабрики Fishery (користувачі та замовлення з перевизначеннями, списками, асоціаціями, транзитивними параметрами й хуком afterBuild), які з Faker починають із newUser()."
+    notes:
+      - en: Every environment has its own testdata/<env>/ folder at the project root, also in a multi-module project; ENV selects the folder. A missing file fails with its path, a user without id, name or email with the file and the row.
+        uk: Кожне середовище має власну теку testdata/<env>/ у корені проєкту, також у багатомодульному; ENV вибирає теку. Відсутній файл падає з його шляхом, користувач без id, name чи email — з файлом і рядком.
+      - en: "Excel needs no workbook in the repository: writeWorkbook (src/data/workbook.ts, fflate 0.8.4) writes a one-sheet .xlsx of text cells, and the example writes the workbook it then reads. read-excel-file is pinned to 9.3.26: 9.3.28 is younger than the three-day release-age gate of Yarn and pnpm."
+        uk: "Для Excel не потрібна книга в репозиторії: writeWorkbook (src/data/workbook.ts, fflate 0.8.4) записує однолистовий .xlsx із текстовими клітинками, і приклад сам записує книгу, яку потім читає. read-excel-file закріплено на 9.3.26: 9.3.28 молодша за триденний поріг віку релізу Yarn і pnpm."
+      - en: Fishery ids start with the run id of src/config/env.ts (RUN_ID) and a random part of the worker process, so parallel workers never build the same id; without Faker the user factory builds its values from the Fishery sequence.
+        uk: Id із фабрик Fishery починаються з ідентифікатора запуску з src/config/env.ts (RUN_ID) і випадкової частини процесу воркера, тож паралельні воркери ніколи не створюють однаковий id; без Faker фабрика користувачів будує значення з послідовності Fishery.
+    changes:
+      options:
+        added:
+          - id: data-csv
+            name: CSV test data (csv-parse)
+            step: data
+            status: active
+            versions: [ 7.0.3 ]
+          - id: data-excel
+            name: Excel test data (read-excel-file)
+            step: data
+            status: active
+            versions: [ 9.3.26 ]
+          - id: data-json
+            name: JSON test data
+            step: data
+            status: active
+            versions: [ n/a ]
+          - id: data-yaml
+            name: YAML test data (yaml)
+            step: data
+            status: active
+            versions: [ 2.9.1 ]
+          - id: fishery
+            name: Fishery (test data factories)
+            step: data
+            status: active
+            versions: [ 2.4.0 ]
+  - catalogVersion: 2026.12.15
+    date: 2026-12-14
+    source: plan 7d4
+    summary:
+      en: "Prisma ORM for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite: a schema.prisma and SQL migrations per provider, a client generated on every install (postinstall, db:generate) that reaches the database through the driver adapter of the URL scheme, and prisma migrate deploy for the migrations. With the examples it comes with a users model and migration and the users checks on a SQLite file and, with Testcontainers, on every chosen database but Oracle in a container."
+      uk: "Prisma ORM для PostgreSQL, MySQL, MariaDB, SQL Server і SQLite: schema.prisma і SQL-міграції для кожного провайдера, клієнт, що генерується після кожного встановлення (postinstall, db:generate) і звертається до БД через драйвер-адаптер схеми URL, та prisma migrate deploy для міграцій. З прикладами є модель і міграція users та перевірки users на файлі SQLite і, з Testcontainers, на кожній обраній БД, крім Oracle, у контейнері."
+    notes:
+      - en: "Prisma 7.10.1 (prisma, @prisma/client and the driver adapters) has no Oracle adapter: openPrisma rejects oracle:// URLs and the wizard warns when Oracle is chosen. The generated clients go to src/db/prisma/generated/, which git and ESLint ignore. The SQLite adapter takes the catalog's better-sqlite3 through an override (pinDependencies); @prisma/engines and prisma may run their install scripts."
+        uk: "Prisma 7.10.1 (prisma, @prisma/client і драйвер-адаптери) не має адаптера Oracle: openPrisma відхиляє URL oracle://, а майстер попереджає, коли обрано Oracle. Згенеровані клієнти записуються в src/db/prisma/generated/, який git і ESLint ігнорують. Адаптер SQLite бере better-sqlite3 з каталогу через override (pinDependencies); @prisma/engines і prisma можуть виконувати свої install-скрипти."
+      - en: "The Prisma CLI takes its own URLs: prismaCliUrl turns mariadb:// into mysql://, mssql:// into a sqlserver:// string (encrypt=false trusts the certificate, as the client does) and sqlite: into a file: URL with the absolute path."
+        uk: "CLI Prisma приймає власні URL: prismaCliUrl перетворює mariadb:// на mysql://, mssql:// на рядок sqlserver:// (з encrypt=false сертифікату довіряють, як і клієнт) і sqlite: на URL file: з абсолютним шляхом."
+    changes:
+      options:
+        added:
+          - id: prisma
+            name: Prisma ORM
+            step: db
+            status: active
+            versions: [ 7.10.1 ]
+          - id: prisma-mssql
+            name: Prisma driver adapter for SQL Server
+            step: db
+            status: hidden
+            versions: [ 7.10.1 ]
+          - id: prisma-mysql
+            name: Prisma driver adapter for MySQL and MariaDB
+            step: db
+            status: hidden
+            versions: [ 7.10.1 ]
+          - id: prisma-postgresql
+            name: Prisma driver adapter for PostgreSQL
+            step: db
+            status: hidden
+            versions: [ 7.10.1 ]
+          - id: prisma-sqlite
+            name: Prisma driver adapter for SQLite
+            step: db
+            status: hidden
+            versions: [ 7.10.1 ]
   - catalogVersion: 2026.12.14
     date: 2026-12-14
     source: plan 7f2

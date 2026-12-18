@@ -2,7 +2,7 @@
 import { resolve } from 'node:path';
 import { GenericContainer, Wait } from 'testcontainers';
 import type { StartedTestContainer } from 'testcontainers';
-{{#if has.pino}}
+{{#if has.logging}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

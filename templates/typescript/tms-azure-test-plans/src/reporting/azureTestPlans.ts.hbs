@@ -1,0 +1,49 @@
+import type { AzureReporterOptions } from '@alex_neo/playwright-azure-reporter';
+import type { ReporterDescription } from '@playwright/test';
+import type { AzureTestPlansSettings } from '{{importOf "src/config/env.ts"}}';
+
+const REQUIRED: ReadonlyArray<[variable: string, key: 'orgUrl' | 'project' | 'token']> = [
+  ['AZURE_DEVOPS_ORG_URL', 'orgUrl'],
+  ['AZURE_DEVOPS_PROJECT', 'project'],
+  ['AZURE_DEVOPS_TOKEN', 'token'],
+];
+const AUTH_TYPES = ['pat', 'accessToken'] as const;
+
+function isAuthType(value: string): value is (typeof AUTH_TYPES)[number] {
+  return (AUTH_TYPES as readonly string[]).includes(value);
+}
+
+/**
+ * The Azure Test Plans reporter for playwright.config.ts: none when AZURE_TEST_PLAN_ID is not set (the reporter is not
+ * even loaded), else @alex_neo/playwright-azure-reporter, which creates a test run in that plan at the end of the run
+ * and sets the outcome of the test points of every test linked to a test case with the annotation
+ * { type: 'TestCase', description: '<test case id>' }. Throws when the plan is set but a required variable is not, or
+ * when AZURE_DEVOPS_AUTH_TYPE is neither pat nor accessToken.
+ */
+export function azureTestPlansReporter(settings: AzureTestPlansSettings, environment: string): ReporterDescription[] {
+  if (settings.planId === '') return [];
+  const missing = REQUIRED.filter(([, key]) => settings[key] === '').map(([variable]) => variable);
+  if (missing.length > 0) {
+    throw new Error(
+      `AZURE_TEST_PLAN_ID is set, but ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set.`,
+    );
+  }
+  if (!isAuthType(settings.authType)) {
+    throw new Error(
+      `Unknown AZURE_DEVOPS_AUTH_TYPE "${settings.authType}"; expected one of: ${AUTH_TYPES.join(', ')}.`,
+    );
+  }
+  const options: AzureReporterOptions = {
+    orgUrl: settings.orgUrl,
+    projectName: settings.project,
+    planId: settings.planId,
+    token: settings.token,
+    authType: settings.authType,
+    testCaseIdZone: 'annotation',
+    testCaseIdMatcher: /(TestCase)/,
+    publishTestResultsMode: 'testRun',
+    testRunTitle: {{js project.name}},
+    environment,
+  };
+  return [['@alex_neo/playwright-azure-reporter', options]];
+}

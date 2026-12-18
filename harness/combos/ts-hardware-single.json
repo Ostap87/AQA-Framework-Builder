@@ -1,0 +1,65 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Hardware Single",
+    "artifactId": "ts-hardware-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tshardwaresingle",
+    "version": "0.1.0",
+    "description": "Every hardware option (Modbus TCP, MQTT, OPC UA, SNMP, SCPI, serial ports) with the QAT core and Pino logging on npm and Node.js 24, API tests only",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "hardware": [
+      "modbus-serial",
+      "mqtt",
+      "node-opcua",
+      "net-snmp",
+      "scpi-socket",
+      "serialport"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "tms": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
+    "fullRunExceedsSmoke": true
+  }
+}

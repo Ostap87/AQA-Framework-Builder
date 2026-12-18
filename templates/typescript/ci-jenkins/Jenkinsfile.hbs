@@ -1,7 +1,13 @@
 // Jenkins declarative pipeline for {{project.name}} (Linux agents).
-// - every build of a branch or pull request (Multibranch Pipeline): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the chosen suite, smoke by default
+// - every build of a branch or pull request (Multibranch Pipeline): type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): the full suite ({{@root.pm.test}})
 // - "Build with Parameters": the chosen suite against the chosen environment
+{{#if has.gitleaks}}
+// - every build except the nightly one first runs the secret scan (gitleaks)
+{{/if}}
+{{#if has.sonar}}
+// - every build except the nightly one ends with the Sonar analysis when SONAR_CREDENTIALS_ID is set
+{{/if}}
 {{#if has.playwrightTest}}
 {{#if browsers.download}}
 // The agent needs Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) and the Linux libraries of Playwright's
@@ -25,7 +31,7 @@
 {{#if (or has.lighthouse has.artillery)}}
 // Google Chrome on the agent runs {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}: run `sudo {{@root.pm.exec}} playwright install chrome` once.
 {{/if}}
-// Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
+// Plugins used: Pipeline, JUnit, Timestamper{{#if has.sonar}}, Credentials Binding{{/if}}, Workspace Cleanup.
 pipeline {
   agent any
 
@@ -46,6 +52,28 @@ pipeline {
   }
 
   stages {
+{{#if has.gitleaks}}
+    stage('Secret scan') {
+      // Reads the git history of the checkout (all of it unless the job clones shallow) with gitleaks: the pinned release
+      // binary, checksum checked; .gitleaks.toml holds the rules. Skipped on the nightly run; a finding stops the build
+      // before the tests. The agent needs curl, tar and sha256sum.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+        sh '''
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+          "$dir/gitleaks" git --redact --verbose --no-banner .
+        '''
+      }
+    }
+
+{{/if}}
     stage('Install') {
       steps {
         script {
@@ -65,17 +93,20 @@ pipeline {
     }
 
     stage('Checks') {
-      // Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}} and format check{{/if}}; skipped on the nightly run.
+      // Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}{{#if checks.knip}}, format check{{else}} and format check{{/if}}{{/if}}{{#if checks.knip}} and Knip{{/if}}; skipped on the nightly run.
       when {
         not { triggeredBy 'TimerTrigger' }
       }
       steps {
         sh '{{@root.pm.run}} typecheck'
-{{#if has.eslint}}
+{{#if checks.lint}}
         sh '{{@root.pm.run}} lint'
 {{/if}}
-{{#if has.prettier}}
+{{#if checks.format}}
         sh '{{@root.pm.run}} format:check'
+{{/if}}
+{{#if checks.knip}}
+        sh '{{@root.pm.run}} knip'
 {{/if}}
       }
     }
@@ -128,6 +159,30 @@ pipeline {
           sh '{{@root.pm.run}} {{this}}'
         }
 {{/each}}
+      }
+    }
+{{/if}}
+{{#if has.sonar}}
+
+    stage('Sonar') {
+      // Runs when the SONAR_CREDENTIALS_ID environment variable (Manage Jenkins > System > Global properties) names a
+      // "Secret text" credential with the Sonar token; skipped on the nightly run. SONAR_HOST_URL selects a SonarQube
+      // Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional. The scanner
+      // downloads its Java runtime from the server.
+      when {
+        allOf {
+          not { triggeredBy 'TimerTrigger' }
+          expression { env.SONAR_CREDENTIALS_ID }
+        }
+      }
+      steps {
+        withCredentials([string(credentialsId: env.SONAR_CREDENTIALS_ID, variable: 'SONAR_TOKEN')]) {
+          sh '''
+            [ -n "${SONAR_HOST_URL:-}" ] || unset SONAR_HOST_URL
+            [ -n "${SONAR_ORGANIZATION:-}" ] || unset SONAR_ORGANIZATION
+            {{@root.pm.exec}} sonar-scanner-npm ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
+          '''
+        }
       }
     }
 {{/if}}

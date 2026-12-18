@@ -1,5 +1,5 @@
 {{#unless has.testAdapter}}
-{{#if (or has.playwrightRequest has.pino)}}
+{{#if (or has.playwrightRequest has.logging)}}
 import { test as base } from '@playwright/test';
 {{#if has.playwrightRequest}}
 import type { APIRequestContext } from '@playwright/test';
@@ -12,9 +12,11 @@ import { env } from './config/env.ts';
 {{/if}}
 {{#if has.pino}}
 import { logger } from './logging/logger.ts';
+{{else if has.logging}}
+import { logger, type Logger } from './logging/logger.ts';
 {{/if}}
 
-{{#if has.pino}}
+{{#if has.logging}}
 interface Fixtures {
 {{#if has.playwrightRequest}}
   apiRequest: APIRequestContext;
@@ -36,12 +38,15 @@ export const test = base.extend<{ apiRequest: APIRequestContext }>({
     await request.dispose();
   },
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
   /** A child logger per test (every line carries the test title); logs the start and the result of every test. */
   log: [
 {{#if has.eslint}}
     // Playwright needs the object pattern even when the fixture uses no other fixture.
     // eslint-disable-next-line no-empty-pattern
+{{/if}}
+{{#if has.biome}}
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright needs the object pattern even when the fixture uses no other fixture.
 {{/if}}
     async ({}, use, testInfo) => {
       const log = logger.child({ test: testInfo.titlePath.slice(1).join(' > ') });

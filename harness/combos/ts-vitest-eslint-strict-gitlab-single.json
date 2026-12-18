@@ -1,0 +1,82 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Vitest Eslint Strict Gitlab Single",
+    "artifactId": "ts-vitest-eslint-strict-gitlab-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsvitesteslintstrictgitlabsingle",
+    "version": "0.1.0",
+    "description": "Vitest with the strict type-checked rules of typescript-eslint, Prettier, Knip and Sonar on Node.js 24 with npm on GitLab with GitLab CI/CD; SQLite with Prisma and Drizzle, node-config, winston and utilities",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "vitest"
+    ],
+    "web": [],
+    "api": [
+      "fetch",
+      "supertest"
+    ],
+    "protocols": [],
+    "db": [
+      "sqlite",
+      "prisma",
+      "drizzle"
+    ],
+    "assertions": [
+      "zod"
+    ],
+    "data": [
+      "faker",
+      "fishery"
+    ],
+    "config": [
+      "node-config"
+    ],
+    "logging": [
+      "winston"
+    ],
+    "reports": [],
+    "utilities": [
+      "cheerio",
+      "dayjs",
+      "jose",
+      "lodash"
+    ],
+    "patterns": [
+      "adr",
+      "object-mother"
+    ],
+    "quality": [
+      "eslint",
+      "eslint-strict",
+      "prettier",
+      "knip",
+      "sonar"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 14,
+    "smokeTestsMax": 14,
+    "fullTestsMin": 44,
+    "fullTestsMax": 44,
+    "fullRunExceedsSmoke": true
+  }
+}

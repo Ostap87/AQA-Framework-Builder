@@ -1,0 +1,109 @@
+{{#if project.includeExamples}}
+{{#if (or has.dataJson has.dataYaml has.dataCsv has.dataExcel)}}
+{{#if (or has.dataJson has.dataCsv)}}
+import { writeFileSync } from 'node:fs';
+{{/if}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import * as testData from '{{importOf "src/data/testData.ts"}}';
+{{#if has.dataExcel}}
+import { writeWorkbook } from '{{importOf "src/data/workbook.ts"}}';
+{{/if}}
+{{#if (or has.dataJson has.dataYaml has.dataCsv)}}
+
+/** A complete user of testdata/<env>: an id of the environment, a name and an e-mail address. */
+const COMPLETE_USER = {
+  id: expect.stringMatching(/-user-\d+$/),
+  name: expect.stringMatching(/\S/),
+  email: expect.stringMatching(/^[^@\s]+@[^@\s]+$/),
+};
+{{/if}}
+
+// Data-driven tests: one test per user of a testdata/<env> file, so a new row is a new test without new code.
+test.describe('Test data files', () => {
+{{#if has.dataJson}}
+  for (const user of testData.usersFromJson('users.json')) {
+    test(`JSON user ${user.id} has a complete profile`, { tag: '@smoke' }, () => {
+      expect(user).toMatchObject(COMPLETE_USER);
+    });
+  }
+
+{{/if}}
+{{#if has.dataYaml}}
+  for (const user of testData.usersFromYaml('users.yaml')) {
+    test(`YAML user ${user.id} has a complete profile`, { tag: '@smoke' }, () => {
+      expect(user).toMatchObject(COMPLETE_USER);
+    });
+  }
+
+{{/if}}
+{{#if has.dataCsv}}
+  for (const user of testData.usersFromCsv('users.csv')) {
+    test(`CSV user ${user.id} has a complete profile`, { tag: '@smoke' }, () => {
+      expect(user).toMatchObject(COMPLETE_USER);
+    });
+  }
+
+{{/if}}
+{{#if has.dataExcel}}
+  test('an Excel workbook written by the test is read back', { tag: '@smoke' }, async () => {
+    const path = test.info().outputPath('users.xlsx');
+    writeWorkbook(path, [
+      ['id', 'name', 'email'],
+      ['xlsx-user-1', 'Ada Lovelace', 'ada.lovelace@example.test'],
+      ['xlsx-user-2', 'Grace Hopper & Co <QA>', 'grace.hopper@example.test'],
+    ]);
+
+    const users = await testData.usersFromExcel(path);
+
+    expect(users).toEqual([
+      { id: 'xlsx-user-1', name: 'Ada Lovelace', email: 'ada.lovelace@example.test' },
+      { id: 'xlsx-user-2', name: 'Grace Hopper & Co <QA>', email: 'grace.hopper@example.test' },
+    ]);
+  });
+
+{{/if}}
+{{#if has.dataCsv}}
+  test('a CSV file with a byte order mark and capitalised headers is read', () => {
+    const path = test.info().outputPath('users.csv');
+    writeFileSync(path, '\uFEFFId,Name,Email\ncsv-user-1,Ada Lovelace,ada.lovelace@example.test\n');
+
+    expect(testData.usersFromCsv(path)).toEqual([
+      { id: 'csv-user-1', name: 'Ada Lovelace', email: 'ada.lovelace@example.test' },
+    ]);
+  });
+
+{{else if has.dataJson}}
+  test('a JSON file with a byte order mark is read', () => {
+    const path = test.info().outputPath('users.json');
+    writeFileSync(path, '\uFEFF[{"id":"json-user-1","name":"Ada Lovelace","email":"ada.lovelace@example.test"}]');
+
+    expect(testData.usersFromJson(path)).toEqual([
+      { id: 'json-user-1', name: 'Ada Lovelace', email: 'ada.lovelace@example.test' },
+    ]);
+  });
+
+{{/if}}
+{{#if has.dataJson}}
+  test('a missing file fails with its path', () => {
+    expect(() => testData.usersFromJson('missing.json')).toThrow(/Test data file not found: .*missing\.json/);
+  });
+{{else if has.dataYaml}}
+  test('a missing file fails with its path', () => {
+    expect(() => testData.usersFromYaml('missing.yaml')).toThrow(/Test data file not found: .*missing\.yaml/);
+  });
+{{else if has.dataCsv}}
+  test('a missing file fails with its path', () => {
+    expect(() => testData.usersFromCsv('missing.csv')).toThrow(/Test data file not found: .*missing\.csv/);
+  });
+{{else}}
+  test('a missing file fails with its path', async () => {
+    await expect(testData.usersFromExcel('missing.xlsx')).rejects.toThrow(/Test data file not found: .*missing\.xlsx/);
+  });
+{{/if}}
+});
+{{/if}}
+{{/if}}

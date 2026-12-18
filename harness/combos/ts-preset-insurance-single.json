@@ -1,0 +1,63 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset Insurance Single",
+    "artifactId": "ts-preset-insurance-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresetinsurancesingle",
+    "version": "0.1.0",
+    "description": "The Insurance domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "data": [
+      "data-excel",
+      "data-csv",
+      "faker"
+    ],
+    "utilities": [
+      "pdfjs-dist"
+    ],
+    "protocols": [
+      "soap"
+    ]
+  },
+  "preset": "insurance",
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
+    "fullRunExceedsSmoke": true
+  }
+}

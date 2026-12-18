@@ -1,0 +1,59 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset Automotive Single",
+    "artifactId": "ts-preset-automotive-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresetautomotivesingle",
+    "version": "0.1.0",
+    "description": "The Automotive domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "hardware": [
+      "mqtt"
+    ],
+    "protocols": [
+      "kafka"
+    ]
+  },
+  "preset": "automotive",
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

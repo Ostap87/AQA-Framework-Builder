@@ -49,7 +49,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   without that policy. The `@ai` tests also need an LLM API key (`STAGEHAND_API_KEY`).
 {{/if}}
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
-{{#if (or has.kafka has.rabbitmq has.testcontainers has.toxiproxy)}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers has.toxiproxy has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
 - **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
   Testcontainers supports. Without it those tests {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}.
 {{/if}}
@@ -194,7 +194,7 @@ Every module is a workspace package with its own `package.json`:
 | Module | Package | Contents | Depends on |
 | --- | --- | --- | --- |
 {{#each layout.workspaces}}
-| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}}{{#if (eq kind "protocols")}}protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "tests-protocols")}}protocol specs{{/if}}{{#if (eq kind "db")}}database clients (`src/db/`){{/if}}{{#if (eq kind "tests-db")}}database specs{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
+| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}}{{#if (eq kind "protocols")}}protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "tests-protocols")}}protocol specs{{/if}}{{#if (eq kind "db")}}database clients (`src/db/`){{/if}}{{#if (eq kind "tests-db")}}database specs{{/if}}{{#if (eq kind "hardware")}}devices, simulators and the QAT core (`src/hardware/`){{/if}}{{#if (eq kind "tests-hardware")}}hardware and QAT specs{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
 {{/each}}
 
 A framework module exports its `src/` folder, so a module imports another one by package name and the path under
@@ -246,7 +246,7 @@ everything and links the modules. {{#if has.playwrightTest}}Playwright{{else}}{{
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db has.webdriverio has.seleniumWebdriver has.stagehand)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit (and has.utilities project.includeExamples) has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd has.webdriverio has.seleniumWebdriver has.stagehand)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -273,8 +273,25 @@ Added by the chosen options (see "Framework modules"):
 {{#if has.faker}}
 - `{{pathOf "src/data/"}}`: the test data factory
 {{/if}}
-{{#if has.pino}}
+{{#if has.fishery}}
+- `{{pathOf "src/data/factories.ts"}}`: the Fishery factories{{#if project.includeExamples}}, with `{{pathOf "tests/data/factories.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if (or has.dataJson has.dataYaml has.dataCsv has.dataExcel)}}
+- `{{pathOf "src/data/testData.ts"}}`: the readers of the test data files of `testdata/<env>/`{{#if project.includeExamples}}, with `{{pathOf "tests/data/users-data.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.logging}}
 - `{{pathOf "src/logging/"}}`: the logger
+{{/if}}
+{{#if has.reportportal}}
+- `{{pathOf "src/reporting/reportPortal.ts"}}`: the ReportPortal reporter, added when `RP_ENABLE=true`{{#if project.includeExamples}}, with `{{pathOf "tests/reporting/reportportal.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.qase}}
+{{#if project.includeExamples}}
+- `{{pathOf "tests/tms/qase.spec.ts"}}`: a test linked to a Qase case
+{{/if}}
+{{/if}}
+{{#if has.azureTestPlans}}
+- `{{pathOf "src/reporting/azureTestPlans.ts"}}`: the Azure Test Plans reporter, added when `AZURE_TEST_PLAN_ID` is set{{#if project.includeExamples}}, with `{{pathOf "tests/tms/azureTestPlans.spec.ts"}}`{{/if}}
 {{/if}}
 {{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests has.kafka has.rabbitmq)}}
 - `{{pathOf "src/protocols/"}}`: the protocol clients and sample contracts{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/protocols/"}}`{{/if}}
@@ -282,7 +299,19 @@ Added by the chosen options (see "Framework modules"):
 {{#if has.db}}
 - `{{pathOf "src/db/"}}`: the database clients{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/db/"}}`{{/if}}
 {{/if}}
-{{#if (or has.kafka has.rabbitmq has.testcontainers)}}
+{{#if has.hardware}}
+- `{{pathOf "src/hardware/"}}`: the QAT core, the device clients and their simulators{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/hardware/"}}`{{/if}}
+{{/if}}
+{{#if (or has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.mailpit)}}
+- `{{pathOf "src/utilities/"}}`: {{listOf has.pdfjsDist "the PDF text reader" has.ssh2 "the SSH client and test server" has.awsSdkS3 "the S3 client" (or has.awsSdkS3 has.minio) "the S3 test server" has.mailpit "the Mailpit client"}}{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/utilities/"}}`{{/if}}
+{{else}}
+{{#if has.utilities}}
+{{#if project.includeExamples}}
+- `{{pathOf "tests/utilities/"}}`: one example spec per chosen utility library
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
 - `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running
 {{/if}}
 {{#if has.webdriverio}}
@@ -297,10 +326,36 @@ Added by the chosen options (see "Framework modules"):
 {{#if has.playwrightWebsocket}}
 - `{{pathOf "src/pages/websocket/"}}`: the WebSocket mock of the browser tests{{#if project.includeExamples}}, with `{{pathOf "tests/web/websocket-route.spec.ts"}}`{{/if}}
 {{/if}}
+{{#if has.objectMother}}
+- `{{pathOf "src/data/userMother.ts"}}`: the Object Mother personas{{#if project.includeExamples}}, with `{{pathOf "tests/data/userMother.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.adr}}
+- `docs/adr/`: the architecture decision records
+{{/if}}
+{{#if has.agentsMd}}
+- `AGENTS.md` and `CLAUDE.md`: the instructions for AI coding agents
+{{/if}}
 
 {{/if}}
 Put page objects in `{{pathOf "src/pages"}}`, API clients in `{{pathOf "src/api"}}` and specs in {{#if layout.multi}}the test modules{{else}}`{{pathOf "tests/"}}`{{/if}}. Mark the fast, essential checks with
 `{ tag: '@smoke' }`; `{{@root.pm.run}} test:smoke` runs only those.
+{{#if domain}}
+
+## Domain notes: {{domain.title}}
+
+{{domain.summary}} The project was configured with this domain preset of AQA Framework Builder; the preset only
+pre-selected options, so everything below is advice, not generated code.
+
+{{#each domain.notes}}
+- {{this}}
+{{/each}}
+
+Recommended for this domain:
+
+{{#each domain.recommendations}}
+- {{name}}{{#unless selected}} (not selected){{/unless}}: {{reason}}
+{{/each}}
+{{/if}}
 
 ## Environments and configuration
 
@@ -321,9 +376,38 @@ settings from there, never from `process.env`. A value is looked up in this orde
 {{#if has.dotenv}}
 2. The git-ignored `.env.<env>` file at the project root, loaded with dotenv. One file per environment is generated
    ({{#each environments}}{{#unless @first}}, {{/unless}}`.env.{{this}}`{{/each}}); they are not committed, so keep secrets only there or in the CI secret store.
+{{#if (or has.nodeConfig has.convict)}}
+3. `config/<env>.json` at the project root (see below).
+4. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
+{{else}}
+3. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
+{{/if}}
+{{else if (or has.nodeConfig has.convict)}}
+2. `config/<env>.json` at the project root (see below).
 3. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
 {{else}}
 2. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
+{{/if}}
+{{#if has.nodeConfig}}
+
+The non-secret settings of each environment are versioned in `config/<env>.json` ({{#each environments}}{{#unless @first}}, {{/unless}}`config/{{this}}.json`{{/each}}),
+read with [node-config](https://github.com/node-config/node-config): a key is the variable in camelCase (`BASE_URL` →
+`baseUrl`, `API_BASE_URL` → `apiBaseUrl`). node-config also merges `config/default.json` (settings shared by every
+environment) and a git-ignored `config/local.json` or `config/local-<env>.json` (your machine) when you add them. Keep
+secrets (`APP_PASSWORD`) out of these files.
+{{else if has.convict}}
+
+The non-secret settings of each environment are versioned in `config/<env>.json` ({{#each environments}}{{#unless @first}}, {{/unless}}`config/{{this}}.json`{{/each}}),
+read with [convict](https://github.com/mozilla/node-convict): a key is the variable in camelCase (`BASE_URL` → `baseUrl`,
+`API_BASE_URL` → `apiBaseUrl`). The schema in `{{pathOf "src/config/env.ts"}}` lists every allowed key with its format, so a
+misspelled key or a value of the wrong type (`"demoSutPort": "abc"`) stops the run at start-up; add a key to the schema
+before you use it in a file. Keep secrets (`APP_PASSWORD`) out of these files: the schema does not allow them.
+{{/if}}
+{{#if has.envalid}}
+
+[envalid](https://github.com/af/envalid) checks the format of the variables that are set when the tests start: a
+`BASE_URL` or `API_BASE_URL` that is not a URL{{#if project.includeExamples}}, a `DEMO_SUT` other than `true` or `false`, a `DEMO_SUT_PORT` that is not a
+port{{/if}}{{#if has.logging}}, an unknown `LOG_LEVEL`{{/if}}{{#if has.reportportal}}, an `RP_ENABLE` other than `true` or `false`, an `RP_ENDPOINT` that is not a URL{{/if}}{{#if has.qase}}, an unknown `QASE_MODE`{{/if}}{{#if has.azureTestPlans}}, an `AZURE_DEVOPS_ORG_URL` that is not a URL, an `AZURE_DEVOPS_AUTH_TYPE` other than `pat` or `accessToken`{{/if}} stops the run with one message that lists every invalid variable.
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
@@ -349,8 +433,136 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.r
 
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
+{{#if has.reportportal}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db has.testAdapter has.webdriverio has.seleniumWebdriver has.stagehand)}}
+ReportPortal: with `RP_ENABLE=true`, `playwright.config.ts` adds the agent of `@reportportal/agent-js-playwright`
+(`{{pathOf "src/reporting/reportPortal.ts"}}`), which sends every result to the launch `RP_LAUNCH` (default
+`{{project.artifactId}}`, with the environment as the attribute `env`) of the project `RP_PROJECT` on the server
+`RP_ENDPOINT` (the API URL, for example `https://reportportal.example.com/api/v2`), authenticated with `RP_API_KEY` (a
+user's API key; keep it in a secret, never in the repository). Without `RP_ENABLE=true` the agent is not loaded, so the
+tests run without a server; with it, a missing `RP_ENDPOINT`, `RP_API_KEY` or `RP_PROJECT` stops the run at start.{{#if has.githubActions}} The GitHub Actions workflow sets `RP_ENABLE=true` once the
+`RP_API_KEY` secret exists, and reads `RP_ENDPOINT` and `RP_PROJECT` from repository variables.{{/if}} The ReportPortal client
+sends the agent name and version and the Node.js version to Google Analytics when a launch starts; set
+`REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true` to switch that off.
+{{/if}}
+
+{{#if (or has.qase has.allureTestops has.xray has.zephyrScale has.testrail has.azureTestPlans)}}
+## Test management
+
+{{#if has.qase}}
+Qase: `playwright-qase-reporter` sends the results to a test run of your Qase project. It is added only when
+`QASE_MODE` is `testops` (results go to Qase) or `report` (a local report in `build/qase-report/`); by default
+(`off`) the tests run without it. Set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT`
+(the project code) and `QASE_TESTOPS_API_TOKEN` (an API token; keep it in a secret); the reporter reads these
+variables itself. Link a test to a case with the annotation `{ type: 'QaseID', description: '<case id>' }`{{#if project.includeExamples}}, as in
+`{{pathOf "tests/tms/qase.spec.ts"}}`{{/if}}; a test without it creates a case from its title.{{#if has.githubActions}} The GitHub Actions workflow sets
+`QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, and reads `QASE_TESTOPS_PROJECT` from a repository
+variable.{{/if}}
+{{/if}}
+{{#if has.allureTestops}}
+{{#if has.qase}}
+
+{{/if}}
+Allure TestOps: [allurectl](https://github.com/allure-framework/allurectl/releases) 2.24.3 runs the tests and streams
+`allure-results/` to Allure TestOps while they run:
+
+```sh
+export ALLURE_ENDPOINT=https://allure.example.com ALLURE_PROJECT_ID=1 ALLURE_RESULTS=allure-results ALLURE_TOKEN=<token>
+allurectl watch -- {{@root.pm.test}}
+```
+
+Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
+`test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
+{{#if has.githubActions}}
+The GitHub Actions workflow installs allurectl and wraps the test run in `allurectl watch`
+once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+{{/if}}
+{{/if}}
+{{#if has.xray}}
+{{#if (or has.qase has.allureTestops)}}
+
+{{/if}}
+Xray: Playwright writes `test-results/junit.xml`, with the annotations of a test as properties of its test case. Link a
+test to an Xray test with the annotation `{ type: 'test_key', description: '<issue key>' }` and to a story with
+`{ type: 'requirements', description: '<issue key>' }`{{#if project.includeExamples}}, as in `{{pathOf "tests/tms/xray.spec.ts"}}`{{/if}}; a test without
+`test_key` becomes a new Xray test. Import the report into Xray Cloud through its REST API:
+
+```bash
+token=$(curl -fsS -X POST -H 'Content-Type: application/json' https://xray.cloud.getxray.app/api/v2/authenticate \
+  --data '{"client_id": "<client id>", "client_secret": "<client secret>"}' | tr -d '"')
+curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @test-results/junit.xml \
+  "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+```
+{{#if has.githubActions}}
+
+In GitHub Actions add the `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` secrets and the `XRAY_PROJECT_KEY` variable; the
+workflow imports the report after the tests.
+{{/if}}
+{{/if}}
+{{#if has.zephyrScale}}
+{{#if (or has.qase has.allureTestops has.xray)}}
+
+{{/if}}
+Zephyr Scale: Zephyr Scale Cloud receives `test-results/junit.xml` through its REST API; nothing is added to the
+project. A result is linked to a test case by the case key at the start of the test name in the report, which is the
+titles of the `describe` blocks and of the test joined by ` › `: write the key first in a test outside any `describe`
+(for example `test('PROJ_T12_user can log in', ...)`). With `autoCreateTestCases=true` other tests become new cases.
+
+```bash
+zip -j zephyr-results.zip test-results/junit.xml
+curl --fail-with-body -H "Authorization: Bearer <token>" -F "file=@zephyr-results.zip;type=application/zip" \
+  "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
+```
+{{#if has.githubActions}}
+
+In GitHub Actions add the `ZEPHYR_TOKEN` secret and the `ZEPHYR_PROJECT_KEY` variable; the workflow sends the report
+after the tests.
+{{/if}}
+{{/if}}
+{{#if has.testrail}}
+{{#if (or has.qase has.allureTestops has.xray has.zephyrScale)}}
+
+{{/if}}
+TestRail: the TestRail CLI (`trcli`, Python) adds a test run with `test-results/junit.xml`; nothing is added to the
+project. A result is matched to a case by the annotation `{ type: 'test_id', description: 'C<case id>' }`{{#if project.includeExamples}}, as in
+`{{pathOf "tests/tms/testrail.spec.ts"}}`{{/if}} (a property of the test case in the report):
+
+```bash
+pip install trcli==1.16.1
+trcli -y -h https://<your>.testrail.io --project "<project>" -u <user> -k <api key> \
+  parse_junit -f test-results/junit.xml --case-matcher property --title "Smoke run"
+```
+{{#if has.githubActions}}
+
+In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
+variables; the workflow sends the results after the tests.
+{{/if}}
+{{/if}}
+{{#if has.azureTestPlans}}
+{{#if (or has.qase has.allureTestops has.xray has.zephyrScale has.testrail)}}
+
+{{/if}}
+Azure Test Plans: [`@alex_neo/playwright-azure-reporter`](https://github.com/alex-neo-projects/playwright-azure-reporter)
+creates a test run in a test plan and publishes the results of the test cases linked to the tests. It is added only
+when `AZURE_TEST_PLAN_ID` is set; set also `AZURE_DEVOPS_ORG_URL` (`https://dev.azure.com/<organization>`),
+`AZURE_DEVOPS_PROJECT` and `AZURE_DEVOPS_TOKEN`, a personal access token with the Test Management (read and write)
+scope; keep it in a secret. Link a test to a test case with the annotation `{ type: 'TestCase', description: '<test case id>' }`{{#if project.includeExamples}},
+as in `{{pathOf "tests/tms/azureTestPlans.spec.ts"}}`{{/if}}; the other tests are not published. The run is named
+`[<env>]: {{project.name}}`.
+{{#if has.azurePipelines}}
+The Azure Pipelines pipeline signs in with the job access token (`System.AccessToken`, `AZURE_DEVOPS_AUTH_TYPE=accessToken`)
+and takes the organization and the project of the pipeline; choose the test plan with the `testPlan` parameter of the
+run. Allow the build service of the project to manage test runs (Test Plans, Security).
+{{/if}}
+{{#if has.githubActions}}
+In GitHub Actions add the `AZURE_DEVOPS_TOKEN` secret and the `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PROJECT` and
+`AZURE_TEST_PLAN_ID` variables; the workflow reports only when the secret exists, so pull requests from forks still
+run the tests.
+{{/if}}
+{{/if}}
+
+{{/if}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.testAdapter has.webdriverio has.seleniumWebdriver has.stagehand)}}
 ## Framework modules
 
 {{#if has.axios}}
@@ -397,10 +609,35 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 - **Faker** (`{{pathOf "src/data/users.ts"}}`): `newUser()` creates a user with realistic random data; every id starts with the run
   id (`RUN_ID`, created once per run), so parallel tests and repeated runs never share data.
 {{/if}}
+{{#if has.fishery}}
+- **Fishery** (`{{pathOf "src/data/factories.ts"}}`): a factory holds the valid default of an entity once; a test overrides only
+  the fields it checks (`userFactory.build({ email })`), builds lists (`userFactory.buildList(3)`) and passes related objects
+  (`orderFactory.build({}, { associations: { user } })`). `transient: { itemCount }` sets inputs that are not fields, and
+  `afterBuild` derives fields (the order total). {{#if has.faker}}The user factory starts from Faker's `newUser()`. Every id
+  carries the run id: a user id has a random part, an order id a prefix of the worker process, so parallel workers
+  never build the same id.{{else}}Ids carry the run id and a prefix of the worker process, so parallel workers never
+  build the same id.{{/if}}{{#if project.includeExamples}} Example: `{{pathOf "tests/data/factories.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if (or has.dataJson has.dataYaml has.dataCsv has.dataExcel)}}
+- **Test data files** (`{{pathOf "src/data/testData.ts"}}`): each environment reads its own folder `testdata/<env>/` at the project
+  root ({{#each environments}}{{#unless @first}}, {{/unless}}`testdata/{{this}}/`{{/each}}); `ENV` selects which one is read.
+  Each reader ({{#if has.dataJson}}`usersFromJson('users.json')`{{/if}}{{#if (or has.dataYaml has.dataCsv has.dataExcel)}}{{#if has.dataJson}}, {{/if}}{{/if}}{{#if has.dataYaml}}`usersFromYaml('users.yaml')`{{#if (or has.dataCsv has.dataExcel)}}, {{/if}}{{/if}}{{#if has.dataCsv}}`usersFromCsv('users.csv')`{{#if has.dataExcel}}, {{/if}}{{/if}}{{#if has.dataExcel}}`await usersFromExcel('users.xlsx')`{{/if}})
+  returns the users of a file and fails with the path and the row when a file is missing or a user has no id, name or
+  email; an absolute path is read as it is. Loop over the users to run one test per row (data-driven tests).{{#unless (or has.dataJson has.dataYaml has.dataCsv)}}
+  The project ships no workbook: put your `users.xlsx` into these folders.{{/unless}}{{#if has.dataExcel}}
+  `writeWorkbook(path, rows)` (`{{pathOf "src/data/workbook.ts"}}`) writes a one-sheet .xlsx of text cells, for example the input
+  file of an upload test.{{/if}}{{#if project.includeExamples}} Example: `{{pathOf "tests/data/users-data.spec.ts"}}`.{{/if}}
+{{/if}}
 {{#if has.pino}}
 - **pino** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
   sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
   `componentLogger`; {{#if has.testAdapter}}`{{pathOf "src/fixtures.ts"}}` logs the start and the end of every test with its title{{else}}the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result{{/if}}.
+{{else if has.logging}}
+- **winston** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs with a timestamp to the console and to
+  `test-results/logs/<process id>.log` (written synchronously, so a worker that exits loses no line); `LOG_LEVEL` sets the
+  level (default `info`, `debug` adds every API call). `logger.ts` wraps winston in a small `Logger` interface:
+  `log.info('message')` or `log.debug({ fields }, 'message')`, and `child({ fields })`. Page objects and API clients log
+  through `componentLogger`; {{#if has.testAdapter}}`{{pathOf "src/fixtures.ts"}}` logs the start and the end of every test with its title{{else}}the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result{{/if}}.
 {{/if}}
 {{#if has.graphqlRequest}}
 - **GraphQL** (`{{pathOf "src/protocols/graphql/graphqlClient.ts"}}`): `createGraphqlClient(endpoint)` returns a graphql-request client;
@@ -411,7 +648,7 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{#if has.grpcJs}}
 - **gRPC** (`{{pathOf "src/protocols/grpc/"}}`): `loadProto(file)` loads a .proto at run time (no generation step),
   `grpcService(proto, name)` finds a service in it and `unaryCall(method, request)` calls a unary method as a promise with
-  a 10-second deadline{{#if has.pino}}; `logCalls` logs every call{{/if}}. `usersGrpc.ts` is a typed client of the sample `users.proto`; its
+  a 10-second deadline{{#if has.logging}}; `logCalls` logs every call{{/if}}. `usersGrpc.ts` is a typed client of the sample `users.proto`; its
   message interfaces are written by hand (generate them with `proto-loader-gen-types` for large contracts).{{#if project.includeExamples}} Example:
   `{{pathOf "tests/protocols/grpc.spec.ts"}}`, against the in-process server `usersGrpcStub.ts`.{{/if}}
 {{/if}}
@@ -524,6 +761,17 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
   `{{pathOf "src/db/typeorm/users.ts"}}` (the `UserEntity` and its repository queries) and
   `{{pathOf "tests/db/typeorm.spec.ts"}}`: the settings in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}, the users
   checks on every database in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if has.prisma}}
+- **Prisma ORM** (`{{pathOf "src/db/prisma/prisma.ts"}}`): `openPrisma(env.dbUrl)` returns `{ provider, client, close }`: the Prisma client whose provider the URL
+  scheme selects (`prismaProvider`; Prisma has no Oracle driver adapter); the client reaches the database through a driver
+  adapter. Each provider has a folder in `{{pathOf "src/db/prisma/"}}` with its `schema.prisma` (the models) and its migrations.
+  `{{@root.pm.run}} db:generate` (and every install, through `postinstall`) writes the clients to
+  `{{pathOf "src/db/prisma/generated/"}}`, which is not committed; `prisma migrate dev` writes a migration from a changed schema
+  (see `{{pathOf "src/db/prisma/README.md"}}`), and `migratePrisma(url)` applies them with `prisma migrate deploy`
+  (`_prisma_migrations` keeps the applied ones).{{#if project.includeExamples}} Example: `{{pathOf "src/db/prisma/users.ts"}}` and
+  `{{pathOf "tests/db/prisma.spec.ts"}}`: the providers in smoke, the CLI URLs{{#if has.sqlite}}, the users checks on a SQLite file{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, the
+  users checks on every database{{#if has.oracle}} but Oracle{{/if}} in a container{{/if}}{{/if}}.{{/if}}
 {{/if}}
 {{#if has.mongodb}}
 - **MongoDB** (`{{pathOf "src/db/mongodb.ts"}}`): `openMongo(env.mongodbUri)` returns a connected `MongoClient` of the official
@@ -845,7 +1093,347 @@ The smoke tests use an in-process stub; the `@docker` tests start {{#if has.hash
 
 {{/if}}
 {{/if}}
-{{#if (or has.eslint has.prettier)}}
+{{#if has.hardware}}
+## Hardware and QAT
+
+The hardware module tests devices the way a quality acceptance test (QAT) station does: a procedure talks to the device
+under test (DUT), measures values against limits and keeps a record of every measurement as evidence. Everything lives in
+`{{pathOf "src/hardware/"}}`; each device client comes with a simulator, so the procedures run without hardware, in CI too.
+
+- **QAT core** (`{{pathOf "src/hardware/qat/"}}`): `Limits.between(11.4, 12.6, 'V').withMarginal(0.1)` (or `Limits.around`)
+  judges a value as PASS, MARGINAL (inside the limits, but within the marginal band of one) or FAIL. A `TestRecord`
+  (`TestRecord.start(procedure, dut)`) collects measurements (`measure`) and pass/fail checks (`check`) without stopping
+  at the first failure; `finishAndAssert(record)` writes the record as JSON, attaches it to the Playwright report and
+  then fails the test with every failed measurement. Every device implements `Device` (`open`, `identify`, `close`).
+- **Station and records**: a record names the station and the operator: `QAT_STATION` and `QAT_OPERATOR`, else the host
+  name and the user name. Records go to `QAT_RECORDS_DIR`, else `test-results/qat-records/`.
+{{#if has.modbusSerial}}
+- **Modbus TCP** (`{{pathOf "src/hardware/modbus/"}}`, modbus-serial): `ModbusDevice` reads and writes holding registers;
+  `ModbusSimulator` is a Modbus TCP server on a free local port.
+{{/if}}
+{{#if has.mqtt}}
+- **MQTT** (`{{pathOf "src/hardware/mqtt/"}}`, MQTT.js): `MqttDevice` publishes, subscribes and waits for the next message
+  (`receive`); `MqttSimulator` is an in-process broker (Aedes) on a free local port.
+{{/if}}
+{{#if has.nodeOpcua}}
+- **OPC UA** (`{{pathOf "src/hardware/opcua/"}}`, node-opcua): `OpcUaDevice` reads and writes variables by their node
+  identifier; `OpcUaSimulator` is an OPC UA server with the given variables. The first run creates a self-signed
+  certificate (a PKI folder in the user's profile), which takes a few seconds; the example allows two minutes.
+{{/if}}
+{{#if has.netSnmp}}
+- **SNMP** (`{{pathOf "src/hardware/snmp/"}}`, net-snmp): `SnmpDevice` reads values by OID (`get`, `getLong`, `getNext`) with
+  SNMPv2c; `SnmpSimulator` is an SNMP agent on a free local UDP port with the community `public`.
+{{/if}}
+{{#if has.scpiSocket}}
+- **SCPI** (`{{pathOf "src/hardware/scpi/"}}`, `node:net`, no package): `ScpiInstrument` sends commands and queries to a
+  LAN instrument over a raw socket (port 5025 on most instruments) and reads its error queue (`errors()`);
+  `ScpiSimulator` is a simulated power supply.
+{{/if}}
+{{#if has.serialport}}
+- **Serial port** (`{{pathOf "src/hardware/serial/"}}`, serialport): `SerialDevice` sends line-based commands to a firmware
+  console; `SerialSimulator` answers through serialport's in-memory mock port. On the bench, use
+  `SerialDevice.at('COM3', 115200)` (or `/dev/ttyUSB0`). serialport ships prebuilt native bindings, so the install runs no
+  build script.
+{{/if}}
+{{#if project.includeExamples}}
+
+Examples: the specs in `{{pathOf "tests/hardware/"}}`, one procedure per device against its simulator; to test a real
+device, point the device client at its address instead of the simulator's.
+{{/if}}
+
+{{/if}}
+{{#if has.utilities}}
+## Utilities
+
+Every project already has these helpers; they need no library:
+
+- **Waiting**: `await expect.poll(() => readStatus()).toBe('done')` repeats a check until it holds, and
+  `await expect(async () => { ... }).toPass()` repeats a block of assertions (instead of fixed sleeps).
+- **Retries**: `retries` in `playwright.config.ts` reruns a failed test (2 times on CI); a test that passes on a rerun is
+  reported as flaky.
+- **Cryptography**: `node:crypto` (`createHash`, `createHmac`, `randomUUID`, `generateKeyPairSync`, `sign`).
+- **Files**: `node:fs/promises` (`readFile`, `writeFile`, `mkdir`, `rm`, `cp`) and `node:path`.
+
+The libraries you selected are listed below.{{#if (or has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.mailpit)}} Their helpers are in `{{pathOf "src/utilities/"}}`.{{/if}}{{#if project.includeExamples}} Each has an example spec in `{{pathOf "tests/utilities/"}}`.{{/if}}
+{{#if has.lodash}}
+
+### lodash
+
+lodash shapes collections and objects: `lodash.groupBy`, `lodash.orderBy`, `lodash.sumBy`, `lodash.pick`, `lodash.get`,
+`lodash.isEqual`. It is a CommonJS package, so import its default export:
+
+```ts
+import lodash from 'lodash';
+
+const totals = lodash.mapValues(lodash.groupBy(orders, 'customer'), (list) => lodash.sumBy(list, 'total'));
+```
+{{/if}}
+{{#if has.dayjs}}
+
+### Day.js
+
+Day.js builds, parses and compares dates; plugins are imported with their `.js` extension:
+
+```ts
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc.js';
+
+dayjs.extend(utc);
+const due = dayjs.utc('2026-01-31T10:00:00Z').add(1, 'month').format('YYYY-MM-DD'); // 2026-02-28
+```
+{{/if}}
+{{#if has.cheerio}}
+
+### cheerio
+
+cheerio reads HTML without a browser (a server-rendered page, an e-mail, an export) with CSS selectors:
+
+```ts
+import * as cheerio from 'cheerio';
+
+const $ = cheerio.load(html);
+const products = $('#prices tbody tr td:first-child').map((_, cell) => $(cell).text()).get();
+```
+
+For a page that needs JavaScript to render, use Playwright's `page` instead.
+{{/if}}
+{{#if has.pdfjsDist}}
+
+### pdf.js
+
+`pdfText(bytes)` (`{{pathOf "src/utilities/pdf.ts"}}`) returns the text of every page of a PDF, read with pdf.js (`pdfjs-dist`):
+
+```ts
+const download = await page.waitForEvent('download');
+const pages = await pdfText(await readFile(await download.path()));
+expect(pages[0]).toContain('Invoice');
+```
+
+pdf.js 6 needs Node.js 22.13 or later.
+{{/if}}
+{{#if has.jose}}
+
+### jose
+
+jose signs, verifies and decodes JSON Web Tokens (`SignJWT`, `jwtVerify`, `decodeJwt`):
+
+```ts
+import { jwtVerify } from 'jose';
+
+const { payload } = await jwtVerify(token, secret, { issuer: 'https://auth.example.test' });
+expect(payload['role']).toBe('tester');
+```
+
+Keep real keys and secrets in the environment (`.env`), never in the code.
+{{/if}}
+{{#if has.ssh2}}
+
+### ssh2
+
+`SshClient` (`{{pathOf "src/utilities/ssh.ts"}}`) runs commands on a server over SSH, with a password or a private key, and
+returns `stdout`, `stderr` and the exit code:
+
+```ts
+const ssh = await SshClient.connect({ host, port: 22, username, password });
+try {
+  const result = await ssh.exec('systemctl is-active app');
+  expect(result.code).toBe(0);
+} finally {
+  ssh.close();
+}
+```
+
+`SshTestServer` (`{{pathOf "src/utilities/sshTestServer.ts"}}`) is an SSH server in the test process that answers a
+table of commands, so the example needs no host. The install scripts of `ssh2` and `cpu-features` never run: they only
+build an optional native cipher, and the pure JavaScript one works everywhere.
+{{/if}}
+{{#if has.msw}}
+
+### Mock Service Worker
+
+MSW (`msw/http`, `msw/node`) answers the HTTP calls that code in the test process makes with `fetch` or `node:http`:
+
+```ts
+const server = setupServer(http.get('https://rates.example.test/v1/rates/:from/:to', () => HttpResponse.json({ rate: 0.92 })));
+server.listen({ onUnhandledFrame: 'error' });
+```
+
+While the server listens, it intercepts every HTTP call of the test process, Playwright's `request` fixture included:
+keep tests that call a real API through `request` out of that `describe` (or listen with `onUnhandledFrame: 'bypass'`).
+It does not intercept the browser: mock browser calls with `page.route`. MSW 3 needs Node.js 22.12 or later.
+{{/if}}
+{{#if has.sinon}}
+
+### Sinon
+
+Sinon gives stubs, spies and fake timers to tests of helper code (retry loops, clients, builders); call
+`sinon.restore()` after each test:
+
+```ts
+const readStatus = sinon.stub<[], Promise<string>>().resolves('pending');
+readStatus.onCall(2).resolves('done');
+const clock = sinon.useFakeTimers();
+```
+
+For code that runs in the browser, use `page.clock` and `page.route` instead.
+{{/if}}
+{{#if has.awsSdkS3}}
+
+### Amazon S3
+
+The AWS SDK for JavaScript v3 (`@aws-sdk/client-s3`) works with Amazon S3 and any S3-compatible storage. `s3Client()`
+(`{{pathOf "src/utilities/s3.ts"}}`) takes its settings from the environment. Without `S3_REGION` the AWS SDK finds
+the region itself (`AWS_REGION` or a profile in `~/.aws/config`); for an S3-compatible server, `S3_ENDPOINT` selects
+it with path-style addresses and the region defaults to `AWS_REGION` or `us-east-1`. The keys come from the AWS default
+chain (`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile, SSO or a role):
+
+```ts
+const s3 = s3Client();
+await putText(s3, 'test-data', 'orders/1.json', JSON.stringify(order), 'application/json');
+expect(await listKeys(s3, 'test-data', 'orders/')).toContain('orders/1.json');
+```
+
+The `@docker` tests run against `startS3TestServer()` (`{{pathOf "src/utilities/s3TestServer.ts"}}`): RustFS, an
+S3-compatible server, in a container. MinIO no longer publishes images of its server.
+{{/if}}
+{{#if has.minio}}
+
+### MinIO
+
+The MinIO client (`minio`) works with any S3-compatible storage (MinIO, Amazon S3, RustFS, Ceph). With the region set,
+it signs requests and links locally, without asking the server for it:
+
+```ts
+import * as Minio from 'minio';
+
+const client = new Minio.Client({ endPoint: 'storage.example.com', useSSL: true, accessKey, secretKey, region: 'us-east-1' });
+const link = await client.presignedGetObject('reports', 'daily.pdf', 600);
+```
+
+The `@docker` tests run against `startS3TestServer()` (`{{pathOf "src/utilities/s3TestServer.ts"}}`), an S3-compatible
+server in a container.
+{{/if}}
+{{#if has.azureStorageBlob}}
+
+### Azure Blob Storage
+
+`@azure/storage-blob` reads and writes the blobs of an Azure Storage account:
+
+```ts
+const service = BlobServiceClient.fromConnectionString(process.env['AZURE_STORAGE_CONNECTION_STRING'] ?? '');
+const blob = service.getContainerClient('reports').getBlockBlobClient('daily.json');
+await blob.upload(body, Buffer.byteLength(body), { blobHTTPHeaders: { blobContentType: 'application/json' } });
+```
+
+Against Azure, prefer a Microsoft Entra identity (`DefaultAzureCredential` of `@azure/identity`, not included) to the
+account key. The `@docker` tests run against Azurite, Microsoft's emulator of Azure Storage, through
+`@testcontainers/azurite`.
+{{/if}}
+{{#if has.googleCloudStorage}}
+
+### Google Cloud Storage
+
+`@google-cloud/storage` reads and writes the files of Cloud Storage buckets; `new Storage()` uses Application Default
+Credentials:
+
+```ts
+const storage = new Storage();
+const [contents] = await storage.bucket('reports').file('daily.json').download();
+```
+
+The `@docker` tests run against fake-gcs-server, an emulator, through `@testcontainers/gcloud`. An emulator needs no
+credentials, so the client gets `authClient: new PassThroughClient()` of `google-auth-library`; without it the client
+looks for Google credentials and fails.
+{{/if}}
+{{#if has.nodemailer}}
+
+### Nodemailer
+
+Nodemailer builds and sends e-mail over SMTP:
+
+```ts
+import nodemailer from 'nodemailer';
+
+const transport = nodemailer.createTransport({ host: process.env['SMTP_HOST'], port: 587, auth: { user, pass } });
+await transport.sendMail({ from: 'shop@example.com', to: 'anna@example.com', subject: 'Order 1', text: 'Thank you.' });
+```
+
+`streamTransport` builds a message without a server, so a test can check its headers and attachments.{{#if has.mailpit}}
+The `@docker` tests send through Mailpit over SMTP and read the message back.{{/if}}
+{{/if}}
+{{#if has.mailpit}}
+
+### Mailpit
+
+`startMailpit()` (`{{pathOf "src/utilities/mailpit.ts"}}`) starts Mailpit, an SMTP server that keeps every message, in
+a container; its `client` reads the messages through Mailpit's REST API:
+
+```ts
+const mail = await mailpit.client.waitForMessage('to:anna@example.com subject:"Order 1"');
+expect(mail.Text).toContain('Thank you');
+```
+
+Point the application under test at Mailpit's SMTP host and port to check the e-mails it sends. The tests run with
+`{{@root.pm.run}} test:docker`.
+{{/if}}
+
+{{/if}}
+{{#if has.patterns}}
+## Architecture and patterns
+
+Every project uses these patterns; they are not options.
+
+{{#if has.playwrightWeb}}
+- **Page Object**: one class per page in `{{pathOf "src/pages/"}}` holds its locators and actions; the specs make the
+  assertions, so a changed page is fixed in one class.
+{{/if}}
+- **Fixtures (dependency injection)**: a test names what it needs (`page`{{#if has.playwrightRequest}}, `apiRequest`{{/if}}{{#if has.logging}}, `log`{{/if}}) and Playwright Test
+  sets it up before the test and tears it down after it{{#if (or has.playwrightRequest has.logging)}}; the project's fixtures are in `{{pathOf "src/fixtures.ts"}}`{{/if}}.
+{{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
+- **Service Object**: `UsersApi` (`{{pathOf "src/api/"}}`) wraps the endpoints, so tests call methods instead of building
+  requests.
+{{else}}
+- **Service Object**: one class per resource in `{{pathOf "src/api/"}}`, built on `ApiClient`, wraps its endpoints, so tests call
+  methods instead of building requests.
+{{/if}}
+{{/if}}
+- **Test isolation**: every test gets {{#if has.playwrightWeb}}a fresh browser context{{else}}its own fixtures{{/if}}, and the test files run in parallel worker processes;
+  tests share no state.
+- **One configuration module**: `{{pathOf "src/config/env.ts"}}` reads the settings once per process into one typed
+  `env` object; nothing else reads `process.env`.
+- **Reporters (Observer)**: the reporters of `playwright.config.ts` receive every test event; traces and screenshots
+  are kept for failed tests.
+{{#if has.objectMother}}
+
+### Object Mother
+
+`UserMother` (`{{pathOf "src/data/userMother.ts"}}`) gives the common test users a name: `UserMother.standard()`,
+`UserMother.admin()` and `UserMother.withEmail('qa@example.test')`. Each persona is new on every call and is built on
+{{#if has.fishery}}the Fishery `userFactory`{{else if has.faker}}Faker's `newUser()`{{else}}a random id{{/if}}; its id starts with `env.runId`, so it stays unique per run.
+Add a function when several tests need the same kind of user; build one-off variations in the test.{{#if project.includeExamples}}
+`{{pathOf "tests/data/userMother.spec.ts"}}` (smoke) checks the personas.{{/if}}
+{{/if}}
+{{#if has.agentsMd}}
+
+### Instructions for coding agents
+
+`AGENTS.md` tells AI coding agents (GitHub Copilot, Codex, Cursor, Gemini CLI and others) how to install, check and
+run the tests, where each layer lives and which conventions to keep. `CLAUDE.md` holds the line `@AGENTS.md`, which
+imports it for Claude Code. Update `AGENTS.md` when you change the structure or the conventions; delete both files if
+nobody uses a coding agent.
+{{/if}}
+{{#if has.adr}}
+
+### Architecture decision records
+
+`docs/adr/` holds one record per decision of the generator ([MADR 4.0.0](https://adr.github.io/madr/)): the options the
+catalog offered, the one chosen, why, and when another would fit better. `docs/adr/README.md` lists them. To change a
+decision, add a record with the next number and mark the old one `superseded`.
+{{/if}}
+
+{{/if}}
+{{#if (or has.eslint has.prettier has.biome has.knip has.husky has.sonar)}}
 ## Code quality
 
 {{#if has.eslint}}
@@ -856,19 +1444,184 @@ The smoke tests use an in-process stub; the `@docker` tests start {{#if has.hash
 - **ESLint** (`eslint.config.mjs`): the recommended rules of ESLint and typescript-eslint for every file.
 {{/if}}
   `{{@root.pm.run}} lint` checks the project; `{{@root.pm.exec}} eslint --fix .` fixes what it can.
+{{#if has.eslintStrict}}
+  The TypeScript files use the strict type-checked rules of typescript-eslint instead of the recommended ones: the
+  linter reads the types through the TypeScript project service, so it also reports a promise without `await`, an
+  unsafe `any` value or a condition that is always true. Plain `.mjs` files keep the untyped rules.
+{{/if}}
 {{/if}}
 {{#if has.prettier}}
 - **Prettier** (`.prettierrc.json`, `.prettierignore`): `{{@root.pm.run}} format` formats the code, `{{@root.pm.run}} format:check` fails
   when a file is not formatted (the CI runs it). Markdown files are not formatted, so their wrapping stays as written.
 {{/if}}
+{{#if has.biome}}
+- **Biome** (`biome.json`): one tool for the lint and the formatting. `{{@root.pm.run}} lint` runs the recommended rules,
+  `{{@root.pm.run}} format` formats the code in the style of Prettier (single quotes, trailing commas, 120 columns),
+  `{{@root.pm.run}} format:check` fails when a file is not formatted (the CI runs both checks), and
+  `{{@root.pm.exec}} biome check --write .` fixes what it can. Markdown files, the lock file and the generated code are left
+  as written.
+{{/if}}
+{{#if has.knip}}
+- **Knip** (`knip.json`): `{{@root.pm.run}} knip` reports the files, exports and npm dependencies that nothing uses (the CI
+  runs it). The entry points are the TypeScript files under `src/`{{#if layout.multi}} of every workspace{{/if}}; Knip finds the tests and the configuration
+  files itself. A package loaded by name (for example a reporter in `playwright.config.ts`) is not imported anywhere: add it
+  to `ignoreDependencies`.{{#unless project.includeExamples}} Without the example tests the unused dependencies are only warnings.{{/unless}}
+{{/if}}
+{{#if has.husky}}
+- **Husky + lint-staged** (`.husky/pre-commit`, `.lintstagedrc.json`): before every commit{{#if has.gitleaks}}, after the secret scan of
+  `.githooks/pre-commit`,{{/if}} lint-staged runs {{#if has.biome}}`biome check --write`{{else if has.eslint}}`eslint --fix`{{#if has.prettier}} and `prettier --write`{{/if}}{{else}}`prettier --write`{{/if}} on the staged files only, adds the fixes
+  to the commit and stops the commit on a problem it cannot fix. `{{@root.pm.install}}` turns the hook on, also in a fresh
+  clone: the `{{#if (eq @root.pm.name "yarn")}}postinstall{{else}}prepare{{/if}}` script runs `husky`, which points `core.hooksPath` at `.husky/_`. `git commit --no-verify`
+  skips the hook once; `HUSKY=0` turns it off (for example on a build server).
+{{/if}}
+{{#if has.sonar}}
+{{#if (or has.eslint has.prettier has.biome has.knip has.husky)}}
+
+{{/if}}
+### Sonar
+
+`sonar-project.properties` configures the SonarScanner for npm (`@sonar/scan`, the `sonar` script). It analyses the
+TypeScript code of the project, treats the spec files as test code and skips `node_modules/`, the reports and the
+generated code. The scanner downloads its own Java runtime from the server, so no JDK is needed:
+
+```bash
+export SONAR_TOKEN=<token>
+# SonarQube Cloud: export SONAR_ORGANIZATION=<organization>; SonarQube Server: export SONAR_HOST_URL=https://<server>
+{{@root.pm.run}} sonar
+```
+
+The project key and name default to the `name` of `package.json` (`{{@root.pm.exec}} sonar-scanner-npm -Dsonar.projectKey=<key>` overrides the key;
+SonarQube Cloud usually expects `<organization>_<repository>`). Coverage is not measured: the tests check an application,
+not this code. {{#if has.ci}}The `sonar` job of the CI configuration{{#if has.jenkins}} (Jenkins: the `Sonar` stage after the tests, when
+`SONAR_CREDENTIALS_ID` names a "Secret text" credential){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
+password parameter of the project){{/if}} runs once the `SONAR_TOKEN` secret is set (with `SONAR_HOST_URL`, `SONAR_ORGANIZATION` and
+`SONAR_PROJECT_KEY` as optional variables), and skips the analysis without it. It never runs on the nightly run; otherwise:
+{{#if has.githubActions}}
+- GitHub Actions: on pull requests and manual runs;
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines: on pull requests and "Run pipeline";
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD: on merge requests and "Run pipeline";
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines: on pull requests only (not in the custom pipelines);
+{{/if}}
+{{#if has.circleci}}
+- CircleCI: on every push and "Trigger Pipeline";
+{{/if}}
+{{#if has.jenkins}}
+- Jenkins: on every build except the timer-triggered nightly one;
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity: on every commit and "Run...".
+{{/if}}
+
+{{/if}}Branch and pull request analysis needs SonarQube Cloud or a commercial edition of SonarQube Server; the free Community
+Build analyses one branch.
+{{/if}}
+
+{{/if}}
+{{#if has.gitleaks}}
+## Secret scanning
+
+[gitleaks](https://github.com/gitleaks/gitleaks) looks for passwords, tokens and keys before they reach the repository.
+`.gitleaks.toml` holds the configuration: the default gitleaks rules plus an allowlist for `node_modules/` and the test
+reports. {{#if has.husky}}Husky runs `.githooks/pre-commit` first in `.husky/pre-commit` (see "Code quality"), so it scans the
+staged changes of every commit and stops a commit with a finding.{{else}}`init-git.sh` / `init-git.ps1` point Git at `.githooks` (`core.hooksPath`, only when no other hooks path is
+set), so `.githooks/pre-commit` scans the staged changes of every commit and stops a commit with a finding. In a clone
+made later, enable the hook once with `git config core.hooksPath .githooks`.{{/if}}
+
+The hook needs the `gitleaks` command on `PATH`; without it the hook prints a warning and lets the commit through.
+Install gitleaks 8.30.1 or later:
+
+- Windows: `winget install Gitleaks.Gitleaks` or `scoop install gitleaks`;
+- macOS / Linux: `brew install gitleaks`;
+- anywhere: the release binary from https://github.com/gitleaks/gitleaks/releases, or the Docker image
+  `zricethezav/gitleaks:v8.30.1`.
+
+`git commit --no-verify` skips the hook for one commit (the CI scan still sees the result). Manual scans:
+
+```bash
+gitleaks git -v     # the whole git history
+gitleaks dir -v     # the working tree, including files Git does not track yet
+```
+
+A false positive: add `gitleaks:allow` in a comment on the line, put the finding fingerprint into `.gitleaksignore`, or
+extend the allowlist in `.gitleaks.toml`. A real finding: rotate (revoke) the secret first; deleting it from the files or
+even rewriting the history does not make a pushed secret safe again. Keep the real values in the git-ignored `.env.<env>`
+files or in the secret store of the CI system; `.env.example` lists the variable names only and is scanned like every
+other file.
+{{#if has.ci}}
+
+The CI configuration runs the same scan over the whole git history, never on the nightly run: the `secrets`
+job{{#if has.jenkins}} (Jenkins: the `Secret scan` stage, before the tests){{/if}}{{#if has.bitbucketPipelines}} (Bitbucket: the `Secret scan` step){{/if}}{{#if has.teamcity}} (TeamCity: the `Secret scan` build){{/if}}. It runs:
+{{#if has.githubActions}}
+- GitHub Actions: on pull requests and manual runs;
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines: on pull requests and "Run pipeline";
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD: on merge requests and "Run pipeline";
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines: on pull requests only (not in the custom pipelines);
+{{/if}}
+{{#if has.circleci}}
+- CircleCI: on every push and "Trigger Pipeline";
+{{/if}}
+{{#if has.jenkins}}
+- Jenkins: on every build except the timer-triggered nightly one;
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity: on every commit and "Run...".
+{{/if}}
+
+The job downloads the gitleaks 8.30.1 release binary and checks its SHA-256 checksum; update the version, the URL and the
+checksum together. A large history can be limited with `--log-opts` (for example `--log-opts="origin/main..HEAD"`) or a
+baseline report (`--baseline-path`).
+{{/if}}
+
+The [pre-commit](https://pre-commit.com/) framework can run the same check instead of `.githooks` (it does not install
+while `core.hooksPath` is set: run `git config --unset core.hooksPath` first):
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system   # uses the installed gitleaks; "gitleaks" builds it with Go instead
+```
+
+The hosting platform may offer its own server-side check as well (GitHub secret scanning and push protection, GitLab
+secret push protection).
+
+{{/if}}
+{{#if has.dependabot}}
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens a pull request every week with the minor and patch updates of the npm
+packages (`package.json` and `{{@root.pm.lockFile}}`){{#if has.githubActions}} and one with the GitHub Actions updates{{/if}}; each major update comes as its own pull
+request. It needs no setup on GitHub.com: enable "Dependabot version updates" if the organisation turned it off.
+
+{{/if}}
+{{#if has.renovate}}
+## Dependency updates
+
+Renovate (`renovate.json`) groups the minor and patch updates into one pull request a week; each major update comes as
+its own pull request. Install the Renovate app (Mend) for the repository, or run the self-hosted Renovate CLI from your CI;
+the first run opens an onboarding pull request. https://docs.renovatebot.com/
 
 {{/if}}
 {{#if has.ci}}
 ## Continuous integration
 
 The CI configuration installs Node.js {{runtimeVersion}}, runs `{{@root.pm.ci}}` when `{{@root.pm.lockFile}}` is committed (`{{@root.pm.install}}`
-otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the browsers ({{browsers.title}}){{else}}Playwright's Chromium{{/if}}, {{/if}}runs `{{@root.pm.run}} typecheck`{{#if has.eslint}}, `{{@root.pm.run}} lint`{{/if}}{{#if has.prettier}},
-`{{@root.pm.run}} format:check`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
+otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the browsers ({{browsers.title}}){{else}}Playwright's Chromium{{/if}}, {{/if}}runs `{{@root.pm.run}} typecheck`{{#if checks.lint}}, `{{@root.pm.run}} lint`{{/if}}{{#if checks.format}},
+`{{@root.pm.run}} format:check`{{/if}}{{#if checks.knip}}, `{{@root.pm.run}} knip`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
 results (`test-results/junit.xml`) go to the CI's test view, and {{#if has.playwrightTest}}`playwright-report/`, {{/if}}`test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
 Chosen CI: {{stepOptions.ci}}.

@@ -1,0 +1,57 @@
+{{#if project.includeExamples}}
+import { expect, test } from '@playwright/test';
+import type { AzureTestPlansSettings } from '{{importOf "src/config/env.ts"}}';
+import { azureTestPlansReporter } from '{{importOf "src/reporting/azureTestPlans.ts"}}';
+
+// Checks the Azure Test Plans wiring of playwright.config.ts without Azure DevOps: the reporter is added only when
+// AZURE_TEST_PLAN_ID is set, and only with every required variable.
+const enabled: AzureTestPlansSettings = {
+  orgUrl: 'https://dev.azure.com/example',
+  project: 'Tests',
+  planId: '4',
+  token: 'token',
+  authType: 'pat',
+};
+
+test.describe('Azure Test Plans reporter', () => {
+  test('is not added when AZURE_TEST_PLAN_ID is not set', { tag: '@smoke' }, () => {
+    expect(azureTestPlansReporter({ ...enabled, planId: '', token: '' }, 'dev')).toEqual([]);
+  });
+
+  test('publishes to the configured test plan, linked by the TestCase annotation', { tag: '@smoke' }, () => {
+    expect(azureTestPlansReporter({ ...enabled, authType: 'accessToken' }, 'staging')).toEqual([
+      [
+        '@alex_neo/playwright-azure-reporter',
+        {
+          orgUrl: 'https://dev.azure.com/example',
+          projectName: 'Tests',
+          planId: '4',
+          token: 'token',
+          authType: 'accessToken',
+          testCaseIdZone: 'annotation',
+          testCaseIdMatcher: /(TestCase)/,
+          publishTestResultsMode: 'testRun',
+          testRunTitle: {{js project.name}},
+          environment: 'staging',
+        },
+      ],
+    ]);
+  });
+
+  test('stops the run when a required variable is missing or the sign-in is unknown', { tag: '@smoke' }, () => {
+    expect(() => azureTestPlansReporter({ ...enabled, project: '', token: '' }, 'dev')).toThrow(
+      'AZURE_TEST_PLAN_ID is set, but AZURE_DEVOPS_PROJECT, AZURE_DEVOPS_TOKEN are not set.',
+    );
+    expect(() => azureTestPlansReporter({ ...enabled, authType: 'basic' }, 'dev')).toThrow(
+      'Unknown AZURE_DEVOPS_AUTH_TYPE "basic"; expected one of: pat, accessToken.',
+    );
+  });
+
+  // A test linked to an Azure DevOps test case (replace 1 with the id of your test case in the plan of
+  // AZURE_TEST_PLAN_ID): with the plan set, its result becomes the outcome of the test points of that case.
+  test('is linked to its Azure DevOps test case', { annotation: { type: 'TestCase', description: '1' } }, () => {
+    const links = test.info().annotations.map(({ type, description }) => `${type}=${description ?? ''}`);
+    expect(links).toEqual(['TestCase=1']);
+  });
+});
+{{/if}}

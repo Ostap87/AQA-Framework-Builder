@@ -1,0 +1,62 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Quality Eslint Strict Knip Husky Single",
+    "artifactId": "ts-quality-eslint-strict-knip-husky-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsqualityeslintstrictkniphuskysingle",
+    "version": "0.1.0",
+    "description": "Strict typescript-eslint, Prettier, Knip, Husky + lint-staged and Gitleaks with npm on GitHub with GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "eslint-strict",
+      "prettier",
+      "knip",
+      "husky",
+      "gitleaks"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true,
+    "gitHook": true,
+    "husky": true
+  }
+}

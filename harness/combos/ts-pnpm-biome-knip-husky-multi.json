@@ -1,0 +1,61 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Biome Knip Husky Multi",
+    "artifactId": "ts-pnpm-biome-knip-husky-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmbiomekniphuskymulti",
+    "version": "0.1.0",
+    "description": "Biome, Knip and Husky + lint-staged as pnpm workspaces on Node.js 26 on GitLab with GitLab CI/CD",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-26"
+    ],
+    "buildtool": [
+      "pnpm"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "biome",
+      "knip",
+      "husky"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true,
+    "husky": true
+  }
+}

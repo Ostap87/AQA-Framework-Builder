@@ -274,7 +274,15 @@
                   "minItems": 1,
                   "uniqueItems": true,
                   "items": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$" }
-                }
+                },
+                "pinDependencies": {
+                  "description": "Dependencies of this package that take the version the project pins instead of the package's own range (plan 7d4), e.g. a native module whose older major does not install; each must be a package of the project. npm: overrides in package.json; pnpm: overrides <package>><dependency> in pnpm-workspace.yaml; Yarn: resolutions <package>/<dependency> in package.json.",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
+                },
+                "loadedByName": { "description": "true: the project loads the package by its name, not through an import (plan 7f1d2), e.g. a reporter named in a string list or a database driver a library requires; the unused-dependency check (Knip) ignores it.", "type": "boolean" }
               }
             }
           },

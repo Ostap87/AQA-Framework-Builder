@@ -90,6 +90,16 @@ describe('renderTemplate', () => {
     expect(renderTemplate(template, ctx)).toBe('a');
   });
 
+  it('listOf helper joins the labels whose condition holds as an English list', () => {
+    const list = (a: boolean, b: boolean, c: boolean): string =>
+      renderTemplate('[{{listOf a "the A" b "the B" c "the C"}}]', { ...ctx, a, b, c });
+    expect(list(false, false, false)).toBe('[]');
+    expect(list(false, true, false)).toBe('[the B]');
+    expect(list(true, false, true)).toBe('[the A and the C]');
+    expect(list(true, true, true)).toBe('[the A, the B, and the C]');
+    expect(renderTemplate('{{listOf has.junit6 "J" has.absent "X"}}', ctx)).toBe('J');
+  });
+
   it('eq helper compares two values with strict equality', () => {
     expect(renderTemplate('{{#if (eq env "dev")}}a{{else}}b{{/if}}', { ...ctx, env: 'dev' })).toBe('a');
     expect(renderTemplate('{{#if (eq env "dev")}}a{{else}}b{{/if}}', { ...ctx, env: 'stage' })).toBe('b');

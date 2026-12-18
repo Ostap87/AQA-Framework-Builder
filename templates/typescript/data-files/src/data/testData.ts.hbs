@@ -1,0 +1,120 @@
+{{#if (or has.dataJson has.dataYaml has.dataCsv has.dataExcel)}}
+/**
+ * Reads test data files from testdata/<env> at the project root, where <env> is the selected environment (ENV): one
+ * folder per environment, so every environment has its own users. Every reader returns the users of the file in file
+ * order; a missing file, a file that is not a list or a row without id, name or email fails with the path and the row.
+ */
+{{#if (or has.dataJson has.dataYaml has.dataCsv)}}
+import { {{#if has.dataExcel}}existsSync, {{/if}}readFileSync } from 'node:fs';
+{{else}}
+import { existsSync } from 'node:fs';
+{{/if}}
+import { isAbsolute, resolve } from 'node:path';
+{{#if has.dataCsv}}
+import { parse as parseCsv } from 'csv-parse/sync';
+{{/if}}
+{{#if has.dataExcel}}
+import readXlsxFile from 'read-excel-file/node';
+{{/if}}
+{{#if has.dataYaml}}
+import { parse as parseYaml } from 'yaml';
+{{/if}}
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/** A user of a test data file: every file has the columns (or keys) id, name and email. */
+export type DataUser = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+/** testdata/<env> of the selected environment, at the project root. */
+export const TEST_DATA_DIR = resolve(import.meta.dirname, {{upToRoot}}, 'testdata', env.name);
+
+/** The path of a test data file: a relative name is a file of testdata/<env>; an absolute path is taken as it is. */
+export function testDataPath(name: string): string {
+  return isAbsolute(name) ? name : resolve(TEST_DATA_DIR, name);
+}
+{{#if has.dataJson}}
+
+/** The users of a JSON file (an array of `{ id, name, email }`). */
+export function usersFromJson(name: string): DataUser[] {
+  const path = testDataPath(name);
+  let rows: unknown;
+  try {
+    rows = JSON.parse(readText(path));
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new Error(`Cannot parse test data ${path}: ${error.message}`, { cause: error });
+  }
+  return toUsers(rows, path);
+}
+{{/if}}
+{{#if has.dataYaml}}
+
+/** The users of a YAML file (a list of `{ id, name, email }`). */
+export function usersFromYaml(name: string): DataUser[] {
+  const path = testDataPath(name);
+  return toUsers(parseYaml(readText(path), { prettyErrors: true }), path);
+}
+{{/if}}
+{{#if has.dataCsv}}
+
+/** The users of a CSV file whose header row names the columns id, name and email (in any order and case). */
+export function usersFromCsv(name: string): DataUser[] {
+  const path = testDataPath(name);
+  const rows: unknown = parseCsv(readText(path), {
+    columns: (header: string[]) => header.map((title) => title.trim().toLowerCase()),
+    skip_empty_lines: true,
+    trim: true,
+  });
+  return toUsers(rows, path);
+}
+{{/if}}
+{{#if has.dataExcel}}
+
+/** The users of the first sheet of an .xlsx workbook; its first row holds the headers id, name and email. */
+export async function usersFromExcel(name: string): Promise<DataUser[]> {
+  const path = testDataPath(name);
+  if (!existsSync(path)) throw new Error(`Test data file not found: ${path}`);
+  const [sheet] = await readXlsxFile(path);
+  const [header, ...rows] = sheet?.data ?? [];
+  if (header === undefined) throw new Error(`Test data workbook ${path} is empty.`);
+  const titles = header.map((cell) => (typeof cell === 'string' ? cell.trim().toLowerCase() : ''));
+  return toUsers(
+    rows.map((row) => Object.fromEntries(titles.map((title, column) => [title, row[column]]))),
+    path,
+  );
+}
+{{/if}}
+{{#if (or has.dataJson has.dataYaml has.dataCsv)}}
+
+/** The text of a file without a byte order mark (Excel and Windows PowerShell write one); a missing file fails with its
+ * path. */
+function readText(path: string): string {
+  try {
+    return readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new Error(`Test data file not found: ${path}`, { cause: error });
+    }
+    throw error;
+  }
+}
+{{/if}}
+
+/** Checks that the parsed file is a list of complete users. */
+function toUsers(rows: unknown, path: string): DataUser[] {
+  if (!Array.isArray(rows)) throw new Error(`Test data file ${path} must hold a list of users.`);
+  return rows.map((row: unknown, index) => {
+    const record = typeof row === 'object' && row !== null ? (row as Record<string, unknown>) : {};
+    const field = (key: keyof DataUser): string => {
+      const value = record[key];
+      const text = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+      if (text === '') throw new Error(`User ${index + 1} of ${path} has no ${key}.`);
+      return text;
+    };
+    return { id: field('id'), name: field('name'), email: field('email') };
+  });
+}
+{{/if}}

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 // `import { Type } from 'avsc'` compiles but is undefined at run time) and the types with `import type`.
 import avro from 'avsc';
 import type { Schema, Type } from 'avsc';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('avro');
@@ -29,7 +29,7 @@ export function avroErrors(type: Type, value: unknown): string[] {
 /** Encodes `value` to Avro binary (no container header or schema id); throws when it is not a valid `type`. */
 export function encodeAvro(type: Type, value: unknown): Buffer {
   const bytes = type.toBuffer(value);
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ type: type.name, bytes: bytes.length }, 'Avro encode');
 {{/if}}
   return bytes;
@@ -38,7 +38,7 @@ export function encodeAvro(type: Type, value: unknown): Buffer {
 /** Decodes Avro binary written with the same schema. */
 export function decodeAvro<T>(type: Type, bytes: Buffer): T {
   const value = type.fromBuffer(bytes) as T;
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ type: type.name, bytes: bytes.length }, 'Avro decode');
 {{/if}}
   return value;

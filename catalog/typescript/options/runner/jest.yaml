@@ -46,9 +46,11 @@ versions:
       - name: "@jest/globals"
         version: 30.5.2
         dev: true
+      # Named only in the CI reporters of jest.config.ts, which Knip does not see outside CI.
       - name: jest-junit
         version: 17.0.0
         dev: true
+        loadedByName: true
       - name: typescript
         version: 6.0.3
         dev: true

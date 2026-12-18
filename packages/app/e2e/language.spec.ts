@@ -53,8 +53,15 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expectSteps(page, TS_STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(TS_STEP_TITLES[0]!);
-  // No starters or domain presets in the TypeScript catalog: those panels are not shown.
-  await expect(page.getByRole('heading', { name: 'Start from a preset' })).toHaveCount(0);
+  // Plan 7i1a: the TypeScript starters, not the Java ones.
+  await expect(page.getByRole('region', { name: 'Start from a preset' }).getByRole('button')).toHaveText([
+    'Web UI + API',
+    'API only',
+    'Minimal',
+    'API + database',
+    'Hardware QAT',
+    'API and protocols',
+  ]);
 
   const choose: Record<string, RegExp> = {
     Reports: /^Allure Report \(allure-playwright\)/,
@@ -135,6 +142,42 @@ test('TypeScript (plan 7b): pnpm + Chromium and Firefox; the Project step has no
   expect(zipTexts(uiBytes, '/.github/workflows/tests.yml')).toContain('pnpm');
 
   const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('TypeScript (plan 7i1a): a starter sets every step, stays TypeScript, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  const starters = page.getByRole('region', { name: 'Start from a preset' });
+  await starters.getByRole('button', { name: 'Use Hardware QAT' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: Hardware QAT');
+  await expect(starters.locator('.starter.is-current')).toContainText('Hardware QAT');
+  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+
+  await navButton(page, 'Web UI').click();
+  await expect(page.getByRole('checkbox', { name: /Playwright/ })).not.toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toBeChecked();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  expect(zipTexts(uiBytes, '/modbus.spec.ts')).toContain('Modbus TCP procedure');
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('TypeScript (plan 7i1b): a domain preset pre-selects its options, the README gets Domain notes, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client), Faker (@faker-js/faker).');
+  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await navButton(page, 'Project').click();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const readme = zipTexts(uiBytes, '/README.md');
+  expect(readme).toContain('## Domain notes: Medical / Healthcare');
+  expect(readme).toContain('- TestRail (not selected): ');
+  expect(zipTexts(uiBytes, '/package.json')).toContain('"fhir-kit-client"');
+  const exported = await exportSelection(page);
+  expect((exported.selection as { preset?: string }).preset).toBe('medical');
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 
@@ -365,10 +408,12 @@ test('TypeScript (plan 7f2): the Non-functional testing step adds axe, k6 and th
   await openApp(page);
   await picker(page).getByText('TypeScript', { exact: true }).click();
   await expectSteps(page, TS_STEP_TITLES);
-  // The step comes right after Reports and before Code quality.
+  // The step comes after Reports and before Code quality: as in Java, right after Test management and before Patterns & architecture.
   const index = TS_STEP_TITLES.indexOf('Non-functional testing');
-  expect(TS_STEP_TITLES[index - 1]).toBe('Reports');
-  expect(TS_STEP_TITLES[index + 1]).toBe('Code quality');
+  expect(index).toBeGreaterThan(TS_STEP_TITLES.indexOf('Reports'));
+  expect(index).toBeLessThan(TS_STEP_TITLES.indexOf('Code quality'));
+  expect(TS_STEP_TITLES[index - 1]).toBe('Test management');
+  expect(TS_STEP_TITLES[index + 1]).toBe('Patterns & architecture');
   const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
   const choose = [/^axe-core for Playwright/, /^Grafana k6/, /^Dependency audit/];
   for (const title of TS_STEP_TITLES.slice(1)) {

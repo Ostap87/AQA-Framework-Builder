@@ -12,6 +12,207 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.27 - 2026-12-15
+
+Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo. _(plan 7i1b)_
+
+- Java options without a TypeScript counterpart in the catalog (Appium, Prowide, Bouncy Castle, Awaitility) are not recommended; the notes name the Node.js way instead (expect.poll and toPass for polling, node:crypto for cryptography). The counterparts of axe, Gatling, ZAP, visual comparison, OWASP Dependency-Check and HashiCorp Vault (axe-playwright, gatling-js, zap, playwright-visual, dependency-audit, hashicorp-vault; 2026.12.13 and 2026.12.14) are not recommended by the presets yet.
+
+### Added
+
+- Domain preset `automotive`.
+- Domain preset `ecommerce`.
+- Domain preset `edtech`.
+- Domain preset `finance`.
+- Domain preset `gaming`.
+- Domain preset `government`.
+- Domain preset `health-fitness`.
+- Domain preset `insurance`.
+- Domain preset `logistics`.
+- Domain preset `media`.
+- Domain preset `medical`.
+- Domain preset `sport-betting`.
+- Domain preset `telecom`.
+- Domain preset `travel`.
+
+## 2026.12.26 - 2026-12-15
+
+Starters for TypeScript: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols set every step at once on the wizard's first screen, each one a harness combo that builds and tests exactly that selection. _(plan 7i1a)_
+
+- The Java starters BDD with Cucumber, Mobile + API and TestNG + Selenium have no TypeScript counterpart (BDD, mobile and TestNG are outside the TypeScript catalog; Selenium has been in it since 2026.12.11). The Infrastructure and Non-functional testing steps reached the TypeScript catalog in 2026.12.13 and 2026.12.14; TypeScript starters for them, like the Java web starters with non-functional checks and with infrastructure, are not added yet.
+
+### Added
+
+- Starter `api-db`.
+- Starter `api-only`.
+- Starter `hardware-qat`.
+- Starter `minimal`.
+- Starter `protocols`.
+- Starter `web-api`.
+
+## 2026.12.25 - 2026-12-15
+
+Stricter and faster code checks in the Code quality step: the strict type-checked rules of typescript-eslint, Biome (lint and format in one tool, instead of ESLint and Prettier), Knip (unused files, exports and dependencies) and a Husky + lint-staged pre-commit hook. _(plan 7f1d2)_
+
+- Biome excludes ESLint and Prettier. The new group Git hooks holds Husky + lint-staged, which needs ESLint, Prettier or Biome: before every commit lint-staged fixes and checks the staged files (after the Gitleaks scan when Gitleaks is chosen). lint-staged 17 needs Node.js 22.22.1 or later, so Node.js 22 gets lint-staged 16. With Yarn the postinstall script turns the hook on, because Yarn does not run prepare.
+
+### Added
+
+- **Biome** (`biome`), step `quality`: 2.6.11.
+- **Strict type-checked lint rules** (`eslint-strict`), step `quality`: 8.75.0.
+- **Husky + lint-staged** (`husky`), step `quality`: 9.1.7.
+- **Knip** (`knip`), step `quality`: 6.55.0.
+
+## 2026.12.24 - 2026-12-15
+
+Dependency updates, secret scanning and Sonar in the Code quality step: Dependabot or Renovate, Gitleaks (a pre-commit hook and a CI job) and SonarQube Server / SonarQube Cloud (the SonarScanner for npm and a CI job). _(plan 7f1d1)_
+
+- The step now groups its options: checks (ESLint, Prettier), dependency updates, the analysis platform and secret scanning. The Sonar and secret-scan jobs run in each of the seven CI systems with the CI's test trigger (GitHub Actions, Azure Pipelines and GitLab: pull requests and manual runs; Bitbucket: pull requests; CircleCI: every push; Jenkins and TeamCity: every build or commit), never on the nightly run; the Sonar job skips the analysis until the SONAR_TOKEN secret exists. Dependabot needs the GitHub host.
+
+### Added
+
+- **Dependabot** (`dependabot`), step `quality`: n/a.
+- **Gitleaks** (`gitleaks`), step `quality`: 8.30.1.
+- **Renovate** (`renovate`), step `quality`: n/a.
+- **SonarQube Server / SonarQube Cloud** (`sonar`), step `quality`: 5.1.0.
+
+## 2026.12.23 - 2026-12-15
+
+Cloud storage and mail in the Utilities step: Amazon S3 (AWS SDK v3), the MinIO client, Azure Blob Storage, Google Cloud Storage, Nodemailer and Mailpit, each with an example spec. _(plan 7f1c2)_
+
+- The service tests are tagged @docker and run through test:docker against containers: RustFS as the S3-compatible server (MinIO no longer publishes server images), Azurite, fake-gcs-server and Mailpit. Without Docker they are skipped. The smoke examples need no service. Mailpit is the test mail server (the analog of GreenMail); Nodemailer sends the mail (the analog of Angus Mail).
+
+### Added
+
+- **AWS SDK for JavaScript v3 (Amazon S3)** (`aws-sdk-s3`), step `utilities`: 3.1189.0.
+- **Azure Blob Storage** (`azure-storage-blob`), step `utilities`: 12.34.0.
+- **Google Cloud Storage** (`google-cloud-storage`), step `utilities`: 9.0.0.
+- **Mailpit** (`mailpit`), step `utilities`: 1.35.1.
+- **MinIO client** (`minio`), step `utilities`: 8.0.7.
+- **Nodemailer** (`nodemailer`), step `utilities`: 10.6.6.
+
+## 2026.12.22 - 2026-12-15
+
+A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker and Sinon, each with an example spec, and the built-in helpers (expect.poll and toPass, retries, node:crypto, node:fs/promises) listed read-only. _(plan 7f1c1)_
+
+- The examples need no service: the PDF is built in code and SSH runs against an in-process server. The install scripts of ssh2 and cpu-features never run. pdf.js needs Node.js 22.13 or later and MSW 22.12 or later; MSW intercepts every call of the test process, the request fixture included, but not the browser.
+
+### Added
+
+- Wizard step `utilities`.
+- **cheerio** (`cheerio`), step `utilities`: 1.2.0.
+- **Day.js** (`dayjs`), step `utilities`: 1.11.23.
+- **jose (JWT, JWS, JWE)** (`jose`), step `utilities`: 6.3.1.
+- **lodash** (`lodash`), step `utilities`: 4.18.1.
+- **Mock Service Worker (MSW)** (`msw`), step `utilities`: 3.0.10.
+- **pdf.js (pdfjs-dist)** (`pdfjs-dist`), step `utilities`: 6.5.438.
+- **Sinon.JS** (`sinon`), step `utilities`: 22.1.0.
+- **ssh2** (`ssh2`), step `utilities`: 1.17.0.
+
+## 2026.12.21 - 2026-12-15
+
+A Hardware / QAT step: device clients and in-process simulators for Modbus TCP, MQTT, OPC UA, SNMP, SCPI and serial ports, and a QAT core (limits with pass, marginal and fail, every measurement collected before the verdict, JSON evidence) the procedures share. _(plan 7f1b)_
+
+- The examples run against local simulators, so no device is needed. serialport has prebuilt native bindings; pnpm and Yarn block its build script and the prebuilds still load. MQTT (Aedes) needs Node.js 22.19 or later and OPC UA 22.13 or later.
+
+### Added
+
+- Wizard step `hardware`.
+- **Modbus TCP (modbus-serial)** (`modbus-serial`), step `hardware`: 8.0.25.
+- **MQTT (MQTT.js)** (`mqtt`), step `hardware`: 5.17.0.
+- **SNMP (net-snmp)** (`net-snmp`), step `hardware`: 3.29.3.
+- **OPC UA (node-opcua)** (`node-opcua`), step `hardware`: 2.193.0.
+- **SCPI over TCP (generated)** (`scpi-socket`), step `hardware`: n/a.
+- **Serial ports (serialport)** (`serialport`), step `hardware`: 13.0.0.
+
+## 2026.12.20 - 2026-12-15
+
+A Patterns step: it describes the patterns every project uses (Page Object, fixtures, Service Object, test isolation, one configuration module, reporters) and offers architecture decision records in docs/adr/, AGENTS.md (with CLAUDE.md) for AI coding agents and an Object Mother (UserMother) for named test users. _(plan 7f1a)_
+
+- The new options add no package. ADRs and AGENTS.md are on by default; AGENTS.md follows the package manager and the layout and stays under 8 KiB. UserMother builds on Fishery, else on Faker, else on the run id alone.
+
+### Added
+
+- Wizard step `patterns`.
+- **Architecture decision records (ADRs)** (`adr`), step `patterns`: n/a.
+- **AGENTS.md for coding agents** (`agents-md`), step `patterns`: n/a.
+- **Object Mother** (`object-mother`), step `patterns`: n/a.
+
+## 2026.12.19 - 2026-12-15
+
+Xray, Zephyr Scale, TestRail and Azure Test Plans in the Test management step: Playwright writes test-results/junit.xml with the annotations of a test as properties, which the GitHub Actions workflow imports into Xray, Zephyr Scale or TestRail; the Azure Test Plans reporter publishes the results of the linked test cases to a test run when AZURE_TEST_PLAN_ID is set. _(plan 7e4)_
+
+- Xray, Zephyr Scale and TestRail add no package: a test links to Xray with the test_key and requirements annotations, to TestRail with test_id (trcli 1.16.1, --case-matcher property) and to Zephyr Scale by the case key at the start of the test name. The JUnit report is written even without a CI.
+- Azure Test Plans uses @alex_neo/playwright-azure-reporter 1.23.0 and the TestCase annotation; Azure Pipelines signs in with the job access token (System.AccessToken) and takes the test plan from the testPlan parameter, other CI servers use a personal access token.
+
+### Added
+
+- **Azure Test Plans** (`azure-test-plans`), step `tms`: 1.23.0.
+- **TestRail** (`testrail`), step `tms`: n/a.
+- **Xray** (`xray`), step `tms`: n/a.
+- **Zephyr Scale** (`zephyr-scale`), step `tms`: n/a.
+
+## 2026.12.18 - 2026-12-14
+
+ReportPortal and test management: the ReportPortal agent sends the results to a launch when RP_ENABLE=true, the Qase reporter sends them to a Qase test run when QASE_MODE is not off, and Allure TestOps receives allure-results/ from allurectl in the CI; a new step "Test management" holds Qase and Allure TestOps. _(plan 7e3)_
+
+- Without RP_ENABLE=true the ReportPortal agent is not loaded, so the tests run without a server; with it, a missing RP_ENDPOINT, RP_API_KEY or RP_PROJECT stops the run at start. REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true switches off the Google Analytics event that the ReportPortal client sends when a launch starts.
+- playwright-qase-reporter is pinned to 2.10.0: 2.11.0 depends on qase-javascript-commons ~2.13.0, which is not published. The reporter is added only when QASE_MODE is report or testops, because in the off mode it still prints a line for every test.
+- Allure TestOps needs allure-playwright (Reports step); the GitHub Actions workflow installs allurectl 2.24.3 and runs the tests through allurectl watch once the ALLURE_TOKEN secret exists.
+
+### Added
+
+- Wizard step `tms`.
+- **Allure TestOps** (`allure-testops`), step `tms`: n/a.
+- **Qase** (`qase`), step `tms`: 2.10.0.
+- **ReportPortal** (`reportportal`), step `reports`: 5.5.0.
+
+## 2026.12.17 - 2026-12-14
+
+Configuration layers and winston: envalid checks the environment variables at start and lists all wrong ones at once, node-config and convict read config/<env>.json (the non-secret settings per environment, read after the environment variables and before the defaults), and winston writes the same JSON logs as pino to the console and test-results/logs/. _(plan 7e2)_
+
+- The lookup order of a setting is the environment variable, then .env.<env> (with dotenv, which loads it into the environment), then config/<env>.json (with node-config or convict), then the default; .env.<env> keeps only the credentials when a config file is chosen. node-config and convict exclude each other.
+- convict validates config/<env>.json strictly: an unknown key or a wrong format (a port outside 0-65535) fails at start with the key; it reads neither process.env nor the command line, so the order above holds.
+- winston writes every line synchronously to test-results/logs/<process id>.log, because its File transport loses the last lines when a Playwright worker exits; the Logger API (logger, componentLogger, child) is the one of pino.
+
+### Added
+
+- **convict** (`convict`), step `config`: 6.2.5.
+- **envalid** (`envalid`), step `config`: 9.0.0.
+- **node-config** (`node-config`), step `config`: 5.0.1.
+- **winston** (`winston`), step `logging`: 3.19.0.
+
+## 2026.12.16 - 2026-12-14
+
+Test data files and factories: JSON, YAML (yaml), CSV (csv-parse) and Excel (read-excel-file) readers of the users of testdata/<env>/ with a data-driven example that runs one test per user, and Fishery factories (users and orders with overrides, lists, associations, transient parameters and an afterBuild hook) that start from Faker's newUser() when Faker is chosen. _(plan 7e1)_
+
+- Every environment has its own testdata/<env>/ folder at the project root, also in a multi-module project; ENV selects the folder. A missing file fails with its path, a user without id, name or email with the file and the row.
+- Excel needs no workbook in the repository: writeWorkbook (src/data/workbook.ts, fflate 0.8.4) writes a one-sheet .xlsx of text cells, and the example writes the workbook it then reads. read-excel-file is pinned to 9.3.26: 9.3.28 is younger than the three-day release-age gate of Yarn and pnpm.
+- Fishery ids start with the run id of src/config/env.ts (RUN_ID) and a random part of the worker process, so parallel workers never build the same id; without Faker the user factory builds its values from the Fishery sequence.
+
+### Added
+
+- **CSV test data (csv-parse)** (`data-csv`), step `data`: 7.0.3.
+- **Excel test data (read-excel-file)** (`data-excel`), step `data`: 9.3.26.
+- **JSON test data** (`data-json`), step `data`: n/a.
+- **YAML test data (yaml)** (`data-yaml`), step `data`: 2.9.1.
+- **Fishery (test data factories)** (`fishery`), step `data`: 2.4.0.
+
+## 2026.12.15 - 2026-12-14
+
+Prisma ORM for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite: a schema.prisma and SQL migrations per provider, a client generated on every install (postinstall, db:generate) that reaches the database through the driver adapter of the URL scheme, and prisma migrate deploy for the migrations. With the examples it comes with a users model and migration and the users checks on a SQLite file and, with Testcontainers, on every chosen database but Oracle in a container. _(plan 7d4)_
+
+- Prisma 7.10.1 (prisma, @prisma/client and the driver adapters) has no Oracle adapter: openPrisma rejects oracle:// URLs and the wizard warns when Oracle is chosen. The generated clients go to src/db/prisma/generated/, which git and ESLint ignore. The SQLite adapter takes the catalog's better-sqlite3 through an override (pinDependencies); @prisma/engines and prisma may run their install scripts.
+- The Prisma CLI takes its own URLs: prismaCliUrl turns mariadb:// into mysql://, mssql:// into a sqlserver:// string (encrypt=false trusts the certificate, as the client does) and sqlite: into a file: URL with the absolute path.
+
+### Added
+
+- **Prisma ORM** (`prisma`), step `db`: 7.10.1.
+- **Prisma driver adapter for SQL Server** (`prisma-mssql`), step `db`: 7.10.1 (hidden companion option).
+- **Prisma driver adapter for MySQL and MariaDB** (`prisma-mysql`), step `db`: 7.10.1 (hidden companion option).
+- **Prisma driver adapter for PostgreSQL** (`prisma-postgresql`), step `db`: 7.10.1 (hidden companion option).
+- **Prisma driver adapter for SQLite** (`prisma-sqlite`), step `db`: 7.10.1 (hidden companion option).
+
 ## 2026.12.14 - 2026-12-14
 
 Non-functional checks: axe accessibility scans and Playwright screenshot comparison as tagged runs; k6, Gatling JS and Artillery load tests; Lighthouse audits through the installed browser; the ZAP baseline scan in Docker; the package manager's audit with OSV-Scanner in CI; Toxiproxy fault injection with Testcontainers. Each tool runs from its own package.json script, with a demo scenario against the demo application when the examples are chosen. _(plan 7f2)_

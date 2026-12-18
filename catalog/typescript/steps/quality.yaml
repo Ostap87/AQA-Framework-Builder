@@ -1,15 +1,37 @@
 id: quality
-order: 15
+order: 19
 title:
   en: Code quality
   uk: Якість коду
 learn:
   en: >-
     Test code is code too. A linter finds likely bugs and bad test patterns (a missing await, a focused test left in)
-    before a review, and a formatter keeps every file in one style, so reviews discuss logic instead of spacing.
+    before a review, a formatter keeps every file in one style, so reviews discuss logic instead of spacing, secret
+    scanning stops passwords from being committed, and dependency bots keep the package versions up to date.
   uk: >-
     Тестовий код — теж код. Лінтер знаходить ймовірні помилки й погані шаблони тестів (пропущений await, забутий
-    сфокусований тест) ще до рев'ю, а форматер тримає всі файли в одному стилі, тож на рев'ю обговорюють логіку, а не
-    відступи.
+    сфокусований тест) ще до рев'ю, форматер тримає всі файли в одному стилі, тож на рев'ю обговорюють логіку, а не
+    відступи, сканування секретів не дає закомітити паролі, а боти залежностей підтримують версії пакетів актуальними.
 select: multi
 required: false
+groups:
+  - id: checks
+    title:
+      en: "Code checks (lint and format scripts)"
+      uk: "Перевірки коду (скрипти lint і format)"
+  - id: hooks
+    title:
+      en: "Git hooks (before every commit)"
+      uk: "Git-хуки (перед кожним комітом)"
+  - id: updates
+    title:
+      en: "Dependency updates"
+      uk: "Оновлення залежностей"
+  - id: platforms
+    title:
+      en: "Code quality platforms (CI job)"
+      uk: "Платформи якості коду (завдання CI)"
+  - id: secrets
+    title:
+      en: "Secret scanning (pre-commit hook and CI job)"
+      uk: "Пошук секретів (pre-commit hook і завдання CI)"

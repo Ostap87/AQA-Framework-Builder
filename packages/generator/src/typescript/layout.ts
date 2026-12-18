@@ -7,10 +7,12 @@
  *
  * - `src/api/**` → the API framework module (`framework/framework-api/src/api/**`), `src/pages/**` → the UI framework
  *   module, `src/protocols/**` → the protocols framework module (plan 7c2), `src/db/**` → the db framework module (plan
- *   7d), any other `src/**` (configuration, fixtures, data, schemas, logging, the Docker check) → the core module;
- * - `tests/api/**`, `tests/web/**`, `tests/e2e/**`, `tests/protocols/**`, `tests/db/**`, `tests/nonfunctional/**` → the
- *   API, UI, end-to-end, protocols, db and non-functional (plan 7f2) test modules, without the prefix
- *   (`tests/ui-tests/login.spec.ts`); any other `tests/**` (the configuration test) → the core module's `tests/`;
+ *   7d), `src/hardware/**` → the hardware framework module (plan 7f1b), any other `src/**` (configuration, fixtures,
+ *   data, schemas, logging, the Docker check) → the core module;
+ * - `tests/api/**`, `tests/web/**`, `tests/e2e/**`, `tests/protocols/**`, `tests/db/**`, `tests/hardware/**`,
+ *   `tests/nonfunctional/**` → the API, UI, end-to-end, protocols, db, hardware and non-functional (plan 7f2) test
+ *   modules, without the prefix (`tests/ui-tests/login.spec.ts`); any other `tests/**` (the configuration test) → the
+ *   core module's `tests/`;
  * - a module that does not exist (no API tool, so no API module) falls back to the core module; everything else stays at
  *   the project root (playwright.config.ts, tsconfig.json, demo-sut/, CI files, documentation).
  *
@@ -57,7 +59,7 @@ export interface TsLayout {
   tsconfigInclude: string[];
 }
 
-const LIBRARY_KINDS = new Set(['core', 'ui', 'api', 'protocols', 'db']);
+const LIBRARY_KINDS = new Set(['core', 'ui', 'api', 'protocols', 'db', 'hardware']);
 
 /** Single-layout prefix → the module kind it goes to; the prefix is dropped for test modules. */
 const SOURCE_KINDS: [prefix: string, kind: string][] = [
@@ -65,6 +67,7 @@ const SOURCE_KINDS: [prefix: string, kind: string][] = [
   ['src/pages', 'ui'],
   ['src/protocols', 'protocols'],
   ['src/db', 'db'],
+  ['src/hardware', 'hardware'],
 ];
 const TEST_KINDS: [prefix: string, kind: string][] = [
   ['tests/api', 'tests-api'],
@@ -72,6 +75,7 @@ const TEST_KINDS: [prefix: string, kind: string][] = [
   ['tests/e2e', 'tests-e2e'],
   ['tests/protocols', 'tests-protocols'],
   ['tests/db', 'tests-db'],
+  ['tests/hardware', 'tests-hardware'],
   ['tests/nonfunctional', 'tests-nonfunctional'],
 ];
 

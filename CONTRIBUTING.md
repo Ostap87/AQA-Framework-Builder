@@ -104,7 +104,9 @@ imports only the framework modules it depends on; the generator throws otherwise
 the project pins lists that peer in `acceptPeers` (`acceptPeers: [typescript]`; the peer must be a package of the
 project): npm gets `overrides` in `package.json`, pnpm `overrides` `'<package>><peer>:peer'` in `pnpm-workspace.yaml`
 (written for a single pnpm project too), and Yarn, which has no such setting, only warns, so the option adds a
-`warnWith` constraint for `yarn`. A dependency whose install script must never run goes into the variant's
+`warnWith` constraint for `yarn`. A package whose own dependency range would install a version that breaks (an older
+native module) lists that dependency in `pinDependencies` (plan 7d4; it must be a package of the project): npm and pnpm
+get `overrides`, Yarn `resolutions` `'<package>/<dependency>'`, all with the project's version. A package the project loads by its name rather than through an import (a reporter in a string list, a database driver a library requires) sets `loadedByName: true` (plan 7f1d2), so Knip does not report it as unused. A dependency whose install script must never run goes into the variant's
 `blockedScripts` (npm `allowScripts`, pnpm `allowBuilds`, both `false`). A script that names a project file writes it
 as `{{path:src/api/openapi/users.yaml}}`, the single-module path, which the generator replaces with the placed path
 (`catalog:validate` rejects any other `{{…}}`).
@@ -166,6 +168,31 @@ driver's message, so a library that wraps driver errors must rethrow the driver 
 they are and listed in `.prettierignore`. Code must run without a build step under Node type stripping and the
 Playwright runner: no decorators (TypeORM entities use `EntitySchema`), and a CLI command in a README goes through
 `{{@root.pm.exec}}` with `pathOf` paths.
+
+**Test data (plan 7e1).** Options that share one generated file (`src/data/testData.ts` of the four data-file
+options) share one template folder (`data-files`), and the file shows a part per option with `{{#if has.<id>}}`; an
+import is conditional too, so a project gets no unused import. Data per environment goes to `{{env}}` in a path
+(`testdata/{{env}}/users.json.hbs` writes `testdata/dev/`, `testdata/stage/`, …) and stays at the project root in a
+multi-module project. A binary file the examples need (an Excel workbook) is written by the test itself, not shipped
+as a template. A package version younger than three days fails the install under Yarn 4 and pnpm 12 in the
+generated project: take the newest version at least three days old.
+
+**Configuration and logging (plan 7e2).** Shared templates switch on the step flag (`has.logging`), not on one
+option, when two options of a step offer the same API (pino and winston). An option that only changes a shared file
+(`envalid` in `src/config/env.ts`) needs no template folder; two options that write the same file (`node-config` and
+`convict` with `config/{{env}}.json`) share one folder and exclude each other with `conflictsWith`. A setting is read
+from the environment variable first, so a config file never stops CI from overriding a value.
+
+**Reports and test management (plan 7e3).** A reporter that talks to a server (ReportPortal, Qase) is added to
+`playwright.config.ts` only when its switch is on (`RP_ENABLE=true`, `QASE_MODE` not `off`), so the generated tests
+run green without the service. Secrets (API keys, tokens) are read from the environment only, never from a
+config file, and the GitHub Actions workflow turns an integration on only when its secret exists. An integration that
+needs another option declares it with `requiresAnyOf` (Allure TestOps needs allure-playwright).
+
+An integration that only imports a report (Xray, Zephyr Scale, TestRail; plan 7e4) adds no package: it reads the
+JUnit report of Playwright, whose test case properties carry the annotations of a test, and its CI step runs after the
+tests with `if: always()`, only when its secret exists (a job-level `HAS_*` flag, because `secrets` cannot be used in
+the `if` of a step).
 
 **npm: the freshness bot, metrics and build time (plan 7i2).** The weekly workflow "Catalog freshness"
 (`.github/workflows/catalog-freshness.yml`) checks the TypeScript catalog against the npm registry too and puts both

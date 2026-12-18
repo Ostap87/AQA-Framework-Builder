@@ -68,9 +68,11 @@ versions:
     version: 2.0.34
     artifacts: []
     packages:
+      # Run by tests/nonfunctional/artillery/run.ts through its artillery binary, which Knip does not see.
       - name: artillery
         version: 2.0.34
         dev: true
+        loadedByName: true
     # Artillery's Playwright engine would download its own Chromium (the installed Edge or Chrome is used), hot-shots
     # would build an optional native socket, fsevents is macOS-only and optional, and protobufjs (OpenTelemetry's gRPC
     # exporter) only prints a notice.

@@ -1,0 +1,59 @@
+# Prisma
+
+Each selected database has a Prisma provider, its folder and its config:
+
+{{#if has.postgresql}}
+- `postgresql/` and `postgresql.config.ts` for PostgreSQL
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+- `mysql/` and `mysql.config.ts` for {{#if has.mysql}}MySQL{{#if has.mariadb}} and MariaDB{{/if}}{{else}}MariaDB{{/if}}
+{{/if}}
+{{#if has.mssql}}
+- `mssql/` and `mssql.config.ts` for SQL Server
+{{/if}}
+{{#if has.sqlite}}
+- `sqlite/` and `sqlite.config.ts` for SQLite
+{{/if}}
+
+A folder has the schema (`schema.prisma`: the models) and the migrations (`migrations/`). `openPrisma(url)` (`prisma.ts`)
+picks the provider by the URL scheme and opens its client, which reaches the database through a driver adapter. The
+config gives the Prisma CLI the URL of `DB_URL`; `prismaCliUrl` (`cliUrl.ts`) turns it into the form the CLI takes.
+
+## The client
+
+`generate.mjs` writes the client of each provider to `generated/` (not committed): the `postinstall` script runs it after
+every install. After a change of a `schema.prisma`, run in the project root:
+
+```sh
+{{@root.pm.run}} db:generate
+```
+
+## Migrations
+
+`migratePrisma(url)` runs `prisma migrate deploy`: it applies the migrations of the provider not applied yet, in the
+order of their folder names, and keeps the applied ones in the `_prisma_migrations` table. It refuses a database that has
+tables but not that one (P3005): give Prisma a database of its own, or let the product's migrations prepare the database
+and keep the schema for the queries only (`prisma db pull` writes it from an existing database).
+
+To change a table, change the model in `schema.prisma`, then run `prisma migrate dev` in the project root with `DB_URL`
+set to an empty database it may reset{{#if has.sqlite}} (on SQLite, a file: `sqlite:tmp/dev.db`){{/if}}, for each provider:
+
+```sh
+{{#if has.postgresql}}
+DB_URL=postgresql://... {{@root.pm.exec}} prisma migrate dev --config {{pathOf "src/db/prisma/postgresql.config.ts"}} --name create_orders
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+DB_URL={{#if has.mysql}}mysql{{else}}mariadb{{/if}}://... {{@root.pm.exec}} prisma migrate dev --config {{pathOf "src/db/prisma/mysql.config.ts"}} --name create_orders
+{{/if}}
+{{#if has.mssql}}
+DB_URL=mssql://... {{@root.pm.exec}} prisma migrate dev --config {{pathOf "src/db/prisma/mssql.config.ts"}} --name create_orders
+{{/if}}
+{{#if has.sqlite}}
+DB_URL=sqlite:tmp/dev.db {{@root.pm.exec}} prisma migrate dev --config {{pathOf "src/db/prisma/sqlite.config.ts"}} --name create_orders
+{{/if}}
+```
+
+Each writes a folder such as `<provider>/migrations/20260315120000_create_orders/` with `migration.sql` (read it before
+you commit it). `migrate dev` does not regenerate the client: run `{{@root.pm.run}} db:generate` after it, so the queries
+see the changed models. Do not change a migration that already ran on a shared database: change the
+schema and create a new one.

@@ -1,0 +1,32 @@
+// Writes the Prisma client of each provider to generated/ (not committed) from its schema.prisma: the postinstall
+// script runs it after every install, `{{@root.pm.run}} db:generate` after a change of a schema.
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const cli = createRequire(import.meta.url).resolve('prisma/build/index.js');
+// prisma generate needs no database: without DB_URL the configs name none. The catalog pins the Prisma version, so
+// the update notice is hidden.
+const env = { ...process.env, PRISMA_HIDE_UPDATE_MESSAGE: '1' };
+delete env.DB_URL;
+
+function generate(provider) {
+  const config = join(here, `${provider}.config.ts`);
+  execFileSync(process.execPath, [cli, 'generate', '--no-hints', '--config', config], { stdio: 'inherit', env });
+}
+
+{{#if has.postgresql}}
+generate('postgresql');
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+generate('mysql');
+{{/if}}
+{{#if has.mssql}}
+generate('mssql');
+{{/if}}
+{{#if has.sqlite}}
+generate('sqlite');
+{{/if}}

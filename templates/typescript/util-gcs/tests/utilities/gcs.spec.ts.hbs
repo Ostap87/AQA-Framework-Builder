@@ -1,0 +1,75 @@
+{{#if project.includeExamples}}
+{{#if (or has.logging has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { Storage } from '@google-cloud/storage';
+import type { Bucket } from '@google-cloud/storage';
+import { PassThroughClient } from 'google-auth-library';
+import { CloudStorageEmulatorContainer } from '@testcontainers/gcloud';
+import type { StartedCloudStorageEmulatorContainer } from '@testcontainers/gcloud';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+
+// fake-gcs-server, an emulator of the Cloud Storage JSON API.
+const FAKE_GCS_IMAGE = 'fsouza/fake-gcs-server:1.56.1';
+
+// Google Cloud Storage: a public link needs no service; the @docker tests run against the emulator through `test:docker`.
+test.describe('Google Cloud Storage', () => {
+  test('the public link of a file is made without a request', { tag: '@smoke' }, () => {
+    const file = new Storage({ projectId: 'test-project' }).bucket('reports').file('2026/daily report.pdf');
+
+    expect(file.publicUrl()).toBe('https://storage.googleapis.com/reports/2026%2Fdaily%20report.pdf');
+  });
+});
+
+test.describe('Google Cloud Storage (container)', { tag: '@docker' }, () => {
+  test.describe.configure({ mode: 'default' });
+  let emulator: StartedCloudStorageEmulatorContainer | undefined;
+  let bucket: Bucket;
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    test.setTimeout(300_000);
+    emulator = await new CloudStorageEmulatorContainer(FAKE_GCS_IMAGE).start();
+    // The emulator takes requests without credentials; against Google Cloud, new Storage() uses Application Default
+    // Credentials. Without the pass-through client, the client looks for those credentials and fails.
+    const storage = new Storage({
+      apiEndpoint: emulator.getEmulatorEndpoint(),
+      projectId: 'test-project',
+      authClient: new PassThroughClient(),
+    });
+    [bucket] = await storage.createBucket('test-data');
+  });
+
+  test.afterAll(async () => {
+    await emulator?.stop();
+  });
+
+  test('a saved file is downloaded with its content type', async () => {
+    const file = bucket.file('orders/1.json');
+    await file.save('{"id":1}', { contentType: 'application/json', resumable: false });
+
+    const [contents] = await file.download();
+    const [metadata] = await file.getMetadata();
+    expect(contents.toString('utf8')).toBe('{"id":1}');
+    expect(metadata.contentType).toBe('application/json');
+  });
+
+  test('the files under a prefix are listed', async () => {
+    for (const name of ['reports/a.txt', 'reports/b.txt', 'other/c.txt']) {
+      await bucket.file(name).save(name, { resumable: false });
+    }
+
+    const [files] = await bucket.getFiles({ prefix: 'reports/' });
+
+    expect(files.map((file) => file.name)).toEqual(['reports/a.txt', 'reports/b.txt']);
+  });
+
+  test('a missing file does not exist', async () => {
+    const [exists] = await bucket.file('missing.txt').exists();
+
+    expect(exists).toBe(false);
+  });
+});
+{{/if}}

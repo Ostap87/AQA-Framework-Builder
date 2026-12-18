@@ -1,0 +1,73 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Knip Nonfunctional Cloud Single",
+    "artifactId": "ts-knip-nonfunctional-cloud-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsknipnonfunctionalcloudsingle",
+    "version": "0.1.0",
+    "description": "Knip with k6, Gatling JS, Artillery, Sauce Labs, Azure Playwright Workspaces and string-named Playwright reporters with npm",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [
+      "allure-playwright",
+      "monocart-reporter"
+    ],
+    "nonfunctional": [
+      "k6",
+      "gatling-js",
+      "artillery",
+      "lighthouse"
+    ],
+    "quality": [
+      "eslint",
+      "prettier",
+      "knip"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "learning": [],
+    "infrastructure": [
+      "sauce-labs-web",
+      "azure-playwright"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "scripts": [
+      "perf:k6",
+      "perf:gatling",
+      "perf:artillery"
+    ]
+  }
+}

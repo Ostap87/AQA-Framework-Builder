@@ -1,10 +1,11 @@
 {{#if project.includeExamples}}
-import type { Kysely } from 'kysely';
+import type { ColumnType, Kysely } from 'kysely';
 import type { User } from '../users.ts';
 
 /** The users table as Kysely sees it (db/kysely/migrations); the column names are those of the database. */
 export interface UsersTable {
-  id: number;
+  // Some drivers read the id back as a string: selected as number | string, written as a number.
+  id: ColumnType<number | string, number, number>;
   username: string;
   display_name: string;
 }
@@ -28,7 +29,6 @@ export async function findUserByUsername(db: Kysely<Database>, username: string)
     .select(['id', 'username', 'display_name'])
     .where('username', '=', username)
     .executeTakeFirst();
-  // Some drivers return the id as a string.
   return row && { id: Number(row.id), username: row.username, displayName: row.display_name };
 }
 {{/if}}

@@ -77,6 +77,18 @@ export interface NpmPackage {
    * extras every option asks for; the distributions an extra requires count as dependencies of the project.
    */
   extras?: string[];
+  /**
+   * Dependencies of this package that must take the version the project pins instead of the package's own range
+   * (plan 7d4), e.g. a native module whose older major does not build; each must be a package of the project. npm:
+   * `overrides` in `package.json` (`<package>: { <dependency>: $<dependency> }`); pnpm: `overrides`
+   * `<package>><dependency>` in `pnpm-workspace.yaml`; Yarn: `resolutions` `<package>/<dependency>` in `package.json`.
+   */
+  pinDependencies?: string[];
+  /**
+   * The project loads the package by its name, not through an import (plan 7f1d2): a reporter named in a string list, a
+   * database driver a library requires. The unused-dependency check (Knip) ignores it.
+   */
+  loadedByName?: boolean;
 }
 
 /**

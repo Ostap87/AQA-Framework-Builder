@@ -65,6 +65,21 @@ describe('TypeScript runners (plan 7g)', () => {
     expect(text(tree, 'README.md')).not.toContain('playwright install');
   });
 
+  it('Jest: every TypeScript file of the utilities runs through its strip-only transform', async () => {
+    const { stripTypeScriptTypes } = await import('node:module');
+    const base = runnerProject('jest');
+    const states = evaluate(catalog, base);
+    const utilities = catalog.options
+      .filter((option) => option.step === 'utilities' && states[option.id]?.state !== 'disabled')
+      .map((option) => option.id);
+    expect(utilities).toEqual(expect.arrayContaining(['mailpit', 'ssh2']));
+    const selection = runnerProject('jest', { utilities });
+    expect(validateSelection(catalog, selection)).toEqual([]);
+    const tree = gen(selection);
+    const sources = [...tree.keys()].filter((path) => path.endsWith('.ts') && !path.endsWith('.d.ts'));
+    for (const path of sources) expect(() => stripTypeScriptTypes(text(tree, path)), path).not.toThrow();
+  });
+
   it('Jest: its config, the type-stripping transform and title-filtered scripts', () => {
     const tree = gen(runnerProject('jest'));
     expect(tree.has('jest.config.ts')).toBe(true);
@@ -118,6 +133,36 @@ describe('TypeScript runners (plan 7g)', () => {
       }
       // Jest's VM context has its own Error, so node:sqlite's error fails `instanceof Error` there.
       expect(text(tree, 'src/db/drizzle/users.ts').includes('isErrorLike(error.cause)')).toBe(runner === 'jest');
+    }
+  });
+
+  it('the plan 7d4–7i1b options: examples from src/fixtures.ts, Playwright-only ones disabled with Vitest and Jest', () => {
+    const PLAYWRIGHT_ONLY = [
+      ...['data-csv', 'data-excel', 'data-json', 'data-yaml', 'msw', 'sinon', 'reportportal', 'qase'],
+      ...['azure-test-plans', 'testrail', 'xray', 'zephyr-scale', 'modbus-serial', 'mqtt', 'net-snmp', 'node-opcua'],
+      ...['scpi-socket', 'serialport'],
+    ];
+    for (const runner of ['vitest', 'jest']) {
+      const states = evaluate(catalog, runnerProject(runner));
+      for (const option of PLAYWRIGHT_ONLY) {
+        const state = states[option]!;
+        const reason = state.state === 'disabled' ? state.reasons.find((r) => r.fixStep === 'runner') : undefined;
+        expect(reason?.reason.en, `${runner} ${option}`).toMatch(/Playwright Test/);
+        expect(reason?.reason.uk, `${runner} ${option}`).toMatch(/Playwright Test/);
+      }
+      const tree = gen(
+        runnerProject(runner, {
+          db: ['sqlite', 'prisma'],
+          data: ['faker', 'fishery'],
+          patterns: ['object-mother'],
+          utilities: ['dayjs', 'lodash', 'jose'],
+        }),
+      );
+      const specs = ['db/prisma', 'data/factories', 'data/userMother', 'utilities/dayjs', 'utilities/lodash', 'utilities/jose'];
+      for (const spec of specs.map((s) => `tests/${s}.spec.ts`)) {
+        expect(text(tree, spec), spec).not.toContain('@playwright/test');
+        expect(text(tree, spec), spec).toContain("from '../../src/fixtures.ts'");
+      }
     }
   });
 

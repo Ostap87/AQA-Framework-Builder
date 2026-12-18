@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tsyarndbormsmulti",
     "version": "0.1.0",
-    "description": "Drizzle ORM and TypeORM on MariaDB, SQL Server, Oracle (TypeORM only) and SQLite as Yarn workspaces on Node.js 22; the @docker tests start the databases with Testcontainers",
+    "description": "Drizzle ORM, TypeORM and Prisma ORM on MariaDB, SQL Server, Oracle (TypeORM only) and SQLite as Yarn workspaces on Node.js 22; the @docker tests start the databases with Testcontainers",
     "environments": [
       "dev",
       "stage"
@@ -35,6 +35,7 @@
       "sqlite",
       "drizzle",
       "typeorm",
+      "prisma",
       "testcontainers"
     ],
     "assertions": [],
@@ -60,10 +61,10 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 14,
-    "smokeTestsMax": 14,
-    "fullTestsMin": 37,
-    "fullTestsMax": 37,
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullTestsMin": 44,
+    "fullTestsMax": 44,
     "fullRunExceedsSmoke": true,
     "docker": true
   }

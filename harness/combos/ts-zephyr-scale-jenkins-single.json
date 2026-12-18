@@ -1,0 +1,59 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Zephyr Scale Jenkins Single",
+    "artifactId": "ts-zephyr-scale-jenkins-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tszephyrscalejenkinssingle",
+    "version": "0.1.0",
+    "description": "Zephyr Scale through the JUnit report, without the GitHub Actions workflow (Jenkins), Node 22",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "tms": [
+      "zephyr-scale"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "jenkins"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}

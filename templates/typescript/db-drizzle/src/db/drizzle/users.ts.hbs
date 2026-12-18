@@ -15,10 +15,15 @@ import { users as sqliteUsers } from './schema/sqlite.ts';
 {{/if}}
 import type { User } from '../users.ts';
 
+{{#unless ormDialect}}
 // Each dialect has its own users table (schema/): the switches pick the one of the connection.
 
+{{/unless}}
 export async function insertUser(connection: DrizzleConnection, user: User): Promise<void> {
   try {
+{{#if ormDialect}}
+    await connection.db.insert({{ormDialect}}Users).values(user);
+{{else}}
     switch (connection.dialect) {
 {{#if has.postgresql}}
       case 'postgresql':
@@ -41,6 +46,7 @@ export async function insertUser(connection: DrizzleConnection, user: User): Pro
         break;
 {{/if}}
     }
+{{/if}}
   } catch (error) {
     // Drizzle wraps the driver's error ("Failed query: ..."); the driver's own one names the broken constraint.
 {{#if has.jest}}
@@ -63,6 +69,10 @@ function isErrorLike(value: unknown): value is Error {
 
 /** The user with `username`, or undefined. */
 export async function findUserByUsername(connection: DrizzleConnection, username: string): Promise<User | undefined> {
+{{#if ormDialect}}
+  const [user] = await connection.db.select().from({{ormDialect}}Users).where(eq({{ormDialect}}Users.username, username));
+  return user;
+{{else}}
   switch (connection.dialect) {
 {{#if has.postgresql}}
     case 'postgresql': {
@@ -89,5 +99,6 @@ export async function findUserByUsername(connection: DrizzleConnection, username
     }
 {{/if}}
   }
+{{/if}}
 }
 {{/if}}

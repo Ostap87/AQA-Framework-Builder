@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
 import { ClientError, gql } from 'graphql-request';
-{{#if (or has.pino has.testAdapter)}}
+{{#if (or has.logging has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

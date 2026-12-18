@@ -1,0 +1,57 @@
+id: sinon
+step: utilities
+group: mocks
+name: Sinon.JS
+summary:
+  en: >-
+    Sinon 22.1.0 for stubs, spies and fake timers in tests of helper code: answer calls in sequence, check how a
+    function was called, skip the waiting of a poll loop. With an example spec.
+  uk: >-
+    Sinon 22.1.0 для стабів, шпигунів і фальшивих таймерів у тестах допоміжного коду: відповідати на виклики по черзі,
+    перевіряти, як викликали функцію, пропускати очікування циклу опитування. Із прикладом специфікації.
+details:
+  en: >-
+    Why chosen: the standalone test-double library of JavaScript (BSD-3-Clause), the counterpart of Mockito for Java;
+    it works with any runner, typed by @types/sinon 22.0.2. Playwright Test has no mocking API of its own, so Sinon
+    fills that gap for framework code (retry helpers, clients, data builders). What is generated: with the examples,
+    tests/utilities/sinon.spec.ts (sinon.restore after each test). When not: the code under test runs in the browser
+    (use page.clock and page.route), or the project's unit tests run on Vitest or Jest, which bring vi.fn and jest.fn.
+  uk: >-
+    Чому обирають: окрема бібліотека тестових дублерів JavaScript (BSD-3-Clause), аналог Mockito для Java; вона
+    працює з будь-яким раннером, з типами @types/sinon 22.0.2. Playwright Test не має власного API для моків, тож Sinon
+    закриває цю прогалину для коду фреймворку (помічники повторів, клієнти, будівники даних). Що генерується: із
+    прикладами — tests/utilities/sinon.spec.ts (sinon.restore після кожного тесту). Коли не підходить: код, що
+    тестується, працює в браузері (використовуйте page.clock і page.route) або модульні тести проєкту працюють на
+    Vitest чи Jest, які мають vi.fn і jest.fn.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The example resets its mocks in test.afterEach of Playwright Test, which src/fixtures.ts of Vitest and Jest does not have; choose Playwright Test in the Test runner step.
+      uk: Приклад скидає моки в test.afterEach Playwright Test, якого src/fixtures.ts для Vitest і Jest не має; оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
+depth: full
+module: core
+versions:
+  - label: current
+    version: 22.1.0
+    artifacts: []
+    packages:
+      - name: sinon
+        version: 22.1.0
+        dev: true
+      - name: "@types/sinon"
+        version: 22.0.2
+        dev: true
+templates: [util-sinon]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/sinon
+  - https://sinonjs.org/releases/latest/
+  - https://www.npmjs.com/package/@types/sinon
+docsUrl: https://sinonjs.org/

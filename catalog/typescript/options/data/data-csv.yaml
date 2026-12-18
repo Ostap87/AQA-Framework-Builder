@@ -1,0 +1,49 @@
+id: data-csv
+step: data
+name: CSV test data (csv-parse)
+summary:
+  en: >-
+    csv-parse 7.0.3 reads test users from testdata/<env>/users.csv. Adds usersFromCsv in src/data/testData.ts and a
+    data-driven example that runs one test per user.
+  uk: >-
+    csv-parse 7.0.3 читає тестових користувачів із testdata/<env>/users.csv. Додає usersFromCsv у src/data/testData.ts
+    і data-driven приклад, що запускає окремий тест для кожного користувача.
+details:
+  en: >-
+    Why chosen: CSV is the simplest tabular format; it opens in any spreadsheet and diffs well. csv-parse (MIT, no
+    dependencies, its own types) takes the column names from the header row, drops a UTF-8 BOM (Excel writes one) and
+    reads quoted values with commas and line breaks. One folder per environment (ENV), three demo users in each.
+    When not: the values need types or nesting (choose JSON or YAML).
+  uk: >-
+    Чому обирають: CSV — найпростіший табличний формат; він відкривається в будь-якій таблиці й добре порівнюється в
+    diff. csv-parse (MIT, без залежностей, з власними типами) бере назви стовпців із рядка заголовка, відкидає UTF-8
+    BOM (його пише Excel) і читає значення в лапках із комами та переносами рядків. Окрема тека для кожного середовища
+    (ENV), по три демо-користувачі в кожній. Коли не підходить: значенням потрібні типи чи вкладеність (оберіть JSON
+    або YAML).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The data file example writes its files to the output folder of the Playwright Test test (test.info().outputPath); choose Playwright Test in the Test runner step.
+      uk: Приклад файлів даних пише файли в теку результатів тесту Playwright Test (test.info().outputPath); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 7.0.3
+    artifacts: []
+    packages:
+      - name: csv-parse
+        version: 7.0.3
+templates: [data-files]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/csv-parse
+  - https://csv.js.org/parse/
+docsUrl: https://csv.js.org/parse/

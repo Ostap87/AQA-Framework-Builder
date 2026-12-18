@@ -1,0 +1,85 @@
+{{#if project.includeExamples}}
+{{#if (or has.logging has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { CreateBucketCommand, S3Client, S3ServiceException } from '@aws-sdk/client-s3';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "deleteObject, getText, listKeys, putText, s3Config" "src/utilities/s3.ts"}}
+{{fitImport "startS3TestServer" "src/utilities/s3TestServer.ts"}}
+{{fitImport "S3TestServer" "src/utilities/s3TestServer.ts" type=true}}
+
+// AWS SDK for JavaScript v3 (s3.ts): the settings come from the environment; the @docker tests run against an
+// S3-compatible server in a container through `test:docker`.
+test.describe('S3 client settings', () => {
+  test('an S3_ENDPOINT selects that server with path-style addresses', { tag: '@smoke' }, () => {
+    expect(s3Config({ S3_ENDPOINT: 'http://localhost:9000', S3_REGION: 'eu-central-1' })).toEqual({
+      region: 'eu-central-1',
+      endpoint: 'http://localhost:9000',
+      forcePathStyle: true,
+    });
+  });
+
+  test('an S3-compatible server gets the AWS_REGION or us-east-1', () => {
+    const server = { S3_ENDPOINT: 'http://localhost:9000' };
+    expect(s3Config({ ...server, AWS_REGION: 'eu-west-1' })).toMatchObject({ region: 'eu-west-1' });
+    expect(s3Config(server)).toMatchObject({ region: 'us-east-1' });
+  });
+
+  test('without an endpoint the AWS SDK finds the region itself unless S3_REGION overrides it', () => {
+    expect(s3Config({ AWS_REGION: 'eu-west-1' })).toEqual({});
+    expect(s3Config({ S3_REGION: 'eu-west-2' })).toEqual({ region: 'eu-west-2' });
+  });
+});
+
+test.describe('S3 bucket (container)', { tag: '@docker' }, () => {
+  // One worker runs these tests in order, so they share one server.
+  test.describe.configure({ mode: 'default' });
+  let server: S3TestServer | undefined;
+  let s3: S3Client;
+  const bucket = 'test-data';
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    // The first run pulls the image.
+    test.setTimeout(300_000);
+    server = await startS3TestServer();
+    s3 = new S3Client({
+      ...s3Config({ S3_ENDPOINT: server.endpoint }),
+      credentials: { accessKeyId: server.accessKey, secretAccessKey: server.secretKey },
+    });
+    await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+  });
+
+  test.afterAll(async () => {
+    // Unset when Docker is missing (the hook skipped the group).
+    (s3 as S3Client | undefined)?.destroy();
+    await server?.stop();
+  });
+
+  test('a text object is written and read back', async () => {
+    await putText(s3, bucket, 'orders/1.json', '{"id":1}', 'application/json');
+
+    expect(await getText(s3, bucket, 'orders/1.json')).toBe('{"id":1}');
+  });
+
+  test('the keys under a prefix are listed and a deleted one is gone', async () => {
+    await putText(s3, bucket, 'reports/a.txt', 'a');
+    await putText(s3, bucket, 'reports/b.txt', 'b');
+    await putText(s3, bucket, 'other/c.txt', 'c');
+
+    expect((await listKeys(s3, bucket, 'reports/')).sort()).toEqual(['reports/a.txt', 'reports/b.txt']);
+
+    await deleteObject(s3, bucket, 'reports/a.txt');
+    expect(await listKeys(s3, bucket, 'reports/')).toEqual(['reports/b.txt']);
+  });
+
+  test('reading a missing object fails with NoSuchKey', async () => {
+    const error: unknown = await getText(s3, bucket, 'missing.txt').catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(S3ServiceException);
+    expect((error as S3ServiceException).name).toBe('NoSuchKey');
+  });
+});
+{{/if}}

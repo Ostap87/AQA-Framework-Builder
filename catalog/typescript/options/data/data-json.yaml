@@ -1,0 +1,46 @@
+id: data-json
+step: data
+name: JSON test data
+summary:
+  en: >-
+    Reads test users from testdata/<env>/users.json with JSON.parse, no package needed. Adds usersFromJson in
+    src/data/testData.ts and a data-driven example that runs one test per user.
+  uk: >-
+    Читає тестових користувачів із testdata/<env>/users.json через JSON.parse, без додаткового пакета. Додає
+    usersFromJson у src/data/testData.ts і data-driven приклад, що запускає окремий тест для кожного користувача.
+details:
+  en: >-
+    Why chosen: JSON keeps types (numbers, booleans, nested objects) and is the format of most API payloads, and Node.js
+    reads it without a library. One folder per environment (ENV), three demo users in each; a missing file or a row
+    without id, name or email fails with the path and the row. When not: people outside the team edit the data in a
+    spreadsheet (choose CSV or Excel) or the file needs comments (choose YAML).
+  uk: >-
+    Чому обирають: JSON зберігає типи (числа, булеві значення, вкладені об'єкти) і є форматом більшості API-запитів, а
+    Node.js читає його без бібліотеки. Окрема тека для кожного середовища (ENV), по три демо-користувачі в кожній;
+    відсутній файл чи рядок без id, name або email падає з назвою файлу та рядком. Коли не підходить: дані редагують
+    люди поза командою в таблиці (оберіть CSV або Excel) чи у файлі потрібні коментарі (оберіть YAML).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The data file example writes its files to the output folder of the Playwright Test test (test.info().outputPath); choose Playwright Test in the Test runner step.
+      uk: Приклад файлів даних пише файли в теку результатів тесту Playwright Test (test.info().outputPath); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# JSON.parse of Node.js: no npm package.
+templates: [data-files]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://nodejs.org/api/fs.html#fsreadfilesyncpath-options
+  - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse
+docsUrl: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse

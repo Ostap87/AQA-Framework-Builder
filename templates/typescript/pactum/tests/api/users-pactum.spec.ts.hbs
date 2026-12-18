@@ -1,9 +1,9 @@
 {{#if project.includeExamples}}
-import { usePactum } from '{{importOf "src/api/pactum/pactumClient.ts"}}';
+import { type PactumResponse, usePactum } from '{{importOf "src/api/pactum/pactumClient.ts"}}';
 {{#if has.faker}}
 import { newUser } from '{{importOf "src/data/users.ts"}}';
 {{/if}}
-{{#if (or has.pino has.testAdapter)}}
+{{#if (or has.logging has.testAdapter)}}
 import { expect, test } from '{{importOf "src/fixtures.ts"}}';
 {{else}}
 import { expect, test } from '@playwright/test';
@@ -20,19 +20,19 @@ const { spec } = usePactum();
 // The same users API as users.spec.ts, called with PactumJS: the request and its expectations in one chain.
 test.describe('users API (PactumJS)', () => {
   test('GET /users/1 returns the demo user', { tag: '@smoke' }, async () => {
-    const response = await spec()
+    const { json } = (await spec()
       .get('/users/{id}')
       .withPathParams('id', 1)
       .expectStatus(200)
-      .expectJsonLike({ id: 1, username: 'demo-user', active: true });
+      .expectJsonLike({ id: 1, username: 'demo-user', active: true })) as PactumResponse;
 
 {{#if has.ajv}}
-    expectJsonSchema('user.schema.json', response.json);
+    expectJsonSchema('user.schema.json', json);
 {{/if}}
 {{#if has.zod}}
-    expect(parseWith(UserSchema, response.json).displayName).toBe('Demo User');
+    expect(parseWith(UserSchema, json).displayName).toBe('Demo User');
 {{else}}
-    expect(response.json).toHaveProperty('displayName', 'Demo User');
+    expect(json).toHaveProperty('displayName', 'Demo User');
 {{/if}}
   });
 
@@ -42,9 +42,9 @@ test.describe('users API (PactumJS)', () => {
 {{else}}
     const user = { id: 'user-46', username: 'pactum-user' };
 {{/if}}
-    const response = await spec().post('/users').withJson(user).expectStatus(201);
+    const { json } = (await spec().post('/users').withJson(user).expectStatus(201)) as PactumResponse;
 
-    expect(response.json).toMatchObject(user);
+    expect(json).toMatchObject(user);
   });
 });
 {{/if}}

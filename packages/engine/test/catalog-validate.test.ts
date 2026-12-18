@@ -796,6 +796,28 @@ describe('validateCatalog', () => {
       expect(validateCatalog(catalog({ language: 'typescript', steps, options: [c, d] }), schemas)).toEqual([]);
     });
 
+    it('reports a pinned dependency (plan 7d4) no option provides', () => {
+      const sqlite = option({ id: 'better-sqlite3', default: true, versions: [{ label: 'current', version: '13.2.0', artifacts: [], packages: [{ name: 'better-sqlite3', version: '13.2.0' }] }] });
+      const adapter = (dependency: string) =>
+        option({
+          id: 'prisma',
+          step: 'quality',
+          default: false,
+          versions: [{ label: 'current', version: '7.10.1', artifacts: [], packages: [{ name: '@prisma/adapter-better-sqlite3', version: '7.10.1', pinDependencies: [dependency] }] }],
+        });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      expect(validateCatalog(catalog({ steps, options: [sqlite, adapter('better-sqlite3')] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ steps, options: [sqlite, adapter('better-sqlite')] }), schemas)).toEqual([
+        {
+          optionId: 'prisma',
+          message: 'npm package @prisma/adapter-better-sqlite3 pins its dependency better-sqlite, which no option of the catalog adds as a package',
+          entity: 'option',
+          entityId: 'prisma',
+          pointer: '/versions/0/packages/0/pinDependencies/0',
+        },
+      ]);
+    });
+
     it('accepts allowedScripts and taggedRuns (plan 7c3), and reports a package both allowed and blocked', () => {
       const withVariant = (id: string, variant: Record<string, unknown>) =>
         option({ id, default: id === 'java-21', versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: id, version: '1.0.0' }], ...variant }] });

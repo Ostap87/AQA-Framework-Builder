@@ -8,23 +8,27 @@
  * framework and test files go to their workspace module; the `pathOf`, `importOf` and `upToRoot` helpers follow it). `*.hbs` files are rendered with a
  * `TsTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. The path token `{{env}}` produces one file per
- * environment (rendered with that `env`). Line endings are normalized: CRLF for `*.cmd` / `*.bat`, LF otherwise;
- * `*.sh` files get mode 0755. `package.json` is built by `buildPackageJson`, never templated.
+ * environment (rendered with that `env`), and `{{adr}}` one file per architecture decision record (plan 7f1a, as for Java). Line endings are normalized: CRLF for `*.cmd` / `*.bat`, LF otherwise;
+ * `*.sh` files and the git hooks (`.githooks/`) get mode 0755. `package.json` is built by `buildPackageJson`, never templated;
+ * so is the `knip.json` of the Knip option (`buildKnipJson`, from the files the templates produced).
  *
  * Template flags are derived generically, never from option id lists: `has.<option id>` for every resolved option, the
  * camelCase alias of a hyphenated id (`allure-playwright` → `has.allurePlaywright`), and `has.<step id>` for every step
  * with a resolved option (`has.web`, `has.api`, ...).
  */
-import { optionWarnings } from '@fb/engine';
+import { displayProject, optionWarnings } from '@fb/engine';
 import type { I18n, Language, Option, OptionId, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
-import type { Caveat, StackEntry } from '../render.ts';
+import type { Caveat, DomainNotes, StackEntry } from '../render.ts';
+import { domainNotes } from '../domain-notes.ts';
 import type { TemplateSource } from '../template-source.ts';
-import { LEARNING_STEP } from '../adr.ts';
+import { adrRecords, LEARNING_STEP } from '../adr.ts';
+import type { AdrRecord } from '../adr.ts';
 import { buildPackageJson, packageScripts, pnpmSettingsSummary, workspaceFiles } from './package-json.ts';
 import { taggedRunsOf } from '../tagged-runs.ts';
 import { packageManagerOf } from './package-manager.ts';
+import { buildKnipJson } from './knip-json.ts';
 import type { PackageManager } from './package-manager.ts';
 import { browsersOf } from './browsers.ts';
 import type { Browsers } from './browsers.ts';
@@ -35,7 +39,7 @@ import { testRunnerOptionOf } from './test-runner.ts';
 /** The template folder every TypeScript project starts from. */
 export const TS_CORE_FOLDER = 'core';
 const EXECUTABLE = 0o755;
-const PATH_TOKENS = new Set(['env']);
+const PATH_TOKENS = new Set(['env', 'adr']);
 
 /** A resolved option as the templates see it (README stack table, tutorials). */
 export interface TsOptionEntry {
@@ -55,6 +59,13 @@ export interface TsStamp {
   language: Language;
   /** The canonical selection (keys in a fixed order, `language` first). */
   selection: Selection;
+}
+
+/** The code-check scripts of a project (`TsTemplateContext.checks`). */
+export interface TsChecks {
+  lint: boolean;
+  format: boolean;
+  knip: boolean;
 }
 
 export interface TsTemplateContext {
@@ -87,6 +98,10 @@ export interface TsTemplateContext {
   has: Record<string, boolean>;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
   env: string;
+  /** The decision records of the selection (`docs/adr/README.md`; plan 7f1a). */
+  adrs: AdrRecord[];
+  /** The record a `{{adr}}` file is rendered for; elsewhere `null`. */
+  adr: AdrRecord | null;
   /** The first configured environment, used when `ENV` is not set. */
   defaultEnv: string;
   environments: string[];
@@ -96,6 +111,18 @@ export interface TsTemplateContext {
   stepOptions: Record<string, string>;
   /** The npm scripts of `package.json` in its order (README). */
   scripts: { name: string; command: string }[];
+  /**
+   * The code checks the scripts provide, whichever option supplies them (plan 7f1d2): `lint` (a `lint` script),
+   * `format` (a `format:check` script) and `knip` (a `knip` script). The CI, the pull request templates and AGENTS.md
+   * run the scripts through these; only text about a tool itself uses `has.<option>`.
+   */
+  checks: TsChecks;
+  /**
+   * The one SQL dialect of Drizzle and Prisma (`postgresql`, `mysql` for MySQL or MariaDB, `mssql`, `sqlite`) when the
+   * project selects exactly one, else `null` (plan 7f1d2): their code then takes it directly instead of a `switch` with
+   * one `case`, which the strict lint rules report as an always-true comparison.
+   */
+  ormDialect: string | null;
   /**
    * The names of the npm scripts the resolved options of each step add, in resolution order (plan 7f2:
    * `{{#each stepScripts.nonfunctional}}` lists the runs of the CI's non-functional job); a step without scripts has an empty list.
@@ -110,6 +137,8 @@ export interface TsTemplateContext {
   stack: StackEntry[];
   /** Warnings of the selected options (`warnWith`); empty when there are none. */
   caveats: Caveat[];
+  /** The domain preset of the selection for the README "Domain notes" (plan 7i1b, as for Java); `null` for Generic. */
+  domain: DomainNotes | null;
   generatorVersion: string;
   catalogVersion: string;
   stamp: TsStamp;
@@ -162,6 +191,17 @@ export function tsTemplateFlags(resolved: ResolvedProject): Record<string, boole
   return has;
 }
 
+/** See `TsTemplateContext.ormDialect`. */
+export function ormDialectOf(has: Record<string, boolean>): string | null {
+  const dialects = [
+    has['postgresql'] ? 'postgresql' : null,
+    has['mysql'] || has['mariadb'] ? 'mysql' : null,
+    has['mssql'] ? 'mssql' : null,
+    has['sqlite'] ? 'sqlite' : null,
+  ].filter((d) => d !== null);
+  return dialects.length === 1 ? dialects[0]! : null;
+}
+
 /** The selection with its keys in a fixed order, `language` first (the same order as `canonicalSelection`). */
 function canonical(selection: Selection, language: Language): Selection {
   const { project, structure, choices, moduleRenames, preset } = selection;
@@ -184,11 +224,11 @@ function caveats(resolved: ResolvedProject): Caveat[] {
   );
 }
 
-function expandPath(path: string, sourcePath: string): (env: string) => string {
+function expandPath(path: string, sourcePath: string): (values: { env: string; adr: string }) => string {
   for (const [token, name] of path.matchAll(/\{\{([^}]*)\}\}/g)) {
     if (!PATH_TOKENS.has(name!)) throw new Error(`Unknown path token "${token}" in template "${sourcePath}".`);
   }
-  return (env) => path.replace(/\{\{env\}\}/g, env);
+  return (values) => path.replace(/\{\{(env|adr)\}\}/g, (_, name: 'env' | 'adr') => values[name]);
 }
 
 function normalizeLineEndings(path: string, content: string): string {
@@ -250,8 +290,11 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
 
   let learn: TsLearnContext | null = null;
   const layout = tsLayoutOf(resolved);
+  const adrs = adrRecords(displayProject(resolved));
+  const scripts = packageScripts(resolved);
+  const has = tsTemplateFlags(resolved);
   const runner = testRunnerOptionOf(resolved);
-  const base: Omit<TsTemplateContext, 'env' | 'learn' | 'file'> = {
+  const base: Omit<TsTemplateContext, 'env' | 'adr' | 'learn' | 'file'> = {
     project,
     language: resolved.language,
     lang: 'en',
@@ -264,7 +307,8 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     pnpmSettings: pnpmSettingsSummary(resolved),
     browsers: browsersOf(resolved),
     layout,
-    has: tsTemplateFlags(resolved),
+    has,
+    adrs,
     defaultEnv,
     environments: project.environments,
     options: resolved.options.map(({ option, variant, auto }) => ({
@@ -276,7 +320,9 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       packages: (variant.packages ?? []).map((p) => `${p.name}@${p.version}`).join(' '),
     })),
     stepOptions: stepOptionNames(resolved),
-    scripts: Object.entries(packageScripts(resolved)).map(([name, command]) => ({ name, command })),
+    scripts: Object.entries(scripts).map(([name, command]) => ({ name, command })),
+    checks: { lint: 'lint' in scripts, format: 'format:check' in scripts, knip: 'knip' in scripts },
+    ormDialect: ormDialectOf(has),
     stepScripts: stepScriptNames(resolved),
     taggedRuns: taggedRunsOf(resolved),
     stack: resolved.options.map(({ option, variant }) => ({
@@ -286,6 +332,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       version: variant.version,
     })),
     caveats: caveats(resolved),
+    domain: domainNotes(resolved),
     generatorVersion: meta.generatorVersion,
     catalogVersion: resolved.catalogVersion,
     stamp: {
@@ -308,7 +355,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
           : `Two templates produce "${path}" (the second is "${source}").`,
       );
     }
-    files.set(path, path.endsWith('.sh') ? { content, mode: EXECUTABLE } : { content });
+    files.set(path, path.endsWith('.sh') || path.startsWith('.githooks/') ? { content, mode: EXECUTABLE } : { content });
   };
 
   const seen = new Set<string>();
@@ -330,15 +377,18 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : rel;
       const expand = expandPath(outRel, source);
       const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
+      const records: (AdrRecord | null)[] = outRel.includes('{{adr}}') ? adrs : [null];
       for (const env of envs) {
-        const path = layout.place(expand(env));
-        const raw = templates.read(source);
-        const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env, learn, file: path }) : raw;
-        if (isTemplate && content.trim() === '') continue;
-        emit(path, normalizeLineEndings(path, content), source);
-        const produced = producedBy.get(ownerId) ?? [];
-        produced.push(path);
-        producedBy.set(ownerId, produced);
+        for (const adr of records) {
+          const path = layout.place(expand({ env, adr: adr?.file ?? '' }));
+          const raw = templates.read(source);
+          const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env, adr, learn, file: path }) : raw;
+          if (isTemplate && content.trim() === '') continue;
+          emit(path, normalizeLineEndings(path, content), source);
+          const produced = producedBy.get(ownerId) ?? [];
+          produced.push(path);
+          producedBy.set(ownerId, produced);
+        }
       }
     }
   };
@@ -349,6 +399,12 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
   for (const { option } of resolved.options) {
     if (deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
+  }
+  // knip.json lists the entry files the templates produced, so it is built after them (and before the tutorials list it).
+  const knipOwner = resolved.options.find(({ variant }) => variant.scripts?.['knip'] !== undefined)?.option.id;
+  if (knipOwner !== undefined) {
+    emit('knip.json', buildKnipJson(resolved, files), `option "${knipOwner}"`);
+    producedBy.set(knipOwner, [...(producedBy.get(knipOwner) ?? []), 'knip.json']);
   }
   if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(resolved, producedBy);
   for (const { option } of resolved.options) {

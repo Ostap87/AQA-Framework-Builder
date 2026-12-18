@@ -4,6 +4,12 @@ import { join, sep } from 'node:path';
 {{/if}}
 import { defineConfig, devices } from '@playwright/test';
 import { env } from '{{importOf "src/config/env.ts"}}';
+{{#if has.reportportal}}
+import { reportPortalReporter } from '{{importOf "src/reporting/reportPortal.ts"}}';
+{{/if}}
+{{#if has.azureTestPlans}}
+import { azureTestPlansReporter } from '{{importOf "src/reporting/azureTestPlans.ts"}}';
+{{/if}}
 {{#if has.playwrightServer}}
 import { remoteConnectOptions } from '{{importOf "src/infra/remoteBrowser.ts"}}';
 {{/if}}
@@ -42,6 +48,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: env.ci,
   retries: env.ci ? 2 : 0,
+{{#if (or has.allurePlaywright has.ci has.xray has.zephyrScale has.testrail has.monocartReporter has.reportportal has.qase has.azureTestPlans)}}
   reporter: [
     ['list'],
     ['html', { open: 'never' }],
@@ -51,11 +58,29 @@ export default defineConfig({
 {{#if has.ci}}
     // JUnit XML for the test results view of the CI server (the files under .github, .gitlab-ci.yml, Jenkinsfile, ...).
     ['junit', { outputFile: 'test-results/junit.xml' }],
+{{else if (or has.xray has.zephyrScale has.testrail)}}
+    // JUnit XML for the import into the test management tool (README, Test management).
+    ['junit', { outputFile: 'test-results/junit.xml' }],
 {{/if}}
 {{#if has.monocartReporter}}
     ['monocart-reporter', { name: {{js project.name}}, outputFile: 'monocart-report/index.html' }],
 {{/if}}
+{{#if has.reportportal}}
+    // ReportPortal, only when RP_ENABLE=true (src/reporting/reportPortal.ts).
+    ...reportPortalReporter(env.reportPortal, env.name),
+{{/if}}
+{{#if has.qase}}
+    // Qase, only when QASE_MODE is not off; the reporter reads QASE_MODE and the other QASE_* variables itself.
+    ...(env.qaseMode === 'off' ? [] : [['playwright-qase-reporter', {}] as const]),
+{{/if}}
+{{#if has.azureTestPlans}}
+    // Azure Test Plans, only when AZURE_TEST_PLAN_ID is set (src/reporting/azureTestPlans.ts).
+    ...azureTestPlansReporter(env.azureTestPlans, env.name),
+{{/if}}
   ],
+{{else}}
+  reporter: [['list'], ['html', { open: 'never' }]],
+{{/if}}
   use: {
     baseURL: env.baseUrl,
     trace: 'retain-on-failure',

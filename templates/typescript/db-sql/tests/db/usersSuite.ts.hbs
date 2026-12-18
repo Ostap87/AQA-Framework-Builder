@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
 {{#if (or has.testcontainers has.sqlite)}}
-{{#if (or has.pino has.testAdapter)}}
+{{#if (or has.logging has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';
@@ -26,7 +26,7 @@ import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
 export interface UsersStore {
   insertUser: (user: User) => Promise<void>;
   findUserByUsername: (username: string) => Promise<User | undefined>;
-{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm)}}
+{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm has.prisma)}}
   /** Applies the migrations not applied yet, when the table comes from migrations. */
   migrate?: () => Promise<void>;
 {{/if}}
@@ -73,7 +73,7 @@ export interface UsersSuiteOptions {
   /** The database runs in a container: the tests are tagged @docker and skip themselves without Docker. */
   docker?: boolean;
 {{/if}}
-{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm)}}
+{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm has.prisma)}}
   /** The table comes from migrations: a test applies them again. */
   migrations?: boolean;
 {{/if}}
@@ -120,7 +120,7 @@ export function usersSuite(title: string, options: UsersSuiteOptions): void {
 
       await expect(users().insertUser(duplicate)).rejects.toThrow(options.duplicateError);
     });
-{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm)}}
+{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm has.prisma)}}
 
     if (options.migrations) {
       const migrateAgain = (): Promise<void> => {

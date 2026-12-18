@@ -1,7 +1,7 @@
 {{#if project.includeExamples}}
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-{{#if has.pino}}
+{{#if has.logging}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

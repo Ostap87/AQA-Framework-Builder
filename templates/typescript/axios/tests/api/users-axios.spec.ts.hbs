@@ -3,7 +3,7 @@ import { createApiClient } from '{{importOf "src/api/axios/axiosClient.ts"}}';
 {{#if has.faker}}
 import { newUser } from '{{importOf "src/data/users.ts"}}';
 {{/if}}
-{{#if (or has.pino has.testAdapter)}}
+{{#if (or has.logging has.testAdapter)}}
 import { expect, test } from '{{importOf "src/fixtures.ts"}}';
 {{else}}
 import { expect, test } from '@playwright/test';
