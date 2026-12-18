@@ -175,6 +175,28 @@ describe('Knip (plan 7f1d2)', () => {
     expect(config['rules']).toBeUndefined();
   });
 
+  it('Vitest and Jest: the demo SUT is a root entry, jest-junit is loaded by name and ESLint has no Playwright plugin', () => {
+    const runner = (id: string): Record<string, string[]> => ({
+      runner: [id],
+      web: [],
+      browsers: [],
+      api: ['fetch'],
+      reporting: [],
+      quality: ['eslint', 'knip'],
+    });
+    for (const id of ['vitest', 'jest']) {
+      const single = gen(runner(id));
+      const config = JSON.parse(text(single, 'knip.json')) as Record<string, any>;
+      expect(config['entry'], id).toEqual(['src/**/*.ts', 'demo-sut/server.mjs']);
+      expect(text(single, 'package.json'), id).not.toContain('eslint-plugin-playwright');
+      expect(text(single, 'eslint.config.mjs'), id).not.toContain('eslint-plugin-playwright');
+      const multi = JSON.parse(text(gen(runner(id), 'multi'), 'knip.json')) as Record<string, any>;
+      expect(multi['workspaces']['.'], id).toEqual({ entry: ['demo-sut/server.mjs'] });
+    }
+    expect(JSON.parse(text(gen(runner('jest')), 'knip.json'))['ignoreDependencies']).toContain('jest-junit');
+    expect(text(gen({ quality: ['eslint'] }), 'package.json')).toContain('eslint-plugin-playwright');
+  });
+
   it('only warns about unused dependencies without the example tests', () => {
     const resolved = resolve(catalog, { ...withChoices({ quality: ['knip'] }), project: { ...defaults.project, includeExamples: false } });
     const config = JSON.parse(text(generate(resolved, TEMPLATES, META), 'knip.json')) as Record<string, unknown>;

@@ -16,7 +16,7 @@ edit this file by hand.
 
 Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo. _(plan 7i1b)_
 
-- Java options without a TypeScript counterpart in the catalog (Appium, axe, Gatling, ZAP, visual comparison, OWASP Dependency-Check, HashiCorp Vault, Prowide, Bouncy Castle, Awaitility) are not recommended; the notes name the Node.js way instead (expect.poll and toPass for polling, node:crypto for cryptography). Recommendations for the non-functional options follow when those options reach the TypeScript catalog.
+- Java options without a TypeScript counterpart in the catalog (Appium, Prowide, Bouncy Castle, Awaitility) are not recommended; the notes name the Node.js way instead (expect.poll and toPass for polling, node:crypto for cryptography). The counterparts of axe, Gatling, ZAP, visual comparison, OWASP Dependency-Check and HashiCorp Vault (axe-playwright, gatling-js, zap, playwright-visual, dependency-audit, hashicorp-vault; 2026.12.13 and 2026.12.14) are not recommended by the presets yet.
 
 ### Added
 
@@ -39,7 +39,7 @@ Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical
 
 Starters for TypeScript: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols set every step at once on the wizard's first screen, each one a harness combo that builds and tests exactly that selection. _(plan 7i1a)_
 
-- The Java starters BDD with Cucumber, Mobile + API and TestNG + Selenium have no TypeScript counterpart (BDD, mobile and Selenium are outside the TypeScript catalog). The web starters with non-functional checks and with infrastructure follow when those steps reach the TypeScript catalog.
+- The Java starters BDD with Cucumber, Mobile + API and TestNG + Selenium have no TypeScript counterpart (BDD, mobile and TestNG are outside the TypeScript catalog; Selenium has been in it since 2026.12.11). The Infrastructure and Non-functional testing steps reached the TypeScript catalog in 2026.12.13 and 2026.12.14; TypeScript starters for them, like the Java web starters with non-functional checks and with infrastructure, are not added yet.
 
 ### Added
 

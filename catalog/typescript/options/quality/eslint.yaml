@@ -5,10 +5,10 @@ name: ESLint + typescript-eslint
 summary:
   en: >-
     ESLint 10.16.0 with a flat eslint.config.mjs: the recommended rules of @eslint/js 10.0.1 and typescript-eslint
-    8.75.0, plus eslint-plugin-playwright 2.12.2 for test code. The lint script checks the project.
+    8.75.0, plus eslint-plugin-playwright 2.12.2 for the Playwright Test specs. The lint script checks the project.
   uk: >-
     ESLint 10.16.0 з плоским eslint.config.mjs: рекомендовані правила @eslint/js 10.0.1 і typescript-eslint 8.75.0, а
-    також eslint-plugin-playwright 2.12.2 для тестового коду. Скрипт lint перевіряє проєкт.
+    також eslint-plugin-playwright 2.12.2 для специфікацій Playwright Test. Скрипт lint перевіряє проєкт.
 details:
   en: >-
     Why chosen: the standard linter for JavaScript and TypeScript; the Playwright plugin catches test mistakes such as
@@ -35,8 +35,10 @@ constraints:
 depth: wired
 module: root
 versions:
+  # eslint.config.mjs imports the Playwright plugin only with Playwright Test, so the package comes only with it.
   - label: current
     version: 10.16.0
+    requiresAnyOf: [playwright-test]
     artifacts: []
     packages:
       - name: eslint
@@ -50,6 +52,21 @@ versions:
         dev: true
       - name: eslint-plugin-playwright
         version: 2.12.2
+        dev: true
+    scripts:
+      lint: eslint .
+  - label: current
+    version: 10.16.0
+    artifacts: []
+    packages:
+      - name: eslint
+        version: 10.16.0
+        dev: true
+      - name: "@eslint/js"
+        version: 10.0.1
+        dev: true
+      - name: typescript-eslint
+        version: 8.75.0
         dev: true
     scripts:
       lint: eslint .

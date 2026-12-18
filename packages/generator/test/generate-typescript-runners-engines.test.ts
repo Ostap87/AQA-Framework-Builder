@@ -65,6 +65,21 @@ describe('TypeScript runners (plan 7g)', () => {
     expect(text(tree, 'README.md')).not.toContain('playwright install');
   });
 
+  it('Jest: every TypeScript file of the utilities runs through its strip-only transform', async () => {
+    const { stripTypeScriptTypes } = await import('node:module');
+    const base = runnerProject('jest');
+    const states = evaluate(catalog, base);
+    const utilities = catalog.options
+      .filter((option) => option.step === 'utilities' && states[option.id]?.state !== 'disabled')
+      .map((option) => option.id);
+    expect(utilities).toEqual(expect.arrayContaining(['mailpit', 'ssh2']));
+    const selection = runnerProject('jest', { utilities });
+    expect(validateSelection(catalog, selection)).toEqual([]);
+    const tree = gen(selection);
+    const sources = [...tree.keys()].filter((path) => path.endsWith('.ts') && !path.endsWith('.d.ts'));
+    for (const path of sources) expect(() => stripTypeScriptTypes(text(tree, path)), path).not.toThrow();
+  });
+
   it('Jest: its config, the type-stripping transform and title-filtered scripts', () => {
     const tree = gen(runnerProject('jest'));
     expect(tree.has('jest.config.ts')).toBe(true);

@@ -2,8 +2,10 @@
  * The `knip.json` of a project with the Knip option (plan 7f1d2), built from the generated files rather than templated:
  * which workspaces have a `src/`, whether `allurerc.mjs` and a Prisma config were emitted.
  *
- * Single layout: `entry` is `src/**\/*.ts` (plus `allurerc.mjs`, which Knip has no plugin for). Multi layout: the root
- * workspace gets `allurerc.mjs` (or nothing) and every workspace with a `src/` the same `src/**\/*.ts` entry; the
+ * Single layout: `entry` is `src/**\/*.ts` plus `allurerc.mjs`, which Knip has no plugin for, and, without Playwright
+ * Test, `demo-sut/server.mjs`: Vitest and Jest start it from a path in src/support/demoSut.ts, which Knip does not
+ * follow (the Playwright plugin of Knip reads it from the webServer command). Multi layout: the root workspace gets
+ * those two entries (or nothing) and every workspace with a `src/` the same `src/**\/*.ts` entry; the
  * workspace packages are ignored as dependencies because a module imports them by name while the dependencies live in
  * the root `package.json`. The npm packages marked `loadedByName` (a reporter named in `playwright.config.ts`, a driver
  * a library loads) are ignored too. Without the example tests nothing imports most dependencies yet, so they are
@@ -16,6 +18,7 @@ const SCHEMA = 'https://unpkg.com/knip@6/schema.json';
 const PRINT_WIDTH = 120;
 const SOURCES = 'src/**/*.ts';
 const ALLURE_CONFIG = 'allurerc.mjs';
+const DEMO_SUT = 'demo-sut/server.mjs';
 
 type Json = string | boolean | Json[] | { [key: string]: Json };
 
@@ -55,15 +58,16 @@ export function buildKnipJson(resolved: ResolvedProject, paths: readonly string[
     paths.some((path) => path.startsWith(`${prefix}src/db/prisma/`) && path.endsWith('.config.ts'))
       ? { prisma: { config: ['src/db/prisma/*.config.ts'] } }
       : {};
-  const allure = paths.includes(ALLURE_CONFIG) ? [ALLURE_CONFIG] : [];
+  const playwrightTest = resolved.options.some(({ option }) => option.id === 'playwright-test');
+  const rootEntries = [ALLURE_CONFIG, ...(playwrightTest ? [] : [DEMO_SUT])].filter((path) => paths.includes(path));
 
   const config: Record<string, Json> = { $schema: SCHEMA };
   let ignored = loadedByName;
   if (!layout.multi) {
-    Object.assign(config, { entry: [SOURCES, ...allure] }, prisma(''));
+    Object.assign(config, { entry: [SOURCES, ...rootEntries] }, prisma(''));
   } else {
     ignored = [...layout.workspaces.map((w) => w.packageName), ...loadedByName];
-    const workspaces: Record<string, Json> = { '.': allure.length > 0 ? { entry: allure } : {} };
+    const workspaces: Record<string, Json> = { '.': rootEntries.length > 0 ? { entry: rootEntries } : {} };
     for (const w of layout.workspaces) {
       if (paths.some((path) => path.startsWith(`${w.dir}/src/`))) workspaces[w.dir] = { entry: [SOURCES], ...prisma(`${w.dir}/`) };
     }

@@ -1,0 +1,81 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Jest Biome Gitleaks Multi",
+    "artifactId": "ts-pnpm-jest-biome-gitleaks-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmjestbiomegitleaksmulti",
+    "version": "0.1.0",
+    "description": "Jest with Biome, Knip, Husky + lint-staged, Gitleaks and Sonar as pnpm workspaces on Node.js 22 on GitLab with GitLab CI/CD; SQLite with Prisma, convict, pino and utilities",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "buildtool": [
+      "pnpm"
+    ],
+    "runner": [
+      "jest"
+    ],
+    "web": [],
+    "api": [
+      "axios"
+    ],
+    "protocols": [],
+    "db": [
+      "sqlite",
+      "prisma"
+    ],
+    "assertions": [
+      "ajv"
+    ],
+    "data": [
+      "faker",
+      "fishery"
+    ],
+    "config": [
+      "convict"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "utilities": [
+      "dayjs",
+      "lodash"
+    ],
+    "patterns": [
+      "object-mother"
+    ],
+    "quality": [
+      "biome",
+      "knip",
+      "husky",
+      "gitleaks",
+      "sonar"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 31,
+    "fullTestsMax": 31,
+    "fullRunExceedsSmoke": true,
+    "gitHook": true,
+    "husky": true
+  }
+}

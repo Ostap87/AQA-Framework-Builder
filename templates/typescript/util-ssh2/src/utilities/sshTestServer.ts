@@ -15,11 +15,15 @@ export interface SshTestServerOptions {
  * one user with a password and answers commands from a table. Use it to test the SSH client code without a real host.
  */
 export class SshTestServer {
-  private constructor(
-    private readonly server: Server,
-    private readonly connections: Set<Connection>,
-    readonly port: number,
-  ) {}
+  private readonly server: Server;
+  private readonly connections: Set<Connection>;
+  readonly port: number;
+
+  private constructor(server: Server, connections: Set<Connection>, port: number) {
+    this.server = server;
+    this.connections = connections;
+    this.port = port;
+  }
 
   static async start(options: SshTestServerOptions): Promise<SshTestServer> {
     const hostKey = ssh2.utils.generateKeyPairSync('ed25519').private;

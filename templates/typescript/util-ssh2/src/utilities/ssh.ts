@@ -14,8 +14,10 @@ export interface ExecResult {
  */
 export class SshClient {
   private failure: Error | undefined;
+  private readonly client: Client;
 
-  private constructor(private readonly client: Client) {
+  private constructor(client: Client) {
+    this.client = client;
     client.on('error', (error: Error) => {
       this.failure = error;
     });

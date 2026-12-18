@@ -98,7 +98,7 @@ sonar:
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule" && $SONAR_TOKEN
   variables:
-    GIT_DEPTH: "0"
+    GIT_DEPTH: '0'
   script:
     - |
       [ -n "$SONAR_HOST_URL" ] || unset SONAR_HOST_URL
@@ -115,7 +115,7 @@ secrets:
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
   variables:
-    GIT_DEPTH: "0"
+    GIT_DEPTH: '0'
   cache: []
   before_script: []
   script:

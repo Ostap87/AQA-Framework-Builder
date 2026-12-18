@@ -36,7 +36,11 @@ export interface Mail {
 
 /** The REST API of a Mailpit server. */
 export class MailpitClient {
-  constructor(readonly baseUrl: string) {}
+  readonly baseUrl: string;
+
+  constructor(baseUrl: string) {
+    this.baseUrl = baseUrl;
+  }
 
   /** The newest messages first; `query` uses Mailpit's search syntax (`subject:"Order 1" to:anna@example.com`). */
   async messages(query?: string): Promise<MailSummary[]> {
