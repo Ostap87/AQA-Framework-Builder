@@ -16,3 +16,6 @@ mvnw text eol=lf
 *.pdf -text
 *.woff -text
 *.woff2 -text
+
+# Vendored files of the templates as published (axe-core of the Python templates checks its SHA-256): no conversion.
+templates/**/vendor/** -text

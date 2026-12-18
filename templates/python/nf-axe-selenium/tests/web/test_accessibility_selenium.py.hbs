@@ -1,8 +1,9 @@
 {{#if project.includeExamples}}
 {{#if has.selenium}}
-"""Accessibility with axe-core in the browser Selenium WebDriver drives: the smoke check stops on blocking violations of
-the login page, also when the page has a window.axe of its own; the a11y-marked scans fail on any violation of every
-page and run only with `{{py.pm.run}}pytest -m a11y`.
+"""Accessibility with axe-core in the browser Selenium WebDriver drives: the smoke checks stop on blocking violations of
+the login page, also when the page has a window.axe of its own, and show that a page which could intercept axe-core
+fails the scan; the a11y-marked scans fail on any violation of every page and run only with
+`{{py.pm.run}}pytest -m a11y`.
 """
 
 import pytest
@@ -27,6 +28,18 @@ window.axe = {
 };
 """
 """A window.axe of the page with the vendored version: the checker must run its own axe-core all the same."""
+IMAGE_WITHOUT_ALT = """
+const image = document.createElement("img");
+image.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+image.width = 16;
+image.height = 16;
+document.body.append(image);
+"""
+"""A real violation (image-alt): the report must hold it, not the planted one."""
+ACCESSOR_AXE = 'Object.defineProperty(window, "axe", { configurable: true, get() {}, set(_axe) {} });'
+"""A window.axe a page could catch the vendored axe-core with while it loads."""
+ACCESSOR_ON_OBJECT = 'Object.defineProperty(Object.prototype, "version", { configurable: true, get() {}, set(_v) {} });'
+"""An accessor on every object: axe-core sets its version while it loads."""
 
 
 @pytest.mark.smoke
@@ -40,10 +53,30 @@ def test_the_login_page_has_no_critical_or_serious_violation(driver: WebDriver, 
 def test_a_window_axe_of_the_page_does_not_answer_for_the_vendored_axe_core(driver: WebDriver, base_url: str) -> None:
     LoginPage(driver, base_url).open()
     driver.execute_script(PLANTED_AXE, AXE_VERSION)
+    driver.execute_script(IMAGE_WITHOUT_ALT)
 
     violations = AccessibilityChecker(driver).scan(f"selenium-login-planted-{settings.browser}")
 
-    assert "planted-by-the-page" not in [violation["id"] for violation in violations]
+    found = [violation["id"] for violation in violations]
+
+    assert "image-alt" in found
+    assert "planted-by-the-page" not in found
+
+
+@pytest.mark.smoke
+def test_a_page_that_could_intercept_the_vendored_axe_core_fails_the_scan(driver: WebDriver, base_url: str) -> None:
+    LoginPage(driver, base_url).open()
+    driver.execute_script(ACCESSOR_AXE)
+
+    with pytest.raises(RuntimeError, match="accessor or read-only"):
+        AccessibilityChecker(driver).scan(f"selenium-login-accessor-{settings.browser}")
+    driver.execute_script("delete window.axe;")
+    driver.execute_script(ACCESSOR_ON_OBJECT)
+    try:
+        with pytest.raises(RuntimeError, match="Object.prototype has accessors"):
+            AccessibilityChecker(driver).scan(f"selenium-login-hooked-{settings.browser}")
+    finally:
+        driver.execute_script("delete Object.prototype.version;")
 
 
 @pytest.mark.a11y

@@ -478,16 +478,16 @@ check the helpers without the external tool{{#if has.axeSelenium}} (but the axe-
   `{{py.paths.webdriverA11y}}` takes a Selenium WebDriver{{#if has.seleniumbase}} (SeleniumBase: `sb.driver`){{/if}}, sends axe-core
   4.14.1 with every scan and runs that copy in a scope of its own (an axe-core the page ships does not replace it; the
   scan fails when a script of the page could intercept that copy while it loads, though a hostile page can still tamper
-  with the built-ins axe-core uses), runs the WCAG 2.0, 2.1 and 2.2 A and AA rules and writes the URL of the page, the
-  axe-core version and the violations (rule, impact, help link and the failing elements with their selector, shortened
-  HTML and failure summary) to `nonfunctional-reports/a11y/<name>.json` (`name`: 1 to 200 letters, digits, `_`, `.` or
-  `-`); `blocking(violations)` keeps
-  the critical and serious ones, which fail the test. A navigation during the scan fails it; when axe outruns the
+  with the built-ins axe-core uses), runs the WCAG 2.0, 2.1 and 2.2 A and AA rules and writes the URL of the page
+  (without its query and fragment, which may carry tokens; errors name it the same way), the axe-core version and the
+  violations (rule, impact, help link and the failing elements with their selector, shortened HTML and failure summary)
+  to `nonfunctional-reports/a11y/<name>.json` (`name`: 1 to 200 letters, digits, `_`, `.` or `-`, at most 200 bytes in
+  UTF-8); `blocking(violations)` keeps the critical and serious ones, which fail the test. A navigation during the scan fails it; when axe outruns the
   WebDriver script timeout, the error names the timeout and the number of elements of the page (raise the timeout with
   `driver.set_script_timeout(...)` before the scan).{{#if project.includeExamples}} Examples:
   {{#if has.selenium}}`{{py.paths.seleniumA11yTest}}`{{/if}}{{#if has.seleniumbase}}{{#if has.selenium}}, {{/if}}`{{py.paths.seleniumbaseA11yTest}}`{{/if}}
-  (a smoke test plants a `window.axe` in the page to show it is not used); `{{py.paths.a11yReportTest}}` checks the
-  checker with a fake WebDriver in the smoke run.{{/if}} The project carries axe-core:
+  (smoke tests plant a `window.axe` in the page to show it is not used, and hooks that could intercept axe-core to show
+  they fail the scan); `{{py.paths.a11yReportTest}}` checks the checker with a fake WebDriver in the smoke run.{{/if}} The project carries axe-core:
   `vendor/axe-core/axe.min.js` of the axe-core npm package, with its licence (MPL-2.0) next to it; the checker stops
   when the SHA-256 of the script is not `AXE_SHA256`, and `.editorconfig` and `.gitattributes` keep editors and git off
   `vendor/`. `vendor/axe-core/README.md` gives its source and how to update it{{#if has.renovate}} (Renovate bumps
