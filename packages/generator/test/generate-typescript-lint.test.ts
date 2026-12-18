@@ -197,6 +197,54 @@ describe('Knip (plan 7f1d2)', () => {
     expect(text(gen({ quality: ['eslint'] }), 'package.json')).toContain('eslint-plugin-playwright');
   });
 
+  it('external tools: k6 and Gatling scenarios are entries, their CLIs are ignored; Azure Playwright turns the plugin off', () => {
+    const choices = {
+      quality: ['knip'],
+      nonfunctional: ['k6', 'gatling-js', 'artillery'],
+      infrastructure: ['sauce-labs-web', 'azure-playwright'],
+      reports: ['allure-playwright', 'monocart-reporter'],
+    };
+    const single = gen(choices);
+    expect(single.has('tests/nonfunctional/k6/demoSut.k6.ts')).toBe(true);
+    expect(single.has('tests/nonfunctional/gatling/demoSut.gatling.ts')).toBe(true);
+    const config = JSON.parse(text(single, 'knip.json')) as Record<string, any>;
+    expect(config['entry']).toEqual([
+      'src/**/*.ts',
+      'allurerc.mjs',
+      'playwright.config.ts',
+      'playwright.service.config.ts',
+      'demo-sut/server.mjs',
+      'tests/**/*.spec.ts',
+      'tests/nonfunctional/gatling/*.gatling.ts',
+      'tests/nonfunctional/k6/*.k6.ts',
+    ]);
+    expect(config['ignoreBinaries']).toEqual(['saucectl']);
+    // The CLIs the launchers start, the modules of the k6 binary and the reporters named in playwright.config.ts.
+    expect(config['ignoreDependencies']).toEqual(['@gatling.io/cli', 'allure-playwright', 'artillery', 'k6', 'monocart-reporter']);
+    expect(config['playwright']).toBe(false);
+
+    const multi = gen(choices, 'multi');
+    const workspaces = JSON.parse(text(multi, 'knip.json'))['workspaces'] as Record<string, { entry?: string[] }>;
+    expect(workspaces['.']?.entry).toEqual(['allurerc.mjs', 'playwright.config.ts', 'playwright.service.config.ts', 'demo-sut/server.mjs']);
+    const nonfunctional = Object.keys(workspaces).find((dir) => multi.has(`${dir}/k6/demoSut.k6.ts`));
+    expect(multi.has(`${nonfunctional}/gatling/demoSut.gatling.ts`)).toBe(true);
+    expect(workspaces[nonfunctional!]?.entry).toEqual(['**/*.spec.ts', 'gatling/*.gatling.ts', 'k6/*.k6.ts']);
+    for (const path of [...multi.keys()].filter((p) => p.endsWith('.spec.ts'))) {
+      const dir = Object.keys(workspaces).find((d) => d !== '.' && path.startsWith(`${d}/`));
+      expect(dir, path).toBeDefined();
+      expect(workspaces[dir!]?.entry, path).toContain('**/*.spec.ts');
+    }
+
+    // Without Azure Playwright Workspaces the Playwright plugin stays on and finds the tests and the web server itself.
+    const k6Only = JSON.parse(text(gen({ quality: ['knip'], nonfunctional: ['k6'] }), 'knip.json')) as Record<string, any>;
+    expect(k6Only).toEqual({
+      $schema: 'https://unpkg.com/knip@6/schema.json',
+      entry: ['src/**/*.ts', 'tests/nonfunctional/k6/*.k6.ts'],
+      ignoreDependencies: ['k6'],
+      ignoreExportsUsedInFile: true,
+    });
+  });
+
   it('only warns about unused dependencies without the example tests', () => {
     const resolved = resolve(catalog, { ...withChoices({ quality: ['knip'] }), project: { ...defaults.project, includeExamples: false } });
     const config = JSON.parse(text(generate(resolved, TEMPLATES, META), 'knip.json')) as Record<string, unknown>;

@@ -402,7 +402,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
   // knip.json lists the entry files the templates produced, so it is built after them (and before the tutorials list it).
   const knipOwner = resolved.options.find(({ variant }) => variant.scripts?.['knip'] !== undefined)?.option.id;
   if (knipOwner !== undefined) {
-    emit('knip.json', buildKnipJson(resolved, [...files.keys()]), `option "${knipOwner}"`);
+    emit('knip.json', buildKnipJson(resolved, files), `option "${knipOwner}"`);
     producedBy.set(knipOwner, [...(producedBy.get(knipOwner) ?? []), 'knip.json']);
   }
   if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(resolved, producedBy);
