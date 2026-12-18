@@ -778,6 +778,33 @@ describe('validateCatalog', () => {
       }
     });
 
+    it('rejects pinDependencies and loadedByName in a Python catalog: only the TypeScript generator uses them', () => {
+      const withField = (field: object) =>
+        option({ id: 'python-314', default: true, versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'psycopg', version: '3.3.10', dev: true, ...field }] }] });
+      const pin = withField({ pinDependencies: ['psycopg'] });
+      const loaded = withField({ loadedByName: true });
+      expect(validateCatalog(catalog({ language: 'typescript', options: [pin] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ language: 'typescript', options: [loaded] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ language: 'python', options: [pin] }), schemas)).toEqual([
+        {
+          optionId: 'python-314',
+          message: 'PyPI package psycopg has pinDependencies; only the TypeScript generator uses pinDependencies',
+          entity: 'option',
+          entityId: 'python-314',
+          pointer: '/versions/0/packages/0/pinDependencies',
+        },
+      ]);
+      expect(validateCatalog(catalog({ language: 'python', options: [loaded] }), schemas)).toEqual([
+        {
+          optionId: 'python-314',
+          message: 'PyPI package psycopg has loadedByName; only the TypeScript generator uses loadedByName',
+          entity: 'option',
+          entityId: 'python-314',
+          pointer: '/versions/0/packages/0/loadedByName',
+        },
+      ]);
+    });
+
     it('keys PyPI packages by their PEP 503 name: typing_extensions and typing-extensions are one package (RPM-4)', () => {
       const pkg = (name: string, version: string) => [{ label: 'current' as const, version: '1', artifacts: [], packages: [{ name, version, dev: true }] }];
       const a = option({ id: 'python-314', default: true, versions: pkg('typing_extensions', '4.16.0') });

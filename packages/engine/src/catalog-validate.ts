@@ -464,6 +464,25 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     }
   }
 
+  // 3b4c. pinDependencies (plan 7d4) and loadedByName (plan 7f1d2) are TypeScript generator fields (package.json
+  // overrides, knip.json); the Python generator would drop them silently.
+  if (catalog.language === 'python') {
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        (variant.packages ?? []).forEach((p, pi) => {
+          for (const field of ['pinDependencies', 'loadedByName'] as const) {
+            if (p[field] === undefined) continue;
+            issues.push({
+              optionId: option.id,
+              message: `${packageKind} ${p.name} has ${field}; only the TypeScript generator uses ${field}`,
+              ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, field)),
+            });
+          }
+        });
+      });
+    }
+  }
+
   // 3b5. The schema's packageManager pattern is shared by every catalog: a Python option selects uv, Poetry or pip
   // (plans 9a, 9b), any other option pnpm or Yarn with a three-segment version.
   {

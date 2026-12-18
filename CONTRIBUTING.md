@@ -212,7 +212,8 @@ followed by `node harness/build-times.mjs --language typescript --timings <harne
 dependency group, else `[project] dependencies`); the generated `pyproject.toml` pins them with `==`, sorted by name.
 `sourceUrls` names the `https://pypi.org/project/<name>/` page of every package at least. The Python version is the
 `build` option's variant `version` (`"3.12"`, …) and every `build` variant has `packageManager: "uv@x.y.z"`.
-`acceptPeers`, `blockedScripts`, `allowedScripts` and `scripts` are not used; `taggedRuns` names the pytest markers
+`acceptPeers`, `blockedScripts`, `allowedScripts` and `scripts` are not used, and `pinDependencies` and `loadedByName` are
+rejected (only the TypeScript generator uses them); `taggedRuns` names the pytest markers
 (`docker`, `ai`, `a11y`, …) whose tests the default runs leave out (plans 9c–9g). A tool with no files of its own (ruff,
 mypy, pytest-html, allure-pytest) has `templates: []` and acts only through `{{#if has.<id>}}` blocks in
 `templates/python/core/pyproject.toml.hbs`. Framework code goes into `src/{{pkg}}/`. A new or bumped package may need
