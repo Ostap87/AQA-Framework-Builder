@@ -23,9 +23,12 @@ from {{dockerHelper.module}} import require_docker
 
 AZURITE_IMAGE = "mcr.microsoft.com/azure-storage/azurite:3.38.0"
 _BLOB_PORT = 10000
-# Azurite's well-known development account (published in its documentation; it is not a secret).
+# Azurite's well-known development account (published in its documentation; it is not a secret, so gitleaks is told
+# to allow it).
 _ACCOUNT = "devstoreaccount1"
-_ACCOUNT_KEY = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=="
+_ACCOUNT_KEY = (
+    "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=="  # gitleaks:allow
+)
 
 
 @pytest.mark.smoke
