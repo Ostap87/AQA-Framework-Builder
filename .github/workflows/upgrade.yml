@@ -1,7 +1,8 @@
 name: upgrade
 
 # Plan 8a: generates projects with older commits of this repository, applies scripted user edits, runs `fb upgrade`
-# with the current code and the smoke suite of the upgraded project (harness/upgrade-check.mjs).
+# with the current code and the smoke suite of the upgraded project (harness/upgrade-check.mjs): Java, TypeScript
+# (plan 7i2) and Python (plan 9i) projects.
 on:
   push:
     branches: [main]
@@ -61,8 +62,21 @@ jobs:
 
       - run: npm ci
 
-      # The Java cases use API-only selections: no browsers are needed; ts-single runs its web smoke tests on the
-      # runner's installed browser (PW_CHANNEL: msedge on Windows, chrome on Linux), nothing is downloaded.
+      # Plan 9i (N5): the py-* cases install and smoke-test the upgraded Python projects with uv (as ci.yml: `version`
+      # follows the catalog's uv@x.y.z, R-P4) and a uv-managed Python 3.14 (their build option); Poetry runs through uv.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.15
+          enable-cache: true
+          cache-dependency-glob: |
+            catalog/python/**/*.yaml
+            templates/python/**
+      - name: Install the Python of the py-* cases
+        run: uv python install 3.14
+
+      # The Java cases use API-only selections: no browsers are needed; ts-single and the py-* cases run their web smoke
+      # tests on the runner's installed browser (PW_CHANNEL: msedge on Windows, chrome on Linux), nothing is downloaded.
       - run: npm run harness:upgrade
 
       - name: Upload the upgrade check logs

@@ -12,7 +12,7 @@ import {
   resolve,
   ResolveError,
 } from '@fb/engine';
-import type { Catalog, Selection } from '@fb/engine';
+import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import {
   generate,
   GENERATOR_VERSION,
@@ -24,12 +24,12 @@ import {
   STAMP_PATH,
   summarizeUpgrade,
   decodeText,
+  upgradeLockfileNotes,
 } from '@fb/generator';
 import type { FileContent, FileTree } from '@fb/generator';
 import { formatIssue } from '../format-issue.ts';
 import { loadCatalogFromDir } from '../fs-catalog.ts';
 import { fsTemplateSource } from '../fs-templates.ts';
-import { rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { chooseBase, commitsWithCatalogVersion, describeCommit, gitCandidate, isGitRoot, MAX_GIT_CANDIDATES, workingTreeGenerationKey } from './base.ts';
 import type { BaseCandidate, BaseResult } from './base.ts';
@@ -160,12 +160,6 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   if (!stamp.ok || stamp.kind !== 'stamp') throw new Error(`${STAMP_PATH} of "${dir}" is not a generator stamp.`);
   const stampSelection = (raw as { selection: Record<string, unknown> }).selection;
   const language = typeof stampSelection.language === 'string' ? stampSelection.language : 'java';
-  rejectUnsupportedLanguage(
-    'upgrade',
-    language,
-    'projects',
-    `generate the project again (fb generate --selection ${join(dir, STAMP_PATH)}), carry your changes over by hand and run uv lock.`,
-  );
   const fromVersion = stamp.catalogVersion;
 
   const catalogDir = values.catalog ?? join(deps.repoRoot, 'catalog', language);
@@ -190,11 +184,11 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   }
   for (const message of edited.messages) deps.stdout(`${message}\n`);
 
+  let resolved: ResolvedProject;
   let theirs: FileTree;
   try {
-    theirs = generate(resolve(catalog, applyRequiredDefaults(catalog, edited.selection)), templates, {
-      generatorVersion: GENERATOR_VERSION,
-    });
+    resolved = resolve(catalog, applyRequiredDefaults(catalog, edited.selection));
+    theirs = generate(resolved, templates, { generatorVersion: GENERATOR_VERSION });
   } catch (error) {
     if (error instanceof ResolveError) {
       for (const issue of error.issues) deps.stderr(`${formatIssue(issue)}\n`);
@@ -245,6 +239,9 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     if (content !== undefined) oursMap.set(path, content);
   }
   const plan = planUpgrade({ base: base.tree, theirs, ours: oursMap });
+  // Python: the lockfile is not generated, so the upgrade leaves it alone and says how to refresh it.
+  const lockfileNotes = upgradeLockfileNotes(resolved, plan, resolvedOrUndefined(catalog, stamp.selection));
+  notes.push(...lockfileNotes);
 
   const before = chosenIds(stamp.selection);
   const after = chosenIds(edited.selection);
@@ -288,7 +285,17 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   deps.stdout(`Upgraded ${dir}: ${summarizeUpgrade(plan)}.\n`);
   if (reportPath !== undefined) deps.stdout(`Report: ${join(dir, reportPath)}\n`);
   if (attention) deps.stdout('Some files need your attention: see the Conflicts sections of the report.\n');
+  for (const note of lockfileNotes) deps.stdout(`${note}\n`);
   return attention ? EXIT_ATTENTION : EXIT_OK;
+}
+
+/** The project of `selection` in the current catalog, or undefined when it no longer resolves. */
+function resolvedOrUndefined(catalog: Catalog, selection: Selection): ResolvedProject | undefined {
+  try {
+    return resolve(catalog, applyRequiredDefaults(catalog, selection));
+  } catch {
+    return undefined;
+  }
 }
 
 /** UPGRADE.md, or UPGRADE.fb.md when the generation or one of your files has UPGRADE.md; an earlier report is replaced. */
