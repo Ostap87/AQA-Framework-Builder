@@ -12,6 +12,12 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.28 - 2026-12-19
+
+ZAP security scan: the generated ZapSecurityTest starts ZAP with -silent, so ZAP no longer downloads add-on updates at start; a newly published update of its network add-on restarted the proxy on its default port and broke the scan. _(fix: ZAP -silent)_
+
+- Only ZapSecurityTest.java changes (and the catalogVersion string); the image stays zaproxy/zap-stable:2.17.1 and runs the add-ons it ships with.
+
 ## 2026.12.27 - 2026-12-12
 
 Multi-language catalogs: catalog.json gets a title and a wizard order, and the option schema gets the npm fields packages and scripts (used by the new TypeScript catalog); no Java option changed. _(plan 7a)_

@@ -87,7 +87,9 @@ class ZapSecurityTest {
         zap = new GenericContainer<>(ZAP_IMAGE)
             .withAccessToHost(true)
             .withExposedPorts(ZAP_PORT)
-            .withCommand("zap.sh", "-daemon", "-host", "0.0.0.0", "-port", String.valueOf(ZAP_PORT),
+            // -silent: ZAP downloads no add-on updates at start (an update can restart the proxy on its default port,
+            // dropping the API on ZAP_PORT), so the pinned image is what runs.
+            .withCommand("zap.sh", "-daemon", "-silent", "-host", "0.0.0.0", "-port", String.valueOf(ZAP_PORT),
                 "-config", "api.disablekey=true", "-config", "api.addrs.addr.name=.*", "-config", "api.addrs.addr.regex=true")
             // ZAP answers a request for another host:port as a proxy (502), so an HTTP wait on the mapped port never
             // succeeds: wait for its log line, then for its API through the client (which addresses ZAP as a proxy).
