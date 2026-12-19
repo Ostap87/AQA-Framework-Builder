@@ -352,7 +352,10 @@ mark a parameter a callback must take but does not read with a leading underscor
 generated packages with `{{pyImport …}}`, which wraps them in parentheses past 120 columns (artifactId up to 64
 characters). With `allure-pytest` the redaction also registers `AllureRedaction` on `allure_commons.plugin_manager`
 (`pytest_sessionstart = allure_redaction(SECRET_VARIABLES)`): it masks the result model before the file writer and
-rewrites text attachments after it; `py-allure-rp-server-aws-keycloak-single` (Allure and ReportPortal with a
+rewrites text attachments after it. Its hooks never raise into pytest or allure: a failure warns
+(`RuntimeWarning`, the file name only) and a text attachment it cannot rewrite is deleted (fail closed);
+`tests/infra/test_redact.py` runs pytest with `--alluredir` through `pytester` and breaks `os.replace` to check
+both; `py-allure-rp-server-aws-keycloak-single` (Allure and ReportPortal with a
 Playwright server, AWS and Keycloak, Bandit and Vulture) runs its smoke test that the allure-results hold no secret.
 
 **Python plan 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` holds `axe.min.js` and `LICENSE`

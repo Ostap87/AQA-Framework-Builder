@@ -1225,7 +1225,8 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   `AUTH_PASSWORD`{{#if (or has.hashicorpVault has.awsSecretsManager)}}, {{/if}}{{/if}}{{#if has.hashicorpVault}}`VAULT_TOKEN`{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}`AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`{{/if}}{{#if has.seleniumGrid}}, `BROWSER_REMOTE_URL`{{/if}} (`SECRET_VARIABLES` of
   `{{py.packages.core}}.infra`), also escaped and URL-encoded, become `***` in the failure text and the captured output of the
   test reports (terminal, junit.xml, HTML){{#if has.allurePytest}} and in `allure-results` (the results, steps, parameters and containers before
-  allure-pytest writes them, a text attachment right after it is written){{/if}}. Only whole values are masked: values shorter than 6 characters, a part of a
+  allure-pytest writes them, a text attachment right after it is written; masking never fails a run: a text attachment
+  it cannot mask is deleted with a warning that names only the file){{/if}}. Only whole values are masked: values shorter than 6 characters, a part of a
   value (pytest shortens a long value in an assertion message; the password of a URL taken apart with `urlsplit`), the
   warnings summary, the test ids (a parametrize value in a test name), output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
   binary attachments (screenshots, traces, videos){{/if}}{{#if has.reportportal}}, the log records the ReportPortal agent sends while a test runs (the

@@ -68,6 +68,18 @@ constraints:
         SeleniumBase вимагає новіших версій idna і websockets, ніж ті, що фіксує browser-use, тож один проєкт не може
         встановити обидва; залиште один із них.
     fixStep: web
+  - type: conflictsWith
+    options: [reportportal]
+    reason:
+      en: >-
+        SeleniumBase requires a newer certifi than the newest one the ReportPortal client accepts (pytest-reportportal
+        pins reportportal-client, which caps certifi), so one project cannot install both; report the SeleniumBase
+        tests with Allure or pytest-html, or pick plain Selenium.
+      uk: >-
+        SeleniumBase вимагає новішого certifi, ніж найновіший, який приймає клієнт ReportPortal (pytest-reportportal
+        фіксує reportportal-client, що обмежує certifi зверху), тож один проєкт не може встановити обидва; звітуйте
+        тести SeleniumBase через Allure чи pytest-html або оберіть звичайний Selenium.
+    fixStep: reports
 default: false
 depth: full
 module: ui

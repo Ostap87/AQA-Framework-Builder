@@ -350,8 +350,10 @@ Vulture: тестове значення отримує вузький `# nosec 
 але не читає, позначайте підкресленням на початку (`_method`). Імпорти згенерованих пакетів пишіть через
 `{{pyImport …}}`, який понад 120 символів бере їх у дужки (artifactId до 64 символів). З `allure-pytest` маскування
 ще реєструє `AllureRedaction` у `allure_commons.plugin_manager` (`pytest_sessionstart = allure_redaction(SECRET_VARIABLES)`):
-воно маскує модель результату до запису файлу і переписує текстові вкладення після нього;
-`py-allure-rp-server-aws-keycloak-single` (Allure і ReportPortal із Playwright server, AWS і Keycloak, Bandit і
+воно маскує модель результату до запису файлу і переписує текстові вкладення після нього. Його хуки ніколи не кидають виняток у pytest чи allure: збій
+дає попередження (`RuntimeWarning`, лише ім'я файлу), а текстове вкладення, яке не вдалося переписати, видаляється
+(fail closed); `tests/infra/test_redact.py` запускає pytest з `--alluredir` через `pytester` і ламає `os.replace`, щоб
+перевірити обидва; `py-allure-rp-server-aws-keycloak-single` (Allure і ReportPortal із Playwright server, AWS і Keycloak, Bandit і
 Vulture) запускає свій smoke-тест, що в allure-results немає секрету.
 
 **Python, план 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` містить `axe.min.js` і

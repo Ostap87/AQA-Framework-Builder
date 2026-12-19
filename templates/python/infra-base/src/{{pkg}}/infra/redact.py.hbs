@@ -8,12 +8,19 @@ than MIN_SECRET_LENGTH, the warnings summary and output pytest does not capture 
 
 The `pytest_sessionstart` hook of `allure_redaction` masks the same values in allure-results: the results, steps,
 parameters and containers before allure-pytest writes them, and the text attachments right after it writes them.
-Binary attachments (screenshots, Playwright traces, videos) are not masked.
+Binary attachments (screenshots, Playwright traces, videos) are not masked. Masking never raises: a text attachment
+it cannot mask is deleted, with a warning that names only the file.
 {{/if}}
 """
 
+{{#if has.allurePytest}}
+import contextlib
+{{/if}}
 import json
 import os
+{{#if has.allurePytest}}
+import warnings
+{{/if}}
 from collections.abc import Callable, Generator, Iterable, Mapping
 {{#if has.allurePytest}}
 from pathlib import Path
@@ -135,12 +142,14 @@ def _masked(value: object, secrets: list[str]) -> object:
 class AllureRedaction:
     """An allure_commons plugin: masks the results and containers before the file writer of allure-pytest serializes
     them (tryfirst), and rewrites a text attachment after the writer has saved it (trylast; for a moment the file holds
-    the value).
+    the value). No hook raises: when a result cannot be masked, the files written for it are masked as text after the
+    writer; a file that cannot be masked is deleted (fail closed). Each failure warns, naming only the type or the file.
     """
 
     def __init__(self, names: Iterable[str], report_dir: Path) -> None:
         self._names = tuple(names)
         self._report_dir = report_dir
+        self._unmasked = False
 
     @allure_commons.hookimpl(tryfirst=True)
     def report_result(self, result: object) -> None:
@@ -154,19 +163,64 @@ class AllureRedaction:
     def report_globals(self, globals_item: object) -> None:
         self._mask(globals_item)
 
+    @allure_commons.hookimpl(trylast=True, specname="report_result")
+    def report_result_written(self, result: object) -> None:
+        self._mask_written(result)
+
+    @allure_commons.hookimpl(trylast=True, specname="report_container")
+    def report_container_written(self, container: object) -> None:
+        self._mask_written(container)
+
+    @allure_commons.hookimpl(trylast=True, specname="report_globals")
+    def report_globals_written(self, globals_item: object) -> None:
+        self._mask_written(globals_item)
+
     @allure_commons.hookimpl(trylast=True)
     def report_attached_data(self, file_name: str) -> None:
-        self._mask_file(self._report_dir / file_name)
+        self._mask_attachment(self._report_dir / file_name)
 
     @allure_commons.hookimpl(trylast=True)
     def report_attached_file(self, file_name: str) -> None:
-        self._mask_file(self._report_dir / file_name)
+        self._mask_attachment(self._report_dir / file_name)
 
     def _mask(self, item: object) -> None:
+        """Masks the item; a failure only warns: masking never raises into pytest or allure-pytest."""
         __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
-        secrets = environ_secrets(self._names)
-        if secrets:
-            _masked(item, secrets)
+        try:
+            secrets = environ_secrets(self._names)
+            if secrets:
+                _masked(item, secrets)
+        except Exception as error:  # masking never raises into pytest or allure-pytest: it warns instead
+            self._unmasked = True
+            _warn(
+                f"allure-results: a {type(item).__name__} could not be masked ({type(error).__name__}):"
+                " its file is masked as text"
+            )
+
+    def _mask_written(self, item: object) -> None:
+        """After a failed _mask, masks the written files of the item's kind as text, deleting those it cannot mask."""
+        if not self._unmasked:
+            return
+        self._unmasked = False
+        try:
+            pattern = str(getattr(item, "file_pattern", "{prefix}.json")).format(prefix="*")
+            paths = sorted(self._report_dir.glob(pattern))
+        except Exception as error:  # masking never raises into pytest or allure-pytest: it warns instead
+            _warn(f"allure-results: the files of a {type(item).__name__} could not be listed ({type(error).__name__})")
+            return
+        for path in paths:
+            self._mask_attachment(path)
+
+    def _mask_attachment(self, path: Path) -> None:
+        """Masks the attachment; when that fails, it is deleted (or emptied) and a warning names the file."""
+        __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+        try:
+            self._mask_file(path)
+        except Exception as error:  # masking never raises into pytest or allure-pytest: it fails closed instead
+            removed = _remove(path)
+            _remove(_temporary(path))
+            outcome = "removed" if removed else "kept, it could not be removed"
+            _warn(f"allure-results: the attachment {path.name} could not be masked ({type(error).__name__}): {outcome}")
 
     def _mask_file(self, path: Path) -> None:
         """Rewrites a UTF-8 text file with the secrets masked; a binary or missing file stays as it is."""
@@ -180,9 +234,35 @@ class AllureRedaction:
             return
         masked = redact(text, secrets)
         if masked != text:
-            temporary = path.with_name(path.name + ".masked.tmp")
-            temporary.write_bytes(masked.encode("utf-8"))
-            os.replace(temporary, path)
+            temporary = _temporary(path)
+            try:
+                temporary.write_bytes(masked.encode("utf-8"))
+                os.replace(temporary, path)
+            finally:
+                temporary.unlink(missing_ok=True)
+
+
+def _temporary(path: Path) -> Path:
+    """The file the masked text is written to before it replaces the attachment."""
+    return path.with_name(path.name + ".masked.tmp")
+
+
+def _remove(path: Path) -> bool:
+    """Deletes the file, or empties it when it cannot be deleted; False when it still holds its content."""
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        try:
+            path.write_bytes(b"")
+        except OSError:
+            return False
+    return True
+
+
+def _warn(message: str) -> None:
+    """Warns without raising: with `-W error` a warning is an exception, which must not reach allure-pytest."""
+    with contextlib.suppress(Warning):
+        warnings.warn(message, RuntimeWarning, stacklevel=2)
 
 
 def allure_redaction(names: Iterable[str]) -> Callable[[pytest.Session], None]:

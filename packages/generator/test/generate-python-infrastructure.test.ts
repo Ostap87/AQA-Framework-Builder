@@ -565,3 +565,20 @@ describe('Selenium Grid (R-P400..)', () => {
     expect(readme).not.toContain('A smoke test compares');
   });
 });
+
+describe('QH-18: SeleniumBase and ReportPortal cannot be installed together (R-P459)', () => {
+  it('rejects the pair from both sides and keeps plain Selenium with ReportPortal', () => {
+    for (const web of [['seleniumbase'], ['selenium', 'seleniumbase']]) {
+      const issues = validateSelection(catalog, selection({ web, api: ['requests'], reports: ['reportportal'] }));
+      expect(issues.filter((i) => i.code === 'SELECTED_DISABLED').map((i) => i.optionId).sort(), web.join()).toEqual(['reportportal', 'seleniumbase']);
+    }
+    expect(issueCodes({ web: ['selenium'], api: ['requests'], reports: ['reportportal'] })).toEqual([]);
+    expect(issueCodes({ web: ['seleniumbase'], api: ['requests'], reports: ['allure-pytest'] })).toEqual([]);
+    for (const [id, other] of [['seleniumbase', 'reportportal'], ['reportportal', 'seleniumbase']] as const) {
+      const constraint = catalog.options.find((o) => o.id === id)!.constraints?.find((c) => c.options.includes(other));
+      expect(constraint, id).toMatchObject({ type: 'conflictsWith' });
+      expect(constraint!.reason?.en, id).toContain('certifi');
+      expect(constraint!.reason?.uk, id).toContain('certifi');
+    }
+  });
+});
