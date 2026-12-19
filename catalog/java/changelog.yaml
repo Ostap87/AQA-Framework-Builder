@@ -4,6 +4,16 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.28
+    date: 2026-12-19
+    source: "fix: ZAP -silent"
+    summary:
+      en: "ZAP security scan: the generated ZapSecurityTest starts ZAP with -silent, so ZAP no longer downloads add-on updates at start; a newly published update of its network add-on restarted the proxy on its default port and broke the scan."
+      uk: "Сканування безпеки ZAP: згенерований ZapSecurityTest запускає ZAP з -silent, тож ZAP більше не завантажує оновлень доповнень під час старту; щойно опубліковане оновлення його доповнення network перезапускало проксі на типовому порту й ламало сканування."
+    notes:
+      - en: Only ZapSecurityTest.java changes (and the catalogVersion string); the image stays zaproxy/zap-stable:2.17.1 and runs the add-ons it ships with.
+        uk: Змінюється лише ZapSecurityTest.java (і рядок catalogVersion); образ лишається zaproxy/zap-stable:2.17.1 і працює з доповненнями, що в ньому є.
+    changes: {}
   - catalogVersion: 2026.12.27
     date: 2026-12-12
     source: plan 7a
