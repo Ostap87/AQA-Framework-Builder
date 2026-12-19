@@ -1,0 +1,1646 @@
+{
+  "collectedAt": "2026-12-19",
+  "source": "https://docs.github.com/en/rest/repos/repos#get-a-repository",
+  "repositories": {
+    "Azure/azure-sdk-for-python": {
+      "url": "https://github.com/Azure/azure-sdk-for-python",
+      "stars": 5633,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "azure-mgmt-deviceregistry_2.0.0",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "Delgan/loguru": {
+      "url": "https://github.com/Delgan/loguru",
+      "stars": 24195,
+      "archived": false,
+      "pushedAt": "2026-12-12",
+      "latestRelease": {
+        "tag": "0.8.0",
+        "publishedAt": "2026-11-11"
+      }
+    },
+    "FactoryBoy/factory_boy": {
+      "url": "https://github.com/FactoryBoy/factory_boy",
+      "stars": 3812,
+      "archived": false,
+      "pushedAt": "2026-01-01",
+      "latestRelease": null
+    },
+    "FreeOpcUa/opcua-asyncio": {
+      "url": "https://github.com/FreeOpcUa/opcua-asyncio",
+      "stars": 1534,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v2.2.0",
+        "publishedAt": "2026-12-06"
+      }
+    },
+    "HypothesisWorks/hypothesis": {
+      "url": "https://github.com/HypothesisWorks/hypothesis",
+      "stars": 9426,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v6.177.1",
+        "publishedAt": "2026-12-17"
+      }
+    },
+    "PyCQA/bandit": {
+      "url": "https://github.com/PyCQA/bandit",
+      "stars": 8441,
+      "archived": false,
+      "pushedAt": "2026-12-13",
+      "latestRelease": {
+        "tag": "1.9.4",
+        "publishedAt": "2026-02-25"
+      }
+    },
+    "PyMySQL/PyMySQL": {
+      "url": "https://github.com/PyMySQL/PyMySQL",
+      "stars": 7865,
+      "archived": false,
+      "pushedAt": "2026-11-09",
+      "latestRelease": {
+        "tag": "v1.2.4",
+        "publishedAt": "2026-11-09"
+      }
+    },
+    "RobertCraigie/pyright-python": {
+      "url": "https://github.com/RobertCraigie/pyright-python",
+      "stars": 285,
+      "archived": false,
+      "pushedAt": "2026-12-01",
+      "latestRelease": {
+        "tag": "v1.1.414",
+        "publishedAt": "2026-09-10"
+      }
+    },
+    "SeleniumHQ/docker-selenium": {
+      "url": "https://github.com/SeleniumHQ/docker-selenium",
+      "stars": 8660,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "4.55.0-20261212",
+        "publishedAt": "2026-12-12"
+      }
+    },
+    "SeleniumHQ/selenium": {
+      "url": "https://github.com/SeleniumHQ/selenium",
+      "stars": 34665,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "selenium-4.55.0",
+        "publishedAt": "2026-12-10"
+      }
+    },
+    "Shopify/toxiproxy": {
+      "url": "https://github.com/Shopify/toxiproxy",
+      "stars": 12610,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v2.13.0",
+        "publishedAt": "2026-10-14"
+      }
+    },
+    "SonarSource/sonar-scanner-python": {
+      "url": "https://github.com/SonarSource/sonar-scanner-python",
+      "stars": 23,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "1.11.0.6012",
+        "publishedAt": "2026-11-09"
+      }
+    },
+    "adamchainz/time-machine": {
+      "url": "https://github.com/adamchainz/time-machine",
+      "stars": 1026,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": null
+    },
+    "adr/madr": {
+      "url": "https://github.com/adr/madr",
+      "stars": 2739,
+      "archived": false,
+      "pushedAt": "2026-12-11",
+      "latestRelease": {
+        "tag": "4.0.0",
+        "publishedAt": "2024-09-17"
+      }
+    },
+    "allure-framework/allure-python": {
+      "url": "https://github.com/allure-framework/allure-python",
+      "stars": 821,
+      "archived": false,
+      "pushedAt": "2026-12-02",
+      "latestRelease": {
+        "tag": "2.16.2",
+        "publishedAt": "2026-09-29"
+      }
+    },
+    "allure-framework/allure3": {
+      "url": "https://github.com/allure-framework/allure3",
+      "stars": 485,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v3.34.1",
+        "publishedAt": "2026-12-09"
+      }
+    },
+    "allure-framework/allurectl": {
+      "url": "https://github.com/allure-framework/allurectl",
+      "stars": 35,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "2.24.4",
+        "publishedAt": "2026-12-14"
+      }
+    },
+    "assertpy/assertpy": {
+      "url": "https://github.com/assertpy/assertpy",
+      "stars": 531,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "v2.36.1",
+        "publishedAt": "2026-11-16"
+      }
+    },
+    "astral-sh/ruff": {
+      "url": "https://github.com/astral-sh/ruff",
+      "stars": 52051,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "0.17.8",
+        "publishedAt": "2026-12-17"
+      }
+    },
+    "astral-sh/uv": {
+      "url": "https://github.com/astral-sh/uv",
+      "stars": 93500,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "0.14.0",
+        "publishedAt": "2026-12-17"
+      }
+    },
+    "authlib/authlib": {
+      "url": "https://github.com/authlib/authlib",
+      "stars": 5483,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v1.9.12",
+        "publishedAt": "2026-12-16"
+      }
+    },
+    "authlib/joserfc": {
+      "url": "https://github.com/authlib/joserfc",
+      "stars": 188,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "1.8.0",
+        "publishedAt": "2026-11-03"
+      }
+    },
+    "axllent/mailpit": {
+      "url": "https://github.com/axllent/mailpit",
+      "stars": 11236,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "v1.35.1",
+        "publishedAt": "2026-12-13"
+      }
+    },
+    "boto/boto3": {
+      "url": "https://github.com/boto/boto3",
+      "stars": 9950,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "0.0.14",
+        "publishedAt": "2015-04-09"
+      }
+    },
+    "browser-use/browser-use": {
+      "url": "https://github.com/browser-use/browser-use",
+      "stars": 123919,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "1.0.12",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "browserbase/stagehand": {
+      "url": "https://github.com/browserbase/stagehand",
+      "stars": 26374,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "@browserbasehq/stagehand@4.5.0",
+        "publishedAt": "2026-12-16"
+      }
+    },
+    "coleifer/peewee": {
+      "url": "https://github.com/coleifer/peewee",
+      "stars": 12019,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "4.5.3",
+        "publishedAt": "2026-10-07"
+      }
+    },
+    "confluentinc/confluent-kafka-python": {
+      "url": "https://github.com/confluentinc/confluent-kafka-python",
+      "stars": 531,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v2.16.2",
+        "publishedAt": "2026-11-18"
+      }
+    },
+    "containers/podman": {
+      "url": "https://github.com/podman-container-tools/podman",
+      "stars": 33548,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v6.2.1",
+        "publishedAt": "2026-11-24"
+      }
+    },
+    "dependabot/dependabot-core": {
+      "url": "https://github.com/dependabot/dependabot-core",
+      "stars": 5910,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v0.409.0",
+        "publishedAt": "2026-12-14"
+      }
+    },
+    "dequelabs/axe-core": {
+      "url": "https://github.com/dequelabs/axe-core",
+      "stars": 8044,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v4.14.1",
+        "publishedAt": "2026-11-16"
+      }
+    },
+    "eclipse-paho/paho.mqtt.python": {
+      "url": "https://github.com/eclipse-paho/paho.mqtt.python",
+      "stars": 2441,
+      "archived": false,
+      "pushedAt": "2026-11-04",
+      "latestRelease": {
+        "tag": "v2.2.0",
+        "publishedAt": "2026-11-04"
+      }
+    },
+    "encode/httpx": {
+      "url": "https://github.com/encode/httpx",
+      "stars": 16053,
+      "archived": false,
+      "pushedAt": "2026-11-26",
+      "latestRelease": {
+        "tag": "0.29.0",
+        "publishedAt": "2026-11-26"
+      }
+    },
+    "fastapi/sqlmodel": {
+      "url": "https://github.com/fastapi/sqlmodel",
+      "stars": 18840,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "0.0.51",
+        "publishedAt": "2026-12-16"
+      }
+    },
+    "fastavro/fastavro": {
+      "url": "https://github.com/fastavro/fastavro",
+      "stars": 713,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "1.14.0",
+        "publishedAt": "2026-12-02"
+      }
+    },
+    "getsentry/responses": {
+      "url": "https://github.com/getsentry/responses",
+      "stars": 4344,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "0.26.3",
+        "publishedAt": "2026-08-26"
+      }
+    },
+    "gitleaks/gitleaks": {
+      "url": "https://github.com/gitleaks/gitleaks",
+      "stars": 31947,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "v8.30.1",
+        "publishedAt": "2026-03-21"
+      }
+    },
+    "globocom/m3u8": {
+      "url": "https://github.com/globocom/m3u8",
+      "stars": 2289,
+      "archived": false,
+      "pushedAt": "2025-01-31",
+      "latestRelease": {
+        "tag": "6.0.0",
+        "publishedAt": "2024-08-07"
+      }
+    },
+    "googleapis/google-cloud-python": {
+      "url": "https://github.com/googleapis/google-cloud-python",
+      "stars": 5433,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "bigquery-magics-v0.15.4",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "googleapis/python-storage": {
+      "url": "https://github.com/googleapis/python-storage",
+      "stars": 500,
+      "archived": true,
+      "pushedAt": "2026-03-31",
+      "latestRelease": {
+        "tag": "v3.10.1",
+        "publishedAt": "2026-03-23"
+      }
+    },
+    "graphql-python/gql": {
+      "url": "https://github.com/graphql-python/gql",
+      "stars": 1689,
+      "archived": false,
+      "pushedAt": "2026-12-05",
+      "latestRelease": {
+        "tag": "v4.4.0",
+        "publishedAt": "2026-09-27"
+      }
+    },
+    "graphql-python/graphql-core": {
+      "url": "https://github.com/graphql-python/graphql-core",
+      "stars": 536,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v3.3.2",
+        "publishedAt": "2026-11-06"
+      }
+    },
+    "grpc/grpc": {
+      "url": "https://github.com/grpc/grpc",
+      "stars": 45505,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v1.86.1",
+        "publishedAt": "2026-12-14"
+      }
+    },
+    "gurock/trcli": {
+      "url": "https://github.com/sembi-oss/trcli",
+      "stars": 1,
+      "archived": false,
+      "pushedAt": "2026-11-12",
+      "latestRelease": {
+        "tag": "v1.16.0",
+        "publishedAt": "2026-11-12"
+      }
+    },
+    "hamcrest/PyHamcrest": {
+      "url": "https://github.com/hamcrest/PyHamcrest",
+      "stars": 808,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "V2.1.0",
+        "publishedAt": "2023-10-22"
+      }
+    },
+    "hvac/hvac": {
+      "url": "https://github.com/hvac/hvac",
+      "stars": 1322,
+      "archived": false,
+      "pushedAt": "2026-01-06",
+      "latestRelease": {
+        "tag": "v2.4.0",
+        "publishedAt": "2025-10-30"
+      }
+    },
+    "hynek/structlog": {
+      "url": "https://github.com/hynek/structlog",
+      "stars": 5016,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "26.1.0",
+        "publishedAt": "2026-06-06"
+      }
+    },
+    "jd/tenacity": {
+      "url": "https://github.com/jd/tenacity",
+      "stars": 8852,
+      "archived": false,
+      "pushedAt": "2026-12-01",
+      "latestRelease": {
+        "tag": "9.2.1",
+        "publishedAt": "2026-10-07"
+      }
+    },
+    "jendrikseipp/vulture": {
+      "url": "https://github.com/jendrikseipp/vulture",
+      "stars": 5059,
+      "archived": false,
+      "pushedAt": "2026-12-10",
+      "latestRelease": {
+        "tag": "v2.16",
+        "publishedAt": "2026-03-25"
+      }
+    },
+    "joke2k/faker": {
+      "url": "https://github.com/joke2k/faker",
+      "stars": 19552,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v40.83.0",
+        "publishedAt": "2026-12-17"
+      }
+    },
+    "jpadilla/pyjwt": {
+      "url": "https://github.com/jpadilla/pyjwt",
+      "stars": 5737,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "2.15.1",
+        "publishedAt": "2026-09-28"
+      }
+    },
+    "keycloak/keycloak": {
+      "url": "https://github.com/keycloak/keycloak",
+      "stars": 38458,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "26.8.3",
+        "publishedAt": "2026-12-15"
+      }
+    },
+    "lextudio/pysnmp": {
+      "url": "https://github.com/lextudio/pysnmp",
+      "stars": 160,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": null
+    },
+    "litestar-org/polyfactory": {
+      "url": "https://github.com/litestar-org/polyfactory",
+      "stars": 1528,
+      "archived": false,
+      "pushedAt": "2026-12-10",
+      "latestRelease": {
+        "tag": "v3.5.0",
+        "publishedAt": "2026-10-21"
+      }
+    },
+    "locustio/locust": {
+      "url": "https://github.com/locustio/locust",
+      "stars": 28365,
+      "archived": false,
+      "pushedAt": "2026-12-13",
+      "latestRelease": {
+        "tag": "2.48.0",
+        "publishedAt": "2026-12-02"
+      }
+    },
+    "lundberg/respx": {
+      "url": "https://github.com/lundberg/respx",
+      "stars": 847,
+      "archived": false,
+      "pushedAt": "2026-07-21",
+      "latestRelease": {
+        "tag": "0.23.1",
+        "publishedAt": "2026-04-08"
+      }
+    },
+    "microsoft/playwright-pytest": {
+      "url": "https://github.com/microsoft/playwright-pytest",
+      "stars": 584,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v0.10.0",
+        "publishedAt": "2026-10-08"
+      }
+    },
+    "microsoft/playwright-python": {
+      "url": "https://github.com/microsoft/playwright-python",
+      "stars": 15186,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v1.66.1",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "microsoft/pyright": {
+      "url": "https://github.com/microsoft/pyright",
+      "stars": 15785,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "1.1.414",
+        "publishedAt": "2026-09-09"
+      }
+    },
+    "minio/minio-py": {
+      "url": "https://github.com/minio/minio-py",
+      "stars": 1079,
+      "archived": false,
+      "pushedAt": "2026-09-28",
+      "latestRelease": {
+        "tag": "7.2.20",
+        "publishedAt": "2025-11-27"
+      }
+    },
+    "moby/moby": {
+      "url": "https://github.com/moby/moby",
+      "stars": 72409,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "docker-v29.10.2",
+        "publishedAt": "2026-12-10"
+      }
+    },
+    "mongodb/mongo-python-driver": {
+      "url": "https://github.com/mongodb/mongo-python-driver",
+      "stars": 4360,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "4.20.3",
+        "publishedAt": "2026-12-10"
+      }
+    },
+    "mvantellingen/python-zeep": {
+      "url": "https://github.com/mvantellingen/python-zeep",
+      "stars": 2013,
+      "archived": false,
+      "pushedAt": "2026-12-11",
+      "latestRelease": {
+        "tag": "5.0.0",
+        "publishedAt": "2026-12-11"
+      }
+    },
+    "nazrulworld/fhir-core": {
+      "url": "https://github.com/nazrulworld/fhir-core",
+      "stars": 24,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "1.1.8",
+        "publishedAt": "2026-04-30"
+      }
+    },
+    "nazrulworld/fhir.resources": {
+      "url": "https://github.com/nazrulworld/fhir.resources",
+      "stars": 548,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "8.2.0",
+        "publishedAt": "2026-02-19"
+      }
+    },
+    "njzjz/nodejs-wheel": {
+      "url": "https://github.com/njzjz/nodejs-wheel",
+      "stars": 30,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v24.22.1",
+        "publishedAt": "2026-10-28"
+      }
+    },
+    "openapi-generators/openapi-python-client": {
+      "url": "https://github.com/openapi-generators/openapi-python-client",
+      "stars": 2005,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "v0.30.0",
+        "publishedAt": "2026-11-07"
+      }
+    },
+    "oracle/python-oracledb": {
+      "url": "https://github.com/oracle/python-oracledb",
+      "stars": 461,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v26.2.0",
+        "publishedAt": "2026-11-24"
+      }
+    },
+    "osprey-oss/deptry": {
+      "url": "https://github.com/osprey-oss/deptry",
+      "stars": 1521,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "0.25.1",
+        "publishedAt": "2026-03-18"
+      }
+    },
+    "pact-foundation/pact-python": {
+      "url": "https://github.com/pact-foundation/pact-python",
+      "stars": 691,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "pact-python-ffi/0.5.14.0",
+        "publishedAt": "2026-12-16"
+      }
+    },
+    "pamelafox/axe-playwright-python": {
+      "url": "https://github.com/pamelafox/axe-playwright-python",
+      "stars": 31,
+      "archived": false,
+      "pushedAt": "2026-11-30",
+      "latestRelease": null
+    },
+    "paramiko/paramiko": {
+      "url": "https://github.com/paramiko/paramiko",
+      "stars": 9929,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": null
+    },
+    "pika/pika": {
+      "url": "https://github.com/pika/pika",
+      "stars": 3903,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "1.5.2",
+        "publishedAt": "2026-12-15"
+      }
+    },
+    "pre-commit/pre-commit": {
+      "url": "https://github.com/pre-commit/pre-commit",
+      "stars": 15742,
+      "archived": false,
+      "pushedAt": "2026-12-11",
+      "latestRelease": {
+        "tag": "v4.7.0",
+        "publishedAt": "2026-10-13"
+      }
+    },
+    "protocolbuffers/protobuf": {
+      "url": "https://github.com/protocolbuffers/protobuf",
+      "stars": 72245,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v37.1",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "psf/requests": {
+      "url": "https://github.com/psf/requests",
+      "stars": 54894,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v2.34.2",
+        "publishedAt": "2026-05-14"
+      }
+    },
+    "psycopg/psycopg": {
+      "url": "https://github.com/psycopg/psycopg",
+      "stars": 2554,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": null
+    },
+    "py-pdf/pypdf": {
+      "url": "https://github.com/py-pdf/pypdf",
+      "stars": 10340,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "7.4.2",
+        "publishedAt": "2026-12-19"
+      }
+    },
+    "pyca/cryptography": {
+      "url": "https://github.com/pyca/cryptography",
+      "stars": 7887,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": null
+    },
+    "pydantic/httpx2": {
+      "url": "https://github.com/pydantic/httpx2",
+      "stars": 1738,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v2.18.1",
+        "publishedAt": "2026-12-07"
+      }
+    },
+    "pydantic/pydantic": {
+      "url": "https://github.com/pydantic/pydantic",
+      "stars": 29983,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v2.14.4",
+        "publishedAt": "2026-11-19"
+      }
+    },
+    "pydantic/pydantic-settings": {
+      "url": "https://github.com/pydantic/pydantic-settings",
+      "stars": 1516,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v2.16.4",
+        "publishedAt": "2026-12-03"
+      }
+    },
+    "pymodbus-dev/pymodbus": {
+      "url": "https://github.com/pymodbus-dev/pymodbus",
+      "stars": 2825,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v3.16.3",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "pymssql/pymssql": {
+      "url": "https://github.com/pymssql/pymssql",
+      "stars": 887,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "v2.1.5",
+        "publishedAt": "2020-09-18"
+      }
+    },
+    "pypa/pip": {
+      "url": "https://github.com/pypa/pip",
+      "stars": 10349,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": null
+    },
+    "pypa/pip-audit": {
+      "url": "https://github.com/pypa/pip-audit",
+      "stars": 1429,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "v2.10.1",
+        "publishedAt": "2026-06-10"
+      }
+    },
+    "pyserial/pyserial": {
+      "url": "https://github.com/pyserial/pyserial",
+      "stars": 3612,
+      "archived": false,
+      "pushedAt": "2026-05-19",
+      "latestRelease": {
+        "tag": "v3.5",
+        "publishedAt": "2025-11-20"
+      }
+    },
+    "pytest-dev/pytest": {
+      "url": "https://github.com/pytest-dev/pytest",
+      "stars": 14928,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "9.2.0",
+        "publishedAt": "2026-10-27"
+      }
+    },
+    "pytest-dev/pytest-html": {
+      "url": "https://github.com/pytest-dev/pytest-html",
+      "stars": 779,
+      "archived": false,
+      "pushedAt": "2026-10-26",
+      "latestRelease": {
+        "tag": "4.2.0",
+        "publishedAt": "2026-01-19"
+      }
+    },
+    "pytest-dev/pytest-mock": {
+      "url": "https://github.com/pytest-dev/pytest-mock",
+      "stars": 2048,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "v3.17.0",
+        "publishedAt": "2026-10-17"
+      }
+    },
+    "pytest-dev/pytest-rerunfailures": {
+      "url": "https://github.com/pytest-dev/pytest-rerunfailures",
+      "stars": 487,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": null
+    },
+    "pytest-dev/pytest-timeout": {
+      "url": "https://github.com/pytest-dev/pytest-timeout",
+      "stars": 265,
+      "archived": false,
+      "pushedAt": "2026-11-06",
+      "latestRelease": null
+    },
+    "pytest-dev/pytest-xdist": {
+      "url": "https://github.com/pytest-dev/pytest-xdist",
+      "stars": 1947,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v3.9.0",
+        "publishedAt": "2026-12-11"
+      }
+    },
+    "python-attrs/attrs": {
+      "url": "https://github.com/python-attrs/attrs",
+      "stars": 5896,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "26.1.0",
+        "publishedAt": "2026-03-19"
+      }
+    },
+    "python-jsonschema/jsonschema": {
+      "url": "https://github.com/python-jsonschema/jsonschema",
+      "stars": 5013,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "v4.26.0",
+        "publishedAt": "2026-01-07"
+      }
+    },
+    "python-pillow/Pillow": {
+      "url": "https://github.com/python-pillow/Pillow",
+      "stars": 14104,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "13.0.0",
+        "publishedAt": "2026-10-16"
+      }
+    },
+    "python-poetry/poetry": {
+      "url": "https://github.com/python-poetry/poetry",
+      "stars": 34308,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "2.5.3",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "python-websockets/websockets": {
+      "url": "https://github.com/python-websockets/websockets",
+      "stars": 5750,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "17.4",
+        "publishedAt": "2026-10-30"
+      }
+    },
+    "python/mypy": {
+      "url": "https://github.com/python/mypy",
+      "stars": 20775,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": null
+    },
+    "python/typeshed": {
+      "url": "https://github.com/python/typeshed",
+      "stars": 5166,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": null
+    },
+    "qase-tms/qase-python": {
+      "url": "https://github.com/qase-tms/qase-python",
+      "stars": 38,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "qase-api-client-2.0.16",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "qlustered/deepdiff": {
+      "url": "https://github.com/qlustered/deepdiff",
+      "stars": 2542,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "9.3.0",
+        "publishedAt": "2026-12-11"
+      }
+    },
+    "redis/redis-py": {
+      "url": "https://github.com/redis/redis-py",
+      "stars": 13680,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v8.2.1",
+        "publishedAt": "2026-12-14"
+      }
+    },
+    "renovatebot/renovate": {
+      "url": "https://github.com/renovatebot/renovate",
+      "stars": 23571,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "45.44.0",
+        "publishedAt": "2026-12-19"
+      }
+    },
+    "reportportal/agent-python-pytest": {
+      "url": "https://github.com/reportportal/agent-python-pytest",
+      "stars": 111,
+      "archived": false,
+      "pushedAt": "2026-10-26",
+      "latestRelease": {
+        "tag": "5.6.13",
+        "publishedAt": "2026-10-26"
+      }
+    },
+    "samuelcolvin/dirty-equals": {
+      "url": "https://github.com/samuelcolvin/dirty-equals",
+      "stars": 1015,
+      "archived": false,
+      "pushedAt": "2026-08-10",
+      "latestRelease": {
+        "tag": "v0.11.0",
+        "publishedAt": "2025-11-17"
+      }
+    },
+    "sangwonl/python-mpegdash": {
+      "url": "https://github.com/sangwonl/python-mpegdash",
+      "stars": 111,
+      "archived": false,
+      "pushedAt": "2026-01-18",
+      "latestRelease": {
+        "tag": "0.4.1",
+        "publishedAt": "2026-01-18"
+      }
+    },
+    "schemathesis/schemathesis": {
+      "url": "https://github.com/schemathesis/schemathesis",
+      "stars": 3913,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v4.36.4",
+        "publishedAt": "2026-12-19"
+      }
+    },
+    "seleniumbase/SeleniumBase": {
+      "url": "https://github.com/seleniumbase/SeleniumBase",
+      "stars": 13345,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v4.60.4",
+        "publishedAt": "2026-12-19"
+      }
+    },
+    "seperman/deepdiff": {
+      "url": "https://github.com/qlustered/deepdiff",
+      "stars": 2542,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "9.3.0",
+        "publishedAt": "2026-12-11"
+      }
+    },
+    "spulec/freezegun": {
+      "url": "https://github.com/spulec/freezegun",
+      "stars": 4542,
+      "archived": false,
+      "pushedAt": "2025-08-19",
+      "latestRelease": {
+        "tag": "1.5.5",
+        "publishedAt": "2025-08-09"
+      }
+    },
+    "sqlalchemy/alembic": {
+      "url": "https://github.com/sqlalchemy/alembic",
+      "stars": 4513,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "rel_1_20_1",
+        "publishedAt": "2026-10-22"
+      }
+    },
+    "sqlalchemy/sqlalchemy": {
+      "url": "https://github.com/sqlalchemy/sqlalchemy",
+      "stars": 12366,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "rel_2_1_10",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "testcontainers/testcontainers-python": {
+      "url": "https://github.com/testcontainers/testcontainers-python",
+      "stars": 2348,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "testcontainers-v4.15.0",
+        "publishedAt": "2026-07-24"
+      }
+    },
+    "theskumar/python-dotenv": {
+      "url": "https://github.com/theskumar/python-dotenv",
+      "stars": 8920,
+      "archived": false,
+      "pushedAt": "2026-11-09",
+      "latestRelease": {
+        "tag": "v1.2.4",
+        "publishedAt": "2026-10-01"
+      }
+    },
+    "tiran/defusedxml": {
+      "url": "https://github.com/tiran/defusedxml",
+      "stars": 562,
+      "archived": false,
+      "pushedAt": "2024-09-03",
+      "latestRelease": {
+        "tag": "v0.7.1",
+        "publishedAt": "2021-03-08"
+      }
+    },
+    "whtsky/pixelmatch-py": {
+      "url": "https://github.com/whtsky/pixelmatch-py",
+      "stars": 144,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": null
+    },
+    "yaml/pyyaml": {
+      "url": "https://github.com/yaml/pyyaml",
+      "stars": 3005,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "6.0.5",
+        "publishedAt": "2026-12-15"
+      }
+    },
+    "youtype/mypy_boto3_builder": {
+      "url": "https://github.com/youtype/mypy_boto3_builder",
+      "stars": 672,
+      "archived": false,
+      "pushedAt": "2026-10-13",
+      "latestRelease": {
+        "tag": "8.12.0",
+        "publishedAt": "2025-11-08"
+      }
+    },
+    "zaproxy/zaproxy": {
+      "url": "https://github.com/zaproxy/zaproxy",
+      "stars": 16517,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v2.17.1",
+        "publishedAt": "2026-11-29"
+      }
+    }
+  },
+  "downloadsSource": "https://pypistats.org/api/packages/",
+  "packages": {
+    "alembic": {
+      "weeklyDownloads": 60849650,
+      "repository": "sqlalchemy/alembic"
+    },
+    "allure-pytest": {
+      "weeklyDownloads": 1484110,
+      "repository": "allure-framework/allure-python"
+    },
+    "assertpy": {
+      "weeklyDownloads": 287479,
+      "repository": "assertpy/assertpy"
+    },
+    "asyncua": {
+      "weeklyDownloads": 288130,
+      "repository": "FreeOpcUa/opcua-asyncio"
+    },
+    "attrs": {
+      "weeklyDownloads": 245312696,
+      "repository": "python-attrs/attrs"
+    },
+    "authlib": {
+      "weeklyDownloads": 47329615,
+      "repository": "authlib/authlib"
+    },
+    "axe-playwright-python": {
+      "weeklyDownloads": 344772,
+      "repository": "pamelafox/axe-playwright-python"
+    },
+    "azure-storage-blob": {
+      "weeklyDownloads": 26735784,
+      "repository": "Azure/azure-sdk-for-python"
+    },
+    "bandit": {
+      "weeklyDownloads": 7709042,
+      "repository": "PyCQA/bandit"
+    },
+    "beautifulsoup4": {
+      "weeklyDownloads": 81404540,
+      "repository": null
+    },
+    "boto3": {
+      "weeklyDownloads": 553846012,
+      "repository": "boto/boto3"
+    },
+    "boto3-stubs": {
+      "weeklyDownloads": 12794843,
+      "repository": "youtype/mypy_boto3_builder"
+    },
+    "browser-use": {
+      "weeklyDownloads": 2076321,
+      "repository": "browser-use/browser-use"
+    },
+    "confluent-kafka": {
+      "weeklyDownloads": 11349327,
+      "repository": "confluentinc/confluent-kafka-python"
+    },
+    "cryptography": {
+      "weeklyDownloads": 357926085,
+      "repository": "pyca/cryptography"
+    },
+    "deepdiff": {
+      "weeklyDownloads": 13792732,
+      "repository": "qlustered/deepdiff"
+    },
+    "defusedxml": {
+      "weeklyDownloads": 87748367,
+      "repository": "tiran/defusedxml"
+    },
+    "deptry": {
+      "weeklyDownloads": 3636808,
+      "repository": "osprey-oss/deptry"
+    },
+    "dirty-equals": {
+      "weeklyDownloads": 884352,
+      "repository": "samuelcolvin/dirty-equals"
+    },
+    "factory-boy": {
+      "weeklyDownloads": 6013292,
+      "repository": "FactoryBoy/factory_boy"
+    },
+    "faker": {
+      "weeklyDownloads": 18631021,
+      "repository": "joke2k/faker"
+    },
+    "fastavro": {
+      "weeklyDownloads": 7837341,
+      "repository": "fastavro/fastavro"
+    },
+    "fhir-core": {
+      "weeklyDownloads": 834233,
+      "repository": "nazrulworld/fhir-core"
+    },
+    "fhir.resources": {
+      "weeklyDownloads": 968190,
+      "repository": "nazrulworld/fhir.resources"
+    },
+    "freezegun": {
+      "weeklyDownloads": 9680211,
+      "repository": "spulec/freezegun"
+    },
+    "google-cloud-storage": {
+      "weeklyDownloads": 41486263,
+      "repository": "googleapis/google-cloud-python"
+    },
+    "gql": {
+      "weeklyDownloads": 5331580,
+      "repository": "graphql-python/gql"
+    },
+    "graphql-core": {
+      "weeklyDownloads": 19488403,
+      "repository": "graphql-python/graphql-core"
+    },
+    "grpcio": {
+      "weeklyDownloads": 95131252,
+      "repository": "grpc/grpc"
+    },
+    "grpcio-tools": {
+      "weeklyDownloads": 35541064,
+      "repository": "grpc/grpc"
+    },
+    "httpx": {
+      "weeklyDownloads": 221813792,
+      "repository": "encode/httpx"
+    },
+    "httpx2": {
+      "weeklyDownloads": 129739476,
+      "repository": "pydantic/httpx2"
+    },
+    "hvac": {
+      "weeklyDownloads": 5126714,
+      "repository": "hvac/hvac"
+    },
+    "hypothesis": {
+      "weeklyDownloads": 21970992,
+      "repository": "HypothesisWorks/hypothesis"
+    },
+    "joserfc": {
+      "weeklyDownloads": 49489547,
+      "repository": "authlib/joserfc"
+    },
+    "jsonschema": {
+      "weeklyDownloads": 186720570,
+      "repository": "python-jsonschema/jsonschema"
+    },
+    "locust": {
+      "weeklyDownloads": 2720072,
+      "repository": "locustio/locust"
+    },
+    "loguru": {
+      "weeklyDownloads": 26181938,
+      "repository": "Delgan/loguru"
+    },
+    "m3u8": {
+      "weeklyDownloads": 555850,
+      "repository": "globocom/m3u8"
+    },
+    "minio": {
+      "weeklyDownloads": 2650145,
+      "repository": "minio/minio-py"
+    },
+    "mpegdash": {
+      "weeklyDownloads": 36228,
+      "repository": "sangwonl/python-mpegdash"
+    },
+    "mypy": {
+      "weeklyDownloads": 49130212,
+      "repository": "python/mypy"
+    },
+    "mypy-boto3-s3": {
+      "weeklyDownloads": 10012022,
+      "repository": "youtype/mypy_boto3_builder"
+    },
+    "mypy-boto3-secretsmanager": {
+      "weeklyDownloads": 3493504,
+      "repository": "youtype/mypy_boto3_builder"
+    },
+    "nodejs-wheel-binaries": {
+      "weeklyDownloads": 12014743,
+      "repository": "njzjz/nodejs-wheel"
+    },
+    "openapi-python-client": {
+      "weeklyDownloads": 1098880,
+      "repository": "openapi-generators/openapi-python-client"
+    },
+    "openpyxl": {
+      "weeklyDownloads": 94595974,
+      "repository": null
+    },
+    "oracledb": {
+      "weeklyDownloads": 4798352,
+      "repository": "oracle/python-oracledb"
+    },
+    "pact-python": {
+      "weeklyDownloads": 328468,
+      "repository": "pact-foundation/pact-python"
+    },
+    "pact-python-ffi": {
+      "weeklyDownloads": 299749,
+      "repository": "pact-foundation/pact-python"
+    },
+    "paho-mqtt": {
+      "weeklyDownloads": 3054594,
+      "repository": "eclipse-paho/paho.mqtt.python"
+    },
+    "paramiko": {
+      "weeklyDownloads": 27023288,
+      "repository": "paramiko/paramiko"
+    },
+    "peewee": {
+      "weeklyDownloads": 9886929,
+      "repository": "coleifer/peewee"
+    },
+    "pika": {
+      "weeklyDownloads": 3417208,
+      "repository": "pika/pika"
+    },
+    "pillow": {
+      "weeklyDownloads": 174640630,
+      "repository": "python-pillow/Pillow"
+    },
+    "pip": {
+      "weeklyDownloads": 162310415,
+      "repository": "pypa/pip"
+    },
+    "pip-audit": {
+      "weeklyDownloads": 10838779,
+      "repository": "pypa/pip-audit"
+    },
+    "pixelmatch": {
+      "weeklyDownloads": 390291,
+      "repository": "whtsky/pixelmatch-py"
+    },
+    "playwright": {
+      "weeklyDownloads": 37061671,
+      "repository": "microsoft/playwright-python"
+    },
+    "poetry": {
+      "weeklyDownloads": 10790551,
+      "repository": "python-poetry/poetry"
+    },
+    "polyfactory": {
+      "weeklyDownloads": 3350419,
+      "repository": "litestar-org/polyfactory"
+    },
+    "pre-commit": {
+      "weeklyDownloads": 38294064,
+      "repository": "pre-commit/pre-commit"
+    },
+    "protobuf": {
+      "weeklyDownloads": 205455551,
+      "repository": null
+    },
+    "psycopg": {
+      "weeklyDownloads": 61367900,
+      "repository": "psycopg/psycopg"
+    },
+    "pydantic": {
+      "weeklyDownloads": 308144601,
+      "repository": "pydantic/pydantic"
+    },
+    "pydantic-settings": {
+      "weeklyDownloads": 139679887,
+      "repository": "pydantic/pydantic-settings"
+    },
+    "pyhamcrest": {
+      "weeklyDownloads": 722566,
+      "repository": "hamcrest/PyHamcrest"
+    },
+    "pyjwt": {
+      "weeklyDownloads": 190613276,
+      "repository": "jpadilla/pyjwt"
+    },
+    "pymodbus": {
+      "weeklyDownloads": 552004,
+      "repository": "pymodbus-dev/pymodbus"
+    },
+    "pymongo": {
+      "weeklyDownloads": 17200091,
+      "repository": "mongodb/mongo-python-driver"
+    },
+    "pymssql": {
+      "weeklyDownloads": 8424017,
+      "repository": "pymssql/pymssql"
+    },
+    "pymysql": {
+      "weeklyDownloads": 19147269,
+      "repository": "PyMySQL/PyMySQL"
+    },
+    "pypdf": {
+      "weeklyDownloads": 68925394,
+      "repository": "py-pdf/pypdf"
+    },
+    "pyright": {
+      "weeklyDownloads": 14464536,
+      "repository": "RobertCraigie/pyright-python"
+    },
+    "pyserial": {
+      "weeklyDownloads": 4403995,
+      "repository": "pyserial/pyserial"
+    },
+    "pysnmp": {
+      "weeklyDownloads": 384387,
+      "repository": "lextudio/pysnmp"
+    },
+    "pysonar": {
+      "weeklyDownloads": 81610,
+      "repository": "SonarSource/sonar-scanner-python"
+    },
+    "pytest": {
+      "weeklyDownloads": 254007243,
+      "repository": "pytest-dev/pytest"
+    },
+    "pytest-html": {
+      "weeklyDownloads": 3713777,
+      "repository": "pytest-dev/pytest-html"
+    },
+    "pytest-mock": {
+      "weeklyDownloads": 22711410,
+      "repository": "pytest-dev/pytest-mock"
+    },
+    "pytest-playwright": {
+      "weeklyDownloads": 2956046,
+      "repository": "microsoft/playwright-pytest"
+    },
+    "pytest-reportportal": {
+      "weeklyDownloads": 224862,
+      "repository": "reportportal/agent-python-pytest"
+    },
+    "pytest-rerunfailures": {
+      "weeklyDownloads": 11486986,
+      "repository": "pytest-dev/pytest-rerunfailures"
+    },
+    "pytest-timeout": {
+      "weeklyDownloads": 31601897,
+      "repository": "pytest-dev/pytest-timeout"
+    },
+    "pytest-xdist": {
+      "weeklyDownloads": 63932333,
+      "repository": "pytest-dev/pytest-xdist"
+    },
+    "python-dotenv": {
+      "weeklyDownloads": 200776680,
+      "repository": "theskumar/python-dotenv"
+    },
+    "pyyaml": {
+      "weeklyDownloads": 365805804,
+      "repository": "yaml/pyyaml"
+    },
+    "qase-pytest": {
+      "weeklyDownloads": 35538,
+      "repository": "qase-tms/qase-python"
+    },
+    "redis": {
+      "weeklyDownloads": 67628721,
+      "repository": "redis/redis-py"
+    },
+    "requests": {
+      "weeklyDownloads": 350700296,
+      "repository": "psf/requests"
+    },
+    "responses": {
+      "weeklyDownloads": 19253395,
+      "repository": "getsentry/responses"
+    },
+    "respx": {
+      "weeklyDownloads": 8604625,
+      "repository": "lundberg/respx"
+    },
+    "ruff": {
+      "weeklyDownloads": 118690066,
+      "repository": "astral-sh/ruff"
+    },
+    "schemathesis": {
+      "weeklyDownloads": 1867587,
+      "repository": "schemathesis/schemathesis"
+    },
+    "selenium": {
+      "weeklyDownloads": 6263121,
+      "repository": null
+    },
+    "seleniumbase": {
+      "weeklyDownloads": 169494,
+      "repository": "seleniumbase/SeleniumBase"
+    },
+    "sqlalchemy": {
+      "weeklyDownloads": 113945415,
+      "repository": "sqlalchemy/sqlalchemy"
+    },
+    "sqlmodel": {
+      "weeklyDownloads": 7218473,
+      "repository": "fastapi/sqlmodel"
+    },
+    "stagehand": {
+      "weeklyDownloads": 377199,
+      "repository": "browserbase/stagehand"
+    },
+    "structlog": {
+      "weeklyDownloads": 32606126,
+      "repository": "hynek/structlog"
+    },
+    "tenacity": {
+      "weeklyDownloads": 107990204,
+      "repository": "jd/tenacity"
+    },
+    "testcontainers": {
+      "weeklyDownloads": 10002758,
+      "repository": "testcontainers/testcontainers-python"
+    },
+    "time-machine": {
+      "weeklyDownloads": 6733989,
+      "repository": "adamchainz/time-machine"
+    },
+    "types-authlib": {
+      "weeklyDownloads": 529317,
+      "repository": "python/typeshed"
+    },
+    "types-grpcio": {
+      "weeklyDownloads": 781815,
+      "repository": "python/typeshed"
+    },
+    "types-hvac": {
+      "weeklyDownloads": 105518,
+      "repository": "python/typeshed"
+    },
+    "types-jsonschema": {
+      "weeklyDownloads": 5623509,
+      "repository": "python/typeshed"
+    },
+    "types-m3u8": {
+      "weeklyDownloads": 41396,
+      "repository": "python/typeshed"
+    },
+    "types-openpyxl": {
+      "weeklyDownloads": 2973509,
+      "repository": "python/typeshed"
+    },
+    "types-paramiko": {
+      "weeklyDownloads": 3018297,
+      "repository": "python/typeshed"
+    },
+    "types-peewee": {
+      "weeklyDownloads": 32994,
+      "repository": "python/typeshed"
+    },
+    "types-protobuf": {
+      "weeklyDownloads": 19683242,
+      "repository": "python/typeshed"
+    },
+    "types-pymysql": {
+      "weeklyDownloads": 1302911,
+      "repository": "python/typeshed"
+    },
+    "types-pyserial": {
+      "weeklyDownloads": 239758,
+      "repository": "python/typeshed"
+    },
+    "types-pyyaml": {
+      "weeklyDownloads": 25501232,
+      "repository": "python/typeshed"
+    },
+    "uv": {
+      "weeklyDownloads": 50050115,
+      "repository": "astral-sh/uv"
+    },
+    "vulture": {
+      "weeklyDownloads": 4828350,
+      "repository": "jendrikseipp/vulture"
+    },
+    "websockets": {
+      "weeklyDownloads": 146684785,
+      "repository": "python-websockets/websockets"
+    },
+    "zeep": {
+      "weeklyDownloads": 7889722,
+      "repository": "mvantellingen/python-zeep"
+    }
+  }
+}
