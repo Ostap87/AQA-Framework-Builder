@@ -191,6 +191,7 @@ describe('Non-functional testing step (plan 3j)', () => {
     const junit = treeOf('single', { nonfunctional: ['zap', 'toxiproxy'] });
     const zap = text(junit, `${TEST}/tests/security/ZapSecurityTest.java`);
     expect(zap).toContain('@Tag("security")');
+    expect(zap).toContain('"zap.sh", "-daemon", "-silent",');
     expect(zap).toContain('isDockerAvailable()');
     const toxiproxy = text(junit, `${TEST}/tests/resilience/ToxiproxyResilienceTest.java`);
     expect(toxiproxy).toContain('@Tag("docker")');
