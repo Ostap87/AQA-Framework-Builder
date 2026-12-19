@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -240,7 +241,11 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   }
   const plan = planUpgrade({ base: base.tree, theirs, ours: oursMap });
   // Python: the lockfile is not generated, so the upgrade leaves it alone and says how to refresh it.
-  const lockfileNotes = upgradeLockfileNotes(resolved, plan, resolvedOrUndefined(catalog, stamp.selection));
+  const previous = resolvedOrUndefined(catalog, stamp.selection);
+  const lockfileNotes = upgradeLockfileNotes(resolved, plan, {
+    ...(previous === undefined ? {} : { before: previous }),
+    hasFile: (path) => existsSync(join(dir, path)),
+  });
   notes.push(...lockfileNotes);
 
   const before = chosenIds(stamp.selection);

@@ -149,6 +149,68 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect(report).toContain('`uv.lock`');
     expect(report).toContain('run `poetry lock`');
   });
+
+  it('merges the user’s own dependencies in pyproject.toml with an added option', async () => {
+    const dir = project(UV_SINGLE);
+    const pyproject = read(dir, 'pyproject.toml');
+    const own = pyproject
+      .replace('dependencies = []', 'dependencies = ["our-lib==1.0"]')
+      .replace(/^( {4}"python-dotenv==[^"]+",\n)/m, '$1    "our-dev-tool==2.0",\n');
+    expect(own).not.toBe(pyproject);
+    expect(own).toContain('"our-dev-tool==2.0"');
+    write(dir, 'pyproject.toml', own);
+
+    const result = await upgrade([dir, '--add', 'faker']);
+    expect(result.code, result.err).toBe(0);
+    const merged = read(dir, 'pyproject.toml');
+    expect(merged).not.toContain('<<<<<<<');
+    expect(merged).toContain('dependencies = ["our-lib==1.0"]');
+    expect(merged).toMatch(/dev = \[\n {4}"faker==[^"]+",\n[\s\S]*"python-dotenv==[^"]+",\n {4}"our-dev-tool==2\.0",\n\]/i);
+    expect(read(dir, 'UPGRADE.md')).toContain('`pyproject.toml` changed: run `uv lock` to refresh `uv.lock`');
+  });
+
+  it('a conflict in pyproject.toml: the note says to resolve it before `uv lock`', async () => {
+    const dir = project(UV_SINGLE);
+    write(dir, 'uv.lock', LOCK_TEXT);
+    write(dir, 'pyproject.toml', read(dir, 'pyproject.toml').replace(/"playwright==[^"]+"/, '"playwright==1.0.0"'));
+
+    const result = await upgrade([dir, '--add', 'faker']);
+    expect(result.code, result.err).toBe(3);
+    expect(read(dir, 'pyproject.toml')).toContain('<<<<<<<');
+    expect(read(dir, 'uv.lock')).toBe(LOCK_TEXT);
+    expect(read(dir, 'UPGRADE.md')).toContain(
+      '`pyproject.toml` changed: resolve the conflicts in `pyproject.toml` first, then run `uv lock`',
+    );
+  });
+
+  it('says nothing about deleting the old lockfile when there is none', async () => {
+    const dir = project(UV_SINGLE);
+    const result = await upgrade([dir, '--add', 'poetry']);
+    expect(result.code, result.err).toBe(0);
+    const report = read(dir, 'UPGRADE.md');
+    expect(report).not.toContain('from uv to Poetry');
+    expect(report).not.toContain('`uv.lock`');
+    expect(report).toContain('run `poetry lock`');
+  });
+
+  it('without a merge base the note points at pyproject.toml.fb-new and does not claim pyproject.toml changed', async () => {
+    const dir = project(UV_SINGLE);
+    write(dir, 'uv.lock', LOCK_TEXT);
+    const pyproject = read(dir, 'pyproject.toml');
+    const stamp = JSON.parse(read(dir, 'framework-builder.json'));
+    write(dir, 'framework-builder.json', `${JSON.stringify({ ...stamp, catalogVersion: '2099.01.1' }, null, 2)}\n`);
+
+    const result = await upgrade([dir, '--add', 'faker']);
+    expect(result.code, result.err).toBe(3);
+    expect(read(dir, 'pyproject.toml')).toBe(pyproject);
+    expect(read(dir, 'pyproject.toml.fb-new')).toMatch(/"faker==/i);
+    expect(read(dir, 'uv.lock')).toBe(LOCK_TEXT);
+    const note = /^- Lockfile: .+$/m.exec(read(dir, 'UPGRADE.md'))?.[0];
+    expect(note).toContain('The new version of `pyproject.toml` is in `pyproject.toml.fb-new`');
+    expect(note).toContain('take the changes you want from `pyproject.toml.fb-new` first, then run `uv lock`');
+    expect(note).not.toContain('`pyproject.toml` changed');
+    expect(note).not.toContain('conflicts');
+  });
 });
 
 describe('fb upgrade of a Python project with BASE rebuilt from git history', () => {

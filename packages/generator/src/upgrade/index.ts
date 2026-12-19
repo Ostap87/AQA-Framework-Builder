@@ -4,6 +4,7 @@ export { decodeText, equivalent as equivalentContent, normalizeText } from './te
 export type { Content as FileContent } from './text.ts';
 export { assertSafeTreePath } from './paths.ts';
 export { upgradeLockfileNotes } from './lockfile.ts';
+export type { LockfileNoteOptions } from './lockfile.ts';
 export { ATTENTION_STATUSES, needsAttention, planUpgrade, SIDE_FILE_SUFFIX, STAMP_PATH } from './plan.ts';
 export type { UpgradeAction, UpgradeEntry, UpgradeInput, UpgradePlan, UpgradeStatus } from './plan.ts';
 export { countStatuses, renderUpgradeReport, REPORT_MARKER, REPORT_PATHS, summarizeUpgrade } from './report.ts';

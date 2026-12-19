@@ -23,7 +23,8 @@
 // leave the lockfile as it was and, when the report has a lockfile note (always with --add), name the refresh command
 // there; the smoke run then follows the note (`uv lock` / `poetry lock`), installs as run-harness.mjs does (uv sync;
 // poetry env use + poetry sync; pip venv + pip install --group dev) and runs `pytest -m smoke` with ENV=dev, PW_CHANNEL
-// and an empty PLAYWRIGHT_BROWSERS_PATH. Needs uv (HARNESS_UV or PATH) and a uv-managed Python of the build option.
+// and an empty PLAYWRIGHT_BROWSERS_PATH. py-conflict also writes the lockfile first and asserts that the dry run and the
+// real run leave it as it was. Needs uv (HARNESS_UV or PATH) and a uv-managed Python of the build option.
 // Usage: node harness/upgrade-check.mjs [case ...]
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
@@ -374,6 +375,7 @@ async function runCase(name, spec) {
     const line = `catalog ${fromVersion}. The complete selection is`;
     check(read(dir, 'README.md').includes(line), `README.md has no line with "${line}"`);
     write(dir, 'README.md', read(dir, 'README.md').replace(line, `catalog ${fromVersion} (edited by us). The complete selection is`));
+    const lock = selection.language === 'python' ? await pythonLockBefore(dir, selection, logPath) : undefined;
     const before = new Map(files(dir).map((p) => [p, read(dir, p)]));
     const dry = upgrade(dir, ['--dry-run'], logPath);
     check(dry.status === 3, `dry run: exit ${dry.status}, expected 3: ${dry.stderr}`);
@@ -388,7 +390,8 @@ async function runCase(name, spec) {
     const report = read(dir, 'UPGRADE.md');
     check(/## Conflicts[^\n]*\n[\s\S]*`README\.md`/.test(report), 'UPGRADE.md does not list README.md as a conflict');
     check(JSON.parse(read(dir, 'framework-builder.json')).catalogVersion === CURRENT_VERSION, 'stamp not upgraded');
-    return `conflict in README.md marked, exit 3; dry run wrote nothing`;
+    if (lock) check(read(dir, lock.file) === lock.text, `fb upgrade changed ${lock.file}`);
+    return `conflict in README.md marked, exit 3; dry run wrote nothing${lock ? `; ${lock.file} unchanged` : ''}`;
   }
 
   const python = selection.language === 'python';

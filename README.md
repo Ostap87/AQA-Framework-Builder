@@ -99,8 +99,9 @@ with `develop = true` (after editing a module's `pyproject.toml`, run `poetry lo
 then `pip install --no-deps -e <module> …` for every module (always install them all with that one command); the module
 names and renames are the same as Java and TypeScript. An option's `taggedRuns` (as in TypeScript) turns its tests
 into a pytest marker left out of the default run (one `addopts -m "not …"`); `pytest -m docker` runs the Docker
-ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has no presets or starters yet, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
-Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
+ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has no presets or starters yet, and `fb metrics` / `status` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
+Python catalog they stop with an error (exit code 1). `fb upgrade` upgrades Python projects too (plan 9i), see
+[Upgrading a generated project](#upgrading-a-generated-project). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
 **Python plan 9b fixes.** Settings leaves APP_PASSWORD out of repr() and out of pytest's comparison of Settings objects,
@@ -708,6 +709,9 @@ templates, new selection) and the file on disk.
   of `mvnw`/`gradlew` are kept.
 - `framework-builder.json` gets the new selection and catalog version.
 - `UPGRADE.md` lists every file by status, the option changes and the catalog changelog since your version.
+- Python: `fb upgrade` never runs or edits `uv.lock` / `poetry.lock`. When a `pyproject.toml` changes, `UPGRADE.md`
+  names the command that refreshes the lockfile (`uv lock` or `poetry lock`, then `uv sync` / `poetry install`): run
+  it and commit the lockfile with the upgrade. After a package-manager change, delete the old lockfile. pip has none.
 
 The original generation is rebuilt from this repository: with the current generator when the project's
 `catalogVersion` is the current one, otherwise from the git commit that has that `catalogVersion` (the CLI must run
