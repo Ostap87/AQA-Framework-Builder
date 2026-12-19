@@ -1,0 +1,91 @@
+{{#if project.includeExamples}}
+"""The redaction of secrets in test reports, and a failed connect that names no key."""
+
+import json
+from urllib.parse import quote, quote_plus
+
+import pytest
+from playwright.sync_api import Playwright
+
+{{pyImport py.packages.core ".infra" "ConnectOptions, connect"}}
+{{pyImport py.packages.core ".infra.redact" "MASK, environ_secrets, redact, redaction_hooks"}}
+
+FAKE_KEY = "fake key+value/1"
+"""Not a real key: a value with the characters URL encoding changes."""
+
+
+@pytest.mark.smoke
+def test_the_values_of_the_variables_and_their_url_forms_become_masks_and_short_values_stay() -> None:
+    environ = {"FAKE_ACCESS_KEY": f" {FAKE_KEY} ", "FAKE_SHORT": "ab"}
+    secrets = environ_secrets(("FAKE_ACCESS_KEY", "FAKE_SHORT", "FAKE_MISSING"), environ)
+    text = (
+        "raw fake key+value/1, quote fake%20key%2Bvalue%2F1 fake%20key%2Bvalue/1, quote_plus fake+key%2Bvalue%2F1,"
+        " short ab"
+    )
+    assert redact(text, secrets) == f"raw {MASK}, quote {MASK} {MASK}, quote_plus {MASK}, short ab"
+
+
+@pytest.mark.smoke
+def test_the_escaped_forms_of_a_value_and_their_url_forms_become_masks() -> None:
+    key = 'fake key/QA7+"é\\x'
+    secrets = environ_secrets(("FAKE_ACCESS_KEY",), {"FAKE_ACCESS_KEY": key})
+    shown = [
+        quote(json.dumps({"key": key})),
+        quote_plus(json.dumps({"key": key}, ensure_ascii=False)),
+        repr({"headers": {"Authorization": f"Bearer {key}"}}),
+        ascii([key]),
+        json.dumps(key),
+    ]
+    for text in shown:
+        assert "fake" not in redact(text, secrets), text
+    assert len(secrets) == len(set(secrets))
+
+
+@pytest.mark.smoke
+def test_the_report_hook_masks_the_failure_text_and_the_captured_output(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_ACCESS_KEY", FAKE_KEY)
+    makereport, _ = redaction_hooks(("FAKE_ACCESS_KEY",))
+    report = pytest.TestReport(
+        nodeid="test_x",
+        location=("test_x.py", 0, "test_x"),
+        keywords={},
+        outcome="failed",
+        longrepr=f"E   ValueError: endpoint wss://cloud.example.com/?key={FAKE_KEY}",
+        when="call",
+        sections=[("Captured stdout call", f"Authorization: Bearer {FAKE_KEY}")],
+    )
+    hook = makereport(request.node, pytest.CallInfo.from_call(lambda: None, when="call"))
+    next(hook)
+    with pytest.raises(StopIteration) as stop:
+        hook.send(report)
+    assert stop.value.value is report
+    assert report.longreprtext == f"E   ValueError: endpoint wss://cloud.example.com/?key={MASK}"
+    assert report.sections == [("Captured stdout call", f"Authorization: Bearer {MASK}")]
+
+
+@pytest.mark.smoke
+def test_an_assertion_on_connect_options_prints_their_repr_and_no_diff(pytestconfig: pytest.Config) -> None:
+    _, assertrepr_compare = redaction_hooks((), hidden=(ConnectOptions,))
+    options = ConnectOptions(endpoint="wss://cloud.example.com/pw", headers={"Authorization": f"Bearer {FAKE_KEY}"})
+    lines = assertrepr_compare(pytestconfig, "==", options, {"endpoint": "wss://cloud.example.com/pw"})
+    shown = "ConnectOptions(endpoint='wss://cloud.example.com/pw', keys=['endpoint', 'headers'])"
+    assert lines == [shown + " == {'endpoint': 'wss://cloud.example.com/pw'}"]
+    assert assertrepr_compare(pytestconfig, "==", {"a": 1}, {"a": 2}) is None
+
+
+@pytest.mark.smoke
+def test_a_failed_connect_names_the_endpoint_without_its_query_and_no_key(playwright: Playwright) -> None:
+    # Port 9 (discard) of this machine: nothing listens, the connection is refused.
+    options = ConnectOptions(
+        endpoint=f"ws://127.0.0.1:9/pw?token={FAKE_KEY}",
+        headers={"Authorization": f"Bearer {FAKE_KEY}"},
+        timeout=10_000,
+    )
+    with pytest.raises(ConnectionError, match=r"^chromium could not connect to ws://127\.0\.0\.1:9/pw: ") as failure:
+        connect(playwright.chromium, options)
+    assert "fake" not in str(failure.value)
+    assert failure.value.__cause__ is None
+    assert failure.value.__suppress_context__
+{{/if}}

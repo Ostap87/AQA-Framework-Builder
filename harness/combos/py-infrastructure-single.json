@@ -1,0 +1,65 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Infrastructure Single",
+    "artifactId": "py-infrastructure-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyinfrastructuresingle",
+    "version": "0.1.0",
+    "description": "Docker files, a remote Playwright server (Testcontainers) and the four cloud browsers behind the cloud tag, with uv, ruff and mypy",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "azure-playwright",
+      "browserstack-web",
+      "sauce-labs-web",
+      "testmu-ai-web"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 22,
+    "smokeTestsMax": 22,
+    "fullTestsMin": 26,
+    "fullTestsMax": 26,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

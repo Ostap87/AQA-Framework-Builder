@@ -48,6 +48,7 @@ import {
 } from './pyproject.ts';
 import { browserPhrases, browsersOf } from './browsers.ts';
 import type { PyBrowsers } from './browsers.ts';
+import { pyImportHelper } from './imports.ts';
 import { pyLayoutOf } from './layout.ts';
 import { oneTestOf, pyLayoutFacts, pyModuleFiles } from './workspace.ts';
 import { pythonExtraChecks } from './checks.ts';
@@ -88,6 +89,8 @@ export interface PyFacts {
   nameToml: string;
   /** The pinned Playwright version (`1.66.0`), `''` without Playwright. */
   playwright: string;
+  /** The image tag of `docker build -t` in the Dockerfile: the artifactId without trailing dashes (a valid image name; QM1-4). */
+  imageName: string;
   /** The project description as a TOML basic string. */
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
@@ -130,15 +133,19 @@ export interface PyCiFacts {
 
 /** The standard-library imports of the conftest.py of every test (`{{py.conftestImports.iterator}}`). */
 export interface PyConftestImports {
+  /** `import json`: the Playwright web tests connect to a Playwright server or a cloud (plan 9h, R-P324). */
+  json: boolean;
   /**
    * `import os`: Pact's PACT_DO_NOT_TRACK is set before a test module imports pact (plan 9c); SeleniumBase's pytest
-   * options are read from PYTEST_ADDOPTS (plan 9g).
+   * options are read from PYTEST_ADDOPTS (plan 9g); the Playwright web tests read the server or cloud variables (plan 9h).
    */
   os: boolean;
   /** `import shlex`: PYTEST_ADDOPTS is split into SeleniumBase's pytest options (plan 9g). */
   shlex: boolean;
   /** `import warnings`: with pytest-xdist, a failed SeleniumBase driver download before the workers start warns (plan 9g). */
   warnings: boolean;
+  /** `from collections.abc import Callable`: the connect hooks of a Playwright server or a cloud (plan 9h). */
+  callable: boolean;
   /** `from collections.abc import Iterator`: the demo app, the API request context or the logging fixture yields. */
   iterator: boolean;
   /** `from pathlib import Path`: the "no tests yet" hook of a single project without examples looks under tests/. */
@@ -155,13 +162,16 @@ export interface PyFlagFacts {
 
 /** The standard-library imports of conftest.py, from the template flags (see `PyConftestImports`). */
 export function conftestImportsOf(has: Record<string, boolean>, includeExamples: boolean, multi: boolean): PyConftestImports {
-  const os = has.pact === true || has.seleniumbase === true;
+  const remote = ['playwrightServer', 'azurePlaywright', 'browserstackWeb', 'sauceLabsWeb', 'testmuAiWeb'].some((id) => has[id] === true);
+  const json = remote && has.playwrightWeb === true;
+  const os = has.pact === true || has.seleniumbase === true || json;
   const shlex = has.seleniumbase === true;
   const warnings = shlex && has.pytestXdist === true;
+  const callable = json;
   const iterator = includeExamples || has.playwrightRequest === true || has.logging === true;
   const path = !includeExamples && !multi;
   const any = has.playwrightWeb === true;
-  return { os, shlex, warnings, iterator, path, any, stdlib: os || iterator || path || any };
+  return { json, os, shlex, warnings, callable, iterator, path, any, stdlib: json || os || callable || iterator || path || any };
 }
 
 export interface PyTemplateContext {
@@ -227,6 +237,8 @@ export interface PyTemplateContext {
   dockerHelper: PyDockerHelper | null;
   /** Whether an option brings the `protocols` package (`src/<package>/protocols/`, `tests/protocols/`; plan 9c, QH-4). */
   protocolsPackage: boolean;
+  /** `{{pyImport <module parts…> "a, b"}}`: a `from … import …` within Ruff's line length (`imports.ts`, QM1-1). */
+  pyImport: typeof pyImportHelper;
 }
 
 /**
@@ -426,6 +438,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     projectName,
     nameToml: tomlString(projectName),
     playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
+    imageName: resolved.project.artifactId.replace(/^-+|-+$/g, ''),
     descriptionToml: tomlString(oneLine(resolved.project.description)),
     projectVersion: pep440VersionOf(resolved.project.version),
     browsers: browsersOf(resolved),
@@ -575,6 +588,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     taggedRunsDeselect: taggedRunsDeselect(taggedRuns),
     dockerHelper,
     protocolsPackage: resolved.options.some(({ option }) => (option.templates ?? []).includes('protocols-package')),
+    pyImport: pyImportHelper,
   };
 
   const files: FileTree = new Map();

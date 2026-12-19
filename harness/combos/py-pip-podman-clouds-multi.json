@@ -1,0 +1,69 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Pip Podman Clouds Multi",
+    "artifactId": "py-pip-podman-clouds-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypippodmancloudsmulti",
+    "version": "0.1.0",
+    "description": "pip in a multi-module project with the Podman files, a remote Playwright server and three cloud browsers in the core module, Chromium and Edge, without python-dotenv",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [
+      "chrome",
+      "edge"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "podman",
+      "playwright-server",
+      "browserstack-web",
+      "sauce-labs-web",
+      "testmu-ai-web"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 22,
+    "smokeTestsMax": 22,
+    "fullTestsMin": 28,
+    "fullTestsMax": 28,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

@@ -1,0 +1,80 @@
+# The tests: {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests (smoke on the {{defaultEnv}} environment); another command after the
+# service name, e.g. {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{py.pm.docker.run}}pytest.
+{{#if has.playwrightServer}}
+# The Playwright server starts only when it is named: {{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright.
+{{/if}}
+# The tests service reads .env.<ENV> ({{defaultEnv}} by default) when it exists, and the variables below from your shell.
+{{#if dockerHelper}}
+# The docker tests (Testcontainers) run on the host with {{py.pm.run}}pytest -m docker, not in this container: it has no
+# container runtime of its own.
+{{/if}}
+services:
+  tests:
+    build: .
+    init: true
+    # The browsers need more shared memory than the default 64 MB.
+    shm_size: 2g
+    env_file:
+      - path: .env.${ENV:-{{defaultEnv}}{{!}}}
+        required: false
+    environment:
+      # The image has Playwright's own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}} only: a PW_CHANNEL of .env.<ENV> (e.g. chrome) is cleared.
+      - PW_CHANNEL=
+      - ENV
+      - BASE_URL
+      - API_BASE_URL
+      # Passed through from your shell when set (see .env.example); never write secrets into this file.
+      - APP_USERNAME
+      - APP_PASSWORD
+{{#if has.playwrightServer}}
+      - PW_TEST_CONNECT_WS_ENDPOINT
+{{/if}}
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+      - CLOUD_BROWSER
+      - CLOUD_BUILD
+{{/if}}
+{{#if has.azurePlaywright}}
+      - PLAYWRIGHT_SERVICE_URL
+      - PLAYWRIGHT_SERVICE_ACCESS_TOKEN
+      - PLAYWRIGHT_SERVICE_OS
+      - PLAYWRIGHT_SERVICE_RUN_ID
+{{/if}}
+{{#if has.browserstackWeb}}
+      - BROWSERSTACK_USERNAME
+      - BROWSERSTACK_ACCESS_KEY
+      - BROWSERSTACK_BROWSER
+      - BROWSERSTACK_LOCAL
+{{/if}}
+{{#if has.sauceLabsWeb}}
+      - SAUCE_USERNAME
+      - SAUCE_ACCESS_KEY
+      - SAUCE_REGION
+      - SAUCE_TUNNEL_NAME
+{{/if}}
+{{#if has.testmuAiWeb}}
+      - LT_USERNAME
+      - LT_ACCESS_KEY
+      - TESTMU_BROWSER
+      - TESTMU_PLATFORM
+      - TESTMU_TUNNEL
+{{/if}}
+{{#if has.playwrightServer}}
+
+  # Playwright server ({{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright); PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/ from the host,
+  # ws://playwright:3000/ from the tests service. The version must equal playwright in pyproject.toml; the server
+  # installs that playwright package (its wheel only, without dependencies) from PyPI into a virtual environment when it
+  # starts. It has no authentication: the port is published on 127.0.0.1 only, for this machine.
+  playwright:
+    profiles: [playwright]
+    image: mcr.microsoft.com/playwright/python:v{{py.playwright}}-noble
+    init: true
+    shm_size: 2g
+    user: pwuser
+    working_dir: /home/pwuser
+    command:
+      - /bin/sh
+      - -c
+      - 'python3 -m virtualenv -q /tmp/pw && /tmp/pw/bin/pip install -q --no-deps --only-binary=:all: playwright=={{py.playwright}} && exec /tmp/pw/bin/playwright run-server --port 3000 --host 0.0.0.0'
+    ports:
+      - "127.0.0.1:3000:3000"
+{{/if}}

@@ -1,5 +1,8 @@
 """Fixtures of every test: the base URLs of the selected environment{{#if (or has.playwrightWeb has.seleniumbase)}}, the browser{{/if}}{{#if has.playwrightRequest}}, the API request context{{/if}}."""
 
+{{#if py.conftestImports.json}}
+import json
+{{/if}}
 {{#if py.conftestImports.os}}
 import os
 {{/if}}
@@ -9,8 +12,8 @@ import shlex
 {{#if py.conftestImports.warnings}}
 import warnings
 {{/if}}
-{{#if py.conftestImports.iterator}}
-from collections.abc import Iterator
+{{#if (or py.conftestImports.callable py.conftestImports.iterator)}}
+from collections.abc import {{#if py.conftestImports.callable}}Callable{{#if py.conftestImports.iterator}}, {{/if}}{{/if}}{{#if py.conftestImports.iterator}}Iterator{{/if}}
 {{/if}}
 {{#if py.conftestImports.path}}
 from pathlib import Path
@@ -23,9 +26,11 @@ from typing import Any
 {{/if}}
 import pytest
 {{#if py.browsers.chosen}}
-from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}BrowserType, Playwright
+from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}Browser, {{/if}}BrowserType, Playwright
 {{else if has.playwrightRequest}}
-from playwright.sync_api import APIRequestContext, Playwright
+from playwright.sync_api import APIRequestContext, {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}Browser, BrowserType, {{/if}}Playwright
+{{else if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+from playwright.sync_api import Browser, BrowserType
 {{/if}}
 {{#if has.seleniumbase}}
 {{#if has.pytestXdist}}
@@ -39,6 +44,20 @@ from demo_sut.server import running_demo_sut
 {{/unless}}
 {{/if}}
 from {{py.packages.core}}.config.env import settings
+{{#if has.playwrightWeb}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{pyImport py.packages.core ".infra" "SECRET_VARIABLES, ConnectOptions, connect"}}
+{{/if}}
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{pyImport py.packages.core ".infra.cloud_browser" "cloud_connect_options"}}
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
+{{/if}}
+{{#if has.playwrightServer}}
+{{pyImport py.packages.core ".infra.remote_browser" "remote_connect_options"}}
+{{/if}}
+{{/if}}
 {{#if has.logging}}
 from {{py.packages.core}}.log.logger import logger
 {{/if}}
@@ -191,6 +210,56 @@ def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[s
     if settings.browser_channel is None:
         return browser_type_launch_args
     return {**browser_type_launch_args, "channel": settings.browser_channel}
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+
+
+@pytest.fixture(scope="session")
+def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> ConnectOptions | None:
+    """Where the browsers connect instead of launching here, None: on this machine.
+
+    The address: {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}CLOUD_BROWSER{{#if has.playwrightServer}}, else {{/if}}{{/if}}{{#if has.playwrightServer}}PW_TEST_CONNECT_WS_ENDPOINT{{/if}}. The remote browser gets the launch options
+    (headless, slow_mo, ...) but no channel: it has its own browsers. Its repr shows no key: pytest prints it.
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the endpoint or a header can hold a key
+{{#if has.playwrightServer}}
+    endpoint = os.environ.get("PW_TEST_CONNECT_WS_ENDPOINT", "")
+{{/if}}
+    try:
+        options = {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}cloud_connect_options(os.environ, {{#if py.browsers.chosen}}_engine(browser_name){{else}}browser_name{{/if}}){{#if has.playwrightServer}} or {{/if}}{{/if}}{{#if has.playwrightServer}}remote_connect_options(endpoint){{/if}}
+    except ValueError as error:
+        raise pytest.fail.Exception(str(error), pytrace=False) from None
+    if options is None:
+        return None
+    launch_args = {key: value for key, value in browser_type_launch_args.items() if key != "channel"}
+    headers = {"x-playwright-launch-options": json.dumps(launch_args), **options.get("headers", {})}
+    return ConnectOptions({**options, "headers": headers})
+
+
+@pytest.fixture(scope="session")
+def launch_browser(
+    browser_type_launch_args: dict[str, Any], browser_type: BrowserType, connect_options: ConnectOptions | None
+) -> Callable[..., Browser]:
+    """pytest-playwright's browser factory (the `browser` and `page` fixtures): a remote browser connects through
+    connect(), whose failure names no key, with the launch options of this call but no channel.
+    """
+
+    def launch(**kwargs: Any) -> Browser:
+        __tracebackhide__ = True  # pytest prints no local of this frame: the connect options
+        launch_options = {**browser_type_launch_args, **kwargs}
+        if connect_options is None:
+            return browser_type.launch(**launch_options)
+        remote_options = {key: value for key, value in launch_options.items() if key != "channel"}
+        headers = {**connect_options.get("headers", {}), "x-playwright-launch-options": json.dumps(remote_options)}
+        return connect(browser_type, ConnectOptions({**connect_options, "headers": headers}))
+
+    return launch
+
+
+# Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,
+# junit.xml, the HTML report), and an assertion on ConnectOptions prints no dict diff. Another secret: pass the names
+# of its variables too.
+pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))
 {{/if}}
 {{/if}}
 {{#if has.seleniumbase}}

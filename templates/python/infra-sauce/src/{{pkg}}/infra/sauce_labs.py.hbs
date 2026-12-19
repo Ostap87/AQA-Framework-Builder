@@ -1,0 +1,116 @@
+"""Sauce Labs: a Playwright browser in the Sauce Labs cloud (CLOUD_BROWSER=sauce-labs).
+
+Its Session API starts the browser: POST /playwright/session with the capabilities answers 303 (ask again at Location)
+while it looks for a browser, then the WebSocket URL to connect to. SAUCE_TUNNEL_NAME names a running Sauce Connect
+tunnel, through which the cloud browser opens the addresses of this machine; without it, public addresses only. Sauce
+Labs runs only the Playwright versions it lists: a newer one is refused until it is supported.
+"""
+
+import base64
+import json
+import time
+import urllib.request
+from collections.abc import Callable, Mapping
+from http.client import HTTPMessage
+from typing import IO, Any, Final
+from urllib.error import HTTPError
+from urllib.parse import urljoin, urlsplit
+
+from . import PLAYWRIGHT_VERSION, ConnectOptions, cloud_build, required
+
+REGIONS: Final = ("us-west-1", "us-east-4", "eu-central-1")
+# The spellings of SAUCE_REGION other Sauce Labs tools use (Sauce Connect: us-west).
+_SHORT_NAMES: Final = {"us-west": "us-west-1", "us-east": "us-east-4", "eu-central": "eu-central-1"}
+TIMEOUT_SECONDS: Final = 180
+"""The Session API holds each request while it looks for a browser; the connection and the whole search wait as long."""
+
+Response = tuple[int, str, bytes]
+"""The status, the Location header ('' without one) and the body of an answer of the Session API."""
+Send = Callable[[urllib.request.Request], Response]
+Clock = Callable[[], float]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Hands a 303 back: urllib would follow it anywhere, and the code below checks the Location first."""
+
+    def redirect_request(
+        self, req: urllib.request.Request, fp: IO[bytes], code: int, msg: str, headers: HTTPMessage, newurl: str
+    ) -> None:
+        return None
+
+
+def _send(request: urllib.request.Request) -> Response:
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(request, timeout=TIMEOUT_SECONDS) as answer:
+            return answer.status, answer.headers.get("Location", ""), answer.read()
+    except HTTPError as error:
+        return error.code, error.headers.get("Location", ""), error.read()
+
+
+def sauce_region(value: str) -> str:
+    """The Sauce Labs region of SAUCE_REGION (us-west-1 when empty); case and the short names do not matter."""
+    key = value.strip().lower().replace("_", "-") or REGIONS[0]
+    region = _SHORT_NAMES.get(key, key)
+    if region not in REGIONS:
+        raise ValueError(f'Unknown SAUCE_REGION "{value}"; expected one of: {", ".join(REGIONS)}.')
+    return region
+
+
+def sauce_session_request(environ: Mapping[str, str], engine: str) -> dict[str, Any]:
+    """The body of POST /playwright/session: the engine on Linux with the Playwright version of this project."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
+    build = cloud_build(environ)
+    options: dict[str, Any] = {"name": f"{build} {engine}", "build": build}
+    tunnel = environ.get("SAUCE_TUNNEL_NAME", "").strip()
+    if tunnel:
+        options["tunnelName"] = tunnel
+    major_minor = ".".join(PLAYWRIGHT_VERSION.split(".")[:2])
+    return {"browserName": engine, "platformName": "Linux", "playwrightVersion": major_minor, "sauce:options": options}
+
+
+def _answer(url: str, status: int, body: bytes) -> dict[str, Any]:
+    try:
+        data = json.loads(body)
+    except ValueError:
+        data = None
+    value: Any = data.get("value", data) if isinstance(data, dict) else None
+    fields: dict[str, Any] = value if isinstance(value, dict) else {}
+    if status != 200:
+        message = fields.get("message") or body.decode(errors="replace")[:300] or "no message"
+        raise RuntimeError(f"Sauce Labs gave no browser: {message} (HTTP {status} from {url})")
+    return fields
+
+
+def sauce_labs_connect_options(
+    environ: Mapping[str, str], engine: str, send: Send = _send, clock: Clock = time.monotonic
+) -> ConnectOptions:
+    """Asks the Session API of SAUCE_REGION for a browser of the engine; the connect options of that browser.
+
+    The answers 303 end after TIMEOUT_SECONDS in all (checked after each answer): then it raises RuntimeError.
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
+    username, access_key = required(
+        environ, ("SAUCE_USERNAME", "SAUCE_ACCESS_KEY"), "Sauce Labs needs SAUCE_USERNAME and SAUCE_ACCESS_KEY."
+    )
+    origin = f"https://ondemand.{sauce_region(environ.get('SAUCE_REGION', ''))}.saucelabs.com"
+    token = base64.b64encode(f"{username}:{access_key}".encode()).decode()
+    body = json.dumps(sauce_session_request(environ, engine)).encode()
+    url = f"{origin}/playwright/session"
+    request = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
+    deadline = clock() + TIMEOUT_SECONDS
+    while True:
+        # Unredirected: urllib keeps the credentials off any other request.
+        request.add_unredirected_header("Authorization", f"Basic {token}")
+        status, location, answer = send(request)
+        if status != 303:
+            break
+        if clock() >= deadline:
+            raise RuntimeError(f"Sauce Labs gave no browser within {TIMEOUT_SECONDS} s (it kept answering 303).")
+        url = urljoin(url, location)
+        if not location or not url.startswith(f"{origin}/"):
+            raise RuntimeError(f"Sauce Labs answered 303 with a Location outside {origin}.")
+        request = urllib.request.Request(url, method="GET")
+    ws_endpoint = _answer(url, status, answer).get("wsEndpoint")
+    if not isinstance(ws_endpoint, str) or urlsplit(ws_endpoint).scheme != "wss":
+        raise RuntimeError(f"Sauce Labs answered no wss:// wsEndpoint ({url}).")
+    return ConnectOptions(endpoint=ws_endpoint, timeout=TIMEOUT_SECONDS * 1000)
