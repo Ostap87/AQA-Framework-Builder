@@ -1,0 +1,25 @@
+{{#if project.includeExamples}}
+"""The OIDC stub of the token client tests (see oidc_stub.py): one for the session, its token requests per test."""
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.core}}.auth.oidc_stub import OidcStub, running_oidc_stub
+
+
+@pytest.fixture(scope="session")
+def _oidc_server() -> Iterator[OidcStub]:
+    with running_oidc_stub() as stub:
+        yield stub
+
+
+@pytest.fixture
+def oidc_stub(_oidc_server: OidcStub) -> OidcStub:
+    """The OIDC stub, with no token request yet in this test (its tokens are token-1, token-2, ...) and the token
+    endpoint of the stub in its discovery document."""
+    _oidc_server.token_requests.clear()
+    _oidc_server.basic_credentials.clear()
+    _oidc_server.token_endpoint = ""
+    return _oidc_server
+{{/if}}

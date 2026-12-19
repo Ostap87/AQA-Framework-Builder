@@ -28,6 +28,15 @@ groups:
     title:
       en: "Cloud browser farms"
       uk: "Хмарні ферми браузерів"
+  # Plan 9h, stream M2 (R-P300): the groups and titles of TypeScript 7h.
+  - id: auth
+    title:
+      en: "Authentication (OIDC tokens)"
+      uk: "Автентифікація (токени OIDC)"
+  - id: secrets
+    title:
+      en: "Secret store"
+      uk: "Сховище секретів"
 # What every project already runs locally (R-P3 of Java). It is not an option; the wizard lists it read-only.
 defaults:
   - id: local-browsers

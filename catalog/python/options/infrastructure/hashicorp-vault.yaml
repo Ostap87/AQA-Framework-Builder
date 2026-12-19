@@ -1,0 +1,87 @@
+id: hashicorp-vault
+step: infrastructure
+group: secrets
+name: HashiCorp Vault
+summary:
+  en: >-
+    Tests read secrets from HashiCorp Vault through a generated SecretStore on hvac 2.4.0 (KV version 2), with the
+    address and token from VAULT_ADDR and VAULT_TOKEN. A smoke test reads from an in-process API stub and a Docker check
+    (pytest -m docker, Testcontainers 4.15.0) writes to a real Vault 2.2.2 dev server and reads it back. The Vault
+    server is BUSL-1.1, the hvac client Apache-2.0.
+  uk: >-
+    Тести читають секрети з HashiCorp Vault через згенерований SecretStore на hvac 2.4.0 (KV версії 2), з адресою й
+    токеном з VAULT_ADDR і VAULT_TOKEN. Smoke-тест читає із заглушки API в тому ж процесі, а Docker-перевірка (pytest -m
+    docker, Testcontainers 4.15.0) записує секрет на справжній dev-сервер Vault 2.2.2 і читає його назад. Сервер Vault
+    має ліцензію BUSL-1.1, клієнт hvac — Apache-2.0.
+details:
+  en: >-
+    Why chosen: Vault is the most used self-hosted secret store, and tests that read their passwords and keys from it
+    keep them out of the repository and the CI configuration. What is generated: src/<package>/secrets/secret_store.py
+    (the SecretStore protocol: get(path, key), and SecretError, which names the path and the key but never a value),
+    src/<package>/secrets/vault_secret_store.py (hvac's KV v2 read of {mount}/data/{path}, the value from
+    data.data.{key}, put for test setup, optional VAULT_NAMESPACE for Vault Enterprise / HCP; vault_secret_store() reads
+    the VAULT_* variables), src/<package>/secrets/vault_server.py (hashicorp/vault:2.2.2 in dev mode with a random root
+    token per run), the VAULT_* keys in .env.example and tests/secrets/test_vault_secret_store.py (smoke: an in-process
+    KV v2 stub; pytest -m docker: a dev server). The token is read only from VAULT_TOKEN and sent only over https or to
+    localhost (VAULT_ALLOW_HTTP=1 for a test server); redirects are not followed. hvac is the client HashiCorp lists for
+    Python, with typeshed stubs (types-hvac) for mypy. Vault is BUSL-1.1 (free to self-host for internal use and
+    testing; OpenBao is the MPL-2.0 fork with the same API); HCP Vault is paid. When not: your secrets live in a cloud
+    secret manager or in the CI system's own secret store.
+  uk: >-
+    Чому обирають: Vault — найпоширеніше самостійно розгорнуте сховище секретів, і тести, що читають свої паролі й ключі
+    з нього, не тримають їх у репозиторії та конфігурації CI. Що генерується: src/<пакет>/secrets/secret_store.py
+    (протокол SecretStore: get(path, key), і SecretError, що називає шлях і ключ, але ніколи не значення),
+    src/<пакет>/secrets/vault_secret_store.py (читання KV v2 з {mount}/data/{path} через hvac, значення з
+    data.data.{key}, put для підготовки тестів, необов'язковий VAULT_NAMESPACE для Vault Enterprise / HCP;
+    vault_secret_store() читає змінні VAULT_*), src/<пакет>/secrets/vault_server.py (hashicorp/vault:2.2.2 у dev-режимі
+    з випадковим root-токеном на кожен запуск), ключі VAULT_* у .env.example і tests/secrets/test_vault_secret_store.py
+    (smoke: заглушка KV v2 у тому ж процесі; pytest -m docker: dev-сервер). Токен читається лише з VAULT_TOKEN і
+    надсилається лише через https або на localhost (VAULT_ALLOW_HTTP=1 для тестового сервера); перенаправлення не
+    виконуються. hvac — клієнт, якого HashiCorp наводить для Python, із заглушками typeshed (types-hvac) для mypy. Vault
+    має ліцензію BUSL-1.1 (безкоштовний для самостійного розгортання для внутрішнього використання й тестування; OpenBao
+    — форк під MPL-2.0 з тим самим API); HCP Vault платний. Коли не підходить: ваші секрети зберігаються в хмарному
+    менеджері секретів або у сховищі секретів самої CI-системи.
+status: active
+pricing:
+  model: free
+  note:
+    en: Free to self-host; HCP Vault (managed) is paid.
+    uk: Безкоштовний для самостійного розгортання; HCP Vault (керований) платний.
+license:
+  spdx: BUSL-1.1
+  restrictive: true
+  note:
+    en: >-
+      The Vault server is Business Source License 1.1: using it to test your own systems is allowed, offering Vault as a
+      competing service is not. The hvac client is Apache-2.0.
+    uk: >-
+      Сервер Vault має ліцензію Business Source License 1.1: використовувати його для тестування власних систем можна,
+      пропонувати Vault як конкурентний сервіс — ні. Клієнт hvac має ліцензію Apache-2.0.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.4.0
+    artifacts: []
+    packages:
+      - name: hvac
+        version: 2.4.0
+        dev: true
+      - name: types-hvac
+        version: 2.4.0.20261102
+        dev: true
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+    taggedRuns: [docker]
+templates: [infra-secrets, infra-vault]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/hvac/
+  - https://pypi.org/project/types-hvac/
+  - https://pypi.org/project/testcontainers/
+  - https://hub.docker.com/r/hashicorp/vault/tags
+  - https://developer.hashicorp.com/vault/api-docs/secret/kv/kv-v2
+  - https://github.com/hashicorp/vault/blob/main/LICENSE
+docsUrl: https://hvac.readthedocs.io/en/stable/
+githubRepo: hvac/hvac

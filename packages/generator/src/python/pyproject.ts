@@ -307,6 +307,7 @@ const DISTRIBUTIONS: Readonly<
   assertpy: { requires: ['typing-extensions'] },
   asyncua: { requires: ['aiosqlite', 'anyio', 'cryptography', 'python-dateutil', 'pytz', 'sortedcontainers'] },
   attrs: { imports: ['attr', 'attrs'] },
+  authlib: { requires: ['cryptography', 'joserfc'] },
   'axe-playwright-python': { requires: ['playwright'] },
   'azure-core': { imports: ['azure'], requires: ['requests', 'typing-extensions'] },
   'azure-storage-blob': {
@@ -380,6 +381,7 @@ const DISTRIBUTIONS: Readonly<
   httpcore2: { requires: ['h11', 'truststore'] },
   httpx: { requires: ['anyio', 'certifi', 'httpcore', 'idna'] },
   httpx2: { requires: ['anyio', 'httpcore2', 'httpx2-jsfetch', 'idna', 'truststore', 'typing-extensions'] },
+  hvac: { requires: ['requests'] },
   hypothesis: {
     imports: ['_hypothesis_ftz_detector', '_hypothesis_globals', '_hypothesis_pytestplugin', 'hypothesis'],
     requires: ['sortedcontainers'],
@@ -603,7 +605,9 @@ const DISTRIBUTIONS: Readonly<
   trio: { requires: ['attrs', 'cffi', 'idna', 'outcome', 'sniffio', 'sortedcontainers'] },
   'trio-websocket': { requires: ['outcome', 'trio', 'wsproto'] },
   typer: { requires: ['annotated-doc', 'colorama', 'rich', 'shellingham'] },
+  'types-authlib': { imports: [], requires: ['cryptography'] },
   'types-grpcio': { imports: [] },
+  'types-hvac': { imports: [], requires: ['requests'] },
   'types-jsonschema': { imports: [], requires: ['referencing'] },
   'types-m3u8': { imports: [] },
   'types-openpyxl': { imports: [] },

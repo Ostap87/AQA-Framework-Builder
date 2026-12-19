@@ -174,12 +174,18 @@ export function conftestImportsOf(has: Record<string, boolean>, includeExamples:
   return { json, os, shlex, warnings, callable, iterator, path, any, stdlib: json || os || callable || iterator || path || any };
 }
 
+/** Where the identity provider and secret store code is in this project (`.env.example`; plan 9h M2). */
+export interface PyInfraFacts {
+  /** The output folders of `src/<package>/auth/` and `src/<package>/secrets/` ("framework/…/src/<pkg>_core/auth/"). */
+  infraDirs: { auth: string; secrets: string };
+}
+
 export interface PyTemplateContext {
   project: ProjectInfo;
   language: Language;
   /** The language of README.md: always English (a tutorial option chooses the language of TUTORIAL.md). */
   lang: 'en';
-  py: PyFacts & PyLayoutFacts & PyCiFacts & PyFlagFacts;
+  py: PyFacts & PyLayoutFacts & PyCiFacts & PyFlagFacts & PyInfraFacts;
   /** The output path of the file being rendered. */
   file: string;
   /** How many folders `file` is below the project root (`src/<package>/config/env.py`: 3). */
@@ -482,7 +488,8 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     '--junitxml=test-results/junit-property.xml',
     ...(has.pytestHtml ? ['--html=reports/report-property.html'] : []),
   ];
-  const py: PyFacts & PyLayoutFacts & PyCiFacts & PyFlagFacts = {
+  const placeFolder = (path: string): string => layout.place(`${path}/__init__.py`).slice(0, -'__init__.py'.length);
+  const py: PyFacts & PyLayoutFacts & PyCiFacts & PyFlagFacts & PyInfraFacts = {
     ...facts,
     conftestImports: conftestImportsOf(has, project.includeExamples, layout.multi),
     ciPythonPinText: pins.length < 2 ? (pins[0] ?? '') : `${pins.slice(0, -1).join(', ')} and ${pins[pins.length - 1]!}`,
@@ -505,7 +512,22 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
           packageBeforeDemoSut: layout.packages.core < 'demo_sut',
         }
       : {}),
+    infraDirs: { auth: placeFolder(`src/${facts.package}/auth`), secrets: placeFolder(`src/${facts.package}/secrets`) },
   };
+  // README.md and TUTORIAL.md name the identity provider and secret store files by their single-layout paths (M2).
+  if (layout.multi) {
+    const flags = tsTemplateFlags(resolved);
+    // Python's flags are the option ids (tsTemplateFlags): a secret store is either store.
+    const infraFolders = [
+      ['auth', flags['authClient'] === true],
+      ['secrets', flags['hashicorpVault'] === true || flags['awsSecretsManager'] === true],
+    ] as const;
+    for (const [folder, selected] of infraFolders) {
+      if (!selected) continue;
+      py.pathMap.push({ from: `src/${facts.package}/${folder}/`, to: placeFolder(`src/${facts.package}/${folder}`) });
+      py.pathMap.push({ from: `tests/${folder}/`, to: placeFolder(`tests/${folder}`) });
+    }
+  }
 
   if (project.includeExamples) {
     const chosen = (id: string): boolean => resolved.options.some(({ option }) => option.id === id);

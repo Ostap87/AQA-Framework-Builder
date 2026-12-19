@@ -1,0 +1,565 @@
+{{#if project.includeExamples}}
+"""The token client against the in-process OIDC stub (oidc_stub.py): no identity provider and no network."""
+
+import os
+import subprocess  # nosec B404  # runs pytest itself on a generated test file, no shell
+import sys
+import time
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+import requests
+{{#if has.playwrightRequest}}
+from playwright.sync_api import Error, Playwright
+{{/if}}
+
+{{#if has.playwrightRequest}}
+from {{py.packages.core}}.auth.api_request import authorized_request
+{{/if}}
+from {{py.packages.core}}.auth.auth_client import (
+    AuthClient,
+    AuthError,
+    AuthorizedSession,
+    AuthSettings,
+    BearerAuth,
+)
+from {{py.packages.core}}.auth.fixtures import (
+    MAX_CHECKED_ITEMS,
+    MAX_CHECKED_VALUES,
+    TOO_LARGE,
+    pytest_assertrepr_compare,
+)
+from {{py.packages.core}}.auth.oidc_stub import (
+    STUB_CLIENT_ID,
+    STUB_CLIENT_SECRET,
+    STUB_DEEP_JSON_CLIENT_ID,
+    STUB_PUBLIC_CLIENT_ID,
+    STUB_SPECIAL_CLIENT_ID,
+    STUB_SPECIAL_CLIENT_SECRET,
+    OidcStub,
+)
+
+FIXTURES = "{{py.packages.core}}.auth.fixtures"
+USER_INFO_PASSWORD = "user-info-password-of-the-leak-check"  # nosec B105  # a fixture of the inner run
+# Failing tests with a URL whose user info holds a password; it comes from the environment, so no source line shows it.
+USER_INFO_LEAK_TESTS = """
+import os
+from collections import deque
+
+from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
+
+
+def test_an_issuer_with_user_info():
+    AuthClient(AuthSettings(issuer=os.environ["LEAK_CHECK_URL"], client_id="stub-client")).access_token()
+
+
+def test_a_token_url_with_user_info():
+    AuthClient(AuthSettings(token_url=os.environ["LEAK_CHECK_URL"], client_id="stub-client")).access_token()
+
+
+def test_asserts_on_the_settings_with_user_info():
+    settings = AuthSettings(issuer=os.environ["LEAK_CHECK_URL"], token_url=os.environ["LEAK_CHECK_URL"])
+    assert not settings
+
+
+def settings_at(path):
+    return AuthSettings(issuer=os.environ["LEAK_CHECK_URL"] + path)
+
+
+def test_compares_two_settings_with_user_info():
+    assert settings_at("") == settings_at("/x")
+
+
+def address(form):
+    return form.format(os.environ["LEAK_CHECK_PASSWORD"])
+
+
+def addresses_with_a_broken_authority():
+    # A / ? or # in the password ends the authority before the @.
+    return [
+        address("https://u:a/{}@idp.example.com"),
+        address("https://u:a?{}@idp.example.com"),
+        address("https://u:a#{}@idp.example.com"),
+    ]
+
+
+def test_compares_urls_whose_password_ends_the_authority():
+    assert addresses_with_a_broken_authority() == ["x"]
+
+
+def test_compares_user_info_without_a_scheme():
+    assert address("u:{}@idp.example.com:8443") == "idp.example.com:8443"
+
+
+def test_compares_a_deque_with_a_url():
+    assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])
+"""
+
+
+def stub_settings(stub: OidcStub, **overrides: Any) -> AuthSettings:
+    settings = AuthSettings(issuer=stub.issuer, client_id=STUB_CLIENT_ID, client_secret=STUB_CLIENT_SECRET)
+    return replace(settings, **overrides)
+
+
+@pytest.mark.smoke
+def test_client_credentials_find_the_token_endpoint_and_cache_the_token(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, scope="api.read", audience="https://api.example.com"))
+
+    assert client.token_endpoint() == f"{oidc_stub.issuer}/token"
+    assert client.access_token() == "token-1"
+    assert client.access_token() == "token-1"
+    assert oidc_stub.token_requests == [
+        {"grant_type": "client_credentials", "scope": "api.read", "audience": "https://api.example.com"}
+    ]
+
+
+@pytest.mark.smoke
+def test_a_token_is_renewed_30_seconds_before_it_expires(oidc_stub: OidcStub) -> None:
+    clock = [1000.0]
+    client = AuthClient(stub_settings(oidc_stub), now=lambda: clock[0])
+
+    assert client.access_token() == "token-1"
+    clock[0] += 269
+    assert client.access_token() == "token-1"
+    clock[0] += 2
+    assert client.access_token() == "token-2"
+
+
+@pytest.mark.smoke
+def test_password_grant_for_a_test_user(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, username="tester", password="stub-password", scope="openid"))
+
+    client.access_token()
+
+    assert oidc_stub.token_requests == [
+        {"grant_type": "password", "username": "tester", "password": "stub-password", "scope": "openid"}
+    ]
+
+
+@pytest.mark.smoke
+def test_a_public_client_sends_only_its_id(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, client_id=STUB_PUBLIC_CLIENT_ID, client_secret=""))
+
+    assert client.access_token() == "token-1"
+    assert oidc_stub.token_requests == [{"grant_type": "client_credentials", "client_id": STUB_PUBLIC_CLIENT_ID}]
+
+
+@pytest.mark.smoke
+def test_a_rejected_client_gets_the_provider_error_never_the_secret(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, client_secret="wrong-stub-secret"))
+
+    with pytest.raises(AuthError, match=r"HTTP 401 \(invalid_client: Client authentication failed\)") as error:
+        client.access_token()
+    assert "wrong-stub-secret" not in str(error.value)
+    assert "wrong-stub-secret" not in repr(client.settings)
+
+
+@pytest.mark.smoke
+def test_the_basic_credentials_are_form_encoded_so_any_secret_arrives_intact(oidc_stub: OidcStub) -> None:
+    client = AuthClient(
+        stub_settings(oidc_stub, client_id=STUB_SPECIAL_CLIENT_ID, client_secret=STUB_SPECIAL_CLIENT_SECRET)
+    )
+
+    assert client.access_token() == "token-1"
+    # The stub decodes the header with unquote_plus (RFC 6749 2.3.1), as a provider does.
+    assert oidc_stub.basic_credentials == [(STUB_SPECIAL_CLIENT_ID, STUB_SPECIAL_CLIENT_SECRET)]
+
+
+@pytest.mark.smoke
+def test_secrets_are_left_out_of_the_equality_of_the_settings() -> None:
+    # pytest prints both sides of a failed ==: a secret in the comparison would show in the report.
+    first = AuthSettings(client_id=STUB_CLIENT_ID, client_secret="first-stub-secret", password="first-stub-password")
+    second = AuthSettings(client_id=STUB_CLIENT_ID, client_secret="other-stub-secret", password="other-stub-password")
+
+    same = first == second
+    assert same, "the secrets take part in =="
+
+
+@pytest.mark.smoke
+def test_a_secret_is_sent_only_over_https_or_to_localhost(oidc_stub: OidcStub) -> None:
+    for settings in (
+        AuthSettings(issuer="http://idp.example.com/realms/aqa", client_id=STUB_CLIENT_ID),
+        AuthSettings(token_url="http://idp.example.com/token", client_id=STUB_CLIENT_ID),
+    ):
+        with pytest.raises(AuthError, match=r"must be an https URL \(http only to localhost, or with AUTH_ALLOW_HTTP"):
+            AuthClient(settings).access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_an_unfilled_placeholder_is_named_before_any_request() -> None:
+    for issuer in ("https://<tenant>.auth0.com/", "https://%3Ctenant%3E.auth0.com/"):
+        with pytest.raises(AuthError, match=r"replace the placeholder in the issuer \(AUTH_ISSUER\)"):
+            AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
+
+
+@pytest.mark.smoke
+def test_a_placeholder_in_the_client_id_scope_or_audience_is_never_sent(oidc_stub: OidcStub) -> None:
+    settings = stub_settings(oidc_stub)
+    placeholder = "<value-of-the-provider>"
+    for unfilled, what in (
+        (replace(settings, client_id=placeholder), r"the client id \(AUTH_CLIENT_ID\)"),
+        (replace(settings, scope=placeholder), r"the scope \(AUTH_SCOPE\)"),
+        (replace(settings, audience=placeholder), r"the audience \(AUTH_AUDIENCE\)"),
+    ):
+        with pytest.raises(AuthError, match=f"replace the placeholder in {what}"):
+            AuthClient(unfilled).access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "issuer",
+    [
+        "http://evil.example\\@127.0.0.1",
+        "http://user:stub-password@127.0.0.1",
+        "http://user:12/stub-password@127.0.0.1",
+        "http://user:12#stub-password@127.0.0.1",
+        "http://local host",
+        "http://127.0.0.1/\t",
+    ],
+)
+def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub: OidcStub, issuer: str) -> None:
+    # urllib.parse reads 127.0.0.1 in the first one, urllib3 (which sends the request) evil.example; a password with a
+    # / or # ends the authority early (host user, port 12), so an @ in the path or the fragment is refused too.
+    refused = r"the issuer \(AUTH_ISSUER\) must be a plain URL, without user info, an @ in its path or fragment"
+    with pytest.raises(AuthError, match=refused) as error:
+        AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
+    shown = "stub-password" in str(error.value)
+    assert not shown, "the URL with its user info is in the message"
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "issuer",
+    [
+        "http://127.0.0.1/realms/aqa?stub-password",
+        "http://user:12?stub-password@127.0.0.1",
+        "http://user:12/realms?stub-password@127.0.0.1",
+        "https://idp.example.com/realms/aqa#frag",
+        "https://idp.example.com/realms/aqa#a?stub-password",
+    ],
+)
+def test_an_issuer_with_a_query_or_fragment_is_refused(issuer: str) -> None:
+    # An issuer has no query or fragment (OpenID Connect Discovery 1.0, section 3); a password that looks like a port,
+    # then a ?, reads as a query of host user, so neither the message nor the repr of the settings shows the URL. The
+    # check runs before any request: the message is the evidence.
+    refused = r"the issuer \(AUTH_ISSUER\) must be a URL without a query \(\?\) or fragment \(#\)"
+    with pytest.raises(AuthError, match=refused) as error:
+        AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
+    shown = "stub-password" in str(error.value) or "stub-password" in repr(AuthSettings(issuer=issuer))
+    assert not shown, "the URL is in the message or in the repr of the settings"
+
+
+@pytest.mark.smoke
+def test_the_token_url_may_have_a_query() -> None:
+    # RFC 6749, section 3.2: the token endpoint may have a query; repr() keeps an @ in it.
+    url = "https://idp.example.com/token?tenant=me@corp.example"
+    assert AuthClient(AuthSettings(token_url=url)).token_endpoint() == url
+    assert f"token_url='{url}'" in repr(AuthSettings(token_url=url))
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "url", ["https://idp.example.com/token#frag", "https://idp.example.com/token?tenant=me#stub-password"]
+)
+def test_a_token_url_with_a_fragment_is_refused(url: str) -> None:
+    # RFC 6749, section 3.2: the token endpoint has no fragment, even with a query; neither the message nor the repr
+    # of the settings shows the URL.
+    refused = r"the token URL \(AUTH_TOKEN_URL\) must be a URL without a fragment \(#\)\.$"
+    with pytest.raises(AuthError, match=refused) as error:
+        AuthClient(AuthSettings(token_url=url)).token_endpoint()
+    assert url not in str(error.value), "the URL is in the message"
+    assert "token_url='https://***'" in repr(AuthSettings(token_url=url))
+
+
+@pytest.mark.smoke
+def test_http_to_another_host_is_allowed_with_the_opt_in() -> None:
+    # AUTH_ALLOW_HTTP=1, for a test provider in a container; the check runs before any request.
+    url = "http://idp.example.com/token"
+    assert AuthClient(AuthSettings(token_url=url, allow_http=True)).token_endpoint() == url
+
+
+@pytest.mark.smoke
+def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: OidcStub) -> None:
+    # A password that looks like a port, then a ?, reads as a query (`https://u:12?pw@idp`): the errors of the token
+    # endpoint show only the scheme of such a URL.
+    client = AuthClient(
+        stub_settings(oidc_stub, token_url=f"{oidc_stub.issuer}/token?tenant=stub-password", client_secret="wrong")
+    )
+
+    masked = r"the token endpoint http://\*\*\* answered HTTP 401 \(invalid_client"
+    with pytest.raises(AuthError, match=masked) as error:
+        client.access_token()
+    assert "stub-password" not in str(error.value)
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    ("url", "shown"),
+    [
+        ("https://tester:stub-password@idp.example.com/x", "https://***"),
+        ("https://u@idp.example.com?email=me@corp.example#me@corp.example", "https://***"),
+        ("https://tester:stub/password@idp.example.com", "https://***"),
+        ("https://tester:stub?password@idp.example.com", "https://***"),
+        ("https://tester:stub#password@idp.example.com", "https://***"),
+        ("https://tester:12/stub-password@idp.example.com", "https://***"),
+        ("tester:stub-password@idp.example.com:8443", "***"),
+        ("https://idp.example.com/me@corp.example#a@b", "https://***"),
+        ("https://idp.example.com/x?email=me@corp.example", "https://***"),
+        ("https://idp.example.com/realms/aqa#frag", "https://***"),
+        ("https://idp.example.com/realms/aqa", "https://idp.example.com/realms/aqa"),
+    ],
+)
+def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:
+    # An issuer that is not plain (user info, also with a / ? or # in the password, an @ in the path or the fragment, a
+    # query or fragment, or no scheme) shows only its scheme; the token URL may have a query, but no fragment
+    # (test_the_token_url_may_have_a_query, test_a_token_url_with_a_fragment_is_refused).
+    assert f"issuer='{shown}'" in repr(AuthSettings(issuer=url))
+    assert "password" not in repr(AuthSettings(token_url=url))
+
+
+@pytest.mark.smoke
+def test_the_hook_masks_a_comparison_of_more_values_than_it_checks() -> None:
+    # The hook checks MAX_CHECKED_VALUES values at most: the values beyond it may hold a secret, so nothing is shown.
+    row_count = MAX_CHECKED_VALUES // MAX_CHECKED_ITEMS
+    rows = [[f"value-{item}" for item in range(MAX_CHECKED_ITEMS)] for _ in range(row_count)]
+    assert pytest_assertrepr_compare("==", rows[:2], []) is None
+    explanation = pytest_assertrepr_compare("==", rows, [])
+    assert explanation == [f"<list of {len(rows)} items> == <list of 0 items>", TOO_LARGE]
+
+
+@pytest.mark.smoke
+def test_the_hook_checks_a_long_text_with_many_colons_quickly() -> None:
+    # Minified JSON in a failed assert: the check for user info without a scheme takes linear time, not quadratic.
+    text = '{"a":1,' * 50_000
+    started = time.perf_counter()
+    explanation = pytest_assertrepr_compare("==", text, "x")
+    elapsed = time.perf_counter() - started
+    assert explanation is None
+    assert elapsed < 2, f"the hook took {elapsed:.1f} s"
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "options", [[], ["--tb=long", "-l"], ["--full-trace", "-l"]], ids=["default", "long-showlocals", "full-trace"]
+)
+def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options: list[str]) -> None:
+    # pytest prints the arguments of every frame of a traceback (--tb=long), the locals (-l) and both sides of a failed
+    # assert and its diff of their fields: the settings mask the user info of their URLs, the hook of the token
+    # fixtures masks the diff, and the URL check leaves no frame that holds it.
+    (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+    (tmp_path / "test_user_info_leak_check.py").write_text(USER_INFO_LEAK_TESTS, encoding="utf-8")
+    environment = {
+        **os.environ,
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PYTHONPATH": os.pathsep.join(sys.path),
+        "LEAK_CHECK_URL": f"https://tester:{USER_INFO_PASSWORD}@idp.example.com",
+        "LEAK_CHECK_PASSWORD": USER_INFO_PASSWORD,
+    }
+    run = subprocess.run(  # nosec B603  # the running Python with fixed arguments
+        [sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    output = run.stdout + run.stderr
+
+    assert "7 failed" in run.stdout, run.stdout[-2000:]
+    assert "must be a plain URL" in output, "The URL check did not stop the client."
+    assert "issuer='https://***'" in output, "The failures do not show the masked settings."
+    assert "or a URL with user info" in output, "The comparison of the settings keeps pytest's diff of their fields."
+    leaked = USER_INFO_PASSWORD in output
+    assert not leaked, "A failed test shows the password in the user info of a URL."
+
+
+@pytest.mark.smoke
+def test_the_discovery_document_of_another_issuer_is_rejected(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, issuer=f"{oidc_stub.issuer}/other"))
+
+    with pytest.raises(AuthError, match=f"is the document of the issuer '{oidc_stub.issuer}'"):
+        client.access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_a_redirect_of_the_token_endpoint_is_not_followed(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, token_url=f"{oidc_stub.issuer}/redirect-token"))
+
+    with pytest.raises(AuthError, match=r"answered HTTP 302 \(a redirect: the client does not follow it\)"):
+        client.access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_a_redirect_of_the_discovery_document_is_not_followed(oidc_stub: OidcStub) -> None:
+    # The stub redirects /moved/.well-known/openid-configuration to its own document, which the client would accept.
+    client = AuthClient(stub_settings(oidc_stub, issuer=f"{oidc_stub.issuer}/moved"))
+
+    with pytest.raises(AuthError, match=r"/moved/\.well-known/openid-configuration answered HTTP 302\.$"):
+        client.access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    ("announced", "refused"),
+    [
+        ("{issuer}/token?x=1", ""),
+        ("{issuer}/token#stub-password", r"must be a URL without a fragment \(#\)\.$"),
+        ("http://u:stub-password@127.0.0.1/token", r"must be a plain URL, without user info"),
+        ("http://idp.example.com/token", r"\(http://idp\.example\.com/token\) must be an https URL"),
+    ],
+    ids=["query", "fragment", "user-info", "http"],
+)
+def test_the_token_endpoint_of_the_discovery_document_follows_the_url_rules(
+    oidc_stub: OidcStub, announced: str, refused: str
+) -> None:
+    # The same rules as AUTH_TOKEN_URL: a query is allowed, a fragment, user info or http to another host is not, and
+    # the check runs before the token request.
+    oidc_stub.token_endpoint = announced.format(issuer=oidc_stub.issuer)
+    client = AuthClient(stub_settings(oidc_stub))
+    if not refused:
+        assert client.access_token() == "token-1"
+        assert client.token_endpoint() == oidc_stub.token_endpoint
+        return
+    with pytest.raises(AuthError, match=f"the token endpoint of the discovery document {refused}") as error:
+        client.access_token()
+    assert "stub-password" not in str(error.value)
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_an_unusable_token_answer_is_an_auth_error_without_the_token(oidc_stub: OidcStub) -> None:
+    for client_id, message in (
+        ("stub-malformed-expiry", "with an expires_in that is not a number of seconds"),
+        ("stub-infinite-expiry", "with an expires_in that is not a number of seconds"),
+        ("stub-nan-expiry", "with an expires_in that is not a number of seconds"),
+        ("stub-boolean-expiry", "with an expires_in that is not a number of seconds"),
+        ("stub-mac-token", "with the token type 'mac'; the client sends Bearer tokens only"),
+        (STUB_DEEP_JSON_CLIENT_ID, r"answered HTTP 200\.$"),
+    ):
+        with pytest.raises(AuthError, match=message) as error:
+            AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret="")).access_token()
+        leaked = "token-" in str(error.value) or (error.value.__cause__ or error.value.__context__) is not None
+        assert not leaked, "the error carries the answer of the token endpoint"
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("client_id", ["stub-expired-token", "stub-negative-expiry"])
+def test_a_token_without_a_positive_lifetime_is_not_cached(oidc_stub: OidcStub, client_id: str) -> None:
+    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""))
+
+    assert client.access_token() == "token-1"
+    assert client.access_token() == "token-2"
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("client_id", ["stub-huge-expiry", "stub-endless-expiry"])
+def test_a_token_is_kept_for_a_day_at_most(oidc_stub: OidcStub, client_id: str) -> None:
+    # 10**400 overflows a float and 1e308 would keep the token for ever: both count as a day.
+    clock = [1000.0]
+    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""), now=lambda: clock[0])
+
+    assert client.access_token() == "token-1"
+    clock[0] += 86400 - 31
+    assert client.access_token() == "token-1"
+    clock[0] += 2
+    assert client.access_token() == "token-2"
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    ("client_id", "renewed_after"),
+    [("stub-short-expiry", 20), ("stub-no-expiry", 270), ("stub-string-expiry", 90)],
+    ids=["40-seconds", "no-expires-in", "string-120"],
+)
+def test_the_renewal_time_follows_the_expiry_of_the_token(
+    oidc_stub: OidcStub, client_id: str, renewed_after: int
+) -> None:
+    # 40 s: renewed after half its lifetime; no expires_in: 300 s, renewed 30 s before; "120": read as 120 s.
+    clock = [1000.0]
+    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""), now=lambda: clock[0])
+
+    assert client.access_token() == "token-1"
+    clock[0] += renewed_after - 1
+    assert client.access_token() == "token-1"
+    clock[0] += 2
+    assert client.access_token() == "token-2"
+
+
+@pytest.mark.smoke
+def test_without_an_issuer_or_a_token_url_the_client_says_what_to_set() -> None:
+    with pytest.raises(AuthError, match="set the issuer"):
+        AuthClient(AuthSettings(client_id=STUB_CLIENT_ID)).access_token()
+
+
+@pytest.mark.smoke
+def test_the_authorization_header_sends_the_token_and_masks_it_in_reprs(oidc_stub: OidcStub) -> None:
+    headers = AuthClient(stub_settings(oidc_stub)).bearer_headers()
+
+    # A boolean: pytest prints the values of a failed comparison.
+    sent = headers["Authorization"] == "Bearer token-1"
+    assert sent, "The Authorization header does not carry the token."
+    assert repr(headers) == "{'Authorization': 'Bearer ***'}"
+
+
+@pytest.mark.smoke
+def test_the_bearer_token_reaches_a_protected_api_with_requests(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub))
+
+    response = requests.get(f"{oidc_stub.issuer}/api/me", auth=BearerAuth(client), timeout=10)
+
+    assert response.status_code == 200
+    assert response.json() == {"subject": STUB_CLIENT_ID}
+    assert requests.get(f"{oidc_stub.issuer}/api/me", timeout=10).status_code == 401
+
+
+@pytest.mark.smoke
+def test_an_authorized_session_sends_the_token_and_fails_without_the_frames_of_requests(oidc_stub: OidcStub) -> None:
+    with AuthorizedSession(AuthClient(stub_settings(oidc_stub))) as session:
+        assert session.get(f"{oidc_stub.issuer}/api/me", timeout=10).json() == {"subject": STUB_CLIENT_ID}
+        with pytest.raises(requests.ConnectionError) as failure:
+            session.get("http://127.0.0.1:1/users", timeout=10)
+
+    # The frames of http.client hold the request bytes, the token included: the error is raised in auth_client.py.
+    chained = (failure.value.__cause__ or failure.value.__context__) is not None
+    assert not chained, "The error keeps the error of requests as its cause."
+    assert str(failure.traceback[-1].path).endswith("auth_client.py")
+{{#if has.playwrightRequest}}
+
+
+@pytest.mark.smoke
+def test_the_bearer_token_reaches_a_protected_api_through_the_request_context(
+    playwright: Playwright, oidc_stub: OidcStub
+) -> None:
+    api = authorized_request(playwright, oidc_stub.issuer, AuthClient(stub_settings(oidc_stub)))
+    try:
+        response = api.get("api/me")
+        assert response.status == 200
+        assert response.json() == {"subject": STUB_CLIENT_ID}
+    finally:
+        api.dispose()
+
+
+@pytest.mark.smoke
+def test_a_failed_request_of_the_context_never_shows_the_token(playwright: Playwright, oidc_stub: OidcStub) -> None:
+    api = authorized_request(playwright, "http://127.0.0.1:1", AuthClient(stub_settings(oidc_stub)))
+    try:
+        with pytest.raises(Error) as failure:
+            api.get("users")
+    finally:
+        api.dispose()
+
+    leaked = "token-1" in str(failure.value)
+    assert not leaked, "The error of the request context shows the token."
+    chained = (failure.value.__cause__ or failure.value.__context__) is not None
+    assert not chained, "The error keeps the Playwright error (and its call log) as its cause."
+{{/if}}
+{{/if}}

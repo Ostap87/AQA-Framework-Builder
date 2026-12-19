@@ -1,0 +1,161 @@
+{{#if has.web}}
+{{#if project.includeExamples}}
+"""A browser that starts signed in: the token of the client in localStorage of the stub app (no login page)."""
+
+import os
+import subprocess  # nosec B404  # runs pytest itself on a generated test file, no shell
+import sys
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Browser, expect
+
+from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
+from {{py.packages.core}}.auth.oidc_stub import STUB_CLIENT_ID, STUB_CLIENT_SECRET, OidcStub
+from {{py.packages.core}}.auth.storage_state import origin_of, token_storage_state
+
+LEAK_CHECK_TOKEN = "fake-token-of-the-leak-check"  # nosec B105  # a fixture of the inner run, not a credential
+# Failing tests that take the real auth_storage_state fixture, with a client that returns a plain str token.
+LEAK_CHECK_TESTS = f"""
+from dataclasses import dataclass
+from typing import NamedTuple
+
+import pytest
+
+
+class FakeClient:
+    def access_token(self) -> str:
+        return "{LEAK_CHECK_TOKEN}"
+
+
+@dataclass
+class Box:
+    token: str
+
+
+class Pair(NamedTuple):
+    token: str
+    note: str
+
+
+@dataclass
+class Nest:
+    inner: object
+
+
+def nested(value: object, levels: int = 6) -> object:
+    for _ in range(levels):
+        value = Nest(value)
+    return value
+
+
+@pytest.fixture
+def base_url() -> str:
+    return "http://127.0.0.1:1/"
+
+
+@pytest.fixture(scope="session")
+def auth_client() -> FakeClient:
+    return FakeClient()
+
+
+def token_of(state):
+    return state["origins"][0]["localStorage"][0]["value"]
+
+
+def test_takes_the_storage_state(auth_storage_state):
+    assert not auth_storage_state["origins"]
+
+
+def test_compares_the_storage_state(auth_storage_state):
+    assert auth_storage_state == dict(cookies=[], origins=[])
+
+
+def test_compares_the_token(auth_storage_state):
+    assert token_of(auth_storage_state) == "fake-token-of-another-check"
+
+
+def test_looks_for_the_token_in_a_text(auth_storage_state):
+    token = token_of(auth_storage_state)
+    assert token not in "a log line with " + str(token)
+
+
+def test_compares_a_dataclass_with_the_token(auth_storage_state):
+    assert Box(token_of(auth_storage_state)) == Box("fake-token-of-another-check")
+
+
+def test_compares_a_named_tuple_with_the_token(auth_storage_state):
+    assert Pair(token_of(auth_storage_state), "note") == Pair("fake-token-of-another-check", "note")
+
+
+def test_compares_a_token_six_levels_down(auth_storage_state):
+    assert nested(token_of(auth_storage_state)) == nested("fake-token-of-another-check")
+
+
+def test_compares_a_copy_of_the_token_with_it(auth_storage_state):
+    token = token_of(auth_storage_state)
+    assert str(token) != token
+
+
+def test_looks_for_a_text_in_the_token(auth_storage_state):
+    assert "a log line" in token_of(auth_storage_state)
+
+
+def test_compares_two_plain_texts():
+    assert "plain-text-left" == "plain-text-right"
+"""
+
+
+@pytest.mark.smoke
+def test_the_token_in_the_storage_state_signs_the_app_in(browser: Browser, oidc_stub: OidcStub) -> None:
+    settings = AuthSettings(issuer=oidc_stub.issuer, client_id=STUB_CLIENT_ID, client_secret=STUB_CLIENT_SECRET)
+    client = AuthClient(settings)
+    context = browser.new_context(storage_state=token_storage_state(oidc_stub.issuer, client.access_token()))
+    try:
+        page = context.new_page()
+        page.goto(f"{oidc_stub.issuer}/")
+        expect(page.locator("#token")).to_have_text("token-1")
+    finally:
+        context.close()
+
+
+@pytest.mark.smoke
+def test_the_storage_state_belongs_to_the_origin_of_the_url() -> None:
+    assert origin_of("https://app.example.com:8443/path?query=1") == "https://app.example.com:8443"
+    assert origin_of("HTTPS://user:pass@App.Example.com:443/") == "https://app.example.com"
+    assert origin_of("http://[::1]:8080/") == "http://[::1]:8080"
+    with pytest.raises(ValueError, match="is not an http"):
+        origin_of("about:blank")
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("options", [[], ["--tb=long", "--showlocals", "-vv"]], ids=["default", "long-showlocals"])
+def test_a_failed_test_never_shows_the_token_of_auth_storage_state(tmp_path: Path, options: list[str]) -> None:
+    # pytest prints the fixtures a failed test takes, both sides of a failed == and, with --showlocals, the locals; its
+    # diff of values that hold the token (str, dataclass, named tuple, at any depth) is replaced by the hook of the
+    # token fixtures.
+    (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+    (tmp_path / "test_leak_check.py").write_text(LEAK_CHECK_TESTS, encoding="utf-8")
+    report = tmp_path / "junit.xml"
+    environment = {**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONPATH": os.pathsep.join(sys.path)}
+    command = [sys.executable, "-m", "pytest", "-p", "{{py.packages.core}}.auth.fixtures", "-p", "no:cacheprovider"]
+    run = subprocess.run(  # nosec B603  # the running Python with fixed arguments
+        [*command, *options, f"--junitxml={report}", str(tmp_path)],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    output = run.stdout + run.stderr + report.read_text(encoding="utf-8")
+
+    assert "10 failed" in run.stdout, run.stdout[-2000:]
+    assert "'***'" in output, "The failures do not show the masked storage state."
+    assert "Not shown: the values hold a token" in output, "The comparisons with the token keep pytest's text diff."
+    plain_diff = "- plain-text-right" in output and "+ plain-text-left" in output
+    assert plain_diff, "A comparison without a token lost pytest's text diff."
+    leaked = LEAK_CHECK_TOKEN in output
+    assert not leaked, "A failed test shows the token of auth_storage_state."
+{{/if}}
+{{/if}}

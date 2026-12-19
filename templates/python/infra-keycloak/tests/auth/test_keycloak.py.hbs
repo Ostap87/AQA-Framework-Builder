@@ -1,0 +1,72 @@
+{{#if project.includeExamples}}
+"""The token client against a real Keycloak in Docker (the docker run: `{{py.pm.run}}pytest -m docker`).
+
+Keycloak starts once for this module with the test realm of infra/keycloak/aqa-realm.json. Without Docker the tests are
+skipped, on CI they fail (see docker_runtime.py).
+"""
+
+from collections.abc import Iterator
+
+import pytest
+import requests
+
+from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
+from {{py.packages.core}}.auth.keycloak_server import (
+    CLIENT_ID,
+    CLIENT_SECRET,
+    TEST_PASSWORD,
+    TEST_USERNAME,
+    running_keycloak,
+)
+from {{dockerHelper.module}} import require_docker
+
+pytestmark = pytest.mark.docker
+
+
+def jwt_checks(client: AuthClient) -> tuple[int, bool]:
+    """The number of parts of a token and whether the client reuses it: the token never becomes a local of a test."""
+    token = client.access_token()
+    return len(token.split(".")), client.access_token() == token
+
+
+@pytest.fixture(scope="module")
+def issuer() -> Iterator[str]:
+    """The issuer URL of the test realm of a Keycloak container started for this module."""
+    require_docker()
+    with running_keycloak() as url:
+        yield url
+
+
+def test_client_credentials_get_a_cached_jwt(issuer: str) -> None:
+    # allow_http: the container is a local test server; its host may be another than localhost (a remote engine).
+    client = AuthClient(AuthSettings(issuer=issuer, client_id=CLIENT_ID, client_secret=CLIENT_SECRET, allow_http=True))
+
+    # Numbers and booleans only, with a message: pytest prints the values of a failed comparison and, under
+    # `--showlocals`, the locals of the test; the token is a credential.
+    parts, reused = jwt_checks(client)
+    assert parts == 3, f"The token has {parts} parts, not the 3 of a JWT."
+    assert reused, "The client did not reuse its cached token."
+    assert client.token_endpoint() == f"{issuer}/protocol/openid-connect/token"
+
+
+def test_the_test_user_calls_the_protected_userinfo_endpoint(issuer: str) -> None:
+    client = AuthClient(
+        AuthSettings(
+            issuer=issuer,
+            client_id=CLIENT_ID,
+            client_secret=CLIENT_SECRET,
+            scope="openid",
+            username=TEST_USERNAME,
+            password=TEST_PASSWORD,
+            allow_http=True,
+        )
+    )
+    userinfo = client.discovery().get("userinfo_endpoint")
+    assert userinfo is not None
+
+    response = requests.get(userinfo, headers=client.bearer_headers(), timeout=30)
+    assert response.status_code == 200
+    user = response.json()
+    assert (user["preferred_username"], user["email"]) == ("tester", "tester@example.com")
+    assert requests.get(userinfo, timeout=30).status_code == 401
+{{/if}}

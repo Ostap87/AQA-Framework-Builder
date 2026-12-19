@@ -39,14 +39,16 @@ const text = (tree: FileTree, path: string): string => {
 const issueCodes = (choices: Record<string, string[]>): string[] => validateSelection(catalog, selection(choices)).map((i) => i.code);
 
 describe('the Infrastructure step (R-P280)', () => {
-  it('comes after CI/CD and before Learning, multi-select, not required, with three groups', () => {
+  it('comes after CI/CD and before Learning, multi-select, not required, with five groups', () => {
     const step = catalog.steps.find((s) => s.id === 'infrastructure')!;
     expect(step).toMatchObject({ order: 22, select: 'multi', required: false });
     expect(step.title).toEqual({ en: 'Infrastructure', uk: 'Інфраструктура' });
-    expect(step.groups?.map((g) => g.id)).toEqual(['containers', 'remote-browsers', 'cloud-browsers']);
+    expect(step.groups?.map((g) => g.id)).toEqual(['containers', 'remote-browsers', 'cloud-browsers', 'auth', 'secrets']);
     const orders = catalog.steps.map((s) => s.order);
     expect(new Set(orders).size).toBe(orders.length);
-    const options = catalog.options.filter((o) => o.step === 'infrastructure');
+    // M2 (R-P300) adds the identity providers and the secret stores to the step.
+    const m2 = ['auth-client', 'auth0', 'okta', 'keycloak', 'entra-id', 'generic-oidc', 'hashicorp-vault', 'aws-secrets-manager'];
+    const options = catalog.options.filter((o) => o.step === 'infrastructure' && !m2.includes(o.id));
     expect(options.map((o) => o.id).sort()).toEqual([...ALL, 'podman'].sort());
     expect(options.filter((o) => o.default === true)).toEqual([]);
   });

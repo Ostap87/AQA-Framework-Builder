@@ -312,33 +312,42 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 ├── src/{{py.package}}/
-│   {{#if (or has.api has.data dockerHelper py.packages.hardware has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
+│   {{#if (or has.api has.authClient has.data dockerHelper py.packages.hardware has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
 {{#if has.api}}
-│   {{#if (or has.data dockerHelper py.packages.hardware has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} api/               API clients{{#if has.pact}}, Pact contracts (pact/){{/if}}{{#if (or has.openapi has.schemathesis)}}, the OpenAPI description (openapi/){{/if}}
+│   {{#if (or has.authClient has.data dockerHelper py.packages.hardware has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} api/               API clients{{#if has.pact}}, Pact contracts (pact/){{/if}}{{#if (or has.openapi has.schemathesis)}}, the OpenAPI description (openapi/){{/if}}
+{{/if}}
+{{#if has.authClient}}
+│   {{#if (or has.data dockerHelper py.packages.hardware has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} auth/              token client, identity provider presets and their fixtures
 {{/if}}
 {{#if has.data}}
-│   {{#if (or dockerHelper py.packages.hardware has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} data/              {{#if (or has.factoryBoy has.polyfactory has.hypothesis has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}test data ({{#if has.faker}}users.py{{/if}}{{#if (or has.factoryBoy has.polyfactory)}}{{#if has.faker}}, {{/if}}factories.py{{/if}}{{#if has.hypothesis}}{{#if (or has.faker has.factoryBoy has.polyfactory)}}, {{/if}}strategies.py{{/if}}{{#if (or has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}{{#if (or has.faker has.factoryBoy has.polyfactory has.hypothesis)}}, {{/if}}data_files.py{{/if}}){{else}}test data factory{{/if}}
+│   {{#if (or dockerHelper py.packages.hardware has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} data/              {{#if (or has.factoryBoy has.polyfactory has.hypothesis has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}test data ({{#if has.faker}}users.py{{/if}}{{#if (or has.factoryBoy has.polyfactory)}}{{#if has.faker}}, {{/if}}factories.py{{/if}}{{#if has.hypothesis}}{{#if (or has.faker has.factoryBoy has.polyfactory)}}, {{/if}}strategies.py{{/if}}{{#if (or has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}{{#if (or has.faker has.factoryBoy has.polyfactory has.hypothesis)}}, {{/if}}data_files.py{{/if}}){{else}}test data factory{{/if}}
 {{/if}}
 {{#if dockerHelper}}
-│   {{#if (or py.packages.hardware has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} docker/            whether Docker is available to the `docker` tests
+│   {{#if (or py.packages.hardware has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} docker/            whether Docker is available to the `docker` tests
 {{/if}}
 {{#if py.packages.hardware}}
-│   {{#if (or has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} hardware/          QAT core (qat/) and a client and a simulator per protocol
+│   {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} hardware/          QAT core (qat/) and a client and a simulator per protocol
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+│   {{#if (or has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} infra/             secret redaction of the remote and cloud browser runs
 {{/if}}
 {{#if has.logging}}
-│   {{#if (or has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} log/               the logger
+│   {{#if (or has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} log/               the logger
 {{/if}}
 {{#if has.web}}
-│   {{#if (or protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} pages/             {{#if (or has.playwrightWeb has.selenium has.seleniumbase)}}page objects (locators and actions, no assertions){{else}}{{#if has.stagehand}}Stagehand session and page objects{{else}}the browser-use agent helper{{/if}}{{/if}}
+│   {{#if (or protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} pages/             {{#if (or has.playwrightWeb has.selenium has.seleniumbase)}}page objects (locators and actions, no assertions){{else}}{{#if has.stagehand}}Stagehand session and page objects{{else}}the browser-use agent helper{{/if}}{{/if}}
 {{/if}}
 {{#if protocolsPackage}}
-│   {{#if (or has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} protocols/         clients of other protocols and message formats, their test servers
+│   {{#if (or has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} protocols/         clients of other protocols and message formats, their test servers
 {{/if}}
 {{#if (or has.reportportal has.xray has.testrail)}}
-│   {{#if (or has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} reporting/         pytest plugins: {{#if has.reportportal}}the ReportPortal switch{{#if (or has.xray has.testrail)}}, {{/if}}{{/if}}{{#if (or has.xray has.testrail)}}the test management markers{{/if}}
+│   {{#if (or has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} reporting/         pytest plugins: {{#if has.reportportal}}the ReportPortal switch{{#if (or has.xray has.testrail)}}, {{/if}}{{/if}}{{#if (or has.xray has.testrail)}}the test management markers{{/if}}
 {{/if}}
 {{#if (or has.pydantic has.jsonschema)}}
-│   {{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} schemas/           response schemas
+│   {{#if (or has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} schemas/           response schemas
+{{/if}}
+{{#if (or has.hashicorpVault has.awsSecretsManager)}}
+│   {{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} secrets/           SecretStore, its implementations and their local test servers
 {{/if}}
 {{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}
 │   └── utilities/         helpers of the utility libraries (waiting, cloud storage, SSH, PDF, e-mail)
@@ -346,7 +355,7 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 {{#if (or has.dataCsv has.dataJson has.dataYaml)}}
 ├── testdata/              test data files per environment
 {{/if}}
-└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.playwrightWeb}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}{{#if protocolsPackage}}protocols/, {{/if}}{{#if py.packages.hardware}}hardware/, {{/if}}{{#if has.utilities}}utilities/, {{/if}}test_config.py{{/if}}
+└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.playwrightWeb}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}{{#if has.authClient}}auth/, {{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secrets/, {{/if}}{{#if protocolsPackage}}protocols/, {{/if}}{{#if py.packages.hardware}}hardware/, {{/if}}{{#if has.utilities}}utilities/, {{/if}}test_config.py{{/if}}
 ```
 
 The code in `src/` is not installed as a package: pytest imports it through `pythonpath = ["src"]` in `pyproject.toml`
@@ -1095,6 +1104,95 @@ pytest-timeout gives each `ai` test `AI_TEST_TIMEOUT` seconds instead of the usu
 browser-use pins exact versions of its dependencies, young ones among them, so {{#if py.pm.lockFile}}commit `{{py.pm.lockFile}}`: every
 machine then installs the tree that was tested.{{else}}keep a constraints file: `pip freeze > constraints.txt` once the
 tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if}}
+{{/if}}
+
+{{/if}}
+{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}
+## Identity provider and secrets
+
+{{#if has.authClient}}
+- **Authlib** (`src/{{py.package}}/auth/auth_client.py`): `AuthClient(settings).access_token()` gets an OAuth 2.0 /
+  OpenID Connect access token (client credentials, or the password grant of a test user when `AUTH_USERNAME` is set),
+  finds the token endpoint through the issuer's discovery document and caches the token until 30 seconds (at most half
+  of its lifetime) before it expires, for a day at most; a token without a positive `expires_in` is not cached, one
+  without `expires_in` lives 300 seconds, and no refresh token is used (a new token is requested). `bearer_headers()`,
+  `BearerAuth(client)` and `AuthorizedSession(client)` (requests) send it; an error names the endpoint (only its scheme
+  when it has a query), the HTTP status and the provider's error code, never a secret.
+  The password grant is deprecated (RFC 9700, section 2.4) and removed in OAuth 2.1, and it fails for users with MFA
+  or a federated login: prefer client credentials.
+- **Token endpoint checks**: the client sends its secret only over https, or over http to `localhost`, `127.0.0.1` or
+  `::1` (`AUTH_ALLOW_HTTP=1` allows http to another host: a test provider only); it follows no redirect, accepts only a
+  discovery document whose `issuer` is the configured one (one trailing slash aside) and only `Bearer` tokens. A URL
+  with user info or an `@` in its path or fragment, a backslash, whitespace or a control character is refused, as URL
+  parsers could read another host in it (an internationalised host goes in punycode, `xn--...`), and so is a URL with a
+  fragment (`#`) or an issuer with a query (`?`): OpenID Connect issuers have neither, a token URL may have a query
+  (RFC 6749); a `<placeholder>` left in the issuer, the client id, the scope or the audience fails before any request.
+  The issuer is the provider's own: Auth0 `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`;
+  `https://<tenant>.auth0.com/` for older US tenants) or your custom domain; Okta
+  `https://<org>.okta.com/oauth2/default` (also `oktapreview.com`, `okta-emea.com`, `okta-gov.com`, `okta.mil`) or your
+  custom domain; Microsoft Entra ID `https://login.microsoftonline.com/<tenant id>/v2.0` with the tenant id (a GUID, not
+  a domain name or `common`; national clouds: `login.microsoftonline.us` for US Government,
+  `login.partner.microsoftonline.cn` for the cloud operated by 21Vianet).
+- **Secrets in test output**: the errors and the `repr()` of the settings (a URL with user info or a fragment, or an
+  issuer with a query, shows its scheme only: `https://***`; a value that is no URL with a scheme only `***`) and of the
+  Authorization header hold no secret, and the example tests compare tokens and secrets as booleans. Never put
+  credentials in a URL: a token URL may have a query (RFC 6749), so a password that looks like a port, then a `?`
+  (`https://u:12?pw@idp/token`), cannot be told from a query, and the https and placeholder checks and the `repr()` of
+  the settings show such a URL (the errors of the token endpoint show only its scheme). `access_token()` returns a
+  `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments and local
+  variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
+  explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a text that may hold the user
+  info of a URL (an `@` after `//`, or `user:password@` at the start) with the masked token and the type and size of the
+  other operand. The operands are searched in the fields of dataclasses, attrs classes and named tuples and the items of
+  sequences, sets and mappings at any depth, but only the first 1000 items of each container and 10 000 values in total:
+  an item beyond the 1000 is not checked (its URL not either), a value beyond the 10 000 masks the comparison ("too
+  large to check"), and `bytes` are not checked. Only `repr()` is masked: a string made from the token (`str(token)`, a
+  slice, `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert on the length or the claims of a
+  token, never on its text. pytest prints the arguments of the failing frames (of every frame under `--tb=long`), those
+  of requests, urllib3 and http.client included: a failed request sent with `BearerAuth` shows the request bytes with
+  the token there, a request of `AuthorizedSession`{{#if has.playwrightRequest}} or `authorized_request`{{/if}} raises
+  without those frames. pytest's `-l` (`--showlocals`) prints the local variables of the failing frames: never use it in
+  a run with real secrets.
+- **Providers** (`src/{{py.package}}/auth/providers.py`): the presets of {{#if has.keycloak}}Keycloak, {{/if}}{{#if has.entraId}}Microsoft Entra ID, {{/if}}{{#if has.okta}}Okta, {{/if}}{{#if has.auth0}}Auth0, {{/if}}{{#if has.genericOidc}}any OIDC provider, {{/if}}with placeholders;
+  `AUTH_PROVIDER` picks one and every `AUTH_*` variable of `.env.example` overrides a value. The `auth_client` fixture
+  gives the tests one client for the run.{{#if has.web}} `auth_storage_state` is a browser storage state with the token in
+  localStorage (`AUTH_STORAGE_KEY`), for apps that keep their token there: the browser starts signed in.{{/if}}{{#if has.playwrightRequest}}
+  `authorized_request(playwright, base_url, client)` is a Playwright request context with the token.{{/if}}
+{{#if has.keycloak}}
+- **Keycloak** (`infra/keycloak/aqa-realm.json`, `src/{{py.package}}/auth/keycloak_server.py`): a local test realm with the
+  client `aqa-tests` and the user `tester`; their secret and password are local fixtures, never import the realm into a
+  shared Keycloak. The docker run (`{{py.pm.run}}pytest -m docker`) starts Keycloak with Testcontainers; with a local
+  Docker engine its port is published on 127.0.0.1 only.
+{{/if}}
+{{#if (or has.auth0 has.okta has.entraId has.genericOidc)}}
+- **Cloud check** (`{{py.pm.run}}pytest -m cloud`): a real token from the provider of `AUTH_PROVIDER`; it needs the
+  provider's issuer, a client id and `AUTH_CLIENT_SECRET` (or a test user) and fails without them.
+{{/if}}
+{{/if}}
+{{#if has.hashicorpVault}}
+- **hvac** (`src/{{py.package}}/secrets/vault_secret_store.py`): `vault_secret_store().get("aqa/app", "password")` reads
+  a key of a secret of the KV version 2 engine of HashiCorp Vault (`VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_MOUNT`,
+  `VAULT_NAMESPACE`); the docker run tests it against a Vault dev server. The token goes only to an https Vault, or to
+  http on `localhost` (`VAULT_ALLOW_HTTP=1` allows another host: a test server only), and a redirect is an error. An
+  address with user info or an `@` in its path or fragment, a query (`?`) or fragment (`#`), a backslash, whitespace or
+  a control character is refused, and an answer that is not a KV secret (the page of a proxy) is a
+  `SecretError`.{{#unless has.authClient}} The `repr()` of `VaultSettings` masks the user info of the address (it shows
+  only `https://***`), and a pytest hook (`src/{{py.package}}/secrets/assertions.py`) replaces the diff of a failed
+  comparison of values that may hold a URL with user info (also in the fields of a dataclass, a named tuple or a
+  container, at any depth; only the first 1000 items of a container and 10 000 values in total) with their types and
+  sizes.{{/unless}}
+  Licence: hvac is Apache-2.0, but the Vault server (also the `hashicorp/vault` image of the docker run) is under the
+  Business Source License 1.1 (BUSL-1.1): using it to test your own systems is allowed, offering Vault as a competing
+  service is not.
+{{/if}}
+{{#if has.awsSecretsManager}}
+- **boto3** (`src/{{py.package}}/secrets/aws_secret_store.py`): `aws_secret_store().get("aqa/app", "password")` reads a key
+  of a JSON secret of AWS Secrets Manager with boto3's default credentials (`AWS_REGION`, `AWS_SECRETS_ENDPOINT`); the
+  docker run tests it against moto, the cloud run (`{{py.pm.run}}pytest -m cloud`) reads the secret of `AWS_SECRET_ID`.
+{{/if}}
+{{#if (or has.hashicorpVault has.awsSecretsManager)}}
+  A missing secret or key raises `SecretError` with the path and the key, never a value. With a local Docker engine the
+  containers of the docker run publish their port on 127.0.0.1 only.
 {{/if}}
 
 {{/if}}
