@@ -301,6 +301,56 @@ combos `py-stagehand-single`, `py-browser-use-poetry-multi` and `py-stagehand-pl
 `field(repr=False, compare=False)`; `ai` tests get `flaky(reruns=0)` and `timeout(AI_TEST_TIMEOUT)` when those plugins are
 chosen; the python-dotenv option must keep the version browser-use pins (a vitest checks it).
 
+**Python plan 9h (M1).** Container commands come from the `py.pm.docker` table in `package-manager.ts` (install, run and
+the directories pwuser must own), never from option ids. The Python harness has no `container` check (R-P296): after
+changing `templates/python/infra-containers/**` or `infra-remote-playwright/**`, generate a project and run by hand
+`docker compose run --rm tests` (smoke and the full run, with `PW_CHANNEL=msedge` in `.env.<env>`), `docker compose up -d
+playwright` plus a host run with `PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`, then `docker compose --profile
+playwright down --rmi local -v`; check uv, Poetry and pip. Secrets rule: anything that holds a cloud key returns
+`ConnectOptions` (its `repr` shows only the endpoint without query and the option keys), and every function frame that
+holds a key or `os.environ` sets `__tracebackhide__ = True`; browsers connect only through `infra.connect()` (also
+used by the conftest `launch_browser` override); a new secret variable is added to `SECRET_VARIABLES` or to the
+`redaction_hooks(...)` call of conftest, never as a second `pytest_runtest_makereport`; check with fake keys against
+a closed port and `pytest --tb=long --showlocals --junitxml --html` on failing tests: zero hits. Imports in templates longer than 120 columns go through the `pyImport` helper. The combos
+`py-infrastructure-single` and `py-pip-podman-clouds-multi` cover the step; `generate-python-infrastructure.test.ts`
+covers the generator; cloud tests are never run with real keys in the harness or CI.
+
+**Python plan 9h (M2).** The `auth` and `secrets` groups of the Python Infrastructure step use the template flags
+`has.authClient` (any identity provider, through the hidden `auth-client` option), `has.keycloak`, `has.entraId`,
+`has.okta`, `has.auth0`, `has.genericOidc`, `has.hashicorpVault` and `has.awsSecretsManager`; Python has no
+`has.secretStore` (that flag is Java-only), so "any secret store" is `(or has.hashicorpVault has.awsSecretsManager)`.
+`generate-py.ts` maps `auth/` and `secrets/` to the core module in multi projects (`py.infraDirs`, the README path
+table). Generated code must keep secrets out of pytest output under the default options, `--tb=long`, `--full-trace`,
+`--showlocals` and `--junitxml`: raise clean errors outside `except` blocks at the library boundary, use
+`field(repr=False, compare=False)` for secret fields, wrap values that tests receive (tokens) in `SecretText`, and
+assert tokens as booleans or numbers with a message. Container ports of the docker run are published through
+`publish_port` of `docker_runtime.py` (127.0.0.1 with a local engine). Smoke
+tests use the in-process OIDC, Vault and Stubber fakes; `pytest -m docker` and `pytest -m cloud` never run in the
+default run or CI. The combos `py-auth-keycloak-single`, `py-pip-auth-oidc-api-single` and
+`py-secrets-vault-aws-poetry-multi` run locally with `HARNESS_DOCKER=1` and `PW_CHANNEL=msedge`;
+`generate-python-infrastructure-auth.test.ts` covers the options.
+
+**Python plan 9h (Selenium Grid).** `selenium-grid` lives in `templates/python/infra-selenium-grid` and reuses
+`docker-tests` (`docker_runtime.py`: Docker detection, `publish_port` on 127.0.0.1 with a local engine). Keep
+`GRID_IMAGE` (`config/selenium_grid.py.hbs`) and the `docker run` line of the README section "Selenium Grid" on the
+same tag, its Grid version equal to the selenium pin of `selenium.yaml` and `seleniumbase.yaml` (a generated smoke test
+fails otherwise) and the tag at least 3 UTC days old. Keep `demo_sut` stdlib-only: the docker test runs it with the
+Grid image's python3. The Grid user and password never reach errors, repr, log lines or `pytest -l` locals. The combos
+`py-selenium-grid-single` and `py-seleniumbase-grid-poetry-multi` run their Docker check with `HARNESS_DOCKER=1`.
+
+**Python plan 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` holds `axe.min.js` and `LICENSE`
+of the axe-core npm package (copied with line endings normalized to LF; axe.min.js has no CR, so it stays byte for
+byte, and `generate-python-axe-selenium.test.ts` checks the SHA-256; the root `.editorconfig` and `.gitattributes`
+leave `templates/**/vendor/**` untouched) and `README.md.hbs` (provenance). To update axe-core: take both files from the tarball of the new
+`latest` version (at least 3 UTC days old), update `AXE_VERSION` and `AXE_SHA256` in `webdriver_a11y.py.hbs`, the
+version, integrity and hash in `vendor/axe-core/README.md.hbs`, `version`, `sourceUrls` and `verifiedAt` in
+`catalog/python/options/nonfunctional/axe-selenium.yaml` and the hashes in the test. `templates/python/core/.editorconfig`
+and `.gitattributes` are now `.hbs` (a `vendor/**` block with axe-selenium only). The CI flags are `ciInstallsBrowsers`
+(Playwright browsers, `axe-playwright`) and `ciWebDriverA11y` (`axe-selenium` with the a11y run: Chrome in the nf job of
+GitLab, Bitbucket and CircleCI, `latest_logs/` artifacts with SeleniumBase). The harness runs `pytest -m a11y` of a
+Python combo with `"expect.a11y": true` and fails when it executes no test. Combos: `py-selenium-axe-single`,
+`py-seleniumbase-axe-poetry-multi`.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

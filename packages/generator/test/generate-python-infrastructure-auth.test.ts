@@ -481,3 +481,20 @@ describe('a project without these options', () => {
     expect(text(tree, '.gitignore')).not.toContain('.auth/');
   });
 });
+
+describe('together with the remote browsers and the reporting plugins (plan 9h integration)', () => {
+  it('the redaction of the remote browsers masks the AUTH_, VAULT_ and AWS secrets too (R-P344)', () => {
+    const tree = gen({ infrastructure: ['playwright-server', 'keycloak', 'hashicorp-vault', 'aws-secrets-manager'] });
+    const infra = text(tree, `src/${PKG}/infra/__init__.py`);
+    for (const name of ['AUTH_CLIENT_SECRET', 'AUTH_PASSWORD', 'VAULT_TOKEN', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN']) {
+      expect(infra, name).toContain(`    "${name}",\n`);
+    }
+    expect(infra).not.toContain('SECRET_VARIABLES: Final[tuple[str, ...]] = ()');
+  });
+
+  it('the token fixtures join the one pytest_plugins list of the reporting plugins', () => {
+    const conftest = text(gen({ infrastructure: ['keycloak'], reports: ['reportportal'] }), 'tests/conftest.py');
+    expect(conftest).toContain(`pytest_plugins = [\n    "${PKG}.reporting.report_portal",\n    "${PKG}.auth.fixtures",\n]\n`);
+    expect(conftest.match(/^pytest_plugins = /gm)).toHaveLength(1);
+  });
+});

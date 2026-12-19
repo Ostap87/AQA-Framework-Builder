@@ -170,6 +170,66 @@ the ai run only in a throwaway container or VM against trusted pages; `ai` tests
 timeouts, and the API keys stay out of the settings' repr. Stagehand's LLM requests leave from its browser extension,
 not from Python, so Python proxy or base-URL settings do not apply to them.
 
+**Python plan 9h (M1).** The Python generator gains the `infrastructure` step (order 22, as in Java): `docker` or
+`podman` (a Dockerfile on `mcr.microsoft.com/playwright/python:v<playwright>-noble` and a compose file; uv installs the
+project's Python for every package manager, the tests run as the unprivileged `pwuser` with 2 GB of shared memory, and
+the image ships Playwright's bundled browsers only, so compose clears `PW_CHANNEL`), `playwright-server` (tests connect
+to a remote Playwright server through `PW_TEST_CONNECT_WS_ENDPOINT`; compose publishes it on `127.0.0.1:3000` only,
+because the server has no authentication; `ws://` is accepted only for local hosts, anything else needs `wss://`), and
+four cloud browsers: `azure-playwright`, `browserstack-web`, `sauce-labs-web`, `testmu-ai-web`. Clouds connect directly
+through `BrowserType.connect` (no vendor SDK), take their keys from `.env.<env>` or CI secrets, and run only in the
+tagged run `pytest -m cloud` with `CLOUD_BROWSER=<cloud>`, never in the default run, smoke or on pull requests;
+without a key the tagged test fails and names the missing variable. Connection options never print their keys; a
+failed connect names the endpoint without its query, and conftest hooks mask the cloud keys and user names (also
+JSON-, repr- and URL-escaped) with `***` in the terminal, junit.xml and the HTML report; values shorter than 6
+characters, the warnings summary and uncaptured output (`-s`, `log_cli`) are not masked (don't use
+`pytest --full-trace` with real keys).
+
+**Python plan 9h (M2).** The Python Infrastructure step gains an identity provider group and a secret store group.
+Keycloak, Auth0, Okta, Microsoft Entra ID and any OpenID Connect provider share a generated token client on Authlib
+1.9.11 (OIDC discovery, client credentials or the password grant of a test user, HTTP Basic client authentication, a
+token cache of a day at most), provider presets selected by `AUTH_PROVIDER`, a browser storage state with the token
+for web tests and a Playwright request context with the token. The client sends its secret only over https or to
+localhost (`AUTH_ALLOW_HTTP=1` allows http to a test provider), refuses URLs with user info, an @ in the path or
+fragment, a backslash, whitespace or control characters, a token URL with a fragment and an issuer with a query or
+fragment, follows no redirect, and accepts only the discovery document of the configured issuer and Bearer tokens. An
+error of the token endpoint shows a URL with a query only by its scheme; credentials never belong in a URL. Tokens are
+`SecretText`, a `str` whose `repr()` is `'***'` (also in the browser storage state); a pytest hook hides them and URLs
+with user info in failed comparisons, also nested in dataclasses, named tuples and containers, but derived strings
+show the value, so tests check token lengths or claims, never the text. HashiCorp Vault (hvac 2.4.0, KV v2) and AWS
+Secrets Manager (boto3 1.45.0, the pin of the `aws-sdk` option) implement one `SecretStore` protocol; the Vault
+address follows the same URL rules, also without a query or fragment (`VAULT_ALLOW_HTTP=1` allows http to a test
+server). Smoke tests run against in-process stubs; Keycloak, Vault and the moto emulator run in Docker under
+`pytest -m docker`, real cloud services only under `pytest -m cloud`, and neither runs in the generated CI.
+
+**Python plan 9h (Selenium Grid).** The Python Infrastructure step gains `selenium-grid`, which requires Selenium or
+SeleniumBase. With `BROWSER_REMOTE_URL` set, Selenium opens a Remote WebDriver session on the Grid. The user and
+password of the URL go to basic authentication through `ClientConfig`, and over http:// only to localhost unless
+`BROWSER_REMOTE_ALLOW_HTTP=1`. They never appear in errors, repr, log lines, `settings` or `pytest -l` locals.
+SeleniumBase gets the Grid through `--protocol`, `--server` and `--port`. An empty `BROWSER_REMOTE_URL` means local
+browsers, so the default run and CI never need Docker or a Grid. `pytest -m docker` starts
+`selenium/standalone-chrome:159.0-chromedriver-159.0-grid-4.55.0-20261212` (Grid 4.55.0 = the selenium pin) through
+Testcontainers 4.15.0, behind a random user and password, with its port on 127.0.0.1 only on a local engine. The test
+checks that a request without the credentials fails and logs in with them. Chrome only, one session. Docker/Podman stay
+unavailable with Selenium (R-P325 holds). Rulings R-P400–R-P419.
+
+**Python plan 9h (axe-selenium).** The Python Non-functional step gains `axe-selenium` (group a11y, requires Selenium
+or SeleniumBase): the project carries axe-core 4.14.1 as `vendor/axe-core/axe.min.js` with its MPL-2.0 licence and a
+README of its provenance and update, the checker `pages/webdriver_a11y.py` verifies its SHA-256, sends it with every
+scan through the WebDriver (`execute_async_script`) and runs that copy in a scope of its own, so an axe-core the page
+ships does not replace it, and fails when a script of the page could intercept that copy while it loads (an accessor
+or read-only `window.axe`, accessors on `Object.prototype`), and hides it from the page before the run; a page that
+tampers with built-ins such as `Promise` can still affect the result. It checks the version, scans the top document
+(`iframes: false`) and writes the URL (without user info, query and fragment, also in errors), the axe-core version and the
+violations to `nonfunctional-reports/a11y/<name>.json` (the name: 1 to 200 letters, digits, `_`, `.` or `-`, at most
+200 bytes in UTF-8, checked before the scan); a navigation during the scan fails it, a script timeout names the timeout
+and the page size. A smoke check stops on critical or serious violations of the login page, another plants a
+`window.axe` in the page and shows it is not used, a third shows that hooks which could intercept axe-core fail the
+scan, browser-free smoke tests check the checker, `pytest -m a11y` fails on any violation of the demo pages, per
+engine. `.editorconfig` and `.gitattributes` leave `vendor/` untouched (no line-ending conversion, text diff off for
+`axe.min.js`); with Renovate a custom manager tracks `AXE_VERSION`. The PyPI wrappers (axe-selenium-python,
+selenium-axe-python, axe-core-python) bundle axe-core 4.10.2, 4.9.1 and 4.4.3 and are not used.
+
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and

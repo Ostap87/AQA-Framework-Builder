@@ -12,6 +12,36 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.9 - 2026-12-19
+
+Python gains the infrastructure step: Docker/Podman images, a local Playwright server, four cloud browsers, Selenium Grid, identity providers and secret stores, and axe-core accessibility checks for Selenium and SeleniumBase (plan 9h). _(plan 9h)_
+
+- New Python step `infrastructure` (order 22) with options `docker`, `podman` (both require playwright-web or playwright-request; non-root pwuser image, shm 2 GB), `playwright-server` (testcontainers 4.15.0 dev, taggedRuns [docker]; server published on 127.0.0.1:3000 only; plain ws:// for loopback or a non-numeric service name only), `azure-playwright`, `browserstack-web`, `sauce-labs-web`, `testmu-ai-web` (taggedRuns [cloud], `pytest -m cloud`, never on pull requests; connect errors name no key and conftest masks the keys and user names in the test reports).
+- New Python infrastructure options `keycloak`, `auth0`, `okta`, `entra-id`, `generic-oidc` (group auth, on the hidden `auth-client`: authlib 1.9.11, types-authlib 1.9.10.20261123, requests 2.34.2), `hashicorp-vault` (hvac 2.4.0, types-hvac 2.4.0.20261102; server BUSL-1.1) and `aws-secrets-manager` (boto3 1.45.0, boto3-stubs 1.44.23, mypy-boto3-secretsmanager 1.45.0) (group secrets); Keycloak, Vault and moto run under `pytest -m docker` with testcontainers 4.15.0, cloud checks under `pytest -m cloud`.
+- New Python infrastructure option `selenium-grid` (group remote-browsers, requires selenium or seleniumbase): Remote WebDriver on the Grid of BROWSER_REMOTE_URL (basic authentication through ClientConfig, http:// only to localhost unless BROWSER_REMOTE_ALLOW_HTTP=1, credentials never shown), SeleniumBase through --server/--port/--protocol, local browsers when the URL is empty; `pytest -m docker` starts selenium/standalone-chrome (Grid 4.55.0) with testcontainers 4.15.0 behind a random user and password.
+- New Python nonfunctional option `axe-selenium` (group a11y, requires selenium or seleniumbase): vendored axe-core 4.14.1 (MPL-2.0, SHA-256 and version checked) sent through the WebDriver with every scan and run in a scope of its own, failing when a page script could intercept it while it loads and hidden from the page during the run; report names checked up front; report URLs without user info, query and fragment; JSON reports with URL and axe-core version in nonfunctional-reports/a11y; `pytest -m a11y`; Renovate custom manager for AXE_VERSION.
+
+### Added
+
+- Wizard step `infrastructure`.
+- **OIDC token client** (`auth-client`), step `infrastructure`: 1.9.11 (hidden companion option).
+- **Auth0** (`auth0`), step `infrastructure`: n/a.
+- **AWS Secrets Manager** (`aws-secrets-manager`), step `infrastructure`: 1.45.0.
+- **axe-core for Selenium / SeleniumBase** (`axe-selenium`), step `nonfunctional`: 4.14.1.
+- **Azure Playwright Workspaces** (`azure-playwright`), step `infrastructure`: n/a.
+- **BrowserStack Automate** (`browserstack-web`), step `infrastructure`: n/a.
+- **Docker (Dockerfile + Compose)** (`docker`), step `infrastructure`: n/a.
+- **Microsoft Entra ID** (`entra-id`), step `infrastructure`: n/a.
+- **Generic OIDC provider** (`generic-oidc`), step `infrastructure`: n/a.
+- **HashiCorp Vault** (`hashicorp-vault`), step `infrastructure`: 2.4.0.
+- **Keycloak** (`keycloak`), step `infrastructure`: 26.8.2.
+- **Okta** (`okta`), step `infrastructure`: n/a.
+- **Playwright server (Docker)** (`playwright-server`), step `infrastructure`: 1.66.0.
+- **Podman** (`podman`), step `infrastructure`: n/a.
+- **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
+- **Selenium Grid 4** (`selenium-grid`), step `infrastructure`: 4.55.0.
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
+
 ## 2026.12.8 - 2026-12-17
 
 Python gains four web engines: Selenium and SeleniumBase, and the AI engines Stagehand and browser-use with LLM tests only in the ai run (plan 9g). _(plan 9g)_

@@ -13,7 +13,7 @@ from .redact import redact, secret_forms
 
 PLAYWRIGHT_VERSION: Final = "{{py.playwright}}"
 """The Playwright version of this project: a Playwright server must run the same one, and a cloud is told it."""
-{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager)}}
 SECRET_VARIABLES: Final = (
 {{#if has.azurePlaywright}}
     "PLAYWRIGHT_SERVICE_ACCESS_TOKEN",
@@ -30,12 +30,23 @@ SECRET_VARIABLES: Final = (
     "LT_USERNAME",
     "LT_ACCESS_KEY",
 {{/if}}
+{{#if has.authClient}}
+    "AUTH_CLIENT_SECRET",
+    "AUTH_PASSWORD",
+{{/if}}
+{{#if has.hashicorpVault}}
+    "VAULT_TOKEN",
+{{/if}}
+{{#if has.awsSecretsManager}}
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_SESSION_TOKEN",
+{{/if}}
 )
 {{else}}
 SECRET_VARIABLES: Final[tuple[str, ...]] = ()
 {{/if}}
 """The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks): the keys and
-the user names, which name the paid account."""
+the user names, which name the paid account{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}, and the secrets of the identity provider and the secret store{{/if}}."""
 _LAUNCH_OPTIONS_HEADER: Final = "x-playwright-launch-options"
 
 
