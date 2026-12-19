@@ -1,0 +1,60 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Seleniumbase Auth Entra Single",
+    "artifactId": "py-seleniumbase-auth-entra-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyseleniumbaseauthentrasingle",
+    "version": "0.1.0",
+    "description": "SeleniumBase web tests with Microsoft Entra ID and no API option (the Authlib token client alone, no browser storage state; the cloud check left out) with uv, ruff, mypy, Bandit and Vulture in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "seleniumbase"
+    ],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy",
+      "bandit",
+      "vulture"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "infrastructure": [
+      "entra-id"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 72,
+    "smokeTestsMax": 72,
+    "fullTestsMin": 74,
+    "fullTestsMax": 74,
+    "fullRunExceedsSmoke": true,
+    "docker": false
+  }
+}

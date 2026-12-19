@@ -323,6 +323,33 @@ describe('the cloud identity providers', () => {
     expect(text(both, 'README.md')).not.toContain('The browser tests get no signed-in state');
   });
 
+  it('without an API option no function of the auth and secrets modules leaves a parameter unread (QA 9h QH-15)', () => {
+    // Vulture reports such a parameter unless another option's code happens to use the same name (an API client's
+    // `method`), so the check runs on projects without an API option; a leading underscore marks one as unused.
+    const unread = (source: string): string[] => {
+      const found: string[] = [];
+      for (const m of source.matchAll(/^( *)(?:async )?def (\w+)\(([^]*?)\)(?: -> [^\n]*)?:\n/gm)) {
+        const body: string[] = [];
+        for (const line of source.slice(m.index + m[0].length).split('\n')) {
+          if (line.trim() && line.length - line.trimStart().length <= m[1]!.length) break;
+          body.push(line);
+        }
+        const params = m[3]!
+          .split(',')
+          .map((p) => p.trim().replace(/^\*+/, '').split(/[:=]/)[0]!.trim())
+          .filter((p) => /^[a-z]\w*$/.test(p) && p !== 'self' && p !== 'cls');
+        for (const p of params) if (!new RegExp(`\\b${p}\\b`).test(body.join('\n'))) found.push(`${m[2]}(${p})`);
+      }
+      return found;
+    };
+    for (const web of [[], ['playwright-web'], ['selenium']]) {
+      const tree = gen({ web, api: [], infrastructure: [...PROVIDERS, ...SECRETS] });
+      const modules = [...tree.keys()].filter((p) => /^src\/py_defaults\/(auth|secrets)\/\w+\.py$/.test(p));
+      expect(modules, web.join()).toContain(`src/${PKG}/auth/auth_client.py`);
+      for (const path of modules) expect(unread(text(tree, path)), `${web.join()} ${path}`).toEqual([]);
+    }
+  });
+
   it('without the examples: the framework modules and the fixtures, no tests', () => {
     const tree = gen(
       { infrastructure: ['keycloak', 'auth0'] },

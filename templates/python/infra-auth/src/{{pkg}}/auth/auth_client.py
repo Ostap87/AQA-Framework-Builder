@@ -231,9 +231,10 @@ def _grant(settings: AuthSettings) -> dict[str, str]:
 
 
 def _client_secret_basic(
-    client: Any, method: str, uri: str, headers: dict[str, str], body: str
+    client: Any, _method: str, uri: str, headers: dict[str, str], body: str
 ) -> tuple[str, dict[str, str], str]:
-    """RFC 6749 2.3.1: the id and the secret are form-encoded before they are joined (Authlib joins them raw)."""
+    """RFC 6749 2.3.1: the id and the secret are form-encoded before they are joined (Authlib joins them raw; it passes
+    the HTTP method positionally, which this method does not need)."""
     pair = f"{quote_plus(client.client_id, safe='')}:{quote_plus(client.client_secret, safe='')}"
     headers["Authorization"] = f"Basic {base64.b64encode(pair.encode()).decode()}"
     return uri, headers, body
