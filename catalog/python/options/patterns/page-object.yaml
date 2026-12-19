@@ -1,0 +1,59 @@
+id: page-object
+step: patterns
+name: Page fixtures (Page Object)
+summary:
+  en: >-
+    Page objects as pytest fixtures: a Pages helper opens any page object for the browser page of the test, and the
+    fixtures home_page and login_page hand a test the opened demo pages, so a web test names the pages it needs.
+  uk: >-
+    Сторінкові об'єкти як фікстури pytest: помічник Pages відкриває будь-який сторінковий об'єкт для сторінки
+    браузера тесту, а фікстури home_page і login_page дають тесту відкриті демосторінки, тож вебтест називає сторінки,
+    які йому потрібні.
+details:
+  en: >-
+    Why chosen: every web project already has one page object per page (the Page Object default of this step); the
+    fixtures remove the construction and the open() call from every test, which is how pytest shares setup, and they
+    are the Python counterpart of the Playwright fixtures that hand page objects to the tests in the TypeScript
+    catalog. What is generated: pages/pages.py (Pages.open(SomePage) creates and opens a page object), tests/web/conftest.py
+    (the fixture pages and, with the examples, home_page and login_page) and, with the examples,
+    tests/web/test_page_fixtures.py, which uses them. Plain Python: nothing is added to pyproject.toml. When not: the
+    tests build their page objects in the test body on purpose (a test that opens a page with special state first), or
+    the team prefers explicit construction over fixtures. Free, no paid plan.
+  uk: >-
+    Чому обирають: кожен вебпроєкт уже має один сторінковий об'єкт на сторінку (типовий патерн Page Object цього
+    кроку); фікстури прибирають створення й виклик open() з кожного тесту — так pytest ділиться підготовкою, — і це
+    Python-відповідник фікстур Playwright, що передають тестам сторінкові об'єкти, з каталогу TypeScript. Що
+    генерується: pages/pages.py (Pages.open(SomePage) створює й відкриває сторінковий об'єкт), tests/web/conftest.py
+    (фікстура pages і, з прикладами, home_page та login_page) і, з прикладами, tests/web/test_page_fixtures.py, що їх
+    використовує. Звичайний Python: до pyproject.toml нічого не додається. Коли не підходить: тести навмисно створюють
+    сторінкові об'єкти в тілі тесту (тест, що спершу відкриває сторінку в особливому стані), або команда віддає
+    перевагу явному створенню, а не фікстурам. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the module and the fixtures are generated into your project.
+    uk: Жодна бібліотека не додається; модуль і фікстури генеруються у ваш проєкт.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The page fixtures hand out Playwright page objects; choose Playwright in the Web UI step.
+      uk: Фікстури сторінок видають сторінкові об'єкти Playwright; оберіть Playwright у кроці Web UI.
+    fixStep: web
+    alternatives: [playwright-web]
+depth: full
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [patterns-page-object]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://martinfowler.com/bliki/PageObject.html
+  - https://docs.pytest.org/en/stable/how-to/fixtures.html
+  - https://playwright.dev/python/docs/pom
+docsUrl: https://playwright.dev/python/docs/pom

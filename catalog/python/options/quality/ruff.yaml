@@ -1,0 +1,42 @@
+id: ruff
+step: quality
+group: checks
+name: Ruff
+summary:
+  en: >-
+    Ruff 0.17.7 lints and formats the code (uv run ruff check . and uv run ruff format --check .) with its settings in
+    [tool.ruff] of pyproject.toml, targeting the chosen Python version.
+  uk: >-
+    Ruff 0.17.7 перевіряє й форматує код (uv run ruff check . і uv run ruff format --check .) з налаштуваннями в
+    [tool.ruff] файлу pyproject.toml, орієнтуючись на обрану версію Python.
+details:
+  en: >-
+    Why chosen: one fast tool, written in Rust, serves as linter and formatter in place of Flake8, isort and Black, and
+    catches likely bugs such as unused imports and undefined names. MIT. When not: your organisation already has a
+    shared Flake8 or Black configuration; keep it instead of Ruff.
+  uk: >-
+    Чому обирають: один швидкий інструмент, написаний на Rust, працює як лінтер і форматер замість Flake8, isort і
+    Black та знаходить імовірні помилки на кшталт невикористаних імпортів і невизначених імен. MIT. Коли не підходить:
+    в організації вже є спільна конфігурація Flake8 чи Black; використовуйте її замість Ruff.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 0.17.7
+    artifacts: []
+    packages:
+      - name: ruff
+        version: 0.17.7
+        dev: true
+# No template folder of its own (R-P6): [tool.ruff] is part of pyproject.toml in templates/python/core.
+templates: []
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/ruff/
+  - https://docs.astral.sh/ruff/formatter/
+docsUrl: https://docs.astral.sh/ruff/

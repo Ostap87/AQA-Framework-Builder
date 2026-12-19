@@ -1,0 +1,47 @@
+id: python-315
+step: build
+name: Python 3.15
+summary:
+  en: >-
+    Python 3.15, the newest line: requires-python, .python-version and the CI ask for Python 3.15, and uv 0.13.15
+    creates the virtual environment and installs the packages (uv sync). Ruff and mypy, when chosen, target Python 3.15.
+  uk: >-
+    Python 3.15 — найновіша лінія: requires-python, .python-version і CI вимагають Python 3.15, а uv 0.13.15 створює
+    віртуальне середовище й встановлює пакети (uv sync). Ruff і mypy, якщо їх обрано, орієнтуються на Python 3.15.
+details:
+  en: >-
+    Why chosen: the newest Python line, released in October 2026, with bug-fix releases until October 2028 and
+    security fixes until October 2031. Every package this catalog pins installs and runs on it (checked with uv sync
+    and the generated tests), and uv installs this Python version when a machine lacks it. When not: 3.14 stays the
+    default because a library you add yourself may not support 3.15 yet (no wheels for it, for example); your machines
+    or CI images are fixed to an older Python. Free and open source (Python: PSF-2.0; uv: MIT OR Apache-2.0).
+  uk: >-
+    Чому обирають: найновіша лінія Python, випущена в жовтні 2026 року, з виправленнями помилок до жовтня 2028 року й
+    безпековими виправленнями до жовтня 2031 року. Кожен пакет, закріплений у цьому каталозі, встановлюється й працює
+    на ній (перевірено через uv sync і згенеровані тести), а uv встановлює цю версію Python, якщо її немає на машині.
+    Коли не підходить: за замовчуванням лишається 3.14, бо бібліотека, яку ви додасте самі, може ще не підтримувати
+    3.15 (наприклад, не мати для неї wheel-пакетів); машини чи CI-образи закріплені на старішій версії Python.
+    Безкоштовні й відкриті (Python: PSF-2.0; uv: MIT OR Apache-2.0).
+status: active
+pricing:
+  model: free
+license:
+  spdx: PSF-2.0
+  note:
+    en: The Python licence; uv, the package manager, is MIT OR Apache-2.0.
+    uk: Ліцензія Python; uv, менеджер пакетів, — MIT OR Apache-2.0.
+depth: full
+module: root
+versions:
+  - label: current
+    version: "3.15"
+    artifacts: []
+    packageManager: uv@0.13.15
+templates: []
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://endoflife.date/python
+  - https://devguide.python.org/versions/
+  - https://docs.python.org/3/whatsnew/3.15.html
+  - https://pypi.org/project/uv/
+docsUrl: https://docs.python.org/3.15/

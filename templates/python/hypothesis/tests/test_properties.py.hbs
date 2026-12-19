@@ -1,0 +1,31 @@
+{{#if project.includeExamples}}
+"""Examples of property-based tests (Hypothesis): each states a rule that holds for every generated input."""
+
+import json
+import string
+from dataclasses import asdict
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from {{py.packages.core}}.config.env import ENVIRONMENTS, load_settings
+from {{py.packages.core}}.data.strategies import User, users
+
+_ENVIRONMENT_NAMES = st.text(string.ascii_letters + string.digits + "-_", min_size=1, max_size=20)
+
+
+@pytest.mark.smoke
+@given(_ENVIRONMENT_NAMES.filter(lambda name: name not in ENVIRONMENTS))
+def test_load_settings_rejects_every_unknown_environment(name: str) -> None:
+    # A function-scoped fixture such as monkeypatch would be shared by all the examples; a context is set per example.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("ENV", name)
+        with pytest.raises(ValueError, match="Unknown environment"):
+            load_settings()
+
+
+@given(users())
+def test_a_user_survives_a_round_trip_through_json(user: User) -> None:
+    assert User(**json.loads(json.dumps(asdict(user)))) == user
+{{/if}}

@@ -1,0 +1,83 @@
+# AGENTS.md
+
+Instructions for AI coding agents working on **{{project.name}}**, a test automation framework on Python {{py.version}} and
+pytest{{#if has.playwrightWeb}} with Playwright (web{{#if has.api}} and API{{/if}} tests){{else if has.web}} (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}, managed with {{py.pm.title}}. People read `README.md`; it explains every part in detail.
+
+## Commands
+
+{{#if (eq py.pm.name "pip")}}
+- Work in the project's virtual environment (`.venv`, activated); install what `pyproject.toml` pins: `{{py.pm.sync}}`.
+{{else}}
+- Install exactly what `{{py.pm.lockFile}}` pins: `{{py.pm.sync}}`.
+{{/if}}
+- Smoke suite, run it before you finish a change: `{{py.pm.run}}pytest -m smoke`.
+- All tests: `{{py.pm.run}}pytest`{{#each collectedTaggedRuns}}; tests marked `{{this}}` run only with `{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}`{{/each}}.
+- One file or one test: `{{py.pm.run}}pytest <file>`, `{{py.pm.run}}pytest -k "<name>"`.
+- Environments: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with the `ENV` variable (`ENV={{defaultEnv}} {{py.pm.run}}pytest -m smoke`).
+{{#if (or has.ruff has.mypy has.pyright has.bandit has.vulture has.deptry)}}
+- Code checks, run them before you finish a change:{{#if has.ruff}} `{{py.pm.run}}ruff check .`, `{{py.pm.run}}ruff format --check .`{{/if}}{{#if has.mypy}} `{{py.pm.run}}mypy`{{/if}}{{#each extraChecks}} `{{@root.py.pm.run}}{{command}}`{{/each}}.{{#if has.ruff}} `{{py.pm.run}}ruff check --fix .` and `{{py.pm.run}}ruff format .` fix what they can.{{/if}}{{#if has.preCommit}} The pre-commit hooks run the checks on the staged files when you commit; do not skip them with `--no-verify`.{{else if has.gitleaks}} A pre-commit hook scans the staged changes for secrets; do not skip it with `--no-verify`.{{/if}}
+{{/if}}
+{{#if project.includeExamples}}
+- The example tests need no external system: the fixtures start the offline demo application (`demo_sut/`) themselves.
+{{/if}}
+
+## Layout
+
+{{#if py.multi}}
+One {{#if (eq py.pm.name "uv")}}uv workspace member{{else}}package{{/if}} per module; a module imports another by its import package
+(`from {{py.packages.core}}.config.env import settings`), and only the modules its `pyproject.toml` lists:
+
+{{#each py.modules}}
+- `{{dir}}/` (`{{package}}`){{#if (eq kind "core")}}: configuration (`config/env.py`) and the code every module shares{{/if}}{{#if (eq kind "ui")}}: page objects (`pages/`){{/if}}{{#if (eq kind "api")}}: API clients and services (`api/`){{/if}}{{#if (eq kind "tests-ui")}}: web tests{{/if}}{{#if (eq kind "tests-api")}}: API tests{{/if}}{{#if (eq kind "tests-e2e")}}: end-to-end tests{{/if}}{{#if (eq kind "tests-nonfunctional")}}: non-functional tests{{/if}}.
+{{/each}}
+{{else}}
+- `src/{{py.package}}/config/env.py`: the typed configuration of the selected environment (`settings`).
+- `tests/conftest.py`: the fixtures of every test (the base URLs{{#if (or has.playwrightWeb has.seleniumbase)}}, the browsers{{/if}}{{#if has.playwrightRequest}}, `api_request`{{/if}}).
+{{#if has.web}}
+- `src/{{py.package}}/pages/`: page objects (locators and actions){{#if has.pageObject}}, opened through the `pages` fixture{{/if}}.
+{{/if}}
+{{#if has.api}}
+- `src/{{py.package}}/api/`: API clients and services.
+{{/if}}
+{{#if (or has.data has.objectMother)}}
+- `src/{{py.package}}/data/`: test data{{#if has.objectMother}} (`UserMother` personas){{/if}}.
+{{/if}}
+- `tests/`: the tests (`test_*.py`), one folder per area{{#if has.nonfunctional}}; `tests/nonfunctional/` the non-functional ones{{/if}}.
+{{/if}}
+{{#if has.adr}}
+- `docs/adr/`: why each library was chosen.
+{{/if}}
+
+## Conventions
+
+{{#if has.web}}
+- Layers: a test calls page objects and services; browser and HTTP calls live in those classes, never in tests.
+  Assertions stay in tests; page objects and services return values and assert nothing.
+{{else}}
+- Layers: a test calls services; HTTP and protocol calls live in those classes, never in tests.
+  Assertions stay in tests; services return values and assert nothing.
+{{/if}}
+- Fixtures: share setup through pytest fixtures in `conftest.py`, not through module globals or base test classes.
+{{#if has.playwrightWeb}}
+- Locators: prefer `get_by_role`, `get_by_label` and `get_by_test_id` over CSS or XPath.
+- Waits: no `time.sleep` and no `wait_for_timeout`. Use `expect(locator).to_be_visible()` and the other web-first
+  assertions, which retry until they pass.
+{{else}}
+- Waits: no fixed sleeps. Poll a condition that settles later until a deadline.
+{{/if}}
+- Test data: never hard-code values the system needs to be unique; every test creates its own data{{#if (or has.faker has.objectMother)}} with ids that start with `settings.run_id`{{#if has.objectMother}} (`UserMother.standard()`){{/if}}{{/if}}. Tests share no state.
+- Suites: mark fast checks with `@pytest.mark.smoke`; every unmarked test runs in the full suite. Markers are declared in
+  `pyproject.toml` (`--strict-markers` rejects a typo).
+- Configuration: read values through `settings` from `{{py.envPy}}`; never read `os.environ` elsewhere or hard-code
+  URLs. Secrets come from environment variables (or a git-ignored `.env.<env>`), never from files in the repository.
+- Dependencies: exact versions in {{#if py.multi}}the `pyproject.toml` of each module{{else}}`pyproject.toml`{{/if}}{{#if py.pm.lockFile}}; commit `{{py.pm.lockFile}}`{{/if}}. Type hints on every function{{#if (or has.mypy has.pyright)}}; {{#if has.mypy}}mypy{{#if has.pyright}} and Pyright{{/if}}{{else}}Pyright{{/if}} must pass{{/if}}.
+{{#if has.adr}}
+- Decisions: `docs/adr/` records why each library was chosen; read it before you replace one, and add a record when you do.
+{{/if}}
+
+## Do not
+
+- Do not commit secrets, `.env.*` files, `.venv/`, `test-results/` or reports{{#if has.nonfunctional}} (`nonfunctional-reports/`){{/if}}.
+- Do not skip or weaken a failing test to make the build pass (no `pytest.skip`, `xfail` or a looser assertion); find the cause.
+- Do not edit `framework-builder.json`: it records how the project was generated.
+- Do not add a second library for a job the project already does (another assertion, logging or HTTP library).

@@ -1,0 +1,18 @@
+{{#if (or has.playwrightRequest has.requests has.httpx)}}
+"""The paths the API clients accept: relative to the API base URL, so no request leaves the API's host."""
+
+from urllib.parse import urlsplit
+
+
+def relative_path(path: str) -> str:
+    """Returns `path` when it is relative to the API base URL (`users/1`); raises ValueError otherwise.
+
+    Rejected: a URL with a scheme or a host (`https://other.example.com/x`, `//other.example.com/x`), so the headers of
+    a client (an Authorization header, for example) never go to another host; a leading slash, which would drop the
+    path of the base URL (`/api/`); a backslash, which browsers and Playwright read as a slash.
+    """
+    parts = urlsplit(path)
+    if parts.scheme or parts.netloc or parts.path.startswith("/") or "\\" in path:
+        raise ValueError(f"API path {path!r} must be relative to the API base URL, without a leading slash (users/1).")
+    return path
+{{/if}}

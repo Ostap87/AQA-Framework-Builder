@@ -1,0 +1,48 @@
+"""The project's logger (loguru).
+
+Every line goes to the console (pytest shows it for failed tests) and to test-results/logs/<process id>.log, with the
+fields bound to it (the environment, the component, the test). LOG_LEVEL sets the level (default INFO).
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from typing import TYPE_CHECKING
+
+from loguru import logger as _root
+
+from {{py.packages.core}}.config.env import PROJECT_ROOT, settings
+
+if TYPE_CHECKING:
+    from loguru import Logger, Message
+
+LOG_DIR = PROJECT_ROOT / "test-results" / "logs"
+_FORMAT = "{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <8} | {extra} | {message}"
+
+
+def _console(message: Message) -> None:
+    # Looks sys.stderr up on every line: pytest replaces it while it captures the output of a test.
+    sys.stderr.write(message)
+
+
+_root.remove()
+# No variable values in tracebacks (diagnose) and no frames above the catch (backtrace): the locals of a failing call
+# can hold passwords or tokens, and the log files end up in CI artifacts.
+_root.add(_console, level=settings.log_level, format=_FORMAT, backtrace=False, diagnose=False)
+_root.add(
+    LOG_DIR / f"{os.getpid()}.log",
+    level=settings.log_level,
+    format=_FORMAT,
+    encoding="utf-8",
+    backtrace=False,
+    diagnose=False,
+)
+
+logger: Logger = _root.bind(env=settings.name)
+"""The project's root logger; `logger.bind(...)` adds fields, `logger.contextualize(...)` adds them for a block."""
+
+
+def component_logger(component: str) -> Logger:
+    """A logger whose every line carries `component` (a page object or API client name)."""
+    return logger.bind(component=component)

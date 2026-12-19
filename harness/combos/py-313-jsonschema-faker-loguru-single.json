@@ -1,0 +1,59 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py 313 Jsonschema Faker Loguru Single",
+    "artifactId": "py-313-jsonschema-faker-loguru-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.py313jsonschemafakerlogurusingle",
+    "version": "0.1.0",
+    "description": "Python 3.13 with jsonschema, Faker and Loguru on GitLab with GitLab CI/CD",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-313"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [
+      "jsonschema"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

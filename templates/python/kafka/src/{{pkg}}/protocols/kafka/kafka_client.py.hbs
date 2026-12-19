@@ -1,0 +1,131 @@
+"""Kafka with the Confluent client (confluent-kafka, on librdkafka): JSON events with keys and headers, a topic, a
+producer and a consumer that reads a topic from the beginning with a timeout."""
+
+import json
+import time
+import uuid
+from dataclasses import dataclass, field
+from typing import Any
+
+from confluent_kafka import Consumer, KafkaException, Producer
+from confluent_kafka.admin import AdminClient
+from confluent_kafka.cimpl import NewTopic
+{{#if has.logging}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("kafka")
+{{/if}}
+
+KafkaConfig = dict[str, str | int | float | bool]
+
+
+@dataclass(frozen=True)
+class KafkaEvent:
+    """An event as the tests write and read it: a JSON value (None is a tombstone), an optional key, text headers."""
+
+    value: Any
+    key: str | None = None
+    headers: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class KafkaMessage:
+    """A Kafka record: key, value and headers as bytes."""
+
+    key: bytes | None
+    value: bytes | None
+    headers: list[tuple[str, bytes]] = field(default_factory=list)
+
+
+def to_kafka_message(event: KafkaEvent) -> KafkaMessage:
+    """The record of an event: the value as JSON text."""
+    return KafkaMessage(
+        key=event.key.encode() if event.key is not None else None,
+        value=json.dumps(event.value).encode() if event.value is not None else None,
+        headers=[(name, value.encode()) for name, value in event.headers.items()],
+    )
+
+
+def from_kafka_message(message: KafkaMessage) -> KafkaEvent:
+    """The event of a record: key and headers as text (a repeated header: its last value), the value parsed.
+    A value that is not JSON raises json.JSONDecodeError."""
+    return KafkaEvent(
+        value=json.loads(message.value) if message.value is not None else None,
+        key=message.key.decode() if message.key is not None else None,
+        headers={name: value.decode() for name, value in message.headers},
+    )
+
+
+def kafka_config(bootstrap_servers: str, client_id: str = "framework-tests") -> KafkaConfig:
+    """The client configuration for the brokers `host:port[,host:port]`."""
+    return {"bootstrap.servers": bootstrap_servers, "client.id": client_id}
+
+
+def create_topic(bootstrap_servers: str, topic: str, partitions: int = 1, timeout: float = 30.0) -> None:
+    # NewTopic is documented as confluent_kafka.admin.NewTopic; for mypy only confluent_kafka.cimpl exports it.
+    admin = AdminClient(kafka_config(bootstrap_servers))
+    admin.create_topics([NewTopic(topic, num_partitions=partitions)])[topic].result(timeout=timeout)
+
+
+def produce(bootstrap_servers: str, topic: str, events: list[KafkaEvent], timeout: float = 30.0) -> None:
+    """Sends the events to `topic` and waits until the brokers acknowledged them; a failed delivery raises
+    KafkaException."""
+    producer = Producer(kafka_config(bootstrap_servers))
+    errors: list[KafkaException] = []
+
+    def delivered(error: Any, _message: Any) -> None:
+        if error is not None:
+            errors.append(KafkaException(error))
+
+{{#if has.logging}}
+    _log.debug("Kafka produce {} {}", topic, events)
+{{/if}}
+    for event in events:
+        message = to_kafka_message(event)
+        headers: list[tuple[str, str | bytes | None]] = [*message.headers]
+        producer.produce(topic, value=message.value, key=message.key, headers=headers, on_delivery=delivered)
+    if producer.flush(timeout) > 0:
+        raise TimeoutError(f'Kafka events on "{topic}" not acknowledged within {timeout} s')
+    if errors:
+        raise errors[0]
+
+
+def consume_events(bootstrap_servers: str, topic: str, count: int, timeout: float = 15.0) -> list[KafkaEvent]:
+    """The first `count` events of `topic`, read from the beginning by a new consumer group. Raises TimeoutError
+    when fewer arrive within `timeout` seconds and ValueError when an event is not JSON."""
+    config = kafka_config(bootstrap_servers) | {
+        "group.id": f"framework-tests-{uuid.uuid4()}",
+        "auto.offset.reset": "earliest",
+    }
+    consumer = Consumer(config)
+    events: list[KafkaEvent] = []
+    try:
+        consumer.subscribe([topic])
+        deadline = time.monotonic() + timeout
+        while len(events) < count:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f'{len(events)} of {count} Kafka events on "{topic}" within {timeout} s')
+            record = consumer.poll(min(remaining, 0.5))
+            if record is None:
+                continue
+            error = record.error()
+            if error is not None:
+                raise KafkaException(error)
+            raw_headers = record.headers() or []
+            pairs = raw_headers.items() if isinstance(raw_headers, dict) else raw_headers
+            headers_read = [(name, value.encode() if isinstance(value, str) else value or b"") for name, value in pairs]
+            message = KafkaMessage(record.key(), record.value(), headers_read)
+            try:
+                event = from_kafka_message(message)
+            except json.JSONDecodeError as decode_error:
+                value = message.value.decode(errors="replace") if message.value is not None else None
+                raise ValueError(f'A Kafka event on "{topic}" is not JSON: {value}') from decode_error
+{{#if has.logging}}
+            _log.debug("Kafka consume {} {}", topic, event)
+{{/if}}
+            events.append(event)
+    finally:
+        consumer.close()
+    return events

@@ -1,0 +1,39 @@
+{{#if project.includeExamples}}
+"""pypdf (utilities/pdf.py): the text of a PDF document built by hand, so the example needs no PDF file."""
+
+import pytest
+
+from {{py.packages.core}}.utilities.pdf import pdf_text
+
+
+def minimal_pdf(lines: list[str]) -> bytes:
+    """A one-page PDF with one line of text per entry."""
+    text = "\n".join(f"BT /F1 12 Tf 72 {720 - index * 16} Td ({line}) Tj ET" for index, line in enumerate(lines))
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R"
+        " /Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(text)} >>\nstream\n{text}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    pdf = "%PDF-1.4\n"
+    offsets: list[int] = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(pdf))
+        pdf += f"{number} 0 obj\n{body}\nendobj\n"
+    xref = len(pdf)
+    pdf += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n"
+    pdf += "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+    pdf += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+    return pdf.encode("latin-1")
+
+
+@pytest.mark.smoke
+def test_reads_the_text_of_a_generated_report() -> None:
+    pages = pdf_text(minimal_pdf(["Invoice 2026-0042", "Total: 149.40 EUR"]))
+
+    assert len(pages) == 1
+    assert "Invoice 2026-0042" in pages[0]
+    assert "Total: 149.40 EUR" in pages[0]
+{{/if}}

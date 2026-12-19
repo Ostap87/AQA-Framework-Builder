@@ -1,0 +1,41 @@
+id: sqlite
+step: db
+name: SQLite (sqlite3)
+summary:
+  en: >-
+    SQLite through sqlite3 of the Python standard library: no package, no server. The shared SQL layer and the users
+    example, which runs on a SQLite file in the default test run, without Docker.
+  uk: >-
+    SQLite через sqlite3 зі стандартної бібліотеки Python: без пакета й без сервера. Спільний SQL-шар і приклад
+    users, який виконується на файлі SQLite у звичайному запуску тестів, без Docker.
+details:
+  en: >-
+    Why chosen: the product stores its data in SQLite, or the tests need a local throwaway SQL database with no
+    Docker. sqlite3 is part of Python, so it adds no dependency. What is generated: db/sqlite.py (open_sqlite for
+    sqlite::memory: or sqlite:path/to/file.db, an autocommit connection, ? markers), the shared db/sql.py and
+    db/database.py, and with the examples the users tests in tests/db/ on a file in pytest's temporary folder. DB_URL
+    defaults to sqlite::memory:. When not: the product uses a server database; SQLite's SQL dialect and its loose
+    column types hide differences you would meet on PostgreSQL or SQL Server.
+  uk: >-
+    Чому обирають: продукт зберігає дані в SQLite або тестам потрібна локальна тимчасова SQL-БД без Docker. sqlite3 —
+    частина Python, тож не додає залежності. Що генерується: db/sqlite.py (open_sqlite для sqlite::memory: або
+    sqlite:path/to/file.db, з'єднання в режимі autocommit, маркери ?), спільні db/sql.py і db/database.py, а з
+    прикладами — тести users у tests/db/ на файлі в тимчасовій теці pytest. DB_URL за замовчуванням —
+    sqlite::memory:. Коли не підходить: продукт використовує серверну БД; діалект SQL і вільні типи стовпців SQLite
+    приховують відмінності, які ви зустрінете в PostgreSQL чи SQL Server.
+status: active
+pricing:
+  model: free
+license:
+  spdx: PSF-2.0
+depth: full
+module: db
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [db-sql, db-sqlite]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://docs.python.org/3/library/sqlite3.html
+docsUrl: https://docs.python.org/3/library/sqlite3.html

@@ -1,0 +1,61 @@
+id: streaming-manifests
+step: protocols
+group: industry
+name: Streaming manifests (m3u8, mpegdash)
+summary:
+  en: >-
+    m3u8 6.0 and mpegdash 0.4 for HLS playlists and MPEG-DASH manifests: strict HLS parsing with resolved variant and
+    segment URLs, DASH parsing with the segment URLs of a representation expanded from its SegmentTemplate, and
+    example tests on text fixtures (no media server needed).
+  uk: >-
+    m3u8 6.0 і mpegdash 0.4 для HLS-плейлистів і MPEG-DASH-маніфестів: суворий розбір HLS із розв'язаними URL
+    варіантів і сегментів, розбір DASH з URL сегментів представлення, розгорнутими з його SegmentTemplate, та
+    приклади тестів на текстових фікстурах (медіасервер не потрібен).
+details:
+  en: >-
+    Why chosen: m3u8 is the HLS parser of Python (variants, bandwidths, resolutions, audio renditions, segments and
+    their absolute URLs), with a stubs package for mypy; strict parsing raises ParseError on an unknown tag, so a
+    test can require a clean playlist. mpegdash reads an MPD into its periods, adaptation sets and representations
+    but ships no type hints (a mypy override marks it as Any) and does not expand segment templates: the project
+    expands a number-based SegmentTemplate itself (dash_segments). When not: you check the media itself (bitrate,
+    codecs, DRM; use ffprobe or the player), the MPD uses SegmentTimeline or SegmentList (extend dash_segments), or
+    the manifests are smooth streaming. MIT.
+  uk: >-
+    Чому обирають: m3u8 — парсер HLS для Python (варіанти, бітрейти, роздільності, аудіоверсії, сегменти та їхні
+    абсолютні URL) з пакетом заглушок типів для mypy; суворий розбір викликає ParseError на невідомому тегу, тож тест
+    може вимагати чистого плейлиста. mpegdash читає MPD у його періоди, набори адаптації та представлення, але не має
+    підказок типів (перевизначення mypy позначає його як Any) і не розгортає шаблони сегментів: проєкт сам розгортає
+    SegmentTemplate з номерами (dash_segments). Коли не підходить: ви перевіряєте саме медіа (бітрейт, кодеки, DRM;
+    беріть ffprobe чи плеєр), MPD використовує SegmentTimeline чи SegmentList (розширте dash_segments), або маніфести
+    у форматі Smooth Streaming. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 6.0.0
+    artifacts: []
+    packages:
+      - name: m3u8
+        version: 6.0.0
+        dev: true
+      - name: types-m3u8
+        version: 6.0.0.20261122
+        dev: true
+      - name: mpegdash
+        version: 0.4.1
+        dev: true
+templates: [protocols-package, streaming-manifests]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/m3u8/
+  - https://github.com/globocom/m3u8
+  - https://pypi.org/project/types-m3u8/
+  - https://pypi.org/project/mpegdash/
+  - https://github.com/sangwonl/python-mpegdash
+docsUrl: https://github.com/globocom/m3u8#readme
+githubRepo: globocom/m3u8

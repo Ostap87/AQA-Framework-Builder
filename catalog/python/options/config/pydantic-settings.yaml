@@ -1,0 +1,50 @@
+id: pydantic-settings
+step: config
+name: pydantic-settings (validated environment variables)
+summary:
+  en: >-
+    pydantic-settings checks the environment variables when the settings are loaded: config/validation.py
+    declares their types (URLs, the browser channel, the log level), and a wrong value stops the run with the
+    variable's name.
+  uk: >-
+    pydantic-settings перевіряє змінні середовища під час завантаження налаштувань: config/validation.py
+    оголошує їхні типи (URL, канал браузера, рівень логування), а хибне значення зупиняє запуск із назвою змінної.
+details:
+  en: >-
+    Why chosen: the settings library of pydantic, the counterpart of envalid and of Java's Bean Validation of the
+    configuration: a BaseSettings class reads the variables from the environment and checks each against its type
+    hint, so a typo in BASE_URL fails at start with a clear message instead of in the first test. config/env.py keeps
+    loading the settings (the .env file first, when python-dotenv is chosen) and calls validate_environment(); the
+    message lists the variable names and the problems but never the values, which may be secrets. Empty values count
+    as unset. MIT, depends on pydantic. When not: the framework reads only a few variables with defaults, and a
+    wrong value shows itself in the first test anyway.
+  uk: >-
+    Чому обирають: бібліотека налаштувань pydantic, аналог envalid і Bean Validation конфігурації в Java: клас
+    BaseSettings читає змінні із середовища й перевіряє кожну за підказкою типу, тож одруківка в BASE_URL падає на
+    старті зі зрозумілим повідомленням, а не в першому тесті. config/env.py і далі завантажує налаштування (спершу
+    файл .env, якщо обрано python-dotenv) і викликає validate_environment(); повідомлення перелічує назви змінних і
+    проблеми, але ніколи не значення, бо вони можуть бути секретами. Порожні значення вважаються незаданими. MIT,
+    залежить від pydantic. Коли не підходить: фреймворк читає лише кілька змінних зі значеннями за замовчуванням, і
+    хибне значення однаково проявиться в першому тесті.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.16.4
+    artifacts: []
+    packages:
+      - name: pydantic-settings
+        version: 2.16.4
+        dev: true
+templates: [pydantic-settings]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/pydantic-settings/
+  - https://github.com/pydantic/pydantic-settings
+docsUrl: https://docs.pydantic.dev/latest/concepts/pydantic_settings/
+githubRepo: pydantic/pydantic-settings

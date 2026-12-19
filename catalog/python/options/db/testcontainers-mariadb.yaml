@@ -1,0 +1,39 @@
+id: testcontainers-mariadb
+step: db
+name: Testcontainers MariaDB module
+summary:
+  en: >-
+    The mysql extra of Testcontainers for MariaDB, added automatically when Testcontainers and MariaDB are both
+    selected. Its MySqlContainer starts a throwaway mariadb:11.4 container for the docker tests.
+  uk: >-
+    Extra mysql пакета Testcontainers для MariaDB — додається автоматично, коли обрано Testcontainers і MariaDB.
+    Його MySqlContainer запускає одноразовий контейнер mariadb:11.4 для тестів docker.
+details:
+  en: >-
+    Added automatically, not selectable. It asks for testcontainers[mysql] at the version of Testcontainers
+    (4.15.0). Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Додає testcontainers[mysql] у версії Testcontainers (4.15.0).
+    Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 4.15.0
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+        extras: [mysql]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/testcontainers/
+  - https://testcontainers-python.readthedocs.io/en/latest/community/mysql.html
+docsUrl: https://testcontainers-python.readthedocs.io/en/latest/community/mysql.html
+githubRepo: testcontainers/testcontainers-python

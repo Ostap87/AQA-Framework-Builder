@@ -5,9 +5,9 @@ export type Lang = 'en' | 'uk';
  * The programming language of a catalog and of the frameworks generated from it (plan 7a): one catalog and one
  * template tree per language (`catalog/<language>/`, `templates/<language>/`).
  */
-export type Language = 'java' | 'typescript';
+export type Language = 'java' | 'typescript' | 'python';
 /** Every `Language`, Java (the default) first. */
-export const LANGUAGES: readonly Language[] = ['java', 'typescript'];
+export const LANGUAGES: readonly Language[] = ['java', 'typescript', 'python'];
 export type I18n = Record<Lang, string>;
 export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
@@ -72,6 +72,11 @@ export interface NpmPackage {
    * `pnpm-workspace.yaml`; Yarn has no equivalent and only warns.
    */
   acceptPeers?: string[];
+  /**
+   * Extras of a PyPI package (plan 9d), e.g. `binary` for `psycopg[binary]`. `pyproject.toml` lists the union of the
+   * extras every option asks for; the distributions an extra requires count as dependencies of the project.
+   */
+  extras?: string[];
   /**
    * Dependencies of this package that must take the version the project pins instead of the package's own range
    * (plan 7d4), e.g. a native module whose older major does not build; each must be a package of the project. npm:
@@ -140,7 +145,9 @@ export interface VersionVariant {
   /**
    * Tags whose tests run only in a run of their own (TypeScript catalog, plan 7c3), e.g. `docker`: `test` and
    * `test:smoke` skip the tests tagged `@<tag>` (`--grep-invert`) and the script `test:<tag>` runs only them, as a Maven
-   * profile of the Java catalog. Never `smoke`.
+   * profile of the Java catalog. In the Python catalog (plan 9b) a tag is a pytest marker that the addopts filter
+   * `-m "not (...)"` leaves out (`pytest -m <tag>` runs it), and `docker` brings the `require_docker()` helper.
+   * Never `smoke`.
    */
   taggedRuns?: string[];
   /**
@@ -237,6 +244,11 @@ export interface Option {
   pricing: { model: 'free' | 'freemium' | 'paid'; note?: I18n };
   license: { spdx: string; restrictive?: boolean; note?: I18n };
   default?: boolean;
+  /**
+   * The option writes a `.env.<environment>` file for every environment next to `.env.example`, so no environment
+   * may be named "example" (plan 9a, R-P31).
+   */
+  envFiles?: boolean;
   depth: 'full' | 'wired' | 'dependency';
   module: ModuleKind;
   /** Id of one of the step's `groups`; the wizard shows the option under that heading. */

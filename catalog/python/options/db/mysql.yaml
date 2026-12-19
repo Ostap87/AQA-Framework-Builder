@@ -1,0 +1,52 @@
+id: mysql
+step: db
+name: MySQL (PyMySQL)
+summary:
+  en: >-
+    MySQL through PyMySQL 1.2.4, a driver in pure Python (no client library to install), with the rsa extra for the
+    caching_sha2_password login of MySQL 8. The shared SQL layer and the users example, which runs on MySQL in a
+    container with Testcontainers.
+  uk: >-
+    MySQL через PyMySQL 1.2.4 — драйвер на чистому Python (без клієнтської бібліотеки), з extra rsa для входу
+    caching_sha2_password у MySQL 8. Спільний SQL-шар і приклад users, який виконується на MySQL у контейнері з
+    Testcontainers.
+details:
+  en: >-
+    Why chosen: pure Python, so it installs the same on every platform and Python version; SQLAlchemy and peewee
+    support it. types-pymysql (1.2.4.20261204) gives mypy its types. What is generated: db/mysql.py (open_mysql for
+    mysql:// and mariadb:// URLs, an autocommit connection), the shared db/sql.py and db/database.py, and with the
+    examples the users tests in tests/db/ (on mysql:8.4 when Testcontainers is selected). When not: the product uses
+    another database; you need the speed of a C driver (mysqlclient) for bulk loads. MIT.
+  uk: >-
+    Чому обирають: чистий Python, тож встановлюється однаково на кожній платформі й версії Python; його підтримують
+    SQLAlchemy і peewee. types-pymysql (1.2.4.20261204) дає mypy типи. Що генерується: db/mysql.py (open_mysql для
+    URL mysql:// і mariadb://, з'єднання в режимі autocommit), спільні db/sql.py і db/database.py, а з прикладами —
+    тести users у tests/db/ (на mysql:8.4, коли обрано Testcontainers). Коли не підходить: продукт використовує іншу
+    БД; для масового завантаження потрібна швидкість драйвера на C (mysqlclient). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: db
+versions:
+  - label: current
+    version: 1.2.4
+    artifacts: []
+    packages:
+      - name: pymysql
+        version: 1.2.4
+        dev: true
+        extras: [rsa]
+      - name: types-pymysql
+        version: 1.2.4.20261204
+        dev: true
+templates: [db-sql, db-mysql]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/PyMySQL/
+  - https://pypi.org/project/types-PyMySQL/
+  - https://pymysql.readthedocs.io/en/latest/user/installation.html
+docsUrl: https://pymysql.readthedocs.io/en/latest/
+githubRepo: PyMySQL/PyMySQL

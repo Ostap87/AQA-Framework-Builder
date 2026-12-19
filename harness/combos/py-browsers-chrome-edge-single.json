@@ -1,0 +1,62 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Browsers Chrome Edge Single",
+    "artifactId": "py-browsers-chrome-edge-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pybrowserschromeedgesingle",
+    "version": "0.1.0",
+    "description": "The web tests in Chromium and Microsoft Edge (one BROWSERS table, two channels) with Jenkins",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [
+      "chrome",
+      "edge"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "jenkins"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true
+  }
+}

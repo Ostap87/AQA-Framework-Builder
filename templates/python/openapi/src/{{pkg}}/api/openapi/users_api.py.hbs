@@ -1,0 +1,33 @@
+"""The users API through the client generated from users.yaml (users_client/, see regenerate.py)."""
+
+import httpx2
+{{#if has.logging}}
+
+from {{py.packages.core}}.log.logger import component_logger
+{{/if}}
+
+from .users_client import Client
+{{#if has.logging}}
+
+_log = component_logger("openapi")
+
+
+def _log_response(response: httpx2.Response) -> None:
+    _log.debug("{} {} -> {}", response.request.method, response.request.url, response.status_code)
+{{/if}}
+
+
+def users_api(base_url: str, *, timeout: float = 10.0) -> Client:
+    """A client of the users API at `base_url` (`http://127.0.0.1:4310/api`), for the functions of users_client.api.
+
+    A status code that users.yaml does not document raises users_client.errors.UnexpectedStatus. Use it as a context
+    manager (`with users_api(url) as client:`), which closes its connections.
+    """
+    return Client(
+        base_url=base_url,
+        timeout=httpx2.Timeout(timeout),
+        raise_on_unexpected_status=True,
+{{#if has.logging}}
+        httpx_args={"event_hooks": {"response": [_log_response]}},
+{{/if}}
+    )

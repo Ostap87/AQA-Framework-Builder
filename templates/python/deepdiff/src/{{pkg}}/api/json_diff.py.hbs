@@ -1,0 +1,89 @@
+"""Structural comparison of JSON documents (API responses) with DeepDiff: every difference in one failure message."""
+
+import re
+from collections.abc import Iterable
+from typing import Any
+
+from deepdiff import DeepDiff
+{{#if has.logging}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("json-diff")
+{{/if}}
+
+_PATH_PART = re.compile(r"([^.\[\]]+)|\[(\d+)\]")
+
+
+def deepdiff_path(path: str) -> str:
+    """The DeepDiff path of a dotted JSON path: `address.lines[0]` -> `root['address']['lines'][0]`."""
+    return "root" + "".join(f"[{index}]" if index else f"[{name!r}]" for name, index in _PATH_PART.findall(path))
+
+
+def _shape(values: list[Any]) -> Any:
+    """One value with every object field of `values`: the fields the items of an expected array have."""
+    objects = [value for value in values if isinstance(value, dict)]
+    if objects:
+        keys = dict.fromkeys(key for value in objects for key in value)
+        return {key: _shape([value[key] for value in objects if key in value]) for key in keys}
+    arrays = [value for value in values if isinstance(value, list)]
+    if arrays:
+        return [_shape([item for array in arrays for item in array])]
+    return values[0] if values else None
+
+
+def _only_expected_fields(actual: Any, expected: Any) -> Any:
+    """`actual` without the object fields that `expected` does not have, at every level."""
+    if isinstance(actual, dict) and isinstance(expected, dict):
+        return {key: _only_expected_fields(value, expected[key]) for key, value in actual.items() if key in expected}
+    if isinstance(actual, list) and isinstance(expected, list) and expected:
+        shape = _shape(expected)
+        return [_only_expected_fields(item, shape) for item in actual]
+    return actual
+
+
+def json_diff(
+    actual: Any,
+    expected: Any,
+    *,
+    ignore_order: bool = False,
+    ignore_paths: Iterable[str] = (),
+    ignore_extra_fields: bool = False,
+) -> DeepDiff:
+    """The differences of `actual` from `expected`; an empty (falsy) DeepDiff when they match.
+
+    `ignore_order` compares arrays as multisets; `ignore_paths` are dotted paths (`id`, `items[0].createdAt`) whose
+    values are not compared, missing or not; `ignore_extra_fields` accepts object fields that `expected` does not have
+    (a response that gained a field still matches).
+    """
+    if ignore_extra_fields:
+        actual = _only_expected_fields(actual, expected)
+    return DeepDiff(
+        expected,
+        actual,
+        ignore_order=ignore_order,
+        exclude_paths=[deepdiff_path(path) for path in ignore_paths],
+    )
+
+
+def assert_json_equals(
+    actual: Any,
+    expected: Any,
+    *,
+    ignore_order: bool = False,
+    ignore_paths: Iterable[str] = (),
+    ignore_extra_fields: bool = False,
+) -> None:
+    """Fails with every difference of `actual` from `expected` (`root` is the document); options as `json_diff`."""
+    diff = json_diff(
+        actual,
+        expected,
+        ignore_order=ignore_order,
+        ignore_paths=ignore_paths,
+        ignore_extra_fields=ignore_extra_fields,
+    )
+    if diff:
+{{#if has.logging}}
+        _log.debug("JSON differences {}", diff.to_dict())
+{{/if}}
+        raise AssertionError("The JSON document differs from the expected one:\n" + diff.pretty())

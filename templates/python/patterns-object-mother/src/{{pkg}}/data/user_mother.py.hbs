@@ -1,0 +1,57 @@
+"""Object Mother: the test users the tests talk about, by name.
+
+A test asks for a persona (`UserMother.admin()`) instead of assembling one, so a change of what a standard user is
+touches one function. Every persona is new on each call and its id starts with the run id
+({{#if has.faker}}`new_user()` of Faker{{else}}`settings.run_id`{{/if}}), so tests never share one.
+"""
+
+{{#if has.faker}}
+from {{py.packages.core}}.data.users import UserData, new_user
+{{else}}
+from typing import TypedDict
+from uuid import uuid4
+
+from {{py.packages.core}}.config.env import settings
+
+
+class UserData(TypedDict):
+    """A test user as a persona returns it."""
+
+    id: str
+    """`<run id>-user-<8 random characters>`: unique per call."""
+    username: str
+    displayName: str
+    email: str
+
+
+def new_user() -> UserData:
+    """A new user with a unique, run-scoped id."""
+    user_id = f"{settings.run_id}-user-{uuid4().hex[:8]}"
+    suffix = user_id.rsplit("-", 1)[1]
+    return {
+        "id": user_id,
+        "username": f"user-{suffix}",
+        "displayName": f"Test User {suffix}",
+        "email": f"{user_id}@example.test",
+    }
+{{/if}}
+
+
+class UserMother:
+    """The personas: each call returns a new user."""
+
+    @staticmethod
+    def standard() -> UserData:
+        """An ordinary user with valid default data."""
+        return new_user()
+
+    @staticmethod
+    def admin() -> UserData:
+        """An administrator: an ordinary user whose display name marks the role."""
+        user = new_user()
+        return {**user, "displayName": f"Admin {user['displayName']}"}
+
+    @staticmethod
+    def with_email(email: str) -> UserData:
+        """An ordinary user with the given e-mail address (for tests of e-mail handling)."""
+        return {**new_user(), "email": email}

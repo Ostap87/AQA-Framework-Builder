@@ -78,6 +78,16 @@ describe('validateCatalog', () => {
     });
   });
 
+  it('accepts a two-part PEP 440 version for Poetry and pip only (plan 9b)', () => {
+    const named = (packageManager: string) =>
+      catalog({
+        language: /^(pnpm|yarn)@/.test(packageManager) ? 'typescript' : 'python',
+        options: [option({ versions: [{ label: 'current', version: '1', artifacts: [], packageManager }] })],
+      });
+    for (const spec of ['pip@27.0', 'poetry@2.6', 'pip@26.3.1', 'uv@0.13.15', 'pnpm@12.29.0']) expect(messages(named(spec)), spec).toBe('');
+    for (const spec of ['uv@0.13', 'pnpm@12.29', 'pip@27', 'pip@27.0.1.2']) expect(messages(named(spec)), spec).toMatch(/packageManager|pattern/);
+  });
+
   it('reports an option missing summary.uk', () => {
     const o = option();
     delete (o.summary as Partial<Record<string, string>>).uk;
@@ -595,7 +605,7 @@ describe('validateCatalog', () => {
       const b = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('typescript', '6.0.2') });
       const same = option({ id: 'prettier', step: 'quality', default: false, versions: pkg('typescript', '6.0.3') });
       const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
-      const issues = validateCatalog(catalog({ steps, options: [a, b, same] }), schemas);
+      const issues = validateCatalog(catalog({ language: 'typescript', steps, options: [a, b, same] }), schemas);
       expect(issues).toEqual([
         {
           code: 'packageVersionConflict',
@@ -608,6 +618,76 @@ describe('validateCatalog', () => {
       ]);
     });
 
+    it('names the package kind of the catalog language: PyPI for Python, neutral for Java', () => {
+      const pkg = (version: string) => [{ label: 'current' as const, version, artifacts: [], packages: [{ name: 'pytest', version, dev: true }] }];
+      const a = option({ id: 'python-314', default: true, versions: pkg('9.0.2') });
+      const b = option({ id: 'ruff', step: 'quality', default: false, versions: pkg('9.0.1') });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      const message = (language: Catalog['language']) =>
+        validateCatalog(catalog({ language, steps, options: [a, b] }), schemas).map((i) => i.message);
+      const tail = "pytest is requested in version 9.0.2 by 'python-314' and 9.0.1 by 'ruff'; every option must use one version";
+      expect(message('python')).toEqual([`PyPI package ${tail}`]);
+      expect(message('java')).toEqual([`package ${tail}`]);
+    });
+
+    it('requires dev: true of every PyPI package of a Python catalog (plan 9b: only the dev group is installed)', () => {
+      const versions = [{ label: 'current' as const, version: '2.34.2', artifacts: [], packages: [{ name: 'requests', version: '2.34.2' }] }];
+      const o = option({ id: 'requests', default: true, versions });
+      expect(validateCatalog(catalog({ language: 'python', options: [o] }), schemas)).toEqual([
+        {
+          optionId: 'requests',
+          message:
+            'PyPI package requests has no dev: true; a Python project installs only its [dependency-groups] dev group, so every PyPI package must be dev: true',
+          entity: 'option',
+          entityId: 'requests',
+          pointer: '/versions/0/packages/0',
+        },
+      ]);
+      expect(validateCatalog(catalog({ language: 'typescript', options: [o] }), schemas)).toEqual([]);
+    });
+
+    it('takes a two-segment PyPI release as published (websockets 17.4); outside Python a version has three segments', () => {
+      const versions = [{ label: 'current' as const, version: '17.4', artifacts: [], packages: [{ name: 'websockets', version: '17.4', dev: true }] }];
+      const o = option({ id: 'websockets', default: true, versions });
+      expect(validateCatalog(catalog({ language: 'python', options: [o] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ language: 'typescript', options: [o] }), schemas).map((i) => [i.message, i.pointer])).toEqual([
+        [
+          'npm package websockets has the version 17.4; outside Python a package version has three segments (major.minor.patch)',
+          '/versions/0/packages/0/version',
+        ],
+      ]);
+    });
+
+    it('outside Python takes exactly major.minor.patch with an optional prerelease, as main did (no fourth segment, QPM-2)', () => {
+      const o = (version: string) =>
+        option({ id: 'zod', default: true, versions: [{ label: 'current' as const, version, artifacts: [], packages: [{ name: 'zod', version, dev: true }] }] });
+      const messages = (language: Catalog['language'], version: string) =>
+        validateCatalog(catalog({ language, options: [o(version)] }), schemas).map((i) => [i.message, i.pointer]);
+      expect(messages('typescript', '4.6.7')).toEqual([]);
+      expect(messages('typescript', '4.0.0-beta.1')).toEqual([]);
+      expect(messages('typescript', '4.6.7.1')).toEqual([
+        ['npm package zod has the version 4.6.7.1; outside Python a package version has three segments (major.minor.patch)', '/versions/0/packages/0/version'],
+      ]);
+      expect(messages('java', '4.6.7.1')).toHaveLength(1);
+      expect(messages('python', '2.33.0.20261030')).toEqual([]);
+    });
+
+    it('takes uv, Poetry or pip in a Python catalog and pnpm or Yarn (major.minor.patch) elsewhere as the package manager (QPM-2)', () => {
+      const o = (packageManager: string) => option({ id: 'pm', default: true, versions: [{ label: 'current' as const, version: '1', artifacts: [], packageManager }] });
+      const messages = (language: Catalog['language'], packageManager: string) =>
+        validateCatalog(catalog({ language, options: [o(packageManager)] }), schemas).map((i) => [i.message, i.pointer]);
+      expect(messages('typescript', 'pnpm@12.29.0')).toEqual([]);
+      expect(messages('typescript', 'yarn@4.12.0')).toEqual([]);
+      expect(messages('typescript', 'poetry@2.5')).toEqual([
+        ['the package manager poetry@2.5 is not one a typescript catalog selects (pnpm or yarn with a major.minor.patch version)', '/versions/0/packageManager'],
+      ]);
+      expect(messages('java', 'uv@0.13.15')).toHaveLength(1);
+      for (const pm of ['uv@0.13.15', 'poetry@2.5.3', 'pip@27.0']) expect(messages('python', pm)).toEqual([]);
+      expect(messages('python', 'pnpm@12.29.0')).toEqual([
+        ['the package manager pnpm@12.29.0 is not one a python catalog selects (uv, poetry or pip)', '/versions/0/packageManager'],
+      ]);
+    });
+
     it('does not compare the options of one single-select step, which are never selected together', () => {
       const pkg = (version: string) => [{ label: 'current' as const, version: version.split('.')[0]!, artifacts: [], packages: [{ name: '@types/node', version, dev: true }] }];
       const node22 = option({ id: 'node-22', default: false, versions: pkg('22.20.8') });
@@ -616,7 +696,7 @@ describe('validateCatalog', () => {
       expect(validateCatalog(catalog({ steps, options: [node22, node24] }), schemas)).toEqual([]);
       // An option of another step is still compared with each of them.
       const other = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('24.19.5') });
-      expect(validateCatalog(catalog({ steps, options: [node22, node24, other] }), schemas)).toEqual([
+      expect(validateCatalog(catalog({ language: 'typescript', steps, options: [node22, node24, other] }), schemas)).toEqual([
         expect.objectContaining({
           code: 'packageVersionConflict',
           optionId: 'eslint',
@@ -646,7 +726,7 @@ describe('validateCatalog', () => {
         });
       const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
       expect(validateCatalog(catalog({ steps, options: [node, tool('typescript')] }), schemas)).toEqual([]);
-      expect(validateCatalog(catalog({ steps, options: [node, tool('typescrpt')] }), schemas)).toEqual([
+      expect(validateCatalog(catalog({ language: 'typescript', steps, options: [node, tool('typescrpt')] }), schemas)).toEqual([
         {
           optionId: 'openapi',
           message: "npm package openapi-typescript accepts the peer typescrpt, which no option of the catalog adds as a package",
@@ -657,6 +737,90 @@ describe('validateCatalog', () => {
       ]);
       const empty = option({ versions: [{ label: 'current', version: '1', artifacts: [], blockedScripts: [] }] });
       expect(messages(catalog({ options: [empty] }))).toMatch(/blockedScripts must NOT have fewer than 1 items/);
+    });
+
+    it('accepts the extras of a PyPI package (plan 9d) and rejects an empty or malformed list', () => {
+      const withExtras = (extras: unknown) =>
+        option({ id: 'java-21', default: true, versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'psycopg', version: '3.3.10', dev: true, extras: extras as string[] }] }] });
+      expect(validateCatalog(catalog({ language: 'python', options: [withExtras(['binary'])] }), schemas)).toEqual([]);
+      expect(messages(catalog({ options: [withExtras([])] }))).toMatch(/extras must NOT have fewer than 1 items/);
+      expect(messages(catalog({ options: [withExtras(['Binary extra'])] }))).toMatch(/extras\/0 must match pattern/);
+    });
+
+    it('rejects the extras of a package outside a Python catalog: npm and Maven have none (RI-9d-11)', () => {
+      const o = option({ id: 'java-21', default: true, versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'pg', version: '8.16.3', dev: true, extras: ['native'] }] }] });
+      for (const language of ['java', 'typescript'] as const) {
+        expect(validateCatalog(catalog({ language, options: [o] }), schemas)).toEqual([
+          {
+            optionId: 'java-21',
+            message: `${language === 'typescript' ? 'npm package' : 'package'} pg has extras; only a PyPI package (a Python catalog) has extras`,
+            entity: 'option',
+            entityId: 'java-21',
+            pointer: '/versions/0/packages/0/extras',
+          },
+        ]);
+      }
+    });
+
+    it('rejects envFiles on an option outside a Python catalog (RPM-2)', () => {
+      const o = option({ id: 'java-21', default: true, envFiles: true });
+      expect(validateCatalog(catalog({ language: 'python', options: [o] }), schemas)).toEqual([]);
+      for (const language of ['java', 'typescript'] as const) {
+        expect(validateCatalog(catalog({ language, options: [o] }), schemas)).toEqual([
+          {
+            optionId: 'java-21',
+            message: 'option java-21 has envFiles; only an option of a Python catalog writes .env.<environment> files',
+            entity: 'option',
+            entityId: 'java-21',
+            pointer: '/envFiles',
+          },
+        ]);
+      }
+    });
+
+    it('rejects pinDependencies and loadedByName in a Python catalog: only the TypeScript generator uses them', () => {
+      const withField = (field: object) =>
+        option({ id: 'python-314', default: true, versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'psycopg', version: '3.3.10', dev: true, ...field }] }] });
+      const pin = withField({ pinDependencies: ['psycopg'] });
+      const loaded = withField({ loadedByName: true });
+      expect(validateCatalog(catalog({ language: 'typescript', options: [pin] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ language: 'typescript', options: [loaded] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ language: 'python', options: [pin] }), schemas)).toEqual([
+        {
+          optionId: 'python-314',
+          message: 'PyPI package psycopg has pinDependencies; only the TypeScript generator uses pinDependencies',
+          entity: 'option',
+          entityId: 'python-314',
+          pointer: '/versions/0/packages/0/pinDependencies',
+        },
+      ]);
+      expect(validateCatalog(catalog({ language: 'python', options: [loaded] }), schemas)).toEqual([
+        {
+          optionId: 'python-314',
+          message: 'PyPI package psycopg has loadedByName; only the TypeScript generator uses loadedByName',
+          entity: 'option',
+          entityId: 'python-314',
+          pointer: '/versions/0/packages/0/loadedByName',
+        },
+      ]);
+    });
+
+    it('keys PyPI packages by their PEP 503 name: typing_extensions and typing-extensions are one package (RPM-4)', () => {
+      const pkg = (name: string, version: string) => [{ label: 'current' as const, version: '1', artifacts: [], packages: [{ name, version, dev: true }] }];
+      const a = option({ id: 'python-314', default: true, versions: pkg('typing_extensions', '4.16.0') });
+      const b = option({ id: 'ruff', step: 'quality', default: false, versions: pkg('typing.extensions', '4.15.0') });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      expect(validateCatalog(catalog({ language: 'python', steps, options: [a, b] }), schemas)).toEqual([
+        expect.objectContaining({
+          code: 'packageVersionConflict',
+          optionId: 'ruff',
+          message: "PyPI package typing.extensions is requested in version 4.16.0 by 'python-314' and 4.15.0 by 'ruff'; every option must use one version",
+        }),
+      ]);
+      // npm names are compared as written.
+      const c = option({ id: 'node-24', default: true, versions: pkg('lodash_es', '4.17.21') });
+      const d = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('lodash-es', '4.17.20') });
+      expect(validateCatalog(catalog({ language: 'typescript', steps, options: [c, d] }), schemas)).toEqual([]);
     });
 
     it('reports a pinned dependency (plan 7d4) no option provides', () => {

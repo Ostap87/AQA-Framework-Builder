@@ -1,0 +1,65 @@
+"""Checks of the environment variables (pydantic-settings): a wrong value stops the run with the variable's name.
+
+config/env.py calls validate_environment() after it has read ENV{{#if has.pythonDotenv}} and the .env.<env> file{{/if}}, so a typo in a URL fails at
+start with a clear message instead of in the first test. A blank value counts as not set, as in config/env.py.
+"""
+
+{{#if (or py.browsers.channelEnv has.logging has.reportportal)}}
+from typing import Literal
+
+{{/if}}from pydantic import AnyHttpUrl, ValidationError, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class EnvironmentVariables(BaseSettings):
+    """The environment variables with a fixed form; each field is the variable of the same name in upper case."""
+
+    model_config = SettingsConfigDict(env_ignore_empty=True, extra="ignore")
+
+    base_url: AnyHttpUrl | None = None
+    api_base_url: AnyHttpUrl | None = None
+{{#if py.browsers.channelEnv}}
+    pw_channel: Literal["msedge", "chrome"] | None = None
+{{/if}}
+{{#if has.loguru}}
+    log_level: Literal["TRACE", "DEBUG", "INFO", "SUCCESS", "WARNING", "ERROR", "CRITICAL"] | None = None
+{{/if}}
+{{#if has.structlog}}
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] | None = None
+{{/if}}
+{{#if has.reportportal}}
+    rp_enable: Literal["true", "false"] | None = None
+{{/if}}
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _blank_is_not_set(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
+{{#if has.logging}}
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def _upper_case(cls, value: object) -> object:
+        return value.upper() if isinstance(value, str) else value
+{{/if}}
+{{#if has.reportportal}}
+
+    @field_validator("rp_enable", mode="before")
+    @classmethod
+    def _lower_case(cls, value: object) -> object:
+        return value.lower() if isinstance(value, str) else value
+{{/if}}
+
+
+def validate_environment() -> None:
+    """Raises ValueError naming every environment variable with a wrong value; the values are not repeated."""
+    try:
+        EnvironmentVariables()
+    except ValidationError as error:
+        problems = [
+            f"{'.'.join(str(part) for part in problem['loc']).upper()}: {problem['msg']}"
+            for problem in error.errors(include_input=False, include_url=False)
+        ]
+        raise ValueError(f"Wrong environment variables: {'; '.join(problems)}.") from None

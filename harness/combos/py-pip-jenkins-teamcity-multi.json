@@ -1,0 +1,70 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Pip Jenkins Teamcity Multi",
+    "artifactId": "py-pip-jenkins-teamcity-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypipjenkinsteamcitymulti",
+    "version": "0.1.0",
+    "description": "pip with every module installed editable (-e), ruff and mypy over every library with examples, on Azure Repos with Jenkins and TeamCity and the English tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request",
+      "requests"
+    ],
+    "assertions": [
+      "pydantic",
+      "jsonschema"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "azure-repos"
+    ],
+    "ci": [
+      "jenkins",
+      "teamcity"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

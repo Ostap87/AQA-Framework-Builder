@@ -1,0 +1,79 @@
+{{#if project.includeExamples}}
+"""The login page of the demo app with the browser-use agent: the configuration in the default run, the agent in ai.
+
+The ai test lets the LLM of BROWSER_AGENT_MODEL drive the browser with BROWSER_AGENT_API_KEY and costs tokens:
+`pytest -m ai` runs it, the default run (`-m "not ai"` in pyproject.toml) leaves it out and starts no browser.
+"""
+
+import dataclasses
+from urllib.parse import urlsplit
+
+import pytest
+
+from {{py.packages.core}}.config.env import settings
+from {{py.packages.ui}}.pages.browser_use import agent
+
+
+@pytest.mark.smoke
+def test_browser_agent_model_names_a_known_provider() -> None:
+    provider, model = agent.model_of()
+    assert provider in agent.PROVIDERS
+    assert model, f'BROWSER_AGENT_MODEL must be "provider/model", got "{settings.browser_agent_model}"'
+
+
+@pytest.mark.smoke
+def test_the_agent_may_navigate_to_the_application_host_only(base_url: str) -> None:
+    assert agent.allowed_domains_of(f"{base_url}/login.html") == [urlsplit(base_url).hostname]
+
+
+@pytest.mark.smoke
+def test_the_secrets_are_typed_on_the_application_origin_only(base_url: str) -> None:
+    parts = urlsplit(base_url)
+    origin = f"{parts.scheme}://{parts.hostname}" + (f":{parts.port}" if parts.port else "")
+    secrets = agent.sensitive_data_of(f"{base_url}/login.html", {"app_password": "x"})
+    assert secrets == {origin: {"app_password": "x"}}
+
+
+@pytest.mark.parametrize(
+    ("url", "origin"),
+    [
+        ("https://app.example.test:443/login", "https://app.example.test"),
+        ("http://app.example.test:80/login", "http://app.example.test"),
+        ("https://App.Example.TEST:8443/login", "https://app.example.test:8443"),
+    ],
+)
+def test_the_secret_origin_is_the_one_the_browser_shows(url: str, origin: str) -> None:
+    assert agent.sensitive_data_of(url, {"app_password": "x"}) == {origin: {"app_password": "x"}}
+
+
+def test_the_secrets_refuse_an_ipv6_host() -> None:
+    with pytest.raises(ValueError, match="IPv6"):
+        agent.sensitive_data_of("http://[::1]:8080/login", {"app_password": "x"})
+
+
+def test_the_agent_without_an_api_key_fails_with_a_hint() -> None:
+    with pytest.raises(RuntimeError) as error:
+        agent.require_llm(dataclasses.replace(settings, browser_agent_api_key=""))
+    assert str(error.value) == agent.AI_RUN_HINT
+
+
+@pytest.mark.ai
+{{#if has.pytestRerunfailures}}
+@pytest.mark.flaky(reruns=0)
+{{/if}}
+{{#if has.pytestTimeout}}
+@pytest.mark.timeout(agent.AI_TEST_TIMEOUT)
+{{/if}}
+def test_the_agent_logs_in(base_url: str) -> None:
+    history = agent.run_task(
+        "Log in with the user name demo-user and the secret app_password as the password, "
+        "then answer with the text of the status message under the form.",
+        f"{base_url}/login.html",
+        # The LLM sees the placeholder name app_password only; browser-use types the value. This is no sandbox (code
+        # the model writes, a screenshot or a script of the page can still reveal it): use test-only credentials.
+        secrets={"app_password": "demo-password"},
+    )
+
+    assert history.is_successful(), f"result: {history.final_result()!r}; errors: {history.errors()!r}"
+    assert "Welcome, demo-user!" in (history.final_result() or "")
+{{/if}}

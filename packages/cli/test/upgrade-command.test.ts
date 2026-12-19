@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { run } from '../src/main.ts';
+import { MAX_GIT_CANDIDATES } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
 import { safeTarget } from '../src/upgrade/disk.ts';
 import { removeWorkspace } from '../src/upgrade/git-source.ts';
@@ -30,11 +31,16 @@ function project(): string {
   return dir;
 }
 
-async function upgrade(args: string[], repoRoot = REPO) {
+/**
+ * Runs `fb upgrade`. Old commits are not rebuilt unless `maxGitCandidates` says so: this branch's first-parent history
+ * would otherwise decide how long a same-version test takes (R-P32 of plan 9a).
+ */
+async function upgrade(args: string[], repoRoot = REPO, maxGitCandidates = 0) {
   let out = '';
   let err = '';
   const code = await upgradeCommand(args, {
     repoRoot,
+    maxGitCandidates,
     stdout: (s) => {
       out += s;
     },
@@ -215,6 +221,18 @@ describe('fb upgrade errors', { timeout: 60_000 }, () => {
     expect((await upgrade([dir, '--force'])).code).toBe(0);
     expect(read(dir, 'UPGRADE.md')).toContain('--force');
   });
+
+  it('refuses a Python project and changes nothing (R-P14)', async () => {
+    const io = { stdout: () => {}, stderr: (s: string) => process.stderr.write(s) };
+    const out = join(tmp, 'python');
+    expect(await run(['generate', '--selection', join(REPO, 'harness', 'combos', 'py-api-only-single.json'), '--out', out], io)).toBe(0);
+    const dir = join(out, 'py-api-only-single');
+    const before = snapshot(dir);
+    let err = '';
+    expect(await run(['upgrade', dir, '--add', 'loguru'], { stdout: () => {}, stderr: (s: string) => (err += s) })).toBe(1);
+    expect(err).toContain('fb upgrade does not support Python projects yet (plan 9a, R-P14)');
+    expect(snapshot(dir)).toEqual(before);
+  });
 });
 
 describe('fb upgrade without a BASE (two-way mode)', { timeout: 60_000 }, () => {
@@ -263,7 +281,7 @@ describe('fb upgrade with BASE rebuilt from git history', () => {
       writeFileSync(target, file.content);
     }
     write(dir, 'README.md', `${read(dir, 'README.md')}\nOur note.\n`);
-    const result = await upgrade([dir]);
+    const result = await upgrade([dir], REPO, MAX_GIT_CANDIDATES);
     expect(result.code, result.err).toBe(0);
     const report = read(dir, 'UPGRADE.md');
     // The newest commit stamped 2026.12.23 is the merge base: 0bd43e5 on main, or a later branch commit with the same

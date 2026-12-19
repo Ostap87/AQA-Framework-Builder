@@ -1,0 +1,71 @@
+{{#if project.includeExamples}}
+{{#if (or has.testcontainers has.sqlite)}}
+"""The users contract on the plain SQL repository (SqlUsers), on every database of `sql_target`."""
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.db}}.db.database import open_database
+{{#if has.alembic}}
+from {{py.packages.db}}.db.migrate import migrate, migrate_down
+from {{py.packages.db}}.db.sql import SqlDatabase, sql
+from {{py.packages.db}}.db.users import DEMO_USER, SqlUsers
+{{else}}
+from {{py.packages.db}}.db.sql import SqlDatabase, sql
+from {{py.packages.db}}.db.users import (
+    DEMO_USER,
+    SqlUsers,
+    create_users_table,
+    drop_users_table,
+)
+{{/if}}
+
+from .users_contract import SqlTarget, UsersContract
+
+
+class TestSqlUsers(UsersContract):
+    @pytest.fixture
+    def database(self, sql_target: SqlTarget) -> Iterator[SqlDatabase]:
+        """A connection with a fresh users table{{#if has.alembic}} from the migrations{{/if}}, removed after the test."""
+{{#if has.alembic}}
+        migrate(sql_target.url)
+        try:
+            database = open_database(sql_target.url)
+            try:
+                yield database
+            finally:
+                database.close()
+        finally:
+            migrate_down(sql_target.url)
+{{else}}
+        database = open_database(sql_target.url)
+        try:
+            create_users_table(database)
+            try:
+                yield database
+            finally:
+                drop_users_table(database)
+        finally:
+            database.close()
+{{/if}}
+
+    @pytest.fixture
+    def users(self, database: SqlDatabase) -> SqlUsers:
+        """The users table with DEMO_USER."""
+        users = SqlUsers(database)
+        users.add(DEMO_USER)
+        return users
+
+    @pytest.mark.usefixtures("users")
+    def test_a_percent_or_a_question_mark_of_the_text_stays_text(self, database: SqlDatabase) -> None:
+        # %s and %d are markers of psycopg, PyMySQL and pymssql: the drivers' statements keep them text (db/sql.py).
+        statement = (
+            "SELECT username FROM users"
+            " WHERE username LIKE '%user%' AND username NOT LIKE '%smith%' AND username LIKE '%d%' AND 'a??' <> 'b'"
+        )
+
+        assert database.query(sql(statement)) == [{"username": DEMO_USER.username}]
+        assert database.query(sql(f"{statement} AND id = ?", DEMO_USER.id)) == [{"username": DEMO_USER.username}]
+{{/if}}
+{{/if}}

@@ -1,0 +1,18 @@
+id: build
+order: 1
+title:
+  en: Python
+  uk: Python
+learn:
+  en: >-
+    The tests are Python code, and this step picks the Python version the project targets. uv, the package manager of
+    the generated project, creates the virtual environment in .venv and installs the exact package versions from
+    pyproject.toml; .python-version names the Python version for uv, every machine and the CI, and uv can download
+    that version when a machine lacks it.
+  uk: >-
+    Тести — це код на Python, і цей крок обирає версію Python, на яку розрахований проєкт. uv, менеджер пакетів
+    згенерованого проєкту, створює віртуальне середовище в .venv і встановлює точні версії пакетів із pyproject.toml;
+    .python-version вказує версію Python для uv, кожної машини та CI, а uv може завантажити цю версію, якщо на машині
+    її немає.
+select: single
+required: true

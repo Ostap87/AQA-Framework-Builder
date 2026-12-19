@@ -1,0 +1,53 @@
+id: postgresql
+step: db
+name: PostgreSQL (psycopg 3)
+summary:
+  en: >-
+    PostgreSQL through psycopg 3.3.10 with its binary build (no compiler, no libpq to install). The shared SQL layer
+    (sql() with ? markers, open_database(url) by the URL scheme) and the users example, which runs on PostgreSQL in a
+    container with Testcontainers.
+  uk: >-
+    PostgreSQL через psycopg 3.3.10 з бінарною збіркою (без компілятора й без встановлення libpq). Спільний SQL-шар
+    (sql() з маркерами ?, open_database(url) за схемою URL) і приклад users, який виконується на PostgreSQL у
+    контейнері з Testcontainers.
+details:
+  en: >-
+    Why chosen: psycopg 3 is the PostgreSQL driver the psycopg project develops now (psycopg2 gets fixes only), with
+    type hints, so mypy needs no stub package; the binary extra brings libpq in a wheel. What is generated:
+    db/postgresql.py (open_postgresql for postgresql:// and postgres:// URLs, an autocommit connection), the shared
+    db/sql.py and db/database.py, and with the examples db/users.py and the users tests in tests/db/ (on
+    postgres:17-alpine when Testcontainers is selected). DB_URL holds the URL. When not: the product uses another
+    database; you need asyncio (psycopg has an async connection, the generated code is synchronous). LGPL-3.0-only:
+    the tests use the library unchanged, which the licence allows.
+  uk: >-
+    Чому обирають: psycopg 3 — драйвер PostgreSQL, який проєкт psycopg розвиває зараз (psycopg2 отримує лише
+    виправлення), з підказками типів, тож mypy не потрібен stub-пакет; extra binary приносить libpq у wheel. Що
+    генерується: db/postgresql.py (open_postgresql для URL postgresql:// і postgres://, з'єднання в режимі
+    autocommit), спільні db/sql.py і db/database.py, а з прикладами — db/users.py і тести users у tests/db/ (на
+    postgres:17-alpine, коли обрано Testcontainers). URL зберігає DB_URL. Коли не підходить: продукт використовує
+    іншу БД; вам потрібен asyncio (psycopg має асинхронне з'єднання, а згенерований код синхронний). LGPL-3.0-only:
+    тести використовують бібліотеку без змін, що ліцензія дозволяє.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-3.0-only
+depth: full
+module: db
+versions:
+  - label: current
+    version: 3.3.10
+    artifacts: []
+    packages:
+      - name: psycopg
+        version: 3.3.10
+        dev: true
+        extras: [binary]
+templates: [db-sql, db-postgresql]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/psycopg/
+  - https://www.psycopg.org/psycopg3/docs/basic/install.html
+  - https://www.psycopg.org/psycopg3/docs/basic/usage.html
+docsUrl: https://www.psycopg.org/psycopg3/docs/
+githubRepo: psycopg/psycopg

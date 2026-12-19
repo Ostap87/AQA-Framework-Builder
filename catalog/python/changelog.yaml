@@ -1,0 +1,826 @@
+# Catalog changelog (plan 5b, C4): one entry per catalogVersion, newest first.
+# `changes` is computed by `fb changelog add` (or `--amend`) from the catalog: do not edit it by hand.
+# `summary` and `notes` (en, uk) are written by hand; then run `npm run catalog:changelog`, which normalises this
+# file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
+
+entries:
+  - catalogVersion: 2026.12.8
+    date: 2026-12-17
+    source: plan 9g
+    summary:
+      en: "Python gains four web engines: Selenium and SeleniumBase, and the AI engines Stagehand and browser-use with LLM tests only in the ai run (plan 9g)."
+      uk: "Python отримує чотири веб-рушії: Selenium і SeleniumBase та AI-рушії Stagehand і browser-use з LLM-тестами лише в прогоні ai (план 9g)."
+    notes:
+      - en: "New Python web options `selenium` (selenium 4.55.0) and `seleniumbase` (seleniumbase 4.60.2 on selenium 4.55.0; conflicts with playwright-web and playwright-request); new variants pytest 9.1.1 and pytest-html 4.0.2, used only with SeleniumBase; New Python web options `stagehand` (stagehand 4.5.0, local mode, declares pydantic 2.14.4; conflicts with browser-use) and `browser-use` (browser-use 1.0.12; conflicts with stagehand, pydantic and seleniumbase); both have `taggedRuns: [ai]`, the ai run is not in CI; `seleniumbase` and `pydantic` gain a conflict with browser-use; the Assertions step texts no longer promise Playwright's expect() without Playwright."
+        uk: "Нові Python-опції кроку web `selenium` (selenium 4.55.0) і `seleniumbase` (seleniumbase 4.60.2 на selenium 4.55.0; конфліктує з playwright-web і playwright-request); нові варіанти pytest 9.1.1 і pytest-html 4.0.2, лише із SeleniumBase; Нові Python-опції кроку web `stagehand` (stagehand 4.5.0, локальний режим, оголошує pydantic 2.14.4; конфліктує з browser-use) і `browser-use` (browser-use 1.0.12; конфліктує зі stagehand, pydantic і seleniumbase); обидві мають `taggedRuns: [ai]`, прогону ai немає в CI; `seleniumbase` і `pydantic` отримують конфлікт із browser-use; тексти кроку Assertions більше не обіцяють expect() Playwright без Playwright."
+    changes:
+      options:
+        added:
+          - id: browser-use
+            name: browser-use (AI browser agent)
+            step: web
+            status: active
+            versions: [ 1.0.12 ]
+          - id: selenium
+            name: Selenium WebDriver tests
+            step: web
+            status: active
+            versions: [ 4.55.0 ]
+          - id: seleniumbase
+            name: SeleniumBase browser tests
+            step: web
+            status: active
+            versions: [ 4.60.2 ]
+          - id: stagehand
+            name: Stagehand (AI browser automation)
+            step: web
+            status: active
+            versions: [ 4.5.0 ]
+        changed:
+          - id: pytest
+            name: pytest
+            versions: { from: [ 9.2.0 ], to: [ 9.2.0, 9.1.1 ] }
+          - id: pytest-html
+            name: pytest-html
+            versions: { from: [ 4.2.0 ], to: [ 4.2.0, 4.0.2 ] }
+  - catalogVersion: 2026.12.7
+    date: 2026-12-17
+    source: plan 9f
+    summary:
+      en: Hardware (Modbus, MQTT, OPC UA, SCPI over a socket, serial, SNMP, each against an in-process simulator); utilities (cloud storage SDKs, SSH, HTML and PDF parsing, Mailpit, JWT, cryptography, HTTP mocking, retries, time control); non-functional checks (axe, visual comparison, Locust, ZAP baseline, Toxiproxy, pip-audit) as tagged runs; patterns (ADRs, AGENTS.md, object mothers, page objects); quality adds Pyright, Bandit, Vulture, deptry, pre-commit, Sonar, gitleaks, Dependabot and Renovate.
+      uk: Обладнання (Modbus, MQTT, OPC UA, SCPI через сокет, серійний порт, SNMP, кожне проти симулятора в процесі тестів); утиліти (SDK хмарних сховищ, SSH, розбір HTML і PDF, Mailpit, JWT, криптографія, підміна HTTP, повтори, керування часом); нефункційні перевірки (axe, візуальне порівняння, Locust, базове сканування ZAP, Toxiproxy, pip-audit) як теговані запуски; патерни (ADR, AGENTS.md, object mothers, page objects); quality додає Pyright, Bandit, Vulture, deptry, pre-commit, Sonar, gitleaks, Dependabot і Renovate.
+    notes:
+      - en: Tagged runs (docker, visual, security, a11y, perf) are not run by the harness; visual baselines depend on the OS, browser and fonts.
+        uk: Теговані запуски (docker, visual, security, a11y, perf) harness не виконує; візуальні baseline залежать від ОС, браузера і шрифтів.
+    changes:
+      steps:
+        added: [ hardware, nonfunctional, patterns, utilities ]
+      options:
+        added:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: agents-md
+            name: AGENTS.md (instructions for AI coding agents)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: aws-sdk
+            name: AWS SDK for Python (boto3, S3)
+            step: utilities
+            status: active
+            versions: [ 1.45.0 ]
+          - id: axe-playwright
+            name: axe-core for Playwright
+            step: nonfunctional
+            status: active
+            versions: [ 0.1.10 ]
+          - id: azure-sdk
+            name: Azure Storage Blob (azure-storage-blob)
+            step: utilities
+            status: active
+            versions: [ 12.31.1 ]
+          - id: bandit
+            name: Bandit
+            step: quality
+            status: active
+            versions: [ 1.9.4 ]
+          - id: beautifulsoup
+            name: Beautiful Soup
+            step: utilities
+            status: active
+            versions: [ 4.15.0 ]
+          - id: cryptography
+            name: cryptography
+            step: utilities
+            status: active
+            versions: [ 51.0.1 ]
+          - id: dependabot
+            name: Dependabot
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: deptry
+            name: deptry
+            step: quality
+            status: active
+            versions: [ 0.25.1 ]
+          - id: freezegun
+            name: FreezeGun
+            step: utilities
+            status: active
+            versions: [ 1.5.5 ]
+          - id: gitleaks
+            name: gitleaks
+            step: quality
+            status: active
+            versions: [ 8.30.1 ]
+          - id: google-cloud
+            name: Google Cloud Storage (google-cloud-storage)
+            step: utilities
+            status: active
+            versions: [ 3.18.1 ]
+          - id: joserfc
+            name: joserfc (JOSE)
+            step: utilities
+            status: active
+            versions: [ 1.8.0 ]
+          - id: locust
+            name: Locust
+            step: nonfunctional
+            status: active
+            versions: [ 2.48.0 ]
+          - id: mailpit
+            name: Mailpit (SMTP and API)
+            step: utilities
+            status: active
+            versions: [ 1.35.1 ]
+          - id: minio
+            name: MinIO client
+            step: utilities
+            status: active
+            versions: [ 7.2.20 ]
+          - id: modbus
+            name: Modbus TCP (pymodbus)
+            step: hardware
+            status: active
+            versions: [ 3.16.3 ]
+          - id: mqtt
+            name: MQTT (paho-mqtt)
+            step: hardware
+            status: active
+            versions: [ 2.2.0 ]
+          - id: object-mother
+            name: Object Mother
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: opcua
+            name: OPC UA (asyncua)
+            step: hardware
+            status: active
+            versions: [ 2.2.0 ]
+          - id: page-object
+            name: Page fixtures (Page Object)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: paramiko
+            name: Paramiko (SSH)
+            step: utilities
+            status: active
+            versions: [ 5.1.0 ]
+          - id: pip-audit
+            name: pip-audit (dependency audit)
+            step: nonfunctional
+            status: active
+            versions: [ 2.10.1 ]
+          - id: pre-commit
+            name: pre-commit
+            step: quality
+            status: active
+            versions: [ 4.7.0 ]
+          - id: pyjwt
+            name: PyJWT
+            step: utilities
+            status: active
+            versions: [ 2.15.1 ]
+          - id: pypdf
+            name: pypdf
+            step: utilities
+            status: active
+            versions: [ 7.4.0 ]
+          - id: pyright
+            name: Pyright
+            step: quality
+            status: active
+            versions: [ 1.1.414 ]
+          - id: pytest-mock
+            name: pytest-mock
+            step: utilities
+            status: active
+            versions: [ 3.17.0 ]
+          - id: renovate
+            name: Renovate
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: responses
+            name: responses (mocks for requests)
+            step: utilities
+            status: active
+            versions: [ 0.26.3 ]
+          - id: respx
+            name: RESPX (mocks for httpx)
+            step: utilities
+            status: active
+            versions: [ 0.23.1 ]
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            step: hardware
+            status: active
+            versions: [ n/a ]
+          - id: serial
+            name: Serial ports (pyserial)
+            step: hardware
+            status: active
+            versions: [ "3.5" ]
+          - id: snmp
+            name: SNMP (pysnmp)
+            step: hardware
+            status: active
+            versions: [ 7.1.36 ]
+          - id: sonar
+            name: SonarQube (Cloud or Server)
+            step: quality
+            status: active
+            versions: [ 1.11.0.6012 ]
+          - id: tenacity
+            name: tenacity
+            step: utilities
+            status: active
+            versions: [ 9.2.1 ]
+          - id: time-machine
+            name: time-machine
+            step: utilities
+            status: active
+            versions: [ 3.6.0 ]
+          - id: toxiproxy
+            name: Toxiproxy (Testcontainers)
+            step: nonfunctional
+            status: active
+            versions: [ 2.13.0 ]
+          - id: visual-comparator
+            name: Visual comparison (pixelmatch)
+            step: nonfunctional
+            status: active
+            versions: [ 0.4.0 ]
+          - id: vulture
+            name: Vulture
+            step: quality
+            status: active
+            versions: [ "2.16" ]
+          - id: zap
+            name: ZAP (dynamic security scan)
+            step: nonfunctional
+            status: active
+            versions: [ 2.17.1 ]
+  - catalogVersion: 2026.12.6
+    date: 2026-12-17
+    source: plan 9e
+    summary:
+      en: Assertions (assertpy, PyHamcrest, dirty-equals); test data (factory_boy or polyfactory, Hypothesis, CSV / JSON / YAML / Excel files per environment); pydantic-settings configuration checks; structlog as the alternative to loguru; ReportPortal and Allure Report 3; a tms step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) whose uploads run only on nightly and manual runs.
+      uk: Assertions (assertpy, PyHamcrest, dirty-equals); тестові дані (factory_boy або polyfactory, Hypothesis, файли CSV / JSON / YAML / Excel для кожного середовища); перевірка конфігурації через pydantic-settings; structlog як альтернатива loguru; ReportPortal і Allure Report 3; крок tms (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans), вивантаження якого йдуть лише в нічних і ручних запусках.
+    notes:
+      - en: "TMS uploads are not checked against live accounts; ReportPortal and Qase stay off until enabled. GitHub Actions workflows now check out with persist-credentials: false."
+        uk: "Вивантаження в TMS не перевірені на справжніх облікових записах; ReportPortal і Qase вимкнені, доки їх не ввімкнуть. Workflow GitHub Actions тепер роблять checkout з persist-credentials: false."
+    changes:
+      steps:
+        added: [ tms ]
+      options:
+        added:
+          - id: allure-testops
+            name: Allure TestOps
+            step: tms
+            status: active
+            versions: [ 2.24.4 ]
+          - id: allure3
+            name: Allure Report 3
+            step: reports
+            status: active
+            versions: [ 3.34.1 ]
+          - id: assertpy
+            name: assertpy
+            step: assertions
+            status: active
+            versions: [ 2.36.1 ]
+          - id: azure-test-plans
+            name: Azure Test Plans
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: data-csv
+            name: CSV test data (csv module)
+            step: data
+            status: active
+            versions: [ n/a ]
+          - id: data-excel
+            name: Excel test data (openpyxl)
+            step: data
+            status: active
+            versions: [ 3.1.5 ]
+          - id: data-json
+            name: JSON test data (json module)
+            step: data
+            status: active
+            versions: [ n/a ]
+          - id: data-yaml
+            name: YAML test data (PyYAML)
+            step: data
+            status: active
+            versions: [ 6.0.4 ]
+          - id: dirty-equals
+            name: dirty-equals
+            step: assertions
+            status: active
+            versions: [ 0.11.0 ]
+          - id: factory-boy
+            name: factory_boy (test data factories)
+            step: data
+            status: active
+            versions: [ 3.3.3 ]
+          - id: hypothesis
+            name: Hypothesis (property-based tests)
+            step: data
+            status: active
+            versions: [ 6.173.3 ]
+          - id: polyfactory
+            name: polyfactory (typed test data factories)
+            step: data
+            status: active
+            versions: [ 3.5.0 ]
+          - id: pydantic-settings
+            name: pydantic-settings (validated environment variables)
+            step: config
+            status: active
+            versions: [ 2.16.4 ]
+          - id: pyhamcrest
+            name: PyHamcrest
+            step: assertions
+            status: active
+            versions: [ 2.1.0 ]
+          - id: qase
+            name: Qase
+            step: tms
+            status: active
+            versions: [ 9.0.5 ]
+          - id: reportportal
+            name: ReportPortal
+            step: reports
+            status: active
+            versions: [ 5.6.13 ]
+          - id: structlog
+            name: structlog
+            step: logging
+            status: active
+            versions: [ 26.1.0 ]
+          - id: testrail
+            name: TestRail
+            step: tms
+            status: active
+            versions: [ 1.16.1 ]
+          - id: xray
+            name: Xray
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: zephyr-scale
+            name: Zephyr Scale
+            step: tms
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.5
+    date: 2026-12-17
+    source: plan 9d
+    summary:
+      en: "Python gains the Database step: SQL drivers, SQLAlchemy, SQLModel, peewee, Alembic, MongoDB, Redis and Testcontainers (plan 9d)."
+      uk: "Python отримує крок «База даних»: SQL-драйвери, SQLAlchemy, SQLModel, peewee, Alembic, MongoDB, Redis і Testcontainers (план 9d)."
+    notes:
+      - en: New Python step `db` (order 8) with 13 options and 7 hidden `testcontainers-<db>` companions; Testcontainers tests carry the `docker` tag and run only with `pytest -m docker`.
+        uk: Новий Python-крок `db` (order 8) з 13 опціями і 7 прихованими супутниками `testcontainers-<db>`; тести Testcontainers мають тег `docker` і запускаються лише через `pytest -m docker`.
+    changes:
+      steps:
+        added: [ db ]
+      options:
+        added:
+          - id: alembic
+            name: Alembic
+            step: db
+            status: active
+            versions: [ 1.20.1 ]
+          - id: mariadb
+            name: MariaDB (PyMySQL)
+            step: db
+            status: active
+            versions: [ 1.2.4 ]
+          - id: mongodb
+            name: MongoDB (PyMongo)
+            step: db
+            status: active
+            versions: [ 4.20.3 ]
+          - id: mssql
+            name: SQL Server (pymssql)
+            step: db
+            status: active
+            versions: [ 2.4.7 ]
+          - id: mysql
+            name: MySQL (PyMySQL)
+            step: db
+            status: active
+            versions: [ 1.2.4 ]
+          - id: oracle
+            name: Oracle Database (python-oracledb)
+            step: db
+            status: active
+            versions: [ 26.2.0 ]
+          - id: peewee
+            name: peewee
+            step: db
+            status: active
+            versions: [ 4.5.3 ]
+          - id: postgresql
+            name: PostgreSQL (psycopg 3)
+            step: db
+            status: active
+            versions: [ 3.3.10 ]
+          - id: redis
+            name: Redis (redis-py)
+            step: db
+            status: active
+            versions: [ 8.2.0 ]
+          - id: sqlalchemy
+            name: SQLAlchemy
+            step: db
+            status: active
+            versions: [ 2.1.10 ]
+          - id: sqlite
+            name: SQLite (sqlite3)
+            step: db
+            status: active
+            versions: [ n/a ]
+          - id: sqlmodel
+            name: SQLModel
+            step: db
+            status: active
+            versions: [ 0.0.50 ]
+          - id: testcontainers
+            name: Testcontainers
+            step: db
+            status: active
+            versions: [ 4.15.0 ]
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-redis
+            name: Testcontainers Redis module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+  - catalogVersion: 2026.12.4
+    date: 2026-12-17
+    source: plan 9c
+    summary:
+      en: "Python gains five API options (httpx, Pact, DeepDiff, Schemathesis, openapi) and the Other protocols step: GraphQL, gRPC, Protobuf, Avro, Kafka, RabbitMQ, WebSocket, SOAP, FHIR and streaming manifests (plan 9c)."
+      uk: "Python отримує п'ять опцій API (httpx, Pact, DeepDiff, Schemathesis, openapi) і крок «Інші протоколи»: GraphQL, gRPC, Protobuf, Avro, Kafka, RabbitMQ, WebSocket, SOAP, FHIR і маніфести стримінгу (план 9c)."
+    notes:
+      - en: "New Python step `protocols` (order 7) with 11 options: gql 4.4.0, grpc 1.86.1, protobuf 7.37.0, avro 1.14.0, kafka 2.16.2, rabbitmq 1.5.1, websockets 17.4, playwright-websocket, soap 5.0.0, fhir 8.4.0, streaming-manifests 6.0.0; new api options httpx 0.29.0, pact 4.2.0, deepdiff 9.3.0, schemathesis 4.36.1, openapi 0.30.0. Kafka and RabbitMQ tests carry the `docker` tag, Schemathesis tests the `property` tag."
+        uk: "Новий Python-крок `protocols` (order 7) з 11 опціями: gql 4.4.0, grpc 1.86.1, protobuf 7.37.0, avro 1.14.0, kafka 2.16.2, rabbitmq 1.5.1, websockets 17.4, playwright-websocket, soap 5.0.0, fhir 8.4.0, streaming-manifests 6.0.0; нові опції api: httpx 0.29.0, pact 4.2.0, deepdiff 9.3.0, schemathesis 4.36.1, openapi 0.30.0. Тести Kafka і RabbitMQ мають тег `docker`, тести Schemathesis — тег `property`."
+    changes:
+      steps:
+        added: [ protocols ]
+      options:
+        added:
+          - id: avro
+            name: Avro payloads (fastavro)
+            step: protocols
+            status: active
+            versions: [ 1.14.0 ]
+          - id: deepdiff
+            name: DeepDiff
+            step: api
+            status: active
+            versions: [ 9.3.0 ]
+          - id: fhir
+            name: FHIR (fhir.resources)
+            step: protocols
+            status: active
+            versions: [ 8.4.0 ]
+          - id: gql
+            name: GraphQL (gql)
+            step: protocols
+            status: active
+            versions: [ 4.4.0 ]
+          - id: grpc
+            name: gRPC (grpcio)
+            step: protocols
+            status: active
+            versions: [ 1.86.1 ]
+          - id: httpx
+            name: HTTPX
+            step: api
+            status: active
+            versions: [ 0.29.0 ]
+          - id: kafka
+            name: Apache Kafka (confluent-kafka)
+            step: protocols
+            status: active
+            versions: [ 2.16.2 ]
+          - id: openapi
+            name: OpenAPI client (openapi-python-client)
+            step: api
+            status: active
+            versions: [ 0.30.0 ]
+          - id: pact
+            name: Pact (pact-python)
+            step: api
+            status: active
+            versions: [ 4.2.0 ]
+          - id: playwright-websocket
+            name: WebSocket in the browser (Playwright)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: protobuf
+            name: Protobuf payloads (protobuf)
+            step: protocols
+            status: active
+            versions: [ 7.37.0 ]
+          - id: rabbitmq
+            name: RabbitMQ (pika)
+            step: protocols
+            status: active
+            versions: [ 1.5.1 ]
+          - id: schemathesis
+            name: Schemathesis (property-based API tests)
+            step: api
+            status: active
+            versions: [ 4.36.1 ]
+          - id: soap
+            name: SOAP (zeep)
+            step: protocols
+            status: active
+            versions: [ 5.0.0 ]
+          - id: streaming-manifests
+            name: Streaming manifests (m3u8, mpegdash)
+            step: protocols
+            status: active
+            versions: [ 6.0.0 ]
+          - id: websockets
+            name: WebSocket (websockets)
+            step: protocols
+            status: active
+            versions: [ "17.4" ]
+  - catalogVersion: 2026.12.3
+    date: 2026-12-17
+    source: plan 9b-fix
+    summary:
+      en: "Python: a multi project without examples now passes ruff format (no extra blank line in the root conftest.py); PW_CHANNEL appears only in projects with Playwright web; Settings no longer shows APP_PASSWORD in repr() or in pytest's comparison of Settings objects; the GitHub Actions workflow keeps reports 7 days, does not persist the checkout token and pins astral-sh/setup-uv by commit; the Jenkinsfile deletes archived reports after 7 days."
+      uk: "Python: multi-проєкт без прикладів тепер проходить ruff format (без зайвого порожнього рядка в кореневому conftest.py); PW_CHANNEL з'являється лише в проєктах із Playwright web; Settings більше не показує APP_PASSWORD у repr() і в порівнянні об'єктів Settings у pytest; workflow GitHub Actions зберігає звіти 7 днів, не залишає токен після checkout і закріплює astral-sh/setup-uv SHA коміту; Jenkinsfile видаляє заархівовані звіти через 7 днів."
+    notes:
+      - en: "dataclasses.asdict(), astuple(), vars() and __dict__ of Settings still contain the password: do not assert on them. Python projects with example tests get one more test (tests/test_config.py::test_settings_never_show_the_password, not in the smoke suite), so the full run reports one test more and the default project's smoke run prints 4 passed, 5 deselected. GitHub Actions artifacts of earlier runs keep their 90-day retention; delete them by hand if they may hold tokens."
+        uk: "dataclasses.asdict(), astuple(), vars() і __dict__ об'єкта Settings і далі містять пароль: не робіть assert на них. Python-проєкти з прикладами отримують ще один тест (tests/test_config.py::test_settings_never_show_the_password, не в smoke-наборі), тож повний прогін показує на один тест більше, а smoke-прогін типового проєкту друкує 4 passed, 5 deselected. Артефакти GitHub Actions попередніх запусків зберігають 90-денний термін; видаліть їх вручну, якщо вони можуть містити токени."
+    changes: {}
+  - catalogVersion: 2026.12.2
+    date: 2026-12-16
+    source: plan 9b
+    summary:
+      en: Python 3.15; Poetry 2.5.3 and pip 26.3.1 next to uv (a buildtool step); the multi structure, where the framework and test modules are installed in place (a uv workspace, Poetry path dependencies with develop = true, or pip install --no-deps -e for every module); a browsers step (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) and the pytest plugins pytest-xdist, pytest-rerunfailures and pytest-timeout.
+      uk: Python 3.15; Poetry 2.5.3 і pip 26.3.1 поряд з uv (крок buildtool); структура multi, у якій модулі фреймворку й тестів установлено на місці (workspace uv, path-залежності Poetry з develop = true або pip install --no-deps -e для всіх модулів); крок браузерів (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) і плагіни pytest-xdist, pytest-rerunfailures та pytest-timeout.
+    notes:
+      - en: pip writes no lockfile, so transitive versions are resolved at every install; with Poetry in multi, run poetry lock after editing a module's pyproject.toml (poetry check --lock does not see it).
+        uk: pip не пише lock-файла, тож транзитивні версії визначаються під час кожного встановлення; у Poetry multi після зміни pyproject.toml модуля треба виконати poetry lock (poetry check --lock цієї зміни не бачить).
+      - en: "Python 3.15 is not the default: libraries added by the user may not have wheels for it yet."
+        uk: "Python 3.15 не за замовчуванням: бібліотеки, додані користувачем, можуть ще не мати для нього wheel."
+    changes:
+      steps:
+        added: [ browsers, buildtool ]
+      options:
+        added:
+          - id: chrome
+            name: Chromium / Chrome
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: edge
+            name: Microsoft Edge
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: firefox
+            name: Firefox (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: pip
+            name: pip
+            step: buildtool
+            status: active
+            versions: [ 26.3.1 ]
+          - id: poetry
+            name: Poetry
+            step: buildtool
+            status: active
+            versions: [ 2.5.3 ]
+          - id: pytest-rerunfailures
+            name: pytest-rerunfailures (retries)
+            step: runner
+            status: active
+            versions: [ "16.7" ]
+          - id: pytest-timeout
+            name: pytest-timeout (per-test timeout)
+            step: runner
+            status: active
+            versions: [ 2.4.0 ]
+          - id: pytest-xdist
+            name: pytest-xdist (parallel tests)
+            step: runner
+            status: active
+            versions: [ 3.9.0 ]
+          - id: python-315
+            name: Python 3.15
+            step: build
+            status: active
+            versions: [ "3.15" ]
+          - id: webkit
+            name: WebKit (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.1
+    date: 2026-12-15
+    source: plan 9a
+    summary:
+      en: "First Python catalog: Python 3.12/3.13/3.14 with uv, pytest with Playwright web and API tests or requests, response validation with Pydantic or jsonschema, test data, configuration, logging, reports, code quality, four code hosts, seven CIs and tutorials."
+      uk: "Перший каталог Python: Python 3.12/3.13/3.14 з uv, pytest з вебтестами й API-тестами на Playwright або requests, перевірка відповідей через Pydantic чи jsonschema, тестові дані, конфігурація, логування, звіти, якість коду, чотири хостинги коду, сім CI і навчальні посібники."
+    notes:
+      - en: Single-project structure only; presets and starters come in a later release.
+        uk: Лише структура з одним проєктом; пресети й стартери з'являться в наступному випуску.
+    changes:
+      steps:
+        added: [ api, assertions, build, ci, config, data, learning, logging, quality, reports, runner, vcs, web ]
+      options:
+        added:
+          - id: allure-pytest
+            name: Allure Report (allure-pytest)
+            step: reports
+            status: active
+            versions: [ 2.16.2 ]
+          - id: azure-pipelines
+            name: Azure Pipelines
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: azure-repos
+            name: Azure DevOps Repos
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: bitbucket
+            name: Bitbucket Cloud
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: circleci
+            name: CircleCI
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: faker
+            name: Faker
+            step: data
+            status: active
+            versions: [ 40.69.0 ]
+          - id: github
+            name: GitHub
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: github-actions
+            name: GitHub Actions
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: gitlab
+            name: GitLab
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            step: ci
+            status: active
+            versions: [ 2.580.3 ]
+          - id: jsonschema
+            name: jsonschema
+            step: assertions
+            status: active
+            versions: [ 4.26.0 ]
+          - id: loguru
+            name: Loguru
+            step: logging
+            status: active
+            versions: [ 0.8.0 ]
+          - id: mypy
+            name: mypy
+            step: quality
+            status: active
+            versions: [ 2.4.1 ]
+          - id: playwright-request
+            name: Playwright APIRequestContext
+            step: api
+            status: active
+            versions: [ 1.66.0 ]
+          - id: playwright-web
+            name: Playwright browser tests
+            step: web
+            status: active
+            versions: [ 1.66.0 ]
+          - id: pydantic
+            name: Pydantic
+            step: assertions
+            status: active
+            versions: [ 2.14.4 ]
+          - id: pytest
+            name: pytest
+            step: runner
+            status: active
+            versions: [ 9.2.0 ]
+          - id: pytest-html
+            name: pytest-html
+            step: reports
+            status: active
+            versions: [ 4.2.0 ]
+          - id: python-312
+            name: Python 3.12
+            step: build
+            status: active
+            versions: [ "3.12" ]
+          - id: python-313
+            name: Python 3.13
+            step: build
+            status: active
+            versions: [ "3.13" ]
+          - id: python-314
+            name: Python 3.14
+            step: build
+            status: active
+            versions: [ "3.14" ]
+          - id: python-dotenv
+            name: python-dotenv
+            step: config
+            status: active
+            versions: [ 1.2.4 ]
+          - id: requests
+            name: Requests
+            step: api
+            status: active
+            versions: [ 2.34.2 ]
+          - id: ruff
+            name: Ruff
+            step: quality
+            status: active
+            versions: [ 0.17.7 ]
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            step: ci
+            status: active
+            versions: [ "2026.03" ]
+          - id: tutorial-en
+            name: Tutorial in English
+            step: learning
+            status: active
+            versions: [ n/a ]
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            step: learning
+            status: active
+            versions: [ n/a ]

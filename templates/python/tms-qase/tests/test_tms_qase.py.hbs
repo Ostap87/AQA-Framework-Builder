@@ -1,0 +1,15 @@
+{{#if project.includeExamples}}
+"""A test linked to a Qase case: @qase.id holds the case id in the project of QASE_TESTOPS_PROJECT (replace 1 with your
+case). With QASE_MODE=testops the result goes to that case; with QASE_MODE off (the default) the marker does nothing."""
+
+import pytest
+from qase.pytest import qase
+
+
+@pytest.mark.smoke
+@qase.id(1)  # type: ignore[untyped-decorator]
+def test_is_linked_to_its_qase_case(request: pytest.FixtureRequest) -> None:
+    marker = request.node.get_closest_marker("qase_id")
+    assert marker is not None
+    assert marker.kwargs == {"id": 1}
+{{/if}}

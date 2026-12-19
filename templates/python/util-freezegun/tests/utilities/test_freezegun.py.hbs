@@ -1,0 +1,29 @@
+{{#if project.includeExamples}}
+"""freezegun: the clock stops at a chosen moment for one test, and moves only when the test moves it."""
+
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from freezegun import freeze_time
+
+
+def is_expired(expires_at: datetime) -> bool:
+    """Code under test: compares a deadline with the current time."""
+    return datetime.now(UTC) >= expires_at
+
+
+@pytest.mark.smoke
+@freeze_time("2026-12-31 12:30:00")
+def test_the_clock_stands_at_the_chosen_moment() -> None:
+    assert datetime.now(UTC) == datetime(2026, 12, 31, 12, 30, tzinfo=UTC)
+    assert date.today() == date(2026, 12, 31)
+
+
+def test_moving_the_clock_forward_expires_a_session() -> None:
+    with freeze_time("2026-01-01 12:00:00") as frozen:
+        expires_at = datetime.now(UTC) + timedelta(minutes=30)
+        assert not is_expired(expires_at)
+
+        frozen.tick(timedelta(minutes=31))
+        assert is_expired(expires_at)
+{{/if}}

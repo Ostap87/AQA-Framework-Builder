@@ -1,0 +1,29 @@
+id: reports
+order: 14
+title:
+  en: Reports
+  uk: Звіти
+learn:
+  en: >-
+    A report turns a test run into pages people can read: which tests passed, which failed, with output, tracebacks
+    and attachments. pytest always prints the results in the console; the options here add an HTML report and an
+    Allure report.
+  uk: >-
+    Звіт перетворює запуск тестів на сторінки, які зручно читати: які тести пройшли, які впали, з виводом, трасуваннями
+    стеку й вкладеннями. pytest завжди друкує результати в консолі; опції цього кроку додають HTML-звіт і звіт Allure.
+select: multi
+required: false
+defaults:
+  - id: pytest-console
+    title:
+      en: pytest console output and JUnit XML
+      uk: Консольний вивід pytest і JUnit XML
+    summary:
+      en: >-
+        pytest prints the result of every test file and the traceback of each failed test with the compared values;
+        when a CI option is chosen, every run also writes JUnit XML to test-results/junit.xml for the test view of the
+        CI.
+      uk: >-
+        pytest друкує результат кожного файлу тестів і трасування стеку кожного тесту, що впав, з порівнюваними
+        значеннями; якщо обрано опцію CI, кожен запуск також пише JUnit XML у test-results/junit.xml для перегляду
+        тестів у CI.

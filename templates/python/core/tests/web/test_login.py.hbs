@@ -1,0 +1,40 @@
+{{#if has.playwrightWeb}}
+{{#if project.includeExamples}}
+"""The home and login pages of the demo app, in the browser."""
+
+import re
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from {{py.packages.ui}}.pages.home_page import HomePage
+from {{py.packages.ui}}.pages.login_page import LoginPage
+
+
+@pytest.mark.smoke
+def test_home_page_links_to_the_login_page(page: Page) -> None:
+    home = HomePage(page)
+    home.open()
+    expect(home.title).to_have_text("Demo SUT")
+
+    home.go_to_login()
+    expect(page).to_have_url(re.compile(r"/login\.html$"))
+
+
+@pytest.mark.smoke
+def test_user_logs_in_with_a_name_and_a_password(page: Page) -> None:
+    login = LoginPage(page)
+    login.open()
+    login.log_in("demo-user", "demo-password")
+
+    expect(login.message).to_have_text("Welcome, demo-user!")
+
+
+def test_login_without_a_password_shows_an_error(page: Page) -> None:
+    login = LoginPage(page)
+    login.open()
+    login.log_in("demo-user", "")
+
+    expect(login.message).to_have_text("Username and password are required.")
+{{/if}}
+{{/if}}

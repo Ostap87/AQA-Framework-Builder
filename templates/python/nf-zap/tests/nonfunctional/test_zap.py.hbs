@@ -1,0 +1,92 @@
+"""Security scan: the ZAP baseline scan (https://www.zaproxy.org/docs/docker/baseline-scan/) in Docker.
+
+The baseline scan spiders the application for a minute and reads the responses (passive rules only: no attack is
+sent), so it is safe against a shared environment. The JSON and HTML reports are in nonfunctional-reports/zap.
+"""
+
+import json
+import subprocess  # nosec B404  # runs the docker CLI with fixed arguments, no shell
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from {{dockerHelper.module}} import require_docker
+
+from .support import docker_target, docker_volume, reports_dir
+
+ZAP_IMAGE = "zaproxy/zap-stable:2.17.1"
+JSON_REPORT = "zap-report.json"
+HTML_REPORT = "zap-report.html"
+HIGH_RISK = "3"
+
+
+def zap_baseline_command(base_url: str, report_dir: Path, platform: str = sys.platform) -> list[str]:
+    """The `docker run` command of the baseline scan of `base_url`, with the reports written to `report_dir`.
+
+    -m 1: spider for at most one minute; -I: a warning does not fail the scan (the test reads the alerts instead).
+    """
+    network, target = docker_target(base_url, platform)
+    return [
+        "docker",
+        "run",
+        "--rm",
+        *network,
+        "-v",
+        docker_volume(report_dir, "/zap/wrk", "rw"),
+        ZAP_IMAGE,
+        "zap-baseline.py",
+        "-t",
+        target,
+        "-m",
+        "1",
+        "-I",
+        "-J",
+        JSON_REPORT,
+        "-r",
+        HTML_REPORT,
+    ]
+
+
+def zap_alerts(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """The alerts of a ZAP JSON report, the highest risk first."""
+    alerts = [alert for site in report.get("site", []) for alert in site.get("alerts", [])]
+    return sorted(alerts, key=lambda alert: int(alert.get("riskcode", "0")), reverse=True)
+
+
+def high_alerts(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The alerts of high risk (riskcode 3)."""
+    return [alert for alert in alerts if alert.get("riskcode") == HIGH_RISK]
+
+
+@pytest.mark.smoke
+def test_the_scan_command_and_its_report_are_read(tmp_path: Path) -> None:
+    command = zap_baseline_command("http://127.0.0.1:8080", tmp_path, platform="win32")
+    report = {"site": [{"alerts": [{"name": "Low", "riskcode": "1"}, {"name": "High", "riskcode": "3"}]}]}
+
+    assert command[command.index("-t") + 1] == "http://host.docker.internal:8080"
+    assert "--network" in zap_baseline_command("http://127.0.0.1:8080", tmp_path, platform="linux")
+    assert [alert["name"] for alert in zap_alerts(report)] == ["High", "Low"]
+    assert [alert["name"] for alert in high_alerts(zap_alerts(report))] == ["High"]
+
+
+@pytest.mark.security
+def test_the_baseline_scan_finds_no_high_risk_alert(base_url: str) -> None:
+    require_docker(cli=True)
+    report_dir = reports_dir("zap", written_by_container=True)
+    report_file = report_dir / JSON_REPORT
+    report_file.unlink(missing_ok=True)
+
+    command = zap_baseline_command(base_url, report_dir)
+    scan = subprocess.run(command, timeout=600, check=False)  # nosec B603
+
+    # 0: the scan ran (no rules file is passed with -c, so every rule only warns and the High-risk check below decides),
+    # 1: a rule set to FAIL (only with a rules file you add: -c zap-rules.tsv), 3: the scan itself failed.
+    assert report_file.is_file(), f"ZAP wrote no report (exit code {scan.returncode})"
+    assert scan.returncode <= 1, f"the ZAP scan failed (exit code {scan.returncode})"
+    alerts = zap_alerts(json.loads(report_file.read_text(encoding="utf-8")))
+    for alert in alerts:
+        print(f"ZAP [{alert.get('riskdesc')}] {alert.get('name')} ({alert.get('count', '?')} URLs)")
+    assert high_alerts(alerts) == [], "ZAP reported high-risk alerts; see nonfunctional-reports/zap"
+    assert scan.returncode == 0, "a rule of the ZAP rules file is FAIL; see nonfunctional-reports/zap"

@@ -1,0 +1,44 @@
+id: time-machine
+step: utilities
+group: mocks
+name: time-machine
+summary:
+  en: >-
+    time-machine 3.6.0 moves the clock to a chosen moment for one test and shifts it on demand, so expiry and schedules
+    are tested without waiting.
+  uk: >-
+    time-machine 3.6.0 переносить годинник у вибраний момент на один тест і зсуває його на вимогу, тож терміни дії й
+    розклади тестуються без очікування.
+details:
+  en: >-
+    Why chosen: a fast clock mock (MIT), typed, that patches the C-level time functions, so every library sees the moved
+    clock. What is generated: with the examples, tests/utilities/test_time_machine.py (the clock at a chosen moment, a
+    session that expires after a shift). When not: the code takes the time as an argument or a clock object (pass a
+    fixed one).
+  uk: >-
+    Чому обирають: швидкий мок годинника (MIT) з підказками типів, що підміняє функції часу на рівні C, тож зсунутий
+    годинник бачить кожна бібліотека. Що генерується: з прикладами, tests/utilities/test_time_machine.py (годинник у
+    вибраний момент, сесія, що спливає після зсуву). Коли не підходить: код отримує час аргументом чи об'єктом годинника
+    (передайте фіксований).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.6.0
+    artifacts: []
+    packages:
+      - name: time-machine
+        version: 3.6.0
+        dev: true
+templates: [util-core, util-time-machine]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/time-machine/
+  - https://github.com/adamchainz/time-machine
+docsUrl: https://time-machine.readthedocs.io/
+githubRepo: adamchainz/time-machine

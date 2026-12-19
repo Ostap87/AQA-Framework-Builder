@@ -1,0 +1,66 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py No Examples Single",
+    "artifactId": "py-no-examples-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pynoexamplessingle",
+    "version": "0.1.0",
+    "description": "No example tests (includeExamples false) with every library, both reports, Ruff and mypy: pytest passes with no tests collected, Ruff and mypy cover the remaining code",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request",
+      "requests"
+    ],
+    "assertions": [
+      "pydantic",
+      "jsonschema"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "pytest-html",
+      "allure-pytest"
+    ],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0
+  }
+}

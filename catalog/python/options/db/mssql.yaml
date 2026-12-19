@@ -1,0 +1,51 @@
+id: mssql
+step: db
+name: SQL Server (pymssql)
+summary:
+  en: >-
+    Microsoft SQL Server through pymssql 2.4.7, whose wheels bundle FreeTDS (no ODBC driver to install). The shared
+    SQL layer and the users example, which runs on SQL Server 2022 in a container with Testcontainers.
+  uk: >-
+    Microsoft SQL Server через pymssql 2.4.7, wheel-пакети якого містять FreeTDS (не треба встановлювати ODBC-драйвер).
+    Спільний SQL-шар і приклад users, який виконується на SQL Server 2022 у контейнері з Testcontainers.
+details:
+  en: >-
+    Why chosen: it installs from PyPI alone on Windows, Linux and macOS, while pyodbc needs the Microsoft ODBC driver
+    on every machine and CI agent; SQLAlchemy supports it (mssql+pymssql). It ships type hints. What is generated:
+    db/mssql.py (open_mssql for mssql://user:password@host:1433/database, an autocommit connection), the shared
+    db/sql.py and db/database.py, and with the examples the users tests in tests/db/ (on
+    mcr.microsoft.com/mssql/server:2022-latest when Testcontainers is selected). When not: you need Windows
+    authentication, Microsoft Entra logins or encrypted connections with certificate checks (use pyodbc with
+    Microsoft's driver); the product uses another database. LGPL-2.1-or-later: the tests use the library unchanged.
+  uk: >-
+    Чому обирають: встановлюється лише з PyPI на Windows, Linux і macOS, тоді як pyodbc потребує ODBC-драйвера
+    Microsoft на кожній машині й CI-агенті; SQLAlchemy його підтримує (mssql+pymssql). Містить підказки типів. Що
+    генерується: db/mssql.py (open_mssql для mssql://user:password@host:1433/database, з'єднання в режимі
+    autocommit), спільні db/sql.py і db/database.py, а з прикладами — тести users у tests/db/ (на
+    mcr.microsoft.com/mssql/server:2022-latest, коли обрано Testcontainers). Коли не підходить: потрібна
+    автентифікація Windows, входи Microsoft Entra чи шифровані з'єднання з перевіркою сертифіката (використайте
+    pyodbc з драйвером Microsoft); продукт використовує іншу БД. LGPL-2.1-or-later: тести використовують бібліотеку
+    без змін.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-2.1-or-later
+depth: full
+module: db
+versions:
+  - label: current
+    version: 2.4.7
+    artifacts: []
+    packages:
+      - name: pymssql
+        version: 2.4.7
+        dev: true
+templates: [db-sql, db-mssql]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pymssql/
+  - https://pymssql.readthedocs.io/en/latest/intro.html
+  - https://docs.sqlalchemy.org/en/20/dialects/mssql.html#module-sqlalchemy.dialects.mssql.pymssql
+docsUrl: https://pymssql.readthedocs.io/en/latest/
+githubRepo: pymssql/pymssql

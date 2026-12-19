@@ -1,0 +1,78 @@
+{{#if project.includeExamples}}
+{{#if has.testcontainers}}
+"""Redis through redis-py (db/key_value_store.py): the JSON encoding needs no server; the docker tests start one in a
+container (`{{py.pm.run}}pytest -m docker`)."""
+
+from collections.abc import Iterator
+
+import pytest
+
+{{#if py.multi}}
+from {{dockerHelper.module}} import require_docker
+{{/if}}
+from {{py.packages.db}}.db.containers import redis_container
+from {{py.packages.db}}.db.key_value_store import (
+    KeyValueStore,
+    decode_value,
+    encode_value,
+    open_redis,
+)
+{{#unless py.multi}}
+from {{dockerHelper.module}} import require_docker
+{{/unless}}
+{{else}}
+"""Redis through redis-py (db/key_value_store.py): the JSON encoding needs no server."""
+
+import pytest
+
+from {{py.packages.db}}.db.key_value_store import (
+    decode_value,
+    encode_value,
+)
+{{/if}}
+
+
+@pytest.mark.smoke
+def test_a_value_is_read_back_with_its_type() -> None:
+    value = {"id": 1, "roles": ["admin"], "active": True}
+
+    assert decode_value(encode_value(value)) == value
+{{#if has.testcontainers}}
+
+
+@pytest.fixture(scope="module")
+def store() -> Iterator[KeyValueStore]:
+    """A store on Redis in a container."""
+    require_docker()
+    with redis_container() as url:
+        store = open_redis(url)
+        try:
+            yield store
+        finally:
+            store.close()
+
+
+@pytest.mark.docker
+def test_a_stored_value_is_read_back(store: KeyValueStore) -> None:
+    store.set("user:1", {"username": "demo-user"})
+
+    assert store.get("user:1") == {"username": "demo-user"}
+    assert store.ttl("user:1") == -1
+
+
+@pytest.mark.docker
+def test_a_value_with_a_time_to_live_has_seconds_left(store: KeyValueStore) -> None:
+    store.set("session:1", "token", ttl_seconds=60)
+
+    assert 0 < store.ttl("session:1") <= 60
+
+
+@pytest.mark.docker
+def test_a_deleted_key_has_no_value(store: KeyValueStore) -> None:
+    store.set("user:2", "demo-user")
+
+    assert store.delete("user:2")
+    assert store.get("user:2") is None
+    assert store.ttl("user:2") == -2
+{{/if}}
+{{/if}}

@@ -106,4 +106,15 @@ describe('fb freshness', { timeout: 30_000 }, () => {
       expect(out.stderr).toContain('Usage: fb freshness');
     }
   });
+
+  it('rejects the Python catalog before any request (R-P14)', async () => {
+    const fail = async (): Promise<never> => {
+      throw new Error('no request expected');
+    };
+    const python = join(CATALOG, '..', 'python');
+    const { out, io } = capture();
+    expect(await run(['freshness', '--catalog', python, '--today', '2026-12-06'], io, { mavenClient: { versions: fail, releasedAt: fail } })).toBe(1);
+    expect(out.stderr).toContain('fb freshness does not support Python catalogs yet (plan 9a, R-P14)');
+    expect(out.stdout).toBe('');
+  });
 });

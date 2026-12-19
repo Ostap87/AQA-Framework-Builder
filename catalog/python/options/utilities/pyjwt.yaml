@@ -1,0 +1,44 @@
+id: pyjwt
+step: utilities
+group: security
+name: PyJWT
+summary:
+  en: >-
+    pyjwt 2.15.1 for signing and verifying JSON Web Tokens in tests: claims, expiry and a forged signature (with
+    joserfc, the role Nimbus JOSE + JWT plays for Java).
+  uk: >-
+    pyjwt 2.15.1, щоб підписувати й перевіряти JSON Web Token у тестах: claims, термін дії й підроблений підпис (разом
+    із joserfc — роль Nimbus JOSE + JWT у Java).
+details:
+  en: >-
+    Why chosen: the most used JWT library of Python (MIT), typed, with a small API; HMAC needs no other package (RSA and
+    EC keys need cryptography). What is generated: with the examples, tests/utilities/test_pyjwt.py (a token and its
+    claims, an expired token, a token signed with another key). When not: the tests need encrypted tokens (JWE) or JWK
+    sets (choose joserfc).
+  uk: >-
+    Чому обирають: найпоширеніша JWT-бібліотека Python (MIT) з підказками типів і невеликим API; HMAC не потребує інших
+    пакетів (ключам RSA та EC потрібна cryptography). Що генерується: з прикладами, tests/utilities/test_pyjwt.py (токен
+    і його claims, прострочений токен, токен, підписаний іншим ключем). Коли не підходить: тестам потрібні зашифровані
+    токени (JWE) чи набори JWK (оберіть joserfc).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.15.1
+    artifacts: []
+    packages:
+      - name: pyjwt
+        version: 2.15.1
+        dev: true
+templates: [util-core, util-pyjwt]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/PyJWT/
+  - https://github.com/jpadilla/pyjwt
+docsUrl: https://pyjwt.readthedocs.io/
+githubRepo: jpadilla/pyjwt

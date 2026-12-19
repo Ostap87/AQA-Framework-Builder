@@ -1,0 +1,30 @@
+{{#if has.playwrightWeb}}
+"""Base class of the page objects."""
+
+from playwright.sync_api import Page
+{{#if has.logging}}
+
+from {{py.packages.core}}.log.logger import component_logger
+{{/if}}
+
+
+class BasePage:
+    """Keeps the page and opens the page's path (relative to the base URL).
+
+    Page objects expose locators and actions only; the tests make the assertions.
+    """
+
+    def __init__(self, page: Page, path: str) -> None:
+        self.page = page
+        self._path = path
+{{#if has.logging}}
+        self._log = component_logger(type(self).__name__)
+{{/if}}
+
+    def open(self) -> None:
+        """Opens the page and waits until it is loaded."""
+{{#if has.logging}}
+        self._log.info("open page {}", self._path)
+{{/if}}
+        self.page.goto(self._path)
+{{/if}}

@@ -1,0 +1,67 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Poetry Gitlab Renames Multi",
+    "artifactId": "py-poetry-gitlab-renames-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypoetrygitlabrenamesmulti",
+    "version": "0.1.0",
+    "description": "Poetry path dependencies (develop = true) of six modules, two of them renamed, with ruff, mypy and pytest-html, on GitLab with GitLab CI and the Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "moduleRenames": {
+    "framework-core": "kit",
+    "api-tests": "service-tests"
+  },
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "poetry"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [
+      "pytest-html"
+    ],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

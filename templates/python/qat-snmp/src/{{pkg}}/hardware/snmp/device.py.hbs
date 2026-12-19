@@ -1,0 +1,118 @@
+"""A networked device read over SNMP v2c with pysnmp: a UPS, a PDU, a switch or anything with an SNMP agent."""
+
+import asyncio
+from dataclasses import dataclass
+from typing import Any
+
+from pyasn1.type import univ
+from pysnmp.hlapi.v3arch.asyncio import (
+    CommunityData,
+    ContextData,
+    ObjectIdentity,
+    ObjectType,
+    SnmpEngine,
+    UdpTransportTarget,
+    get_cmd,
+    next_cmd,
+)
+from pysnmp.proto import rfc1905
+
+from {{py.packages.hardware}}.hardware.qat.device import Device, DeviceError
+
+SYS_DESCR = "1.3.6.1.2.1.1.1.0"
+
+
+@dataclass(frozen=True)
+class SnmpValue:
+    """One variable binding of an SNMP answer: the object identifier and its value as text or number."""
+
+    oid: str
+    value: str | int
+
+
+def _plain(oid: str, value: Any) -> str | int:
+    if isinstance(value, rfc1905.NoSuchObject | rfc1905.NoSuchInstance | rfc1905.EndOfMibView):
+        raise DeviceError(f"The SNMP agent has no {oid}: {value.prettyPrint()}")
+    if isinstance(value, univ.Integer):
+        return int(value)
+    if isinstance(value, univ.OctetString):
+        return bytes(value).decode(errors="replace")
+    return str(value.prettyPrint())
+
+
+class SnmpDevice(Device):
+    """An SNMP v2c agent, read by numeric OID; counters and gauges come back as numbers, octet strings as text.
+
+    Every request runs pysnmp's asyncio API to completion, so a test calls it like any other device method. For
+    SNMP v3, replace `CommunityData` with pysnmp's `UsmUserData`.
+    """
+
+    def __init__(
+        self, host: str, port: int = 161, community: str = "public", timeout: float = 5.0, retries: int = 1
+    ) -> None:
+        self.host = host
+        self.port = port
+        self.community = community
+        self.timeout = timeout
+        self.retries = retries
+        self._open = False
+
+    def open(self) -> None:
+        self._open = True
+        try:
+            self.get(SYS_DESCR)
+        except DeviceError:
+            self._open = False
+            raise
+
+    def identify(self) -> str:
+        return f"snmp://{self.host}:{self.port} {self.get(SYS_DESCR)}"
+
+    def get(self, oid: str) -> str | int:
+        """The value of one OID; raises DeviceError when the agent has no such object."""
+        return self._request("get", oid).value
+
+    def get_long(self, oid: str) -> int:
+        """The value of one OID as a number (a counter, gauge or integer)."""
+        value = self.get(oid)
+        if isinstance(value, int):
+            return value
+        try:
+            return int(value)
+        except ValueError:
+            raise DeviceError(f"{oid} is not a number: {value!r}") from None
+
+    def get_next(self, oid: str) -> SnmpValue:
+        """The next object after `oid` in the agent's MIB (one step of an SNMP walk)."""
+        return self._request("next", oid)
+
+    def close(self) -> None:
+        self._open = False
+
+    def _request(self, kind: str, oid: str) -> SnmpValue:
+        if not self._open:
+            raise DeviceError(f"Open the SNMP device {self.host} first")
+        return asyncio.run(self._send(kind, oid))
+
+    async def _send(self, kind: str, oid: str) -> SnmpValue:
+        engine = SnmpEngine()
+        try:
+            target = await UdpTransportTarget.create((self.host, self.port), timeout=self.timeout, retries=self.retries)
+            command = get_cmd if kind == "get" else next_cmd
+            error, status, index, bindings = await command(
+                engine,
+                CommunityData(self.community, mpModel=1),
+                target,
+                ContextData(),
+                ObjectType(ObjectIdentity(oid)),
+                lookupMib=False,
+            )
+        finally:
+            engine.close_dispatcher()
+        where = f"SNMP {kind} {oid} on {self.host}:{self.port}"
+        if error:
+            raise DeviceError(f"{where} failed: {error}")
+        if status:
+            raise DeviceError(f"{where} failed: {status.prettyPrint()} at {index}")
+        name, value = bindings[0]
+        return SnmpValue(str(name), _plain(str(name), value))

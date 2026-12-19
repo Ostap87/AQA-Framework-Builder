@@ -1,0 +1,347 @@
+[project]
+name = {{py.nameToml}}
+version = "{{py.projectVersion}}"
+description = {{py.descriptionToml}}
+requires-python = ">={{py.version}}{{py.pm.requiresPythonUpper}}"
+{{#if py.dependencies.length}}
+dependencies = [
+{{#each py.dependencies}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+dependencies = []
+{{/if}}
+
+# Everything the tests need is a development dependency: {{py.pm.devGroupNote}}.
+[dependency-groups]
+dev = [
+{{#each py.devDependencies}}
+    {{json this}},
+{{/each}}
+]
+
+{{#if py.pm.toolSection}}
+{{py.pm.toolSection}}
+
+{{/if}}
+[tool.pytest.ini_options]
+{{#if py.multi}}
+pythonpath = [
+{{#each py.pythonpath}}
+    {{json this}},
+{{/each}}
+]
+testpaths = [
+{{#each py.testpaths}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+pythonpath = ["src"]
+testpaths = ["tests"]
+{{/if}}
+{{#if has.zephyrScale}}
+# Zephyr Scale: next to pytest's default "test", a test named after its case key (PROJ_T1_...) is collected too;
+# reporting/zephyr.py keeps the case of these patterns on Windows as well.
+python_functions = ["test", "[A-Z]*_T[0-9]*"]
+{{/if}}
+markers = [
+    "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
+{{#if has.xray}}
+    "xray(key, requirements): links the test to an Xray test and the stories it covers (reporting/tms.py)",
+{{/if}}
+{{#if has.testrail}}
+    "testrail(case_id): links the test to a TestRail case (reporting/tms.py)",
+{{/if}}
+{{#each taggedRuns}}
+    "{{this}}: left out of the default run ({{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}})",
+{{/each}}
+]
+addopts = [
+    "--strict-markers",
+{{#if taggedRuns.length}}
+    # The tagged tests stay out of the default run; an `-m` on the command line replaces this one (`-m {{taggedRuns.[0]}}`).
+    "-m",
+    "{{taggedRunsDeselect}}",
+{{/if}}
+{{#if (or has.playwrightWeb has.playwrightRequest)}}
+    # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.
+    "--output=test-results/playwright",
+{{/if}}
+{{#if has.playwrightWeb}}
+    "--tracing=retain-on-failure",
+    "--screenshot=only-on-failure",
+{{/if}}
+{{#if has.ci}}
+    "--junitxml=test-results/junit.xml",
+{{else}}
+{{#if (or has.xray has.testrail has.zephyrScale)}}
+    # The JUnit report the test management system imports.
+    "--junitxml=test-results/junit.xml",
+{{/if}}
+{{/if}}
+{{#if has.pytestHtml}}
+    "--html=reports/report.html",
+    "--self-contained-html",
+{{/if}}
+{{#if has.allurePytest}}
+    "--alluredir=allure-results",
+{{/if}}
+{{#if has.pytestXdist}}
+    # pytest-xdist: a worker process per CPU; `{{py.pm.run}}pytest -n 0` runs the tests in this process (-s, breakpoint()).
+    "--numprocesses=auto",
+{{/if}}
+{{#if has.pytestRerunfailures}}
+    # pytest-rerunfailures: a failed test runs up to two more times; `--reruns 0` turns this off (--pdb needs it).
+    "--reruns=2",
+    "--reruns-delay=1",
+{{/if}}
+]
+{{#if has.qase}}
+# qase-pytest ships qase/pytest/ without qase/__init__.py (another qase package has it), so pytest takes its files for
+# the module `pytest`, imported long before, and warns that it cannot rewrite its asserts: only that warning is ignored.
+filterwarnings = [
+    "ignore:Module already imported so cannot be rewritten; pytest$:pytest.PytestAssertRewriteWarning",
+]
+{{/if}}
+{{#if has.pytestTimeout}}
+# pytest-timeout: a test (with its fixtures) fails after 120 seconds; `{{py.pm.run}}pytest --timeout 0` turns this off.
+timeout = 120
+{{/if}}
+{{#if has.reportportal}}
+# ReportPortal: the name of the launch (RP_LAUNCH overrides it); the agent is on only with RP_ENABLE=true.
+rp_launch = "{{project.artifactId}}"
+{{/if}}
+{{#if has.ruff}}
+
+[tool.ruff]
+target-version = "{{py.target}}"
+line-length = 120
+{{#if py.multi}}
+src = [
+{{#each py.ruffSrc}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+src = [".", "src"]
+{{/if}}
+{{#if has.openapi}}
+# The client generated from users.yaml: regenerate.py formats it with its own ruff settings.
+extend-exclude = ["**/api/openapi/users_client"]
+{{/if}}
+
+[tool.ruff.lint]
+# pycodestyle, Pyflakes, isort, flake8-bugbear, pyupgrade, flake8-pytest-style
+select = ["E", "F", "I", "B", "UP", "PT"]
+{{#if py.ruffFirstParty.length}}
+
+[tool.ruff.lint.isort]
+known-first-party = [{{#each py.ruffFirstParty}}{{#unless @first}}, {{/unless}}{{json this}}{{/each}}]
+{{/if}}
+{{/if}}
+{{#if has.mypy}}
+
+[tool.mypy]
+python_version = "{{py.version}}"
+strict = true
+{{#if has.factoryBoy}}
+{{#if py.packages.hardware}}
+{{#unless (or has.modbus has.allurePytest)}}
+# factory_boy's declarations (LazyAttribute, Sequence, SubFactory, ...) have no type hints.
+untyped_calls_exclude = ["factory"]
+{{/unless}}
+{{else}}
+# factory_boy's declarations (LazyAttribute, Sequence, SubFactory, ...) have no type hints.
+untyped_calls_exclude = ["factory"]
+{{/if}}
+{{/if}}
+{{#if py.multi}}
+mypy_path = [
+{{#each py.mypyPath}}
+    {{json this}},
+{{/each}}
+]
+files = [
+{{#each py.mypyFiles}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+mypy_path = "src"
+files = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
+{{/if}}
+{{#if py.packages.hardware}}
+{{#if (or has.modbus has.allurePytest)}}
+{{#if has.factoryBoy}}
+# Functions of these packages have no type hints: factory_boy's declarations (LazyAttribute, Sequence, SubFactory, ...)
+# and the functions the hardware code may call.
+{{else}}
+# Functions of these packages have no type hints: the hardware code may call them.
+{{/if}}
+untyped_calls_exclude = [
+{{#if has.factoryBoy}}
+    "factory",
+{{/if}}
+{{#if has.modbus}}
+    "pymodbus",
+{{/if}}
+{{#if has.allurePytest}}
+    "allure_commons",
+{{/if}}
+]
+{{/if}}
+{{/if}}
+{{#if has.soap}}
+
+[[tool.mypy.overrides]]
+# zeep ships py.typed, but Client, create_service and serialize_object have no annotations.
+module = ["{{py.packages.protocols}}.protocols.soap.soap_client"]
+disallow_untyped_calls = false
+warn_return_any = false
+{{/if}}
+{{#if has.streaming-manifests}}
+
+[[tool.mypy.overrides]]
+# mpegdash ships no type hints (neither py.typed nor a stubs package): its nodes are Any.
+module = ["mpegdash", "mpegdash.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.openapi}}
+
+[[tool.mypy.overrides]]
+# The client generated from users.yaml has a few strict-mode errors of openapi-python-client; its use is checked.
+module = ["{{py.packages.api}}.api.openapi.users_client", "{{py.packages.api}}.api.openapi.users_client.*"]
+ignore_errors = true
+{{/if}}
+{{#if has.qase}}
+
+# qase-pytest has no type hints.
+[[tool.mypy.overrides]]
+module = ["qase", "qase.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.factoryBoy}}
+
+# factory_boy's package namespace (factory.Factory, factory.Sequence, ...) re-exports its modules without __all__.
+[[tool.mypy.overrides]]
+module = ["factory"]
+implicit_reexport = true
+{{/if}}
+{{#if has.snmp}}
+
+# pysnmp and pyasn1 have no type hints: their imports are not checked.
+[[tool.mypy.overrides]]
+module = ["pysnmp.*", "pyasn1.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.googleCloud}}
+
+# google-cloud-storage has no type hints: its import is not checked.
+[[tool.mypy.overrides]]
+module = ["google.cloud.storage.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.seleniumbase}}
+
+[[tool.mypy.overrides]]
+# SeleniumBase ships no type information (no py.typed): its imports are typed as Any.
+module = ["seleniumbase", "seleniumbase.*"]
+ignore_missing_imports = true
+{{/if}}
+{{/if}}
+{{#if has.axePlaywright}}
+
+# axe-playwright-python ships no type information (no py.typed).
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.pyright}}
+
+[tool.pyright]
+pythonVersion = "{{py.version}}"
+typeCheckingMode = "standard"
+{{#if (or (eq py.pm.name "pip") (eq py.pm.name "poetry"))}}
+# The packages come from the project's .venv, also when pyright runs outside it (without {{#if (eq py.pm.name "pip")}}the activated .venv{{else}}`poetry run`{{/if}}).
+venvPath = "."
+venv = ".venv"
+{{/if}}
+{{#if py.multi}}
+extraPaths = [
+{{#each py.mypyPath}}
+    {{json this}},
+{{/each}}
+]
+include = [
+{{#each py.mypyFiles}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+extraPaths = ["src"]
+include = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
+{{/if}}
+{{/if}}
+{{#if has.bandit}}
+
+[tool.bandit]
+# `{{checkCommands.bandit}}` scans the framework and the tests; these folders stay out when a scan of `.`
+# or a pre-commit hook meets them (the caches are the ones of the CI jobs).
+{{#if project.includeExamples}}
+# demo_sut/ stands in for the system under test.
+exclude_dirs = [".venv", "node_modules", ".uv-cache", ".poetry-cache", ".pip-cache", "demo_sut"]
+{{else}}
+exclude_dirs = [".venv", "node_modules", ".uv-cache", ".poetry-cache", ".pip-cache"]
+{{/if}}
+# B101 (assert_used): an assert is how a pytest test checks.
+skips = ["B101"]
+{{/if}}
+{{#if has.vulture}}
+
+[tool.vulture]
+{{#if project.includeExamples}}
+# demo_sut/ stands in for the system under test: the search covers the framework and the tests.
+{{/if}}
+{{#if py.multi}}
+paths = [
+{{#each py.codePaths}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+paths = ["src", "tests"]
+{{/if}}
+min_confidence = 80
+{{/if}}
+{{#if has.deptry}}
+
+[tool.deptry]
+extend_exclude = ["node_modules"]
+# The import packages of the project{{#if py.multi}} (one per module){{/if}}: deptry finds only the folders at the project root by itself.
+known_first_party = [
+{{#if py.multi}}
+{{#each py.modules}}
+    {{json package}},
+{{/each}}
+{{else}}
+    {{json py.packages.core}},
+{{/if}}
+{{#if project.includeExamples}}
+    "demo_sut",
+{{/if}}
+]
+# DEP004 (a development dependency imported): every package of a test framework is a development dependency.
+ignore = ["DEP004"]
+{{#if py.multi}}
+
+[tool.deptry.per_rule_ignores]
+# DEP002 (a dependency not imported): the project installs its modules through these dependencies.
+DEP002 = [
+{{#each py.modules}}
+    {{json distribution}},
+{{/each}}
+]
+{{/if}}
+{{/if}}

@@ -1,0 +1,82 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Poetry Hardware Utilities Multi",
+    "artifactId": "py-poetry-hardware-utilities-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypoetryhardwareutilitiesmulti",
+    "version": "0.1.0",
+    "description": "Poetry with every hardware protocol and every utility library in their modules, with ruff and mypy on Python 3.14",
+    "environments": [
+      "dev"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "poetry"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [],
+    "hardware": [
+      "modbus",
+      "mqtt",
+      "opcua",
+      "scpi-socket",
+      "serial",
+      "snmp"
+    ],
+    "assertions": [],
+    "data": [],
+    "utilities": [
+      "tenacity",
+      "aws-sdk",
+      "azure-sdk",
+      "google-cloud",
+      "minio",
+      "paramiko",
+      "beautifulsoup",
+      "pypdf",
+      "mailpit",
+      "pyjwt",
+      "joserfc",
+      "cryptography",
+      "pytest-mock",
+      "responses",
+      "respx",
+      "time-machine",
+      "freezegun"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 26,
+    "smokeTestsMax": 26,
+    "fullTestsMin": 52,
+    "fullTestsMax": 52,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

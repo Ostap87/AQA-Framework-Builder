@@ -1,0 +1,99 @@
+"""`open_database(url)`: a connection to the SQL database of DB_URL, through the driver its scheme selects."""
+
+import re
+from collections.abc import Callable
+
+{{#if has.mssql}}
+from {{py.packages.db}}.db.mssql import open_mssql
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+from {{py.packages.db}}.db.mysql import open_mysql
+{{/if}}
+{{#if has.oracle}}
+from {{py.packages.db}}.db.oracle import open_oracle
+{{/if}}
+{{#if has.postgresql}}
+from {{py.packages.db}}.db.postgresql import open_postgresql
+{{/if}}
+from {{py.packages.db}}.db.sql import SqlDatabase
+{{#if has.sqlite}}
+from {{py.packages.db}}.db.sqlite import open_sqlite
+{{/if}}
+
+_USER = re.compile(r"//[^:/@?#\s]*:")
+_HOST = re.compile(r"@[\w.%:\[\],-]*(?=[/?#]|$)")
+"""An @ that may end the password: @host[:port], or several hosts split by commas, before the path, query or end."""
+_IN_QUERY = re.compile(r"[?&][^?&#=/]*=[^?&#]*$")
+_PORT = re.compile(r"[0-9]*(?:[/?#]|$)")
+_PASSWORD_PARAMETER = re.compile(r"((?:password|passwd|pwd|secret|token)=)[^&;\s]*", re.IGNORECASE)
+
+
+def mask_url(url: str) -> str:
+    """The URL with *** for the secrets (user:password@host, and password=, passwd=, pwd= and the parameters that end
+    in secret= or token=, such as client_secret= and access_token=), for messages and logs.
+
+    A password may hold a raw @, :, /, ? or # too: it ends at the last @host before the query, and an @ of a query value
+    (?owner=a@b) stays. Where the URL is unclear, more is masked rather than less.
+    """
+    return _PASSWORD_PARAMETER.sub(r"\1***", _mask_user_password(url))
+
+
+def _mask_user_password(url: str) -> str:
+    user = _USER.search(url)
+    if user is None:
+        return url
+    hosts = list(_HOST.finditer(url, user.end()))
+    before_query = [host for host in hosts if _IN_QUERY.search(url, user.end(), host.start()) is None]
+    if before_query:
+        end = before_query[-1]
+    elif hosts and _PORT.match(url, user.end()) is None:
+        end = hosts[-1]
+    else:
+        # host:port and no password; an @ comes only in the query.
+        return url
+    return f"{url[: user.end()]}***{url[end.start() :]}"
+
+
+DRIVERS: dict[str, Callable[[str], SqlDatabase]] = {
+{{#if has.postgresql}}
+    "postgresql": open_postgresql,
+    "postgres": open_postgresql,
+{{/if}}
+{{#if has.mysql}}
+    "mysql": open_mysql,
+{{/if}}
+{{#if has.mariadb}}
+    "mariadb": open_mysql,
+{{/if}}
+{{#if has.mssql}}
+    "mssql": open_mssql,
+{{/if}}
+{{#if has.oracle}}
+    "oracle": open_oracle,
+{{/if}}
+{{#if has.sqlite}}
+    "sqlite": open_sqlite,
+{{/if}}
+}
+"""The driver of each URL scheme (the text before the first colon)."""
+
+
+def database_schemes() -> list[str]:
+    """How the URLs `open_database` accepts start, for example postgresql:// or sqlite:."""
+    return [f"{scheme}:" if scheme == "sqlite" else f"{scheme}://" for scheme in DRIVERS]
+
+
+def open_database(url: str) -> SqlDatabase:
+    """A connection to the SQL database of `url` (`settings.db_url`, DB_URL); its scheme selects the driver.
+
+    Raises ValueError for an empty URL or a scheme of no selected driver (the message masks the password). Close the
+    connection when the tests are done.
+    """
+    if url.strip() == "":
+        raise ValueError("No database URL: set DB_URL")
+    scheme = url.partition(":")[0].lower() if ":" in url else ""
+    open_driver = DRIVERS.get(scheme)
+    if open_driver is None:
+        schemes = ", ".join(database_schemes())
+        raise ValueError(f'No driver for the database URL "{mask_url(url)}"; it starts with one of: {schemes}')
+    return open_driver(url)

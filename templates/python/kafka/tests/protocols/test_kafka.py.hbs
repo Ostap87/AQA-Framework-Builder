@@ -1,0 +1,88 @@
+{{#if project.includeExamples}}
+"""Kafka with the Confluent client (kafka_client.py): the mapping between events and records needs no broker; the
+`docker` tests start one in a container (`{{py.pm.run}}pytest -m docker`)."""
+
+from collections.abc import Iterator
+
+import pytest
+from confluent_kafka import Producer
+from testcontainers.community.kafka import KafkaContainer
+
+from {{dockerHelper.module}} import (
+    require_docker,
+)
+from {{py.packages.protocols}}.protocols.kafka.kafka_client import (
+    KafkaEvent,
+    KafkaMessage,
+    consume_events,
+    create_topic,
+    from_kafka_message,
+    kafka_config,
+    produce,
+    to_kafka_message,
+)
+
+# A Confluent Platform image: KafkaContainer expects one; from 8.0 it runs in KRaft mode only (no ZooKeeper).
+KAFKA_IMAGE = "confluentinc/cp-kafka:8.4.1"
+
+
+@pytest.mark.smoke
+def test_an_event_becomes_a_record_with_a_json_value() -> None:
+    event = KafkaEvent(key="order-1", value={"id": 1, "total": 9.5}, headers={"source": "tests"})
+
+    assert to_kafka_message(event) == KafkaMessage(b"order-1", b'{"id": 1, "total": 9.5}', [("source", b"tests")])
+
+
+@pytest.mark.smoke
+def test_a_consumed_record_becomes_an_event_with_text_headers() -> None:
+    message = KafkaMessage(b"order-1", b'{"id": 1}', [("source", b"tests"), ("attempt", b"1"), ("attempt", b"2")])
+
+    assert from_kafka_message(message) == KafkaEvent(
+        key="order-1", value={"id": 1}, headers={"source": "tests", "attempt": "2"}
+    )
+
+
+def test_a_tombstone_has_no_value() -> None:
+    assert to_kafka_message(KafkaEvent(key="order-1", value=None)) == KafkaMessage(b"order-1", None)
+    assert from_kafka_message(KafkaMessage(b"order-1", None)) == KafkaEvent(key="order-1", value=None)
+
+
+@pytest.fixture(scope="module")
+def bootstrap_servers() -> Iterator[str]:
+    require_docker()
+    # The first run pulls the image.
+    with KafkaContainer(KAFKA_IMAGE).with_kraft() as broker:
+        yield broker.get_bootstrap_server()
+
+
+@pytest.mark.docker
+def test_produced_events_are_consumed_in_order_with_their_keys_and_headers(bootstrap_servers: str) -> None:
+    create_topic(bootstrap_servers, "orders")
+    events = [
+        KafkaEvent(key="order-1", value={"id": 1, "status": "created"}, headers={"source": "tests"}),
+        KafkaEvent(key="order-1", value={"id": 1, "status": "paid"}, headers={"source": "tests"}),
+    ]
+
+    produce(bootstrap_servers, "orders", events)
+
+    assert consume_events(bootstrap_servers, "orders", 2) == events
+
+
+@pytest.mark.docker
+def test_waiting_for_events_that_never_come_times_out(bootstrap_servers: str) -> None:
+    create_topic(bootstrap_servers, "empty")
+
+    with pytest.raises(TimeoutError, match='0 of 1 Kafka events on "empty" within 2.0 s'):
+        consume_events(bootstrap_servers, "empty", 1, timeout=2.0)
+
+
+@pytest.mark.docker
+def test_an_event_that_is_not_json_fails_the_read(bootstrap_servers: str) -> None:
+    create_topic(bootstrap_servers, "raw")
+    producer = Producer(kafka_config(bootstrap_servers))
+    producer.produce("raw", value=b"not json")
+    producer.flush(30)
+
+    with pytest.raises(ValueError, match='A Kafka event on "raw" is not JSON: not json'):
+        consume_events(bootstrap_servers, "raw", 1)
+{{/if}}

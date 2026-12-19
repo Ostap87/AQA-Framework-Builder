@@ -1,0 +1,55 @@
+id: azure-sdk
+step: utilities
+group: cloud
+name: Azure Storage Blob (azure-storage-blob)
+summary:
+  en: >-
+    azure-storage-blob 12.31.1, the Azure SDK client for Blob Storage, with Azurite (Microsoft's local emulator) in a
+    container for the tests marked docker.
+  uk: >-
+    azure-storage-blob 12.31.1 — клієнт Azure SDK для Blob Storage, а також Azurite (локальний емулятор Microsoft) у
+    контейнері для тестів із позначкою docker.
+details:
+  en: >-
+    Why chosen: the official Azure SDK for Python (MIT), typed; containers, blobs, metadata and SAS links. What is
+    generated:
+    the shared `docker/docker_runtime.py` (`require_docker`) and, with the examples, tests/utilities/test_azure_blob.py
+    (smoke: a read-only SAS
+    signed locally; docker, against mcr.microsoft.com/azure-storage/azurite:3.38.0 through Testcontainers 4.15.0: an
+    upload with its content type, a listing by prefix, a missing blob). When not: the storage is not Azure.
+  uk: >-
+    Чому обирають: офіційний Azure SDK для Python (MIT) з підказками типів; контейнери, blob-и, метадані й
+    SAS-посилання. Що генерується:
+    спільний `docker/docker_runtime.py` (`require_docker`) і, з прикладами, tests/utilities/test_azure_blob.py (smoke:
+    SAS
+    лише для читання, підписаний локально; docker, на mcr.microsoft.com/azure-storage/azurite:3.38.0 через
+    Testcontainers 4.15.0: завантаження з типом вмісту, перелік за префіксом, відсутній blob). Коли не підходить:
+    сховище не Azure.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 12.31.1
+    artifacts: []
+    packages:
+      - name: azure-storage-blob
+        version: 12.31.1
+        dev: true
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+    taggedRuns: [docker]
+templates: [util-core, util-azure-blob]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/azure-storage-blob/
+  - https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/storage/azure-storage-blob
+  - https://github.com/Azure/Azurite
+  - https://pypi.org/project/testcontainers/
+docsUrl: https://learn.microsoft.com/en-us/python/api/overview/azure/storage-blob-readme
+githubRepo: Azure/azure-sdk-for-python

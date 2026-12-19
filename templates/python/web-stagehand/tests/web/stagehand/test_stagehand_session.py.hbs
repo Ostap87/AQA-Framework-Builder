@@ -1,0 +1,66 @@
+{{#if project.includeExamples}}
+"""The lifecycle of StagehandSession: its event loop and its thread, with no browser and no LLM."""
+
+import asyncio
+import dataclasses
+import gc
+import threading
+import warnings
+from pathlib import Path
+
+import pytest
+
+from {{py.packages.core}}.config.env import settings
+from {{py.packages.ui}}.pages.stagehand.session import StagehandSession
+
+
+def test_closing_twice_is_harmless_and_stops_the_loop_thread() -> None:
+    before = set(threading.enumerate())
+    session = StagehandSession()
+    session.close()
+    session.close()
+
+    assert session.closed
+    assert set(threading.enumerate()) <= before
+
+
+def test_a_call_after_close_fails_with_a_clear_error() -> None:
+    session = StagehandSession()
+    session.close()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with pytest.raises(RuntimeError, match="The Stagehand session is closed"):
+            session.run(asyncio.sleep(0))
+        gc.collect()
+
+    assert [str(w.message) for w in caught if "never awaited" in str(w.message)] == []
+
+
+def test_a_call_that_outlives_the_timeout_is_cancelled() -> None:
+    cancelled = threading.Event()
+
+    async def slow() -> None:
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+
+    session = StagehandSession(timeout=0.2)
+    try:
+        with pytest.raises(TimeoutError, match=r"did not finish in 0\.2 s"):
+            session.run(slow())
+        assert cancelled.wait(5)
+    finally:
+        session.close()
+
+
+def test_the_session_is_a_context_manager_that_closes_when_start_fails(tmp_path: Path) -> None:
+    session = StagehandSession(
+        config=dataclasses.replace(settings, stagehand_browser_path=str(tmp_path / "no-browser"))
+    )
+    with pytest.raises(RuntimeError, match="does not exist"), session:
+        pass
+
+    assert session.closed
+{{/if}}

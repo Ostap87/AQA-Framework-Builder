@@ -1,0 +1,70 @@
+{{#if project.includeExamples}}
+"""Google Cloud Storage: a public link needs no service; the tests marked `docker` run against fake-gcs-server, an
+emulator of the Cloud Storage JSON API."""
+
+from collections.abc import Iterator
+
+import pytest
+from google.auth.credentials import AnonymousCredentials
+from google.cloud.storage import Bucket, Client
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import HttpWaitStrategy
+
+from {{dockerHelper.module}} import require_docker
+
+FAKE_GCS_IMAGE = "fsouza/fake-gcs-server:1.56.1"
+_GCS_PORT = 4443
+
+
+def anonymous() -> AnonymousCredentials:
+    # google-auth leaves this constructor without type hints.
+    return AnonymousCredentials()  # type: ignore[no-untyped-call]
+
+
+@pytest.mark.smoke
+def test_the_public_link_of_a_file_is_made_without_a_request() -> None:
+    client = Client(project="test-project", credentials=anonymous())
+
+    blob = client.bucket("reports").blob("2026/daily report.pdf")
+
+    assert blob.public_url == "https://storage.googleapis.com/reports/2026/daily%20report.pdf"
+
+
+@pytest.fixture(scope="module")
+def bucket() -> Iterator[Bucket]:
+    require_docker()
+    emulator = (
+        DockerContainer(FAKE_GCS_IMAGE)
+        .with_command(f"-scheme http -port {_GCS_PORT}")
+        .with_exposed_ports(_GCS_PORT)
+        .waiting_for(HttpWaitStrategy(_GCS_PORT, "/storage/v1/b"))
+    )
+    with emulator:
+        endpoint = f"http://{emulator.get_container_host_ip()}:{emulator.get_exposed_port(_GCS_PORT)}"
+        # The emulator takes requests without credentials; against Google Cloud, Client() uses Application
+        # Default Credentials.
+        client = Client(project="test-project", credentials=anonymous(), client_options={"api_endpoint": endpoint})
+        yield client.create_bucket("test-data")
+        client.close()
+
+
+@pytest.mark.docker
+class TestGoogleCloudStorageBucket:
+    # A blob read back from the emulator carries the emulator's own public host in its links, so the tests download
+    # through `bucket.blob(name)`, which goes to the client's endpoint.
+    def test_a_saved_file_is_downloaded_with_its_content_type(self, bucket: Bucket) -> None:
+        bucket.blob("orders/1.json").upload_from_string('{"id":1}', content_type="application/json")
+
+        assert bucket.blob("orders/1.json").download_as_text() == '{"id":1}'
+        assert bucket.get_blob("orders/1.json").content_type == "application/json"
+
+    def test_the_files_under_a_prefix_are_listed(self, bucket: Bucket) -> None:
+        for name in ("reports/a.txt", "reports/b.txt", "other/c.txt"):
+            bucket.blob(name).upload_from_string(name)
+
+        assert [blob.name for blob in bucket.list_blobs(prefix="reports/")] == ["reports/a.txt", "reports/b.txt"]
+
+    def test_a_missing_file_does_not_exist(self, bucket: Bucket) -> None:
+        assert not bucket.blob("missing.txt").exists()
+        assert bucket.get_blob("missing.txt") is None
+{{/if}}

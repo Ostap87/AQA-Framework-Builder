@@ -1,0 +1,45 @@
+{{#if project.includeExamples}}
+"""paramiko (utilities/ssh.py) against the SSH server in the test process (utilities/ssh_test_server.py)."""
+
+from collections.abc import Iterator
+
+import paramiko
+import pytest
+
+from {{py.packages.core}}.utilities.ssh import CommandResult, ssh_connection
+from {{py.packages.core}}.utilities.ssh_test_server import SshTestServer, ssh_test_server
+
+
+@pytest.fixture(scope="module")
+def server() -> Iterator[SshTestServer]:
+    with ssh_test_server("tester", "test-only", {"uname -s": "Linux\n"}) as running:
+        yield running
+
+
+@pytest.mark.smoke
+def test_runs_a_command_over_ssh_and_reads_its_output(server: SshTestServer) -> None:
+    with ssh_connection(
+        server.host, server.port, username="tester", password="test-only", host_key=server.host_key
+    ) as ssh:
+        assert ssh.run("uname -s") == CommandResult(exit_code=0, stdout="Linux\n", stderr="")
+
+        unknown = ssh.run("reboot")
+        assert unknown.exit_code == 127
+        assert "unknown command" in unknown.stderr
+
+
+def test_rejects_a_wrong_password(server: SshTestServer) -> None:
+    with (
+        pytest.raises(paramiko.AuthenticationException),
+        ssh_connection(server.host, server.port, username="tester", password="wrong", host_key=server.host_key),
+    ):
+        pass
+
+
+def test_rejects_a_server_whose_host_key_is_unknown(server: SshTestServer) -> None:
+    with (
+        pytest.raises(paramiko.SSHException, match="not found in known_hosts"),
+        ssh_connection(server.host, server.port, username="tester", password="test-only"),
+    ):
+        pass
+{{/if}}

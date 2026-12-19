@@ -1,0 +1,51 @@
+"""Avro payloads on fastavro: the binary encoding of one value (no container header, no schema id)."""
+
+import io
+import json
+from pathlib import Path
+from typing import Any
+
+from fastavro import parse_schema, schemaless_reader, schemaless_writer
+from fastavro.types import Schema
+from fastavro.validation import ValidationError, validate
+{{#if has.logging}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("avro")
+{{/if}}
+
+
+def load_avro_schema(schema_file: str) -> Schema:
+    """The parsed schema of a schema file (.avsc, JSON); a relative `schema_file` is resolved against this folder."""
+    return parse_schema(json.loads((Path(__file__).parent / schema_file).read_text(encoding="utf-8")))
+
+
+def avro_errors(schema: Schema, value: Any) -> list[str]:
+    """Why `value` is not valid for `schema`: `<field>: <value> is not <schema>` lines (fastavro stops at the first
+    invalid field of a record); empty if valid."""
+    try:
+        validate(value, schema, raise_errors=True)
+    except ValidationError as invalid:
+        return [f"{error.field}: {error.datum!r} is not {json.dumps(error.schema)}" for error in invalid.errors]
+    return []
+
+
+def encode_avro(schema: Schema, value: Any) -> bytes:
+    """Encodes `value` to Avro binary; raises ValueError (or TypeError) when it does not fit `schema`."""
+    buffer = io.BytesIO()
+    schemaless_writer(buffer, schema, value)
+    data = buffer.getvalue()
+{{#if has.logging}}
+    _log.debug("Avro encode ({} bytes)", len(data))
+{{/if}}
+    return data
+
+
+def decode_avro(schema: Schema, data: bytes) -> Any:
+    """Decodes Avro binary written with the same schema."""
+    value = schemaless_reader(io.BytesIO(data), schema, None)
+{{#if has.logging}}
+    _log.debug("Avro decode ({} bytes)", len(data))
+{{/if}}
+    return value

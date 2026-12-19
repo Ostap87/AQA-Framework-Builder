@@ -48,6 +48,11 @@ export function jsonPointer(...segments: (string | number)[]): string {
   return segments.map((s) => `/${String(s).replace(/~/g, '~0').replace(/\//g, '~1')}`).join('');
 }
 
+/** The normalized name of a PyPI distribution (PEP 503): `Python_Dotenv` → `python-dotenv`. */
+export function normalizePyPIName(name: string): string {
+  return name.toLowerCase().replace(/[-_.]+/g, '-');
+}
+
 interface SchemaError {
   instancePath: string;
   keyword: string;
@@ -366,31 +371,133 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     }
   }
 
-  // 3b. One version per npm package (plan 7a, R-T4): the generated package.json has one entry per name, so two options
-  // pinning a package to different versions must fail here. Current variants only (the variants of one option are
+  // 3b. One version per package (npm in plan 7a, R-T4; PyPI in plan 9a): the generated package.json or pyproject.toml
+  // has one entry per name, so two options pinning a package to different versions must fail here. Current variants only (the variants of one option are
   // alternatives); packages of one option are not compared with each other, nor are the options of one single-select
   // step (alternatives as well, e.g. @types/node 22 and 24 of the Node.js options; `singleSteps` is set in 2b).
   const alternatives = (a: Option, b: Option) => a.id === b.id || (a.step === b.step && singleSteps.has(a.step));
+  const packageKind = catalog.language === 'typescript' ? 'npm package' : catalog.language === 'python' ? 'PyPI package' : 'package';
+  // PyPI names are keyed by their normalized form (PEP 503), as pyproject.toml does: typing_extensions is typing-extensions.
+  const packageKey = catalog.language === 'python' ? normalizePyPIName : (name: string) => name;
   const packages = new Map<string, { option: Option; version: string }[]>();
   for (const option of catalog.options) {
     (option.versions ?? []).forEach((variant, vi) => {
       if (variant.label !== 'current') return;
       (variant.packages ?? []).forEach((p, pi) => {
         const pointer = jsonPointer('versions', vi, 'packages', pi);
-        const earlier = packages.get(p.name) ?? [];
-        packages.set(p.name, [...earlier, { option, version: p.version }]);
+        const key = packageKey(p.name);
+        const earlier = packages.get(key) ?? [];
+        packages.set(key, [...earlier, { option, version: p.version }]);
         // Compared with the first earlier request that is not an alternative, so one drift is reported once.
         const first = earlier.find((e) => !alternatives(e.option, option));
         if (first !== undefined && first.version !== p.version) {
           issues.push({
             code: 'packageVersionConflict',
             optionId: option.id,
-            message: `npm package ${p.name} is requested in version ${first.version} by '${first.option.id}' and ${p.version} by '${option.id}'; every option must use one version`,
+            message: `${packageKind} ${p.name} is requested in version ${first.version} by '${first.option.id}' and ${p.version} by '${option.id}'; every option must use one version`,
             ...at('option', option.id, `${pointer}/version`),
           });
         }
       });
     });
+  }
+
+  // 3b2. A Python project installs its `[dependency-groups] dev` group only (pip: `pip install --group dev`, plan 9b), so a
+  // PyPI package without `dev: true` would land in `[project] dependencies`, which no install reads.
+  // 3b3. The schema lets a PyPI release keep its two segments as published (websockets 17.4, plan 9c QH-7) or a fourth
+  // (stub packages); an npm (or any other) version has exactly three, with an optional -prerelease suffix.
+  if (catalog.language === 'python') {
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        (variant.packages ?? []).forEach((p, pi) => {
+          if (p.dev === true) return;
+          issues.push({
+            optionId: option.id,
+            message: `PyPI package ${p.name} has no dev: true; a Python project installs only its [dependency-groups] dev group, so every PyPI package must be dev: true`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi)),
+          });
+        });
+      });
+    }
+  } else {
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        (variant.packages ?? []).forEach((p, pi) => {
+          if (/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/.test(p.version)) return;
+          issues.push({
+            optionId: option.id,
+            message: `${packageKind} ${p.name} has the version ${p.version}; outside Python a package version has three segments (major.minor.patch)`,
+            ...at('option', option.id, `${jsonPointer('versions', vi, 'packages', pi)}/version`),
+          });
+        });
+      });
+    }
+  }
+
+  // 3b4. Extras (plan 9d) are a PyPI notion (`name[extra]==version`); npm and Maven have none, and their generators
+  // would drop them silently.
+  if (catalog.language !== 'python') {
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        (variant.packages ?? []).forEach((p, pi) => {
+          if (p.extras === undefined) return;
+          issues.push({
+            optionId: option.id,
+            message: `${packageKind} ${p.name} has extras; only a PyPI package (a Python catalog) has extras`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'extras')),
+          });
+        });
+      });
+    }
+  }
+
+  // 3b4b. envFiles (plan 9a, R-P31: .env.<environment> next to .env.example) is a Python generator flag; the other
+  // generators would drop it silently.
+  if (catalog.language !== 'python') {
+    for (const option of catalog.options) {
+      if (option.envFiles === undefined) continue;
+      issues.push({
+        optionId: option.id,
+        message: `option ${option.id} has envFiles; only an option of a Python catalog writes .env.<environment> files`,
+        ...at('option', option.id, jsonPointer('envFiles')),
+      });
+    }
+  }
+
+  // 3b4c. pinDependencies (plan 7d4) and loadedByName (plan 7f1d2) are TypeScript generator fields (package.json
+  // overrides, knip.json); the Python generator would drop them silently.
+  if (catalog.language === 'python') {
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        (variant.packages ?? []).forEach((p, pi) => {
+          for (const field of ['pinDependencies', 'loadedByName'] as const) {
+            if (p[field] === undefined) continue;
+            issues.push({
+              optionId: option.id,
+              message: `${packageKind} ${p.name} has ${field}; only the TypeScript generator uses ${field}`,
+              ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, field)),
+            });
+          }
+        });
+      });
+    }
+  }
+
+  // 3b5. The schema's packageManager pattern is shared by every catalog: a Python option selects uv, Poetry or pip
+  // (plans 9a, 9b), any other option pnpm or Yarn with a three-segment version.
+  {
+    const allowed = catalog.language === 'python' ? /^(uv|poetry|pip)@/ : /^(pnpm|yarn)@[0-9]+\.[0-9]+\.[0-9]+$/;
+    const names = catalog.language === 'python' ? 'uv, poetry or pip' : 'pnpm or yarn with a major.minor.patch version';
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        if (variant.packageManager === undefined || allowed.test(variant.packageManager)) return;
+        issues.push({
+          optionId: option.id,
+          message: `the package manager ${variant.packageManager} is not one a ${catalog.language} catalog selects (${names})`,
+          ...at('option', option.id, jsonPointer('versions', vi, 'packageManager')),
+        });
+      });
+    }
   }
 
   // 3c. An accepted peer (plan 7c) or a pinned dependency (plan 7d4) names a package of the catalog: the generator
@@ -403,7 +510,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
           if (packageNames.has(peer)) return;
           issues.push({
             optionId: option.id,
-            message: `npm package ${p.name} accepts the peer ${peer}, which no option of the catalog adds as a package`,
+            message: `${packageKind} ${p.name} accepts the peer ${peer}, which no option of the catalog adds as a package`,
             ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'acceptPeers', ri)),
           });
         });

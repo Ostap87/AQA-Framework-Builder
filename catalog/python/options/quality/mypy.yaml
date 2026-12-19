@@ -1,0 +1,44 @@
+id: mypy
+step: quality
+group: checks
+name: mypy
+summary:
+  en: >-
+    mypy 2.4.1 checks the type hints of the framework and the tests (uv run mypy) with its settings in [tool.mypy] of
+    pyproject.toml, for the chosen Python version.
+  uk: >-
+    mypy 2.4.1 перевіряє підказки типів фреймворку й тестів (uv run mypy) з налаштуваннями в [tool.mypy] файлу
+    pyproject.toml для обраної версії Python.
+details:
+  en: >-
+    Why chosen: the original static type checker for Python; it finds calls with wrong argument types and missing
+    attributes before the tests run, using the type hints of the chosen packages and the stub package
+    types-jsonschema when jsonschema is chosen. MIT. When not: the team does not write type hints, or uses another type
+    checker such as Pyright.
+  uk: >-
+    Чому обирають: перший статичний засіб перевірки типів для Python; він знаходить виклики з аргументами
+    неправильних типів і відсутні атрибути ще до запуску тестів, спираючись на підказки типів обраних пакетів і на
+    stub-пакет types-jsonschema, якщо обрано jsonschema. MIT. Коли не підходить: команда не пише підказок типів або
+    використовує інший засіб перевірки типів, наприклад Pyright.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 2.4.1
+    artifacts: []
+    packages:
+      - name: mypy
+        version: 2.4.1
+        dev: true
+# No template folder of its own (R-P6): [tool.mypy] is part of pyproject.toml in templates/python/core.
+templates: []
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/mypy/
+  - https://mypy.readthedocs.io/en/stable/
+docsUrl: https://mypy.readthedocs.io/en/stable/

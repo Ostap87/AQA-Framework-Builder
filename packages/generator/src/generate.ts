@@ -48,6 +48,7 @@ import type {
 import { domainNotes } from './domain-notes.ts';
 import type { TemplateSource } from './template-source.ts';
 import { generateTypeScript } from './typescript/generate-ts.ts';
+import { generatePython } from './python/generate-py.ts';
 
 export type FileTree = Map<string, { content: string | Uint8Array; mode?: number }>;
 
@@ -294,7 +295,7 @@ const PLAYWRIGHT_BROWSER: Record<string, string> = { chrome: 'chromium', firefox
 
 /**
  * Generates the project in the resolved language (plan 7a): Java with `generateJava` (below), TypeScript with
- * `generateTypeScript` (`typescript/generate-ts.ts`).
+ * `generateTypeScript` (`typescript/generate-ts.ts`), Python with `generatePython` (`python/generate-py.ts`, plan 9a).
  */
 export function generate(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
   switch (resolved.language) {
@@ -302,6 +303,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
       return generateJava(resolved, templates, meta);
     case 'typescript':
       return generateTypeScript(resolved, templates, meta);
+    case 'python':
+      return generatePython(resolved, templates, meta);
     default:
       throw new Error(`No generator for language "${String(resolved.language satisfies never)}".`);
   }

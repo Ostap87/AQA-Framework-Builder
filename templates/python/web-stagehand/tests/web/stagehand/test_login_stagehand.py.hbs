@@ -1,0 +1,94 @@
+{{#if project.includeExamples}}
+"""The login page of the demo app with Stagehand: locators in the default run, AI steps in the ai run only.
+
+The ai tests call the LLM of STAGEHAND_MODEL with STAGEHAND_API_KEY and cost tokens: `pytest -m ai` runs them, the
+default run (`-m "not ai"` in pyproject.toml) leaves them out.
+"""
+
+import dataclasses
+
+import pytest
+from pydantic import BaseModel
+
+from {{py.packages.core}}.config.env import settings
+from {{py.packages.ui}}.pages.stagehand.login_page import StagehandLoginPage
+{{#if has.pytestTimeout}}
+from {{py.packages.ui}}.pages.stagehand.session import (
+    AI_RUN_HINT,
+    AI_TEST_TIMEOUT,
+    StagehandSession,
+    require_model,
+)
+{{else}}
+from {{py.packages.ui}}.pages.stagehand.session import AI_RUN_HINT, StagehandSession, require_model
+{{/if}}
+
+
+class WelcomeMessage(BaseModel):
+    """What `extract` reads from the page: the schema the LLM fills in."""
+
+    message: str
+
+
+@pytest.mark.smoke
+def test_stagehand_model_names_a_provider_and_a_model() -> None:
+    provider, _, model = settings.stagehand_model.partition("/")
+    assert provider, f'STAGEHAND_MODEL must be "provider/model", got "{settings.stagehand_model}"'
+    assert model, f'STAGEHAND_MODEL must be "provider/model", got "{settings.stagehand_model}"'
+
+
+def test_ai_steps_without_an_api_key_fail_with_a_hint() -> None:
+    with pytest.raises(RuntimeError) as error:
+        require_model(dataclasses.replace(settings, stagehand_api_key=""))
+    assert str(error.value) == AI_RUN_HINT
+
+
+def test_user_logs_in_with_the_locators(stagehand_session: StagehandSession, base_url: str) -> None:
+    login = StagehandLoginPage(stagehand_session, base_url)
+    login.open()
+    login.log_in("demo-user", "demo-password")
+
+    assert login.message_text() == "Welcome, demo-user!"
+
+
+def test_login_without_a_password_shows_an_error(stagehand_session: StagehandSession, base_url: str) -> None:
+    login = StagehandLoginPage(stagehand_session, base_url)
+    login.open()
+    login.log_in("demo-user", "")
+
+    assert login.message_text() == "Username and password are required."
+
+
+@pytest.mark.ai
+{{#if has.pytestRerunfailures}}
+@pytest.mark.flaky(reruns=0)
+{{/if}}
+{{#if has.pytestTimeout}}
+@pytest.mark.timeout(AI_TEST_TIMEOUT)
+{{/if}}
+def test_the_llm_logs_in(stagehand_ai_session: StagehandSession, base_url: str) -> None:
+    login = StagehandLoginPage(stagehand_ai_session, base_url)
+    login.open()
+    result = login.log_in_with_ai("demo-user", "demo-password")
+
+    assert result.data.success, result.data.message
+    assert login.message_text() == "Welcome, demo-user!"
+
+
+@pytest.mark.ai
+{{#if has.pytestRerunfailures}}
+@pytest.mark.flaky(reruns=0)
+{{/if}}
+{{#if has.pytestTimeout}}
+@pytest.mark.timeout(AI_TEST_TIMEOUT)
+{{/if}}
+def test_the_llm_reads_the_welcome_message(stagehand_ai_session: StagehandSession, base_url: str) -> None:
+    login = StagehandLoginPage(stagehand_ai_session, base_url)
+    login.open()
+    login.log_in("demo-user", "demo-password")
+    result = stagehand_ai_session.run(
+        stagehand_ai_session.stagehand.extract("the text of the status message under the form", WelcomeMessage)
+    )
+
+    assert result.data.message == "Welcome, demo-user!"
+{{/if}}

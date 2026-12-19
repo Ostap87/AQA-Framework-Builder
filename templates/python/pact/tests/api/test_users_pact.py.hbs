@@ -1,0 +1,62 @@
+{{#if project.includeExamples}}
+"""The users API contract (Pact).
+
+The consumer test runs against Pact's mock server, not the demo service, and writes the pact file to pacts/
+(git-ignored) for the provider to verify; the provider test replays the same contract against the API under test
+(API_BASE_URL, else the demo API), as the provider's own pipeline does with the pact it gets from a pact broker.
+"""
+
+import json
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+import pytest
+from pact import Pact, match
+
+from {{py.packages.api}}.api.pact.contract import (
+    consumer_pact,
+    verify_provider,
+)
+
+PROVIDER = "users-api"
+
+
+def users_contract() -> Pact:
+    """GET /users/1 returns a user; the matchers accept any value of the type, not only this one."""
+    pact = consumer_pact(PROVIDER)
+    (
+        pact.upon_receiving("a request for user 1")
+        .given("user 1 exists")
+        .with_request("GET", "/users/1")
+        .with_header("Accept", "application/json")
+        .will_respond_with(200)
+        .with_body(
+            {"id": match.int(1), "username": match.str("demo-user"), "active": match.bool(True)},
+            content_type="application/json",
+        )
+    )
+    return pact
+
+
+@pytest.mark.smoke
+def test_the_consumer_reads_user_1_from_the_mock_server(pytestconfig: pytest.Config) -> None:
+    pact = users_contract()
+
+    with pact.serve() as server:
+        request = Request(f"{server.url}/users/1", headers={"Accept": "application/json"})
+        with urlopen(request, timeout=10) as response:
+            status = response.status
+            user = json.load(response)
+
+    assert status == 200
+    assert user["id"] == 1
+    assert user["username"] == "demo-user"
+    pact.write_file(pytestconfig.rootpath / "pacts")
+
+
+def test_the_users_api_honours_the_contract(api_base_url: str, tmp_path: Path) -> None:
+    users_contract().write_file(tmp_path)
+
+    # The demo API always has user 1; a real provider creates the user of the state here.
+    verify_provider(PROVIDER, api_base_url, tmp_path, states={"user 1 exists": lambda: None})
+{{/if}}

@@ -1,0 +1,75 @@
+"""Regenerates users_client/, the client of the users API, from users.yaml with openapi-python-client.
+
+After a change of users.yaml run:
+
+    {{py.pm.run}}python {{#if py.multi}}-m {{py.packages.api}}.api.openapi.regenerate{{else}}src/{{py.package}}/api/openapi/regenerate.py{{/if}}
+
+With `--check` it only lists the files of users_client/ that differ from a fresh generation and exits with 1 when one
+does{{#if has.ci}} (the CI runs this check before the tests){{/if}}. Do not edit users_client/ by hand: the next generation replaces it.
+"""
+
+import argparse
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SPEC = HERE / "users.yaml"
+CONFIG = HERE / "openapi-python-client.yaml"
+CLIENT = HERE / "users_client"
+
+
+def generate(output: Path) -> None:
+    """Writes the client generated from users.yaml to `output`, replacing it, with LF line endings."""
+    command = [sys.executable, "-m", "openapi_python_client", "generate", "--path", str(SPEC), "--config", str(CONFIG)]
+    command += ["--meta", "none", "--output-path", str(output), "--overwrite"]
+    # The post hooks of openapi-python-client.yaml run the ruff of this environment, next to its Python.
+    search_path = os.pathsep.join([str(Path(sys.executable).parent), os.environ.get("PATH", "")])
+    result = subprocess.run(
+        command,
+        env={**os.environ, "PATH": search_path},
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"openapi-python-client failed ({result.returncode}):\n{result.stdout}{result.stderr}")
+    for file in output.rglob("*.py"):
+        file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n"))
+
+
+def _files(root: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes().replace(b"\r\n", b"\n")
+        for path in root.rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+
+
+def differences() -> list[str]:
+    """The files of users_client/ (relative paths) that are missing, extra or different in a fresh generation."""
+    with tempfile.TemporaryDirectory() as temp:
+        fresh = Path(temp) / CLIENT.name
+        generate(fresh)
+        expected = _files(fresh)
+    actual = _files(CLIENT)
+    return sorted(name for name in expected.keys() | actual.keys() if expected.get(name) != actual.get(name))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Regenerates users_client/ from users.yaml.")
+    parser.add_argument("--check", action="store_true", help="only list the files of users_client/ that differ")
+    if parser.parse_args().check:
+        changed = differences()
+        for name in changed:
+            print(f"differs: {name}")
+        sys.exit(1 if changed else 0)
+    generate(CLIENT)
+    print(f"Regenerated {CLIENT}")
+
+
+if __name__ == "__main__":
+    main()

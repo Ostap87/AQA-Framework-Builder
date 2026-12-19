@@ -1,0 +1,27 @@
+id: config
+order: 12
+title:
+  en: Configuration
+  uk: Конфігурація
+learn:
+  en: >-
+    Configuration keeps the values that differ between environments (base URL, timeouts, credentials) out of the code,
+    so one test runs against dev or stage. The environment variable ENV picks the environment; the default is dev.
+  uk: >-
+    Конфігурація тримає значення, які відрізняються між середовищами (базова URL-адреса, тайм-аути, облікові дані),
+    поза кодом, тож один тест запускається і на dev, і на stage. Змінна середовища ENV обирає середовище; за
+    замовчуванням це dev.
+select: multi
+required: false
+defaults:
+  - id: env-config
+    title:
+      en: Typed configuration module
+      uk: Типізований модуль конфігурації
+    summary:
+      en: >-
+        The config/env.py module of the framework package reads every setting from os.environ with a default value
+        and exposes it typed, so tests and conftest.py never read environment variables directly.
+      uk: >-
+        Модуль config/env.py пакета фреймворку читає кожне налаштування з os.environ зі значенням за замовчуванням і
+        надає його типізованим, тож тести й conftest.py ніколи не читають змінні середовища напряму.

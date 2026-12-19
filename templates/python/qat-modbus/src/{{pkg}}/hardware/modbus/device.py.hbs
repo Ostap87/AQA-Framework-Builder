@@ -1,0 +1,55 @@
+"""A Modbus TCP device: a PLC, a power supply or a meter, read and commanded through its holding registers."""
+
+from pymodbus.client import ModbusTcpClient
+from pymodbus.exceptions import ModbusException
+
+from {{py.packages.hardware}}.hardware.qat.device import Device, DeviceError
+
+
+class ModbusDevice(Device):
+    """A Modbus TCP device read and commanded through its holding registers with pymodbus.
+
+    Registers are unsigned 16-bit values; scale them to engineering units in the test (a register in 10 mV steps
+    divided by 100 is volts).
+    """
+
+    def __init__(self, host: str, port: int = 502, unit_id: int = 1, timeout: float = 5.0) -> None:
+        self.host = host
+        self.port = port
+        self.unit_id = unit_id
+        self._client = ModbusTcpClient(host, port=port, timeout=timeout, retries=0)
+
+    def open(self) -> None:
+        if not self._client.connect():
+            raise DeviceError(f"The Modbus device {self.host}:{self.port} does not answer")
+
+    def identify(self) -> str:
+        return f"modbus-tcp://{self.host}:{self.port}/{self.unit_id}"
+
+    def read_holding_registers(self, address: int, count: int) -> list[int]:
+        """Reads `count` holding registers from `address` as unsigned 16-bit values (function code 3)."""
+        failure = f"Reading {count} holding register(s) at {address} failed"
+        try:
+            response = self._client.read_holding_registers(address, count=count, device_id=self.unit_id)
+        except ModbusException as error:
+            raise DeviceError(failure) from error
+        if response.isError():
+            raise DeviceError(f"{failure}: {response}")
+        return list(response.registers)
+
+    def read_holding_register(self, address: int) -> int:
+        """Reads one holding register."""
+        return self.read_holding_registers(address, 1)[0]
+
+    def write_holding_register(self, address: int, value: int) -> None:
+        """Writes one holding register (function code 6)."""
+        failure = f"Writing {value} to holding register {address} failed"
+        try:
+            response = self._client.write_register(address, value, device_id=self.unit_id)
+        except ModbusException as error:
+            raise DeviceError(failure) from error
+        if response.isError():
+            raise DeviceError(f"{failure}: {response}")
+
+    def close(self) -> None:
+        self._client.close()

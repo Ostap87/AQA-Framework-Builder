@@ -1,0 +1,61 @@
+"""The WebSocket traffic of a web page, mocked with Playwright's page.route_web_socket (Playwright 1.48+)."""
+
+import re
+from collections.abc import Callable, Sequence
+
+from playwright.sync_api import Page, WebSocketRoute
+{{#if has.logging}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("websocket-route")
+{{/if}}
+
+Reply = Callable[[str], str | Sequence[str] | None]
+"""The messages to send back for a message of the page: one, several, or none for None."""
+
+
+def _text(message: str | bytes) -> str:
+    """The text of a WebSocket message (binary messages as UTF-8)."""
+    return message if isinstance(message, str) else message.decode("utf-8")
+
+
+def _answers(answer: str | Sequence[str] | None) -> list[str]:
+    if answer is None:
+        return []
+    return [answer] if isinstance(answer, str) else list(answer)
+
+
+def mock_websocket(
+    page: Page,
+    url: str | re.Pattern[str],
+    *,
+    on_connect: Sequence[str] = (),
+    reply: Reply | None = None,
+) -> None:
+    """Answers every WebSocket the page opens to `url` (a URL, glob or pattern) without a server.
+
+    `on_connect` messages are sent to the page as soon as it connects, in order (a greeting, the current state, ...);
+    `reply` gives the answers to each message of the page. Call it before the page opens the socket (before `goto`).
+    To let the socket reach the real server instead and inspect or change its messages, call
+    `route.connect_to_server()` in your own `page.route_web_socket` handler.
+    """
+
+    def handle(route: WebSocketRoute) -> None:
+{{#if has.logging}}
+        _log.debug("WebSocket mocked {} on_connect={!r}", route.url, on_connect)
+{{/if}}
+        for message in on_connect:
+            route.send(message)
+
+        def on_message(message: str | bytes) -> None:
+            answers = _answers(reply(_text(message))) if reply else []
+{{#if has.logging}}
+            _log.debug("WebSocket message mocked {} {!r} -> {!r}", route.url, _text(message), answers)
+{{/if}}
+            for answer in answers:
+                route.send(answer)
+
+        route.on_message(on_message)
+
+    page.route_web_socket(url, handle)

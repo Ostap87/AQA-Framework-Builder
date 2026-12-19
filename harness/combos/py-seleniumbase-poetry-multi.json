@@ -1,0 +1,64 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Seleniumbase Poetry Multi",
+    "artifactId": "py-seleniumbase-poetry-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyseleniumbasepoetrymulti",
+    "version": "0.1.0",
+    "description": "Poetry project of modules with SeleniumBase on pytest-xdist workers and the requests API client, pytest-html, ruff and mypy, on Bitbucket Pipelines with the Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "poetry"
+    ],
+    "runner": [
+      "pytest",
+      "pytest-xdist"
+    ],
+    "web": [
+      "seleniumbase"
+    ],
+    "api": [
+      "requests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [
+      "pytest-html"
+    ],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "bitbucket"
+    ],
+    "ci": [
+      "bitbucket-pipelines"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}
