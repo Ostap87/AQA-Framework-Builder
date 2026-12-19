@@ -188,7 +188,7 @@
     },
     "astral-sh/uv": {
       "url": "https://github.com/astral-sh/uv",
-      "stars": 93500,
+      "stars": 93502,
       "archived": false,
       "pushedAt": "2026-12-19",
       "latestRelease": {
@@ -238,7 +238,7 @@
     },
     "browser-use/browser-use": {
       "url": "https://github.com/browser-use/browser-use",
-      "stars": 123919,
+      "stars": 123921,
       "archived": false,
       "pushedAt": "2026-12-16",
       "latestRelease": {
@@ -274,16 +274,6 @@
       "latestRelease": {
         "tag": "v2.16.2",
         "publishedAt": "2026-11-18"
-      }
-    },
-    "containers/podman": {
-      "url": "https://github.com/podman-container-tools/podman",
-      "stars": 33548,
-      "archived": false,
-      "pushedAt": "2026-12-19",
-      "latestRelease": {
-        "tag": "v6.2.1",
-        "publishedAt": "2026-11-24"
       }
     },
     "dependabot/dependabot-core": {
@@ -386,16 +376,6 @@
         "publishedAt": "2026-12-18"
       }
     },
-    "googleapis/python-storage": {
-      "url": "https://github.com/googleapis/python-storage",
-      "stars": 500,
-      "archived": true,
-      "pushedAt": "2026-03-31",
-      "latestRelease": {
-        "tag": "v3.10.1",
-        "publishedAt": "2026-03-23"
-      }
-    },
     "graphql-python/gql": {
       "url": "https://github.com/graphql-python/gql",
       "stars": 1689,
@@ -424,16 +404,6 @@
       "latestRelease": {
         "tag": "v1.86.1",
         "publishedAt": "2026-12-14"
-      }
-    },
-    "gurock/trcli": {
-      "url": "https://github.com/sembi-oss/trcli",
-      "stars": 1,
-      "archived": false,
-      "pushedAt": "2026-11-12",
-      "latestRelease": {
-        "tag": "v1.16.0",
-        "publishedAt": "2026-11-12"
       }
     },
     "hamcrest/PyHamcrest": {
@@ -717,6 +687,16 @@
         "publishedAt": "2026-12-15"
       }
     },
+    "podman-container-tools/podman": {
+      "url": "https://github.com/podman-container-tools/podman",
+      "stars": 33548,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "v6.2.1",
+        "publishedAt": "2026-11-24"
+      }
+    },
     "pre-commit/pre-commit": {
       "url": "https://github.com/pre-commit/pre-commit",
       "stars": 15742,
@@ -823,7 +803,7 @@
     },
     "pypa/pip": {
       "url": "https://github.com/pypa/pip",
-      "stars": 10349,
+      "stars": 10350,
       "archived": false,
       "pushedAt": "2026-12-14",
       "latestRelease": null
@@ -850,7 +830,7 @@
     },
     "pytest-dev/pytest": {
       "url": "https://github.com/pytest-dev/pytest",
-      "stars": 14928,
+      "stars": 14929,
       "archived": false,
       "pushedAt": "2026-12-19",
       "latestRelease": {
@@ -1056,14 +1036,14 @@
         "publishedAt": "2026-12-19"
       }
     },
-    "seperman/deepdiff": {
-      "url": "https://github.com/qlustered/deepdiff",
-      "stars": 2542,
+    "sembi-oss/trcli": {
+      "url": "https://github.com/sembi-oss/trcli",
+      "stars": 1,
       "archived": false,
-      "pushedAt": "2026-12-16",
+      "pushedAt": "2026-11-12",
       "latestRelease": {
-        "tag": "9.3.0",
-        "publishedAt": "2026-12-11"
+        "tag": "v1.16.0",
+        "publishedAt": "2026-11-12"
       }
     },
     "spulec/freezegun": {

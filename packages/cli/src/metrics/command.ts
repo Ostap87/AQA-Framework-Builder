@@ -22,8 +22,8 @@ export const METRICS_USAGE = `Usage: fb metrics [--write] [--older-than-days <n>
   Collects GitHub metrics (stars, archived, last push, latest release) of every option's githubRepo (plan 3f2, A3 tier 2).
   For a catalog with npm packages (plan 7i2) also the weekly downloads of every package (npm downloads API) and the
   GitHub metrics of the repository each package names. A Python catalog's PyPI projects (plan 9i) get their weekly
-  downloads from pypistats.org; when pypistats.org is unavailable (rate limit, outage) metrics.json is written with the
-  GitHub metrics only.
+  downloads from pypistats.org; when pypistats.org is unavailable (rate limit, outage) each project keeps its stale
+  weekly downloads from the existing metrics.json (collectedAt keeps that file's date) and projects without one are left out.
   Set GITHUB_TOKEN or GH_TOKEN to raise the API rate limit (unauthenticated: 60 requests per hour).
   --write            write <catalog>/metrics.json (default: print a summary only)
   --older-than-days  with --write: keep metrics.json without any request while it is younger than <n> days
@@ -131,12 +131,15 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
 
   const failures: string[] = [];
   // npm (plan 7i2): weekly downloads and the repository of each package's highest catalog version. PyPI (plan 9i): the
-  // same from pypistats.org and the project's URLs; pypistats.org unavailable is no failure, metrics.json then keeps
-  // the GitHub metrics of the options' repositories only (no packages, no package repositories).
+  // same from pypistats.org and the project's URLs. pypistats.org unavailable is no failure: a project keeps its weekly
+  // downloads from the existing metrics.json (the cache), a project without a previous value is left out (with its
+  // repository), and `collectedAt` keeps the previous date, so the file never looks fresher than its downloads and the
+  // next `--older-than-days` run tries pypistats.org again.
   const npm = registry !== 'npm' || packageVersions.size === 0 ? undefined : (deps.npm ?? httpNpmClient());
   const pypi = registry !== 'pypi' || packageVersions.size === 0 ? undefined : (deps.pypi ?? httpPypiClient());
   let downloadCounts = new Map<string, number>();
   let downloadsFallback: string | undefined;
+  const previous = registry === 'pypi' ? catalog.metrics : undefined;
   if (npm !== undefined) {
     try {
       downloadCounts = await npm.weeklyDownloads([...packageVersions.keys()]);
@@ -154,8 +157,8 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   const packageEntries = await Promise.all(
     [...packageVersions].map(async ([name, version]): Promise<[string, PackageMetrics] | undefined> => {
       try {
-        const weeklyDownloads = downloadCounts.get(name);
-        if (weeklyDownloads === undefined || downloadsFallback !== undefined) return undefined;
+        const weeklyDownloads = downloadsFallback === undefined ? downloadCounts.get(name) : previous?.packages?.[name]?.weeklyDownloads;
+        if (weeklyDownloads === undefined) return undefined;
         let repo: string | undefined;
         if (pypi !== undefined) repo = (await pypi.project(name)).githubRepo;
         else {
@@ -203,17 +206,26 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
     throw new Error(`GitHub metrics failed; nothing was written:\n${failures.sort().map((f) => `  ${f}`).join('\n')}`);
   }
 
+  const carried = downloadsFallback === undefined ? [] : packageEntries.flatMap((e) => (e === undefined ? [] : [e[0]]));
   const metrics: CatalogMetrics = {
-    collectedAt: today,
+    collectedAt: carried.length > 0 ? previous!.collectedAt : today,
     source: METRICS_SOURCE,
     repositories: Object.fromEntries(entries.filter((e) => e !== undefined)),
-    ...(packageVersions.size === 0 || downloadsFallback !== undefined
+    ...(packageVersions.size === 0 || (downloadsFallback !== undefined && carried.length === 0)
       ? {}
       : { downloadsSource: registry === 'pypi' ? PYPI_DOWNLOADS_SOURCE : DOWNLOADS_SOURCE, packages: Object.fromEntries(packageEntries.filter((e) => e !== undefined)) }),
   };
   const archived = repos.filter((name) => metrics.repositories[name]?.archived === true);
   const lines = [`metrics ${today}: ${repos.length - missing.length} repositories${packageVersions.size === 0 ? '' : `, ${packageVersions.size} ${registry === 'pypi' ? 'PyPI projects' : 'npm packages'}`}`];
-  if (downloadsFallback !== undefined) lines.push(`  pypistats.org unavailable, GitHub metrics only (no weekly downloads): ${downloadsFallback}`);
+  if (downloadsFallback !== undefined && carried.length === 0) {
+    lines.push(`  pypistats.org unavailable, GitHub metrics only (no weekly downloads): ${downloadsFallback}`);
+  } else if (downloadsFallback !== undefined) {
+    lines.push(
+      `  pypistats.org unavailable, kept the stale weekly downloads of ${carried.length} PyPI projects from metrics.json collected ${previous!.collectedAt} (collectedAt stays ${previous!.collectedAt}): ${downloadsFallback}`,
+    );
+    const dropped = [...packageVersions.keys()].filter((name) => !carried.includes(name)).sort();
+    if (dropped.length > 0) lines.push(`  no previous weekly downloads, left out: ${dropped.join(', ')}`);
+  }
   for (const r of renamed.sort()) lines.push(`  renamed (update githubRepo): ${r}`);
   for (const a of archived) lines.push(`  archived: ${a}`);
   for (const m of missing.sort()) lines.push(`  not found on GitHub (a package's repository, left out): ${m}`);

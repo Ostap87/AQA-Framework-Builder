@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -92,6 +92,44 @@ describe('fb metrics with PyPI projects (plan 9i, N3)', () => {
     expect(validateCatalog(await loadCatalogFromDir(dir), await loadSchemas(dir))).toEqual([]);
   });
 
+  it('keeps the previous weekly downloads (stale, with the previous collectedAt) when pypistats.org is rate-limited', async () => {
+    const dir = copyCatalog();
+    const io = (out: string[]) => ({ stdout: (s: string) => out.push(s), stderr: (s: string) => out.push(s) });
+    const first: string[] = [];
+    const firstCode = await run(['metrics', '--write', '--catalog', dir, '--today', '2026-11-01'], io(first), {
+      githubClient: github,
+      pypiClient: await pypiFor(dir),
+      npmClient,
+      env: {},
+    });
+    expect(firstCode, first.join('')).toBe(0);
+    const previous = JSON.parse(readFileSync(join(dir, 'metrics.json'), 'utf8')) as CatalogMetrics;
+    previous.packages!['httpx'] = { weeklyDownloads: 123, repository: 'encode/httpx' };
+    delete previous.packages!['uv'];
+    writeFileSync(join(dir, 'metrics.json'), `${JSON.stringify(previous, null, 2)}\n`);
+
+    const pypi = await pypiFor(dir, { downloadsError: new Error('GET https://pypistats.org/api/packages/httpx/recent?period=week: HTTP 429') });
+    const out: string[] = [];
+    const code = await run(['metrics', '--write', '--catalog', dir, '--today', '2026-12-17'], io(out), {
+      githubClient: github,
+      pypiClient: pypi,
+      npmClient,
+      env: {},
+    });
+    expect(code, out.join('')).toBe(0);
+    const written = JSON.parse(readFileSync(join(dir, 'metrics.json'), 'utf8')) as CatalogMetrics;
+    expect(written.collectedAt).toBe('2026-11-01');
+    expect(written.downloadsSource).toBe(PYPI_DOWNLOADS_SOURCE);
+    expect(written.packages!['httpx']).toEqual({ weeklyDownloads: 123, repository: 'encode/httpx' });
+    expect(written.packages!['uv']).toBeUndefined();
+    expect(written.repositories['py-uv/repo']).toBeUndefined();
+    expect(Object.keys(written.packages!).length).toBe(Object.keys(previous.packages!).length);
+    expect(out.join('')).toContain(
+      `pypistats.org unavailable, kept the stale weekly downloads of ${Object.keys(previous.packages!).length} PyPI projects from metrics.json collected 2026-11-01 (collectedAt stays 2026-11-01): GET https://pypistats.org/api/packages/httpx/recent?period=week: HTTP 429`,
+    );
+    expect(out.join('')).toContain('no previous weekly downloads, left out: uv\n');
+    expect(validateCatalog(await loadCatalogFromDir(dir), await loadSchemas(dir))).toEqual([]);
+  });
   it('fails without writing when pypi.org does not know a catalog project', async () => {
     const dir = copyCatalog();
     const catalog = await loadCatalogFromDir(dir);

@@ -52,4 +52,4 @@ sourceUrls:
   - https://github.com/fsouza/fake-gcs-server
   - https://pypi.org/project/testcontainers/
 docsUrl: https://cloud.google.com/python/docs/reference/storage/latest
-githubRepo: googleapis/python-storage
+githubRepo: googleapis/google-cloud-python
