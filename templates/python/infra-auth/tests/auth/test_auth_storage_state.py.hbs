@@ -138,7 +138,16 @@ def test_a_failed_test_never_shows_the_token_of_auth_storage_state(tmp_path: Pat
     (tmp_path / "test_leak_check.py").write_text(LEAK_CHECK_TESTS, encoding="utf-8")
     report = tmp_path / "junit.xml"
     environment = {**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONPATH": os.pathsep.join(sys.path)}
-    command = [sys.executable, "-m", "pytest", "-p", "{{py.packages.core}}.auth.fixtures", "-p", "no:cacheprovider"]
+    {{!-- One item per line (magic trailing comma): ruff format keeps it for every package name length. --}}
+    command = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-p",
+        "{{py.packages.core}}.auth.fixtures",
+        "-p",
+        "no:cacheprovider",
+    ]
     run = subprocess.run(  # nosec B603  # the running Python with fixed arguments
         [*command, *options, f"--junitxml={report}", str(tmp_path)],
         cwd=tmp_path,

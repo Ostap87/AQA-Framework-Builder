@@ -328,7 +328,7 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 {{#if py.packages.hardware}}
 │   {{#if (or has.playwrightServer has.authClient has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} hardware/          QAT core (qat/) and a client and a simulator per protocol
 {{/if}}
-{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager)}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
 │   {{#if (or has.logging has.web protocolsPackage has.reportportal has.xray has.testrail has.pydantic has.jsonschema has.hashicorpVault has.awsSecretsManager has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} infra/             {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}secret redaction of the remote and cloud browser runs{{else}}secret redaction of the test reports{{/if}}
 {{/if}}
 {{#if has.logging}}
@@ -1218,7 +1218,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   containers of the docker run publish their port on 127.0.0.1 only.
 {{/if}}
 - **Report masking** (`{{py.packages.core}}.infra.redact`, a hook of `{{py.conftest}}`): the values of {{#if has.authClient}}`AUTH_CLIENT_SECRET`,
-  `AUTH_PASSWORD`{{#if (or has.hashicorpVault has.awsSecretsManager)}}, {{/if}}{{/if}}{{#if has.hashicorpVault}}`VAULT_TOKEN`{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}`AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`{{/if}} (`SECRET_VARIABLES` of
+  `AUTH_PASSWORD`{{#if (or has.hashicorpVault has.awsSecretsManager)}}, {{/if}}{{/if}}{{#if has.hashicorpVault}}`VAULT_TOKEN`{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}`AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`{{/if}}{{#if has.seleniumGrid}}, `BROWSER_REMOTE_URL`{{/if}} (`SECRET_VARIABLES` of
   `{{py.packages.core}}.infra`), also escaped and URL-encoded, become `***` in the failure text and the captured output of the
   test reports (terminal, junit.xml, HTML). Values shorter than 6 characters, the warnings summary, output pytest does not
   capture (`-s`, `log_cli`) and values obtained during the run (issued tokens, the values read from a secret store) are
@@ -1476,7 +1476,9 @@ password goes over `http://` only to `localhost`, `127.0.0.1` or `::1`; for a te
 Selenium warns about that: a user with `:` or a user or password with `/ ? # [ ] \` cannot go that way and is rejected;
 its log lines show `//***@` instead of them. SeleniumBase also adds `/wd/hub` to the path, which Grid 4 accepts.{{/if}}
 `pytest --tb=long -l` (`--showlocals`) on a failure inside Selenium{{#if has.seleniumbase}} or SeleniumBase{{/if}} can still print the Authorization header
-or the URL of their frames; `--full-trace` turns the hiding off: do not use them with a real password.
+or the URL of their frames; `--full-trace` turns the hiding off: do not use them with a real password. The whole value of
+`BROWSER_REMOTE_URL` becomes `***` in the failure text and the captured output of the test reports (`SECRET_VARIABLES` of
+`{{py.packages.core}}.infra`, a hook of `{{py.conftest}}`).
 
 A Grid of Chrome in Docker on this machine, its port on 127.0.0.1 only (add `-e SE_ROUTER_USERNAME=… -e
 SE_ROUTER_PASSWORD=…` for basic authentication):

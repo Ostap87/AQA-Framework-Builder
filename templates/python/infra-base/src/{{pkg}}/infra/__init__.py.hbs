@@ -22,31 +22,43 @@ PLAYWRIGHT_VERSION: Final = "{{py.playwright}}"
 from typing import Final
 
 {{/if}}
-{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager)}}
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
+{{!-- One comment per group keeps the tuple on its lines for ruff format, also with one name (QA 9h QH-10). --}}
 SECRET_VARIABLES: Final = (
 {{#if has.azurePlaywright}}
+    # Azure Playwright Testing: the access token
     "PLAYWRIGHT_SERVICE_ACCESS_TOKEN",
 {{/if}}
 {{#if has.browserstackWeb}}
+    # BrowserStack: the user name and the access key
     "BROWSERSTACK_USERNAME",
     "BROWSERSTACK_ACCESS_KEY",
 {{/if}}
 {{#if has.sauceLabsWeb}}
+    # Sauce Labs: the user name and the access key
     "SAUCE_USERNAME",
     "SAUCE_ACCESS_KEY",
 {{/if}}
 {{#if has.testmuAiWeb}}
+    # TestMu AI: the user name and the access key
     "LT_USERNAME",
     "LT_ACCESS_KEY",
 {{/if}}
+{{#if has.seleniumGrid}}
+    # Selenium Grid: the whole URL, which can hold a user and a password
+    "BROWSER_REMOTE_URL",
+{{/if}}
 {{#if has.authClient}}
+    # The identity provider: the client secret and the password of the test user
     "AUTH_CLIENT_SECRET",
     "AUTH_PASSWORD",
 {{/if}}
 {{#if has.hashicorpVault}}
+    # HashiCorp Vault: the token
     "VAULT_TOKEN",
 {{/if}}
 {{#if has.awsSecretsManager}}
+    # AWS: the secret key and the session token
     "AWS_SECRET_ACCESS_KEY",
     "AWS_SESSION_TOKEN",
 {{/if}}
@@ -54,13 +66,12 @@ SECRET_VARIABLES: Final = (
 {{else}}
 SECRET_VARIABLES: Final[tuple[str, ...]] = ()
 {{/if}}
-{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
-"""The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks): the keys and
-the user names, which name the paid account{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}, and the secrets of the identity provider and the secret store{{/if}}."""
-{{else}}
-"""The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks): the secrets
-of the {{#if has.authClient}}identity provider{{#if (or has.hashicorpVault has.awsSecretsManager)}} and the {{/if}}{{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secret store{{/if}}."""
-{{/if}}
+{{!-- The cloud clause only with a cloud browser: a local Playwright server alone has no secret (QA 9h re-check 1). --}}
+"""The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks){{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}: the keys and
+the user names, which name the paid account{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}, and the secrets of the {{#if has.authClient}}identity provider{{#if (or has.hashicorpVault has.awsSecretsManager)}} and the {{/if}}{{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secret store{{/if}}{{/if}}{{else}}{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}: the
+secrets of the {{#if has.authClient}}identity provider{{#if (or has.hashicorpVault has.awsSecretsManager)}} and the {{/if}}{{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secret store{{/if}}{{/if}}{{/if}}.{{#if has.seleniumGrid}}
+The URL of the Selenium Grid is one of them: it can hold a user and a password.{{/if}}{{#unless (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
+None here: a local Playwright server takes no key.{{/unless}}"""
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 _LAUNCH_OPTIONS_HEADER: Final = "x-playwright-launch-options"
 

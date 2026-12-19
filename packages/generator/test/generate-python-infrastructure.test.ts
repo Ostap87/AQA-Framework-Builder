@@ -183,7 +183,12 @@ describe('the Playwright server (R-P284)', () => {
   it('conftest.py connects the browsers when PW_TEST_CONNECT_WS_ENDPOINT is set, without the channel', () => {
     const conftest = text(tree, 'tests/conftest.py');
     expect(conftest).toContain(`from ${PKG}.infra import SECRET_VARIABLES, ConnectOptions, connect\nfrom ${PKG}.infra.redact import redaction_hooks\nfrom ${PKG}.infra.remote_browser import remote_connect_options\n`);
-    expect(conftest).toContain('def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> ConnectOptions | None:');
+    // No browser_name without a cloud: Vulture finds an unused parameter (QA 9h QH-9).
+    expect(conftest).toContain('def connect_options(browser_type_launch_args: dict[str, Any]) -> ConnectOptions | None:');
+    expect(conftest).not.toContain('browser_name');
+    expect(text(gen({ infrastructure: ['playwright-server', 'azure-playwright'] }), 'tests/conftest.py')).toContain(
+      'def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> ConnectOptions | None:',
+    );
     expect(conftest).toContain('    return ConnectOptions({**options, "headers": headers})\n');
     expect(conftest).toContain('    endpoint = os.environ.get("PW_TEST_CONNECT_WS_ENDPOINT", "")\n');
     expect(conftest).toContain('        options = remote_connect_options(endpoint)\n');
@@ -305,7 +310,9 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
     expect(redact).toContain('            return [f"{left!r} {op} {right!r}"]\n');
     const init = text(tree, `src/${PKG}/infra/__init__.py`);
     for (const key of ['PLAYWRIGHT_SERVICE_ACCESS_TOKEN', 'BROWSERSTACK_USERNAME', 'BROWSERSTACK_ACCESS_KEY', 'SAUCE_USERNAME', 'SAUCE_ACCESS_KEY', 'LT_USERNAME', 'LT_ACCESS_KEY']) expect(init).toContain(`    "${key}",\n`);
-    expect(text(gen({ infrastructure: ['testmu-ai-web'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final = (\n    "LT_USERNAME",\n    "LT_ACCESS_KEY",\n)\n');
+    expect(text(gen({ infrastructure: ['testmu-ai-web'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final = (\n    # TestMu AI: the user name and the access key\n    "LT_USERNAME",\n    "LT_ACCESS_KEY",\n)\n');
+    // One name keeps its lines too: the comment of its group stops ruff format from joining them (QA 9h QH-10).
+    expect(text(gen({ infrastructure: ['azure-playwright'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final = (\n    # Azure Playwright Testing: the access token\n    "PLAYWRIGHT_SERVICE_ACCESS_TOKEN",\n)\n');
     expect(text(gen({ infrastructure: ['playwright-server'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final[tuple[str, ...]] = ()\n');
     expect(redact).toContain('        for escaped in _escaped_forms(value.strip())\n');
     expect(redact).toContain('        json.dumps(value, ensure_ascii=False)[1:-1],\n        repr(value)[1:-1],\n        ascii(value)[1:-1],\n');
@@ -475,8 +482,13 @@ describe('Selenium Grid (R-P400..)', () => {
     // The same helpers as M2 (ded5287), so the merge folds them into one block.
     expect(runtime).toContain('@cache\ndef _local_engine() -> bool:\n');
     expect(runtime).toContain('def container_url(container: DockerContainer, port: int) -> str:\n');
-    // No infra package: its __init__ imports Playwright, which a Selenium project does not install.
-    expect([...tree.keys()].filter((path) => path.includes('/infra/'))).toEqual([]);
+    // The infra package without Playwright: the report redaction masks BROWSER_REMOTE_URL (QA 9h re-check 1).
+    expect([...tree.keys()].filter((path) => path.includes('/infra/')).sort()).toEqual([`src/${PKG}/infra/__init__.py`, `src/${PKG}/infra/redact.py`, 'tests/infra/__init__.py', 'tests/infra/test_redact.py']);
+    const init = text(tree, `src/${PKG}/infra/__init__.py`);
+    expect(init).toContain('SECRET_VARIABLES: Final = (\n    # Selenium Grid: the whole URL, which can hold a user and a password\n    "BROWSER_REMOTE_URL",\n)\n');
+    expect(init).not.toContain('playwright');
+    expect(text(tree, 'tests/conftest.py')).toContain('\npytest_runtest_makereport = redaction_hooks(SECRET_VARIABLES)[0]\n');
+    expect(text(tree, 'README.md')).toContain('The whole value of\n`BROWSER_REMOTE_URL` becomes `***`');
     const pyproject = text(tree, 'pyproject.toml');
     expect(pyproject).toContain('"testcontainers==4.15.0",');
     expect(pyproject).toContain('    "not docker",\n');

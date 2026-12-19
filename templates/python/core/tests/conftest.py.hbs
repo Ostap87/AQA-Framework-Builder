@@ -55,7 +55,7 @@ from {{py.packages.core}}.config.env import settings
 {{/if}}
 {{/if}}
 {{#unless (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
-{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}
+{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
 {{pyImport py.packages.core ".infra" "SECRET_VARIABLES"}}
 {{/if}}
 {{/unless}}
@@ -64,7 +64,7 @@ from {{py.packages.core}}.config.env import settings
 {{pyImport py.packages.core ".infra.cloud_browser" "cloud_connect_options"}}
 {{/if}}
 {{/if}}
-{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager))}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))}}
 {{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
 {{/if}}
 {{#if has.playwrightWeb}}
@@ -236,7 +236,7 @@ def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[s
 
 
 @pytest.fixture(scope="session")
-def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> ConnectOptions | None:
+def connect_options(browser_type_launch_args: dict[str, Any]{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}, browser_name: str{{/if}}) -> ConnectOptions | None:
     """Where the browsers connect instead of launching here, None: on this machine.
 
     The address: {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}CLOUD_BROWSER{{#if has.playwrightServer}}, else {{/if}}{{/if}}{{#if has.playwrightServer}}PW_TEST_CONNECT_WS_ENDPOINT{{/if}}. The remote browser gets the launch options
@@ -284,7 +284,7 @@ pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VA
 {{/if}}
 {{/if}}
 {{#unless (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
-{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}
+{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
 
 
 # Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,

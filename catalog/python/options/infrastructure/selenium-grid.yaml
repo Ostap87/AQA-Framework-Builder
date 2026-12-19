@@ -21,7 +21,7 @@ details:
     opens a Remote WebDriver session on the Grid, with SeleniumBase a tests/conftest.py hook that hands the Grid to
     --server, --port and --protocol, BROWSER_REMOTE_URL in .env.example, a README section with the docker run command of
     a local Grid, tests/web/test_selenium_grid.py (smoke: the URL rules; docker: a Grid started by Testcontainers behind a
-    random user and password, its port on 127.0.0.1 only with a local Docker engine, refuses a request without them and logs in on the demo app, which runs inside the Grid container).
+    random user and password, its port on 127.0.0.1 only with a local Docker engine, refuses a request without them and logs in on the demo app, which runs inside the Grid container), and the report redaction of src/<package>/infra/ (redact.py), which masks the whole BROWSER_REMOTE_URL value in the test reports.
     The browsers of the Grid open the addresses from the Grid's side: set BASE_URL to an address the Grid reaches. The
     image has Chrome only and Grid 4.55.0, the version of the selenium package. Apache-2.0. When not: the browsers of
     the test machine are enough, or a cloud service runs them; Docker and Podman stay unavailable with Selenium.
@@ -34,7 +34,7 @@ details:
     start_driver(), що відкриває сесію Remote WebDriver на Grid, із SeleniumBase — хук у tests/conftest.py, що передає
     Grid у --server, --port і --protocol, BROWSER_REMOTE_URL у .env.example, розділ README з командою docker run для
     локального Grid, tests/web/test_selenium_grid.py (smoke: правила URL; docker: Grid, запущений через Testcontainers за
-    випадковими користувачем і паролем, з портом лише на 127.0.0.1 за локального Docker, відхиляє запит без них і входить у демо-застосунок, що працює всередині контейнера Grid).
+    випадковими користувачем і паролем, з портом лише на 127.0.0.1 за локального Docker, відхиляє запит без них і входить у демо-застосунок, що працює всередині контейнера Grid), і маскування звітів src/<пакет>/infra/ (redact.py), що ховає все значення BROWSER_REMOTE_URL у звітах тестів.
     Браузери Grid відкривають адреси з боку Grid: задайте BASE_URL, досяжний для Grid. В образі лише Chrome і Grid
     4.55.0 — версія пакета selenium. Apache-2.0. Коли не підходить: досить браузерів тестової машини, або браузери
     запускає хмарний сервіс; Docker і Podman із Selenium і далі недоступні.
@@ -61,7 +61,7 @@ versions:
         version: 4.15.0
         dev: true
     taggedRuns: [docker]
-templates: [docker-tests, infra-selenium-grid]
+templates: [docker-tests, infra-base, infra-selenium-grid]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://hub.docker.com/r/selenium/standalone-chrome/tags

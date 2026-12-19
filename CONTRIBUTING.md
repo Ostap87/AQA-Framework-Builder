@@ -325,7 +325,8 @@ table). Generated code must keep secrets out of pytest output under the default 
 `field(repr=False, compare=False)` for secret fields, wrap values that tests receive (tokens) in `SecretText`, and
 assert tokens as booleans or numbers with a message. Every auth and secrets option also brings `infra-base`
 (`infra/redact.py`, `SECRET_VARIABLES`), so the report hook masks their variables without a remote browser too; a
-new secret variable joins `SECRET_VARIABLES`. Generated code stays clean under Bandit and Vulture: a test value
+new secret variable joins `SECRET_VARIABLES` under a `# <group>` comment line (the comment keeps a one-name tuple on
+its lines for `ruff format`). Generated code stays clean under Bandit and Vulture: a test value
 gets a narrow `# nosec <id>  # <reason>` on its own line, an argument the signature requires gets
 `del <name>  # <reason>`; no `skips` and no whitelist. Container ports of the docker run are published through
 `publish_port` of `docker_runtime.py` (127.0.0.1 with a local engine; also the Playwright server). Smoke
@@ -341,6 +342,9 @@ same tag, its Grid version equal to the selenium pin of `selenium.yaml` and `sel
 fails otherwise) and the tag at least 3 UTC days old. Keep `demo_sut` stdlib-only: the docker test runs it with the
 Grid image's python3. The Grid user and password never reach errors, repr, log lines or `pytest -l` locals. The combos
 `py-selenium-grid-single` and `py-seleniumbase-grid-poetry-multi` run their Docker check with `HARNESS_DOCKER=1`.
+`selenium-grid` also brings `infra-base`: the whole `BROWSER_REMOTE_URL` is in `SECRET_VARIABLES`, masked in the
+reports. `py-playwright-server-vault-single` (a Playwright server without a cloud and Vault alone) keeps the
+one-option code paths under ruff, Bandit and Vulture.
 
 **Python plan 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` holds `axe.min.js` and `LICENSE`
 of the axe-core npm package (copied with line endings normalized to LF; axe.min.js has no CR, so it stays byte for

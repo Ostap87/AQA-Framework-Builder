@@ -182,6 +182,8 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(leakCheck).toContain('def test_compares_two_plain_texts():');
     expect(leakCheck).toContain('assert nested(token_of(auth_storage_state)) == nested("fake-token-of-another-check")');
     expect(leakCheck).toContain('assert "10 failed" in run.stdout');
+    // One item per line: on one line a longer package name (sw_generic_oidc_multi_core) passed 120 characters.
+    expect(leakCheck).toContain(`    command = [\n        sys.executable,\n        "-m",\n        "pytest",\n        "-p",\n        "${PKG}.auth.fixtures",\n`);
   });
 
   it('masks the user info of URLs in the settings and leaves no frame that shows it (R-P332)', () => {
@@ -510,6 +512,10 @@ describe('together with the remote browsers and the reporting plugins (plan 9h i
       expect(conftest.match(/pytest_assertrepr_compare/g), id).toBeNull();
       expect(text(tree, 'tests/infra/test_redact.py'), id).not.toMatch(/playwright|connect/);
     }
+    // One name keeps its lines: the comment of its group stops ruff format from joining them (QA 9h QH-10).
+    expect(text(gen({ infrastructure: ['hashicorp-vault'] }), `src/${PKG}/infra/__init__.py`)).toContain(
+      'SECRET_VARIABLES: Final = (\n    # HashiCorp Vault: the token\n    "VAULT_TOKEN",\n)\n',
+    );
     expect(gen({}).has(`src/${PKG}/infra/redact.py`)).toBe(false);
   });
 

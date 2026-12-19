@@ -21,9 +21,9 @@ KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"
 REALM_FILE: Final = Path(__file__).resolve().parents[{{rootDepth}}] / "infra" / "keycloak" / "aqa-realm.json"
 REALM: Final = "aqa"
 CLIENT_ID: Final = "aqa-tests"
-CLIENT_SECRET: Final = "aqa-tests-local-only-secret"  # nosec B105  # a fixture of the local test realm
+CLIENT_SECRET: Final = "aqa-tests-local-only-secret"  # a fixture of the local test realm, not a credential
 TEST_USERNAME: Final = "tester"
-TEST_PASSWORD: Final = "tester-local-only-password"  # nosec B105  # a fixture of the local test realm
+TEST_PASSWORD: Final = "tester-local-only-password"  # a fixture of the local test realm, not a credential
 HTTP_PORT: Final = 8080
 STARTUP_TIMEOUT_SECONDS: Final = 240
 

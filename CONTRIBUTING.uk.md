@@ -324,7 +324,8 @@ multi-проєктів (`py.infraDirs`, таблиця шляхів README). З�
 блоками `except` на межі бібліотеки, секретні поля мають `field(repr=False, compare=False)`, значення, які отримують
 тести (токени), загортаються в `SecretText`, токени перевіряються як булеві значення чи числа з повідомленням. Кожна опція auth і
 secrets тягне й `infra-base` (`infra/redact.py`, `SECRET_VARIABLES`), тож хук звіту маскує їхні змінні й без
-віддаленого браузера; нова секретна змінна додається до `SECRET_VARIABLES`. Згенерований код чистий для Bandit і
+віддаленого браузера; нова секретна змінна додається до `SECRET_VARIABLES` під рядком-коментарем `# <група>` (коментар тримає кортеж з
+одним іменем на рядках для `ruff format`). Згенерований код чистий для Bandit і
 Vulture: тестове значення отримує вузький `# nosec <id>  # <причина>` на своєму рядку, аргумент, якого вимагає
 сигнатура, — `del <ім'я>  # <причина>`; без `skips` і без whitelist. Порти
 контейнерів docker-запуску публікуються через `publish_port` з `docker_runtime.py` (127.0.0.1 з локальним
@@ -340,7 +341,9 @@ Vulture: тестове значення отримує вузький `# nosec 
 не молодшим за 3 доби UTC. `demo_sut` лишається лише на стандартній бібліотеці: docker-тест запускає його python3
 образу Grid. Користувач і пароль Grid ніколи не потрапляють у помилки, repr, рядки логу чи локальні змінні
 `pytest -l`. Combos `py-selenium-grid-single` і `py-seleniumbase-grid-poetry-multi` запускають Docker-перевірку з
-`HARNESS_DOCKER=1`.
+`HARNESS_DOCKER=1`. `selenium-grid` тягне й `infra-base`: увесь `BROWSER_REMOTE_URL` входить до `SECRET_VARIABLES` і
+маскується у звітах. `py-playwright-server-vault-single` (Playwright-сервер без хмари і лише Vault) тримає шляхи коду
+з однією опцією під ruff, Bandit і Vulture.
 
 **Python, план 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` містить `axe.min.js` і
 `LICENSE` npm-пакета axe-core (копіюються з закінченнями рядків, нормалізованими до LF; в axe.min.js немає CR, тож він
