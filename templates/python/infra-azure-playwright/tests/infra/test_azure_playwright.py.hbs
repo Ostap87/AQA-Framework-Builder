@@ -12,7 +12,8 @@ from playwright.sync_api import BrowserType
 WORKSPACE = (
     "wss://eastus.api.playwright.microsoft.com/playwrightworkspaces/00000000-0000-0000-0000-000000000000/browsers"
 )
-FAKE = {"PLAYWRIGHT_SERVICE_URL": WORKSPACE, "PLAYWRIGHT_SERVICE_ACCESS_TOKEN": "fake-token"}
+FAKE_TOKEN = "fake-token"  # nosec B105  # a test value, not a credential
+FAKE = {"PLAYWRIGHT_SERVICE_URL": WORKSPACE, "PLAYWRIGHT_SERVICE_ACCESS_TOKEN": FAKE_TOKEN}
 
 
 @pytest.mark.smoke

@@ -9,7 +9,7 @@ from playwright.sync_api import BrowserType, Playwright, expect
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
-{{pyImport dockerHelper.module "require_docker"}}
+{{pyImport dockerHelper.module "container_host, publish_port, require_docker"}}
 {{pyImport py.packages.core ".infra" "PLAYWRIGHT_VERSION, connect"}}
 {{pyImport py.packages.core ".infra.remote_browser" "PLAYWRIGHT_IMAGE, remote_connect_options"}}
 
@@ -59,18 +59,21 @@ def test_errors_and_the_repr_name_the_scheme_and_the_host_only() -> None:
 
 @pytest.fixture(scope="module")
 def playwright_server() -> Iterator[str]:
-    """A Playwright server in the official image, started the way compose.yaml starts it; yields its ws:// URL."""
+    """A Playwright server in the official image, started the way compose.yaml starts it; yields its ws:// URL.
+
+    The server has no authentication: its port is published on 127.0.0.1 only with a local engine (publish_port), as
+    compose.yaml does.
+    """
     require_docker()
     # The first run pulls the image (about 2 GB) and the server installs playwright from PyPI.
     container = (
         DockerContainer(PLAYWRIGHT_IMAGE)
         .with_command(["/bin/sh", "-c", SERVER_COMMAND])
         .with_kwargs(user="pwuser", working_dir="/home/pwuser", init=True, shm_size="2g")
-        .with_exposed_ports(3000)
         .waiting_for(LogMessageWaitStrategy("Listening on").with_startup_timeout(300))
     )
-    with container:
-        yield f"ws://{container.get_container_host_ip()}:{container.get_exposed_port(3000)}/"
+    with publish_port(container, 3000):
+        yield f"ws://{container_host(container)}:{container.get_exposed_port(3000)}/"
 
 
 @pytest.mark.docker

@@ -323,8 +323,12 @@ covers the generator; cloud tests are never run with real keys in the harness or
 table). Generated code must keep secrets out of pytest output under the default options, `--tb=long`, `--full-trace`,
 `--showlocals` and `--junitxml`: raise clean errors outside `except` blocks at the library boundary, use
 `field(repr=False, compare=False)` for secret fields, wrap values that tests receive (tokens) in `SecretText`, and
-assert tokens as booleans or numbers with a message. Container ports of the docker run are published through
-`publish_port` of `docker_runtime.py` (127.0.0.1 with a local engine). Smoke
+assert tokens as booleans or numbers with a message. Every auth and secrets option also brings `infra-base`
+(`infra/redact.py`, `SECRET_VARIABLES`), so the report hook masks their variables without a remote browser too; a
+new secret variable joins `SECRET_VARIABLES`. Generated code stays clean under Bandit and Vulture: a test value
+gets a narrow `# nosec <id>  # <reason>` on its own line, an argument the signature requires gets
+`del <name>  # <reason>`; no `skips` and no whitelist. Container ports of the docker run are published through
+`publish_port` of `docker_runtime.py` (127.0.0.1 with a local engine; also the Playwright server). Smoke
 tests use the in-process OIDC, Vault and Stubber fakes; `pytest -m docker` and `pytest -m cloud` never run in the
 default run or CI. The combos `py-auth-keycloak-single`, `py-pip-auth-oidc-api-single` and
 `py-secrets-vault-aws-poetry-multi` run locally with `HARNESS_DOCKER=1` and `PW_CHANNEL=msedge`;

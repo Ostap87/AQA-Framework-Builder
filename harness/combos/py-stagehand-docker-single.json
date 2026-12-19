@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pystagehanddockersingle",
     "version": "0.1.0",
-    "description": "Stagehand web tests with the Playwright API client and the Docker files (the smoke run passes in the container; the Stagehand tests of the full run need Chrome), with uv, ruff and mypy",
+    "description": "Stagehand web tests with the Playwright API client and the Docker files (the smoke run passes in the container; the Stagehand tests of the full run need Chrome), with uv, ruff, mypy, Bandit and Vulture",
     "environments": [
       "dev",
       "stage"
@@ -36,7 +36,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "github"

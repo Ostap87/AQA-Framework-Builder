@@ -1,8 +1,13 @@
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 """Where the browsers of the tests run when not on this machine: the connect options of the conftest.py fixture."""
+{{else}}
+"""The secrets the conftest.py redaction masks in the test reports: the environment variables that hold them."""
+{{/if}}
 
 {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 from collections.abc import Mapping
 {{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 from typing import Any, Final
 from urllib.parse import parse_qsl, urlsplit
 
@@ -13,6 +18,10 @@ from .redact import redact, secret_forms
 
 PLAYWRIGHT_VERSION: Final = "{{py.playwright}}"
 """The Playwright version of this project: a Playwright server must run the same one, and a cloud is told it."""
+{{else}}
+from typing import Final
+
+{{/if}}
 {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager)}}
 SECRET_VARIABLES: Final = (
 {{#if has.azurePlaywright}}
@@ -45,8 +54,14 @@ SECRET_VARIABLES: Final = (
 {{else}}
 SECRET_VARIABLES: Final[tuple[str, ...]] = ()
 {{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 """The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks): the keys and
 the user names, which name the paid account{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}, and the secrets of the identity provider and the secret store{{/if}}."""
+{{else}}
+"""The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks): the secrets
+of the {{#if has.authClient}}identity provider{{#if (or has.hashicorpVault has.awsSecretsManager)}} and the {{/if}}{{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secret store{{/if}}."""
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 _LAUNCH_OPTIONS_HEADER: Final = "x-playwright-launch-options"
 
 
@@ -107,4 +122,5 @@ def required(environ: Mapping[str, str], keys: tuple[str, ...], message: str) ->
     if not all(values):
         raise ValueError(message)
     return values
+{{/if}}
 {{/if}}

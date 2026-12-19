@@ -322,9 +322,13 @@ loop (працює поруч із pytest-playwright); `close()` має лиша
 multi-проєктів (`py.infraDirs`, таблиця шляхів README). Згенерований код не має показувати секрети у виводі pytest із
 типовими параметрами, `--tb=long`, `--full-trace`, `--showlocals` і `--junitxml`: чисті помилки піднімаються поза
 блоками `except` на межі бібліотеки, секретні поля мають `field(repr=False, compare=False)`, значення, які отримують
-тести (токени), загортаються в `SecretText`, токени перевіряються як булеві значення чи числа з повідомленням. Порти
+тести (токени), загортаються в `SecretText`, токени перевіряються як булеві значення чи числа з повідомленням. Кожна опція auth і
+secrets тягне й `infra-base` (`infra/redact.py`, `SECRET_VARIABLES`), тож хук звіту маскує їхні змінні й без
+віддаленого браузера; нова секретна змінна додається до `SECRET_VARIABLES`. Згенерований код чистий для Bandit і
+Vulture: тестове значення отримує вузький `# nosec <id>  # <причина>` на своєму рядку, аргумент, якого вимагає
+сигнатура, — `del <ім'я>  # <причина>`; без `skips` і без whitelist. Порти
 контейнерів docker-запуску публікуються через `publish_port` з `docker_runtime.py` (127.0.0.1 з локальним
-двигуном). Smoke-тести працюють із заглушками OIDC, Vault і Stubber у тому ж процесі;
+двигуном; так само Playwright-сервер). Smoke-тести працюють із заглушками OIDC, Vault і Stubber у тому ж процесі;
 `pytest -m docker` і `pytest -m cloud` не запускаються ні в типовому запуску, ні в CI. Combos
 `py-auth-keycloak-single`, `py-pip-auth-oidc-api-single` і `py-secrets-vault-aws-poetry-multi` локально запускаються з
 `HARNESS_DOCKER=1` і `PW_CHANNEL=msedge`; `generate-python-infrastructure-auth.test.ts` покриває опції.

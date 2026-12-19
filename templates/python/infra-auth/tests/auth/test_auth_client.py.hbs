@@ -129,18 +129,18 @@ def test_a_token_is_renewed_30_seconds_before_it_expires(oidc_stub: OidcStub) ->
 
 @pytest.mark.smoke
 def test_password_grant_for_a_test_user(oidc_stub: OidcStub) -> None:
-    client = AuthClient(stub_settings(oidc_stub, username="tester", password="stub-password", scope="openid"))
+    client = AuthClient(stub_settings(oidc_stub, username="tester", password="stub-password", scope="openid"))  # nosec B106  # test values of the stub, not credentials
 
     client.access_token()
 
     assert oidc_stub.token_requests == [
-        {"grant_type": "password", "username": "tester", "password": "stub-password", "scope": "openid"}
+        {"grant_type": "password", "username": "tester", "password": "stub-password", "scope": "openid"}  # nosec B105  # a test value of the stub, not a credential
     ]
 
 
 @pytest.mark.smoke
 def test_a_public_client_sends_only_its_id(oidc_stub: OidcStub) -> None:
-    client = AuthClient(stub_settings(oidc_stub, client_id=STUB_PUBLIC_CLIENT_ID, client_secret=""))
+    client = AuthClient(stub_settings(oidc_stub, client_id=STUB_PUBLIC_CLIENT_ID, client_secret=""))  # nosec B106  # a public client: no secret
 
     assert client.access_token() == "token-1"
     assert oidc_stub.token_requests == [{"grant_type": "client_credentials", "client_id": STUB_PUBLIC_CLIENT_ID}]
@@ -148,7 +148,7 @@ def test_a_public_client_sends_only_its_id(oidc_stub: OidcStub) -> None:
 
 @pytest.mark.smoke
 def test_a_rejected_client_gets_the_provider_error_never_the_secret(oidc_stub: OidcStub) -> None:
-    client = AuthClient(stub_settings(oidc_stub, client_secret="wrong-stub-secret"))
+    client = AuthClient(stub_settings(oidc_stub, client_secret="wrong-stub-secret"))  # nosec B106  # test values of the stub, not credentials
 
     with pytest.raises(AuthError, match=r"HTTP 401 \(invalid_client: Client authentication failed\)") as error:
         client.access_token()
@@ -170,8 +170,8 @@ def test_the_basic_credentials_are_form_encoded_so_any_secret_arrives_intact(oid
 @pytest.mark.smoke
 def test_secrets_are_left_out_of_the_equality_of_the_settings() -> None:
     # pytest prints both sides of a failed ==: a secret in the comparison would show in the report.
-    first = AuthSettings(client_id=STUB_CLIENT_ID, client_secret="first-stub-secret", password="first-stub-password")
-    second = AuthSettings(client_id=STUB_CLIENT_ID, client_secret="other-stub-secret", password="other-stub-password")
+    first = AuthSettings(client_id=STUB_CLIENT_ID, client_secret="first-stub-secret", password="first-stub-password")  # nosec B106  # test values of the stub, not credentials
+    second = AuthSettings(client_id=STUB_CLIENT_ID, client_secret="other-stub-secret", password="other-stub-password")  # nosec B106  # test values of the stub, not credentials
 
     same = first == second
     assert same, "the secrets take part in =="
@@ -181,7 +181,7 @@ def test_secrets_are_left_out_of_the_equality_of_the_settings() -> None:
 def test_a_secret_is_sent_only_over_https_or_to_localhost(oidc_stub: OidcStub) -> None:
     for settings in (
         AuthSettings(issuer="http://idp.example.com/realms/aqa", client_id=STUB_CLIENT_ID),
-        AuthSettings(token_url="http://idp.example.com/token", client_id=STUB_CLIENT_ID),
+        AuthSettings(token_url="http://idp.example.com/token", client_id=STUB_CLIENT_ID),  # nosec B106  # a token URL, not a token
     ):
         with pytest.raises(AuthError, match=r"must be an https URL \(http only to localhost, or with AUTH_ALLOW_HTTP"):
             AuthClient(settings).access_token()
@@ -288,7 +288,7 @@ def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: O
     # A password that looks like a port, then a ?, reads as a query (`https://u:12?pw@idp`): the errors of the token
     # endpoint show only the scheme of such a URL.
     client = AuthClient(
-        stub_settings(oidc_stub, token_url=f"{oidc_stub.issuer}/token?tenant=stub-password", client_secret="wrong")
+        stub_settings(oidc_stub, token_url=f"{oidc_stub.issuer}/token?tenant=stub-password", client_secret="wrong")  # nosec B106  # test values of the stub, not credentials
     )
 
     masked = r"the token endpoint http://\*\*\* answered HTTP 401 \(invalid_client"
@@ -446,7 +446,7 @@ def test_an_unusable_token_answer_is_an_auth_error_without_the_token(oidc_stub: 
         (STUB_DEEP_JSON_CLIENT_ID, r"answered HTTP 200\.$"),
     ):
         with pytest.raises(AuthError, match=message) as error:
-            AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret="")).access_token()
+            AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret="")).access_token()  # nosec B106  # a public client: no secret
         leaked = "token-" in str(error.value) or (error.value.__cause__ or error.value.__context__) is not None
         assert not leaked, "the error carries the answer of the token endpoint"
 
@@ -454,7 +454,7 @@ def test_an_unusable_token_answer_is_an_auth_error_without_the_token(oidc_stub: 
 @pytest.mark.smoke
 @pytest.mark.parametrize("client_id", ["stub-expired-token", "stub-negative-expiry"])
 def test_a_token_without_a_positive_lifetime_is_not_cached(oidc_stub: OidcStub, client_id: str) -> None:
-    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""))
+    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""))  # nosec B106  # a public client: no secret
 
     assert client.access_token() == "token-1"
     assert client.access_token() == "token-2"
@@ -465,7 +465,7 @@ def test_a_token_without_a_positive_lifetime_is_not_cached(oidc_stub: OidcStub, 
 def test_a_token_is_kept_for_a_day_at_most(oidc_stub: OidcStub, client_id: str) -> None:
     # 10**400 overflows a float and 1e308 would keep the token for ever: both count as a day.
     clock = [1000.0]
-    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""), now=lambda: clock[0])
+    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""), now=lambda: clock[0])  # nosec B106  # a public client: no secret
 
     assert client.access_token() == "token-1"
     clock[0] += 86400 - 31
@@ -485,7 +485,7 @@ def test_the_renewal_time_follows_the_expiry_of_the_token(
 ) -> None:
     # 40 s: renewed after half its lifetime; no expires_in: 300 s, renewed 30 s before; "120": read as 120 s.
     clock = [1000.0]
-    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""), now=lambda: clock[0])
+    client = AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret=""), now=lambda: clock[0])  # nosec B106  # a public client: no secret
 
     assert client.access_token() == "token-1"
     clock[0] += renewed_after - 1

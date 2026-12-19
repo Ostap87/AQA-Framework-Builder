@@ -1,13 +1,17 @@
 {{#if project.includeExamples}}
-"""The redaction of secrets in test reports, and a failed connect that names no key."""
+"""The redaction of secrets in test reports{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}, and a failed connect that names no key{{/if}}."""
 
 import json
 from urllib.parse import quote, quote_plus
 
 import pytest
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 from playwright.sync_api import Playwright
 
 {{pyImport py.packages.core ".infra" "ConnectOptions, connect"}}
+{{else}}
+
+{{/if}}
 {{pyImport py.packages.core ".infra.redact" "MASK, environ_secrets, redact, redaction_hooks"}}
 
 FAKE_KEY = "fake key+value/1"
@@ -63,6 +67,7 @@ def test_the_report_hook_masks_the_failure_text_and_the_captured_output(
     assert stop.value.value is report
     assert report.longreprtext == f"E   ValueError: endpoint wss://cloud.example.com/?key={MASK}"
     assert report.sections == [("Captured stdout call", f"Authorization: Bearer {MASK}")]
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 
 
 @pytest.mark.smoke
@@ -88,4 +93,5 @@ def test_a_failed_connect_names_the_endpoint_without_its_query_and_no_key(playwr
     assert "fake" not in str(failure.value)
     assert failure.value.__cause__ is None
     assert failure.value.__suppress_context__
+{{/if}}
 {{/if}}

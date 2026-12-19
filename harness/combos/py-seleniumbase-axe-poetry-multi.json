@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyseleniumbaseaxepoetrymulti",
     "version": "0.1.0",
-    "description": "Poetry project of modules with SeleniumBase on pytest-xdist workers, the requests API client and axe-core injected through the WebDriver, Ruff, mypy, Pyright and deptry, on Bitbucket Pipelines",
+    "description": "Poetry project of modules with SeleniumBase on pytest-xdist workers, the requests API client and axe-core injected through the WebDriver, Ruff, mypy, Pyright, Bandit, Vulture and deptry, on Bitbucket Pipelines",
     "environments": [
       "dev",
       "stage"
@@ -45,6 +45,8 @@
       "ruff",
       "mypy",
       "pyright",
+      "bandit",
+      "vulture",
       "deptry"
     ],
     "vcs": [

@@ -30,7 +30,7 @@ STUB_ODD_CLIENTS: dict[str, dict[str, object]] = {
     "stub-boolean-expiry": {"expires_in": True},
     "stub-huge-expiry": {"expires_in": 10**400},  # an integer no float can hold
     "stub-endless-expiry": {"expires_in": 1e308},
-    "stub-mac-token": {"token_type": "mac"},
+    "stub-mac-token": {"token_type": "mac"},  # nosec B105  # a token type, not a token
     "stub-expired-token": {"expires_in": 0},
     "stub-negative-expiry": {"expires_in": -60},
     "stub-short-expiry": {"expires_in": 40},
@@ -74,6 +74,7 @@ class _StubHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args: Any) -> None:
         """Keeps the request log of the stub out of the test output."""
+        del format, args  # nothing is logged
 
     def _send(self, status: int, body: str, content_type: str = "application/json") -> None:
         data = body.encode()
@@ -151,7 +152,7 @@ class _StubHandler(BaseHTTPRequestHandler):
         token = f"token-{len(stub.token_requests)}"
         answer = {
             "access_token": token,
-            "token_type": "Bearer",
+            "token_type": "Bearer",  # nosec B105  # a token type, not a token
             "expires_in": 300,
             **STUB_ODD_CLIENTS.get(client_id, {}),
         }

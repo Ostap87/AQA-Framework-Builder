@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pypipauthoidcapisingle",
     "version": "0.1.0",
-    "description": "Auth0, Okta, Microsoft Entra ID and a generic OIDC provider (Authlib token client, Requests with the bearer token, a cloud check left out) without web tests, with pip, ruff and mypy in a single project",
+    "description": "Auth0, Okta, Microsoft Entra ID and a generic OIDC provider (Authlib token client, Requests with the bearer token, a cloud check left out) without web tests, with pip, ruff, mypy, Bandit and Vulture in a single project",
     "environments": [
       "dev",
       "stage"
@@ -37,7 +37,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "github"
@@ -54,10 +56,10 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 68,
-    "smokeTestsMax": 68,
-    "fullTestsMin": 70,
-    "fullTestsMax": 70,
+    "smokeTestsMin": 71,
+    "smokeTestsMax": 71,
+    "fullTestsMin": 73,
+    "fullTestsMax": 73,
     "fullRunExceedsSmoke": true
   }
 }

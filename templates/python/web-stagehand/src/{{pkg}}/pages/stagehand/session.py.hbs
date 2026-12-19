@@ -66,6 +66,7 @@ class StagehandSession:
     def __exit__(
         self, kind: type[BaseException] | None, error: BaseException | None, traceback: TracebackType | None
     ) -> None:
+        del kind, error, traceback  # closes the session whatever happened
         self.close()
 
     @property

@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyseleniumaxesingle",
     "version": "0.1.0",
-    "description": "uv project with Selenium WebDriver, the requests API client and axe-core injected through the WebDriver, the code checks Ruff, mypy, Pyright and deptry, Sonar and gitleaks on GitHub Actions",
+    "description": "uv project with Selenium WebDriver, the requests API client and axe-core injected through the WebDriver, the code checks Ruff, mypy, Pyright, Bandit, Vulture and deptry, Sonar and gitleaks on GitHub Actions",
     "environments": [
       "dev",
       "stage"
@@ -41,6 +41,8 @@
       "ruff",
       "mypy",
       "pyright",
+      "bandit",
+      "vulture",
       "deptry",
       "gitleaks",
       "sonar"

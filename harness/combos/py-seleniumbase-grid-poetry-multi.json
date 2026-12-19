@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyseleniumbasegridpoetrymulti",
     "version": "0.1.0",
-    "description": "Poetry project of modules with Selenium WebDriver and SeleniumBase on pytest-xdist workers, both on a Selenium Grid from BROWSER_REMOTE_URL (a Grid container under the docker tag), the requests API client, ruff and mypy, on GitLab CI with the Ukrainian tutorial",
+    "description": "Poetry project of modules with Selenium WebDriver and SeleniumBase on pytest-xdist workers, both on a Selenium Grid from BROWSER_REMOTE_URL (a Grid container under the docker tag), the requests API client, ruff, mypy, Bandit and Vulture, on GitLab CI with the Ukrainian tutorial",
     "environments": [
       "dev",
       "stage"
@@ -41,7 +41,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "gitlab"

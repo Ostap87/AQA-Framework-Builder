@@ -516,7 +516,11 @@ describe('Selenium Grid (R-P400..)', () => {
     expect(text(plain, 'tests/conftest.py')).not.toContain('selenium_grid');
     expect(text(plain, '.env.example')).not.toContain('BROWSER_REMOTE_URL');
     expect(plain.has(`src/${PKG}/config/selenium_grid.py`)).toBe(false);
-    expect(text(gen({ infrastructure: ['playwright-server'] }), `src/${PKG}/docker/docker_runtime.py`)).not.toMatch(/publish_port|container_host/);
+    expect(text(gen({ nonfunctional: ['zap'] }), `src/${PKG}/docker/docker_runtime.py`)).not.toMatch(/publish_port|container_host/);
+    // The Playwright server has no authentication, so its test publishes the port on 127.0.0.1 too (QA 9h QH-2).
+    const server = gen({ infrastructure: ['playwright-server'] });
+    expect(text(server, `src/${PKG}/docker/docker_runtime.py`)).toContain('def publish_port(container: DockerContainer, port: int) -> DockerContainer:\n');
+    expect(text(server, 'tests/infra/test_playwright_server.py')).toContain('    with publish_port(container, 3000):\n');
   });
 
   it('next to a Playwright server the README says the Selenium tests use the Grid', () => {

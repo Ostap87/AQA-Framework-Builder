@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyseleniumplaywrightcloudssingle",
     "version": "0.1.0",
-    "description": "Playwright and Selenium WebDriver side by side with the Playwright server (Testcontainers) and BrowserStack, which connect the Playwright browsers only (the Selenium tests stay local), with uv, ruff and mypy",
+    "description": "Playwright and Selenium WebDriver side by side with the Playwright server (Testcontainers) and BrowserStack, which connect the Playwright browsers only (the Selenium tests stay local), with uv, ruff, mypy, Bandit and Vulture",
     "environments": [
       "dev",
       "stage"
@@ -37,7 +37,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "github"

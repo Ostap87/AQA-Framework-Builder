@@ -426,7 +426,7 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     const stub = text(tree, `src/${PKG}/auth/oidc_stub.py`);
     expect(stub).toContain('elif self.path == "/moved/.well-known/openid-configuration":');
     expect(stub).toContain('"token_endpoint": stub.token_endpoint or f"{stub.issuer}/token"');
-    expect(text(tree, 'tests/auth/conftest.py')).toContain('    _oidc_server.token_endpoint = ""\n');
+    expect(text(tree, 'tests/auth/conftest.py')).toContain('    _oidc_server.token_endpoint = ""  # nosec B105  # an endpoint URL, not a token\n');
     const tests = text(tree, 'tests/auth/test_auth_client.py');
     expect(tests).toContain('def test_a_redirect_of_the_discovery_document_is_not_followed(oidc_stub: OidcStub) -> None:');
     expect(tests).toContain('def test_the_token_endpoint_of_the_discovery_document_follows_the_url_rules(');
@@ -490,6 +490,27 @@ describe('together with the remote browsers and the reporting plugins (plan 9h i
       expect(infra, name).toContain(`    "${name}",\n`);
     }
     expect(infra).not.toContain('SECRET_VARIABLES: Final[tuple[str, ...]] = ()');
+  });
+
+  it('without a remote browser an auth or secrets option still masks its values in the reports (QA 9h QH-3, R-P436)', () => {
+    const cases: [string, string[]][] = [
+      ['keycloak', ['AUTH_CLIENT_SECRET', 'AUTH_PASSWORD']],
+      ['hashicorp-vault', ['VAULT_TOKEN']],
+      ['aws-secrets-manager', ['AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN']],
+    ];
+    for (const [id, names] of cases) {
+      const tree = gen({ infrastructure: [id] });
+      expect(tree.has(`src/${PKG}/infra/redact.py`), id).toBe(true);
+      const infra = text(tree, `src/${PKG}/infra/__init__.py`);
+      for (const name of names) expect(infra, `${id} ${name}`).toContain(`    "${name}",\n`);
+      expect(infra, id).not.toMatch(/playwright|urllib|def connect/);
+      const conftest = text(tree, 'tests/conftest.py');
+      expect(conftest, id).toContain(`from ${PKG}.infra import SECRET_VARIABLES\nfrom ${PKG}.infra.redact import redaction_hooks\n`);
+      expect(conftest, id).toContain('pytest_runtest_makereport = redaction_hooks(SECRET_VARIABLES)[0]\n');
+      expect(conftest.match(/pytest_assertrepr_compare/g), id).toBeNull();
+      expect(text(tree, 'tests/infra/test_redact.py'), id).not.toMatch(/playwright|connect/);
+    }
+    expect(gen({}).has(`src/${PKG}/infra/redact.py`)).toBe(false);
   });
 
   it('the token fixtures join the one pytest_plugins list of the reporting plugins', () => {

@@ -54,7 +54,7 @@ def test_an_empty_url_means_a_local_browser_and_a_grid_url_keeps_its_credentials
     grid = remote_grid("http://fake-user:fake%40secret@localhost/wd/hub/")
     assert grid == Grid("http://localhost:80/wd/hub", "fake-user", "fake@secret")
     assert grid is not None
-    assert grid.password == "fake@secret"
+    assert grid.password == "fake@secret"  # nosec B105  # a test value, not a credential
     assert repr(grid) == "Grid(url='http://localhost:80/wd/hub')"
     assert grid.origin == "http://localhost:80"
     assert remote_grid("https://grid.example.com") == Grid("https://grid.example.com:443")
@@ -214,7 +214,7 @@ def selenium_grid(pytestconfig: pytest.Config) -> Iterator[tuple[str, str]]:
         )
     )
     if settings.base_url is None:
-        container.with_copy_into_container(pytestconfig.rootpath / "demo_sut", "/tmp")
+        container.with_copy_into_container(pytestconfig.rootpath / "demo_sut", "/tmp")  # nosec B108  # /tmp inside the container
     with publish_port(container, GRID_PORT), pytest.MonkeyPatch.context() as patch:
         app = settings.base_url
         if app is None:

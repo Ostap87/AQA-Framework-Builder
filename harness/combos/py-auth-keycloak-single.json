@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyauthkeycloaksingle",
     "version": "0.1.0",
-    "description": "Keycloak (Authlib token client, a browser storage state, Playwright requests with the bearer token, a docker run against a Keycloak container) with uv, ruff and mypy in a single project",
+    "description": "Keycloak (Authlib token client, a browser storage state, Playwright requests with the bearer token, a docker run against a Keycloak container) with uv, ruff, mypy, Bandit and Vulture in a single project",
     "environments": [
       "dev",
       "stage"
@@ -36,7 +36,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "github"
@@ -50,10 +52,10 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 76,
-    "smokeTestsMax": 76,
-    "fullTestsMin": 81,
-    "fullTestsMax": 81,
+    "smokeTestsMin": 79,
+    "smokeTestsMax": 79,
+    "fullTestsMin": 84,
+    "fullTestsMax": 84,
     "fullRunExceedsSmoke": true,
     "docker": true
   }

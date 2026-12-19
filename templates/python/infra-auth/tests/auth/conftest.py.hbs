@@ -20,6 +20,6 @@ def oidc_stub(_oidc_server: OidcStub) -> OidcStub:
     endpoint of the stub in its discovery document."""
     _oidc_server.token_requests.clear()
     _oidc_server.basic_credentials.clear()
-    _oidc_server.token_endpoint = ""
+    _oidc_server.token_endpoint = ""  # nosec B105  # an endpoint URL, not a token
     return _oidc_server
 {{/if}}

@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyinfrastructuresingle",
     "version": "0.1.0",
-    "description": "Docker files, a remote Playwright server (Testcontainers) and the four cloud browsers behind the cloud tag, with uv, ruff and mypy",
+    "description": "Docker files, a remote Playwright server (Testcontainers) and the four cloud browsers behind the cloud tag, with uv, ruff, mypy, Bandit and Vulture",
     "environments": [
       "dev",
       "stage"
@@ -36,7 +36,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "github"

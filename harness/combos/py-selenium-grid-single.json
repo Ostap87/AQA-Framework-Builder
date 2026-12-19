@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyseleniumgridsingle",
     "version": "0.1.0",
-    "description": "uv project with Selenium WebDriver on a Selenium Grid from BROWSER_REMOTE_URL (a Grid container under the docker tag) and the requests API client, loguru, ruff and mypy, on GitHub Actions",
+    "description": "uv project with Selenium WebDriver on a Selenium Grid from BROWSER_REMOTE_URL (a Grid container under the docker tag) and the requests API client, loguru, ruff, mypy, Bandit and Vulture, on GitHub Actions",
     "environments": [
       "dev",
       "stage"
@@ -38,7 +38,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "github"

@@ -200,7 +200,9 @@ show the value, so tests check token lengths or claims, never the text. HashiCor
 Secrets Manager (boto3 1.45.0, the pin of the `aws-sdk` option) implement one `SecretStore` protocol; the Vault
 address follows the same URL rules, also without a query or fragment (`VAULT_ALLOW_HTTP=1` allows http to a test
 server). Smoke tests run against in-process stubs; Keycloak, Vault and the moto emulator run in Docker under
-`pytest -m docker`, real cloud services only under `pytest -m cloud`, and neither runs in the generated CI.
+`pytest -m docker`, real cloud services only under `pytest -m cloud`, and neither runs in the generated CI. With any
+of these options the conftest hook of `infra/redact.py` masks `AUTH_CLIENT_SECRET`, `AUTH_PASSWORD`, `VAULT_TOKEN`
+and the AWS secret keys with `***` in the terminal, junit.xml and the HTML report, also without a remote browser.
 
 **Python plan 9h (Selenium Grid).** The Python Infrastructure step gains `selenium-grid`, which requires Selenium or
 SeleniumBase. With `BROWSER_REMOTE_URL` set, Selenium opens a Remote WebDriver session on the Grid. The user and

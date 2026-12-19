@@ -53,12 +53,21 @@ from {{py.packages.core}}.config.env import settings
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 {{pyImport py.packages.core ".infra" "SECRET_VARIABLES, ConnectOptions, connect"}}
 {{/if}}
+{{/if}}
+{{#unless (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}
+{{pyImport py.packages.core ".infra" "SECRET_VARIABLES"}}
+{{/if}}
+{{/unless}}
+{{#if has.playwrightWeb}}
 {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 {{pyImport py.packages.core ".infra.cloud_browser" "cloud_connect_options"}}
 {{/if}}
-{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager))}}
 {{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
 {{/if}}
+{{#if has.playwrightWeb}}
 {{#if has.playwrightServer}}
 {{pyImport py.packages.core ".infra.remote_browser" "remote_connect_options"}}
 {{/if}}
@@ -274,6 +283,15 @@ def launch_browser(
 pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))
 {{/if}}
 {{/if}}
+{{#unless (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}
+
+
+# Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,
+# junit.xml, the HTML report). Another secret: pass the names of its variables too.
+pytest_runtest_makereport = redaction_hooks(SECRET_VARIABLES)[0]
+{{/if}}
+{{/unless}}
 {{#if has.seleniumbase}}
 
 

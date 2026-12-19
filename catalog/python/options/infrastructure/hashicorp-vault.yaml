@@ -23,7 +23,8 @@ details:
     the VAULT_* variables), src/<package>/secrets/vault_server.py (hashicorp/vault:2.2.2 in dev mode with a random root
     token per run), the VAULT_* keys in .env.example and tests/secrets/test_vault_secret_store.py (smoke: an in-process
     KV v2 stub; pytest -m docker: a dev server). The token is read only from VAULT_TOKEN and sent only over https or to
-    localhost (VAULT_ALLOW_HTTP=1 for a test server); redirects are not followed. hvac is the client HashiCorp lists for
+    localhost (VAULT_ALLOW_HTTP=1 for a test server); redirects are not followed; the report redaction of
+    src/<package>/infra/ (redact.py) masks VAULT_TOKEN in the test reports. hvac is the client HashiCorp lists for
     Python, with typeshed stubs (types-hvac) for mypy. Vault is BUSL-1.1 (free to self-host for internal use and
     testing; OpenBao is the MPL-2.0 fork with the same API); HCP Vault is paid. When not: your secrets live in a cloud
     secret manager or in the CI system's own secret store.
@@ -37,7 +38,7 @@ details:
     з випадковим root-токеном на кожен запуск), ключі VAULT_* у .env.example і tests/secrets/test_vault_secret_store.py
     (smoke: заглушка KV v2 у тому ж процесі; pytest -m docker: dev-сервер). Токен читається лише з VAULT_TOKEN і
     надсилається лише через https або на localhost (VAULT_ALLOW_HTTP=1 для тестового сервера); перенаправлення не
-    виконуються. hvac — клієнт, якого HashiCorp наводить для Python, із заглушками typeshed (types-hvac) для mypy. Vault
+    виконуються; маскування звітів src/<пакет>/infra/ (redact.py) ховає VAULT_TOKEN у звітах тестів. hvac — клієнт, якого HashiCorp наводить для Python, із заглушками typeshed (types-hvac) для mypy. Vault
     має ліцензію BUSL-1.1 (безкоштовний для самостійного розгортання для внутрішнього використання й тестування; OpenBao
     — форк під MPL-2.0 з тим самим API); HCP Vault платний. Коли не підходить: ваші секрети зберігаються в хмарному
     менеджері секретів або у сховищі секретів самої CI-системи.
@@ -74,7 +75,7 @@ versions:
         version: 4.15.0
         dev: true
     taggedRuns: [docker]
-templates: [infra-secrets, infra-vault]
+templates: [infra-base, infra-secrets, infra-vault]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/hvac/

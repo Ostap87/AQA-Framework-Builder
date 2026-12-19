@@ -76,6 +76,7 @@ def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tupl
         item: pytest.Item, call: pytest.CallInfo[None]
     ) -> Generator[None, pytest.TestReport, pytest.TestReport]:
         __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+        del item, call  # the hook signature: the report is all it needs
         report = yield
         secrets = environ_secrets(variables)
         if not secrets:
@@ -91,6 +92,7 @@ def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tupl
         return report
 
     def pytest_assertrepr_compare(config: pytest.Config, op: str, left: object, right: object) -> list[str] | None:
+        del config  # the hook signature: not needed
         if isinstance(left, hidden) or isinstance(right, hidden):
             return [f"{left!r} {op} {right!r}"]
         return None

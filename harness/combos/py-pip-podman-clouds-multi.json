@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pypippodmancloudsmulti",
     "version": "0.1.0",
-    "description": "pip in a multi-module project with the Podman files, a remote Playwright server and three cloud browsers in the core module, Chromium and Edge, without python-dotenv",
+    "description": "pip in a multi-module project with the Podman files, a remote Playwright server and three cloud browsers in the core module, Chromium and Edge, with Bandit and Vulture, without python-dotenv",
     "environments": [
       "dev",
       "stage"
@@ -41,7 +41,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "github"
