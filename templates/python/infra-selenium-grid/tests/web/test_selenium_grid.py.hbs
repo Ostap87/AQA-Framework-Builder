@@ -1,0 +1,266 @@
+{{#if project.includeExamples}}
+"""The Selenium Grid settings, and a login on a Selenium Grid in a container (`{{py.pm.run}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}`)."""
+
+import inspect
+import logging
+import os
+import re
+import secrets
+from collections.abc import Iterator
+from importlib.metadata import version
+from pathlib import Path
+from urllib.parse import quote, urlsplit
+
+import pytest
+import urllib3
+{{#if has.seleniumbase}}
+from seleniumbase import SB
+{{/if}}
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import HttpWaitStrategy
+
+from {{py.packages.core}}.config.env import settings
+{{pyImport py.packages.core ".config.selenium_grid" "GRID_IMAGE, Grid, hide_credentials_in_logs, remote_grid, seleniumbase_options"}}
+{{pyImport dockerHelper.module "container_host, container_url, publish_port, require_docker"}}
+{{#if has.selenium}}
+from {{py.packages.ui}}.pages.selenium.driver import start_driver
+from {{py.packages.ui}}.pages.selenium.login_page import LoginPage
+{{/if}}
+{{#if has.seleniumbase}}
+{{pyImport py.packages.ui ".pages.seleniumbase.login_page" "LoginPage as SeleniumBaseLoginPage"}}
+{{/if}}
+
+pytest_plugins = ("pytester",)
+
+GRID_PORT = 4444
+DEMO_SUT_PORT = 4310
+# The demo app runs inside the Grid container, where its browsers open 127.0.0.1: the app needs Python only, which the
+# image has, and an address of this machine is not reachable from every Docker engine. Keep demo_sut to the standard
+# library of the image's python3.
+START_DEMO_SUT = (
+    f"cd /tmp && (python3 -m demo_sut.server {DEMO_SUT_PORT} > /tmp/demo_sut.log 2>&1 &)"
+    " && for i in $(seq 1 50); do"
+    f" curl -sf -o /dev/null http://127.0.0.1:{DEMO_SUT_PORT}/health && exit 0; sleep 0.2;"
+    " done; cat /tmp/demo_sut.log; exit 1"
+)
+# Fake values the error messages and the output of pytest must not show.
+HIDDEN = ("fake-user", "fake-secret", "fake-path", "fake-token", "Zq7pw")
+
+
+@pytest.mark.smoke
+def test_an_empty_url_means_a_local_browser_and_a_grid_url_keeps_its_credentials_apart() -> None:
+    assert remote_grid("") is None
+    assert remote_grid("  ") is None
+    grid = remote_grid("http://fake-user:fake%40secret@localhost/wd/hub/")
+    assert grid == Grid("http://localhost:80/wd/hub", "fake-user", "fake@secret")
+    assert grid is not None
+    assert grid.password == "fake@secret"
+    assert repr(grid) == "Grid(url='http://localhost:80/wd/hub')"
+    assert grid.origin == "http://localhost:80"
+    assert remote_grid("https://grid.example.com") == Grid("https://grid.example.com:443")
+    assert remote_grid("http://[::1]:4444") == Grid("http://[::1]:4444")
+
+
+@pytest.mark.smoke
+def test_http_sends_a_password_to_another_machine_only_when_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("BROWSER_REMOTE_ALLOW_HTTP", raising=False)
+    with pytest.raises(ValueError, match="BROWSER_REMOTE_ALLOW_HTTP=1") as error:
+        remote_grid("http://fake-user:fake-secret@grid.example.com:4444")
+    assert not [value for value in HIDDEN if value in str(error.value)], str(error.value)
+    assert remote_grid("https://fake-user:fake-secret@grid.example.com") is not None
+    assert remote_grid("http://fake-user:fake-secret@127.0.0.1:4444") is not None
+    # SeleniumBase's --protocol=http would send them over http as well.
+    secured = remote_grid("https://fake-user:fake-secret@grid.example.com")
+    assert secured is not None
+    with pytest.raises(ValueError, match="BROWSER_REMOTE_ALLOW_HTTP=1") as error:
+        seleniumbase_options(secured, protocol="http")
+    assert not [value for value in HIDDEN if value in str(error.value)], str(error.value)
+    assert seleniumbase_options(secured, protocol="https")["protocol"] == "https"
+    monkeypatch.setenv("BROWSER_REMOTE_ALLOW_HTTP", "1")
+    assert remote_grid("http://fake-user:fake-secret@grid.example.com:4444") is not None
+    assert seleniumbase_options(secured, protocol="http")["protocol"] == "http"
+
+
+@pytest.mark.smoke
+def test_seleniumbase_gets_a_servername_with_the_port_so_it_never_means_localhost() -> None:
+    local = remote_grid("http://localhost:4444")
+    assert local is not None
+    assert seleniumbase_options(local) == {"protocol": "http", "servername": "localhost:4444", "port": "4444"}
+    assert seleniumbase_options(local, "5555") == {"protocol": "http", "servername": "localhost:5555", "port": "5555"}
+    # Selenium sends the user and password of the URL as they are: SeleniumBase gets them decoded.
+    secured = remote_grid("https://fake-user:fake%40secret%3A@grid.example.com/wd/hub")
+    assert secured is not None
+    assert seleniumbase_options(secured) == {
+        "protocol": "https",
+        "servername": "fake-user:fake@secret:@grid.example.com:443/wd/hub",
+        "port": "443",
+    }
+    for url in ("https://fake-user:fake%2Fsecret@grid.example.com", "https://fake%3Auser:fake-secret@grid.example.com"):
+        unsafe = remote_grid(url)
+        assert unsafe is not None
+        with pytest.raises(ValueError, match="SeleniumBase cannot pass") as error:
+            seleniumbase_options(unsafe)
+        assert not [value for value in HIDDEN if value in str(error.value)], str(error.value)
+
+
+@pytest.mark.smoke
+def test_errors_name_the_scheme_and_the_host_at_most() -> None:
+    wrong = {
+        "ws://grid.example.com/fake-path": r"not ws://grid\.example\.com\.",
+        "ftp://[::1]/fake-path": r"not ftp://\[::1\]\.",
+        "ws://fake-user:fake-secret@grid.example.com/fake-path": r"of a Selenium Grid\.$",
+        "localhost:4444": "must start with http:// or https://",
+        # An unencoded / ? # ends the host early: the rest of the password would be the path.
+        "http://fake-user:4444/fake-secret@grid.example.com:4444": r"@ after its host.*\(http://\)",
+        "http://fake-user:fake?secret@grid.example.com": "@ after its host",
+        "http://fake-user:fake-secret@grid.example.com:4444/fake-path?token=fake-token": "no query or fragment",
+        "http://fake-user:fake-secret@grid.example.com:fake-port/fake-path": "invalid port or host",
+        "http://grid.example.com:0": "invalid port or host",
+        "http://[fake-secret/fake-path": "no valid URL",
+        "http://grid.example.com\\fake-path": "backslash",
+        "http://grid.example.com/fake path": "whitespace",
+        "http://fake-user@grid.example.com": "both a user and a password",
+        "http://fake-user:@grid.example.com": "both a user and a password",
+        "http:///fake-path": "no host",
+        "http://fake-user:fake-secret@b\u00fccher.example": "punycode",
+        "http://fake-user:fake-secret@[fe80::1%25fake-path]:4444": "punycode",
+    }
+    for url, message in wrong.items():
+        with pytest.raises(ValueError, match=message) as error:
+            remote_grid(url)
+        assert not [value for value in HIDDEN if value in str(error.value)], str(error.value)
+
+
+@pytest.mark.smoke
+def test_the_grid_image_has_the_version_of_the_selenium_package() -> None:
+    assert f"-grid-{version('selenium')}-" in GRID_IMAGE
+
+
+@pytest.mark.smoke
+def test_log_lines_show_no_user_and_password_of_a_url(caplog: pytest.LogCaptureFixture) -> None:
+    hide_credentials_in_logs()
+    hide_credentials_in_logs()
+    logger = logging.getLogger("selenium.webdriver.remote.remote_connection")
+    with caplog.at_level(logging.DEBUG, logger=logger.name):
+        logger.debug("%s %s", "POST", "http://fake-user:fake-secret@grid.example.com:4444/session")
+    assert "POST http://***@grid.example.com:4444/session" in caplog.text
+    assert not [value for value in HIDDEN if value in caplog.text], caplog.text
+
+
+@pytest.mark.smoke
+def test_pytest_l_prints_no_password_of_a_bad_url(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BROWSER_REMOTE_URL", "http://fake-user:Zq7pw@grid.example.com/fake-path?token=Zq7pw")
+    monkeypatch.setenv("GRID_FOR_SELENIUMBASE", "https://fake-user:Zq7pw%2F@grid.example.com")
+{{#if has.selenium}}
+    monkeypatch.setenv("GRID_FOR_START_DRIVER", "http://u:Zq7pw@h/x?y")
+{{/if}}
+    # The subprocess imports the packages from their source folders, as pytest does with pyproject.toml's pythonpath.
+    sources = [Path(inspect.getfile(remote_grid)).parents[2]]
+{{#if has.selenium}}
+    sources.append(Path(inspect.getfile(start_driver)).parents[3])
+{{/if}}
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(str(source) for source in sources))
+    pytester.makepyfile(
+        test_grid_url="""
+import os
+
+from {{py.packages.core}}.config.selenium_grid import remote_grid, seleniumbase_options
+{{#if has.selenium}}
+from {{py.packages.ui}}.pages.selenium.driver import start_driver
+{{/if}}
+
+
+def test_the_url() -> None:
+    remote_grid()
+
+
+def test_the_url_for_seleniumbase() -> None:
+    seleniumbase_options(remote_grid(os.environ["GRID_FOR_SELENIUMBASE"]))
+{{#if has.selenium}}
+
+
+def test_the_url_of_start_driver() -> None:
+    start_driver("chrome", os.environ["GRID_FOR_START_DRIVER"])
+{{/if}}
+"""
+    )
+    result = pytester.runpytest_subprocess("-l", "--tb=long", "-p", "no:cacheprovider")
+    result.assert_outcomes(failed={{#if has.selenium}}3{{else}}2{{/if}})
+    output = result.stdout.str() + result.stderr.str()
+    assert "Zq7pw" not in output, output
+
+
+@pytest.fixture(scope="module")
+def selenium_grid(pytestconfig: pytest.Config) -> Iterator[tuple[str, str]]:
+    """A Grid of GRID_IMAGE behind a random user and password, its port on 127.0.0.1 only with a Docker engine on this
+    machine (publish_port); yields its URL with them and the address of the app its browsers open.
+
+    The app is BASE_URL when it is set (the Grid must reach it), else the demo app, started inside the container.
+    """
+    require_docker()
+    # The password has an @ and a : that the URL percent-encodes.
+    user, password = f"grid-{secrets.token_hex(4)}", f"{secrets.token_urlsafe(16)}@:"
+    # The first run pulls the image (about 1 GB to download, 3.4 GB on disk).
+    container = (
+        DockerContainer(GRID_IMAGE)
+        .with_kwargs(shm_size="2g")
+        .with_env("SE_ROUTER_USERNAME", user)
+        .with_env("SE_ROUTER_PASSWORD", password)
+        .waiting_for(
+            HttpWaitStrategy(GRID_PORT, "/status")
+            .with_basic_credentials(user, password)
+            .for_response_predicate(lambda body: re.search(r'"ready"\s*:\s*true', body) is not None)
+            .with_startup_timeout(180)
+        )
+    )
+    if settings.base_url is None:
+        container.with_copy_into_container(pytestconfig.rootpath / "demo_sut", "/tmp")
+    with publish_port(container, GRID_PORT), pytest.MonkeyPatch.context() as patch:
+        app = settings.base_url
+        if app is None:
+            started = container.exec(["sh", "-c", START_DEMO_SUT])
+            assert started.exit_code == 0, started.output.decode(errors="replace")
+            app = f"http://127.0.0.1:{DEMO_SUT_PORT}"
+        host = container_host(container)
+        if host not in ("localhost", "127.0.0.1"):
+            # A remote Docker engine: the Grid's password goes there over http (a test Grid of this run).
+            patch.setenv("BROWSER_REMOTE_ALLOW_HTTP", "1")
+        address = container_url(container, GRID_PORT).removeprefix("http://")
+        yield f"http://{quote(user, safe='')}:{quote(password, safe='')}@{address}", app
+
+
+@pytest.mark.docker
+def test_the_grid_takes_no_request_without_its_password(selenium_grid: tuple[str, str]) -> None:
+    parts = urlsplit(selenium_grid[0])
+    response = urllib3.request("GET", f"http://{parts.netloc.rpartition('@')[2]}/status", retries=False)
+    assert response.status == 401
+{{#if has.selenium}}
+
+
+@pytest.mark.docker
+def test_a_selenium_session_on_the_grid_logs_in(selenium_grid: tuple[str, str]) -> None:
+    grid_url, app = selenium_grid
+    driver = start_driver("chrome", grid_url)
+    try:
+        login = LoginPage(driver, app)
+        login.open()
+        login.log_in("demo-user", "demo-password")
+        assert login.message() == "Welcome, demo-user!"
+    finally:
+        driver.quit()
+{{/if}}
+{{#if has.seleniumbase}}
+
+
+@pytest.mark.docker
+def test_a_seleniumbase_session_on_the_grid_logs_in(selenium_grid: tuple[str, str]) -> None:
+    grid_url, app = selenium_grid
+    grid = remote_grid(grid_url)
+    assert grid is not None
+    with SB(browser="chrome", headless=True, **seleniumbase_options(grid)) as sb:
+        login = SeleniumBaseLoginPage(sb, app)
+        login.open()
+        login.log_in("demo-user", "demo-password")
+        assert login.message() == "Welcome, demo-user!"
+{{/if}}
+{{/if}}

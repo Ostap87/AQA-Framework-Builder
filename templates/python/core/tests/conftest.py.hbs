@@ -44,6 +44,11 @@ from demo_sut.server import running_demo_sut
 {{/unless}}
 {{/if}}
 from {{py.packages.core}}.config.env import settings
+{{#if has.seleniumbase}}
+{{#if has.seleniumGrid}}
+{{pyImport py.packages.core ".config.selenium_grid" "remote_grid, seleniumbase_options"}}
+{{/if}}
+{{/if}}
 {{#if has.playwrightWeb}}
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 {{pyImport py.packages.core ".infra" "SECRET_VARIABLES, ConnectOptions, connect"}}
@@ -275,6 +280,12 @@ pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VA
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config: pytest.Config) -> None:
     """Hands BROWSER to SeleniumBase's --browser unless --browser is given; headless unless --headed is given.
+{{#if has.seleniumGrid}}
+
+    BROWSER_REMOTE_URL becomes SeleniumBase's --server, --protocol and --port (its Selenium Grid) unless --server is
+    given (SeleniumBase has no --servername); a --protocol or --port given replaces that part of the URL. An invalid
+    URL, or a --protocol=http that sends its user and password where BROWSER_REMOTE_URL may not, is a usage error.
+{{/if}}
 
     --browser counts on the command line, in PYTEST_ADDOPTS and in the addopts of pyproject.toml.
     """
@@ -285,6 +296,9 @@ def pytest_configure(config: pytest.Config) -> None:
     ]
     if not any(arg == "--browser" or arg.startswith("--browser=") for arg in args):
         config.option.browser = settings.browser
+{{#if has.seleniumGrid}}
+    _use_selenium_grid(config, args)
+{{/if}}
     if not config.option.headed:
         config.option.headless = True
 {{#if has.pytestXdist}}
@@ -298,6 +312,10 @@ def _download_driver(config: pytest.Config) -> None:
     Workers that download the driver at the same time replace the file another worker runs (PermissionError on Windows).
     Not for --collect-only (IDE test discovery), which starts no worker.
     """
+{{#if has.seleniumGrid}}
+    if config.option.servername != "localhost":
+        return  # the browsers run on the Selenium Grid, which has its drivers
+{{/if}}
     shortcuts = {"use_chrome": "chrome", "use_edge": "edge", "use_firefox": "firefox"}
     browser = next((name for dest, name in shortcuts.items() if config.getoption(dest, False)), config.option.browser)
     if browser not in ("chrome", "edge", "firefox"):
@@ -306,6 +324,32 @@ def _download_driver(config: pytest.Config) -> None:
         Driver(browser=browser, headless=True).quit()
     except Exception as error:
         warnings.warn(f"SeleniumBase could not prepare the {browser} driver: {error}", stacklevel=1)
+{{/if}}
+{{#if has.seleniumGrid}}
+
+
+def _given(args: list[str], option: str) -> bool:
+    return any(arg == option or arg.startswith(f"{option}=") for arg in args)
+
+
+def _use_selenium_grid(config: pytest.Config, args: list[str]) -> None:
+    """BROWSER_REMOTE_URL as SeleniumBase's options; pytest prints no local of this frame (the URL holds a password)."""
+    __tracebackhide__ = True
+    if _given(args, "--server"):
+        return
+    try:
+        grid = remote_grid()
+        if grid is None:
+            return
+        options = seleniumbase_options(
+            grid,
+            config.option.port if _given(args, "--port") else None,
+            config.option.protocol if _given(args, "--protocol") else None,
+        )
+    except ValueError as error:
+        raise pytest.UsageError(str(error)) from None
+    for name, value in options.items():
+        setattr(config.option, name, value)
 {{/if}}
 {{/if}}
 {{#if has.playwrightRequest}}

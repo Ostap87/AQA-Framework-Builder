@@ -1401,7 +1401,12 @@ and URL-encoded, with `***` in the failure text and captured output of the test 
 values shorter than 6 characters, the warnings summary and output pytest does not capture (`-s`, `log_cli`) are not
 masked. `pytest --full-trace` turns off the hiding of the frames that hold the keys: do not use it with real keys.
 {{#if (or has.selenium has.stagehand has.browserUse)}}
+{{#if has.seleniumGrid}}
+The Selenium tests use the Selenium Grid of `BROWSER_REMOTE_URL` instead (see "Selenium Grid").{{#if (or has.stagehand has.browserUse)}} The {{#if has.stagehand}}Stagehand{{/if}}{{#if has.browserUse}}{{#if has.stagehand}} and {{/if}}browser-use{{/if}} tests
+always launch their browser on this machine.{{/if}}
+{{else}}
 The {{#if has.selenium}}Selenium{{/if}}{{#if has.stagehand}}{{#if has.selenium}} and {{/if}}Stagehand{{/if}}{{#if has.browserUse}}{{#if (or has.selenium has.stagehand)}} and {{/if}}browser-use{{/if}} tests always launch their browser on this machine: only the Playwright browsers connect.
+{{/if}}
 {{/if}}
 
 {{#if has.playwrightServer}}
@@ -1421,6 +1426,49 @@ The {{#if has.selenium}}Selenium{{/if}}{{#if has.stagehand}}{{#if has.selenium}}
   requests (CI runs `-m smoke`, which leaves `cloud` out). With `CLOUD_BROWSER` set, `{{py.pm.run}}pytest` runs every {{#if (or has.selenium has.stagehand has.browserUse)}}Playwright {{/if}}web
   test in the cloud; a cloud browser reaches the addresses of this machine only through the tunnel of its cloud{{#if has.azurePlaywright}}
   (Azure Playwright Workspaces exposes them itself){{/if}}.
+{{/if}}
+
+{{/if}}
+{{#if has.seleniumGrid}}
+## Selenium Grid
+
+With `BROWSER_REMOTE_URL` set (for example `http://localhost:4444`), the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests open their
+browser on that Selenium Grid instead of this machine{{#if has.selenium}}: `start_driver()` of `{{py.paths.seleniumDriver}}` starts a Remote WebDriver
+session{{/if}}{{#if has.seleniumbase}}{{#if has.selenium}}, and{{else}}:{{/if}} `{{py.conftest}}` hands the Grid to SeleniumBase's `--server`, `--protocol` and `--port` (`--server`
+on the command line turns the Grid of the URL off, SeleniumBase has no `--servername`; `--protocol` or `--port` replaces
+that part of it, and `--protocol=http` sends a user and password only where `BROWSER_REMOTE_URL` could){{/if}}. When it is empty, the browsers launch on
+this machine. `{{py.packages.core}}.config.selenium_grid` reads the URL: http:// or https://, a host, an optional port and path, no
+query, and for a Grid with basic authentication a user and password (`https://user:password@grid.example.com:4444`).
+Write a non-ASCII host in punycode (`xn--…`), without `%` or an IPv6 zone. Percent-encode `@ : / ? # % [ ]` in them (an `@` or `:` of the password would parse, but encoding is the safe rule); a
+URL with an `@` after its host is rejected. Its errors name the scheme, host and port at most (only the scheme when the
+value has an `@`), its repr and log lines show no user and password, and `pytest -l` prints no local of its frames. A
+password goes over `http://` only to `localhost`, `127.0.0.1` or `::1`; for a test Grid elsewhere set
+`BROWSER_REMOTE_ALLOW_HTTP=1`, else use `https://`.{{#if has.seleniumbase}} SeleniumBase sends the user and password in the URL of the Grid, and
+Selenium warns about that: a user with `:` or a user or password with `/ ? # [ ] \` cannot go that way and is rejected;
+its log lines show `//***@` instead of them. SeleniumBase also adds `/wd/hub` to the path, which Grid 4 accepts.{{/if}}
+`pytest --tb=long -l` (`--showlocals`) on a failure inside Selenium{{#if has.seleniumbase}} or SeleniumBase{{/if}} can still print the Authorization header
+or the URL of their frames; `--full-trace` turns the hiding off: do not use them with a real password.
+
+A Grid of Chrome in Docker on this machine, its port on 127.0.0.1 only (add `-e SE_ROUTER_USERNAME=… -e
+SE_ROUTER_PASSWORD=…` for basic authentication):
+
+```bash
+docker run -d --rm --name selenium-grid -p 127.0.0.1:4444:4444 --shm-size=2g selenium/standalone-chrome:159.0-chromedriver-159.0-grid-4.55.0-20261212
+```
+
+Then set `BROWSER_REMOTE_URL=http://localhost:4444`; `docker stop selenium-grid` removes the Grid. Its browsers open the
+addresses from the Grid's side: the demo app the tests start on 127.0.0.1 of this machine is out of their reach, so set
+`BASE_URL` to an address the Grid reaches. The image runs Chrome only (`BROWSER` must be `chrome` or empty) and one
+session at a time{{#if has.pytestXdist}}: the pytest-xdist workers wait for each other{{/if}}; a Grid of hub and nodes runs more.
+Keep the Grid version of its tag (`4.55.0`, `GRID_IMAGE` of `{{py.packages.core}}.config.selenium_grid`) in step with the selenium
+package{{#if has.selenium}} of `pyproject.toml`{{else}} SeleniumBase installs{{/if}}.
+{{#if project.includeExamples}}
+
+`{{py.pm.run}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}` starts that image with Testcontainers behind a random user and password, its port on
+127.0.0.1 only with a Docker engine on this machine, checks that it refuses a request without them, and logs in{{#if has.selenium}} with
+Selenium{{#if has.seleniumbase}} and with SeleniumBase{{/if}}{{else}} with SeleniumBase{{/if}} on the demo app, which it starts inside the Grid container (or on `BASE_URL`
+when it is set). A smoke test compares the Grid version of `GRID_IMAGE` with the selenium package. The CI runs the smoke
+tests of the Grid settings; it never starts a Grid.
 {{/if}}
 
 {{/if}}

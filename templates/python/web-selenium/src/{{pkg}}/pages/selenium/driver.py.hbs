@@ -4,13 +4,25 @@ BROWSER picks it: chrome (default), edge or firefox. The browser must be install
 Selenium Manager, part of the selenium package, finds it and downloads the matching driver on the
 first run. The browser runs without a window (headless); to watch a test, remove the headless
 argument of its options below.
+{{#if has.seleniumGrid}}
+
+With BROWSER_REMOTE_URL set (config.selenium_grid), the session runs on that Selenium Grid instead: the Grid must offer
+the browser, and nothing is installed or downloaded on this machine.
+{{/if}}
 """
 
 from selenium import webdriver
 from selenium.webdriver.chromium.options import ChromiumOptions
+{{#if has.seleniumGrid}}
+from selenium.webdriver.common.options import ArgOptions
+from selenium.webdriver.remote.client_config import ClientConfig
+{{/if}}
 from selenium.webdriver.remote.webdriver import WebDriver
 
 from {{py.packages.core}}.config.env import settings
+{{#if has.seleniumGrid}}
+{{pyImport py.packages.core ".config.selenium_grid" "Grid, remote_grid"}}
+{{/if}}
 {{#if has.logging}}
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -18,14 +30,65 @@ _log = component_logger("selenium")
 {{/if}}
 
 
+{{#if has.seleniumGrid}}
+def _chromium(options: ChromiumOptions, local: bool = True) -> None:
+    """Headless; the CI flags below only for a browser on this machine (`local`), not for one of the Grid."""
+    options.add_argument("--headless=new")
+    if settings.ci and local:
+{{else}}
 def _chromium(options: ChromiumOptions) -> None:
     options.add_argument("--headless=new")
     if settings.ci:
+{{/if}}
         # CI containers run as root, where Chrome starts only without its sandbox, and have a small /dev/shm.
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
 
 
+{{#if has.seleniumGrid}}
+def _remote(grid: Grid, options: ArgOptions) -> WebDriver:
+    """A session on the Grid; the user and password, when the URL has them, go to its basic authentication.
+
+    An error comes without the frames of Selenium, whose locals (pytest -l) hold the Authorization header.
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the Grid holds the password
+    try:
+        return webdriver.Remote(
+            command_executor=grid.url,
+            options=options,
+            client_config=ClientConfig(remote_server_addr=grid.url, username=grid.username, password=grid.password),
+        )
+    except Exception as error:
+        raise error.with_traceback(None) from None
+
+
+def start_driver(browser: str | None = None, remote_url: str | None = None) -> WebDriver:
+    """A new headless session of `browser` (default: BROWSER), with a 1280x800 window.
+
+    It runs on the Selenium Grid of `remote_url` (default: BROWSER_REMOTE_URL), else on this machine.
+    """
+    __tracebackhide__ = remote_url is not None  # pytest prints no local of this frame then: the URL holds a password
+    name = browser or settings.browser
+    grid = remote_grid(remote_url)
+{{#if has.logging}}
+    _log.info("start {} (headless){}", name, "" if grid is None else f" on the Selenium Grid {grid.origin}")
+{{/if}}
+    driver: WebDriver
+    if name == "firefox":
+        firefox = webdriver.FirefoxOptions()
+        firefox.add_argument("-headless")
+        driver = webdriver.Firefox(options=firefox) if grid is None else _remote(grid, firefox)
+    elif name == "edge":
+        edge = webdriver.EdgeOptions()
+        _chromium(edge, local=grid is None)
+        driver = webdriver.Edge(options=edge) if grid is None else _remote(grid, edge)
+    else:
+        chrome = webdriver.ChromeOptions()
+        _chromium(chrome, local=grid is None)
+        driver = webdriver.Chrome(options=chrome) if grid is None else _remote(grid, chrome)
+    driver.set_window_size(1280, 800)
+    return driver
+{{else}}
 def start_driver() -> WebDriver:
     """A new headless session of the browser BROWSER names, with a 1280x800 window."""
 {{#if has.logging}}
@@ -46,3 +109,4 @@ def start_driver() -> WebDriver:
         driver = webdriver.Chrome(options=chrome)
     driver.set_window_size(1280, 800)
     return driver
+{{/if}}

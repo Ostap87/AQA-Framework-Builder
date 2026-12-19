@@ -1,0 +1,193 @@
+"""The Selenium Grid of the WebDriver tests: BROWSER_REMOTE_URL, read from os.environ when a browser starts.
+
+An empty BROWSER_REMOTE_URL means a browser on this machine. The URL may carry the user and password of a Grid behind
+basic authentication (http://user:password@grid.example.com:4444, percent-encoded); no error message, repr or log line
+of this module shows them, and pytest -l prints no local of its frames (__tracebackhide__).
+{{#if has.pythonDotenv}}
+Import `settings` of config.env first: load_settings() puts the values of the .env file into os.environ.
+{{/if}}
+"""
+
+import logging
+import os
+import re
+from dataclasses import dataclass, field
+from typing import Final
+from urllib.parse import SplitResult, unquote, urlsplit
+
+from urllib3.exceptions import LocationParseError
+from urllib3.util import parse_url
+
+GRID_IMAGE: Final = "selenium/standalone-chrome:159.0-chromedriver-159.0-grid-4.55.0-20261212"
+"""The Grid of `pytest -m docker` and of the README: Chrome 159 on Grid 4.55.0, the version of the selenium package."""
+
+_DEFAULT_PORTS: Final = {"http": 80, "https": 443}
+# http with a user and password only to this machine, unless BROWSER_REMOTE_ALLOW_HTTP is set (a test Grid).
+_LOOPBACK_HOSTS: Final = frozenset({"localhost", "127.0.0.1", "::1"})
+_ON: Final = ("1", "true", "yes")
+# Named tuple: ruff format would drop the parentheses of a bare tuple for Python 3.14 (PEP 758), not valid in 3.13.
+_URL_ERRORS: Final = (ValueError, LocationParseError)
+# SeleniumBase hands the user and password to Selenium unencoded in the URL of the Grid, which ends its host at / ? #
+# and rejects [ ]; Selenium sends them as they are, without decoding.
+_SELENIUMBASE_UNSAFE: Final = frozenset("/?#[]\\")
+# Loggers that write the URL of a request; a logger's filter sees only its own records.
+_LOGGERS_WITH_URLS: Final = (
+    "selenium.webdriver.remote.remote_connection",
+    "urllib3.connectionpool",
+    "urllib3.poolmanager",
+)
+_USER_INFO: Final = re.compile(r"//[^/?#\s]*@")
+
+
+@dataclass(frozen=True)
+class Grid:
+    """A Selenium Grid: its URL without the user and password; the repr leaves both out, equality the password."""
+
+    url: str
+    username: str | None = field(default=None, repr=False)
+    password: str | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def origin(self) -> str:
+        """The scheme, host and port of the Grid, without its path: what a log line shows."""
+        parts = urlsplit(self.url)
+        return f"{parts.scheme}://{parts.netloc}"
+
+
+def _controls(value: str) -> bool:
+    return "\\" in value or any(ord(char) <= 0x20 or ord(char) == 0x7F for char in value)
+
+
+def _shown(raw: str, parts: SplitResult, port: int | None = None) -> str:
+    """What an error shows of the URL: its scheme, host and port; only the scheme when the value has an @, where an
+    unencoded character of the password can turn part of it into the host."""
+    if "@" in raw:
+        return f"{parts.scheme}://"
+    hostname = parts.hostname or ""
+    host = f"[{hostname}]" if ":" in hostname else hostname
+    return f"{parts.scheme}://{host}" if port is None else f"{parts.scheme}://{host}:{port}"
+
+
+def remote_grid(value: str | None = None) -> Grid | None:
+    """The Grid of `value` (default: BROWSER_REMOTE_URL), or None for a browser on this machine when it is blank.
+
+    The URL is http:// or https:// with a host, and an optional port (default 80 or 443) and path; no query, fragment,
+    backslash, whitespace or control character, one host for urllib and urllib3 (which Selenium sends through), a user
+    only with a password, and http with them only to localhost (else BROWSER_REMOTE_ALLOW_HTTP=1). Errors name its
+    scheme, host and port at most, and only the scheme when it has an @.
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the URL can hold a password
+    raw = ((os.environ.get("BROWSER_REMOTE_URL") if value is None else value) or "").strip()
+    if not raw:
+        return None
+    if "://" not in raw:
+        raise ValueError(
+            "BROWSER_REMOTE_URL must start with http:// or https:// (for example http://localhost:4444); "
+            "the value is not shown."
+        )
+    if _controls(raw):
+        raise ValueError(
+            "BROWSER_REMOTE_URL has a backslash, whitespace or a control character; the value is not shown."
+        )
+    try:
+        parts = urlsplit(raw)
+        hostname = parts.hostname
+    except ValueError:
+        raise ValueError("BROWSER_REMOTE_URL is no valid URL; the value is not shown.") from None
+    if parts.scheme not in _DEFAULT_PORTS:
+        shown = "" if "@" in raw else f", not {_shown(raw, parts)}"
+        raise ValueError(f"BROWSER_REMOTE_URL must be an http:// or https:// URL of a Selenium Grid{shown}.")
+    if "@" in parts.path + parts.query + parts.fragment:
+        raise ValueError(
+            "BROWSER_REMOTE_URL has an @ after its host: percent-encode @ : / ? # % [ ] in the user and password "
+            f"({_shown(raw, parts)})."
+        )
+    if not hostname:
+        raise ValueError(f"BROWSER_REMOTE_URL has no host: {_shown(raw, parts)}.")
+    try:
+        port = parts.port if parts.port is not None else _DEFAULT_PORTS[parts.scheme]
+        sent_to = parse_url(raw).host
+    except _URL_ERRORS:
+        raise ValueError(f"BROWSER_REMOTE_URL has an invalid port or host: {_shown(raw, parts)}.") from None
+    if port == 0:
+        raise ValueError(f"BROWSER_REMOTE_URL has an invalid port or host: {_shown(raw, parts)}.")
+    if hostname != (sent_to or "").lower().strip("[]"):
+        raise ValueError(
+            "BROWSER_REMOTE_URL reads as two different hosts: write a non-ASCII host in punycode (xn--...), without "
+            "percent-encoding or an IPv6 zone (%); the value is not shown."
+        )
+    if parts.query or parts.fragment:
+        raise ValueError(f"BROWSER_REMOTE_URL takes no query or fragment: {_shown(raw, parts, port)}.")
+    if parts.username is not None and not (parts.username and parts.password):
+        raise ValueError(f"BROWSER_REMOTE_URL needs both a user and a password, or neither: {_shown(raw, parts)}.")
+    if parts.username:
+        _check_http(parts.scheme, hostname)
+    host = f"[{hostname}]" if ":" in hostname else hostname
+    return Grid(
+        url=f"{parts.scheme}://{host}:{port}{parts.path.rstrip('/')}",
+        username=None if parts.username is None else unquote(parts.username),
+        password=None if parts.password is None else unquote(parts.password),
+    )
+
+
+def _check_http(scheme: str, hostname: str) -> None:
+    """Rejects a user and password over http:// to a host other than this machine, unless BROWSER_REMOTE_ALLOW_HTTP."""
+    allow_http = os.environ.get("BROWSER_REMOTE_ALLOW_HTTP", "").strip().lower() in _ON
+    if scheme == "http" and hostname not in _LOOPBACK_HOSTS and not allow_http:
+        raise ValueError(
+            "BROWSER_REMOTE_URL sends its user and password over http:// to another machine: use https://, or set "
+            "BROWSER_REMOTE_ALLOW_HTTP=1 for a test Grid."
+        )
+
+
+def seleniumbase_options(grid: Grid, port: str | None = None, protocol: str | None = None) -> dict[str, str]:
+    """SeleniumBase's protocol, servername and port of the Grid (its --protocol, --server and --port).
+
+    The protocol is `protocol` when given (with a user, http:// only as remote_grid allows it), else the one of the
+    URL. The servername holds the port (`port` when given, else the one of the URL), the path, the user and the
+    password, so SeleniumBase takes it as it is and adds /wd/hub unless it ends with it. The user and password go in
+    unencoded:
+    Selenium does not decode them. A user with : or a user or password with / ? # [ ] \\, whitespace or a control
+    character cannot pass that way: ValueError, which shows no part of the URL. With a user, the log lines of Selenium
+    and urllib3 show //***@ instead (hide_credentials_in_logs).
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the servername holds the password
+    parts = urlsplit(grid.url)
+    credentials = ""
+    if grid.username is not None and grid.password is not None:
+        pair = grid.username + grid.password
+        if ":" in grid.username or _controls(pair) or any(char in _SELENIUMBASE_UNSAFE for char in pair):
+            raise ValueError(
+                "BROWSER_REMOTE_URL: SeleniumBase cannot pass a user with : or a user or password with / ? # [ ] \\, "
+                "whitespace or a control character to the Grid; the value is not shown."
+            )
+        if protocol is not None:
+            _check_http(protocol, parts.hostname or "")
+        credentials = f"{grid.username}:{grid.password}@"
+        hide_credentials_in_logs()
+    port = port or str(parts.port)
+    host = f"[{parts.hostname}]" if ":" in (parts.hostname or "") else parts.hostname
+    return {"protocol": protocol or parts.scheme, "servername": f"{credentials}{host}:{port}{parts.path}", "port": port}
+
+
+class _HideUserInfo(logging.Filter):
+    """Writes //***@ for the user and password of a URL (//user:password@) in the message and arguments of a record."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = _hidden(record.msg)
+        if isinstance(record.args, tuple):
+            record.args = tuple(_hidden(arg) for arg in record.args)
+        return True
+
+
+def _hidden(value: object) -> object:
+    return _USER_INFO.sub("//***@", value) if isinstance(value, str) else value
+
+
+def hide_credentials_in_logs() -> None:
+    """Adds the filter that hides the user and password of a URL to the loggers of Selenium and urllib3 that write URLs
+    (once): SeleniumBase sends them in the URL of the Grid, which Selenium's DEBUG log line shows."""
+    for name in _LOGGERS_WITH_URLS:
+        logger = logging.getLogger(name)
+        if not any(isinstance(existing, _HideUserInfo) for existing in logger.filters):
+            logger.addFilter(_HideUserInfo())

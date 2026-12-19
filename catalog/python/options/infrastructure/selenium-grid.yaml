@@ -1,0 +1,74 @@
+id: selenium-grid
+step: infrastructure
+group: remote-browsers
+name: Selenium Grid 4
+summary:
+  en: >-
+    The Selenium and SeleniumBase tests open their browsers on a Selenium Grid when BROWSER_REMOTE_URL is set (Remote
+    WebDriver), and on this machine when it is empty, so the smoke run needs no Grid. A Docker check starts a Grid of
+    the selenium/standalone-chrome image through Testcontainers 4.15.0.
+  uk: >-
+    Тести Selenium і SeleniumBase відкривають браузери на Selenium Grid, коли задано BROWSER_REMOTE_URL (Remote
+    WebDriver), і на цій машині, коли значення порожнє, тож smoke-запуску Grid не потрібен. Docker-перевірка запускає
+    Grid з образу selenium/standalone-chrome через Testcontainers 4.15.0.
+details:
+  en: >-
+    Why chosen: one Grid serves the browsers of every test machine, so no browser or driver is installed where the
+    tests run, and the Grid can run browsers in parallel on many nodes. What is generated:
+    src/<package>/config/selenium_grid.py (remote_grid: BROWSER_REMOTE_URL with an optional user and password for basic
+    authentication, which no error, repr or log line shows, sent over http:// only to localhost unless
+    BROWSER_REMOTE_ALLOW_HTTP=1; seleniumbase_options; GRID_IMAGE), with Selenium a start_driver() that
+    opens a Remote WebDriver session on the Grid, with SeleniumBase a tests/conftest.py hook that hands the Grid to
+    --server, --port and --protocol, BROWSER_REMOTE_URL in .env.example, a README section with the docker run command of
+    a local Grid, tests/web/test_selenium_grid.py (smoke: the URL rules; docker: a Grid started by Testcontainers behind a
+    random user and password, its port on 127.0.0.1 only with a local Docker engine, refuses a request without them and logs in on the demo app, which runs inside the Grid container).
+    The browsers of the Grid open the addresses from the Grid's side: set BASE_URL to an address the Grid reaches. The
+    image has Chrome only and Grid 4.55.0, the version of the selenium package. Apache-2.0. When not: the browsers of
+    the test machine are enough, or a cloud service runs them; Docker and Podman stay unavailable with Selenium.
+  uk: >-
+    Чому обирають: один Grid обслуговує браузери всіх тестових машин, тож там, де працюють тести, не потрібно
+    встановлювати ні браузер, ні драйвер, а Grid може запускати браузери паралельно на багатьох вузлах. Що генерується:
+    src/<пакет>/config/selenium_grid.py (remote_grid: BROWSER_REMOTE_URL із необов'язковими користувачем і паролем для
+    basic-автентифікації, яких не показує жодна помилка, repr чи рядок логу; через http:// вони йдуть лише на localhost,
+    якщо не задано BROWSER_REMOTE_ALLOW_HTTP=1; seleniumbase_options; GRID_IMAGE), із Selenium —
+    start_driver(), що відкриває сесію Remote WebDriver на Grid, із SeleniumBase — хук у tests/conftest.py, що передає
+    Grid у --server, --port і --protocol, BROWSER_REMOTE_URL у .env.example, розділ README з командою docker run для
+    локального Grid, tests/web/test_selenium_grid.py (smoke: правила URL; docker: Grid, запущений через Testcontainers за
+    випадковими користувачем і паролем, з портом лише на 127.0.0.1 за локального Docker, відхиляє запит без них і входить у демо-застосунок, що працює всередині контейнера Grid).
+    Браузери Grid відкривають адреси з боку Grid: задайте BASE_URL, досяжний для Grid. В образі лише Chrome і Grid
+    4.55.0 — версія пакета selenium. Apache-2.0. Коли не підходить: досить браузерів тестової машини, або браузери
+    запускає хмарний сервіс; Docker і Podman із Selenium і далі недоступні.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [selenium, seleniumbase]
+    reason:
+      en: Selenium Grid runs the browsers of WebDriver tests; choose Selenium or SeleniumBase in the Web step.
+      uk: Selenium Grid запускає браузери WebDriver-тестів; оберіть Selenium або SeleniumBase на кроці Web.
+    fixStep: web
+depth: full
+module: core
+versions:
+  - label: current
+    version: 4.55.0
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+    taggedRuns: [docker]
+templates: [docker-tests, infra-selenium-grid]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://hub.docker.com/r/selenium/standalone-chrome/tags
+  - https://github.com/SeleniumHQ/docker-selenium
+  - https://www.selenium.dev/documentation/grid/
+  - https://www.selenium.dev/documentation/webdriver/drivers/remote_webdriver/
+  - https://seleniumbase.io/help_docs/customizing_test_runs/
+  - https://pypi.org/project/testcontainers/
+docsUrl: https://www.selenium.dev/documentation/grid/
+githubRepo: SeleniumHQ/docker-selenium
