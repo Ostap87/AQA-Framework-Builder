@@ -1,0 +1,57 @@
+{
+  "id": "web-nonfunctional",
+  "order": 6,
+  "title": {
+    "en": "Web with non-functional checks",
+    "uk": "Веб із нефункціональними перевірками"
+  },
+  "summary": {
+    "en": "Playwright browser and API tests on pytest, plus axe-core accessibility scans (axe-playwright-python), screenshot comparison with pixelmatch against committed baselines and a Locust load test. Each check has its own pytest marker (a11y, visual, perf) against the local demo site, so it needs no external service and stays out of the smoke run.",
+    "uk": "Браузерні та API-тести Playwright на pytest, а також сканування доступності axe-core (axe-playwright-python), порівняння скриншотів через pixelmatch із закомміченими еталонами та навантажувальний тест Locust. Кожна перевірка має власний маркер pytest (a11y, visual, perf) і працює проти локального демо-сайту, тож не потребує зовнішніх сервісів і не входить у smoke-прогін."
+  },
+  "harnessCombo": "py-starter-web-nonfunctional-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "visual-comparator",
+      "locust"
+    ],
+    "patterns": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  }
+}
