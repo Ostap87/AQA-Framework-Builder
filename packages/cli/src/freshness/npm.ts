@@ -96,7 +96,8 @@ export interface HttpNpmClientOptions {
   downloadsIntervalMs?: number;
 }
 
-function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T> {
+/** Runs at most `concurrency` tasks at a time (shared with the PyPI client, plan 9i). */
+export function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T> {
   let active = 0;
   const waiting: (() => void)[] = [];
   return async <T>(task: () => Promise<T>): Promise<T> => {
@@ -111,7 +112,8 @@ function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T>
   };
 }
 
-const day = (timestamp: unknown): string | undefined => {
+/** The UTC day (`YYYY-MM-DD`) of a timestamp; undefined when unreadable. */
+export const day = (timestamp: unknown): string | undefined => {
   if (typeof timestamp !== 'string') return undefined;
   const time = Date.parse(timestamp);
   return Number.isNaN(time) ? undefined : new Date(time).toISOString().slice(0, 10);

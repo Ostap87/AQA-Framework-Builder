@@ -16,7 +16,7 @@ const workflow = (name: string): Workflow =>
   parse(readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), 'utf8')) as Workflow;
 
 // The harness step of ci.yml is `npm run harness`; catalog-freshness.yml's is a script that runs every combo or only the
-// ts-* ones (plan 7i2).
+// ts-* (plan 7i2) and py-* (plan 9i) ones.
 const runsHarness = (step: object): boolean => (step as { run?: string }).run?.includes('npm run harness') === true;
 
 describe('pages workflow', () => {
@@ -64,10 +64,12 @@ describe('ci workflow', () => {
     // A uv or Python download failure blocks only the Python combos, which then FAIL in the harness.
     expect(steps[uv]?.['continue-on-error']).toBe(true);
     expect(steps[install]?.['continue-on-error']).toBe(true);
-    // catalog-freshness.yml runs the py-* combos only with every combo, after a Java bump (plan 7i2): uv and the
-    // Pythons are set up only then, as the JDKs are.
+    // catalog-freshness.yml runs the py-* combos with every combo, after a Java bump (plan 7i2), and after a Python
+    // bump (plan 9i): uv and the Pythons are set up only then.
     if (name === 'catalog-freshness.yml') {
-      for (const step of [steps[uv], steps[install]]) expect(step?.if).toBe("steps.diff.outputs.java == 'true'");
+      for (const step of [steps[uv], steps[install]]) {
+        expect(step?.if).toBe("steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'");
+      }
     }
   });
 

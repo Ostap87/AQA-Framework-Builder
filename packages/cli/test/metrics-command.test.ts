@@ -7,6 +7,8 @@ import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
 import { GithubNotFoundError, httpGithubClient } from '../src/metrics/github.ts';
 import type { GithubClient } from '../src/metrics/github.ts';
+import { catalogPackages } from '../src/metrics/command.ts';
+import { fakePypi } from './pypi-fake.ts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
 
@@ -51,15 +53,14 @@ describe('fb metrics', () => {
     expect(readFileSync(join(dir, 'metrics.json'), 'utf8')).toBe(before);
   });
 
-  it('rejects the Python catalog before any request (R-P14)', async () => {
-    const fail = async (): Promise<never> => {
-      throw new Error('no request expected');
-    };
+  it('collects the Python catalog from GitHub and PyPI as a dry run (plan 9i, N3; more in metrics-pypi.test.ts)', async () => {
     const python = join(CATALOG, '..', 'python');
+    const projects = catalogPackages(await loadCatalogFromDir(python), 'pypi');
+    const pypi = fakePypi(Object.fromEntries([...projects].map(([name, version]) => [name, { releases: { [version]: '2026-11-01' }, downloads: 3 }])));
     const { out, io } = capture();
-    expect(await run(['metrics', '--catalog', python], io, { githubClient: { repository: fail, latestRelease: fail } })).toBe(1);
-    expect(out.stderr).toContain('fb metrics does not support Python catalogs yet (plan 9a, R-P14)');
-    expect(out.stdout).toBe('');
+    expect(await run(['metrics', '--catalog', python, '--today', '2026-12-17'], io, { githubClient: client, pypiClient: pypi, env: {} }), out.stderr).toBe(0);
+    expect(out.stdout).toMatch(new RegExp(`^metrics 2026-12-17: \\d+ repositories, ${projects.size} PyPI projects\\n`));
+    expect(out.stdout).toContain('dry run: nothing was written');
   });
 
   it('--write writes sorted, valid metrics.json for every githubRepo', async () => {

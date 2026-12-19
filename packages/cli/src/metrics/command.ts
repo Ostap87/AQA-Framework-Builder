@@ -5,9 +5,14 @@ import { staleness, validateCatalog } from '@fb/engine';
 import type { Catalog, CatalogMetrics, PackageMetrics, RepoMetrics } from '@fb/engine';
 import { httpNpmClient, NPM_DOWNLOADS_API, PACKAGE_MANAGER_PACKAGES } from '../freshness/npm.ts';
 import type { NpmDownloadsClient, NpmManifestClient } from '../freshness/npm.ts';
+import { comparePep440 } from '../freshness/pep440.ts';
+import { httpPypiClient, PYPI_PACKAGE_MANAGER_PACKAGES, PYPISTATS_API } from '../freshness/pypi.ts';
+import type { PypiClient, PypiDownloadsClient } from '../freshness/pypi.ts';
 import { compareNpmVersions } from '../freshness/semver.ts';
+import { packageRegistryOf } from '../freshness/targets.ts';
+import type { PackageRegistry } from '../freshness/targets.ts';
 import { loadCatalogFromDir, loadSchemas } from '../fs-catalog.ts';
-import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
+import { catalogLanguageOf } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { GithubNotFoundError, httpGithubClient } from './github.ts';
 import type { GithubClient } from './github.ts';
@@ -16,7 +21,9 @@ export const METRICS_USAGE = `Usage: fb metrics [--write] [--older-than-days <n>
 
   Collects GitHub metrics (stars, archived, last push, latest release) of every option's githubRepo (plan 3f2, A3 tier 2).
   For a catalog with npm packages (plan 7i2) also the weekly downloads of every package (npm downloads API) and the
-  GitHub metrics of the repository each package names.
+  GitHub metrics of the repository each package names. A Python catalog's PyPI projects (plan 9i) get their weekly
+  downloads from pypistats.org; when pypistats.org is unavailable (rate limit, outage) metrics.json is written with the
+  GitHub metrics only.
   Set GITHUB_TOKEN or GH_TOKEN to raise the API rate limit (unauthenticated: 60 requests per hour).
   --write            write <catalog>/metrics.json (default: print a summary only)
   --older-than-days  with --write: keep metrics.json without any request while it is younger than <n> days
@@ -28,12 +35,16 @@ export const METRICS_USAGE = `Usage: fb metrics [--write] [--older-than-days <n>
 export const METRICS_SOURCE = 'https://docs.github.com/en/rest/repos/repos#get-a-repository';
 /** Where the weekly downloads come from (plan 7i2). */
 export const DOWNLOADS_SOURCE = `${NPM_DOWNLOADS_API}/downloads/point/last-week/`;
+/** Where the weekly downloads of PyPI projects come from (plan 9i, N3). */
+export const PYPI_DOWNLOADS_SOURCE = `${PYPISTATS_API}/packages/`;
 
 export interface MetricsDeps {
   defaultCatalogDir: string;
   client?: GithubClient;
   /** The npm registry and downloads API (plan 7i2); default: registry.npmjs.org and api.npmjs.org. */
   npm?: NpmManifestClient & NpmDownloadsClient;
+  /** PyPI and pypistats.org (plan 9i, N3) for a Python catalog; default: pypi.org and pypistats.org. */
+  pypi?: PypiClient & PypiDownloadsClient;
   /** The clock, read only when `--today` is missing. */
   now?: () => Date;
   /** The environment the token is read from (default: `process.env`). */
@@ -49,18 +60,23 @@ export function renderMetrics(metrics: CatalogMetrics): string {
   return `${JSON.stringify({ collectedAt: metrics.collectedAt, source: metrics.source, repositories, ...npm }, null, 2)}\n`;
 }
 
-/** The npm packages of a catalog (plan 7i2) with their highest catalog version: `packages` and `packageManager`. */
-export function catalogPackages(catalog: Catalog): Map<string, string> {
+/**
+ * The npm packages of a catalog (plan 7i2), or its PyPI projects (plan 9i), with their highest catalog version:
+ * `packages` and `packageManager`.
+ */
+export function catalogPackages(catalog: Catalog, registry: PackageRegistry = 'npm'): Map<string, string> {
+  const compare = registry === 'pypi' ? comparePep440 : compareNpmVersions;
+  const managers = registry === 'pypi' ? PYPI_PACKAGE_MANAGER_PACKAGES : PACKAGE_MANAGER_PACKAGES;
   const versions = new Map<string, string>();
   const note = (name: string, version: string): void => {
     const known = versions.get(name);
-    if (known === undefined || compareNpmVersions(version, known) > 0) versions.set(name, version);
+    if (known === undefined || compare(version, known) > 0) versions.set(name, version);
   };
   for (const option of catalog.options) {
     for (const variant of option.versions ?? []) {
       for (const p of variant.packages ?? []) note(p.name, p.version);
       const manager = variant.packageManager === undefined ? null : /^([a-z]+)@(.+)$/.exec(variant.packageManager);
-      const name = manager === null ? undefined : PACKAGE_MANAGER_PACKAGES[manager[1]!];
+      const name = manager === null ? undefined : managers[manager[1]!];
       if (name !== undefined) note(name, manager![2]!);
     }
   }
@@ -93,10 +109,10 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   }
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
-  rejectUnsupportedLanguage('metrics', await catalogLanguageOf(dir), 'catalogs', `the wizard shows no GitHub metrics for ${dir}.`);
+  const registry = packageRegistryOf(await catalogLanguageOf(dir));
   const catalog = await loadCatalogFromDir(dir);
   const optionRepos = [...new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])))].sort();
-  const packageVersions = catalogPackages(catalog);
+  const packageVersions = catalogPackages(catalog, registry);
   if (olderThan !== undefined && catalog.metrics !== undefined) {
     const current = catalog.metrics;
     const { ageDays } = staleness(current.collectedAt, today);
@@ -114,9 +130,13 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   const client = deps.client ?? httpGithubClient(token === undefined ? {} : { token });
 
   const failures: string[] = [];
-  // npm (plan 7i2): weekly downloads and the repository of each package's highest catalog version.
-  const npm = packageVersions.size === 0 ? undefined : (deps.npm ?? httpNpmClient());
+  // npm (plan 7i2): weekly downloads and the repository of each package's highest catalog version. PyPI (plan 9i): the
+  // same from pypistats.org and the project's URLs; pypistats.org unavailable is no failure, metrics.json then keeps
+  // the GitHub metrics of the options' repositories only (no packages, no package repositories).
+  const npm = registry !== 'npm' || packageVersions.size === 0 ? undefined : (deps.npm ?? httpNpmClient());
+  const pypi = registry !== 'pypi' || packageVersions.size === 0 ? undefined : (deps.pypi ?? httpPypiClient());
   let downloadCounts = new Map<string, number>();
+  let downloadsFallback: string | undefined;
   if (npm !== undefined) {
     try {
       downloadCounts = await npm.weeklyDownloads([...packageVersions.keys()]);
@@ -124,14 +144,25 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
       failures.push(`npm downloads: ${(error as Error).message}`);
     }
   }
+  if (pypi !== undefined) {
+    try {
+      downloadCounts = await pypi.weeklyDownloads([...packageVersions.keys()]);
+    } catch (error) {
+      downloadsFallback = (error as Error).message;
+    }
+  }
   const packageEntries = await Promise.all(
     [...packageVersions].map(async ([name, version]): Promise<[string, PackageMetrics] | undefined> => {
       try {
         const weeklyDownloads = downloadCounts.get(name);
-        if (weeklyDownloads === undefined) return undefined;
-        const manifest = await npm!.manifest(name, version);
-        if (manifest === undefined) throw new Error(`${name}@${version} is not on the npm registry`);
-        const repo = manifest.githubRepo;
+        if (weeklyDownloads === undefined || downloadsFallback !== undefined) return undefined;
+        let repo: string | undefined;
+        if (pypi !== undefined) repo = (await pypi.project(name)).githubRepo;
+        else {
+          const manifest = await npm!.manifest(name, version);
+          if (manifest === undefined) throw new Error(`${name}@${version} is not on the npm registry`);
+          repo = manifest.githubRepo;
+        }
         // GitHub names are case-insensitive: keep the spelling an option's githubRepo already uses.
         const repository = repo === undefined ? null : (optionRepos.find((r) => r.toLowerCase() === repo.toLowerCase()) ?? repo);
         return [name, { weeklyDownloads, repository }];
@@ -142,7 +173,7 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
     }),
   );
   if (failures.length > 0) {
-    throw new Error(`npm metrics failed; nothing was written:\n${failures.sort().map((f) => `  ${f}`).join('\n')}`);
+    throw new Error(`${registry === 'pypi' ? 'PyPI' : 'npm'} metrics failed; nothing was written:\n${failures.sort().map((f) => `  ${f}`).join('\n')}`);
   }
   const packageRepos = packageEntries.flatMap((e) => (e === undefined || e[1].repository === null ? [] : [e[1].repository]));
   // Every option's githubRepo as written; a package's repository only when no option names it (in any letter case).
@@ -176,12 +207,13 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
     collectedAt: today,
     source: METRICS_SOURCE,
     repositories: Object.fromEntries(entries.filter((e) => e !== undefined)),
-    ...(packageVersions.size === 0
+    ...(packageVersions.size === 0 || downloadsFallback !== undefined
       ? {}
-      : { downloadsSource: DOWNLOADS_SOURCE, packages: Object.fromEntries(packageEntries.filter((e) => e !== undefined)) }),
+      : { downloadsSource: registry === 'pypi' ? PYPI_DOWNLOADS_SOURCE : DOWNLOADS_SOURCE, packages: Object.fromEntries(packageEntries.filter((e) => e !== undefined)) }),
   };
   const archived = repos.filter((name) => metrics.repositories[name]?.archived === true);
-  const lines = [`metrics ${today}: ${repos.length - missing.length} repositories${packageVersions.size === 0 ? '' : `, ${packageVersions.size} npm packages`}`];
+  const lines = [`metrics ${today}: ${repos.length - missing.length} repositories${packageVersions.size === 0 ? '' : `, ${packageVersions.size} ${registry === 'pypi' ? 'PyPI projects' : 'npm packages'}`}`];
+  if (downloadsFallback !== undefined) lines.push(`  pypistats.org unavailable, GitHub metrics only (no weekly downloads): ${downloadsFallback}`);
   for (const r of renamed.sort()) lines.push(`  renamed (update githubRepo): ${r}`);
   for (const a of archived) lines.push(`  archived: ${a}`);
   for (const m of missing.sort()) lines.push(`  not found on GitHub (a package's repository, left out): ${m}`);

@@ -4,6 +4,11 @@ export interface GithubClient {
   repository(fullName: string): Promise<GithubRepository>;
   /** `GET /repos/{owner}/{repo}/releases/latest` (no pre-releases or drafts); `null` on 404 (no release). */
   latestRelease(fullName: string): Promise<{ tag: string; publishedAt: string } | null>;
+  /**
+   * `GET /repos/{owner}/{repo}/commits/{ref}`: the commit SHA a tag or branch points at; `null` on 404 (plan 9i, N3: the
+   * setup-uv pin of the Python generator). Optional: fakes without it skip the SHA check.
+   */
+  commitOf?(fullName: string, ref: string): Promise<string | null>;
 }
 
 export interface GithubRepository {
@@ -107,6 +112,10 @@ export function httpGithubClient(options: HttpGithubClientOptions = {}): GithubC
       const body = await get(`/repos/${fullName}/releases/latest`);
       if (body === undefined) return null;
       return { tag: String(body['tag_name']), publishedAt: day(String(body['published_at'])) };
+    },
+    async commitOf(fullName, ref) {
+      const body = await get(`/repos/${fullName}/commits/${encodeURIComponent(ref)}`);
+      return body === undefined ? null : String(body['sha']);
     },
   };
 }

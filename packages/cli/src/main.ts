@@ -13,6 +13,8 @@ import { changelogCommand, CHANGELOG_USAGE } from './changelog/command.ts';
 import { freshnessCommand, FRESHNESS_USAGE } from './freshness/command.ts';
 import type { MavenClient, PomClient } from './freshness/maven.ts';
 import type { NpmClient, NpmDownloadsClient, NpmManifestClient } from './freshness/npm.ts';
+import type { PypiClient, PypiDownloadsClient, PypiStatusClient } from './freshness/pypi.ts';
+import type { EndoflifeClient } from './freshness/python-ci.ts';
 import { metricsCommand, METRICS_USAGE } from './metrics/command.ts';
 import type { GithubClient } from './metrics/github.ts';
 import { statusCommand, STATUS_USAGE } from './status/command.ts';
@@ -192,13 +194,17 @@ async function generateCommand(argv: string[], io: Io, root: string): Promise<nu
   return EXIT_OK;
 }
 
-/** Test seams: a fake Maven Central, a fake GitHub and a fixed clock for `fb freshness`, `fb metrics` and `fb status`. */
+/** Test seams: fake registries (Maven Central, npm, PyPI), a fake GitHub and a fixed clock for `fb freshness`, `fb metrics` and `fb status`. */
 export interface RunDeps {
   mavenClient?: MavenClient;
   pomClient?: PomClient;
   githubClient?: GithubClient;
   /** The npm registry and downloads API (plan 7i2; tests). */
   npmClient?: NpmClient & NpmManifestClient & NpmDownloadsClient;
+  /** PyPI and pypistats.org (plan 9i, N3; tests). */
+  pypiClient?: PypiClient & PypiStatusClient & PypiDownloadsClient;
+  /** endoflife.date (the Python minors in `fb freshness` of a Python catalog; tests). */
+  endoflifeClient?: EndoflifeClient;
   env?: Record<string, string | undefined>;
   now?: () => Date;
   /** Paths in `fb validate` output are relative to it (default: the process's working directory). */
@@ -222,6 +228,11 @@ export async function run(
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
         ...(deps.mavenClient === undefined ? {} : { client: deps.mavenClient }),
         ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
+        ...(deps.pypiClient === undefined ? {} : { pypi: deps.pypiClient }),
+        ...(deps.githubClient === undefined ? {} : { github: deps.githubClient }),
+        ...(deps.endoflifeClient === undefined ? {} : { endoflife: deps.endoflifeClient }),
+        ...(deps.env === undefined ? {} : { env: deps.env }),
+        repoRoot: root,
         templatesRoot: join(REPO_ROOT, 'templates'),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         stdout: io.stdout,
@@ -232,6 +243,7 @@ export async function run(
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
         ...(deps.githubClient === undefined ? {} : { client: deps.githubClient }),
         ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
+        ...(deps.pypiClient === undefined ? {} : { pypi: deps.pypiClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.env === undefined ? {} : { env: deps.env }),
         stdout: io.stdout,
@@ -244,6 +256,7 @@ export async function run(
         ...(deps.mavenClient === undefined ? {} : { maven: deps.mavenClient }),
         ...(deps.pomClient === undefined ? {} : { pom: deps.pomClient }),
         ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
+        ...(deps.pypiClient === undefined ? {} : { pypi: deps.pypiClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.env === undefined ? {} : { env: deps.env }),
         stdout: io.stdout,
