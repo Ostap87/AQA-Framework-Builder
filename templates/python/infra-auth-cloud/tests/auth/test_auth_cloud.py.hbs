@@ -9,8 +9,8 @@ passes without a token.
 
 import pytest
 
-from {{py.packages.core}}.auth.auth_client import AuthClient
-from {{py.packages.core}}.auth.providers import auth_client
+{{pyImport py.packages.core ".auth.auth_client" "AuthClient"}}
+{{pyImport py.packages.core ".auth.providers" "auth_client"}}
 
 pytestmark = pytest.mark.cloud
 

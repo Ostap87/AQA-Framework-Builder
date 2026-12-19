@@ -19,12 +19,12 @@ from selenium.webdriver.remote.client_config import ClientConfig
 {{/if}}
 from selenium.webdriver.remote.webdriver import WebDriver
 
-from {{py.packages.core}}.config.env import settings
+{{pyImport py.packages.core ".config.env" "settings"}}
 {{#if has.seleniumGrid}}
 {{pyImport py.packages.core ".config.selenium_grid" "Grid, remote_grid"}}
 {{/if}}
 {{#if has.logging}}
-from {{py.packages.core}}.log.logger import component_logger
+{{pyImport py.packages.core ".log.logger" "component_logger"}}
 
 _log = component_logger("selenium")
 {{/if}}

@@ -1,4 +1,4 @@
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 """A browser storage state with an access token, for web apps that keep their token in localStorage.
 
 Many single-page apps put the token of the signed-in user in localStorage after the OIDC login. A context created with
@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import StorageState
 
-from {{py.packages.core}}.auth.auth_client import SecretText
+{{pyImport py.packages.core ".auth.auth_client" "SecretText"}}
 
 DEFAULT_STORAGE_KEY = "access_token"
 

@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
+{{pyImport py.packages.core ".auth.auth_client" "AuthClient, AuthSettings"}}
 
 
 @dataclass(frozen=True)

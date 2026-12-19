@@ -19,12 +19,12 @@ from seleniumbase import SB
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import HttpWaitStrategy
 
-from {{py.packages.core}}.config.env import settings
+{{pyImport py.packages.core ".config.env" "settings"}}
 {{pyImport py.packages.core ".config.selenium_grid" "GRID_IMAGE, Grid, hide_credentials_in_logs, remote_grid, seleniumbase_options"}}
 {{pyImport dockerHelper.module "container_host, container_url, publish_port, require_docker"}}
 {{#if has.selenium}}
-from {{py.packages.ui}}.pages.selenium.driver import start_driver
-from {{py.packages.ui}}.pages.selenium.login_page import LoginPage
+{{pyImport py.packages.ui ".pages.selenium.driver" "start_driver"}}
+{{pyImport py.packages.ui ".pages.selenium.login_page" "LoginPage"}}
 {{/if}}
 {{#if has.seleniumbase}}
 {{pyImport py.packages.ui ".pages.seleniumbase.login_page" "LoginPage as SeleniumBaseLoginPage"}}
@@ -164,9 +164,9 @@ def test_pytest_l_prints_no_password_of_a_bad_url(pytester: pytest.Pytester, mon
         test_grid_url="""
 import os
 
-from {{py.packages.core}}.config.selenium_grid import remote_grid, seleniumbase_options
+{{pyImport py.packages.core ".config.selenium_grid" "remote_grid, seleniumbase_options"}}
 {{#if has.selenium}}
-from {{py.packages.ui}}.pages.selenium.driver import start_driver
+{{pyImport py.packages.ui ".pages.selenium.driver" "start_driver"}}
 {{/if}}
 
 

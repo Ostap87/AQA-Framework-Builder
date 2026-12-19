@@ -1163,7 +1163,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   (`https://u:12?pw@idp/token`), cannot be told from a query, and the https and placeholder checks and the `repr()` of
   the settings show such a URL (the errors of the token endpoint show only its scheme). `access_token()` returns a
   `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments and local
-  variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
+  variables it prints{{#if has.playwrightWeb}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
   explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a text that may hold the user
   info of a URL (an `@` after `//`, or `user:password@` at the start) with the masked token and the type and size of the
   other operand. The operands are searched in the fields of dataclasses, attrs classes and named tuples and the items of
@@ -1178,8 +1178,10 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   a run with real secrets.
 - **Providers** (`src/{{py.package}}/auth/providers.py`): the presets of {{#if has.keycloak}}Keycloak, {{/if}}{{#if has.entraId}}Microsoft Entra ID, {{/if}}{{#if has.okta}}Okta, {{/if}}{{#if has.auth0}}Auth0, {{/if}}{{#if has.genericOidc}}any OIDC provider, {{/if}}with placeholders;
   `AUTH_PROVIDER` picks one and every `AUTH_*` variable of `.env.example` overrides a value. The `auth_client` fixture
-  gives the tests one client for the run.{{#if has.web}} `auth_storage_state` is a browser storage state with the token in
-  localStorage (`AUTH_STORAGE_KEY`), for apps that keep their token there: the browser starts signed in.{{/if}}{{#if has.playwrightRequest}}
+  gives the tests one client for the run.{{#if has.playwrightWeb}} `auth_storage_state` is a browser storage state with the token in
+  localStorage (`AUTH_STORAGE_KEY`), for apps that keep their token there: the browser starts signed in.{{else if has.web}}
+  The browser tests get no signed-in state: `auth_storage_state` is a Playwright storage state and comes only with
+  Playwright web tests, so the token serves the API calls of the tests.{{/if}}{{#if has.playwrightRequest}}
   `authorized_request(playwright, base_url, client)` is a Playwright request context with the token.{{/if}}
 {{#if has.keycloak}}
 - **Keycloak** (`infra/keycloak/aqa-realm.json`, `src/{{py.package}}/auth/keycloak_server.py`): a local test realm with the
@@ -1220,9 +1222,10 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
 - **Report masking** (`{{py.packages.core}}.infra.redact`, a hook of `{{py.conftest}}`): the values of {{#if has.authClient}}`AUTH_CLIENT_SECRET`,
   `AUTH_PASSWORD`{{#if (or has.hashicorpVault has.awsSecretsManager)}}, {{/if}}{{/if}}{{#if has.hashicorpVault}}`VAULT_TOKEN`{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}`AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`{{/if}}{{#if has.seleniumGrid}}, `BROWSER_REMOTE_URL`{{/if}} (`SECRET_VARIABLES` of
   `{{py.packages.core}}.infra`), also escaped and URL-encoded, become `***` in the failure text and the captured output of the
-  test reports (terminal, junit.xml, HTML). Values shorter than 6 characters, the warnings summary, output pytest does not
-  capture (`-s`, `log_cli`) and values obtained during the run (issued tokens, the values read from a secret store) are
-  not masked by it: the checks above keep those out of the reports.
+  test reports (terminal, junit.xml, HTML). Only whole values are masked: values shorter than 6 characters, a part of a
+  value (pytest shortens a long value in an assertion message; the password of a URL taken apart with `urlsplit`), the
+  warnings summary, output pytest does not capture (`-s`, `log_cli`) and values obtained during the run (issued tokens,
+  the values read from a secret store) are not masked by it: the checks above keep those out of the reports.
 
 {{/if}}
 {{#if (or has.ruff has.mypy has.quality)}}
@@ -1426,9 +1429,11 @@ to {{/if}}{{/if}}{{#if has.playwrightServer}}the Playwright server of `PW_TEST_C
 keys come from the environment (`.env.<env>` or the CI secrets; see `.env.example`), not from `settings`.
 The connect options and every failure to connect name the endpoint without its query, never a key, and the conftest.py
 hooks mask the values of `SECRET_VARIABLES` (`{{py.packages.core}}.infra`: the cloud keys and user names), also escaped
-and URL-encoded, with `***` in the failure text and captured output of the test reports (terminal, junit.xml, HTML);
-values shorter than 6 characters, the warnings summary and output pytest does not capture (`-s`, `log_cli`) are not
-masked. `pytest --full-trace` turns off the hiding of the frames that hold the keys: do not use it with real keys.
+and URL-encoded, with `***` in the failure text and captured output of the test reports (terminal, junit.xml, HTML).
+Only whole values are masked: values shorter than 6 characters, a part of a value (pytest shortens a long value in an
+assertion message; the password of a URL taken apart with `urlsplit`), the warnings summary and output pytest does not
+capture (`-s`, `log_cli`) are not masked. `pytest --full-trace` turns off the hiding of the frames that hold the keys:
+do not use it with real keys.
 {{#if (or has.selenium has.stagehand has.browserUse)}}
 {{#if has.seleniumGrid}}
 The Selenium tests use the Selenium Grid of `BROWSER_REMOTE_URL` instead (see "Selenium Grid").{{#if (or has.stagehand has.browserUse)}} The {{#if has.stagehand}}Stagehand{{/if}}{{#if has.browserUse}}{{#if has.stagehand}} and {{/if}}browser-use{{/if}} tests

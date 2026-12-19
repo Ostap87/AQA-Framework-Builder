@@ -18,37 +18,37 @@ details:
     Why chosen: Keycloak is the most used open-source identity provider and runs locally in one container, so token
     handling is tested without a cloud tenant; it is the recommended provider of this group and the default of
     AUTH_PROVIDER. What is generated: src/<package>/auth/auth_client.py (AuthClient on Authlib's OAuth2Session: OIDC
-    discovery or AUTH_TOKEN_URL, HTTP Basic client authentication, scope and audience, a token cache renewed 30
-    seconds (at most half of its lifetime) before expiry, BearerAuth/AuthorizedSession for Requests),
-    src/<package>/auth/providers.py (issuer http://localhost:8180/realms/aqa), the auth_client fixture (with web
-    tests also auth_storage_state, which puts the token into the local storage of a browser context; with Playwright
+    discovery or AUTH_TOKEN_URL, HTTP Basic client authentication, scope and audience, a token cache renewed 30 seconds
+    (at most half of its lifetime) before expiry, BearerAuth/AuthorizedSession for Requests),
+    src/<package>/auth/providers.py (issuer http://localhost:8180/realms/aqa), the auth_client fixture (with Playwright
+    web tests also auth_storage_state, which puts the token into the local storage of a browser context; with Playwright
     requests also the authorized_request function), src/<package>/auth/keycloak_server.py
-    (quay.io/keycloak/keycloak:26.8.2 in dev mode with the realm imported), infra/keycloak/aqa-realm.json (realm
-    aqa, a confidential client and a test user with local-only fixture secrets), tests/auth/ (smoke: an in-process
-    OIDC stub) and tests/auth/test_keycloak.py (pytest -m docker: both grants and the userinfo endpoint; skipped
-    without Docker locally, failing on CI). The client secret is read from AUTH_CLIENT_SECRET. The login form of
-    your application is not driven: the token is put into the browser context under AUTH_STORAGE_KEY, which you
-    adapt to how your application keeps it. Apache-2.0. The password grant is deprecated (RFC 9700, section 2.4),
-    removed in OAuth 2.1 and fails for users with MFA or a federated login: prefer client credentials. When not: the
-    system under test uses another identity provider (choose its preset) or no OAuth 2.0.
+    (quay.io/keycloak/keycloak:26.8.2 in dev mode with the realm imported), infra/keycloak/aqa-realm.json (realm aqa, a
+    confidential client and a test user with local-only fixture secrets), tests/auth/ (smoke: an in-process OIDC stub)
+    and tests/auth/test_keycloak.py (pytest -m docker: both grants and the userinfo endpoint; skipped without Docker
+    locally, failing on CI). The client secret is read from AUTH_CLIENT_SECRET. With Playwright web tests the login form
+    of your application is not driven: the token is put into the browser context under AUTH_STORAGE_KEY, which you adapt
+    to how your application keeps it. Apache-2.0. The password grant is deprecated (RFC 9700, section 2.4), removed in
+    OAuth 2.1 and fails for users with MFA or a federated login: prefer client credentials. When not: the system under
+    test uses another identity provider (choose its preset) or no OAuth 2.0.
   uk: >-
     Чому обирають: Keycloak — найпоширеніший відкритий постачальник ідентичності, і він працює локально в одному
     контейнері, тож роботу з токенами перевіряють без хмарного тенанта; це рекомендований постачальник цієї групи і
     значення AUTH_PROVIDER за замовчуванням. Що генерується: src/<пакет>/auth/auth_client.py (AuthClient на
     OAuth2Session з Authlib: OIDC discovery або AUTH_TOKEN_URL, автентифікація клієнта через HTTP Basic, scope і
     audience, кеш токена, що оновлюється за 30 секунд (щонайбільше за половину строку дії) до його закінчення,
-    BearerAuth/AuthorizedSession для Requests), src/<пакет>/auth/providers.py (issuer
-    http://localhost:8180/realms/aqa), фікстура auth_client (з вебтестами також auth_storage_state, яка кладе токен
-    у local storage контексту браузера; із запитами Playwright також функція authorized_request),
-    src/<пакет>/auth/keycloak_server.py (quay.io/keycloak/keycloak:26.8.2 у dev-режимі з імпортованим realm),
-    infra/keycloak/aqa-realm.json (realm aqa, конфіденційний клієнт і тестовий користувач із секретами-фікстурами
-    лише для локального запуску), tests/auth/ (smoke: заглушка OIDC у тому ж процесі) і tests/auth/test_keycloak.py
-    (pytest -m docker: обидва grant і endpoint userinfo; без Docker локально пропускається, на CI падає). Секрет
-    клієнта читається з AUTH_CLIENT_SECRET. Форма входу вашого застосунку не заповнюється: токен кладеться в
-    контекст браузера під ключем AUTH_STORAGE_KEY, який ви підлаштовуєте під те, як його зберігає застосунок.
-    Apache-2.0. Password grant застарілий (RFC 9700, розділ 2.4), вилучений з OAuth 2.1 і не працює для користувачів
-    з MFA або федеративним входом: обирайте client credentials. Коли не підходить: система під тестом використовує
-    іншого постачальника ідентичності (оберіть його набір) або взагалі не використовує OAuth 2.0.
+    BearerAuth/AuthorizedSession для Requests), src/<пакет>/auth/providers.py (issuer http://localhost:8180/realms/aqa),
+    фікстура auth_client (з вебтестами Playwright також auth_storage_state, яка кладе токен у local storage контексту
+    браузера; із запитами Playwright також функція authorized_request), src/<пакет>/auth/keycloak_server.py
+    (quay.io/keycloak/keycloak:26.8.2 у dev-режимі з імпортованим realm), infra/keycloak/aqa-realm.json (realm aqa,
+    конфіденційний клієнт і тестовий користувач із секретами-фікстурами лише для локального запуску), tests/auth/
+    (smoke: заглушка OIDC у тому ж процесі) і tests/auth/test_keycloak.py (pytest -m docker: обидва grant і endpoint
+    userinfo; без Docker локально пропускається, на CI падає). Секрет клієнта читається з AUTH_CLIENT_SECRET. З
+    вебтестами Playwright форма входу вашого застосунку не заповнюється: токен кладеться в контекст браузера під ключем
+    AUTH_STORAGE_KEY, який ви підлаштовуєте під те, як його зберігає застосунок. Apache-2.0. Password grant застарілий
+    (RFC 9700, розділ 2.4), вилучений з OAuth 2.1 і не працює для користувачів з MFA або федеративним входом: обирайте
+    client credentials. Коли не підходить: система під тестом використовує іншого постачальника ідентичності (оберіть
+    його набір) або взагалі не використовує OAuth 2.0.
 status: active
 pricing:
   model: free

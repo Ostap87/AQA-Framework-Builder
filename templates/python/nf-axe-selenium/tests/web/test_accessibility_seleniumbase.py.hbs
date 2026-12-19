@@ -9,8 +9,8 @@ intercept axe-core fails the scan; the a11y-marked scans fail on any violation o
 import pytest
 from seleniumbase import BaseCase
 
-from {{py.packages.ui}}.pages.seleniumbase.home_page import HomePage
-from {{py.packages.ui}}.pages.seleniumbase.login_page import LoginPage
+{{pyImport py.packages.ui ".pages.seleniumbase.home_page" "HomePage"}}
+{{pyImport py.packages.ui ".pages.seleniumbase.login_page" "LoginPage"}}
 from {{py.packages.ui}}.pages.webdriver_a11y import (
     AXE_VERSION,
     AccessibilityChecker,

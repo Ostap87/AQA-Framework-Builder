@@ -343,7 +343,10 @@ Vulture: тестове значення отримує вузький `# nosec 
 `pytest -l`. Combos `py-selenium-grid-single` і `py-seleniumbase-grid-poetry-multi` запускають Docker-перевірку з
 `HARNESS_DOCKER=1`. `selenium-grid` тягне й `infra-base`: увесь `BROWSER_REMOTE_URL` входить до `SECRET_VARIABLES` і
 маскується у звітах. `py-playwright-server-vault-single` (Playwright-сервер без хмари і лише Vault) тримає шляхи коду
-з однією опцією під ruff, Bandit і Vulture.
+з однією опцією під ruff, Bandit і Vulture. Частини постачальників ідентичності лише для Playwright (storage state,
+сторінка застосунку-стабу) вмикайте за `has.playwrightWeb`, а не `has.web`: `py-selenium-auth-keycloak-single`
+(Selenium з Keycloak і Auth0) ловить імпорт Playwright у проєкті без Playwright. Імпорти згенерованих пакетів пишіть
+через `{{pyImport …}}`, який понад 120 символів бере їх у дужки (artifactId до 64 символів).
 
 **Python, план 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` містить `axe.min.js` і
 `LICENSE` npm-пакета axe-core (копіюються з закінченнями рядків, нормалізованими до LF; в axe.min.js немає CR, тож він

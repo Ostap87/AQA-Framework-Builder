@@ -15,7 +15,7 @@ from typing import Self
 
 from stagehand import Page, Stagehand, StagehandBrowser, local_browser
 
-from {{py.packages.core}}.config.env import Settings, settings
+{{pyImport py.packages.core ".config.env" "Settings, settings"}}
 
 AI_RUN_HINT = (
     "The ai tests call an LLM: set STAGEHAND_API_KEY (the API key of the provider of STAGEHAND_MODEL) "

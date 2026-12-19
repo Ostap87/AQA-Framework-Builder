@@ -15,7 +15,7 @@ from typing import Final
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import HttpWaitStrategy
 
-from {{dockerHelper.module}} import container_url, publish_port
+{{pyImport dockerHelper.module "container_url, publish_port"}}
 
 KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"
 REALM_FILE: Final = Path(__file__).resolve().parents[{{rootDepth}}] / "infra" / "keycloak" / "aqa-realm.json"

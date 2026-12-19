@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from {{py.packages.core}}.auth.providers import AUTH_PROVIDERS, DEFAULT_PROVIDER, auth_settings
+{{pyImport py.packages.core ".auth.providers" "AUTH_PROVIDERS, DEFAULT_PROVIDER, auth_settings"}}
 
 
 @pytest.mark.smoke

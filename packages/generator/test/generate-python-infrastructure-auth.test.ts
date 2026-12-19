@@ -303,6 +303,26 @@ describe('the cloud identity providers', () => {
     expect(devGroup(text(tree, 'pyproject.toml')).filter((d) => d.startsWith('requests=='))).toEqual(['requests==2.34.2']);
   });
 
+  it('with Selenium or SeleniumBase web tests there is no storage state and no Playwright import (QA 9h QH-12)', () => {
+    for (const web of ['selenium', 'seleniumbase']) {
+      const tree = gen({ web: [web], api: ['requests'], infrastructure: ['auth0', 'keycloak'] });
+      expect(tree.has(`src/${PKG}/auth/storage_state.py`), web).toBe(false);
+      expect(tree.has('tests/auth/test_auth_storage_state.py'), web).toBe(false);
+      const python = [...tree.keys()].filter((p) => p.endsWith('.py') && (p.includes('/auth/') || p === 'tests/conftest.py'));
+      for (const path of python) expect(text(tree, path), `${web} ${path}`).not.toMatch(/playwright/i);
+      expect(text(tree, `src/${PKG}/auth/oidc_stub.py`), web).not.toContain('STUB_PAGE');
+      expect(text(tree, '.env.example'), web).not.toContain('AUTH_STORAGE_KEY');
+      const readme = text(tree, 'README.md');
+      expect(readme, web).not.toContain('auth_storage_state` is a browser storage state');
+      expect(readme, web).toContain('The browser tests get no signed-in state: `auth_storage_state` is a Playwright storage');
+    }
+    // Selenium next to Playwright web tests: the storage state is there for the Playwright tests.
+    const both = gen({ web: ['playwright-web', 'selenium'], infrastructure: ['okta'] });
+    expect(both.has(`src/${PKG}/auth/storage_state.py`)).toBe(true);
+    expect(text(both, `src/${PKG}/auth/fixtures.py`)).toContain('def auth_storage_state(');
+    expect(text(both, 'README.md')).not.toContain('The browser tests get no signed-in state');
+  });
+
   it('without the examples: the framework modules and the fixtures, no tests', () => {
     const tree = gen(
       { infrastructure: ['keycloak', 'auth0'] },

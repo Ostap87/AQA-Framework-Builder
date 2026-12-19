@@ -16,7 +16,7 @@ from playwright.sync_api import Error, Playwright
 {{/if}}
 
 {{#if has.playwrightRequest}}
-from {{py.packages.core}}.auth.api_request import authorized_request
+{{pyImport py.packages.core ".auth.api_request" "authorized_request"}}
 {{/if}}
 from {{py.packages.core}}.auth.auth_client import (
     AuthClient,
@@ -48,7 +48,7 @@ USER_INFO_LEAK_TESTS = """
 import os
 from collections import deque
 
-from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
+{{pyImport py.packages.core ".auth.auth_client" "AuthClient, AuthSettings"}}
 
 
 def test_an_issuer_with_user_info():

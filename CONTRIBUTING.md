@@ -344,7 +344,10 @@ Grid image's python3. The Grid user and password never reach errors, repr, log l
 `py-selenium-grid-single` and `py-seleniumbase-grid-poetry-multi` run their Docker check with `HARNESS_DOCKER=1`.
 `selenium-grid` also brings `infra-base`: the whole `BROWSER_REMOTE_URL` is in `SECRET_VARIABLES`, masked in the
 reports. `py-playwright-server-vault-single` (a Playwright server without a cloud and Vault alone) keeps the
-one-option code paths under ruff, Bandit and Vulture.
+one-option code paths under ruff, Bandit and Vulture. Gate Playwright-only parts of the identity providers (the
+storage state, the stub app page) on `has.playwrightWeb`, not `has.web`: `py-selenium-auth-keycloak-single` (Selenium
+with Keycloak and Auth0) catches a Playwright import in a project without Playwright. Write imports of the generated
+packages with `{{pyImport …}}`, which wraps them in parentheses past 120 columns (artifactId up to 64 characters).
 
 **Python plan 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` holds `axe.min.js` and `LICENSE`
 of the axe-core npm package (copied with line endings normalized to LF; axe.min.js has no CR, so it stays byte for

@@ -1,4 +1,4 @@
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if project.includeExamples}}
 """A browser that starts signed in: the token of the client in localStorage of the stub app (no login page)."""
 
@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Browser, expect
 
-from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
-from {{py.packages.core}}.auth.oidc_stub import STUB_CLIENT_ID, STUB_CLIENT_SECRET, OidcStub
-from {{py.packages.core}}.auth.storage_state import origin_of, token_storage_state
+{{pyImport py.packages.core ".auth.auth_client" "AuthClient, AuthSettings"}}
+{{pyImport py.packages.core ".auth.oidc_stub" "STUB_CLIENT_ID, STUB_CLIENT_SECRET, OidcStub"}}
+{{pyImport py.packages.core ".auth.storage_state" "origin_of, token_storage_state"}}
 
 LEAK_CHECK_TOKEN = "fake-token-of-the-leak-check"  # nosec B105  # a fixture of the inner run, not a credential
 # Failing tests that take the real auth_storage_state fixture, with a client that returns a plain str token.

@@ -43,7 +43,7 @@ from seleniumbase import Driver
 from demo_sut.server import running_demo_sut
 {{/unless}}
 {{/if}}
-from {{py.packages.core}}.config.env import settings
+{{pyImport py.packages.core ".config.env" "settings"}}
 {{#if has.seleniumbase}}
 {{#if has.seleniumGrid}}
 {{pyImport py.packages.core ".config.selenium_grid" "remote_grid, seleniumbase_options"}}
@@ -73,7 +73,7 @@ from {{py.packages.core}}.config.env import settings
 {{/if}}
 {{/if}}
 {{#if has.logging}}
-from {{py.packages.core}}.log.logger import logger
+{{pyImport py.packages.core ".log.logger" "logger"}}
 {{/if}}
 {{#if project.includeExamples}}
 {{#if py.packageBeforeDemoSut}}

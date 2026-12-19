@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Protocol, TypedDict, cast
 from urllib.parse import urlsplit
 
-from {{py.packages.core}}.config.env import PROJECT_ROOT
+{{pyImport py.packages.core ".config.env" "PROJECT_ROOT"}}
 
 AXE_VERSION = "4.14.1"
 AXE_SCRIPT = PROJECT_ROOT / "vendor" / "axe-core" / "axe.min.js"

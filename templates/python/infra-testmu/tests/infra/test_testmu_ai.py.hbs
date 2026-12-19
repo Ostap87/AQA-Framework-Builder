@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import BrowserType
 
 # The module, not its function: pytest would collect a function named test... in a test file as a test.
-from {{py.packages.core}}.infra import PLAYWRIGHT_VERSION, testmu_ai
+{{pyImport py.packages.core ".infra" "PLAYWRIGHT_VERSION, testmu_ai"}}
 
 FAKE = {"LT_USERNAME": "fake-user", "LT_ACCESS_KEY": "fake-key", "CLOUD_BUILD": "smoke"}
 

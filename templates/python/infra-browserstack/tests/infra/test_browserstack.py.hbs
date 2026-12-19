@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from playwright.sync_api import BrowserType
 
-from {{py.packages.core}}.infra import PLAYWRIGHT_VERSION
+{{pyImport py.packages.core ".infra" "PLAYWRIGHT_VERSION"}}
 {{pyImport py.packages.core ".infra.browserstack" "BROWSERSTACK_ENDPOINT, browserstack_connect_options"}}
 
 FAKE = {"BROWSERSTACK_USERNAME": "fake-user", "BROWSERSTACK_ACCESS_KEY": "fake-key", "CLOUD_BUILD": "smoke"}

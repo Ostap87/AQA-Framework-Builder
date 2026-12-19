@@ -40,7 +40,7 @@ STUB_ODD_CLIENTS: dict[str, dict[str, object]] = {
 # A public client whose token answer is JSON nested too deep for json (RecursionError).
 STUB_DEEP_JSON_CLIENT_ID = "stub-deep-json"
 _DEEP_JSON = "[" * 100_000 + "]" * 100_000
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 # A page of the stub app: it shows the token the app finds in localStorage, as a single-page app would use it.
 STUB_PAGE = (
     "<!doctype html><title>Stub app</title><p id='token'></p>"
@@ -105,7 +105,7 @@ class _StubHandler(BaseHTTPRequestHandler):
                 self._json(200, {"subject": STUB_CLIENT_ID})
             else:
                 self._json(401, {"error": "unauthorized"})
-{{#if has.web}}
+{{#if has.playwrightWeb}}
         elif self.path == "/":
             self._send(200, STUB_PAGE, "text/html")
 {{/if}}

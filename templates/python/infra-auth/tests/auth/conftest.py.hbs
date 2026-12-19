@@ -5,7 +5,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from {{py.packages.core}}.auth.oidc_stub import OidcStub, running_oidc_stub
+{{pyImport py.packages.core ".auth.oidc_stub" "OidcStub, running_oidc_stub"}}
 
 
 @pytest.fixture(scope="session")

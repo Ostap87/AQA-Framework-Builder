@@ -10,7 +10,7 @@ from collections.abc import Iterator
 import pytest
 import requests
 
-from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
+{{pyImport py.packages.core ".auth.auth_client" "AuthClient, AuthSettings"}}
 from {{py.packages.core}}.auth.keycloak_server import (
     CLIENT_ID,
     CLIENT_SECRET,
@@ -18,7 +18,7 @@ from {{py.packages.core}}.auth.keycloak_server import (
     TEST_USERNAME,
     running_keycloak,
 )
-from {{dockerHelper.module}} import require_docker
+{{pyImport dockerHelper.module "require_docker"}}
 
 pytestmark = pytest.mark.docker
 

@@ -9,9 +9,9 @@ fails the scan; the a11y-marked scans fail on any violation of every page and ru
 import pytest
 from selenium.webdriver.remote.webdriver import WebDriver
 
-from {{py.packages.core}}.config.env import settings
-from {{py.packages.ui}}.pages.selenium.home_page import HomePage
-from {{py.packages.ui}}.pages.selenium.login_page import LoginPage
+{{pyImport py.packages.core ".config.env" "settings"}}
+{{pyImport py.packages.ui ".pages.selenium.home_page" "HomePage"}}
+{{pyImport py.packages.ui ".pages.selenium.login_page" "LoginPage"}}
 from {{py.packages.ui}}.pages.webdriver_a11y import (
     AXE_VERSION,
     AccessibilityChecker,
