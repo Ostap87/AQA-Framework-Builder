@@ -1,0 +1,81 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Api Protocols 315 Single",
+    "artifactId": "py-api-protocols-315-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyapiprotocols315single",
+    "version": "0.1.0",
+    "description": "uv single on Python 3.15 with every API and protocol option, pydantic, jsonschema, faker and loguru",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-315"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request",
+      "httpx",
+      "pact",
+      "deepdiff",
+      "schemathesis",
+      "openapi"
+    ],
+    "protocols": [
+      "gql",
+      "grpc",
+      "protobuf",
+      "avro",
+      "kafka",
+      "rabbitmq",
+      "websockets",
+      "playwright-websocket",
+      "soap",
+      "fhir",
+      "streaming-manifests"
+    ],
+    "assertions": [
+      "pydantic",
+      "jsonschema"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 21,
+    "smokeTestsMax": 21,
+    "fullTestsMin": 73,
+    "fullTestsMax": 73,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

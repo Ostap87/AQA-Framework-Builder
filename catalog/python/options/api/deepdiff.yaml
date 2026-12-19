@@ -1,0 +1,48 @@
+id: deepdiff
+step: api
+name: DeepDiff
+summary:
+  en: >-
+    DeepDiff 9.3.0 for structural comparison of API responses: an assertion that compares a JSON document with the
+    expected one and fails with every difference (path, expected and actual value), with options to ignore the order
+    of arrays, some paths and the fields the expected document does not have, and example tests against the demo
+    service.
+  uk: >-
+    DeepDiff 9.3.0 для структурного порівняння відповідей API: перевірка, що порівнює JSON-документ з очікуваним і
+    падає з кожною відмінністю (шлях, очікуване й фактичне значення), з можливістю ігнорувати порядок масивів, окремі
+    шляхи та поля, яких немає в очікуваному документі, і приклади тестів для демосервісу.
+details:
+  en: >-
+    Why chosen: the role of JsonUnit in Java: a whole response is compared in one assertion and the failure lists every
+    differing path instead of the first mismatch, and changing parts (ids, timestamps) are ignored by path. DeepDiff
+    compares any Python objects, ships its own type hints and has one small dependency (orderly-set). When not: the
+    test checks a few fields (plain assert), or the shape of the response rather than its values (choose pydantic or
+    jsonschema in the Assertions step). MIT.
+  uk: >-
+    Чому обирають: роль JsonUnit у Java: уся відповідь порівнюється однією перевіркою, а падіння показує кожен шлях,
+    що відрізняється, а не першу розбіжність, і змінні частини (ідентифікатори, мітки часу) ігноруються за шляхом.
+    DeepDiff порівнює будь-які об'єкти Python, містить власні підказки типів і має одну невелику залежність
+    (orderly-set). Коли не підходить: тест перевіряє кілька полів (звичайний assert) або форму відповіді, а не її
+    значення (оберіть pydantic чи jsonschema на кроці Assertions). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: api
+versions:
+  - label: current
+    version: 9.3.0
+    artifacts: []
+    packages:
+      - name: deepdiff
+        version: 9.3.0
+        dev: true
+templates: [deepdiff]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/deepdiff/
+  - https://zepworks.com/deepdiff/current/diff.html
+docsUrl: https://zepworks.com/deepdiff/current/
+githubRepo: seperman/deepdiff

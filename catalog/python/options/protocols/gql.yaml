@@ -1,0 +1,57 @@
+id: gql
+step: protocols
+group: graphql
+name: GraphQL (gql)
+summary:
+  en: >-
+    gql 4.4 as a GraphQL client over HTTP (its httpx transport): a client factory that logs every call when Loguru is
+    selected, a helper that reads the GraphQL errors of a failed request, a sample schema, and example tests against
+    a GraphQL server in the test process that executes the schema with graphql-core 3.3.
+  uk: >-
+    gql 4.4 як GraphQL-клієнт через HTTP (його транспорт httpx): фабрика клієнтів, що журналює кожен виклик, якщо
+    обрано Loguru, помічник, що читає GraphQL-помилки невдалого запиту, зразок схеми та приклади тестів проти
+    GraphQL-сервера в процесі тестів, що виконує схему через graphql-core 3.3.
+details:
+  en: >-
+    Why chosen: the most used GraphQL client of Python, with its own type hints and a synchronous API: execute(query,
+    variable_values=...) returns data, and a response with errors raises TransportQueryError. graphql-core (the Python
+    port of the reference implementation) parses the queries on the client and runs the schema in the stub, so an
+    unknown field or a wrong variable type is a real validation error. httpx is pinned with it for the HTTP transport
+    (gql uses httpx2 instead when that is installed). When not: you test subscriptions over WebSocket (add the
+    websockets transport of gql), or a plain POST with the API client is enough. MIT.
+  uk: >-
+    Чому обирають: найпоширеніший GraphQL-клієнт Python із власними підказками типів і синхронним API: execute(query,
+    variable_values=...) повертає data, а відповідь з errors викликає TransportQueryError. graphql-core (Python-порт
+    еталонної реалізації) розбирає запити на клієнті й виконує схему в заглушці, тож невідоме поле чи хибний тип
+    змінної дає справжню помилку валідації. Разом із ним зафіксовано httpx для HTTP-транспорту (gql бере httpx2,
+    якщо його встановлено). Коли не підходить: ви тестуєте підписки через WebSocket (додайте websockets-транспорт
+    gql), або достатньо звичайного POST через API-клієнт. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 4.4.0
+    artifacts: []
+    packages:
+      - name: gql
+        version: 4.4.0
+        dev: true
+      - name: graphql-core
+        version: 3.3.2
+        dev: true
+      - name: httpx
+        version: 0.29.0
+        dev: true
+templates: [protocols-package, protocols-http, gql]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/gql/
+  - https://gql.readthedocs.io/en/stable/transports/httpx.html
+  - https://pypi.org/project/graphql-core/
+docsUrl: https://gql.readthedocs.io/en/stable/
+githubRepo: graphql-python/gql

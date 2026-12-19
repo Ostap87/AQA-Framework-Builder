@@ -3,10 +3,10 @@
 English: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Дякуємо за допомогу! Найчастіше внесок — це новий інструмент у каталозі або оновлення наявного. Каталог — це дані:
-кожен інструмент, який пропонує майстер, — один YAML-файл у `catalog/<language>/` (`catalog/java/` або
-`catalog/typescript/`), а рушій, генератор і вебзастосунок читають його, не знаючи жодного інструмента на ім'я. Цей
-посібник показує, як безпечно змінювати ці дані; перевірка pull request (`fb validate`) підкаже файл і рядок того,
-чого ще бракує.
+кожен інструмент, який пропонує майстер, — один YAML-файл у `catalog/<language>/` (`catalog/java/`,
+`catalog/typescript/` або `catalog/python/`), а рушій, генератор і вебзастосунок читають його, не знаючи жодного
+інструмента на ім'я. Цей посібник показує, як безпечно змінювати ці дані; перевірка pull request (`fb validate`)
+підкаже файл і рядок того, чого ще бракує.
 
 ## Як можна допомогти
 
@@ -58,6 +58,7 @@ JSON Schema в `catalog/java/schema/` описують кожен файл ка�
 | `module` | Maven-модуль багатомодульного проєкту, який її отримує (`core`, `ui`, `api`, `db`, …, `root`) |
 | `default` | лише коли опцію слід вибрати наперед; ніколи для платного чи обмежувального інструмента |
 | `group` | група, оголошена кроком, якщо крок має групи |
+| `envFiles` | `true` лише тоді, коли опція пише файл `.env.<environment>` для кожного середовища поруч із `.env.example` (Python: python-dotenv); тоді назву середовища `example` відхилено |
 | `docsUrl`, `githubRepo` | офіційна документація; `owner/name` GitHub-репозиторію (потім запустіть `npm run fb -- metrics --write`) |
 | `criteria` | значення критеріїв порівняння кроку, якщо крок їх оголошує |
 
@@ -204,6 +205,99 @@ notes» його звіту: оновіть їх у pull request бота. Ло�
 `GH_TOKEN`), а оцінку часу збирання — `npm run harness -- <комбінації ts-*>` і потім
 `node harness/build-times.mjs --language typescript --timings <тека виводу harness>/timings.json`; закомітьте
 `catalog/typescript/metrics.json` і `catalog/typescript/build-time.json`.
+
+**Опції Python (план 9a).** Опція з `catalog/python/` має `artifacts: []` і перелічує свої пакети PyPI у `packages`
+(`name`, нормалізована за PEP 503 — малі літери, `-`, точна `version` з PyPI, `dev: true` для групи залежностей `dev`,
+інакше — `[project] dependencies`); згенерований `pyproject.toml` закріплює їх через `==`, за абеткою. `sourceUrls`
+містить щонайменше сторінку `https://pypi.org/project/<name>/` кожного пакета. Версія Python — це `version` варіанта
+опції кроку `build` (`"3.12"`, …), і кожен варіант `build` має `packageManager: "uv@x.y.z"`. `acceptPeers`,
+`blockedScripts`, `allowedScripts` і `scripts` не використовуються, а `pinDependencies` і `loadedByName` відхилено
+(їх використовує лише генератор TypeScript); `taggedRuns` називає маркери pytest (`docker`, `ai`,
+`a11y`, …), тести яких звичайні запуски пропускають (плани 9c–9g). Інструмент без власних файлів (ruff,
+mypy, pytest-html, allure-pytest) має `templates: []` і діє лише через блоки `{{#if has.<id>}}` у
+`templates/python/core/pyproject.toml.hbs`. Код фреймворку лежить у `src/{{pkg}}/`. Новий або оновлений пакет може
+потребувати запису в мапі `DISTRIBUTIONS` у `packages/generator/src/python/pyproject.ts` (його імена імпорту й
+дистрибутиви, яких він потребує, — з його файла `RECORD` і `uv tree`): за нею пакет фреймворку й назва проєкту не
+збігаються з жодним установленим дистрибутивом; мапу підтримують вручну.
+
+**Python, план 9b.** Опція кроку `buildtool` має `packageManager: "poetry@x.y.z"` або `"pip@x.y[.z]"` (для них
+дозволено й версію PEP 440 з двох частин) замість uv. Її команди, рядки CI і тексти беруться з таблиці в
+`packages/generator/src/python/package-manager.ts`, тексти багатомодульної структури — з її записів `multi`, браузери —
+з `browsers.ts`, а розкладка модулів — з `layout.ts`; шаблони не розгалужуються за назвою інструмента. Текст каталогу,
+який показують README чи TUTORIAL (learn-текст кроку, summary опції), пишуть для uv; `catalogPhrases` цієї таблиці
+переписують його uv-фрази для Poetry і pip, тож нова uv-фраза потребує запису там (інакше падає тест генератора).
+Harness знаходить модулі багатомодульного проєкту за їхніми `pyproject.toml` і перевіряє, що кожен установлено на місці
+(`modules: N in place`); комбінації multi — `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` і
+`py-pip-jenkins-teamcity-multi`.
+
+**Python, виправлення плану 9b.** Python-шаблони: умови, від яких залежить набір імпортів згенерованого файлу,
+обчислюються один раз у packages/generator/src/python/generate-py.ts (наприклад, py.conftestImports для кореневого
+conftest.py), а шаблон лише читає прапорці. Такий прапорець покривайте тестом на всі комбінації опцій, від яких він
+залежить. Тест має перевіряти і розташування імпортів (I001), і те, що кожне імпортоване ім'я використовується, а кожне
+використане — імпортоване (F401/F821). Python-комбо харнеса: новий приклад-тест змінює очікувані кількості
+(smokeTestsMin/Max, fullTestsMin/Max) усіх Python-комбо з прикладами; оновлюйте їх, а також підсумок smoke-прогону в
+туторіалах, у тому самому коміті. Сторонні GitHub Actions без тегу мажорної версії (astral-sh/setup-uv) закріплюються
+SHA коміту з коментарем `# vX.Y.Z` — і в згенерованому workflow, і в CI цього репозиторію. SHA оновлюється вручну разом
+із версією: визначте його через `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, а анотований тег розіменуйте до
+коміту.
+
+**Python, план 9c.** Каталог Python отримує п'ять опцій API і крок Інші протоколи (order 7). Опції API: httpx (демо-тести
+Requests на httpx), Pact (контракт споживача плюс перевірка провайдера), DeepDiff (порівняння всієї відповіді),
+Schemathesis (property-based тести з опису OpenAPI) і openapi (закомічений клієнт openapi-python-client того самого
+опису). Крок протоколів має GraphQL (gql), gRPC (grpcio), payload-и Protocol Buffers і Avro, Kafka (confluent-kafka),
+RabbitMQ (pika), WebSocket (websockets, а в браузері — `route_web_socket` Playwright), SOAP (zeep), FHIR (fhir.resources)
+і маніфести HLS/DASH (m3u8, mpegdash). Кожен протокол приносить клієнт і приклад тесту проти stub-сервера в процесі тестів.
+Тести Kafka і RabbitMQ запускаються в контейнерах Docker і мають тег `docker`; тести Schemathesis мають тег `property`,
+який CI запускає разом із повним набором. CI перевіряє, що закомічений клієнт OpenAPI відповідає своєму опису
+(`regenerate.py --check`). Клієнт SOAP відхиляє DTD, зовнішні сутності й локальні імпорти. Хелпери FHIR перевіряють id
+ресурсів, а хелпер DASH розгортає шаблони сегментів за номером до межі `max_segments`.
+
+**Python, план 9d.** Крок `db` (order 8) кладе код у `src/<pkg>/db` і `tests/db`, які multi розділяє на модулі
+`<project>-db` і `<project>-db-tests`. Кожен PyPI-пакет опції db має `dev: true`; приховані супутники
+`testcontainers-<db>` додають потрібний extra (`testcontainers[postgres]` тощо), а `extras` дозволені лише в
+Python-каталозі. Опція Testcontainers декларує `taggedRuns: [docker]`, її тести викликають `require_docker()` спільного
+помічника, а combo, що її обирає, задає `"expect": { "docker": true }`. З `HARNESS_DOCKER=1` harness ще запускає
+`pytest -m docker` (щонайменше один тест, коли приклади ввімкнено) і перевіряє, що жоден docker-тест не потрапив у
+smoke чи full; образи Oracle і SQL Server — близько 1 ГБ кожен. Сім combos `py-db-*` покривають uv, pip і Poetry, single
+і multi, з Testcontainers і без, а також pytest-xdist; `generate-python-db.test.ts` рендерить кожну базу з
+Testcontainers і без.
+
+**Python, план 9e.** Кожен пакет PyPI опції Python має `dev: true`, а `pyproject.toml` модуля перелічує лише сусідні
+модулі. Згенерований код має проходити ruff і mypy strict: для пакета без типів додайте запис `[[tool.mypy.overrides]]`
+(або `untyped_calls_exclude`) у `pyproject.toml.hbs` за умовою опції. Список, довжина якого росте з назвою пакета,
+пишіть багаторядковим із кінцевою комою, щоб ruff зберіг цю форму. Тексти каталогу не називають версій інструментів:
+CI-інструмент, що не є залежністю проєкту (trcli, allurectl, Allure 3), тримає версію в `versions` опції, а контрольну суму
+чи мінімальну версію Node.js — у `packages/generator/src/python/tools.ts` (невідома версія зупиняє генерацію).
+Комбінації 9e — `py-9e-*`, по одній TMS у кожній (крок tms — з одиничним вибором).
+
+**Python, план 9f.** Harness запускає pyright, bandit, vulture і deptry, коли їх вибрано, з тієї самої таблиці команд,
+що й генератор (`packages/generator/src/python/checks.ts`). Теговані запуски (`a11y`, `visual`, `perf`, `security`,
+`docker`) harness не виконує: запускайте їх вручну через `pytest -m <тег>` (`HARNESS_DOCKER=1` додає запуск `docker`).
+Тест, якому потрібен Docker, бере `require_docker` зі спільного `docker/docker_runtime.py` і оголошує тег `docker` у
+`taggedRuns`. `except (A, B):` без `as` пишіть через іменований кортеж: Ruff форматує його інакше для Python 3.14 і
+новіших. Комбінації 9f — `py-hardware-single`, `py-utilities-single`, `py-poetry-hardware-utilities-multi`,
+`py-nonfunctional-quality-single`, `py-poetry-patterns-gitlab-multi`, `py-pip-nonfunctional-bitbucket-multi` і
+`py-poetry-deptry-visual-single`.
+
+**Python, план 9g (L1).** У Python-шаблонах `has.web` означає будь-який веб-рушій (Playwright, Selenium,
+SeleniumBase), а `has.playwrightWeb` — лише Playwright: сторінки, фікстури, трейси Playwright і кроки
+`playwright install` ідуть під `has.playwrightWeb`. Генератор виводить `py.browsers.webDriver` з пакета `selenium`, а
+`py.browsers.playwrightWeb` — з веб-опції, що приносить `playwright`; тексти, які від них залежать (фраза про браузер
+CI, версія опції з варіантами), переписують таблиці в `browsers.ts` і `generate-py.ts`, а не id опцій. Combos
+`py-selenium-single`, `py-seleniumbase-poetry-multi` (з pytest-xdist) і `py-selenium-playwright-pip-multi` локально
+запускаються з `BROWSER=edge` і `PW_CHANNEL=msedge`; `generate-python-web-engines.test.ts` покриває обидва рушії.
+
+**Python, план 9g (L2).** AI-рушії дотримуються конвенції L1: `has.web` для них істинний, частини лише для
+Playwright лишаються на `has.playwrightWeb`, а власні частини — на `has.stagehand` / `has.browserUse` (шаблони
+`web-stagehand`, `web-browser-use`; тести в `tests/web/stagehand/` і `tests/web/browser_use/`). Їхні LLM-тести мають
+маркер `ai` з `taggedRuns: [ai]`: harness лише збирає їх (`pytest -m ai --collect-only`), ніколи не запускає, і
+CI-шаблони їх не запускають. Сесія Stagehand — синхронний фасад над асинхронним SDK на окремому потоці з власним event
+loop (працює поруч із pytest-playwright); `close()` має лишатися ідемпотентним, а кожен `run()` — з тайм-аутом. Combos
+`py-stagehand-single`, `py-browser-use-poetry-multi` і `py-stagehand-playwright-pip-single` локально запускаються з
+`PW_CHANNEL=msedge`, `BROWSER=edge`, а на машинах із керованим Chrome/Edge — зі `STAGEHAND_BROWSER_PATH=<Chromium>`;
+`generate-python-ai-engines.test.ts` покриває обидва рушії. Нові секретні поля `Settings` оголошуються як
+`field(repr=False, compare=False)`; тести `ai` отримують `flaky(reruns=0)` і `timeout(AI_TEST_TIMEOUT)`, коли обрано ці плагіни;
+опція python-dotenv має тримати версію, яку фіксує browser-use (це перевіряє vitest).
 
 ### 5. Ліцензія і ціна
 
@@ -353,8 +447,8 @@ docsUrl: https://example.org/my-tool/docs
 
 ## Додавання мови
 
-Сьогодні мов дві — Java і TypeScript (план 7a); наступна (Python) пройде ті самі кроки. Рушій не знає жодного id
-опції, тож мова — це переважно дані й один модуль генератора.
+Сьогодні мов три — Java, TypeScript (план 7a) і Python (план 9a); наступна пройде ті самі кроки. Рушій не знає жодного
+id опції, тож мова — це переважно дані й один модуль генератора.
 
 ### Метадані каталогу
 
@@ -378,14 +472,15 @@ docsUrl: https://example.org/my-tool/docs
    `packages/generator/src/generate.ts`. Він має лишатися чистим (без `fs`, `path`, `process`) і виводити прапорці
    шаблонів загально (`has.<id>`), без id опцій у коді.
 5. **Запуск у harness.** Комбінації `harness/combos/<prefix>-*.json` з `"language": "<id>"`; `harness/run-harness.mjs`
-   обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript). Кожна опція, яку можна вибрати, має бути
-   в якійсь комбінації своєї мови.
+   обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript, `runPythonCombo` для Python). Кожна опція,
+   яку можна вибрати, має бути в якійсь комбінації своєї мови.
 6. **Пакет застосунку.** Майстер сам пакує кожну теку `catalog/*` і `templates/*`
    (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); перевірте перемикач мови, завантаження ZIP
    (`npm run app:e2e`) і тест паритету ZIP, який порівнює ZIP браузера з ZIP CLI для кожної комбінації.
 7. **Документація й перевірки.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (усі каталоги), нові
-   комбінації через harness і доказ байтової ідентичності Java: згенеруйте кожну комбінацію Java до й після за
-   допомогою `node harness/generate-all.mjs <dir>` і порівняйте `node harness/compare-trees.mjs <before> <after>`.
+   комбінації через harness і доказ байтової ідентичності інших мов: згенеруйте кожну комбінацію Java і TypeScript до
+   й після за допомогою `node harness/generate-all.mjs <dir>` і порівняйте
+   `node harness/compare-trees.mjs <before> <after>`.
 
 ## Запуск перевірок
 

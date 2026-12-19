@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+"""GraphQL over HTTP with gql, against a server in the test process that executes a real schema (graphql_stub.py)."""
+
+from collections.abc import Iterator
+
+import pytest
+from gql import GraphQLRequest
+from gql.transport.exceptions import TransportQueryError
+
+from {{py.packages.protocols}}.protocols.graphql import (
+    graphql_client,
+    graphql_stub,
+)
+
+
+@pytest.fixture(scope="module")
+def endpoint() -> Iterator[str]:
+    with graphql_stub.running_graphql_stub() as url:
+        yield url
+
+
+@pytest.mark.smoke
+def test_a_query_with_variables_returns_the_user(endpoint: str) -> None:
+    client = graphql_client.create_graphql_client(endpoint)
+
+    data = client.execute(
+        GraphQLRequest("query User($id: ID!) { user(id: $id) { id username active } }", variable_values={"id": "1"})
+    )
+
+    assert data == {"user": {"id": "1", "username": "demo-user", "active": True}}
+
+
+def test_an_unknown_field_is_a_graphql_validation_error(endpoint: str) -> None:
+    client = graphql_client.create_graphql_client(endpoint)
+
+    # gql raises TransportQueryError when the response has `errors`.
+    with pytest.raises(TransportQueryError) as rejected:
+        client.execute(GraphQLRequest('query { user(id: "1") { salary } }'))
+
+    assert graphql_client.graphql_errors(rejected.value) == ["Cannot query field 'salary' on type 'User'."]
+
+
+def test_a_list_query_filters_by_a_boolean_variable(endpoint: str) -> None:
+    client = graphql_client.create_graphql_client(endpoint)
+
+    data = client.execute(
+        GraphQLRequest(
+            "query Users($active: Boolean) { users(active: $active) { username } }", variable_values={"active": False}
+        )
+    )
+
+    assert data == {"users": [{"username": "inactive-user"}]}
+{{/if}}

@@ -1,0 +1,51 @@
+"""Protobuf messages as plain dicts, on protobuf; grpcio-tools compiles the .proto files at run time."""
+
+from typing import Any
+
+import grpc
+from google.protobuf import descriptor_pool, message_factory
+from google.protobuf.json_format import MessageToDict, ParseDict
+from google.protobuf.message import Message
+{{#if has.logging}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("protobuf")
+{{/if}}
+
+
+def load_message_type(proto_file: str, type_name: str) -> type[Message]:
+    """The message class `type_name` (fully qualified, e.g. `events.v1.UserEvent`) of a .proto file.
+
+    `proto_file` is a path relative to an entry of sys.path (`"<package>/protocols/protobuf/events.proto"`), and so
+    are the files it imports; it is compiled once, when first loaded, with no code generation step.
+    """
+    grpc.protos(proto_file)
+    return message_factory.GetMessageClass(descriptor_pool.Default().FindMessageTypeByName(type_name))
+
+
+def encode_message(message_type: type[Message], message: dict[str, Any]) -> bytes:
+    """Encodes a plain dict (field names as in the .proto, enums by name or number) to protobuf bytes.
+
+    Raises google.protobuf.json_format.ParseError for an unknown field or a value of the wrong type.
+    """
+    data = ParseDict(message, message_type()).SerializeToString()
+{{#if has.logging}}
+    _log.debug("protobuf encode {} ({} bytes)", message_type.DESCRIPTOR.full_name, len(data))
+{{/if}}
+    return data
+
+
+def decode_message(message_type: type[Message], data: bytes) -> dict[str, Any]:
+    """Decodes protobuf bytes to a plain dict: field names as in the .proto, enums by name, 64-bit integers as strings
+    (as in the JSON mapping of protobuf), and every field present (proto3 defaults, empty lists and maps).
+
+    Raises google.protobuf.message.DecodeError when the bytes are not a valid message of the type.
+    """
+    message = MessageToDict(
+        message_type.FromString(data), preserving_proto_field_name=True, always_print_fields_with_no_presence=True
+    )
+{{#if has.logging}}
+    _log.debug("protobuf decode {} ({} bytes)", message_type.DESCRIPTOR.full_name, len(data))
+{{/if}}
+    return message

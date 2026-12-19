@@ -1,0 +1,53 @@
+id: playwright-web
+step: web
+name: Playwright browser tests
+summary:
+  en: >-
+    Browser tests with the page fixture of pytest-playwright 0.10.0 and Playwright 1.66.0: page objects for the demo
+    pages and a login test marked smoke.
+  uk: >-
+    Браузерні тести з фікстурою page із pytest-playwright 0.10.0 і Playwright 1.66.0: page object для демосторінок і
+    тест входу з маркером smoke.
+details:
+  en: >-
+    Why chosen: Playwright waits for elements automatically, can record a trace of a failed test (--tracing
+    retain-on-failure) and drives Chromium, Firefox and WebKit through one API; the pytest plugin provides the
+    browser, context and page fixtures. The project uses an installed Edge or Chrome when PW_CHANNEL is set (msedge,
+    chrome), otherwise Playwright's own Chromium (uv run playwright install chromium). Apache-2.0. When not: the
+    project tests APIs only; clear this option: no page objects or web tests are generated, and the API tests keep
+    Playwright's APIRequestContext or Requests, whichever you choose.
+  uk: >-
+    Чому обирають: Playwright автоматично чекає на елементи, може записати трасу тесту, що впав (--tracing
+    retain-on-failure), і керує Chromium, Firefox і WebKit через один API; плагін для pytest дає фікстури browser,
+    context і page. Проєкт використовує встановлений Edge чи Chrome, якщо задано PW_CHANNEL (msedge, chrome), інакше
+    власний Chromium Playwright (uv run playwright install chromium). Apache-2.0. Коли не підходить: проєкт тестує
+    лише API; зніміть цю опцію: page object і вебтести не генеруються, а API-тести працюють через APIRequestContext
+    від Playwright або Requests — що оберете.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 1.66.0
+    artifacts: []
+    packages:
+      - name: playwright
+        version: 1.66.0
+        dev: true
+      - name: pytest-playwright
+        version: 0.10.0
+        dev: true
+# No template folder of its own: the page objects and web tests are part of templates/python/core (has.web).
+templates: []
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/playwright/
+  - https://pypi.org/project/pytest-playwright/
+  - https://playwright.dev/python/docs/test-runners
+  - https://playwright.dev/python/docs/pom
+docsUrl: https://playwright.dev/python/docs/intro

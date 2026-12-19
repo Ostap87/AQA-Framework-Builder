@@ -1,0 +1,27 @@
+{{#if project.includeExamples}}
+"""The start page of the demo app."""
+
+from seleniumbase import BaseCase
+
+
+class HomePage:
+    """The start page of the demo app. SeleniumBase waits for every element it clicks, types into or reads."""
+
+    TITLE = "#title"
+    LOGIN_LINK = '//a[normalize-space()="Log in"]'
+
+    def __init__(self, sb: BaseCase, base_url: str) -> None:
+        self.sb = sb
+        self._url = f"{base_url.rstrip('/')}/"
+
+    def open(self) -> None:
+        self.sb.open(self._url)
+
+    def title(self) -> str:
+        return str(self.sb.get_text(self.TITLE))
+
+    def go_to_login(self) -> None:
+        """Follows the "Log in" link and waits for the login form."""
+        self.sb.click(self.LOGIN_LINK)
+        self.sb.wait_for_element_visible("#username")
+{{/if}}

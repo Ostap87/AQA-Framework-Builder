@@ -1,0 +1,69 @@
+"""gRPC helpers on grpcio: .proto files compiled at run time by grpcio-tools, and messages as plain dicts."""
+
+from types import ModuleType
+from typing import Any
+
+import grpc
+from google.protobuf.json_format import MessageToDict
+from google.protobuf.message import Message
+{{#if has.logging}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("grpc")
+{{/if}}
+
+
+def load_proto(proto_file: str) -> tuple[ModuleType, ModuleType]:
+    """The message module (`_pb2`) and the service module (`_pb2_grpc`) of a .proto file, with no code generation step.
+
+    `proto_file` is a path relative to an entry of sys.path (`"<package>/protocols/grpc/users.proto"`), and so are
+    the files it imports. The modules are not typed: describe the messages a test reads with a TypedDict (see
+    users_grpc.py), or generate typed modules with `python -m grpc_tools.protoc --pyi_out` for many or large files.
+    """
+    protos, services = grpc.protos_and_services(proto_file)
+    return protos, services
+
+
+def message_to_dict(message: Message) -> dict[str, Any]:
+    """A message as a plain dict: field names as in the .proto, enums by name, 64-bit integers as strings (as in the
+    JSON mapping of protobuf), and every field present (proto3 defaults, empty lists and maps)."""
+    return MessageToDict(message, preserving_proto_field_name=True, always_print_fields_with_no_presence=True)
+{{#if has.logging}}
+
+
+class LogCalls(grpc.UnaryUnaryClientInterceptor):
+    """Logs the method and the status code of every unary call of a channel (debug level)."""
+
+    def intercept_unary_unary(self, continuation: Any, client_call_details: Any, request: Any) -> Any:
+        outcome = continuation(client_call_details, request)
+        _log.debug("gRPC call {} {}", client_call_details.method, outcome.code())
+        return outcome
+{{/if}}
+
+
+def insecure_channel(address: str) -> grpc.Channel:
+    """A channel to `address` (host:port) without TLS{{#if has.logging}}, logging every unary call{{/if}}; close it when done.
+
+    Only for a server in the test process or on the local machine, such as users_grpc_stub.py: use `secure_channel`
+    for any other server.
+    """
+{{#if has.logging}}
+    return grpc.intercept_channel(grpc.insecure_channel(address), LogCalls())
+{{else}}
+    return grpc.insecure_channel(address)
+{{/if}}
+
+
+def secure_channel(address: str, root_certificates: bytes | None = None) -> grpc.Channel:
+    """A TLS channel to `address` (host:port){{#if has.logging}}, logging every unary call{{/if}}; close it when done.
+
+    The server certificate is checked against `root_certificates` (PEM bytes, e.g. the CA of a test environment), or
+    against the root certificates that grpcio ships with when it is None.
+    """
+    credentials = grpc.ssl_channel_credentials(root_certificates=root_certificates)
+{{#if has.logging}}
+    return grpc.intercept_channel(grpc.secure_channel(address, credentials), LogCalls())
+{{else}}
+    return grpc.secure_channel(address, credentials)
+{{/if}}

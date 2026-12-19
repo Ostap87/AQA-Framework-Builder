@@ -1,0 +1,44 @@
+id: freezegun
+step: utilities
+group: mocks
+name: FreezeGun
+summary:
+  en: >-
+    freezegun 1.5.5 stops the clock at a chosen moment for one test and moves it only when the test does, so expiry and
+    schedules are tested without waiting.
+  uk: >-
+    freezegun 1.5.5 зупиняє годинник у вибраний момент на один тест і рухає його лише тоді, коли це робить тест, тож
+    терміни дії й розклади тестуються без очікування.
+details:
+  en: >-
+    Why chosen: the long-standing clock mock of Python (Apache-2.0), typed, in pure Python, with a decorator and a
+    context manager. What is generated: with the examples, tests/utilities/test_freezegun.py (the clock at a chosen
+    moment, a session that expires after a tick). When not: the tests are many or asynchronous (time-machine is faster
+    and patches the clock for C extensions too).
+  uk: >-
+    Чому обирають: давній мок годинника для Python (Apache-2.0) з підказками типів, на чистому Python, з декоратором і
+    контекстним менеджером. Що генерується: з прикладами, tests/utilities/test_freezegun.py (годинник у вибраний момент,
+    сесія, що спливає після кроку). Коли не підходить: тестів багато чи вони асинхронні (time-machine швидший і підміняє
+    годинник і для C-розширень).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.5.5
+    artifacts: []
+    packages:
+      - name: freezegun
+        version: 1.5.5
+        dev: true
+templates: [util-core, util-freezegun]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/freezegun/
+  - https://github.com/spulec/freezegun
+docsUrl: https://github.com/spulec/freezegun#readme
+githubRepo: spulec/freezegun

@@ -1,0 +1,44 @@
+id: pytest-mock
+step: utilities
+group: mocks
+name: pytest-mock
+summary:
+  en: >-
+    pytest-mock 3.17.0: the mocker fixture replaces a function or an object for one test and undoes it afterwards (the
+    role Mockito plays for Java).
+  uk: >-
+    pytest-mock 3.17.0: фікстура mocker підміняє функцію чи об'єкт на один тест і скасовує підміну після нього (роль
+    Mockito в Java).
+details:
+  en: >-
+    Why chosen: the pytest plugin (MIT) over unittest.mock of the standard library, typed; patches are undone without
+    with-blocks or decorators. What is generated: with the examples, tests/utilities/test_pytest_mock.py (a stub that
+    answers in sequence, a patched sleep that skips the waiting). When not: the code takes its collaborators as
+    arguments (pass a fake instead).
+  uk: >-
+    Чому обирають: плагін pytest (MIT) поверх unittest.mock зі стандартної бібліотеки з підказками типів; підміни
+    скасовуються без блоків with і декораторів. Що генерується: з прикладами, tests/utilities/test_pytest_mock.py
+    (заглушка, що відповідає послідовно, підмінений sleep, що пропускає очікування). Коли не підходить: код отримує
+    залежності аргументами (передайте підробку).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.17.0
+    artifacts: []
+    packages:
+      - name: pytest-mock
+        version: 3.17.0
+        dev: true
+templates: [util-core, util-pytest-mock]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pytest-mock/
+  - https://github.com/pytest-dev/pytest-mock
+docsUrl: https://pytest-mock.readthedocs.io/
+githubRepo: pytest-dev/pytest-mock

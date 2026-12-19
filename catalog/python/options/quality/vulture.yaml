@@ -1,0 +1,50 @@
+id: vulture
+step: quality
+group: checks
+name: Vulture
+summary:
+  en: >-
+    Vulture 2.16 finds dead code (unused functions, classes, variables and imports) in the framework and the tests
+    (uv run vulture) with its settings in [tool.vulture] of pyproject.toml.
+  uk: >-
+    Vulture 2.16 знаходить мертвий код (невикористані функції, класи, змінні й імпорти) у фреймворку й тестах
+    (uv run vulture) з налаштуваннями в [tool.vulture] файлу pyproject.toml.
+details:
+  en: >-
+    Why chosen: a test framework collects helpers and page methods that no test calls any more; Vulture finds them,
+    as Knip does in the TypeScript catalog. The generated settings report only findings with a confidence of 80% or
+    more (unused imports, variables and unreachable code), because pytest finds fixtures and hooks by name and an
+    unused-function finding of 60% would flag every one of them. Lower min_confidence to review the rest. MIT. When
+    not: the framework is a library for other teams, whose public functions no test of this project calls.
+  uk: >-
+    Чому обирають: тестовий фреймворк накопичує допоміжні функції й методи сторінок, які вже не викликає жоден тест;
+    Vulture їх знаходить, як Knip у каталозі TypeScript. Згенеровані налаштування показують лише знахідки з
+    упевненістю від 80% (невикористані імпорти, змінні й недосяжний код), бо pytest знаходить фікстури й хуки за
+    назвою, а знахідка невикористаної функції з упевненістю 60% позначила б кожну з них. Зменште min_confidence, щоб
+    переглянути решту. MIT. Коли не підходить: фреймворк — бібліотека для інших команд, чиї публічні функції не
+    викликає жоден тест цього проєкту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: root
+versions:
+  - label: current
+    version: "2.16"
+    artifacts: []
+    packages:
+      - name: vulture
+        # PyPI publishes a two-part version; the catalog pins three parts, and PEP 440 reads a trailing .0 as the same
+        # release.
+        version: "2.16.0"
+        dev: true
+# No template folder of its own (R-P6): [tool.vulture] is part of pyproject.toml in templates/python/core.
+templates: []
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/vulture/
+  - https://github.com/jendrikseipp/vulture#readme
+docsUrl: https://github.com/jendrikseipp/vulture#readme
+githubRepo: jendrikseipp/vulture

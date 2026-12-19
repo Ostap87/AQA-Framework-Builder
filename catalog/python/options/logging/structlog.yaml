@@ -1,0 +1,49 @@
+id: structlog
+step: logging
+name: structlog
+summary:
+  en: >-
+    structlog: one structured logger, configured once in the framework's logging module, that page objects, API
+    clients and tests import instead of print(); every record carries the environment and the running test.
+  uk: >-
+    structlog: один структурований логер, налаштований один раз у модулі логування фреймворку, який page
+    object, API-клієнти й тести імпортують замість print(); кожен запис містить середовище й поточний тест.
+details:
+  en: >-
+    Why chosen: structured logging for Python, the counterpart of pino: a record is an event with key-value fields
+    (env, test, component), rendered as readable console lines or, by changing one processor, as JSON for a log
+    server. The framework's logger has the same methods as with Loguru (info("open page {}", path), contextualize),
+    so the page objects and API clients are the same with either library. It writes to the console and to
+    test-results/logs/<process>.log, one file per pytest-xdist worker. LOG_LEVEL sets the level. MIT OR Apache-2.0.
+    When not: the team wants file rotation and coloured output without setting up processors (choose Loguru), or the
+    standard logging module is enough.
+  uk: >-
+    Чому обирають: структуроване логування для Python, аналог pino: запис — це подія з полями ключ-значення (env,
+    test, component), що виводиться читабельними рядками в консоль або, якщо змінити один процесор, як JSON для
+    лог-сервера. Логер фреймворку має ті самі методи, що й з Loguru (info("open page {}", path), contextualize), тож
+    page object та API-клієнти однакові з будь-якою з бібліотек. Пише в консоль і в test-results/logs/<process>.log,
+    окремий файл для кожного воркера pytest-xdist. LOG_LEVEL задає рівень. MIT OR Apache-2.0. Коли не підходить:
+    команді потрібні ротація файлів і кольоровий вивід без налаштування процесорів (оберіть Loguru) або достатньо
+    стандартного модуля logging.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT OR Apache-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 26.1.0
+    artifacts: []
+    packages:
+      - name: structlog
+        version: 26.1.0
+        dev: true
+templates: [structlog]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/structlog/
+  - https://github.com/hynek/structlog
+docsUrl: https://www.structlog.org/en/stable/
+githubRepo: hynek/structlog

@@ -1,0 +1,42 @@
+id: requests
+step: api
+name: Requests
+summary:
+  en: >-
+    Requests 2.34.2 as a second API client: a client with the base URL from the configuration and an API test against
+    the demo service. Requests ships its own type hints since 2.34.0, so mypy needs no stub package. It works next to
+    Playwright's APIRequestContext or without it.
+  uk: >-
+    Requests 2.34.2 як другий API-клієнт: клієнт із базовою URL-адресою з конфігурації і API-тест для демосервісу.
+    Requests містить власні підказки типів, починаючи з 2.34.0, тож mypy не потрібен stub-пакет. Працює поруч з
+    APIRequestContext від Playwright або без нього.
+details:
+  en: >-
+    Why chosen: the most widely used HTTP client for Python, which framework code, data setup scripts and tests can
+    share outside Playwright, and which needs no browser installed. When not: Playwright's APIRequestContext is enough
+    and you want one library for browser and API. Apache-2.0.
+  uk: >-
+    Чому обирають: найпоширеніший HTTP-клієнт для Python, яким код фреймворку, скрипти підготовки даних і тести можуть
+    спільно користуватися поза Playwright і якому не потрібен встановлений браузер. Коли не підходить: достатньо
+    APIRequestContext від Playwright, і ви хочете одну бібліотеку для браузера й API. Apache-2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: api
+versions:
+  - label: current
+    version: 2.34.2
+    artifacts: []
+    packages:
+      - name: requests
+        version: 2.34.2
+        dev: true
+templates: [requests]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/requests/
+  - https://requests.readthedocs.io/en/latest/
+docsUrl: https://requests.readthedocs.io/en/latest/

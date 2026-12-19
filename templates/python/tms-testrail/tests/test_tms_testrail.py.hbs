@@ -1,0 +1,13 @@
+{{#if project.includeExamples}}
+"""A test linked to a TestRail case: reporting/tms.py writes the marker as the property test_id of its test case in the
+JUnit report (replace C1 with your case), which `trcli parse_junit --case-matcher property` reads. Without trcli the
+marker does nothing."""
+
+import pytest
+
+
+@pytest.mark.smoke
+@pytest.mark.testrail("C1")
+def test_is_linked_to_its_testrail_case(request: pytest.FixtureRequest) -> None:
+    assert ("test_id", "C1") in request.node.user_properties
+{{/if}}

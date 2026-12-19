@@ -1,0 +1,13 @@
+{
+  "catalogVersion": "2026.12.8",
+  "language": "python",
+  "title": {
+    "en": "Python",
+    "uk": "Python"
+  },
+  "order": 3,
+  "structures": [
+    "single",
+    "multi"
+  ]
+}

@@ -1,0 +1,132 @@
+{{#if project.includeExamples}}
+"""HLS playlists (m3u8) and MPEG-DASH manifests (mpegdash), parsed from text fixtures: no media server needed."""
+
+from pathlib import Path
+from xml.parsers.expat import ExpatError
+
+import m3u8
+import pytest
+
+from {{py.packages.protocols}}.protocols.streaming.manifests import (
+    dash_segments,
+    parse_dash,
+    parse_hls,
+)
+
+FIXTURES = Path(__file__).parent / "fixtures" / "streaming"
+
+
+def fixture(name: str) -> str:
+    return (FIXTURES / name).read_text(encoding="utf-8")
+
+
+def mpd(
+    media: str = "$RepresentationID$/seg-$Number%03d$.m4s",
+    attributes: str = 'type="static" mediaPresentationDuration="PT12S"',
+    timescale: str = "1000",
+    bandwidth: str = ' bandwidth="3000000"',
+) -> str:
+    """An MPD with BaseURLs and a SegmentTemplate split between its adaptation set and its representation."""
+    return f"""<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" {attributes}>
+  <BaseURL>https://media.example.com/vod/</BaseURL>
+  <Period>
+    <AdaptationSet>
+      <BaseURL>video/</BaseURL>
+      <SegmentTemplate timescale="1000" duration="4000" startNumber="0" initialization="$RepresentationID$/init.mp4"/>
+      <Representation id="hd"{bandwidth}>
+        <SegmentTemplate timescale="{timescale}" media="{media}"/>
+      </Representation>
+    </AdaptationSet>
+  </Period>
+</MPD>"""
+
+
+@pytest.mark.smoke
+def test_hls_master_playlist_lists_the_variants_and_audio_renditions() -> None:
+    manifest = parse_hls(fixture("master.m3u8"), "https://cdn.example.com/vod/master.m3u8")
+
+    assert manifest.is_variant
+    variants = [(p.absolute_uri, p.stream_info.bandwidth, p.stream_info.resolution) for p in manifest.playlists]
+    assert variants == [
+        ("https://cdn.example.com/vod/360p/index.m3u8", 800_000, (640, 360)),
+        ("https://cdn.example.com/vod/720p/index.m3u8", 2_500_000, (1280, 720)),
+    ]
+    audio = manifest.media[0]
+    assert (audio.type, audio.group_id, audio.language, audio.default) == ("AUDIO", "aac", "en", "YES")
+
+
+def test_hls_media_playlist_lists_the_segments_of_a_complete_vod() -> None:
+    manifest = parse_hls(fixture("media.m3u8"))
+
+    assert (manifest.target_duration, manifest.playlist_type, manifest.is_endlist) == (6, "vod", True)
+    assert [(segment.uri, segment.duration) for segment in manifest.segments] == [
+        ("segment0.ts", 6.0),
+        ("segment1.ts", 6.0),
+        ("segment2.ts", 4.5),
+    ]
+
+
+def test_hls_strict_parsing_rejects_an_unknown_tag() -> None:
+    with pytest.raises(m3u8.ParseError, match="line 2"):
+        parse_hls("#EXTM3U\n#EXT-X-BOGUS\n#EXTINF:6,\nsegment0.ts\n")
+
+
+def test_dash_manifest_lists_the_representations_with_resolved_segment_urls() -> None:
+    manifest = parse_dash(fixture("manifest.mpd"))
+
+    video = manifest.periods[0].adaptation_sets[0]
+    assert [(r.id, r.bandwidth, r.width, r.height) for r in video.representations] == [
+        ("360p", 800_000, 640, 360),
+        ("720p", 2_500_000, 1280, 720),
+    ]
+    segments = dash_segments(manifest, "360p", "https://cdn.example.com/vod/manifest.mpd")
+    assert segments.initialization == "https://cdn.example.com/vod/video/360p/init.mp4"
+    assert len(segments.media) == 5
+    assert segments.media[0] == "https://cdn.example.com/vod/video/360p/seg-1.m4s"
+    assert segments.segment_seconds == 6
+
+
+def test_dash_segments_merge_the_template_levels_and_follow_the_base_urls() -> None:
+    segments = dash_segments(parse_dash(mpd()), "hd", "https://cdn.example.com/manifest.mpd")
+
+    assert segments.initialization == "https://media.example.com/vod/video/hd/init.mp4"
+    assert segments.media == [f"https://media.example.com/vod/video/hd/seg-{n:03d}.m4s" for n in range(3)]
+    assert segments.segment_seconds == 4
+
+
+@pytest.mark.parametrize(
+    ("document", "error"),
+    [
+        (mpd(media="seg-$Time$.m4s"), r"unsupported identifier \$Time\$"),
+        (mpd(media="seg-$Number.m4s"), "without its pair"),
+        (mpd(attributes='type="dynamic" availabilityStartTime="2026-01-01T00:00:00Z"'), "dynamic"),
+        (mpd(attributes='type="static"'), "no mediaPresentationDuration"),
+        (mpd(timescale="0"), "timescale"),
+        (mpd(media="seg-$Bandwidth$-$Number$.m4s", bandwidth=""), r"unsupported identifier \$Bandwidth\$"),
+    ],
+    ids=["time-identifier", "stray-dollar", "dynamic", "no-duration", "zero-timescale", "bandwidth-without-attribute"],
+)
+def test_dash_segments_reject_what_they_cannot_expand(document: str, error: str) -> None:
+    with pytest.raises(ValueError, match=error):
+        dash_segments(parse_dash(document), "hd", "https://cdn.example.com/manifest.mpd")
+
+
+def test_dash_segments_need_no_bandwidth_unless_the_template_uses_it() -> None:
+    segments = dash_segments(parse_dash(mpd(bandwidth="")), "hd", "https://cdn.example.com/manifest.mpd")
+
+    assert len(segments.media) == 3
+
+
+def test_dash_segments_stop_at_max_segments() -> None:
+    manifest = parse_dash(mpd(attributes='type="static" mediaPresentationDuration="PT1000H"'))
+
+    with pytest.raises(ValueError, match="900000 segments, more than max_segments=100000"):
+        dash_segments(manifest, "hd", "https://cdn.example.com/manifest.mpd")
+    with pytest.raises(ValueError, match="more than max_segments=2"):
+        dash_segments(parse_dash(mpd()), "hd", "https://cdn.example.com/manifest.mpd", max_segments=2)
+
+
+def test_dash_parser_rejects_malformed_xml() -> None:
+    with pytest.raises(ExpatError, match="mismatched tag"):
+        parse_dash("<MPD><Period></MPD>")
+{{/if}}

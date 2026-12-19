@@ -1,18 +1,19 @@
 # AQA-Framework-Builder
-Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java) or npm project (TypeScript) with expert-curated, compatibility-checked libraries.
+Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java), npm project (TypeScript) or uv, Poetry or pip project (Python) with expert-curated, compatibility-checked libraries.
 
 Want to add or update a tool in the catalog? See [CONTRIBUTING.md](CONTRIBUTING.md)
 (українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md)).
 
 ## Languages
 
-The builder generates frameworks in two programming languages. Each language has its own catalog and template tree
+The builder generates frameworks in three programming languages. Each language has its own catalog and template tree
 (`catalog/<language>/`, `templates/<language>/`); the wizard and the CLI never mix the options of two catalogs.
 
 | Language | Catalog | Project | Test runner | Structures |
 |---|---|---|---|---|
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
 | TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
+| Python | `catalog/python` | uv, Poetry or pip; Python 3.12, 3.13, 3.14 or 3.15 | pytest (pytest-playwright) | single, multi-module |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -58,6 +59,116 @@ workspaces, one package `@<artifactId>/<module>` each, with the same module name
 packages, `playwright.config.ts`, `tsconfig.json` and the scripts stay at the root, so the commands are the same; a
 test imports the framework as `@<artifactId>/framework-ui/pages/LoginPage.ts`. With web and API together the
 `e2e-tests` module gets an example that creates a user through the API and logs in with the browser.
+
+**Picking Python (plan 9a).** The same way: choose Python in the wizard's header, or pass `--language python` (or a
+selection with `"language": "python"`) to the CLI:
+
+```sh
+npm run fb -- generate --selection harness/combos/py-defaults-single.json --out out
+npm run fb -- generate --language python --selection my-selection.json --out out --zip
+```
+
+**What a Python project contains.** The generated project needs [uv](https://docs.astral.sh/uv/) (the catalog pins
+uv 0.13.15); uv installs the Python of `.python-version` itself. `pyproject.toml` (PEP 621, exact `==` pins, the test
+tools in the `dev` dependency group; a test project, not an installable package: `[tool.uv] package = false`; no
+lockfile in the download — `uv sync` writes `uv.lock`, and the generated `init-git` script writes it before the first
+commit), `.python-version`, page objects in `src/<package>/pages`, API clients in `src/<package>/api`, configuration in
+`src/<package>/config/env.py` (`ENV` selects `.env.<env>`, default the first environment), web and API example tests
+marked `smoke` in `tests/`, and an offline demo system under test (`demo_sut/server.py` on Python's `http.server`,
+started by `tests/conftest.py` on a free port unless `BASE_URL` is set). `<package>` is the artifactId with `-` → `_`
+(`_pkg` is appended when that name is a Python keyword, a standard library module, a top-level name of the project or
+the import name of a dependency). Options add requests, pydantic, jsonschema, faker, loguru, the pytest-html and
+Allure reports, ruff and mypy (strict), code-host files and one of seven CI configurations, plus an English or
+Ukrainian `TUTORIAL.md`. After `uv sync`, `uv run pytest -m smoke` passes offline and `uv run pytest` runs everything;
+`uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy` check the code when chosen. The build step picks
+Python 3.12, 3.13 or 3.14 (default). Browsers: set `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser,
+otherwise run `uv run playwright install chromium` once.
+
+**Python plan 9b.** The build step also offers Python 3.15 (3.14 stays the default). The buildtool step replaces uv
+with Poetry 2.5.3 (`[tool.poetry] package-mode = false`, `poetry.toml` keeps the environment in `.venv`, `poetry sync`;
+`requires-python = ">=X,<4"`; the generated `init-git` writes `poetry.lock`; install the pinned Poetry yourself, e.g. `pipx install poetry==2.5.3`)
+or pip 26.3.1 (`python -m venv .venv`, then `pip install --group dev`; every PyPI package is in the `dev` group; pip writes no lockfile, so transitive versions
+are resolved at every install); the README, TUTORIAL and CI use the chosen tool's commands. The runner step adds
+pytest-xdist (`--numprocesses=auto`), pytest-rerunfailures (`--reruns=2 --reruns-delay=1`) and pytest-timeout
+(`timeout = 120`), all set in `[tool.pytest.ini_options]`. The browsers step picks Chrome, Edge, Firefox and/or
+WebKit: every web test runs once per chosen browser (`test_login[chromium]`, `test_login[edge]`; `-k edge` runs one),
+and without a choice it stays the one Chromium of 9a. The multi-module structure puts the framework
+(`framework/framework-core`, `framework-ui`, `framework-api`) and the tests (`tests/ui-tests`, `api-tests`,
+`e2e-tests`) into modules with their own `pyproject.toml`, installed in place: a uv workspace, Poetry path dependencies
+with `develop = true` (after editing a module's `pyproject.toml`, run `poetry lock`), or `pip install --group dev`
+then `pip install --no-deps -e <module> …` for every module (always install them all with that one command); the module
+names and renames are the same as Java and TypeScript. An option's `taggedRuns` (as in TypeScript) turns its tests
+into a pytest marker left out of the default run (one `addopts -m "not …"`); `pytest -m docker` runs the Docker
+ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has no presets or starters yet, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
+Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
+cover the Python catalog.
+
+**Python plan 9b fixes.** Settings leaves APP_PASSWORD out of repr() and out of pytest's comparison of Settings objects,
+so a failing assertion on settings never prints it (dataclasses.asdict(), astuple(), vars() and __dict__ still contain
+it: do not assert on them); the GitHub Actions workflow keeps the uploaded reports 7 days, checks out without persisting
+the git token and pins astral-sh/setup-uv by commit; the Jenkinsfile deletes archived reports after 7 days.
+
+**Python plan 9c.** The Python catalog gains five API options and the Other protocols step (order 7). The API options
+are httpx (the Requests demo tests on httpx), Pact (consumer contract plus provider verification), DeepDiff (whole-response
+comparison), Schemathesis (property-based tests from the OpenAPI description) and openapi (a committed
+openapi-python-client client of the same description). The protocols step has GraphQL (gql), gRPC (grpcio), Protocol
+Buffers and Avro payloads, Kafka (confluent-kafka), RabbitMQ (pika), WebSocket (websockets, and Playwright's
+`route_web_socket` in the browser), SOAP (zeep), FHIR (fhir.resources) and HLS/DASH manifests (m3u8, mpegdash). Each
+protocol brings a client and an example test against a stub server in the test process. Kafka and RabbitMQ tests run
+in Docker containers and carry the `docker` tag; Schemathesis tests carry the `property` tag, which the CI runs with the
+full suite. The CI checks that the committed OpenAPI client matches its description (`regenerate.py --check`). The SOAP
+client refuses DTDs, external entities and local imports. The FHIR helpers validate resource ids, and the DASH helper
+expands number-based segment templates up to a `max_segments` limit.
+
+**Python plan 9d.** The Python catalog gains the Database step (order 8): drivers for PostgreSQL (psycopg), MySQL and
+MariaDB (PyMySQL), SQL Server (pymssql), Oracle (python-oracledb) and SQLite, the SQLAlchemy, SQLModel and peewee
+libraries, Alembic migrations configured in code, MongoDB (pymongo), Redis and Testcontainers. One `sql()` layer runs
+the same `?` statements on every driver (`??` writes a literal `?`), the DB_URL query reaches the driver's connect, and
+messages mask passwords and secrets. Testcontainers tests carry the `docker` tag: default runs exclude them,
+`pytest -m docker` runs them (`-n 0` with pytest-xdist), and with `REQUIRE_DOCKER=1` or on CI they fail instead of
+skipping when Docker does not answer.
+
+**Python plan 9e.** New steps and options mirror Java and TypeScript. Assertions: assertpy, PyHamcrest, dirty-equals.
+Data: factory_boy or polyfactory, Hypothesis, and test data files from `testdata/<env>/` (CSV, JSON, YAML, and Excel
+through openpyxl with defusedxml). Config: pydantic-settings checks the environment when the settings load. Logging:
+structlog as the alternative to loguru. Reports: ReportPortal (off until `RP_ENABLE=true`) and Allure Report 3
+(`npx allure@<version> … --host 127.0.0.1`). The new test management step: Xray, Zephyr Scale and TestRail import the
+JUnit XML in a separate GitHub Actions job; Qase (`QASE_MODE` off by default) and Allure TestOps (`allurectl watch`,
+the binary checked by SHA-256) report while the tests run; Azure Test Plans publishes runs in Azure Pipelines. Uploads
+and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets. All of them work
+with uv, Poetry and pip, single and multi-module.
+
+**Python plan 9f.** Four new steps mirror Java and TypeScript. Hardware (QAT): Modbus (pymodbus), MQTT (paho-mqtt),
+OPC UA (asyncua), SCPI over a socket, serial (pyserial) and SNMP (pysnmp), each against a simulator in the test process.
+Utilities: tenacity, boto3, azure-storage-blob, google-cloud-storage, minio, paramiko, beautifulsoup4, pypdf, Mailpit,
+PyJWT, joserfc, cryptography, pytest-mock, responses, respx, time-machine and freezegun; the examples that start
+containers use the shared `docker` tag. Non-functional: axe, a pixelmatch visual comparison, Locust, the ZAP baseline
+scan in Docker, Toxiproxy and pip-audit, run as tagged tests in a separate non-functional CI job. Patterns: ADRs,
+AGENTS.md, object mothers and page objects as fixtures. Quality adds Pyright, Bandit, Vulture, deptry, pre-commit, Sonar
+(pysonar), gitleaks, Dependabot and Renovate.
+
+**Python plan 9g (L1).** The Python web step gains two WebDriver engines: Selenium (selenium 4.55.0, Selenium Manager
+downloads the driver, a function-scoped `driver` fixture, page objects and a screenshot of a failed test in
+`test-results/selenium/`) and SeleniumBase (seleniumbase 4.60.2 on the same Selenium, its `sb` fixture, page objects and
+`latest_logs/` of failed tests; it pins pytest 9.1.1 and pytest-html 4.0.2 and cannot share a project with the
+Playwright options, which register the same `--browser` option). `BROWSER` picks the installed browser (chrome by
+default, edge, firefox); Selenium runs next to Playwright once, in that browser. WebDriver-only projects install no
+Playwright browsers: CI images get Google Chrome instead.
+
+**Python plan 9g (L2).** The Python web step gains two AI engines whose LLM tests run only in the tagged `ai` run
+(`pytest -m ai`, never in the default run, the harness or CI). Stagehand (stagehand 4.5.0, Browserbase's Python SDK in
+local mode, no Browserbase account): a session helper and page objects with plain locators run in the default run
+against the demo app; `act`/`extract` tests need `STAGEHAND_MODEL`/`STAGEHAND_API_KEY` and fail with a clear message without it. The SDK
+starts a local Chrome; `STAGEHAND_BROWSER_PATH` points it to another Chromium (Chrome/Edge under group policy block its
+extension). browser-use (browser-use 1.0.12): an AI agent logs in to the demo app in a local Chrome or Edge over CDP,
+with `BROWSER_AGENT_MODEL`/`BROWSER_AGENT_API_KEY`; its smoke tests check the configuration only. browser-use cannot
+share a project with Stagehand, the Pydantic option or SeleniumBase (its pins of websockets, pydantic and idna); both
+engines combine with Playwright and Selenium, Stagehand also with SeleniumBase. The generated README explains costs,
+keys and how to run `pytest -m ai`; secrets reach the LLM only as placeholder names, which is not a sandbox, so use
+test-only credentials. browser-use also runs Python the model writes on the host (no sandbox), so the docs advise
+the ai run only in a throwaway container or VM against trusted pages; `ai` tests never rerun and have their own
+timeouts, and the API keys stay out of the settings' repr. Stagehand's LLM requests leave from its browser extension,
+not from Python, so Python proxy or base-URL settings do not apply to them.
 
 ## Web app
 
@@ -468,6 +579,30 @@ example, every TypeScript combo on Windows:
 ```powershell
 $env:PW_CHANNEL='msedge'; $env:HARNESS_OUT_DIR='C:\fbh'
 npm run harness -- (Get-ChildItem harness/combos/ts-*.json).BaseName
+```
+
+Python combos (`harness/combos/py-*.json`, `"language": "python"`) need uv: the binary in `HARNESS_UV`, else `uv` on
+`PATH`, and it must be the catalog's uv version (a mismatch FAILs). The Python comes from uv only
+(`UV_PYTHON_DOWNLOADS=never`, `UV_MANAGED_PYTHON=1`; install them once with `uv python install 3.12 3.13 3.14 3.15`;
+`UV_PYTHON_INSTALL_DIR` and `UV_CACHE_DIR` are kept), never from `PATH`; without uv or the combo's Python the combo
+SKIPs. The harness generates the project, checks `.python-version`, runs `uv sync`, then every tool in the project's
+`.venv` (`uv run --no-sync python -P -m …`): `ruff check .` and `ruff format --check .` with ruff, `mypy` with mypy,
+`pytest -m smoke` and `pytest`, counting the tests from their JUnit XML, and checks that `reports/report.html`
+(pytest-html) and `allure-results` (allure-pytest) were written. `expect` keys are the TypeScript ones. The browser is
+`PW_CHANNEL`, and `PLAYWRIGHT_BROWSERS_PATH` points to an empty directory, so no downloaded browser can stand in;
+with Firefox or WebKit chosen the harness downloads those into it (`python -m playwright install firefox webkit`).
+With Poetry or pip chosen (plan 9b) the package manager is the catalog's pin: Poetry is never installed, uv runs it
+(`uv tool run --python <uv-managed Python> --from poetry==x.y.z poetry`: `poetry env use <uv-managed Python>`, `poetry sync`); pip gets
+`<uv-managed Python> -m venv .venv`, the pinned pip, then `pip install --group dev`. In a multi-module project every
+folder with a `pyproject.toml` is a module, pip installs them with the `--no-deps -e` list of the README's Quick start (which must
+name every module), and every module's package must import from its own folder (`modules: N in place`). `expect.docker` is required exactly
+when the project declares the `docker` marker: no tagged test may appear in the smoke or full report, and with
+`HARNESS_DOCKER=1` a third run, `pytest -m docker`, must run at least one test.
+For example, every Python combo on Windows:
+
+```powershell
+$env:PW_CHANNEL='msedge'; $env:HARNESS_OUT_DIR='C:\fbh'; $env:HARNESS_UV='C:\tools\uv\uv.exe'
+npm run harness -- (Get-ChildItem harness/combos/py-*.json).BaseName
 ```
 
 Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire

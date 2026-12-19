@@ -1,0 +1,52 @@
+id: mariadb
+step: db
+name: MariaDB (PyMySQL)
+summary:
+  en: >-
+    MariaDB through PyMySQL 1.2.4, the same pure Python driver as for MySQL. The shared SQL layer and the users
+    example, which runs on MariaDB in a container with Testcontainers.
+  uk: >-
+    MariaDB через PyMySQL 1.2.4 — той самий драйвер на чистому Python, що й для MySQL. Спільний SQL-шар і приклад
+    users, який виконується на MariaDB у контейнері з Testcontainers.
+details:
+  en: >-
+    Why chosen: MariaDB speaks the MySQL protocol, so PyMySQL connects to it with no client library, and SQLAlchemy
+    and peewee support it. What is generated: db/mysql.py (open_mysql takes mariadb:// URLs too), the shared
+    db/sql.py and db/database.py, and with the examples the users tests in tests/db/ (on mariadb:11.4 when
+    Testcontainers is selected; Testcontainers starts it with its MySQL container, MariaDB accepts the same settings).
+    When not: the product uses another database; you need MariaDB Connector/Python features (it needs the MariaDB
+    C connector installed). MIT.
+  uk: >-
+    Чому обирають: MariaDB говорить протоколом MySQL, тож PyMySQL під'єднується до неї без клієнтської бібліотеки, а
+    SQLAlchemy і peewee її підтримують. Що генерується: db/mysql.py (open_mysql приймає й URL mariadb://), спільні
+    db/sql.py і db/database.py, а з прикладами — тести users у tests/db/ (на mariadb:11.4, коли обрано
+    Testcontainers; Testcontainers запускає її своїм контейнером MySQL, MariaDB приймає ті самі налаштування). Коли
+    не підходить: продукт використовує іншу БД; вам потрібні можливості MariaDB Connector/Python (йому потрібен
+    встановлений MariaDB C connector). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: db
+versions:
+  - label: current
+    version: 1.2.4
+    artifacts: []
+    packages:
+      - name: pymysql
+        version: 1.2.4
+        dev: true
+        extras: [rsa]
+      - name: types-pymysql
+        version: 1.2.4.20261204
+        dev: true
+templates: [db-sql, db-mysql]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/PyMySQL/
+  - https://mariadb.com/docs/server/connect/programming-languages/python
+  - https://hub.docker.com/_/mariadb
+docsUrl: https://pymysql.readthedocs.io/en/latest/
+githubRepo: PyMySQL/PyMySQL

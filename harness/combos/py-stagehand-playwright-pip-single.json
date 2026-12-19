@@ -1,0 +1,59 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Stagehand Playwright Pip Single",
+    "artifactId": "py-stagehand-playwright-pip-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pystagehandplaywrightpipsingle",
+    "version": "0.1.0",
+    "description": "Playwright web tests next to Stagehand, Playwright API tests, pip, with ruff and mypy, on GitHub with GitHub Actions; the ai run is not executed",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-312"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web",
+      "stagehand"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 17,
+    "fullTestsMax": 17,
+    "fullRunExceedsSmoke": true
+  }
+}

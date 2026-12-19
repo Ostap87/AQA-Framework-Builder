@@ -1,0 +1,55 @@
+id: minio
+step: utilities
+group: cloud
+name: MinIO client
+summary:
+  en: >-
+    minio 7.2.20, the MinIO client for any S3-compatible storage (MinIO, Amazon S3, RustFS, Ceph), with an S3-compatible
+    server in a container for the tests marked docker.
+  uk: >-
+    minio 7.2.20 — клієнт MinIO для будь-якого S3-сумісного сховища (MinIO, Amazon S3, RustFS, Ceph), а також
+    S3-сумісний сервер у контейнері для тестів із позначкою docker.
+details:
+  en: >-
+    Why chosen: the MinIO Python SDK (Apache-2.0), typed; a compact API for teams whose storage is MinIO on premises.
+    What is generated: s3_test_server.py (RustFS rustfs/rustfs:1.0.7 through Testcontainers 4.15.0: MinIO no longer
+    publishes images of its server),
+    the shared `docker/docker_runtime.py` (`require_docker`) and, with the examples, tests/utilities/test_minio.py
+    (smoke: a
+    presigned link signed locally; docker: an object with its content type, a listing and a removal, a missing object).
+    When not: the storage is Amazon S3 and the project already uses boto3 (choose one client).
+  uk: >-
+    Чому обирають: Python SDK від MinIO (Apache-2.0) з підказками типів; компактний API для команд, чиє сховище — MinIO
+    у власній інфраструктурі. Що генерується: s3_test_server.py (RustFS rustfs/rustfs:1.0.7 через Testcontainers 4.15.0:
+    MinIO більше не публікує образів свого сервера),
+    спільний `docker/docker_runtime.py` (`require_docker`) і, з прикладами, tests/utilities/test_minio.py
+    (smoke: підписане посилання, створене локально; docker: об'єкт із типом вмісту, перелік і видалення, відсутній
+    об'єкт). Коли не підходить: сховище — Amazon S3, і проєкт уже використовує boto3 (оберіть один клієнт).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 7.2.20
+    artifacts: []
+    packages:
+      - name: minio
+        version: 7.2.20
+        dev: true
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+    taggedRuns: [docker]
+templates: [util-core, util-s3-server, util-minio]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/minio/
+  - https://github.com/minio/minio-py
+  - https://hub.docker.com/r/rustfs/rustfs/tags
+  - https://pypi.org/project/testcontainers/
+docsUrl: https://github.com/minio/minio-py#readme
+githubRepo: minio/minio-py

@@ -1,0 +1,37 @@
+id: quality
+order: 19
+title:
+  en: Code quality
+  uk: Якість коду
+learn:
+  en: >-
+    Test code is code too. A linter finds likely bugs (an unused import, an undefined name) before a review, a
+    formatter keeps every file in one style, so reviews discuss logic instead of spacing, and a type checker finds
+    calls with wrong argument types before the tests run.
+  uk: >-
+    Тестовий код — теж код. Лінтер знаходить імовірні помилки (невикористаний імпорт, невизначене ім'я) ще до рев'ю,
+    форматер тримає всі файли в одному стилі, тож на рев'ю обговорюють логіку, а не відступи, а перевірка типів
+    знаходить виклики з аргументами неправильних типів ще до запуску тестів.
+select: multi
+required: false
+groups:
+  - id: checks
+    title:
+      en: "Code checks (linters, type checkers)"
+      uk: "Перевірки коду (лінтери, перевірка типів)"
+  - id: hooks
+    title:
+      en: "Git hooks (before every commit)"
+      uk: "Git-хуки (перед кожним комітом)"
+  - id: updates
+    title:
+      en: "Dependency updates"
+      uk: "Оновлення залежностей"
+  - id: platforms
+    title:
+      en: "Code quality platforms (CI job)"
+      uk: "Платформи якості коду (завдання CI)"
+  - id: secrets
+    title:
+      en: "Secret scanning (pre-commit hook and CI job)"
+      uk: "Пошук секретів (pre-commit hook і завдання CI)"

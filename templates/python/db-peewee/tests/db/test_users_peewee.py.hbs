@@ -1,0 +1,39 @@
+{{#if project.includeExamples}}
+{{#if (or has.testcontainers has.sqlite)}}
+"""The users contract on the peewee repository (PeeweeUsers), on every database of `sql_target` that peewee supports."""
+
+from collections.abc import Iterator
+
+import pytest
+from peewee import IntegrityError
+
+from {{py.packages.db}}.db.peewee_database import open_peewee
+from {{py.packages.db}}.db.peewee_users import PeeweeUsers
+from {{py.packages.db}}.db.users import DEMO_USER
+
+from .users_contract import SqlTarget, UsersContract
+
+
+class TestPeeweeUsers(UsersContract):
+    integrity_error = IntegrityError
+
+    @pytest.fixture
+    def users(self, sql_target: SqlTarget) -> Iterator[PeeweeUsers]:
+        """A fresh users table with DEMO_USER, removed after the test."""
+{{#if (or has.mssql has.oracle)}}
+        if sql_target.name in ("mssql", "oracle"):
+            pytest.skip(f"peewee has no {sql_target.name} backend")
+{{/if}}
+        database = open_peewee(sql_target.url)
+        try:
+            users = PeeweeUsers(database)
+            users.create_table()
+            try:
+                users.add(DEMO_USER)
+                yield users
+            finally:
+                users.drop_table()
+        finally:
+            database.close()
+{{/if}}
+{{/if}}

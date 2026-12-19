@@ -1,0 +1,66 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py 9e Pip Zephyr Hypothesis Single",
+    "artifactId": "py-9e-pip-zephyr-hypothesis-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.py9epipzephyrhypothesissingle",
+    "version": "0.1.0",
+    "description": "Zephyr Scale, PyHamcrest, Hypothesis and pydantic-settings without python-dotenv, with ruff and mypy, on pip in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [
+      "pyhamcrest"
+    ],
+    "data": [
+      "hypothesis"
+    ],
+    "config": [
+      "pydantic-settings"
+    ],
+    "logging": [],
+    "reports": [],
+    "tms": [
+      "zephyr-scale"
+    ],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 18,
+    "fullTestsMax": 18,
+    "fullRunExceedsSmoke": true
+  }
+}

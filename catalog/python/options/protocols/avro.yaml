@@ -1,0 +1,49 @@
+id: avro
+step: protocols
+group: formats
+name: Avro payloads (fastavro)
+summary:
+  en: >-
+    fastavro 1.14 for Avro payloads: a codec of the binary encoding of one value (no container header or schema id,
+    as in a message), a validation helper that names the invalid field, a sample schema, and example tests of a
+    round trip and of invalid records.
+  uk: >-
+    fastavro 1.14 для Avro-payload-ів: кодек бінарного кодування одного значення (без заголовка контейнера чи id
+    схеми, як у повідомленні), помічник валідації, що називає невалідне поле, зразок схеми та приклади тестів
+    кругового перетворення й невалідних записів.
+details:
+  en: >-
+    Why chosen: the fast, widely used Avro implementation for Python (compiled, with its own type hints); the schema
+    is the .avsc file read at run time, with no code generation step, and the records are plain dicts.
+    schemaless_writer and schemaless_reader are the encoding of a single message, which a Kafka topic or a queue
+    carries. When not: the messages carry a schema registry id (add the serializers of confluent-kafka with a schema
+    registry client), or the payloads are Protocol Buffers (choose Protobuf payloads). MIT.
+  uk: >-
+    Чому обирають: швидка й поширена реалізація Avro для Python (скомпільована, з власними підказками типів); схема —
+    це .avsc-файл, прочитаний під час виконання, без кроку генерування коду, а записи — звичайні словники.
+    schemaless_writer і schemaless_reader — це кодування одного повідомлення, яке несе Kafka-топік чи черга. Коли не
+    підходить: повідомлення містять id зі schema registry (додайте серіалізатори confluent-kafka з клієнтом schema
+    registry), або payload-и — Protocol Buffers (оберіть Protobuf payloads). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 1.14.0
+    artifacts: []
+    packages:
+      - name: fastavro
+        version: 1.14.0
+        dev: true
+templates: [protocols-package, avro]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/fastavro/
+  - https://fastavro.readthedocs.io/en/latest/writer.html
+  - https://fastavro.readthedocs.io/en/latest/validation.html
+docsUrl: https://fastavro.readthedocs.io/en/latest/
+githubRepo: fastavro/fastavro

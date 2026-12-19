@@ -1,0 +1,40 @@
+{{#if project.includeExamples}}
+"""responses: mocks of the HTTP services that a `requests` client calls; nothing leaves the test process."""
+
+import pytest
+import requests
+import responses
+
+RATES_URL = "https://rates.example.test/v1/rates"
+
+
+def exchange_rate(source: str, target: str) -> float:
+    """Code under test: a client that calls a third-party API with requests."""
+    response = requests.get(f"{RATES_URL}/{source}/{target}", timeout=5)
+    if not response.ok:
+        raise RuntimeError(f"rates service answered {response.status_code}")
+    return float(response.json()["rate"])
+
+
+@pytest.mark.smoke
+@responses.activate
+def test_answers_a_third_party_api_call_with_a_mock() -> None:
+    responses.get(f"{RATES_URL}/EUR/USD", json={"rate": 1.08})
+
+    assert exchange_rate("EUR", "USD") == 1.08
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_simulates_an_outage() -> None:
+    responses.get(f"{RATES_URL}/EUR/USD", status=503)
+
+    with pytest.raises(RuntimeError, match="rates service answered 503"):
+        exchange_rate("EUR", "USD")
+
+
+@responses.activate
+def test_a_call_without_a_mock_fails() -> None:
+    with pytest.raises(requests.ConnectionError):
+        exchange_rate("GBP", "USD")
+{{/if}}

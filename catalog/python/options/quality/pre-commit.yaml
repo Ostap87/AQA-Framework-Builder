@@ -1,0 +1,55 @@
+id: pre-commit
+step: quality
+group: hooks
+name: pre-commit
+summary:
+  en: >-
+    pre-commit 4.7.0 runs the chosen checks (Ruff, mypy, Pyright, Bandit, Vulture, deptry, gitleaks) on every commit
+    from .pre-commit-config.yaml; init-git installs the hook (uv run pre-commit install).
+  uk: >-
+    pre-commit 4.7.0 запускає обрані перевірки (Ruff, mypy, Pyright, Bandit, Vulture, deptry, gitleaks) на кожному
+    коміті з .pre-commit-config.yaml; init-git встановлює хук (uv run pre-commit install).
+details:
+  en: >-
+    Why chosen: pre-commit is the git hook manager of the Python world, as Husky with lint-staged is for the
+    TypeScript catalog: one file lists the hooks, every developer gets them with one command, and a hook that changes
+    files (Ruff's fixes and formatting) stops the commit so the change can be reviewed. What is generated:
+    .pre-commit-config.yaml with local hooks that run the tools of the project environment (the same versions as the
+    CI, from pyproject.toml; Ruff gets only the staged files) and, with gitleaks, the gitleaks hook of its pinned
+    release (pre-commit builds it once, no install needed); init-git.sh and init-git.ps1 run pre-commit install. Run
+    every hook on every file with uv run pre-commit run --all-files; skip them once with git commit --no-verify. MIT.
+    When not: the team does not want checks on every commit (the CI runs them anyway), or the commits are made in a
+    tool that ignores git hooks.
+  uk: >-
+    Чому обирають: pre-commit — менеджер git-хуків світу Python, як Husky з lint-staged у каталозі TypeScript: один
+    файл перелічує хуки, кожен розробник отримує їх однією командою, а хук, що змінює файли (виправлення й
+    форматування Ruff), зупиняє коміт, щоб зміну можна було переглянути. Що генерується: .pre-commit-config.yaml з
+    локальними хуками, що запускають інструменти середовища проєкту (ті самі версії, що й у CI, з pyproject.toml; Ruff
+    отримує лише проіндексовані файли), а з gitleaks — хук gitleaks його закріпленого випуску (pre-commit збирає його
+    один раз, встановлювати нічого не треба); init-git.sh і init-git.ps1 запускають pre-commit install. Усі хуки на
+    всіх файлах: uv run pre-commit run --all-files; пропустити їх один раз: git commit --no-verify. MIT. Коли не
+    підходить: команда не хоче перевірок на кожному коміті (CI однаково їх запускає), або коміти роблять в
+    інструменті, що ігнорує git-хуки.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.7.0
+    artifacts: []
+    packages:
+      - name: pre-commit
+        version: 4.7.0
+        dev: true
+templates: [quality-pre-commit]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pre-commit/
+  - https://pre-commit.com/
+  - https://github.com/gitleaks/gitleaks/blob/master/.pre-commit-hooks.yaml
+docsUrl: https://pre-commit.com/
+githubRepo: pre-commit/pre-commit

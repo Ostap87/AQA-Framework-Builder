@@ -126,6 +126,18 @@ describe('fb generate (run)', () => {
     expect(c.err()).toContain('[PROJECT_INVALID] project.name: Project name must not be empty.');
   });
 
+  it('exits 2 for a non-boolean includeExamples instead of writing it to framework-builder.json', async () => {
+    const file = join(tmp, 'bad-examples.json');
+    const catalog = await loadCatalogFromDir(join(REPO, 'catalog', 'java'));
+    const selection = defaultSelection(catalog, project);
+    writeFileSync(file, JSON.stringify({ ...selection, project: { ...selection.project, includeExamples: ['yes'] } }));
+    const c = capture();
+    const out = join(tmp, 'out-bad-examples');
+    expect(await run(['generate', '--selection', file, '--out', out], c.io)).toBe(2);
+    expect(c.err()).toContain('[PROJECT_INVALID] project.includeExamples: Include examples must be true or false.');
+    expect(existsSync(out)).toBe(false);
+  });
+
   it('keeps the preset key of a file as a label: Domain notes, no extra options (plan 3l)', async () => {
     const catalog = await loadCatalogFromDir(join(REPO, 'catalog', 'java'));
     const file = join(tmp, 'labelled.json');

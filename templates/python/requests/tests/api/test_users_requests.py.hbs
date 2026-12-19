@@ -1,0 +1,62 @@
+{{#if project.includeExamples}}
+{{#if has.playwrightRequest}}
+"""The same users API as test_users.py, called with requests instead of Playwright's request context."""
+{{else}}
+"""The users API of the demo application, called with requests."""
+{{/if}}
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.api}}.api.requests_client import RequestsClient
+{{#if has.faker}}
+from {{py.packages.core}}.data.users import new_user
+{{/if}}
+{{#if has.jsonschema}}
+from {{py.packages.core}}.schemas.json_schema import assert_json_schema
+{{/if}}
+{{#if has.pydantic}}
+from {{py.packages.core}}.schemas.user import User
+{{/if}}
+
+
+@pytest.fixture
+def api(api_base_url: str) -> Iterator[RequestsClient]:
+    client = RequestsClient(api_base_url)
+    yield client
+    client.close()
+
+
+@pytest.mark.smoke
+def test_get_user_returns_the_demo_user(api: RequestsClient) -> None:
+    response = api.get("users/1")
+
+    assert response.status_code == 200
+{{#if has.jsonschema}}
+    assert_json_schema("user.schema.json", response.json())
+{{/if}}
+{{#if has.pydantic}}
+    user = User.model_validate(response.json())
+    assert user.id == 1
+    assert user.username == "demo-user"
+    assert user.active is True
+{{else}}
+    user = response.json()
+    assert user["id"] == 1
+    assert user["username"] == "demo-user"
+    assert user["active"] is True
+{{/if}}
+
+
+def test_a_created_user_is_echoed_back(api: RequestsClient) -> None:
+{{#if has.faker}}
+    user = new_user()
+{{else}}
+    user = {"id": "user-43", "username": "requests-user"}
+{{/if}}
+    response = api.post("users", json=user)
+
+    assert response.status_code == 201
+    assert response.json() == user
+{{/if}}

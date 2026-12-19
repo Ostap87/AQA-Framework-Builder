@@ -1,0 +1,69 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Pip Nonfunctional Bitbucket Multi",
+    "artifactId": "py-pip-nonfunctional-bitbucket-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypipnonfunctionalbitbucketmulti",
+    "version": "0.1.0",
+    "description": "pip multi with the visual comparison, ZAP and Toxiproxy as a test module, Pyright, deptry, Sonar and gitleaks on Bitbucket with Bitbucket Pipelines and Azure Pipelines",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "visual-comparator",
+      "zap",
+      "toxiproxy"
+    ],
+    "quality": [
+      "ruff",
+      "pyright",
+      "deptry",
+      "sonar",
+      "gitleaks"
+    ],
+    "vcs": [
+      "bitbucket"
+    ],
+    "ci": [
+      "bitbucket-pipelines",
+      "azure-pipelines"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

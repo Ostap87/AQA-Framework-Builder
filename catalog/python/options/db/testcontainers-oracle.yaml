@@ -1,0 +1,39 @@
+id: testcontainers-oracle
+step: db
+name: Testcontainers Oracle Database module
+summary:
+  en: >-
+    The oracle extra of Testcontainers for Oracle Database, added automatically when Testcontainers and Oracle Database are both
+    selected. Its OracleDbContainer starts a throwaway gvenzl/oracle-free:23-slim-faststart container for the docker tests.
+  uk: >-
+    Extra oracle пакета Testcontainers для Oracle Database — додається автоматично, коли обрано Testcontainers і Oracle Database.
+    Його OracleDbContainer запускає одноразовий контейнер gvenzl/oracle-free:23-slim-faststart для тестів docker.
+details:
+  en: >-
+    Added automatically, not selectable. It asks for testcontainers[oracle] at the version of Testcontainers
+    (4.15.0). Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Додає testcontainers[oracle] у версії Testcontainers (4.15.0).
+    Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 4.15.0
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+        extras: [oracle]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/testcontainers/
+  - https://testcontainers-python.readthedocs.io/en/latest/community/oracle.html
+docsUrl: https://testcontainers-python.readthedocs.io/en/latest/community/oracle.html
+githubRepo: testcontainers/testcontainers-python

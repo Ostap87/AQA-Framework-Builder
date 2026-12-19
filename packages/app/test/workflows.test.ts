@@ -15,6 +15,10 @@ interface Workflow {
 const workflow = (name: string): Workflow =>
   parse(readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), 'utf8')) as Workflow;
 
+// The harness step of ci.yml is `npm run harness`; catalog-freshness.yml's is a script that runs every combo or only the
+// ts-* ones (plan 7i2).
+const runsHarness = (step: object): boolean => (step as { run?: string }).run?.includes('npm run harness') === true;
+
 describe('pages workflow', () => {
   const pages = workflow('pages.yml');
 
@@ -32,8 +36,39 @@ describe('pages workflow', () => {
 
 describe('ci workflow', () => {
   it('runs the TypeScript combos of the harness with Chrome on ubuntu and Edge on windows (plan 7a R-T8)', () => {
-    const harness = workflow('ci.yml').jobs['harness']!.steps.find((s) => (s as { run?: string }).run === 'npm run harness') as { env?: Record<string, string> };
+    const harness = workflow('ci.yml').jobs['harness']!.steps.find(runsHarness) as { env?: Record<string, string> };
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
+  });
+
+  it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness uv 0.13.15 and Pythons 3.12 to 3.15 for the py-* combos (plans 9a, 9b)', (name) => {
+    const job = Object.values(workflow(name).jobs).find((j) => j.steps.some(runsHarness))!;
+    const steps = job.steps as {
+      id?: string;
+      if?: string;
+      uses?: string;
+      with?: Record<string, unknown>;
+      run?: string;
+      env?: Record<string, string>;
+      'continue-on-error'?: boolean;
+    }[];
+    const uv = steps.findIndex((s) => s.uses?.startsWith('astral-sh/setup-uv@'));
+    // setup-uv publishes no major-version tag: it is pinned by commit (v10.4.2).
+    expect(steps[uv]?.uses).toBe('astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951');
+    expect(String(steps[uv]?.with?.['version'])).toBe('0.13.15');
+    const install = steps.findIndex((s) => s.run === 'uv python install 3.12 3.13 3.14 3.15');
+    const harness = steps.findIndex(runsHarness);
+    expect(uv).toBeGreaterThanOrEqual(0);
+    expect(install).toBeGreaterThan(uv);
+    expect(harness).toBeGreaterThan(install);
+    expect(steps[harness]?.env?.['HARNESS_UV']).toBe(`\${{ steps.${steps[uv]?.id}.outputs.uv-path }}`);
+    // A uv or Python download failure blocks only the Python combos, which then FAIL in the harness.
+    expect(steps[uv]?.['continue-on-error']).toBe(true);
+    expect(steps[install]?.['continue-on-error']).toBe(true);
+    // catalog-freshness.yml runs the py-* combos only with every combo, after a Java bump (plan 7i2): uv and the
+    // Pythons are set up only then, as the JDKs are.
+    if (name === 'catalog-freshness.yml') {
+      for (const step of [steps[uv], steps[install]]) expect(step?.if).toBe("steps.diff.outputs.java == 'true'");
+    }
   });
 
   it('uploads the Playwright report and the traces of the app job on failure', () => {

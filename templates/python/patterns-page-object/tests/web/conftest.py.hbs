@@ -1,0 +1,30 @@
+"""Fixtures of the web tests: the page objects, created for the browser page of the test."""
+
+import pytest
+from playwright.sync_api import Page
+
+{{#if project.includeExamples}}
+from {{py.packages.ui}}.pages.home_page import HomePage
+from {{py.packages.ui}}.pages.login_page import LoginPage
+{{/if}}
+from {{py.packages.ui}}.pages.pages import Pages
+
+
+@pytest.fixture
+def pages(page: Page) -> Pages:
+    """Creates and opens page objects: `pages.open(LoginPage)`."""
+    return Pages(page)
+{{#if project.includeExamples}}
+
+
+@pytest.fixture
+def home_page(pages: Pages) -> HomePage:
+    """The home page, opened."""
+    return pages.open(HomePage)
+
+
+@pytest.fixture
+def login_page(pages: Pages) -> LoginPage:
+    """The login page, opened."""
+    return pages.open(LoginPage)
+{{/if}}

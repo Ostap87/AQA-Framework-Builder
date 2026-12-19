@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "UserEvent",
+  "namespace": "com.example.events",
+  "doc": "A record of the Avro payload tests (test_avro.py); replace it with the schema of the system under test.",
+  "fields": [
+    { "name": "userId", "type": "string" },
+    { "name": "kind", "type": { "type": "enum", "name": "Kind", "symbols": ["CREATED", "DELETED"] } },
+    { "name": "timestampMs", "type": "long" },
+    { "name": "email", "type": ["null", "string"], "default": null }
+  ]
+}

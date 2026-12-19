@@ -3,9 +3,10 @@
 Українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md).
 
 Thank you for helping! Most contributions add a tool to the catalog or update one. The catalog is data: every tool
-the wizard offers is one YAML file under `catalog/<language>/` (`catalog/java/` or `catalog/typescript/`), and the
-engine, the generator and the web app read it without knowing any tool by name. This guide shows how to change that
-data safely; the pull-request check (`fb validate`) tells you, file and line, what is still missing.
+the wizard offers is one YAML file under `catalog/<language>/` (`catalog/java/`, `catalog/typescript/` or
+`catalog/python/`), and the engine, the generator and the web app read it without knowing any tool by name. This guide
+shows how to change that data safely; the pull-request check (`fb validate`) tells you, file and line, what is still
+missing.
 
 ## Ways to contribute
 
@@ -57,6 +58,7 @@ Required: `id`, `step`, `name`, `summary`, `details`, `status`, `pricing`, `lice
 | `module` | the Maven module of a multi-module project that receives it (`core`, `ui`, `api`, `db`, …, `root`) |
 | `default` | only when it should be pre-selected; never for a paid or restrictive tool |
 | `group` | a group declared by the step, when the step has groups |
+| `envFiles` | `true` only when the option writes a `.env.<environment>` file for every environment next to `.env.example` (Python: python-dotenv); the environment name `example` is then rejected |
 | `docsUrl`, `githubRepo` | official documentation; `owner/name` of the GitHub repository (then run `npm run fb -- metrics --write`) |
 | `criteria` | values of the step's comparison criteria, when the step declares them |
 
@@ -205,6 +207,100 @@ token from `GITHUB_TOKEN` or `GH_TOKEN` only) and the build-time estimate with `
 followed by `node harness/build-times.mjs --language typescript --timings <harness output>/timings.json`; commit
 `catalog/typescript/metrics.json` and `catalog/typescript/build-time.json`.
 
+**Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in
+`packages` (`name` normalized as PEP 503 — lowercase, `-` — the exact `version` from PyPI, `dev: true` for the `dev`
+dependency group, else `[project] dependencies`); the generated `pyproject.toml` pins them with `==`, sorted by name.
+`sourceUrls` names the `https://pypi.org/project/<name>/` page of every package at least. The Python version is the
+`build` option's variant `version` (`"3.12"`, …) and every `build` variant has `packageManager: "uv@x.y.z"`.
+`acceptPeers`, `blockedScripts`, `allowedScripts` and `scripts` are not used, and `pinDependencies` and `loadedByName` are
+rejected (only the TypeScript generator uses them); `taggedRuns` names the pytest markers
+(`docker`, `ai`, `a11y`, …) whose tests the default runs leave out (plans 9c–9g). A tool with no files of its own (ruff,
+mypy, pytest-html, allure-pytest) has `templates: []` and acts only through `{{#if has.<id>}}` blocks in
+`templates/python/core/pyproject.toml.hbs`. Framework code goes into `src/{{pkg}}/`. A new or bumped package may need
+an entry in the `DISTRIBUTIONS` map of `packages/generator/src/python/pyproject.ts` (its import names and the
+distributions it requires, read from its `RECORD` file and `uv tree`), which keeps the framework package and the
+project name clear of every installed distribution; it is maintained by hand.
+
+**Python plan 9b.** An option of the `buildtool` step has `packageManager: "poetry@x.y.z"` or `"pip@x.y[.z]"` (a
+two-part PEP 440 version is allowed for them) instead of uv. Its commands, CI lines and texts come from the table in
+`packages/generator/src/python/package-manager.ts`, multi-module texts from its `multi` entries, browsers from
+`browsers.ts` and the module layout from `layout.ts`; templates do not branch on a tool's name. A catalog text shown
+in README or TUTORIAL (a step's learn text, an option's summary) is written for uv; the `catalogPhrases` of that table
+rewrite its uv phrases for Poetry and pip, so a new uv phrase needs an entry there (a generator test fails otherwise).
+The harness checks a multi-module project's modules from their `pyproject.toml` files and that each one is installed in
+place (`modules: N in place`); the multi combos are `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` and
+`py-pip-jenkins-teamcity-multi`.
+
+**Python plan 9b fixes.** Python templates: conditions that decide which imports a generated file has are computed once
+in packages/generator/src/python/generate-py.ts (for example py.conftestImports for the root conftest.py), and the
+template only reads the flags. Cover such a flag with a test over every combination of the options it depends on that
+checks both the layout (I001) and that each imported name is used and each used name is imported (F401/F821). Python
+harness combos: a new example test changes the expected counts (smokeTestsMin/Max, fullTestsMin/Max) of every Python
+combo with examples; update them, and the smoke summary quoted in the tutorials, in the same commit. Third-party GitHub
+Actions without a major-version tag (astral-sh/setup-uv) are pinned by commit SHA with a `# vX.Y.Z` comment, in the
+generated workflow as in this repository's CI. Update the SHA by hand when the version changes; resolve it with `gh api
+repos/<owner>/<repo>/git/ref/tags/<tag>` and dereference an annotated tag.
+
+**Python plan 9c.** The Python catalog gains five API options and the Other protocols step (order 7). The API options
+are httpx (the Requests demo tests on httpx), Pact (consumer contract plus provider verification), DeepDiff (whole-response
+comparison), Schemathesis (property-based tests from the OpenAPI description) and openapi (a committed
+openapi-python-client client of the same description). The protocols step has GraphQL (gql), gRPC (grpcio), Protocol
+Buffers and Avro payloads, Kafka (confluent-kafka), RabbitMQ (pika), WebSocket (websockets, and Playwright's
+`route_web_socket` in the browser), SOAP (zeep), FHIR (fhir.resources) and HLS/DASH manifests (m3u8, mpegdash). Each
+protocol brings a client and an example test against a stub server in the test process. Kafka and RabbitMQ tests run
+in Docker containers and carry the `docker` tag; Schemathesis tests carry the `property` tag, which the CI runs with the
+full suite. The CI checks that the committed OpenAPI client matches its description (`regenerate.py --check`). The SOAP
+client refuses DTDs, external entities and local imports. The FHIR helpers validate resource ids, and the DASH helper
+expands number-based segment templates up to a `max_segments` limit.
+
+**Python plan 9d.** The `db` step (order 8) puts its code in `src/<pkg>/db` and `tests/db`, which multi splits into the
+`<project>-db` and `<project>-db-tests` modules. Every PyPI package of a db option has `dev: true`; the hidden
+`testcontainers-<db>` companions add the matching extra (`testcontainers[postgres]` and so on), and `extras` is allowed
+only in the Python catalog. The Testcontainers option declares `taggedRuns: [docker]`, its tests call `require_docker()`
+of the shared helper, and a combo that selects it sets `"expect": { "docker": true }`. With `HARNESS_DOCKER=1` the
+harness also runs `pytest -m docker` (at least one test when examples are on) and checks that no docker test leaks into
+the smoke or full run; the Oracle and SQL Server images are about 1 GB each. The seven `py-db-*` combos cover uv, pip
+and Poetry, single and multi, with and without Testcontainers, and pytest-xdist; `generate-python-db.test.ts` renders
+every database with Testcontainers on and off.
+
+**Python plan 9e.** Every PyPI package of a Python option has `dev: true`, and a module's `pyproject.toml` lists only
+its sibling modules. Generated code must pass ruff and mypy strict: for an untyped package, add a `[[tool.mypy.overrides]]`
+(or `untyped_calls_exclude`) entry in `pyproject.toml.hbs`, gated on the option. Make a list whose length grows with the
+package name multi-line with a trailing comma, so ruff keeps that form. Catalog prose names no tool versions: a CI tool
+that is not a project dependency (trcli, allurectl, Allure 3) keeps its version in the option's `versions`, and its checksum
+or Node.js minimum in `packages/generator/src/python/tools.ts` (an unknown version fails generation). The 9e combos are
+`py-9e-*`, one TMS each (the tms step is single-select).
+
+**Python plan 9f.** The harness runs pyright, bandit, vulture and deptry when they are selected, from the same command
+table the generator uses (`packages/generator/src/python/checks.ts`). It does not run the tagged runs (`a11y`, `visual`,
+`perf`, `security`, `docker`): run them by hand with `pytest -m <tag>` (`HARNESS_DOCKER=1` adds the `docker` run). A
+test that needs Docker takes `require_docker` from the shared `docker/docker_runtime.py` and declares the `docker` tag in
+`taggedRuns`. Write `except (A, B):` without `as` through a named tuple: Ruff formats it differently for Python 3.14 and
+later. The 9f combos are `py-hardware-single`, `py-utilities-single`, `py-poetry-hardware-utilities-multi`,
+`py-nonfunctional-quality-single`, `py-poetry-patterns-gitlab-multi`, `py-pip-nonfunctional-bitbucket-multi` and
+`py-poetry-deptry-visual-single`.
+
+**Python plan 9g (L1).** In Python templates `has.web` means any web engine (Playwright, Selenium, SeleniumBase) and
+`has.playwrightWeb` means Playwright only: Playwright pages, fixtures, traces and `playwright install` steps go under
+`has.playwrightWeb`. The generator derives `py.browsers.webDriver` from the `selenium` package and
+`py.browsers.playwrightWeb` from a web option that brings `playwright`; text that depends on them (the CI browser phrase,
+the version of an option with variants) is rewritten by tables in `browsers.ts` and `generate-py.ts`, never by
+option ids. The combos `py-selenium-single`, `py-seleniumbase-poetry-multi` (with pytest-xdist) and
+`py-selenium-playwright-pip-multi` run locally with `BROWSER=edge` and `PW_CHANNEL=msedge`;
+`generate-python-web-engines.test.ts` covers both engines.
+
+**Python plan 9g (L2).** The AI engines follow the L1 convention: `has.web` is true for them, Playwright-only parts
+stay on `has.playwrightWeb`, and their own parts go on `has.stagehand` / `has.browserUse` (templates `web-stagehand`,
+`web-browser-use`; tests in `tests/web/stagehand/` and `tests/web/browser_use/`). Their LLM tests carry the `ai`
+marker of `taggedRuns: [ai]`: the harness only collects them (`pytest -m ai --collect-only`), never runs them, and
+CI templates do not run them. The Stagehand session is a synchronous facade over the async SDK on its own event-loop
+thread (it works next to pytest-playwright); keep its `close()` idempotent and every `run()` under a timeout. The
+combos `py-stagehand-single`, `py-browser-use-poetry-multi` and `py-stagehand-playwright-pip-single` run locally with
+`PW_CHANNEL=msedge`, `BROWSER=edge` and, on machines with a managed Chrome/Edge, `STAGEHAND_BROWSER_PATH=<Chromium>`;
+`generate-python-ai-engines.test.ts` covers both engines. New secret fields of `Settings` take
+`field(repr=False, compare=False)`; `ai` tests get `flaky(reruns=0)` and `timeout(AI_TEST_TIMEOUT)` when those plugins are
+chosen; the python-dotenv option must keep the version browser-use pins (a vitest checks it).
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;
@@ -352,8 +448,8 @@ docsUrl: https://example.org/my-tool/docs
 
 ## Adding a language
 
-Java and TypeScript are the two languages today (plan 7a); the next one (Python) follows the same steps. Nothing in
-the engine knows an option id, so a language is mostly data plus one generator module.
+Java, TypeScript (plan 7a) and Python (plan 9a) are the three languages today; the next one follows the same steps.
+Nothing in the engine knows an option id, so a language is mostly data plus one generator module.
 
 ### Catalog metadata
 
@@ -379,14 +475,15 @@ calendar version (TypeScript started at `2026.12.1`) and its own `changelog.yaml
    switch in `packages/generator/src/generate.ts`. It must stay pure (no `fs`, `path`, `process`) and derive the
    template flags generically (`has.<id>`), without option ids in code.
 5. **Harness runner.** Combos `harness/combos/<prefix>-*.json` with `"language": "<id>"`; `harness/run-harness.mjs`
-   picks the runner by the combo's language (`runNodeCombo` for TypeScript). Every selectable option must be in some
-   combo of its language.
+   picks the runner by the combo's language (`runNodeCombo` for TypeScript, `runPythonCombo` for Python). Every
+   selectable option must be in some combo of its language.
 6. **App bundle.** The wizard bundles every `catalog/*` and `templates/*` folder by itself
    (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); check the language picker, a ZIP download
    (`npm run app:e2e`) and the ZIP parity test, which compares the browser ZIP with the CLI ZIP for every combo.
 7. **Docs and checks.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (every catalog), the new combos
-   through the harness, and the Java byte-identity proof: generate every Java combo before and after with
-   `node harness/generate-all.mjs <dir>` and compare with `node harness/compare-trees.mjs <before> <after>`.
+   through the harness, and the byte-identity proof of the other languages: generate every Java and TypeScript combo
+   before and after with `node harness/generate-all.mjs <dir>` and compare with
+   `node harness/compare-trees.mjs <before> <after>`.
 
 ## Running the checks
 

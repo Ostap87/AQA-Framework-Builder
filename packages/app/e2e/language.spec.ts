@@ -10,6 +10,7 @@ import {
   navButton,
   nextButton,
   openApp,
+  PY_STEP_TITLES,
   STEP_TITLES,
   stepHeading,
   stepNav,
@@ -242,6 +243,92 @@ test('TypeScript (plan 7h): the Infrastructure step adds Docker and Keycloak, an
   const exported = await exportSelection(page);
   const choices = (exported.selection as { choices: Record<string, string[]> }).choices;
   expect(choices['infrastructure']).toEqual(['docker', 'keycloak']);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('Python (plan 9a): pick the language, step through, and the ZIP has pyproject.toml with requires-python, as the CLI builds it', async ({ page }) => {
+  expect(PY_STEP_TITLES).toContain('CI/CD');
+  await openApp(page);
+  // The defaults are unchanged, so the switch needs no confirmation.
+  await picker(page).getByText('Python', { exact: true }).click();
+  await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expectSteps(page, PY_STEP_TITLES);
+  await expect(stepHeading(page)).toHaveText(PY_STEP_TITLES[0]!);
+  // No starters or domain presets in the Python catalog (R-P13).
+  await expect(page.getByRole('heading', { name: 'Start from a preset' })).toHaveCount(0);
+  for (const title of PY_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    // R-P20: GitHub Actions is the CI default.
+    if (title === 'CI/CD') await expect(page.getByRole('checkbox', { name: /^GitHub Actions/ })).toBeChecked();
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  // Plan 9b: Single module is the default, Multi-module is offered; no Maven fields.
+  await expect(page.getByRole('radio', { name: 'Single module' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).not.toBeChecked();
+  await expect(page.getByRole('textbox', { name: 'Group ID' })).toHaveCount(0);
+  await expect(page.locator('.file-tree')).toContainText('pyproject.toml');
+
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const zip = await download(page, buildButton(page));
+  expect(zip.suggestedFilename()).toBe('my-test-framework.zip');
+  const uiBytes = await downloadBytes(zip);
+  // R-P3: the default build option is Python 3.14.
+  expect(zipTexts(uiBytes, '/pyproject.toml')).toContain('requires-python = ">=3.14"');
+  expect(zipTexts(uiBytes, '/.python-version').trim()).toBe('3.14');
+  const stamp = JSON.parse(zipTexts(uiBytes, '/framework-builder.json')) as { selection: { language?: string } };
+  expect(stamp.selection.language).toBe('python');
+
+  const exported = await exportSelection(page);
+  expect((exported.selection as { language?: string }).language).toBe('python');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('Python (plan 9b): Poetry, Edge and Firefox, pytest-xdist, Multi-module builds path dependencies, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('Python', { exact: true }).click();
+  await expectSteps(page, PY_STEP_TITLES);
+  const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
+  const choose: Record<string, RegExp[]> = {
+    'Package manager': [/^Poetry/],
+    Browsers: [/^Microsoft Edge/, /^Firefox \(Playwright\)/],
+    'Test runner': [/^pytest-xdist/],
+  };
+  expect(Object.keys(choose).every((title) => PY_STEP_TITLES.includes(title))).toBe(true);
+  for (const title of PY_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    for (const option of choose[title] ?? []) {
+      await card(option).click();
+      await expect(card(option).locator('input')).toBeChecked();
+    }
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await page.getByText('Multi-module', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toBeChecked();
+  await expect(page.locator('.file-tree')).toContainText('poetry.toml');
+  await expect(page.locator('.file-tree')).toContainText('framework-core');
+
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const root = zipTexts(uiBytes, '/pyproject.toml');
+  expect(root).toContain('package-mode = false');
+  expect(root).toContain('develop = true');
+  expect(root).toContain('pytest-xdist==');
+  expect(zipTexts(uiBytes, '/framework/framework-core/pyproject.toml')).toContain('hatchling==');
+  expect(zipTexts(uiBytes, '/tests/ui-tests/pyproject.toml')).toContain('"my-test-framework-framework-ui"');
+  expect(zipTexts(uiBytes, '/.github/workflows/tests.yml')).toContain('poetry sync');
+  const conftest = zipTexts(uiBytes, '/conftest.py');
+  expect(conftest).toContain('msedge');
+  expect(conftest).toContain('firefox');
+
+  const exported = await exportSelection(page);
+  const selection = exported.selection as { structure?: string; choices: Record<string, string[]> };
+  expect(selection.structure).toBe('multi');
+  expect(selection.choices['runner']).toContain('pytest-xdist');
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 

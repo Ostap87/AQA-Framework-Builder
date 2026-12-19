@@ -1,0 +1,84 @@
+# The OpenAPI description of the users API of the demo service, as the demo service answers: describe your own API
+# instead. Two details are specific to the demo: POST /users echoes the body it received with status 201 (so the
+# response is a NewUser, not a stored User with an id), and the path parameter id is a string (the demo answers 404
+# for any id but 1) while the id of a User is an integer.
+{{#if has.openapi}}
+# After a change, run `{{py.pm.run}}python {{#if py.multi}}-m {{py.packages.api}}.api.openapi.regenerate{{else}}src/{{py.package}}/api/openapi/regenerate.py{{/if}}`:
+# it regenerates users_client/ next to this file; with `--check` it fails while the two differ{{#if has.ci}} (the CI runs that
+# check){{/if}}.
+{{/if}}
+{{#if has.schemathesis}}
+# The property-based tests of schemathesis_schema.py generate their requests from it and check the responses against it.
+{{/if}}
+
+openapi: 3.1.0
+info:
+  title: Users API of the demo service
+  version: 1.0.0
+paths:
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getUser
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: No such user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users:
+    post:
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewUser'
+      responses:
+        '201':
+          description: The created user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewUser'
+components:
+  schemas:
+    User:
+      type: object
+      required: [id, username, displayName, active]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        displayName:
+          type: string
+        active:
+          type: boolean
+    NewUser:
+      type: object
+      required: [username]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

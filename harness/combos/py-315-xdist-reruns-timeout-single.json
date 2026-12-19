@@ -1,0 +1,63 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py 315 Xdist Reruns Timeout Single",
+    "artifactId": "py-315-xdist-reruns-timeout-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.py315xdistrerunstimeoutsingle",
+    "version": "0.1.0",
+    "description": "Python 3.15 with the pytest plugins pytest-xdist, pytest-rerunfailures and pytest-timeout next to pytest-html, Allure and the JUnit XML of GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-315"
+    ],
+    "runner": [
+      "pytest",
+      "pytest-xdist",
+      "pytest-rerunfailures",
+      "pytest-timeout"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [
+      "pytest-html",
+      "allure-pytest"
+    ],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

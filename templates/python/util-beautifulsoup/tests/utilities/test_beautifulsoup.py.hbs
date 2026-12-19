@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+"""Beautiful Soup: markup as a server, an e-mail or an export returns it, read without a browser."""
+
+import pytest
+from bs4 import BeautifulSoup, Tag
+
+HTML = """
+<table id="prices">
+  <thead><tr><th>Product</th><th>Price</th></tr></thead>
+  <tbody>
+    <tr data-sku="A-1"><td>Keyboard</td><td>49.90</td></tr>
+    <tr data-sku="B-2"><td>Mouse</td><td>19.50</td></tr>
+  </tbody>
+</table>
+<a href="/terms" class="legal">Terms</a>
+"""
+
+
+def parse(html: str) -> BeautifulSoup:
+    # The parser in the standard library: no compiled dependency to install.
+    return BeautifulSoup(html, "html.parser")
+
+
+@pytest.mark.smoke
+def test_reads_the_rows_of_an_html_table() -> None:
+    rows = [
+        {
+            "sku": row.get("data-sku"),
+            "name": row.select("td")[0].get_text(),
+            "price": float(row.select("td")[-1].get_text()),
+        }
+        for row in parse(HTML).select("#prices tbody tr")
+    ]
+
+    assert rows == [
+        {"sku": "A-1", "name": "Keyboard", "price": 49.9},
+        {"sku": "B-2", "name": "Mouse", "price": 19.5},
+    ]
+
+
+def test_checks_the_links_and_headers_of_a_page() -> None:
+    page = parse(HTML)
+    link = page.select_one("a.legal")
+
+    assert isinstance(link, Tag)
+    assert link.get("href") == "/terms"
+    assert [cell.get_text() for cell in page.select("th")] == ["Product", "Price"]
+{{/if}}

@@ -1,0 +1,18 @@
+{{#if project.includeExamples}}
+"""SQLite through sqlite3 (db/sqlite.py): the statement needs no server.
+
+The users tests run on a SQLite file in pytest's temporary folder: test_users.py.
+"""
+
+import pytest
+
+from {{py.packages.db}}.db.sql import Statement, sql
+from {{py.packages.db}}.db.sqlite import to_sqlite_statement
+
+
+@pytest.mark.smoke
+def test_the_markers_stay_question_marks() -> None:
+    statement = to_sqlite_statement(sql("SELECT ? AS id, '100%' AS share WHERE ? = ?", 7, "a", "b"))
+
+    assert statement == Statement("SELECT ? AS id, '100%' AS share WHERE ? = ?", (7, "a", "b"))
+{{/if}}

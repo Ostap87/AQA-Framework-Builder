@@ -1,0 +1,64 @@
+{{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
+"""The users API of the demo app, through Playwright's request context (the `api_request` fixture)."""
+
+import pytest
+from playwright.sync_api import APIRequestContext
+
+from {{py.packages.api}}.api.users_api import UsersApi
+{{#if has.faker}}
+from {{py.packages.core}}.data.users import new_user
+{{/if}}
+{{#if has.jsonschema}}
+from {{py.packages.core}}.schemas.json_schema import assert_json_schema
+{{/if}}
+{{#if has.pydantic}}
+from {{py.packages.core}}.schemas.user import User
+{{/if}}
+
+
+@pytest.mark.smoke
+def test_get_user_returns_the_demo_user(api_request: APIRequestContext) -> None:
+    response = UsersApi(api_request).get_user(1)
+
+    assert response.status == 200
+{{#if has.jsonschema}}
+    assert_json_schema("user.schema.json", response.json())
+{{/if}}
+{{#if has.pydantic}}
+    # The model checks the shape; the parsed value is typed (User), so the checks below are type-safe.
+    user = User.model_validate(response.json())
+    assert user.id == 1
+    assert user.username == "demo-user"
+    assert user.active is True
+{{else}}
+    user = response.json()
+    assert user["id"] == 1
+    assert user["username"] == "demo-user"
+    assert user["active"] is True
+{{/if}}
+
+
+def test_a_created_user_can_be_deleted(api_request: APIRequestContext) -> None:
+    users = UsersApi(api_request)
+{{#if has.faker}}
+    # A new user per test run: the id starts with the run id, so parallel tests and runs never share a user.
+    user = new_user()
+{{else}}
+    user = {"id": "user-42", "username": "new-user"}
+{{/if}}
+    created = users.create_user(user)
+    assert created.status == 201
+    # The demo API echoes the user it receives.
+    assert created.json() == user
+
+    deleted = users.delete_user(user["id"])
+    assert deleted.status == 204
+
+
+def test_login_without_a_password_is_rejected(api_request: APIRequestContext) -> None:
+    response = UsersApi(api_request).log_in("demo-user", "")
+
+    assert response.status == 401
+{{/if}}
+{{/if}}

@@ -62,4 +62,16 @@ describe('fb status', () => {
     expect(out.stderr).toContain('--today must be YYYY-MM-DD');
     expect(out.stderr).toContain('--inactive-days must be a positive whole number');
   });
+
+  it('rejects the Python catalog before any request (R-P14)', async () => {
+    const { out, io } = capture();
+    const fail = async (): Promise<never> => {
+      throw new Error('no request expected');
+    };
+    const clients = { githubClient: { repository: fail, latestRelease: fail }, mavenClient: { versions: fail, releasedAt: fail }, pomClient: { pom: fail } };
+    const python = join(import.meta.dirname, '..', '..', '..', 'catalog', 'python');
+    expect(await run(['status', '--catalog', python, '--today', '2026-12-07'], io, clients)).toBe(1);
+    expect(out.stderr).toContain('fb status does not support Python catalogs yet (plan 9a, R-P14)');
+    expect(out.stdout).toBe('');
+  });
 });

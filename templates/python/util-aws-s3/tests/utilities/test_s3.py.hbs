@@ -1,0 +1,80 @@
+{{#if project.includeExamples}}
+"""boto3 (utilities/s3.py): the settings come from the environment; the tests marked `docker` use an S3-compatible
+server in a container."""
+
+from collections.abc import Iterator
+
+import pytest
+from botocore.exceptions import ClientError
+from mypy_boto3_s3 import S3Client
+
+from {{dockerHelper.module}} import require_docker
+from {{py.packages.core}}.utilities.s3 import (
+    S3Settings,
+    delete_object,
+    get_text,
+    list_keys,
+    put_text,
+    s3_client,
+    s3_settings,
+)
+from {{py.packages.core}}.utilities.s3_test_server import s3_test_server
+
+BUCKET = "test-data"
+
+
+@pytest.mark.smoke
+def test_an_s3_endpoint_selects_that_server_with_path_style_addresses() -> None:
+    settings = s3_settings({"S3_ENDPOINT": "http://localhost:9000", "S3_REGION": "eu-central-1"})
+
+    assert settings == S3Settings(region="eu-central-1", endpoint="http://localhost:9000")
+    assert settings.path_style
+
+
+def test_an_s3_compatible_server_gets_the_aws_region_or_us_east_1() -> None:
+    server = {"S3_ENDPOINT": "http://localhost:9000"}
+
+    assert s3_settings({**server, "AWS_REGION": "eu-west-1"}).region == "eu-west-1"
+    assert s3_settings(server).region == "us-east-1"
+
+
+def test_without_an_endpoint_boto3_finds_the_region_unless_s3_region_overrides_it() -> None:
+    assert s3_settings({"AWS_REGION": "eu-west-1"}) == S3Settings()
+    assert s3_settings({"S3_REGION": "eu-west-2"}) == S3Settings(region="eu-west-2")
+
+
+@pytest.fixture(scope="module")
+def s3() -> Iterator[S3Client]:
+    require_docker()
+    with s3_test_server() as server:
+        client = s3_client(
+            s3_settings({"S3_ENDPOINT": server.endpoint}), access_key=server.access_key, secret_key=server.secret_key
+        )
+        client.create_bucket(Bucket=BUCKET)
+        yield client
+        client.close()
+
+
+@pytest.mark.docker
+class TestS3Bucket:
+    def test_a_text_object_is_written_and_read_back(self, s3: S3Client) -> None:
+        put_text(s3, BUCKET, "orders/1.json", '{"id":1}', "application/json")
+
+        assert get_text(s3, BUCKET, "orders/1.json") == '{"id":1}'
+        assert s3.head_object(Bucket=BUCKET, Key="orders/1.json")["ContentType"] == "application/json"
+
+    def test_the_keys_under_a_prefix_are_listed_and_a_deleted_one_is_gone(self, s3: S3Client) -> None:
+        for key in ("reports/a.txt", "reports/b.txt", "other/c.txt"):
+            put_text(s3, BUCKET, key, key)
+
+        assert sorted(list_keys(s3, BUCKET, "reports/")) == ["reports/a.txt", "reports/b.txt"]
+
+        delete_object(s3, BUCKET, "reports/a.txt")
+        assert list_keys(s3, BUCKET, "reports/") == ["reports/b.txt"]
+
+    def test_reading_a_missing_object_fails_with_no_such_key(self, s3: S3Client) -> None:
+        with pytest.raises(ClientError) as caught:
+            get_text(s3, BUCKET, "missing.txt")
+
+        assert caught.value.response.get("Error", {}).get("Code") == "NoSuchKey"
+{{/if}}

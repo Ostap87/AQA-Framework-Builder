@@ -1,0 +1,58 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Uv Web Api Multi",
+    "artifactId": "py-uv-web-api-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyuvwebapimulti",
+    "version": "0.1.0",
+    "description": "uv workspace of six modules (web and API with examples), with ruff and mypy, on GitHub with GitHub Actions and the English tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

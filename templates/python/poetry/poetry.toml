@@ -1,0 +1,3 @@
+# Poetry keeps the virtual environment of the project in .venv/ (git-ignored).
+[virtualenvs]
+in-project = true

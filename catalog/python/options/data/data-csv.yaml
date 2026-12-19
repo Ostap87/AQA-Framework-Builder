@@ -1,0 +1,40 @@
+id: data-csv
+step: data
+name: CSV test data (csv module)
+summary:
+  en: >-
+    The standard csv module reads test users from testdata/<env>/users.csv. Adds users_from_csv in the framework's
+    data/data_files.py and a data-driven example that runs one test per user.
+  uk: >-
+    Стандартний модуль csv читає тестових користувачів із testdata/<env>/users.csv. Додає users_from_csv у
+    data/data_files.py фреймворку і data-driven приклад, що запускає окремий тест для кожного користувача.
+details:
+  en: >-
+    Why chosen: CSV is the simplest tabular format; it opens in any spreadsheet and diffs well. Python's csv module
+    (no dependency) takes the column names from the header row and reads quoted values with commas and line breaks;
+    the reader drops a UTF-8 BOM (Excel writes one) and matches the headers case-insensitively. One folder per
+    environment (ENV), three demo users in each; pytest.mark.parametrize runs one test per row. When not: the values
+    need types or nesting (choose JSON or YAML). Python standard library (PSF-2.0).
+  uk: >-
+    Чому обирають: CSV — найпростіший табличний формат; він відкривається в будь-якій таблиці й добре порівнюється в
+    diff. Модуль csv Python (без залежностей) бере назви стовпців із рядка заголовка і читає значення в лапках із
+    комами та переносами рядків; читач відкидає UTF-8 BOM (його пише Excel) і зіставляє заголовки без урахування
+    регістру. Окрема тека для кожного середовища (ENV), по три демо-користувачі в кожній; pytest.mark.parametrize
+    запускає окремий тест для кожного рядка. Коли не підходить: значенням потрібні типи чи вкладеність (оберіть JSON
+    або YAML). Стандартна бібліотека Python (PSF-2.0).
+status: active
+pricing:
+  model: free
+license:
+  spdx: PSF-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [data-package, data-files]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://docs.python.org/3/library/csv.html
+docsUrl: https://docs.python.org/3/library/csv.html

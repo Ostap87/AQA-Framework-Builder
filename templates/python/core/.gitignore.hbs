@@ -1,0 +1,47 @@
+{{py.pm.gitignoreHead}}
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+{{#if has.hypothesis}}
+.hypothesis/
+{{/if}}
+
+# Test output and reports
+test-results/
+reports/
+allure-results/
+allure-report/
+{{#if has.pact}}
+pacts/
+{{/if}}
+{{#if has.schemathesis}}
+# Hypothesis (Schemathesis): the examples that failed, replayed first on the next run.
+.hypothesis/
+{{/if}}
+{{#if has.nonfunctional}}
+nonfunctional-reports/
+{{/if}}
+{{#if has.sonar}}
+.scannerwork/
+{{/if}}
+{{#if has.seleniumbase}}
+# SeleniumBase: logs of failed tests and downloads
+latest_logs/
+archived_logs/
+downloaded_files/
+{{/if}}
+
+# Local environment and secrets: never commit
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

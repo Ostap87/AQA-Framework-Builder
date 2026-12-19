@@ -1,0 +1,18 @@
+id: browsers
+order: 5
+title:
+  en: Browsers
+  uk: Браузери
+learn:
+  en: >-
+    This step decides which browsers the web tests run in. Each chosen browser becomes a parameter of the browser
+    fixtures of pytest-playwright, so every web test runs once per browser (test_login[chromium], test_login[edge]),
+    while the tests without a browser (API, configuration) run once. More browsers find browser-specific bugs, but
+    every extra browser makes the run longer. With none chosen, the tests run in Chromium.
+  uk: >-
+    Цей крок визначає, у яких браузерах ідуть вебтести. Кожен обраний браузер стає параметром браузерних фікстур
+    pytest-playwright, тож кожен вебтест запускається один раз на браузер (test_login[chromium], test_login[edge]), а
+    тести без браузера (API, конфігурація) — один раз. Більше браузерів знаходить помилки конкретного браузера, але
+    кожен додатковий браузер подовжує запуск. Якщо не обрано жодного, тести йдуть у Chromium.
+select: multi
+required: false
