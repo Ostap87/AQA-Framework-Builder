@@ -472,7 +472,7 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 
 {{#if nonfunctionalTaggedRuns.length}}
 The non-functional tests are tagged runs ({{#each nonfunctionalTaggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}; see "Commands"). Their smoke tests
-check the helpers without the external tool and run with the other smoke tests. The reports go to `nonfunctional-reports/` (git-ignored{{#if has.ci}}, kept as a CI artifact{{/if}}).
+check the helpers without the external tool{{#if has.axeSelenium}} (but the axe-core smoke checks of the login page run axe-core in the browser, like the other web smoke tests){{/if}} and run with the other smoke tests. The reports go to `nonfunctional-reports/` (git-ignored{{#if has.ci}}, kept as a CI artifact{{/if}}).
 
 {{/if}}
 {{#if has.axePlaywright}}
@@ -481,6 +481,29 @@ check the helpers without the external tool and run with the other smoke tests. 
   violations to `nonfunctional-reports/a11y/<name>.json`; `blocking(violations)` keeps the critical and serious ones,
   which fail the test.{{#if project.includeExamples}} Example: `tests/web/test_accessibility.py`.{{/if}} Automatic rules
   find about half of the WCAG issues; keyboard use and screen readers still need a manual check.
+{{/if}}
+{{#if has.axeSelenium}}
+- **Accessibility, axe-core in the WebDriver browser** ({{#if project.includeExamples}}`{{py.pm.run}}pytest -m a11y`{{else}}mark the tests `@pytest.mark.a11y`{{/if}}): `AccessibilityChecker(driver).scan(name)` in
+  `{{py.paths.webdriverA11y}}` takes a Selenium WebDriver{{#if has.seleniumbase}} (SeleniumBase: `sb.driver`){{/if}}, sends axe-core
+  4.14.1 with every scan and runs that copy in a scope of its own (an axe-core the page ships does not replace it; the
+  scan fails when a script of the page could intercept that copy while it loads, though a hostile page can still tamper
+  with the built-ins axe-core uses), runs the WCAG 2.0, 2.1 and 2.2 A and AA rules and writes the URL of the page
+  (without its user info, query and fragment, which may carry secrets; errors name it the same way), the axe-core
+  version and the violations (rule, impact, help link and the failing elements with their selector, shortened HTML and failure summary)
+  to `nonfunctional-reports/a11y/<name>.json` (`name`: 1 to 200 letters, digits, `_`, `.` or `-`, at most 200 bytes in
+  UTF-8); `blocking(violations)` keeps the critical and serious ones, which fail the test. A navigation during the scan fails it; when axe outruns the
+  WebDriver script timeout, the error names the timeout and the number of elements of the page (raise the timeout with
+  `driver.set_script_timeout(...)` before the scan).{{#if project.includeExamples}} Examples:
+  {{#if has.selenium}}`{{py.paths.seleniumA11yTest}}`{{/if}}{{#if has.seleniumbase}}{{#if has.selenium}}, {{/if}}`{{py.paths.seleniumbaseA11yTest}}`{{/if}}
+  (smoke tests plant a `window.axe` in the page to show it is not used, and hooks that could intercept axe-core to show
+  they fail the scan); `{{py.paths.a11yReportTest}}` checks the checker with a fake WebDriver in the smoke run.{{/if}} The project carries axe-core:
+  `vendor/axe-core/axe.min.js` of the axe-core npm package, with its licence (MPL-2.0) next to it; the checker stops
+  when the SHA-256 of the script is not `AXE_SHA256`, and `.editorconfig` and `.gitattributes` keep editors and git off
+  `vendor/`. `vendor/axe-core/README.md` gives its source and how to update it{{#if has.renovate}} (Renovate bumps
+  `AXE_VERSION` alone; the scans fail until the pull request also brings the new script and its SHA-256){{/if}}. The
+  content of iframes is not scanned (`iframes: false`: axe needs its script in every frame, and the checker runs it in
+  the top document only). Automatic rules find about half of the WCAG issues; keyboard use and screen readers still
+  need a manual check.
 {{/if}}
 {{#if has.visualComparator}}
 - **Screenshot comparison, pixelmatch** ({{#if project.includeExamples}}`{{py.pm.run}}pytest -m visual`{{else}}mark the tests `@pytest.mark.visual`{{/if}}): `VisualComparator(baseline_dir, browser).check(page, name)`

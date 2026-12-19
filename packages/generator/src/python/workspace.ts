@@ -117,6 +117,11 @@ export interface PyLayoutFacts {
     stagehandTest: string;
     browserUseAgent: string;
     browserUseTest: string;
+    /** The WebDriver axe-core checker, its examples per engine and its browser-free test (plan 9h, L1). */
+    webdriverA11y: string;
+    seleniumA11yTest: string;
+    seleniumbaseA11yTest: string;
+    a11yReportTest: string;
   };
 }
 
@@ -236,6 +241,10 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
       stagehandTest: layout.place('tests/web/stagehand/test_login_stagehand.py'),
       browserUseAgent: layout.place(`src/${pkg}/pages/browser_use/agent.py`),
       browserUseTest: layout.place('tests/web/browser_use/test_login_agent.py'),
+      webdriverA11y: layout.place(`src/${pkg}/pages/webdriver_a11y.py`),
+      seleniumA11yTest: layout.place('tests/web/test_accessibility_selenium.py'),
+      seleniumbaseA11yTest: layout.place('tests/web/test_accessibility_seleniumbase.py'),
+      a11yReportTest: layout.place('tests/web/test_accessibility_report.py'),
     },
   };
 }

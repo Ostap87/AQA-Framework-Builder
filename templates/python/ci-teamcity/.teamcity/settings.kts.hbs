@@ -224,6 +224,11 @@ object NonFunctional : BuildType({
     artifactRules = """
         +:nonfunctional-reports/** => nonfunctional-reports.zip
         +:test-results/** => test-results.zip
+{{#if ciWebDriverA11y}}
+{{#if has.seleniumbase}}
+        +:latest_logs/** => latest_logs.zip
+{{/if}}
+{{/if}}
     """.trimIndent()
 
     params {
@@ -246,6 +251,9 @@ object NonFunctional : BuildType({
         script {
             name = "Run the non-functional checks"
             // Each check runs even when an earlier one failed; the step fails if any did.
+{{#if ciWebDriverA11y}}
+            // The axe-core checks of the WebDriver tests (a11y marker) need Google Chrome on the agent.
+{{/if}}
 {{#if ciDockerOnlyRuns.length}}
             // The ZAP scan needs the docker CLI on the agent; the REQUIRE_DOCKER parameter above makes it fail without
             // Docker instead of skipping.

@@ -18,6 +18,7 @@ import {
   pyprojectPackageManagerProblem,
   pythonCheckCommands,
   pythonDockerProblem,
+  pythonTagExpectProblem,
   pythonExpectProblems,
   pythonInstallCommands,
   pythonModuleCommand,
@@ -104,7 +105,9 @@ describe('harness/python-combo.mjs', () => {
   });
 
   it('accepts the expect keys of a TypeScript combo, docker included', () => {
-    expect(PYTHON_EXPECT_KEYS).toEqual(['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker']);
+    expect(PYTHON_EXPECT_KEYS).toEqual(['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker', 'a11y']);
+    expect(pythonExpectProblems({ a11y: true })).toEqual([]);
+    expect(pythonExpectProblems({ a11y: 'yes' })).toEqual(['"expect.a11y" must be true or false']);
     expect(pythonExpectProblems({ fullRunExceedsSmoke: false, docker: true })).toEqual([]);
     expect(pythonExpectProblems(undefined)).toEqual([]);
     expect(pythonExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true })).toEqual([]);
@@ -115,7 +118,7 @@ describe('harness/python-combo.mjs', () => {
     expect(pythonExpectProblems([])).toEqual(['"expect" must be an object']);
     expect(pythonExpectProblems(null)).toEqual(['"expect" must be an object']);
     expect(pythonExpectProblems({ verify: true })).toEqual([
-      '"expect" key "verify" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke, docker)',
+      '"expect" key "verify" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke, docker, a11y)',
     ]);
     expect(pythonExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes', docker: 1 })).toEqual([
       '"expect.smokeTestsMin" must be a non-negative integer',
@@ -154,6 +157,11 @@ describe('harness/python-combo.mjs', () => {
       expect(pythonDockerProblem({ docker: false }, [])).toBeUndefined();
       expect(pythonDockerProblem({}, ['docker'])).toBe('pyproject.toml leaves the docker tests out of the default run: set "expect.docker": true');
       expect(pythonDockerProblem({ docker: true }, ['perf'])).toBe('"expect.docker" is set, but pyproject.toml has no docker tag');
+      // Plan 9h, L1: the a11y run of the harness, the same rule.
+      expect(pythonTagExpectProblem({ a11y: true }, ['a11y', 'docker'], 'a11y')).toBeUndefined();
+      expect(pythonTagExpectProblem({ docker: true }, ['docker'], 'a11y')).toBeUndefined();
+      expect(pythonTagExpectProblem({ docker: true }, ['docker', 'a11y'], 'a11y')).toBe('pyproject.toml leaves the a11y tests out of the default run: set "expect.a11y": true');
+      expect(pythonTagExpectProblem({ a11y: true }, ['perf'], 'a11y')).toBe('"expect.a11y" is set, but pyproject.toml has no a11y tag');
     });
 
     it('selects the tagged tests in one process when pytest-xdist is configured', () => {
@@ -201,6 +209,7 @@ describe('harness/python-combo.mjs', () => {
       expect(taggedRunCountProblem('docker', 3, true)).toBeUndefined();
       expect(taggedRunCountProblem('docker', 0, false)).toBeUndefined();
       expect(taggedRunCountProblem('docker', 1, false)).toBe('the docker run of a project without examples ran 1 tests');
+      expect(taggedRunCountProblem('a11y', 0, true)).toBe('the a11y run executed no test (all skipped or none found)');
     });
   });
 

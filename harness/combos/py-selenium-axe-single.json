@@ -1,0 +1,64 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Selenium Axe Single",
+    "artifactId": "py-selenium-axe-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyseleniumaxesingle",
+    "version": "0.1.0",
+    "description": "uv project with Selenium WebDriver, the requests API client and axe-core injected through the WebDriver, the code checks Ruff, mypy, Pyright and deptry, Sonar and gitleaks on GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "requests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "axe-selenium"
+    ],
+    "quality": [
+      "ruff",
+      "mypy",
+      "pyright",
+      "deptry",
+      "gitleaks",
+      "sonar"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 16,
+    "smokeTestsMax": 16,
+    "fullTestsMin": 19,
+    "fullTestsMax": 19,
+    "fullRunExceedsSmoke": true,
+    "a11y": true
+  }
+}
