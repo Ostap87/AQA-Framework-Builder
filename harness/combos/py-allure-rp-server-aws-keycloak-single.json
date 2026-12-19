@@ -1,0 +1,69 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Allure Rp Server Aws Keycloak Single",
+    "artifactId": "py-allure-rp-server-aws-keycloak-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyallurerpserverawskeycloaksingle",
+    "version": "0.1.0",
+    "description": "uv project with Allure results and ReportPortal next to the masked secrets (the Playwright server endpoint, Keycloak, AWS Secrets Manager against moto): the allure-results hold no secret value, with Docker, ruff, mypy, Bandit and Vulture",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "requests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [
+      "pytest-html",
+      "allure-pytest",
+      "reportportal"
+    ],
+    "quality": [
+      "ruff",
+      "mypy",
+      "bandit",
+      "vulture"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "aws-secrets-manager",
+      "keycloak"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 93,
+    "smokeTestsMax": 93,
+    "fullTestsMin": 97,
+    "fullTestsMax": 97,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

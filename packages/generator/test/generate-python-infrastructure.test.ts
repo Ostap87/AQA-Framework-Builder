@@ -122,7 +122,7 @@ describe('Docker and Podman (R-P281..R-P283)', () => {
     expect(compose).not.toContain('playwright:');
     expect(compose).not.toContain('CLOUD_BROWSER');
     const ignore = text(tree, '.dockerignore');
-    const secrets = ['.env', '.env.*', '!.env.example', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', '.netrc', '.pypirc', 'pip.conf', 'secrets/'];
+    const secrets = ['.env', '.env.*', '!.env.example', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', '.netrc', '.pypirc', 'pip.conf', 'secrets/', '.auth/'];
     const caches = ['**/__pycache__/', '**/*.py[co]', '**/.pytest_cache/', '**/.mypy_cache/', '**/.ruff_cache/'];
     for (const line of ['.venv/', '.git/', ...secrets, ...caches]) expect(ignore.split('\n')).toContain(line);
     const readme = text(tree, 'README.md');
@@ -313,7 +313,10 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
     expect(text(gen({ infrastructure: ['testmu-ai-web'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final = (\n    # TestMu AI: the user name and the access key\n    "LT_USERNAME",\n    "LT_ACCESS_KEY",\n)\n');
     // One name keeps its lines too: the comment of its group stops ruff format from joining them (QA 9h QH-10).
     expect(text(gen({ infrastructure: ['azure-playwright'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final = (\n    # Azure Playwright Testing: the access token\n    "PLAYWRIGHT_SERVICE_ACCESS_TOKEN",\n)\n');
-    expect(text(gen({ infrastructure: ['playwright-server'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final[tuple[str, ...]] = ()\n');
+    // The endpoint of a Playwright server can hold a token (review 9h RV9-3).
+    const server = text(gen({ infrastructure: ['playwright-server'] }), `src/${PKG}/infra/__init__.py`);
+    expect(server).toContain('SECRET_VARIABLES: Final = (\n    # Playwright server: the whole endpoint, which can hold a token\n    "PW_TEST_CONNECT_WS_ENDPOINT",\n)\n');
+    expect(server).not.toContain('None here');
     expect(redact).toContain('        for escaped in _escaped_forms(value.strip())\n');
     expect(redact).toContain('        json.dumps(value, ensure_ascii=False)[1:-1],\n        repr(value)[1:-1],\n        ascii(value)[1:-1],\n');
     const smoke = text(tree, 'tests/infra/test_redact.py');

@@ -22,9 +22,12 @@ PLAYWRIGHT_VERSION: Final = "{{py.playwright}}"
 from typing import Final
 
 {{/if}}
-{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
 {{!-- One comment per group keeps the tuple on its lines for ruff format, also with one name (QA 9h QH-10). --}}
 SECRET_VARIABLES: Final = (
+{{#if has.playwrightServer}}
+    # Playwright server: the whole endpoint, which can hold a token
+    "PW_TEST_CONNECT_WS_ENDPOINT",
+{{/if}}
 {{#if has.azurePlaywright}}
     # Azure Playwright Testing: the access token
     "PLAYWRIGHT_SERVICE_ACCESS_TOKEN",
@@ -63,15 +66,12 @@ SECRET_VARIABLES: Final = (
     "AWS_SESSION_TOKEN",
 {{/if}}
 )
-{{else}}
-SECRET_VARIABLES: Final[tuple[str, ...]] = ()
-{{/if}}
-{{!-- The cloud clause only with a cloud browser: a local Playwright server alone has no secret (QA 9h re-check 1). --}}
+{{!-- The cloud clause only with a cloud browser (QA 9h re-check 1); the Playwright server endpoint is the one secret of playwright-server (review 9h RV9-3). --}}
 """The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks){{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}: the keys and
 the user names, which name the paid account{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}, and the secrets of the {{#if has.authClient}}identity provider{{#if (or has.hashicorpVault has.awsSecretsManager)}} and the {{/if}}{{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secret store{{/if}}{{/if}}{{else}}{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}: the
 secrets of the {{#if has.authClient}}identity provider{{#if (or has.hashicorpVault has.awsSecretsManager)}} and the {{/if}}{{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secret store{{/if}}{{/if}}{{/if}}.{{#if has.seleniumGrid}}
-The URL of the Selenium Grid is one of them: it can hold a user and a password.{{/if}}{{#unless (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
-None here: a local Playwright server takes no key.{{/unless}}"""
+The URL of the Selenium Grid is one of them: it can hold a user and a password.{{/if}}{{#if has.playwrightServer}}
+The endpoint of the Playwright server is one of them: a server behind a proxy can take a token in it.{{/if}}"""
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 _LAUNCH_OPTIONS_HEADER: Final = "x-playwright-launch-options"
 

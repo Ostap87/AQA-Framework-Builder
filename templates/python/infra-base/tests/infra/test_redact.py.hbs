@@ -2,9 +2,20 @@
 """The redaction of secrets in test reports{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}, and a failed connect that names no key{{/if}}."""
 
 import json
+{{#if has.allurePytest}}
+from pathlib import Path
+{{/if}}
 from urllib.parse import quote, quote_plus
 
+{{#if has.allurePytest}}
+import pluggy
+{{/if}}
 import pytest
+{{#if has.allurePytest}}
+from allure_commons import model2
+from allure_commons._hooks import AllureDeveloperHooks
+from allure_commons.logger import AllureFileLogger
+{{/if}}
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 from playwright.sync_api import Playwright
 
@@ -12,7 +23,11 @@ from playwright.sync_api import Playwright
 {{else}}
 
 {{/if}}
+{{#if has.allurePytest}}
+{{pyImport py.packages.core ".infra.redact" "MASK, AllureRedaction, environ_secrets, redact, redaction_hooks"}}
+{{else}}
 {{pyImport py.packages.core ".infra.redact" "MASK, environ_secrets, redact, redaction_hooks"}}
+{{/if}}
 
 FAKE_KEY = "fake key+value/1"
 """Not a real key: a value with the characters URL encoding changes."""
@@ -67,6 +82,39 @@ def test_the_report_hook_masks_the_failure_text_and_the_captured_output(
     assert stop.value.value is report
     assert report.longreprtext == f"E   ValueError: endpoint wss://cloud.example.com/?key={MASK}"
     assert report.sections == [("Captured stdout call", f"Authorization: Bearer {MASK}")]
+{{#if has.allurePytest}}
+
+
+@pytest.mark.smoke
+def test_the_allure_results_hold_no_secret(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A plugin manager of its own with the file writer of allure-pytest: the real allure-results stay untouched.
+    monkeypatch.setenv("FAKE_ACCESS_KEY", FAKE_KEY)
+    plugins = pluggy.PluginManager("allure")
+    plugins.add_hookspecs(AllureDeveloperHooks)
+    plugins.register(AllureFileLogger(str(tmp_path)))  # type: ignore[no-untyped-call]  # allure-pytest has no annotations here
+    plugins.register(AllureRedaction(("FAKE_ACCESS_KEY",), tmp_path))
+    failure = model2.StatusDetails(message=f"AssertionError: key={FAKE_KEY}", trace=f"E   {quote(FAKE_KEY)}")
+    step = model2.TestStepResult(name=f"login with {FAKE_KEY}", status=model2.Status.FAILED, statusDetails=failure)
+    result = model2.TestResult(
+        uuid="fake-uuid",
+        name=f"test_login[{FAKE_KEY}]",
+        status=model2.Status.FAILED,
+        statusDetails=model2.StatusDetails(message=f"key={FAKE_KEY}"),
+        steps=[step],
+        parameters=[model2.Parameter(name="key", value=repr(FAKE_KEY))],
+    )
+    plugins.hook.report_result(result=result)
+    plugins.hook.report_attached_data(body=f"Bearer {FAKE_KEY}".encode(), file_name="fake-attachment.txt")
+    plugins.hook.report_attached_data(body=b"\x89PNG\r\n\x1a\n\xff", file_name="fake-attachment.png")
+    names = {path.name for path in tmp_path.iterdir()}
+    results = [name for name in names if name.endswith("-result.json")]
+    assert names - set(results) == {"fake-attachment.png", "fake-attachment.txt"}
+    assert len(results) == 1
+    text = "".join(path.read_text(encoding="utf-8", errors="replace") for path in tmp_path.iterdir())
+    assert "value/1" not in text
+    assert "value%2F1" not in text
+    assert text.count(MASK) == 7
+{{/if}}
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 
 

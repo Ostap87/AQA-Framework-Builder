@@ -348,7 +348,11 @@ Vulture: тестове значення отримує вузький `# nosec 
 (Selenium з Keycloak і Auth0) ловить імпорт Playwright у проєкті без Playwright, а `py-seleniumbase-auth-entra-single`
 (без опції API) — параметр, який від Vulture ховав би лише код опції API: параметр, який callback мусить приймати,
 але не читає, позначайте підкресленням на початку (`_method`). Імпорти згенерованих пакетів пишіть через
-`{{pyImport …}}`, який понад 120 символів бере їх у дужки (artifactId до 64 символів).
+`{{pyImport …}}`, який понад 120 символів бере їх у дужки (artifactId до 64 символів). З `allure-pytest` маскування
+ще реєструє `AllureRedaction` у `allure_commons.plugin_manager` (`pytest_sessionstart = allure_redaction(SECRET_VARIABLES)`):
+воно маскує модель результату до запису файлу і переписує текстові вкладення після нього;
+`py-allure-rp-server-aws-keycloak-single` (Allure і ReportPortal із Playwright server, AWS і Keycloak, Bandit і
+Vulture) запускає свій smoke-тест, що в allure-results немає секрету.
 
 **Python, план 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` містить `axe.min.js` і
 `LICENSE` npm-пакета axe-core (копіюються з закінченнями рядків, нормалізованими до LF; в axe.min.js немає CR, тож він

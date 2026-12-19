@@ -350,7 +350,10 @@ with Keycloak and Auth0) catches a Playwright import in a project without Playwr
 `py-seleniumbase-auth-entra-single` (no API option) a parameter only an API option's code would keep from Vulture:
 mark a parameter a callback must take but does not read with a leading underscore (`_method`). Write imports of the
 generated packages with `{{pyImport …}}`, which wraps them in parentheses past 120 columns (artifactId up to 64
-characters).
+characters). With `allure-pytest` the redaction also registers `AllureRedaction` on `allure_commons.plugin_manager`
+(`pytest_sessionstart = allure_redaction(SECRET_VARIABLES)`): it masks the result model before the file writer and
+rewrites text attachments after it; `py-allure-rp-server-aws-keycloak-single` (Allure and ReportPortal with a
+Playwright server, AWS and Keycloak, Bandit and Vulture) runs its smoke test that the allure-results hold no secret.
 
 **Python plan 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` holds `axe.min.js` and `LICENSE`
 of the axe-core npm package (copied with line endings normalized to LF; axe.min.js has no CR, so it stays byte for

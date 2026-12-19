@@ -38,7 +38,9 @@ def _cli_problem() -> str | None:
     if docker is None:
         return "the docker CLI is not on PATH"
     try:
-        info = subprocess.run([docker, "info"], capture_output=True, text=True, timeout=60, check=False)  # nosec B603
+        info = subprocess.run(  # nosec B603  # the docker CLI of PATH, fixed arguments, no shell
+            [docker, "info"], capture_output=True, text=True, timeout=60, check=False
+        )
     except (OSError, subprocess.TimeoutExpired) as error:
         return f"`docker info` failed: {_first_line(str(error))}"
     return None if info.returncode == 0 else f"`docker info` failed: {_first_line(info.stderr or info.stdout)}"

@@ -4,14 +4,26 @@ The pytest hooks of `redaction_hooks` take the names of the environment variable
 escaped (JSON, repr) and URL-encoded, become *** in the failure text and the captured output of every test report, and
 an assertion on a hidden type (ConnectOptions) prints its repr instead of a dict diff with the values. Values shorter
 than MIN_SECRET_LENGTH, the warnings summary and output pytest does not capture (-s, log_cli) are not masked.
+{{#if has.allurePytest}}
+
+The `pytest_sessionstart` hook of `allure_redaction` masks the same values in allure-results: the results, steps,
+parameters and containers before allure-pytest writes them, and the text attachments right after it writes them.
+Binary attachments (screenshots, Playwright traces, videos) are not masked.
+{{/if}}
 """
 
 import json
 import os
 from collections.abc import Callable, Generator, Iterable, Mapping
+{{#if has.allurePytest}}
+from pathlib import Path
+{{/if}}
 from typing import Final
 from urllib.parse import quote, quote_plus
 
+{{#if has.allurePytest}}
+import allure_commons
+{{/if}}
 import pytest
 
 MASK: Final = "***"
@@ -98,3 +110,94 @@ def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tupl
         return None
 
     return pytest_runtest_makereport, pytest_assertrepr_compare
+{{#if has.allurePytest}}
+
+
+ALLURE_IDS: Final = frozenset({"uuid", "historyId", "testCaseId", "source", "children"})
+"""Fields of the allure models that link files and results: never changed."""
+MAX_TEXT_ATTACHMENT: Final = 32 * 1024 * 1024
+"""Larger attachments are not read back to be masked."""
+
+
+def _masked(value: object, secrets: list[str]) -> object:
+    """The value with every secret of its strings replaced, an allure model (attrs class) changed in place."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    if isinstance(value, str):
+        return redact(value, secrets)
+    if isinstance(value, list):
+        return [_masked(element, secrets) for element in value]
+    for field in getattr(type(value), "__attrs_attrs__", ()):
+        if field.name not in ALLURE_IDS:
+            setattr(value, field.name, _masked(getattr(value, field.name), secrets))
+    return value
+
+
+class AllureRedaction:
+    """An allure_commons plugin: masks the results and containers before the file writer of allure-pytest serializes
+    them (tryfirst), and rewrites a text attachment after the writer has saved it (trylast; for a moment the file holds
+    the value).
+    """
+
+    def __init__(self, names: Iterable[str], report_dir: Path) -> None:
+        self._names = tuple(names)
+        self._report_dir = report_dir
+
+    @allure_commons.hookimpl(tryfirst=True)
+    def report_result(self, result: object) -> None:
+        self._mask(result)
+
+    @allure_commons.hookimpl(tryfirst=True)
+    def report_container(self, container: object) -> None:
+        self._mask(container)
+
+    @allure_commons.hookimpl(tryfirst=True)
+    def report_globals(self, globals_item: object) -> None:
+        self._mask(globals_item)
+
+    @allure_commons.hookimpl(trylast=True)
+    def report_attached_data(self, file_name: str) -> None:
+        self._mask_file(self._report_dir / file_name)
+
+    @allure_commons.hookimpl(trylast=True)
+    def report_attached_file(self, file_name: str) -> None:
+        self._mask_file(self._report_dir / file_name)
+
+    def _mask(self, item: object) -> None:
+        __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+        secrets = environ_secrets(self._names)
+        if secrets:
+            _masked(item, secrets)
+
+    def _mask_file(self, path: Path) -> None:
+        """Rewrites a UTF-8 text file with the secrets masked; a binary or missing file stays as it is."""
+        __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+        secrets = environ_secrets(self._names)
+        if not secrets or not path.is_file() or path.stat().st_size > MAX_TEXT_ATTACHMENT:
+            return
+        try:
+            text = path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            return
+        masked = redact(text, secrets)
+        if masked != text:
+            temporary = path.with_name(path.name + ".masked.tmp")
+            temporary.write_bytes(masked.encode("utf-8"))
+            os.replace(temporary, path)
+
+
+def allure_redaction(names: Iterable[str]) -> Callable[[pytest.Session], None]:
+    """The pytest hook `pytest_sessionstart` that registers `AllureRedaction` while allure-pytest writes results
+    (--alluredir). Assign it in a conftest.py.
+    """
+    variables = tuple(names)
+
+    def pytest_sessionstart(session: pytest.Session) -> None:
+        report_dir = session.config.getoption("allure_report_dir", default=None)
+        if not report_dir:
+            return
+        plugin = AllureRedaction(variables, Path(report_dir).absolute())
+        allure_commons.plugin_manager.register(plugin)
+        session.config.add_cleanup(lambda: allure_commons.plugin_manager.unregister(plugin))
+
+    return pytest_sessionstart
+{{/if}}

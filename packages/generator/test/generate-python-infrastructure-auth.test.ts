@@ -338,10 +338,19 @@ describe('the cloud identity providers', () => {
           .split(',')
           .map((p) => p.trim().replace(/^\*+/, '').split(/[:=]/)[0]!.trim())
           .filter((p) => /^[a-z]\w*$/.test(p) && p !== 'self' && p !== 'cls');
-        for (const p of params) if (!new RegExp(`\\b${p}\\b`).test(body.join('\n'))) found.push(`${m[2]}(${p})`);
+        // Docstrings and comments name a parameter without reading it (QA 9h QH-17).
+        const code = body
+          .join('\n')
+          .replace(/("""|''')[^]*?\1/g, '')
+          .replace(/(^|\s)#\s[^\n]*/g, '$1');
+        // A stub (a Protocol method: a docstring and `...`) reads nothing; Vulture leaves its parameters alone.
+        if (/^(\.\.\.|pass)?$/.test(code.trim())) continue;
+        for (const p of params) if (!new RegExp(`\\b${p}\\b`).test(code)) found.push(`${m[2]}(${p})`);
       }
       return found;
     };
+    // The check itself: a parameter named only in a docstring or a comment counts as unread.
+    expect(unread('def f(a, b):\n    """Uses a and b."""\n    # b is not read\n    return a\n')).toEqual(['f(b)']);
     for (const web of [[], ['playwright-web'], ['selenium']]) {
       const tree = gen({ web, api: [], infrastructure: [...PROVIDERS, ...SECRETS] });
       const modules = [...tree.keys()].filter((p) => /^src\/py_defaults\/(auth|secrets)\/\w+\.py$/.test(p));
@@ -564,6 +573,40 @@ describe('together with the remote browsers and the reporting plugins (plan 9h i
       'SECRET_VARIABLES: Final = (\n    # HashiCorp Vault: the token\n    "VAULT_TOKEN",\n)\n',
     );
     expect(gen({}).has(`src/${PKG}/infra/redact.py`)).toBe(false);
+  });
+
+  it('with allure-pytest the redaction also masks allure-results, before and after its file writer (review 9h RV9-1)', () => {
+    for (const infrastructure of [['playwright-server'], ['hashicorp-vault'], ['keycloak', 'aws-secrets-manager']]) {
+      const id = infrastructure.join();
+      const tree = gen({ reports: ['allure-pytest'], infrastructure });
+      const redact = text(tree, `src/${PKG}/infra/redact.py`);
+      expect(redact, id).toContain('import allure_commons\nimport pytest\n');
+      expect(redact, id).toContain('    @allure_commons.hookimpl(tryfirst=True)\n    def report_result(self, result: object) -> None:\n');
+      expect(redact, id).toContain('    @allure_commons.hookimpl(trylast=True)\n    def report_attached_data(self, file_name: str) -> None:\n');
+      expect(redact, id).toContain('        allure_commons.plugin_manager.register(plugin)\n');
+      const conftest = text(tree, 'tests/conftest.py');
+      expect(conftest, id).toContain('import allure_redaction, redaction_hooks\n');
+      expect(conftest, id).toContain('\npytest_sessionstart = allure_redaction(SECRET_VARIABLES)\n');
+      expect(text(tree, 'tests/infra/test_redact.py'), id).toContain('def test_the_allure_results_hold_no_secret(');
+      expect(text(tree, 'README.md'), id).toContain('binary attachments');
+    }
+    const plain = gen({ infrastructure: ['hashicorp-vault'] });
+    expect(text(plain, `src/${PKG}/infra/redact.py`)).not.toContain('allure');
+    expect(text(plain, 'tests/conftest.py')).not.toContain('pytest_sessionstart');
+    expect(text(plain, 'tests/infra/test_redact.py')).not.toContain('allure');
+    const rp = text(gen({ reports: ['reportportal'], infrastructure: ['keycloak'] }), 'README.md');
+    expect(rp).toContain('the log records the ReportPortal agent sends while a test runs');
+  });
+
+  it('AWS_SECRETS_ENDPOINT: https, http to localhost, or AWS_SECRETS_ALLOW_HTTP=1; moto opts in (review 9h RV9-5)', () => {
+    const tree = gen({ infrastructure: ['aws-secrets-manager'] });
+    const store = text(tree, `src/${PKG}/secrets/aws_secret_store.py`);
+    expect(store).toContain('allow_http=env.get("AWS_SECRETS_ALLOW_HTTP", "").strip() == "1",\n');
+    expect(store).toContain('        _check_endpoint(settings)\n');
+    expect(text(tree, `src/${PKG}/secrets/moto_server.py`)).toContain('endpoint=container_url(container, HTTP_PORT), allow_http=True)');
+    expect(text(tree, 'tests/secrets/test_aws_secret_store.py')).toContain('def test_https_local_http_and_aws_secrets_allow_http_1_are_allowed() -> None:');
+    expect(text(tree, '.env.example')).toContain('# AWS_SECRETS_ALLOW_HTTP=\n');
+    expect(text(tree, 'README.md')).toContain('(`AWS_SECRETS_ALLOW_HTTP=1` allows');
   });
 
   it('the token fixtures join the one pytest_plugins list of the reporting plugins', () => {

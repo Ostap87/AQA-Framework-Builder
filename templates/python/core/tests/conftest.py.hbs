@@ -65,7 +65,11 @@ from demo_sut.server import running_demo_sut
 {{/if}}
 {{/if}}
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))}}
+{{#if has.allurePytest}}
+{{pyImport py.packages.core ".infra.redact" "allure_redaction, redaction_hooks"}}
+{{else}}
 {{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
+{{/if}}
 {{/if}}
 {{#if has.playwrightWeb}}
 {{#if has.playwrightServer}}
@@ -278,9 +282,12 @@ def launch_browser(
 
 
 # Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,
-# junit.xml, the HTML report), and an assertion on ConnectOptions prints no dict diff. Another secret: pass the names
-# of its variables too.
+# junit.xml, the HTML report{{#if has.allurePytest}}, allure-results{{/if}}), and an assertion on ConnectOptions prints no dict
+# diff. Another secret: pass the names of its variables too.
 pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))
+{{#if has.allurePytest}}
+pytest_sessionstart = allure_redaction(SECRET_VARIABLES)
+{{/if}}
 {{/if}}
 {{/if}}
 {{#unless (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
@@ -288,8 +295,11 @@ pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VA
 
 
 # Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,
-# junit.xml, the HTML report). Another secret: pass the names of its variables too.
+# junit.xml, the HTML report{{#if has.allurePytest}}, allure-results{{/if}}). Another secret: pass the names of its variables too.
 pytest_runtest_makereport = redaction_hooks(SECRET_VARIABLES)[0]
+{{#if has.allurePytest}}
+pytest_sessionstart = allure_redaction(SECRET_VARIABLES)
+{{/if}}
 {{/if}}
 {{/unless}}
 {{#if has.seleniumbase}}
