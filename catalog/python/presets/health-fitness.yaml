@@ -1,0 +1,53 @@
+id: health-fitness
+order: 2
+title:
+  en: Health & Fitness
+  uk: Здоров'я та фітнес
+summary:
+  en: >-
+    Consumer wellness products: fitness trackers, workout and nutrition apps, wearables with a mobile companion app and
+    a cloud API. Mobile automation, API tests, synthetic user data and accessibility.
+  uk: >-
+    Споживчі продукти для здоров'я: фітнес-трекери, застосунки для тренувань і харчування, носимі пристрої з мобільним
+    застосунком-компаньйоном і хмарним API. Мобільна автоматизація, API-тести, синтетичні дані користувачів і
+    доступність.
+notes:
+  - en: >-
+      ⚠ Bluetooth Low Energy wearables cannot be driven from a test on a CI agent, which has no Bluetooth radio: test
+      the device protocol with vendor simulators or hardware-in-the-loop rigs (bleak, MIT, drives BLE from Python on
+      such a rig), and cover the cloud API here.
+    uk: >-
+      ⚠ Носимі пристрої Bluetooth Low Energy не керуються з тесту на CI-агенті, у якого немає Bluetooth-радіомодуля:
+      протокол пристрою тестуйте симуляторами виробника або стендами hardware-in-the-loop (на такому стенді BLE з Python
+      керує bleak, MIT), а тут покривайте хмарний API.
+  - en: >-
+      Heart rate, sleep and weight are health data under GDPR (special category) and similar laws: use synthetic users
+      only, and check consent and data-export flows (Apple HealthKit and Google Health Connect permissions).
+    uk: >-
+      Пульс, сон і вага — це медичні дані за GDPR (особлива категорія) та схожими законами: використовуйте лише
+      синтетичних користувачів і перевіряйте сценарії згоди та експорту даних (дозволи Apple HealthKit і Google Health
+      Connect).
+  - en: >-
+      The companion app on Android and iOS is automated with Appium, which is not part of the Python catalog: cover it
+      in a separate mobile suite.
+    uk: >-
+      Застосунок-компаньйон на Android та iOS автоматизують через Appium, якого немає в каталозі Python: покривайте його
+      окремим мобільним набором.
+recommends:
+  - option: playwright-request
+    reason:
+      en: Device data, workouts and goals are synchronised through a cloud API.
+      uk: Дані пристроїв, тренування й цілі синхронізуються через хмарний API.
+  - option: faker
+    reason:
+      en: Synthetic profiles instead of real health data.
+      uk: Синтетичні профілі замість реальних медичних даних.
+  - option: axe-playwright
+    reason:
+      en: Web dashboards must be accessible.
+      uk: Вебпанелі мають бути доступними.
+  - option: axe-selenium
+    reason:
+      en: Web dashboards must be accessible.
+      uk: Вебпанелі мають бути доступними.
+harnessCombo: py-preset-health-fitness-single

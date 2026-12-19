@@ -1,0 +1,43 @@
+id: automotive
+order: 5
+title:
+  en: Automotive
+  uk: Автомобільна галузь
+summary:
+  en: >-
+    Connected-car services, in-vehicle infotainment and companion apps: Android Automotive UI, telemetry over MQTT and
+    Kafka, and backend APIs.
+  uk: >-
+    Сервіси підключених автомобілів, бортові інформаційно-розважальні системи й застосунки-компаньйони: UI Android
+    Automotive, телеметрія через MQTT і Kafka та бекенд-API.
+notes:
+  - en: >-
+      ⚠ In-vehicle networks (CAN, LIN, FlexRay, SOME/IP, AUTOSAR) are tested with hardware-in-the-loop rigs and vendor
+      tools (Vector CANoe, dSPACE), not on a CI agent; python-can (LGPL-3.0) drives CAN from Python on such a rig. This
+      framework covers the connected services around the vehicle.
+    uk: >-
+      ⚠ Бортові мережі (CAN, LIN, FlexRay, SOME/IP, AUTOSAR) тестують на стендах hardware-in-the-loop і інструментами
+      виробників (Vector CANoe, dSPACE), а не на CI-агенті; на такому стенді CAN з Python керує python-can (LGPL-3.0).
+      Цей фреймворк покриває підключені сервіси навколо автомобіля.
+  - en: >-
+      Android Automotive OS (AAOS) is automated with Appium UiAutomator2 on an AAOS emulator image; mobile automation is
+      not part of the Python catalog, so run it as a separate suite. Functional safety (ISO 26262) and cybersecurity
+      (ISO/SAE 21434, UN R155) need traceable test evidence.
+    uk: >-
+      Android Automotive OS (AAOS) автоматизується через Appium UiAutomator2 на образі емулятора AAOS; мобільної
+      автоматизації в каталозі Python немає, тож запускайте її окремим набором. Функційна безпека (ISO 26262) і
+      кібербезпека (ISO/SAE 21434, UN R155) потребують відстежуваних доказів тестування.
+recommends:
+  - option: mqtt
+    reason:
+      en: Vehicles report telemetry and receive commands over MQTT.
+      uk: Автомобілі надсилають телеметрію й отримують команди через MQTT.
+  - option: kafka
+    reason:
+      en: Fleet telemetry is processed in Kafka streams.
+      uk: Телеметрія автопарку обробляється в потоках Kafka.
+  - option: playwright-request
+    reason:
+      en: Remote commands, charging and user accounts are backend APIs.
+      uk: Віддалені команди, зарядка й облікові записи — це бекенд-API.
+harnessCombo: py-preset-automotive-single
