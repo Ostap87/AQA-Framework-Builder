@@ -220,8 +220,9 @@ commit) and setup-python, and the Python minors on endoflife.date, are report-on
 **Python: the build-time estimate (plan 9i).** Run the `py-*` combos with `HARNESS_PYTHON_PACKAGE_MANAGER=uv`, and a
 sample of them with `poetry` and with `pip` (a warm-up run per combo and package manager first, then the measured run;
 keep each run's `timings.json`), then `node harness/build-times.mjs --language python --timings <file> [--timings
-<file> …]` and commit `catalog/python/build-time.json`. Poetry and pip are uv times their median ratio to uv on the
-combos timed with both; the command fails unless each has such a pair.
+<file> …]` and commit `catalog/python/build-time.json`. Over the combos timed with uv and with them, Poetry is uv plus
+the median difference (whole seconds) and pip is uv times the median ratio (`PYTHON_MODELS` in
+`harness/python-build-time.mjs`, recorded in the file's `estimates`); the command fails unless each has such a pair.
 
 **Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in
 `packages` (`name` normalized as PEP 503 — lowercase, `-` — the exact `version` from PyPI, `dev: true` for the `dev`

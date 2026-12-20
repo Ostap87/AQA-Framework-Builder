@@ -218,9 +218,10 @@ Python на endoflife.date — лише у звіті: змінюйте `package
 **Python: оцінка часу збирання (план 9i).** Запустіть комбінації `py-*` з `HARNESS_PYTHON_PACKAGE_MANAGER=uv`, а
 частину з них — з `poetry` і з `pip` (спершу прогрів для кожної пари комбінація — менеджер пакетів, потім вимірюваний
 прогін; збережіть `timings.json` кожного прогону), далі `node harness/build-times.mjs --language python --timings
-<файл> [--timings <файл> …]` і закомітьте `catalog/python/build-time.json`. Poetry і pip — це час uv, помножений на
-медіану їхнього відношення до uv на комбінаціях, виміряних з обома; без такої пари для кожного команда завершується
-з помилкою.
+<файл> [--timings <файл> …]` і закомітьте `catalog/python/build-time.json`. На комбінаціях, виміряних і з uv, і з ними,
+Poetry — це час uv плюс медіана різниці (цілі секунди), а pip — час uv, помножений на медіану відношення
+(`PYTHON_MODELS` у `harness/python-build-time.mjs`, записано в `estimates` файлу); без такої пари для кожного команда
+завершується з помилкою.
 
 **Опції Python (план 9a).** Опція з `catalog/python/` має `artifacts: []` і перелічує свої пакети PyPI у `packages`
 (`name`, нормалізована за PEP 503 — малі літери, `-`, точна `version` з PyPI, `dev: true` для групи залежностей `dev`,

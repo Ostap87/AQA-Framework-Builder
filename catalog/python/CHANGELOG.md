@@ -21,7 +21,7 @@ Python gains the fourteen domain presets and eight starters of Java and TypeScri
 - Generated output change with `snmp`: `snmp/device.py` sends its asyncio SNMP request from a worker thread when the calling thread already runs an event loop (Playwright's sync API keeps one), which refused asyncio.run before; `tests/hardware/test_snmp.py` gains a test for it, so SNMP projects run one more test.
 - fb freshness, status and metrics (and the weekly freshness bot) check the Python catalog on PyPI: PEP 440 final releases, no yanked releases, no release whose Requires-Python drops a Python minor of the build options; weekly downloads from pypistats.org (kept from the previous metrics.json when rate-limited); the setup-uv and setup-python pins and the Python minors on endoflife.date are reported. New catalog/python/metrics.json.
 - `fb upgrade` now upgrades Python projects. When a pyproject.toml changes, UPGRADE.md names the command that refreshes the lockfile (uv lock / poetry lock, then uv sync / poetry install). fb upgrade never runs or edits a lockfile. pip projects get no note.
-- Build-time estimates per package manager: the wizard shows the approximate install plus first smoke run of a Python project for uv, Poetry or pip (uv measured on 65 harness combos; Poetry and pip derived from uv by their median ratio measured on 5 paired combos each). New catalog/python/build-time.json.
+- Build-time estimates per package manager: the wizard shows the approximate install plus first smoke run of a Python project for uv, Poetry or pip (uv measured on 65 harness combos; Poetry estimated as uv + 35 s and pip as uv × 7.18, the median difference and ratio on 5 paired combos each). New catalog/python/build-time.json.
 
 ### Added
 
