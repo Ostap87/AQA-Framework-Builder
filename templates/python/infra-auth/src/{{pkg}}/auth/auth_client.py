@@ -236,18 +236,23 @@ def _json_of(response: requests.Response) -> object:
 
 
 def _discovery_problem(document: object, issuer: str, url: str, settings: AuthSettings) -> str:
-    """Why `document` (fetched from `url`) is not the discovery document of `issuer`, or "": it names a token endpoint,
-    the configured issuer and, when it has one, a userinfo endpoint that follows the rules of the token endpoint (a test
-    sends the bearer token to it), https when the issuer is."""
+    """Why `document` (fetched from `url`) is not the discovery document of `issuer`, or "": it names the configured
+    issuer, a token endpoint that follows the URL rules (see _url_problem) and, when it has one, a userinfo endpoint
+    that follows the same rules (a test sends the bearer token to it), both https when the issuer is."""
     if not isinstance(document, dict) or not isinstance(document.get("token_endpoint"), str):
         return f"AuthClient: {url} has no token_endpoint."
     announced = document.get("issuer")
     if not _same_issuer(issuer, announced):
         shown = repr(_masked(announced)) if isinstance(announced, str) else "(none)"
         return f"AuthClient: {url} is the document of the issuer {shown}, not of {issuer}."
+    https_only = urlsplit(issuer).scheme == "https"
+    token = _url_problem(
+        document["token_endpoint"], "the token endpoint of the discovery document", settings, True, https_only
+    )
+    if token:
+        return token
     userinfo = document.get("userinfo_endpoint")
     if isinstance(userinfo, str) and userinfo:
-        https_only = urlsplit(issuer).scheme == "https"
         return _url_problem(userinfo, "the userinfo endpoint of the discovery document", settings, True, https_only)
     return ""
 
@@ -362,10 +367,11 @@ class AuthClient:
         return self._settings
 
     def discovery(self) -> Discovery:
-        """The provider's discovery document (fetched once; fetched again after a failure)."""
+        """A copy of the provider's discovery document (fetched and checked once; fetched again after a failure): a test
+        that changes it does not change the endpoints of the client."""
         if self._discovery is None:
             self._discovery = self._fetch_discovery()
-        return self._discovery
+        return self._discovery.copy()
 
     def token_endpoint(self) -> str:
         """The token endpoint: token_url, or the one of the discovery document, which is https when the issuer is."""

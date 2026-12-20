@@ -534,6 +534,11 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(client).toContain('        return _checked_discovery(_json_of(response), issuer, url, self._settings)\n');
     expect(tests).toContain('def test_a_discovered_userinfo_endpoint_with_user_info(monkeypatch):');
     expect(tests).toContain('def test_the_userinfo_endpoint_of_the_discovery_document_follows_the_url_rules(\n');
+    // R-P691: the discovery document is checked for its token endpoint too, and discovery() returns a copy.
+    expect(client).toContain('    token = _url_problem(\n        document["token_endpoint"], "the token endpoint of the discovery document", settings, True, https_only\n    )\n');
+    expect(client).toContain('        return self._discovery.copy()\n');
+    expect(tests).toContain('        client.discovery()["token_endpoint"] = elsewhere\n        assert client.token_endpoint() == oidc_stub.token_endpoint\n');
+    expect(readme).toContain('`discovery()` checks both endpoints when\n  it reads the document and returns a copy of it');
     expect(readme).toContain('follows the rules of the token endpoint (call it with `allow_redirects=False`)');
     expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
