@@ -111,6 +111,18 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect(read(dir, 'UPGRADE.md')).toContain('run `uv lock`');
   });
 
+  it('from 2026.12.9, UPGRADE.md lists SNMP under "Your options changed" (2026.12.10 changed its generated output, R-P644)', async () => {
+    const dir = project(UV_SINGLE);
+    const stamp = JSON.parse(read(dir, 'framework-builder.json'));
+    write(dir, 'framework-builder.json', `${JSON.stringify({ ...stamp, catalogVersion: '2026.12.9' }, null, 2)}\n`);
+
+    const result = await upgrade([dir, '--add', 'snmp']);
+    expect([0, 3], result.err).toContain(result.code);
+    const report = read(dir, 'UPGRADE.md');
+    expect(report).toContain('- 2026.12.10 (');
+    expect(report).toMatch(/Your options changed in these releases:\n\n- SNMP \(pysnmp\) \(snmp\)\n/);
+  });
+
   it('uv: a new Python version updates .python-version and pyproject.toml', async () => {
     const dir = project(UV_SINGLE);
     expect(read(dir, '.python-version').trim()).toBe('3.14');

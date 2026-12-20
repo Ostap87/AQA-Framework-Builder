@@ -239,4 +239,11 @@ describe('queries', () => {
     expect(grouped.changed.versions).toEqual([{ id: 'x', name: 'X', from: ['1'], to: ['2'] }]);
     expect(grouped.removed.options).toEqual([{ id: 'old', name: 'Old', step: 'web' }]);
   });
+
+  it('groups a hand-recorded output change (R-P644) and lists it among the options changed since a version', () => {
+    const changes = { options: { changed: [{ id: 'snmp', name: 'SNMP', output: true as const }] } };
+    expect(groupChanges(changes).changed.output).toEqual([{ id: 'snmp', name: 'SNMP' }]);
+    const log = { entries: [{ catalogVersion: '2026.12.10', date: '2026-12-20', source: 't', summary: i18n('s'), changes }] };
+    expect(optionsChangedSince(log, '2026.12.9', ['snmp'])).toEqual([{ id: 'snmp', name: 'SNMP', removed: false }]);
+  });
 });

@@ -21,7 +21,9 @@ export const CHANGELOG_USAGE = `Usage: fb changelog <draft|add|render|diff> [opt
   draft   print the changes the catalog has that the changelog does not record yet
   add     record them as the entry of the current catalogVersion (bump it in catalog.json first) and regenerate
           CHANGELOG.md: --source <text> --summary-en <text> --summary-uk <text> [--note-en <text> --note-uk <text>]...
-          [--today YYYY-MM-DD]; --amend recomputes the newest entry instead (texts kept unless given)
+          [--today YYYY-MM-DD] [--output-changed <option id>]...; --amend recomputes the newest entry instead (texts
+          kept unless given, earlier --output-changed marks kept); --output-changed records that the release changed
+          an option's generated output (templates), which the catalog data cannot show
   render  normalise changelog.yaml and regenerate CHANGELOG.md (npm run catalog:changelog); --check only reports
           whether both are up to date and the changelog matches the catalog (exit 1 if not)
   diff    print the changes between two catalog folders: --from <dir|none> --to <dir>
@@ -82,6 +84,7 @@ export async function changelogCommand(argv: string[], deps: ChangelogDeps): Pro
         'note-uk': { type: 'string', multiple: true },
         today: { type: 'string' },
         amend: { type: 'boolean', default: false },
+        'output-changed': { type: 'string', multiple: true },
         check: { type: 'boolean', default: false },
         from: { type: 'string' },
         to: { type: 'string' },
@@ -140,6 +143,7 @@ export async function changelogCommand(argv: string[], deps: ChangelogDeps): Pro
       ...(values.source === undefined ? {} : { source: values.source }),
       ...(en === undefined || uk === undefined ? {} : { summary: { en, uk } }),
       ...(notes === undefined ? {} : { notes }),
+      ...(values['output-changed'] === undefined ? {} : { outputChanged: values['output-changed'] }),
     });
     const issues = validateCatalog({ ...catalog, changelog }, await loadSchemas(dir));
     if (issues.length > 0) {

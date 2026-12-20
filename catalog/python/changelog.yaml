@@ -28,6 +28,11 @@ entries:
         added: [ api-db, api-only, hardware-qat, minimal, protocols, web-api, web-infrastructure, web-nonfunctional ]
       presets:
         added: [ automotive, ecommerce, edtech, finance, gaming, government, health-fitness, insurance, logistics, media, medical, sport-betting, telecom, travel ]
+      options:
+        changed:
+          - id: snmp
+            name: SNMP (pysnmp)
+            output: true
   - catalogVersion: 2026.12.9
     date: 2026-12-19
     source: plan 9h

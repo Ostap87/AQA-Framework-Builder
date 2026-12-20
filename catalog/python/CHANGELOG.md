@@ -48,6 +48,10 @@ Python gains the fourteen domain presets and eight starters of Java and TypeScri
 - Domain preset `telecom`.
 - Domain preset `travel`.
 
+### Changed
+
+- **SNMP (pysnmp)** (`snmp`): generated output changed (see the notes).
+
 ## 2026.12.9 - 2026-12-19
 
 Python gains the infrastructure step: Docker/Podman images, a local Playwright server, four cloud browsers, Selenium Grid, identity providers and secret stores, and axe-core accessibility checks for Selenium and SeleniumBase (plan 9h). _(plan 9h)_

@@ -806,7 +806,9 @@ against the target branch's catalog. The JSON Schemas in `catalog/java/schema/` 
 en/uk summary and notes, and the changes computed from the catalog (steps, starters and domain presets added or
 removed; options added, removed, deprecated or changed in their headline versions, status or step).
 `catalog/java/CHANGELOG.md` is generated from it. Tests fail when the catalog changes, or `catalogVersion` is
-bumped, without a matching entry, or when `CHANGELOG.md` is out of date.
+bumped, without a matching entry, or when `CHANGELOG.md` is out of date. A change to an option's generated
+output (its templates) does not show in the catalog data: record it with `--output-changed <option id>` (kept by
+`--amend`), so `fb upgrade` lists the option under "Your options changed" in `UPGRADE.md`.
 
 ```sh
 node packages/cli/src/main.ts changelog draft                 # what changed since the newest entry
