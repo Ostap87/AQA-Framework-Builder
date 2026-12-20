@@ -341,6 +341,27 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(readme).toContain('from a `config/<env>` file, so never put them there.');
   });
 
+  it('compose passes every AUTH_* setting of AuthClient through to the tests service (FU-14)', () => {
+    const tree = treeOf('single', { infrastructure: ['docker', 'okta'] });
+    const env = composeOf(tree).services['tests']!.environment as string[];
+    expect(env.filter((e) => e.startsWith('AUTH_'))).toEqual([
+      'AUTH_ISSUER',
+      'AUTH_TOKEN_URL',
+      'AUTH_CLIENT_ID',
+      'AUTH_CLIENT_SECRET',
+      'AUTH_SCOPE',
+      'AUTH_AUDIENCE',
+      'AUTH_USERNAME',
+      'AUTH_PASSWORD',
+      'AUTH_ALLOW_HTTP',
+    ]);
+    const settings = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    for (const key of [...settings.matchAll(/ConfigLoader\.get\("(auth\.[\w.]+)"/g)].map((m) => m[1]!)) {
+      expect(env, key).toContain(key.toUpperCase().replace(/\./g, '_'));
+    }
+    expect(composeOf(treeOf('single', { infrastructure: ['docker'] })).services['tests']!.environment).not.toContainEqual(expect.stringMatching(/^AUTH_/));
+  });
+
   it('Keycloak: the realm in infra/ and the test resources is the same file; a Docker check', () => {
     const tree = treeOf('single', { runner: ['testng'], infrastructure: ['docker', 'keycloak'] });
     const realm = text(tree, 'infra/keycloak/aqa-realm.json');
