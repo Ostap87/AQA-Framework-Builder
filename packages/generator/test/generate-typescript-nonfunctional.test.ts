@@ -221,10 +221,28 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(index((s) => s.id === 'gatling-cache')).toBeLessThan(index((s) => s.run === 'npm run test:a11y'));
       expect(index((s) => s.run === 'npm run perf:k6')).toBeGreaterThan(0);
       expect(steps[index((s) => s.run === 'npm run perf:k6')]!.if).toBe('!cancelled()');
-      // The version of the download is the catalog's: a bump of gatling-js fails here until the checksum is updated too.
-      expect([...new Set([...content.matchAll(/gatling-js-bundle[-/](\d+\.\d+\.\d+)/g)].map((m) => m[1]))]).toEqual([version]);
-      expect(content.match(/[0-9a-f]{64}/g)).toEqual(['cdb22ecddadb60489296a74f980d9fb67e277720a909e26d4bfb6cf1e4f7e236']);
-      expect(content).toContain(`(${version}`);
+      // QA QT-1 (R-T455): a bumped @gatling.io/cli (Dependabot) would find the old bundle in the cache and download its own
+      // one unchecked, so the job fails first; the check comes after the install and before the cache.
+      const check = steps[index((s) => s.name?.startsWith('Check that the Gatling bundle') === true)]!;
+      expect(check.if).toBeUndefined();
+      expect(check.run).toContain(`cli="$(node -p "require('@gatling.io/cli/package.json').version")"`);
+      expect(check.run).toContain(`if [ "$cli" != '${version}' ]; then`);
+      expect(check.run).toMatch(/::error title=Gatling bundle::.*\n\s+exit 1\n/);
+      expect(steps.indexOf(check)).toBeGreaterThan(index((s) => s.name === 'Install the dependencies'));
+      expect(steps.indexOf(check)).toBeLessThan(index((s) => s.id === 'gatling-cache'));
+      // One version everywhere, the one of @gatling.io/cli in package.json (single and multi); a bump of gatling-js
+      // fails here until its SHA-256 is added to BUNDLE_SHA256 and the template.
+      const BUNDLE_SHA256: Record<string, string> = { '3.16.102': 'cdb22ecddadb60489296a74f980d9fb67e277720a909e26d4bfb6cf1e4f7e236' };
+      for (const structure of ['single', 'multi'] as const) {
+        const tree = gen(select({ nonfunctional: ALL, ci: ['github-actions'] }, { structure }));
+        const workflow = text(tree, CI['github-actions']!.file);
+        const cli = (JSON.parse(text(tree, 'package.json')) as { devDependencies: Record<string, string> }).devDependencies['@gatling.io/cli'];
+        expect(cli, structure).toBe(version);
+        const pinned = [...workflow.matchAll(/gatling-js-bundle[-/](\d+\.\d+\.\d+)|Gatling bundle \((\d+\.\d+\.\d+)|!= '(\d+\.\d+\.\d+)'/g)];
+        expect(pinned.length, structure).toBe(9);
+        expect([...new Set(pinned.map((m) => m[1] ?? m[2] ?? m[3]))], structure).toEqual([cli]);
+        expect(workflow.match(/[0-9a-f]{64}/g), structure).toEqual([BUNDLE_SHA256[cli!]]);
+      }
       const without = text(gen(select({ nonfunctional: ALL.filter((id) => id !== 'gatling-js'), ci: ['github-actions'] })), CI['github-actions']!.file);
       expect(without).not.toMatch(/gatling|actions\/cache/);
     });
