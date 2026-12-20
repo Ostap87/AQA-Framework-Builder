@@ -29,6 +29,11 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
   const manager = buildTime?.packageManagers === undefined ? undefined : (packageManagerOf(resolved) ?? fallback);
   const time = buildTimeFor(buildTime, c.level, manager);
   const ownTime = manager !== undefined && buildTime?.packageManagers?.[manager as BuildTimePackageManager]?.[c.level] !== undefined;
+  // Plan 9i (R-P578): Poetry and pip times are estimated from uv, so they are not labelled as measured with them.
+  const estimate = manager === undefined ? undefined : buildTime?.estimates?.[manager as BuildTimePackageManager];
+  const managerNote = estimate === undefined
+    ? t('complexity.buildTimePackageManager', { manager: manager! })
+    : t('complexity.buildTimeEstimated', { base: estimate.from });
   const dates = resolved.options.map((o) => o.option.verifiedAt);
   const range = verifiedRange(dates);
   const stale = dates.filter((d) => staleness(d, today).stale).length;
@@ -57,7 +62,7 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
           <div className="complexity-build-time">
             <p>
               {t('complexity.buildTime', { median: time.medianSeconds, min: time.minSeconds, max: time.maxSeconds, combos: time.combos })}
-              {ownTime && ` ${t('complexity.buildTimePackageManager', { manager: manager! })}`}
+              {ownTime && ` ${managerNote}`}
             </p>
             <p className="field-hint">
               {t('complexity.buildTimeBasis', { basis: buildTime.basis[lang], date: buildTime.measuredAt, host: buildTime.host })}

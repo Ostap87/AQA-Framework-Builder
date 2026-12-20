@@ -3,8 +3,8 @@
   "command": "uv sync | poetry sync | pip install + pytest -m smoke",
   "host": "win32-x64, 22 CPUs, Node.js v24.24.0",
   "basis": {
-    "en": "Duration of the dependency install and the first smoke run (uv sync | poetry sync | pip install + pytest -m smoke) of 65 Python harness combos with uv, grouped by complexity level, on one shared developer machine under background load, with a warm package cache (uv cache, after a warm-up run): a single run for 55 combos, the median of 3 runs for 10 combos. Expect roughly ±15–30 % run-to-run noise. Poetry and pip: the uv time times their median ratio to uv on the same combos (pip ×7.18 on 5, poetry ×3.10 on 5 combos). Excludes the static checks, Docker images and browsers; a first install on a new machine takes longer.",
-    "uk": "Тривалість встановлення залежностей і першого smoke-запуску (uv sync | poetry sync | pip install + pytest -m smoke) 65 Python-комбінацій harness з uv, згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем пакетів (кеш uv, після прогрівального запуску): один запуск для 55 комбінацій, медіана 3 запусків для 10 комбінацій. Розкид між запусками — приблизно ±15–30 %. Poetry і pip: час uv, помножений на їхнє медіанне відношення до uv на тих самих комбінаціях (pip ×7.18 на 5, poetry ×3.10 на 5 комбінаціях). Не враховує статичні перевірки, Docker-образи й браузери; перше встановлення на новій машині триває довше."
+    "en": "Duration of the dependency install and the first smoke run (uv sync | poetry sync | pip install + pytest -m smoke) of 65 Python harness combos with uv, grouped by complexity level, on one shared developer machine under background load, with a warm package cache (uv cache, after a warm-up run): a single run for 55 combos, the median of 3 runs for 10 combos. Expect roughly ±15–30 % run-to-run noise. Estimated from the uv times, not measured on every combo: pip = uv time × 7.18 (median ratio over 5 paired combos); poetry = uv time + 35 s (median difference over 5 paired combos). Excludes the static checks, Docker images and browsers; a first install on a new machine takes longer.",
+    "uk": "Тривалість встановлення залежностей і першого smoke-запуску (uv sync | poetry sync | pip install + pytest -m smoke) 65 Python-комбінацій harness з uv, згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем пакетів (кеш uv, після прогрівального запуску): один запуск для 55 комбінацій, медіана 3 запусків для 10 комбінацій. Розкид між запусками — приблизно ±15–30 %. Оцінено з часу uv, а не виміряно на кожній комбінації: pip = час uv × 7.18 (медіана відношення на 5 парних комбінаціях); poetry = час uv + 35 с (медіана різниці на 5 парних комбінаціях). Не враховує статичні перевірки, Docker-образи й браузери; перше встановлення на новій машині триває довше."
   },
   "levels": {
     "lean": {
@@ -52,16 +52,30 @@
     "poetry": {
       "lean": {
         "combos": 60,
-        "minSeconds": 22,
-        "medianSeconds": 60,
-        "maxSeconds": 164
+        "minSeconds": 42,
+        "medianSeconds": 54,
+        "maxSeconds": 88
       },
       "moderate": {
         "combos": 5,
-        "minSeconds": 59,
-        "medianSeconds": 122,
-        "maxSeconds": 131
+        "minSeconds": 54,
+        "medianSeconds": 74,
+        "maxSeconds": 77
       }
+    }
+  },
+  "estimates": {
+    "pip": {
+      "from": "uv",
+      "model": "factor",
+      "factor": 7.18,
+      "pairs": 5
+    },
+    "poetry": {
+      "from": "uv",
+      "model": "offset",
+      "seconds": 35,
+      "pairs": 5
     }
   }
 }

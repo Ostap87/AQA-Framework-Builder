@@ -1,5 +1,5 @@
 import type { ComplexityLevel } from './complexity.ts';
-import type { BuildTimeLevel, BuildTimePackageManager, CatalogBuildTime } from './types.ts';
+import type { BuildTimeLevel, BuildTimePackageManager, CatalogBuildTime, PackageManagerEstimate } from './types.ts';
 
 /** One harness measurement: the complexity level of a combo and its smoke-run duration in seconds. */
 export interface BuildTimeSample {
@@ -51,27 +51,30 @@ export interface PackageManagerSample extends BuildTimeSample {
   packageManager: BuildTimePackageManager;
 }
 
-/** The ratio of another package manager to the base one (plan 9i): the median over the combos timed with both. */
-export interface PackageManagerFactor {
-  factor: number;
-  combos: number;
-}
+/** How `pairedBuildTimes` estimates a package manager from the base (plan 9i): an added offset or a multiplied factor. */
+export type PackageManagerModel = PackageManagerEstimate['model'];
 
 /**
- * Plan 9i (R-P562): the levels of the `base` package manager (uv) over every combo timed with it, and an estimate per
- * other package manager timed on a sample of the same combos. Repeated runs of a combo with a package manager count
- * once, as their median. A package manager's factor is the median, over the combos timed with it and with `base`, of
- * its seconds divided by the base's, rounded to two decimals; its levels are the base's samples times that factor
- * (levels: the base's). A package manager without such a pair is left out; so is everything without base samples.
+ * Plan 9i (R-P562, R-P577): the levels of the `base` package manager (uv) over every combo timed with it, and an
+ * estimate per other package manager of `models` timed on a sample of the same combos. Repeated runs of a combo with a
+ * package manager count once, as their median. Over the combos timed with both, `offset` takes the median of the
+ * package manager's seconds minus the base's, rounded to whole seconds, and its levels are the base's samples plus that
+ * offset; `factor` takes the median of its seconds divided by the base's, rounded to two decimals, and its levels are
+ * the base's samples times that factor (levels: the base's). A package manager without such a pair or without a model
+ * is left out; so is everything without base samples. Throws on a model other than offset or factor.
  */
 export function pairedBuildTimes(
   samples: PackageManagerSample[],
   base: BuildTimePackageManager,
+  models: Partial<Record<BuildTimePackageManager, PackageManagerModel>>,
 ): {
   levels: CatalogBuildTime['levels'];
   packageManagers: NonNullable<CatalogBuildTime['packageManagers']>;
-  factors: Partial<Record<BuildTimePackageManager, PackageManagerFactor>>;
+  estimates: NonNullable<CatalogBuildTime['estimates']>;
 } {
+  for (const [pm, model] of Object.entries(models)) {
+    if (model !== 'offset' && model !== 'factor') throw new Error(`unknown model "${String(model)}" for ${pm} (offset or factor)`);
+  }
   const runs = new Map<BuildTimePackageManager, Map<string, { level: ComplexityLevel; seconds: number[] }>>();
   for (const s of samples) {
     if (!Number.isFinite(s.seconds)) continue;
@@ -87,22 +90,29 @@ export function pairedBuildTimes(
       { level: e.level, seconds: median([...e.seconds].sort((a, b) => a - b)) },
     ]));
   const baseMedians = medians(base);
-  if (baseMedians.size === 0) return { levels: {}, packageManagers: {}, factors: {} };
+  if (baseMedians.size === 0) return { levels: {}, packageManagers: {}, estimates: {} };
   const baseSamples = [...baseMedians.values()];
   const levels = summarizeBuildTimes(baseSamples);
   const packageManagers: NonNullable<CatalogBuildTime['packageManagers']> = { [base]: levels };
-  const factors: Partial<Record<BuildTimePackageManager, PackageManagerFactor>> = {};
+  const estimates: NonNullable<CatalogBuildTime['estimates']> = {};
   for (const pm of [...runs.keys()].filter((p) => p !== base).sort()) {
-    const ratios = [...medians(pm)]
-      .flatMap(([combo, m]) => {
-        const b = baseMedians.get(combo);
-        return b === undefined || b.seconds <= 0 ? [] : [m.seconds / b.seconds];
-      })
-      .sort((a, b) => a - b);
-    if (ratios.length === 0) continue;
-    const factor = Math.round(median(ratios) * 100) / 100;
-    factors[pm] = { factor, combos: ratios.length };
-    packageManagers[pm] = summarizeBuildTimes(baseSamples.map((s) => ({ level: s.level, seconds: s.seconds * factor })));
+    const model = models[pm];
+    if (model === undefined) continue;
+    const pairs = [...medians(pm)].flatMap(([combo, m]) => {
+      const b = baseMedians.get(combo);
+      return b === undefined || b.seconds <= 0 ? [] : [{ own: m.seconds, base: b.seconds }];
+    });
+    if (pairs.length === 0) continue;
+    const sortedMedian = (values: number[]) => median(values.sort((a, b) => a - b));
+    if (model === 'offset') {
+      const seconds = Math.round(sortedMedian(pairs.map((p) => p.own - p.base)));
+      estimates[pm] = { from: base, model, seconds, pairs: pairs.length };
+      packageManagers[pm] = summarizeBuildTimes(baseSamples.map((s) => ({ level: s.level, seconds: s.seconds + seconds })));
+    } else {
+      const factor = Math.round(sortedMedian(pairs.map((p) => p.own / p.base)) * 100) / 100;
+      estimates[pm] = { from: base, model, factor, pairs: pairs.length };
+      packageManagers[pm] = summarizeBuildTimes(baseSamples.map((s) => ({ level: s.level, seconds: s.seconds * factor })));
+    }
   }
-  return { levels, packageManagers, factors };
+  return { levels, packageManagers, estimates };
 }

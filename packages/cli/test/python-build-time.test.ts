@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadCatalogFromDir } from '../src/fs-catalog.ts';
 import { readCombo } from '../../../harness/combo.mjs';
-import { pinnedPackageManagers, pythonBuildTime } from '../../../harness/python-build-time.mjs';
+import { PYTHON_MODELS, pinnedPackageManagers, pythonBuildTime } from '../../../harness/python-build-time.mjs';
 import type { PythonTimingsFile } from '../../../harness/python-build-time.mjs';
 
 // Plan 9i (N4, review RN4-1/RN4-2): build-times.mjs --language python on fixture timings files.
@@ -25,20 +25,39 @@ const build = (files: PythonTimingsFile[], allowUnpaired?: boolean) =>
   pythonBuildTime({ catalog, files, selectionOf, measuredAt: '2026-12-20', allowUnpaired });
 
 describe('pythonBuildTime', () => {
-  it('takes the median of repeated runs and grades Poetry and pip by their median ratio to uv', () => {
+  it('takes the median of repeated runs, adds the Poetry offset to uv and scales uv by the pip factor', () => {
     expect(pinnedPackageManagers(catalog)).toEqual(['pip', 'poetry']);
-    const { buildTime, factors } = build([...UV_RUNS, ...POETRY_RUNS, PIP_RUN]);
-    // uv: 10, median(10, 12, 30) = 12, 20; poetry median(30, 42) = 36 = 3 × 12; pip 140 = 7 × 20.
-    expect(factors).toEqual({ pip: { factor: 7, combos: 1 }, poetry: { factor: 3, combos: 1 } });
+    expect(PYTHON_MODELS).toEqual({ poetry: 'offset', pip: 'factor' });
+    const { buildTime, estimates } = build([...UV_RUNS, ...POETRY_RUNS, PIP_RUN]);
+    // uv: 10, median(10, 12, 30) = 12, 20; poetry median(30, 42) = 36 = 12 + 24; pip 140 = 7 × 20.
+    expect(estimates).toEqual({ pip: { from: 'uv', model: 'factor', factor: 7, pairs: 1 }, poetry: { from: 'uv', model: 'offset', seconds: 24, pairs: 1 } });
+    expect(buildTime.estimates).toEqual(estimates);
     expect(buildTime.levels).toEqual({ lean: { combos: 3, minSeconds: 10, medianSeconds: 12, maxSeconds: 20 } });
-    expect(buildTime.packageManagers?.poetry).toEqual({ lean: { combos: 3, minSeconds: 30, medianSeconds: 36, maxSeconds: 60 } });
+    // Additive, not ×3: 10 + 24, 12 + 24, 20 + 24 (a factor would give 30, 36, 60).
+    expect(buildTime.packageManagers?.poetry).toEqual({ lean: { combos: 3, minSeconds: 34, medianSeconds: 36, maxSeconds: 44 } });
     expect(buildTime.packageManagers?.pip).toEqual({ lean: { combos: 3, minSeconds: 70, medianSeconds: 84, maxSeconds: 140 } });
     expect(buildTime.host).toBe('win32 x64, 8 CPUs, Node.js v24.0.0');
     expect(buildTime.basis.en).toContain('of 3 Python harness combos with uv');
     expect(buildTime.basis.en).toContain('a single run for 2 combos, the median of 3 runs for 1 combos');
-    expect(buildTime.basis.en).toContain('(pip ×7.00 on 1, poetry ×3.00 on 1 combos)');
-    expect(buildTime.basis.uk).toContain('(pip ×7.00 на 1, poetry ×3.00 на 1 комбінаціях)');
+    expect(buildTime.basis.en).toContain(
+      'pip = uv time × 7.00 (median ratio over 1 paired combos); poetry = uv time + 24 s (median difference over 1 paired combos).',
+    );
+    expect(buildTime.basis.uk).toContain('pip = час uv × 7.00 (медіана відношення на 1 парних комбінаціях); poetry = час uv + 24 с (медіана різниці на 1 парних комбінаціях).');
     expect(buildTime.basis.en).not.toContain('Not paired');
+  });
+
+  it('rejects a pinned package manager without a model in PYTHON_MODELS', () => {
+    // pip@… pinned as hatch@…: a tool the harness would not know how to estimate from uv.
+    const hatch = {
+      ...catalog,
+      options: catalog.options.map((o) =>
+        o.step !== 'buildtool' ? o : { ...o, versions: o.versions.map((v) => (v.packageManager?.startsWith('pip@') ? { ...v, packageManager: v.packageManager.replace('pip@', 'hatch@') } : v)) },
+      ),
+    } as typeof catalog;
+    expect(pinnedPackageManagers(hatch)).toEqual(['hatch', 'poetry']);
+    expect(() => pythonBuildTime({ catalog: hatch, files: [...UV_RUNS, ...POETRY_RUNS, PIP_RUN], selectionOf, measuredAt: '2026-12-20', allowUnpaired: true })).toThrow(
+      /no estimate model \(offset or factor\) for hatch in PYTHON_MODELS/,
+    );
   });
 
   it('rejects timings from more than one host', () => {
@@ -49,11 +68,13 @@ describe('pythonBuildTime', () => {
   it('rejects a pinned package manager without a uv pair unless --allow-unpaired', () => {
     expect(() => build([...UV_RUNS, ...POETRY_RUNS])).toThrow(/no run of pip is paired with a uv run.*--allow-unpaired/);
     expect(() => build(UV_RUNS)).toThrow(/no run of pip, poetry is paired/);
-    const { buildTime, factors } = build([...UV_RUNS, ...POETRY_RUNS], true);
-    expect(Object.keys(factors)).toEqual(['poetry']);
+    const { buildTime, estimates } = build([...UV_RUNS, ...POETRY_RUNS], true);
+    expect(Object.keys(estimates)).toEqual(['poetry']);
     expect(Object.keys(buildTime.packageManagers ?? {})).toEqual(['uv', 'poetry']);
     expect(buildTime.basis.en).toContain('Not paired with uv, shown with the uv time: pip.');
     expect(buildTime.basis.uk).toContain('Без пари з uv, показано час uv: pip.');
-    expect(build(UV_RUNS, true).buildTime.basis.en).not.toContain('Poetry and pip:');
+    const uvOnly = build(UV_RUNS, true).buildTime;
+    expect(uvOnly.basis.en).not.toContain('Estimated from the uv times');
+    expect(uvOnly.estimates).toBeUndefined();
   });
 });

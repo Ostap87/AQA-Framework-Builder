@@ -342,7 +342,20 @@ export interface CatalogBuildTime {
   levels: Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>;
   /** The same per package manager (plan 7i2 npm catalogs, plan 9i Python); the wizard prefers the selected one's. */
   packageManagers?: Partial<Record<BuildTimePackageManager, Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>>>;
+  /**
+   * Plan 9i: the package managers whose `packageManagers` levels are not measured directly but estimated from another
+   * one's (Python: Poetry and pip from uv), and how; the wizard labels their time as an estimate.
+   */
+  estimates?: Partial<Record<BuildTimePackageManager, PackageManagerEstimate>>;
 }
+
+/**
+ * How a package manager's levels are estimated from the `from` package manager's samples on the combos timed with both
+ * (`pairs`, plan 9i): `offset` adds the median difference in whole seconds, `factor` multiplies by the median ratio.
+ */
+export type PackageManagerEstimate =
+  | { from: BuildTimePackageManager; model: 'offset'; seconds: number; pairs: number }
+  | { from: BuildTimePackageManager; model: 'factor'; factor: number; pairs: number };
 
 /** The package managers `build-time.json` may measure: npm, pnpm, Yarn (plan 7i2) and uv, Poetry, pip (plan 9i). */
 export type BuildTimePackageManager = 'npm' | 'pnpm' | 'yarn' | 'uv' | 'poetry' | 'pip';
