@@ -21,7 +21,8 @@
 //   out of time (R-P667).
 // - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given,
 //   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in
-//   two this way. A shard with no combo prints a note and exits 0.
+//   two this way. A shard with no combo prints a note and exits 0, or FAILs (exit code 1) with HARNESS_REQUIRE_ALL=1;
+//   an empty combo list always FAILs (R-P668).
 // - An invalid HARNESS_COMBO_TIMEOUT_MINUTES or HARNESS_SHARD stops the harness before it runs anything, with a one-line
 //   error and exit code 2 (R-P662).
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
@@ -197,7 +198,7 @@ import {
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
   withPythonPackageManager,
 } from './python-combo.mjs';
-import { parseShard, shardCombos } from './shard.mjs';
+import { nothingToRun, parseShard, shardCombos } from './shard.mjs';
 import { comboTimeoutMinutes, createComboGuard, currentGuard, probeSync, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -1411,9 +1412,14 @@ async function main() {
   const listed = [...new Set(requested.length > 0 ? requested : available)];
   const names = shardCombos(listed, shard);
   if (shard) console.log(`shard ${shard.index}/${shard.count}: ${names.length} of ${listed.length} combos (HARNESS_SHARD)`);
-  if (shard && names.length === 0) {
-    // QA 9i follow-ups (R-P663): more shards than combos; not an error.
-    console.log(`Nothing to run: shard ${shard.index}/${shard.count} has no combo (more shards than combos)`);
+  // QA 9i follow-ups (R-P663, R-P668): an empty list FAILs; an empty shard is a note, or an error in CI.
+  const empty = nothingToRun(listed, names, shard, REQUIRE_ALL);
+  if (empty?.error) {
+    console.error(`run-harness: ${empty.error}`);
+    return 1;
+  }
+  if (empty) {
+    console.log(empty.note);
     return 0;
   }
   const lock = lockPath();

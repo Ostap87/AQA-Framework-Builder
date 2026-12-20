@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseShard, shardCombos } from '../../../harness/shard.mjs';
+import { nothingToRun, parseShard, shardCombos } from '../../../harness/shard.mjs';
 
 const HARNESS = join(import.meta.dirname, '..', '..', '..', 'harness');
 
@@ -48,12 +48,32 @@ describe('HARNESS_SHARD (plan 9i, R-P642)', () => {
 
   it('drops duplicate combo names before sharding and notes an empty shard with exit code 0 (R-P663)', () => {
     const result = spawnSync(process.execPath, [join(HARNESS, 'run-harness.mjs'), 'defaults-multi', 'defaults-multi'], {
-      env: { ...process.env, HARNESS_SHARD: '2/2', HARNESS_COMBO_TIMEOUT_MINUTES: '', HARNESS_LOCK: 'off' },
+      env: { ...process.env, HARNESS_SHARD: '2/2', HARNESS_COMBO_TIMEOUT_MINUTES: '', HARNESS_LOCK: 'off', HARNESS_REQUIRE_ALL: '' },
       encoding: 'utf8',
     });
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('shard 2/2: 0 of 1 combos (HARNESS_SHARD)');
     expect(result.stdout).toContain('Nothing to run: shard 2/2 has no combo (more shards than combos)');
     expect(result.stdout).not.toContain('defaults-multi ...');
+  });
+
+  it('FAILs an empty combo list, and an empty shard with HARNESS_REQUIRE_ALL=1 (R-P668)', () => {
+    const one = { index: 2, count: 2 };
+    expect(nothingToRun([], [], undefined, false)).toEqual({ error: 'no combo to run: harness/combos has no combo file' });
+    expect(nothingToRun([], [], one, false)).toEqual({ error: 'no combo to run: harness/combos has no combo file' });
+    expect(nothingToRun(['a'], [], one, false)).toEqual({ note: 'Nothing to run: shard 2/2 has no combo (more shards than combos)' });
+    expect(nothingToRun(['a'], [], one, true)).toEqual({
+      error: 'shard 2/2 has no combo (more shards than combos); HARNESS_REQUIRE_ALL=1 makes this an error',
+    });
+    expect(nothingToRun(['a'], ['a'], undefined, true)).toBeUndefined();
+    expect(nothingToRun(['a', 'b'], ['b'], one, true)).toBeUndefined();
+    const result = spawnSync(process.execPath, [join(HARNESS, 'run-harness.mjs'), 'defaults-multi'], {
+      env: { ...process.env, HARNESS_SHARD: '2/2', HARNESS_COMBO_TIMEOUT_MINUTES: '', HARNESS_LOCK: 'off', HARNESS_REQUIRE_ALL: '1' },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe(
+      'run-harness: shard 2/2 has no combo (more shards than combos); HARNESS_REQUIRE_ALL=1 makes this an error',
+    );
   });
 });
