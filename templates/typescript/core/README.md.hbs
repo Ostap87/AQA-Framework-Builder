@@ -113,7 +113,7 @@ The smoke tests need no external system: the global setup of {{runnerName}} star
 every test, not only the `@smoke` ones.
 {{else}}
 The smoke tests need no external system: Playwright starts the offline demo application (`demo-sut/server.mjs`, Node.js
-only, port 4310) before the tests, and the web and API examples run against it. `{{@root.pm.test}}` runs every test, not only
+only, port 4310) before the tests, and the {{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it. `{{@root.pm.test}}` runs every test, not only
 the `@smoke` ones.
 {{/if}}
 {{else}}
@@ -242,12 +242,12 @@ everything and links the modules. {{#if has.playwrightTest}}Playwright{{else}}{{
 │   └── pages/             page objects (locators and actions, no assertions)
 {{/if}}
 {{/if}}
-└── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: web/, api/, config.spec.ts{{/if}}
+└── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}config.spec.ts{{/if}}
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit (and has.utilities project.includeExamples) has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd has.webdriverio has.seleniumWebdriver has.stagehand)}}
-Added by the chosen options (see "Framework modules"):
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit (and has.utilities project.includeExamples) has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd has.webdriverio has.seleniumWebdriver has.stagehand has.infrastructure has.k6 has.gatlingJs has.artillery has.lighthouse has.zap has.toxiproxy has.axePlaywright)}}
+Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.testAdapter has.webdriverio has.seleniumWebdriver has.stagehand has.k6 has.gatlingJs has.artillery has.lighthouse has.zap has.toxiproxy has.axePlaywright has.infrastructure)}} (see {{listOf (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.testAdapter has.webdriverio has.seleniumWebdriver has.stagehand) '"Framework modules"' (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap has.toxiproxy has.axePlaywright) '"Non-functional checks"' has.infrastructure '"Infrastructure"'}}){{/if}}:
 
 {{#if has.axios}}
 - `{{pathOf "src/api/axios/"}}`: the Axios client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-axios.spec.ts"}}`{{/if}}
@@ -311,7 +311,7 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{/if}}
 {{/if}}
-{{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit has.toxiproxy has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
 - `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running
 {{/if}}
 {{#if has.webdriverio}}
@@ -329,6 +329,33 @@ Added by the chosen options (see "Framework modules"):
 {{#if has.objectMother}}
 - `{{pathOf "src/data/userMother.ts"}}`: the Object Mother personas{{#if project.includeExamples}}, with `{{pathOf "tests/data/userMother.spec.ts"}}`{{/if}}
 {{/if}}
+{{#if has.axePlaywright}}
+- `{{pathOf "src/pages/a11y/"}}`: the axe accessibility checker
+{{/if}}
+{{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap (and has.toxiproxy project.includeExamples))}}
+- `{{pathOf "tests/nonfunctional/"}}`: {{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}the configurations and run scripts of the tools{{#if project.includeExamples}}, with the specs that check them{{/if}}{{else}}the Toxiproxy specs{{/if}}
+{{/if}}
+{{#if (or has.docker has.podman)}}
+- `Dockerfile`, `.dockerignore`, `compose.yaml`: the test image and the services of the project
+{{/if}}
+{{#if has.authClient}}
+- `{{pathOf "src/auth/"}}`: the OIDC token client and the provider presets
+{{/if}}
+{{#if has.keycloak}}
+- `infra/keycloak/`: the realm of the local Keycloak
+{{/if}}
+{{#if (or has.hashicorpVault has.awsSecretsManager)}}
+- `{{pathOf "src/secrets/"}}`: the secret store{{#if (and has.hashicorpVault has.awsSecretsManager)}}s{{/if}} of {{listOf has.hashicorpVault "HashiCorp Vault" has.awsSecretsManager "AWS Secrets Manager"}}
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.testmuAiWeb)}}
+- `{{pathOf "src/infra/"}}`: the connection to {{listOf has.playwrightServer "the Playwright server" (or has.azurePlaywright has.testmuAiWeb) "the cloud browsers"}}
+{{/if}}
+{{#if (or has.browserstackWeb has.sauceLabsWeb has.azurePlaywright)}}
+- {{listOf has.browserstackWeb "`browserstack.yml`" has.sauceLabsWeb "`.sauce/config.yml`" has.azurePlaywright "`playwright.service.config.ts`"}}: the configuration of the cloud browser runs
+{{/if}}
+{{#if (and project.includeExamples (or has.authClient has.playwrightServer has.hashicorpVault has.awsSecretsManager has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}}
+- `{{pathOf "tests/infra/"}}`: the specs of the infrastructure options
+{{/if}}
 {{#if has.adr}}
 - `docs/adr/`: the architecture decision records
 {{/if}}
@@ -337,7 +364,7 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 
 {{/if}}
-Put page objects in `{{pathOf "src/pages"}}`, API clients in `{{pathOf "src/api"}}` and specs in {{#if layout.multi}}the test modules{{else}}`{{pathOf "tests/"}}`{{/if}}. Mark the fast, essential checks with
+Put {{#if has.web}}page objects in `{{pathOf "src/pages"}}`{{#if has.api}}, {{else}} and {{/if}}{{/if}}{{#if has.api}}API clients in `{{pathOf "src/api"}}` and {{/if}}specs in {{#if layout.multi}}the test modules{{else}}`{{pathOf "tests/"}}`{{/if}}. Mark the fast, essential checks with
 `{ tag: '@smoke' }`; `{{@root.pm.run}} test:smoke` runs only those.
 {{#if domain}}
 
@@ -1092,6 +1119,7 @@ The hosted providers need a tenant and an application of your own (the `AUTH_*` 
   `AWS_SECRET_ID` from your account and skips itself while it is not set.{{/if}}
 {{/if}}
 {{#if project.includeExamples}}
+
 The smoke tests use an in-process stub; the `@docker` tests start {{#if has.hashicorpVault}}Vault{{/if}}{{#if has.hashicorpVault}}{{#if has.awsSecretsManager}} and {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack{{/if}} with Testcontainers.
 {{/if}}
 
