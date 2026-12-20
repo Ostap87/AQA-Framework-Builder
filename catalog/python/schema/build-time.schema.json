@@ -55,7 +55,7 @@
             "properties": {
               "from": { "const": "uv" },
               "model": { "const": "offset" },
-              "seconds": { "type": "integer" },
+              "seconds": { "type": "integer", "minimum": 0 },
               "pairs": { "type": "integer", "minimum": 1 }
             }
           },

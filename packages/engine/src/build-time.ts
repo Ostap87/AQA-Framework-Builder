@@ -61,7 +61,7 @@ export type PackageManagerModel = PackageManagerEstimate['model'];
  * package manager's seconds minus the base's, rounded to whole seconds, and its levels are the base's samples plus that
  * offset; `factor` takes the median of its seconds divided by the base's, rounded to two decimals, and its levels are
  * the base's samples times that factor (levels: the base's). A package manager without such a pair or without a model
- * is left out; so is everything without base samples.
+ * is left out; so is everything without base samples. Throws on a model other than offset or factor.
  */
 export function pairedBuildTimes(
   samples: PackageManagerSample[],
@@ -72,6 +72,9 @@ export function pairedBuildTimes(
   packageManagers: NonNullable<CatalogBuildTime['packageManagers']>;
   estimates: NonNullable<CatalogBuildTime['estimates']>;
 } {
+  for (const [pm, model] of Object.entries(models)) {
+    if (model !== 'offset' && model !== 'factor') throw new Error(`unknown model "${String(model)}" for ${pm} (offset or factor)`);
+  }
   const runs = new Map<BuildTimePackageManager, Map<string, { level: ComplexityLevel; seconds: number[] }>>();
   for (const s of samples) {
     if (!Number.isFinite(s.seconds)) continue;

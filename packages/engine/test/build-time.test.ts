@@ -131,6 +131,12 @@ describe('pairedBuildTimes (plan 9i)', () => {
     expect(result.packageManagers.npm).toBeUndefined();
     expect(pairedBuildTimes([run('a', 'pip', 4)], 'uv', FACTOR)).toEqual({ levels: {}, packageManagers: {}, estimates: {} });
   });
+
+  it('throws on an unknown model instead of treating it as a factor', () => {
+    const models = { pip: 'factor', poetry: 'bogus' } as unknown as Parameters<typeof pairedBuildTimes>[2];
+    expect(() => pairedBuildTimes([run('a', 'uv', 3), run('a', 'poetry', 6)], 'uv', models)).toThrow(/unknown model "bogus" for poetry/);
+    expect(() => pairedBuildTimes([], 'uv', models)).toThrow(/unknown model "bogus" for poetry/);
+  });
 });
 describe('buildTimeFor with Python package managers (plan 9i)', () => {
   const level = (median: number) => ({ combos: 1, minSeconds: median, medianSeconds: median, maxSeconds: median });

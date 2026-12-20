@@ -46,6 +46,20 @@ describe('pythonBuildTime', () => {
     expect(buildTime.basis.en).not.toContain('Not paired');
   });
 
+  it('rejects a pinned package manager without a model in PYTHON_MODELS', () => {
+    // pip@… pinned as hatch@…: a tool the harness would not know how to estimate from uv.
+    const hatch = {
+      ...catalog,
+      options: catalog.options.map((o) =>
+        o.step !== 'buildtool' ? o : { ...o, versions: o.versions.map((v) => (v.packageManager?.startsWith('pip@') ? { ...v, packageManager: v.packageManager.replace('pip@', 'hatch@') } : v)) },
+      ),
+    } as typeof catalog;
+    expect(pinnedPackageManagers(hatch)).toEqual(['hatch', 'poetry']);
+    expect(() => pythonBuildTime({ catalog: hatch, files: [...UV_RUNS, ...POETRY_RUNS, PIP_RUN], selectionOf, measuredAt: '2026-12-20', allowUnpaired: true })).toThrow(
+      /no estimate model \(offset or factor\) for hatch in PYTHON_MODELS/,
+    );
+  });
+
   it('rejects timings from more than one host', () => {
     const other = run({ 'py-defaults-single': t('uv', 30, 5) }, { ...HOST, cpus: 16 });
     expect(() => build([...UV_RUNS, ...POETRY_RUNS, PIP_RUN, other])).toThrow(/2 hosts/);
