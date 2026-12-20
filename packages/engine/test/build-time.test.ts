@@ -62,18 +62,20 @@ describe('buildTimeFor per package manager (plan 7i2)', () => {
 describe('pairedBuildTimes (plan 9i)', () => {
   const run = (combo: string, packageManager: PackageManagerSample['packageManager'], seconds: number, level: PackageManagerSample['level'] = 'lean') =>
     ({ combo, packageManager, seconds, level }) satisfies PackageManagerSample;
+  const FACTOR = { poetry: 'factor', pip: 'factor' } as const;
 
   it('takes the median of repeated runs and the base levels over every combo timed with the base', () => {
     const result = pairedBuildTimes(
       [run('a', 'uv', 10), run('a', 'uv', 30), run('a', 'uv', 14), run('b', 'uv', 40, 'moderate'), run('c', 'uv', 20)],
       'uv',
+      FACTOR,
     );
     expect(result.levels).toEqual({
       lean: { combos: 2, minSeconds: 14, medianSeconds: 17, maxSeconds: 20 },
       moderate: { combos: 1, minSeconds: 40, medianSeconds: 40, maxSeconds: 40 },
     });
     expect(result.packageManagers).toEqual({ uv: result.levels });
-    expect(result.factors).toEqual({});
+    expect(result.estimates).toEqual({});
   });
 
   it('scales the base samples by the median ratio over the paired combos, leaving out a manager without a pair', () => {
@@ -85,9 +87,13 @@ describe('pairedBuildTimes (plan 9i)', () => {
         run('y', 'npm', 5),
       ],
       'uv',
+      { ...FACTOR, npm: 'factor' },
     );
     // poetry: a 20/10 = 2, b 30/20 = 1.5, c 80/40 = 2 -> median 2; pip: only a pairs (3); npm has no uv pair.
-    expect(result.factors).toEqual({ poetry: { factor: 2, combos: 3 }, pip: { factor: 3, combos: 1 } });
+    expect(result.estimates).toEqual({
+      poetry: { from: 'uv', model: 'factor', factor: 2, pairs: 3 },
+      pip: { from: 'uv', model: 'factor', factor: 3, pairs: 1 },
+    });
     expect(result.packageManagers.poetry).toEqual({
       lean: { combos: 2, minSeconds: 20, medianSeconds: 30, maxSeconds: 40 },
       heavy: { combos: 1, minSeconds: 80, medianSeconds: 80, maxSeconds: 80 },
@@ -97,13 +103,35 @@ describe('pairedBuildTimes (plan 9i)', () => {
     expect(result.levels.lean).toEqual({ combos: 2, minSeconds: 10, medianSeconds: 15, maxSeconds: 20 });
   });
 
-  it('rounds the factor to two decimals and returns nothing without base samples', () => {
-    const result = pairedBuildTimes([run('a', 'uv', 3), run('a', 'pip', 4)], 'uv');
-    expect(result.factors.pip).toEqual({ factor: 1.33, combos: 1 });
-    expect(pairedBuildTimes([run('a', 'pip', 4)], 'uv')).toEqual({ levels: {}, packageManagers: {}, factors: {} });
+  it('adds the median difference for an offset model instead of scaling (Poetry, R-P577)', () => {
+    const result = pairedBuildTimes(
+      [
+        run('a', 'uv', 10), run('b', 'uv', 20), run('c', 'uv', 200, 'heavy'),
+        // Differences 35, 34.4 (b's median 54.4) and 40 -> median 35; a factor (ratios 4.5, 2.72, 1.2) would give lean 27 to 54.
+        run('a', 'poetry', 45), run('b', 'poetry', 52), run('b', 'poetry', 56.8), run('z', 'poetry', 500),
+        run('a', 'pip', 30), run('c', 'poetry', 240, 'heavy'),
+      ],
+      'uv',
+      { poetry: 'offset', pip: 'factor' },
+    );
+    expect(result.estimates).toEqual({
+      poetry: { from: 'uv', model: 'offset', seconds: 35, pairs: 3 },
+      pip: { from: 'uv', model: 'factor', factor: 3, pairs: 1 },
+    });
+    expect(result.packageManagers.poetry).toEqual({
+      lean: { combos: 2, minSeconds: 45, medianSeconds: 50, maxSeconds: 55 },
+      heavy: { combos: 1, minSeconds: 235, medianSeconds: 235, maxSeconds: 235 },
+    });
+    expect(result.packageManagers.pip?.heavy?.maxSeconds).toBe(600);
+  });
+
+  it('rounds the factor to two decimals and the offset to whole seconds, leaves out a manager without a model and returns nothing without base samples', () => {
+    const result = pairedBuildTimes([run('a', 'uv', 3), run('a', 'pip', 4), run('a', 'poetry', 15.6), run('a', 'npm', 9)], 'uv', { pip: 'factor', poetry: 'offset' });
+    expect(result.estimates).toEqual({ pip: { from: 'uv', model: 'factor', factor: 1.33, pairs: 1 }, poetry: { from: 'uv', model: 'offset', seconds: 13, pairs: 1 } });
+    expect(result.packageManagers.npm).toBeUndefined();
+    expect(pairedBuildTimes([run('a', 'pip', 4)], 'uv', FACTOR)).toEqual({ levels: {}, packageManagers: {}, estimates: {} });
   });
 });
-
 describe('buildTimeFor with Python package managers (plan 9i)', () => {
   const level = (median: number) => ({ combos: 1, minSeconds: median, medianSeconds: median, maxSeconds: median });
   const buildTime: CatalogBuildTime = {

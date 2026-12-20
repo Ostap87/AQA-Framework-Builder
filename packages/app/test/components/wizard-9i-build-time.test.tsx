@@ -11,10 +11,10 @@ const level = (median: number) => ({ combos: 3, minSeconds: median - 1, medianSe
 const levels = (median: number) => ({ lean: level(median), moderate: level(median), heavy: level(median) });
 
 /** The bundled catalog with made-up per-package-manager times, so the test does not follow the measured numbers. */
-function withBuildTime(catalog: Catalog, packageManagers: CatalogBuildTime['packageManagers']): Catalog {
+function withBuildTime(catalog: Catalog, packageManagers: CatalogBuildTime['packageManagers'], estimates?: CatalogBuildTime['estimates']): Catalog {
   return {
     ...catalog,
-    buildTime: { measuredAt: '2026-12-20', command: 'install + smoke', host: 'test host', basis: { en: 'Basis.', uk: 'Основа.' }, levels: levels(10), packageManagers },
+    buildTime: { measuredAt: '2026-12-20', command: 'install + smoke', host: 'test host', basis: { en: 'Basis.', uk: 'Основа.' }, levels: levels(10), packageManagers, ...(estimates && { estimates }) },
   };
 }
 
@@ -24,21 +24,25 @@ function buildtoolOf(catalog: Catalog, tool: string): string {
 }
 
 /** Renders the wizard on its Project step (the complexity panel) with `selection`, and returns the panel's text. */
-function complexityText(catalog: Catalog, edit: (selection: Selection) => Selection): string {
+function complexityText(catalog: Catalog, edit: (selection: Selection) => Selection, lang: 'en' | 'uk' = 'en'): string {
   const state = initialState(catalog);
   const selection = edit(state.selection);
   // The fixture times are the same on every level; resolving checks that the edited selection is valid.
   expect(complexity(resolve(catalog, selection)).level).toBeDefined();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, selection, lang: 'en', stepIndex: catalog.steps.length }));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, selection, lang, stepIndex: catalog.steps.length }));
   renderWizard({ catalog });
-  return screen.getByRole('region', { name: 'Complexity' }).textContent ?? '';
+  return screen.getByRole('region', { name: lang === 'en' ? 'Complexity' : 'Складність' }).textContent ?? '';
 }
 
 const buildtool = (ids: string[]) => (s: Selection): Selection => ({ ...s, choices: { ...s.choices, buildtool: ids } });
 
 describe('build-time estimate per Python package manager (plan 9i)', () => {
   setupCleanWizard();
-  const python = withBuildTime(bundledCatalogFor('python')!, { uv: levels(20), poetry: levels(30), pip: levels(40) });
+  const python = withBuildTime(
+    bundledCatalogFor('python')!,
+    { uv: levels(20), poetry: levels(30), pip: levels(40) },
+    { poetry: { from: 'uv', model: 'offset', seconds: 10, pairs: 5 }, pip: { from: 'uv', model: 'factor', factor: 2, pairs: 5 } },
+  );
 
   it('shows uv when no buildtool option is chosen (the build option pins uv)', () => {
     const text = complexityText(python, buildtool([]));
@@ -54,13 +58,26 @@ describe('build-time estimate per Python package manager (plan 9i)', () => {
 
   it('shows Poetry and pip, not the uv of the build option, when the buildtool step chooses them', () => {
     expect(complexityText(python, buildtool([buildtoolOf(python, 'poetry')]))).toContain('about 30 s');
-    expect(screen.getByRole('region', { name: 'Complexity' }).textContent).toContain('Measured with poetry.');
+    const text = screen.getByRole('region', { name: 'Complexity' }).textContent;
+    // Plan 9i (R-P578): Poetry and pip are estimated from uv, not measured with them.
+    expect(text).toContain('about 30 s (measured 29 to 31 s on 3 harness combos of this level). Estimated from uv measurements.');
+    expect(text).not.toContain('Measured with');
   });
 
   it('shows pip', () => {
     const text = complexityText(python, buildtool([buildtoolOf(python, 'pip')]));
     expect(text).toContain('about 40 s');
-    expect(text).toContain('Measured with pip.');
+    expect(text).toContain('Estimated from uv measurements.');
+    expect(text).not.toContain('Measured with pip.');
+  });
+
+  it('labels the estimate in Ukrainian', () => {
+    expect(complexityText(python, buildtool([buildtoolOf(python, 'poetry')]), 'uk')).toContain('Оцінка на основі вимірів uv.');
+  });
+
+  it('keeps \"Measured with poetry.\" for a catalog that measured Poetry itself (no estimates)', () => {
+    const measured = withBuildTime(bundledCatalogFor('python')!, { uv: levels(20), poetry: levels(30) });
+    expect(complexityText(measured, buildtool([buildtoolOf(measured, 'poetry')]))).toContain('Measured with poetry.');
   });
 
   it('keeps the TypeScript estimate: npm without a buildtool option, pnpm with it', () => {

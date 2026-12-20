@@ -10,8 +10,9 @@
 //   `packageManagers` (npm, pnpm, yarn) for the wizard's estimate of the selected package manager.
 // - Plan 9i (N4): with --language python, reads the `python` entries of every --timings file (run-harness.mjs with
 //   HARNESS_PYTHON_PACKAGE_MANAGER=uv on every combo, and with poetry and pip on a sample of them, repeated) and writes
-//   catalog/python/build-time.json: `levels` and `packageManagers.uv` over the uv runs, Poetry and pip as uv times the
-//   median ratio on the combos timed with both (the engine's `pairedBuildTimes`). Repeated runs count as their median.
+//   catalog/python/build-time.json: `levels` and `packageManagers.uv` over the uv runs; Poetry as uv plus the median
+//   difference and pip as uv times the median ratio on the combos timed with both (`estimates`, the engine's
+//   `pairedBuildTimes` with `PYTHON_MODELS`). Repeated runs count as their median.
 //   It fails unless every package manager a buildtool option pins (poetry, pip) has a run paired with uv on the same combo;
 //   --allow-unpaired writes the file anyway, and the wizard then shows the uv time for the unpaired ones (the basis says so).
 //   The pure part is `pythonBuildTime` in python-build-time.mjs.
@@ -116,7 +117,7 @@ function writeTypeScript() {
 
 /** Plan 9i (N4): catalog/python/build-time.json from the `python` entries of every timings file (`pythonBuildTime`). */
 function writePython() {
-  const { buildTime, factors } = pythonBuildTime({
+  const { buildTime, estimates } = pythonBuildTime({
     catalog,
     files: timingsPaths.map((path) => JSON.parse(readFileSync(path, 'utf8'))),
     selectionOf: (name) => readCombo(join(HARNESS_DIR, 'combos', `${name}.json`)).selection,
@@ -125,5 +126,5 @@ function writePython() {
   });
   const target = join(catalogDir, 'build-time.json');
   writeFileSync(target, `${JSON.stringify(buildTime, null, 2)}\n`);
-  console.log(`${target}: ${JSON.stringify(buildTime.levels)} ${JSON.stringify(factors)}`);
+  console.log(`${target}: ${JSON.stringify(buildTime.levels)} ${JSON.stringify(estimates)}`);
 }

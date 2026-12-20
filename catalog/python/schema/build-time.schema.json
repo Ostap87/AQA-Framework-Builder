@@ -27,7 +27,7 @@
       }
     },
     "packageManagers": {
-      "description": "The same levels per package manager of the generated project (plan 9i: uv measured on every combo, Poetry and pip as uv times a factor measured on paired combos): the wizard shows the selected one's when measured, else levels.",
+      "description": "The same levels per package manager of the generated project (plan 9i: uv measured on every combo, Poetry and pip estimated from uv as described by estimates): the wizard shows the selected one's when present, else levels.",
       "type": "object",
       "propertyNames": { "enum": ["uv", "poetry", "pip"] },
       "additionalProperties": {
@@ -39,6 +39,38 @@
           "moderate": { "$ref": "#/$defs/level" },
           "heavy": { "$ref": "#/$defs/level" }
         }
+      }
+    },
+    "estimates": {
+      "description": "Plan 9i: how the levels of packageManagers.poetry and .pip are estimated from uv on the combos timed with both (pairs): offset adds the median difference in whole seconds, factor multiplies by the median ratio. The wizard labels these times as estimates.",
+      "type": "object",
+      "propertyNames": { "enum": ["poetry", "pip"] },
+      "minProperties": 1,
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "model", "seconds", "pairs"],
+            "properties": {
+              "from": { "const": "uv" },
+              "model": { "const": "offset" },
+              "seconds": { "type": "integer" },
+              "pairs": { "type": "integer", "minimum": 1 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "model", "factor", "pairs"],
+            "properties": {
+              "from": { "const": "uv" },
+              "model": { "const": "factor" },
+              "factor": { "type": "number", "exclusiveMinimum": 0 },
+              "pairs": { "type": "integer", "minimum": 1 }
+            }
+          }
+        ]
       }
     }
   },
