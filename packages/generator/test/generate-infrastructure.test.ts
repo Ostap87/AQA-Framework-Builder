@@ -331,6 +331,16 @@ describe('Infrastructure step (plan 3k)', () => {
     }
   });
 
+  it('AuthClient: the docs do not claim that the secret is read only from the environment (FU-13)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).not.toContain('are read only from the environment');
+    expect(client).toContain('{@link ConfigLoader} would also read them from a system property or a {@code config/<env>} file.');
+    const readme = text(tree, 'README.md');
+    expect(readme).not.toContain('come from environment variables only');
+    expect(readme).toContain('from a `config/<env>` file, so never put them there.');
+  });
+
   it('Keycloak: the realm in infra/ and the test resources is the same file; a Docker check', () => {
     const tree = treeOf('single', { runner: ['testng'], infrastructure: ['docker', 'keycloak'] });
     const realm = text(tree, 'infra/keycloak/aqa-realm.json');

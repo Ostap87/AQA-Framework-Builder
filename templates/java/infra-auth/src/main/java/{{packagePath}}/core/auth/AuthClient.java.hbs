@@ -31,8 +31,10 @@ import java.util.stream.Collectors;
  * <p>The token endpoint comes from {@code auth.token.url}, or from the discovery document of {@code auth.issuer}
  * ({@code <issuer>/.well-known/openid-configuration}). With {@code auth.username} set it uses the password grant
  * (the password comes from {@code AUTH_PASSWORD}), otherwise client credentials. The client authenticates with HTTP
- * Basic; the secret comes from the environment variable {@code AUTH_CLIENT_SECRET} (or {@code .env}), never from a
- * committed file. A client without a secret is a public client and sends only its {@code client_id}.
+ * Basic; the secret belongs in the environment variable {@code AUTH_CLIENT_SECRET} (or {@code .env}), never in a
+ * committed file: {@link ConfigLoader} would also read it, and the password, from a system property or a
+ * {@code config/<env>} file, so never put them there. A client without a secret is a public client and sends only its
+ * {@code client_id}.
  *
  * <p>The issuer, the token URL and the discovered token endpoint must be plain https URLs (no user info, no
  * fragment), the issuer without a query either; http is allowed only to localhost, 127.0.0.1 and ::1, or with
@@ -352,7 +354,8 @@ public final class AuthClient {
 
     /**
      * The {@code auth.*} keys. Each one can be overridden by its environment variable ({@code AUTH_ISSUER},
-     * {@code AUTH_CLIENT_ID}...); the secret and the password are read only from the environment or {@code .env}.
+     * {@code AUTH_CLIENT_ID}...). The secret and the password belong in the environment or {@code .env} only:
+     * {@link ConfigLoader} would also read them from a system property or a {@code config/<env>} file.
      * {@code allowHttp} ({@code auth.allow.http}, {@code AUTH_ALLOW_HTTP=true}) allows http to another host than
      * localhost: for a test provider in a container, never for a real one.
      */
