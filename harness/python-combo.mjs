@@ -421,6 +421,22 @@ export function catalogPackageManager(catalog, choices, pickVariant) {
   return { tool: match[1], version: match[2] };
 }
 
+/**
+ * Plan 9i (N4, R-P561): the `choices` of a combo with its package manager replaced by `tool` (HARNESS_PYTHON_PACKAGE_MANAGER),
+ * so one combo can be timed with uv, Poetry and pip. uv clears the buildtool step; Poetry and pip choose the buildtool
+ * option whose current variant pins that tool (as `catalogPackageManager`, by `packageManager`, not by option id).
+ * Returns `{ choices }` or `{ problem }`.
+ */
+export function withPythonPackageManager(catalog, choices, tool) {
+  if (tool === 'uv') return { choices: { ...choices, buildtool: [] } };
+  if (tool !== 'poetry' && tool !== 'pip') return { problem: `HARNESS_PYTHON_PACKAGE_MANAGER must be uv, poetry or pip, got "${tool}"` };
+  const options = (catalog?.options ?? []).filter(
+    (o) => o.step === 'buildtool' && o.versions.some((v) => PACKAGE_MANAGER_SPEC.exec(v.packageManager ?? '')?.[1] === tool),
+  );
+  if (options.length !== 1) return { problem: `the Python catalog has ${options.length} buildtool options that pin ${tool}, expected one` };
+  return { choices: { ...choices, buildtool: [options[0].id] } };
+}
+
 /** The interpreter of the project's `.venv` in `projectDir` (`Scripts\\python.exe` on Windows, `bin/python` elsewhere). */
 export function venvPython(projectDir, platform) {
   return platform === 'win32' ? join(projectDir, '.venv', 'Scripts', 'python.exe') : join(projectDir, '.venv', 'bin', 'python');

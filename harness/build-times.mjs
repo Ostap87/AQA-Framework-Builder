@@ -1,6 +1,6 @@
 // Turns the harness timings into the wizard's approximate build time (plan 3f2 R-P4).
 //
-// Usage: node harness/build-times.mjs [--timings <file>] [--date YYYY-MM-DD] [--language java|typescript]
+// Usage: node harness/build-times.mjs [--timings <file>]... [--date YYYY-MM-DD] [--language java|typescript|python] [--allow-unpaired]
 // - Reads <timings> (default: <HARNESS_OUT_DIR or harness/.out>/timings.json, written by run-harness.mjs): the duration of
 //   the first smoke run of every passed combo.
 // - Classifies every combo by the complexity level of its selection (the engine's `complexity`, as the wizard does).
@@ -8,26 +8,47 @@
 // - Plan 7i2: with --language typescript, reads the `typescript` entries instead (dependency install plus the first
 //   smoke run, per package manager) and writes catalog/typescript/build-time.json with `levels` over every combo and
 //   `packageManagers` (npm, pnpm, yarn) for the wizard's estimate of the selected package manager.
+// - Plan 9i (N4): with --language python, reads the `python` entries of every --timings file (run-harness.mjs with
+//   HARNESS_PYTHON_PACKAGE_MANAGER=uv on every combo, and with poetry and pip on a sample of them, repeated) and writes
+//   catalog/python/build-time.json: `levels` and `packageManagers.uv` over the uv runs, Poetry and pip as uv times the
+//   median ratio on the combos timed with both (the engine's `pairedBuildTimes`). Repeated runs count as their median.
+//   It fails unless every package manager a buildtool option pins (poetry, pip) has a run paired with uv on the same combo;
+//   --allow-unpaired writes the file anyway, and the wizard then shows the uv time for the unpaired ones (the basis says so).
+//   The pure part is `pythonBuildTime` in python-build-time.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
 import { applyRequiredDefaults, complexity, resolve, selectionLanguage, summarizeBuildTimes } from '../packages/engine/src/index.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
 import { readCombo } from './combo.mjs';
+import { pythonBuildTime } from './python-build-time.mjs';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
 const OUT_DIR = process.env.HARNESS_OUT_DIR ? resolvePath(process.env.HARNESS_OUT_DIR) : join(HARNESS_DIR, '.out');
 
-const { values } = parseArgs({ options: { timings: { type: 'string' }, date: { type: 'string' }, language: { type: 'string', default: 'java' } } });
-const timingsPath = values.timings ?? join(OUT_DIR, 'timings.json');
+const { values } = parseArgs({
+  options: {
+    timings: { type: 'string', multiple: true },
+    date: { type: 'string' },
+    language: { type: 'string', default: 'java' },
+    'allow-unpaired': { type: 'boolean', default: false },
+  },
+});
+// Java and TypeScript read one file (the first); Python reads every one (plan 9i: one file per harness run).
+const timingsPaths = values.timings ?? [join(OUT_DIR, 'timings.json')];
+const timingsPath = timingsPaths[0];
 const measuredAt = values.date ?? new Date().toISOString().slice(0, 10);
 const timings = JSON.parse(readFileSync(timingsPath, 'utf8'));
-if (values.language !== 'java' && values.language !== 'typescript') throw new Error(`--language must be java or typescript, got ${values.language}`);
+if (!['java', 'typescript', 'python'].includes(values.language)) throw new Error(`--language must be java, typescript or python, got ${values.language}`);
 const catalogDir = join(REPO_ROOT, 'catalog', values.language);
 const catalog = await loadCatalogFromDir(catalogDir);
 if (values.language === 'typescript') {
   writeTypeScript();
+  process.exit(0);
+}
+if (values.language === 'python') {
+  writePython();
   process.exit(0);
 }
 
@@ -91,4 +112,18 @@ function writeTypeScript() {
   const target = join(catalogDir, 'build-time.json');
   writeFileSync(target, `${JSON.stringify(buildTime, null, 2)}\n`);
   console.log(`${target}: ${JSON.stringify(buildTime.levels)}`);
+}
+
+/** Plan 9i (N4): catalog/python/build-time.json from the `python` entries of every timings file (`pythonBuildTime`). */
+function writePython() {
+  const { buildTime, factors } = pythonBuildTime({
+    catalog,
+    files: timingsPaths.map((path) => JSON.parse(readFileSync(path, 'utf8'))),
+    selectionOf: (name) => readCombo(join(HARNESS_DIR, 'combos', `${name}.json`)).selection,
+    measuredAt,
+    allowUnpaired: values['allow-unpaired'],
+  });
+  const target = join(catalogDir, 'build-time.json');
+  writeFileSync(target, `${JSON.stringify(buildTime, null, 2)}\n`);
+  console.log(`${target}: ${JSON.stringify(buildTime.levels)} ${JSON.stringify(factors)}`);
 }
