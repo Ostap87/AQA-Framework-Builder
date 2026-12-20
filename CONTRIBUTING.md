@@ -209,14 +209,19 @@ followed by `node harness/build-times.mjs --language typescript --timings <harne
 
 **The bot's jobs (plan 9i, security review RN3-1).** The job `freshness` of the workflow fetches, bumps and runs
 the gates with `contents: read` and a checkout without stored credentials. Before any gate runs the bumped packages,
-it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 1 day) and
-reports its SHA-256. It also uploads the reports. It saves no cache: Gradle is restore-only, Maven, npm and uv are
-not cached. The job `publish` (`contents: write`, `pull-requests: write`) runs only when the catalogs changed. It
-checks the patch's hash, that it only creates, changes or deletes regular files under `catalog/java`,
-`catalog/typescript` and `catalog/python`, and that it is at most 5 MiB, failing otherwise. It then applies the patch
-and opens or updates the pull request. The job `status-issue` (`issues: write`) updates the status issue from the
-reports. Neither runs a repository script or installs a package. Change a step that runs repository code only in
-`freshness`, and pass its results to the other jobs through job outputs used in `env`, never interpolated into a
+it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 1 day) and the
+reports, and reports the SHA-256 of each as a job output. It saves no cache by configuration: Gradle is restore-only,
+Maven, npm and uv are not cached (code a gate runs can still write the Actions cache on purpose; that is a tracked
+follow-up). The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
+create-pull-request gets the job token) runs only when the catalogs changed. It checks both hashes and that the
+artifacts hold only the expected files. It also checks that the patch only creates, changes or deletes regular
+`.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, with no path segment
+starting with a dot, and that it is at most 5 MiB, failing otherwise. It then applies the patch and opens or updates
+the pull request. The job `status-issue` (`issues: write`) checks the reports' hash and updates the status issue from
+them. Neither runs a repository script or installs a package. The hashes bind these jobs to what `freshness` had
+before its gates; the security boundary is the allowlist plus your review of the pull request. A new catalog file of
+another type fails `publish`: widen the allowlist in the workflow first. Change a step that runs repository code only
+in `freshness`, and pass its results to the other jobs through job outputs used in `env`, never interpolated into a
 script.
 
 **Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in

@@ -155,6 +155,9 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     const gate = index(check.steps, (s) => s.name?.startsWith('Gate:'));
     expect(check.steps[patch]?.run).toContain('git diff --cached --binary');
     expect(check.steps[patch]?.run).toContain('echo "sha256=');
+    // The patch's index is read from HEAD, not copied from the checkout's: no stat data, so no racy-git miss (review I9).
+    expect(check.steps[patch]?.run).toContain('GIT_INDEX_FILE="$index" git read-tree HEAD');
+    expect(check.steps[patch]?.run).not.toMatch(/^\s*cp\s/m);
     expect(check.steps[upload]?.with?.['retention-days']).toBe(1);
     expect(Math.max(patch, upload, report)).toBeLessThan(gate);
     expect(check.outputs?.['patch-sha256']).toBe('${{ steps.patch.outputs.sha256 }}');
@@ -173,7 +176,11 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     const apply = index(publish.steps, (s) => s.run?.includes('git apply "$patch"'));
     const script = publish.steps[apply]!.run!;
     expect(publish.steps[apply]?.env?.['PATCH_SHA256']).toBe('${{ needs.freshness.outputs.patch-sha256 }}');
-    expect(script).toContain("allowed='^catalog/(java|typescript|python)/");
+    // Regular .yaml, .json and .md files only, no segment starting with a dot (security review L2).
+    expect(script).toContain(
+      "allowed='^catalog/(java|typescript|python)/([A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_.-]*\\.(yaml|json|md)$'",
+    );
+    expect(script).toContain('*/./* | */../* | */.git/*)');
     for (const needle of ['sha256sum', 'git apply --numstat -z', 'git apply --summary', 'git apply --check', 'git status --porcelain']) {
       expect(script.indexOf(needle), needle).toBeGreaterThanOrEqual(0);
     }
@@ -182,6 +189,44 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     expect(index(publish.steps, (s) => s.uses?.startsWith('peter-evans/create-pull-request@'))).toBeGreaterThan(apply);
     // Outputs of the freshness job reach the write jobs' scripts through env only.
     for (const s of [...publish.steps, ...issue.steps]) expect(s.run ?? '').not.toContain('${{');
+  });
+
+  it('keeps no credentials in the publish checkout and gives create-pull-request the job token (security review L1)', () => {
+    expect(publish.steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['persist-credentials']).toBe(false);
+    expect(publish.steps.find((s) => s.uses?.startsWith('peter-evans/create-pull-request@'))?.with?.['token']).toBe('${{ github.token }}');
+  });
+
+  it('seals the reports before the gates and checks the seal before the pull request body and the issue use them (security review M2)', () => {
+    const upload = index(check.steps, (s) => s.with?.['name'] === 'catalog-freshness-report');
+    const seal = index(check.steps, (s) => s.id === 'reports');
+    const gate = index(check.steps, (s) => s.name?.startsWith('Gate:'));
+    expect(seal).toBe(upload + 1);
+    expect(seal).toBeLessThan(gate);
+    expect(check.steps[seal]?.if).toBe('always()');
+    expect(check.outputs?.['reports-sha256']).toBe('${{ steps.reports.outputs.sha256 }}');
+    // The seal and the checks hash the files the upload lists, in its order.
+    const uploaded = String(check.steps[upload]?.with?.['path'])
+      .trim()
+      .split('\n')
+      .map((p) => p.trim().replace('${{ runner.temp }}/', ''));
+    const listed = (script: string | undefined): string[] => script?.match(/^\s*reports=\(([^)]*)\)$/m)?.[1]?.split(' ') ?? [];
+    expect(listed(check.steps[seal]?.run)).toEqual(uploaded);
+    const checks = [
+      [publish, 'id', 'body'],
+      [issue, 'name', 'Open, update or close the status issue'],
+    ] as const;
+    for (const [job, key, value] of checks) {
+      const at = index(job.steps, (s) => s.name === 'Check the reports');
+      const download = index(job.steps, (s) => s.with?.['name'] === 'catalog-freshness-report');
+      expect(at).toBeGreaterThan(download);
+      expect(at).toBeLessThan(index(job.steps, (s) => s[key] === value));
+      expect(job.steps[at]?.env?.['REPORTS_SHA256']).toBe('${{ needs.freshness.outputs.reports-sha256 }}');
+      expect(listed(job.steps[at]?.run)).toEqual(uploaded);
+      expect(job.steps[at]?.run).toContain('[ "$sum" = "$REPORTS_SHA256" ]');
+      expect(job.steps[at]?.run).toContain('unexpected file');
+    }
+    // One check, word for word, in both jobs.
+    expect(issue.steps.find((s) => s.name === 'Check the reports')).toEqual(publish.steps.find((s) => s.name === 'Check the reports'));
   });
 });
 
