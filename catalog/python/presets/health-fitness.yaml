@@ -6,11 +6,11 @@ title:
 summary:
   en: >-
     Consumer wellness products: fitness trackers, workout and nutrition apps, wearables with a mobile companion app and
-    a cloud API. Mobile automation, API tests, synthetic user data and accessibility.
+    a cloud API. API tests, synthetic user data and accessibility; the mobile app needs a separate suite.
   uk: >-
     Споживчі продукти для здоров'я: фітнес-трекери, застосунки для тренувань і харчування, носимі пристрої з мобільним
-    застосунком-компаньйоном і хмарним API. Мобільна автоматизація, API-тести, синтетичні дані користувачів і
-    доступність.
+    застосунком-компаньйоном і хмарним API. API-тести, синтетичні дані користувачів і доступність; мобільний застосунок
+    потребує окремого набору тестів.
 notes:
   - en: >-
       ⚠ Bluetooth Low Energy wearables cannot be driven from a test on a CI agent, which has no Bluetooth radio: test

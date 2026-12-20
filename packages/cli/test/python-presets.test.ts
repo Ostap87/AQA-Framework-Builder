@@ -63,11 +63,16 @@ const RECOMMENDS: Record<string, string[]> = {
 const nonEmpty = (choices: Record<string, string[]>): Record<string, string[]> =>
   Object.fromEntries(Object.entries(choices).filter(([, ids]) => ids.length > 0));
 
+/** Presets whose Java summary promises mobile automation; TypeScript rewrites it, and so does Python (R-P514). */
+const SUMMARY_REWRITES = ['health-fitness'];
+
 let py: Catalog;
 let java: Catalog;
+let ts: Catalog;
 beforeAll(async () => {
   py = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
   java = await loadCatalogFromDir(join(ROOT, 'catalog', 'java'));
+  ts = await loadCatalogFromDir(join(ROOT, 'catalog', 'typescript'));
 });
 
 describe('Python domain presets (plan 9i N1)', () => {
@@ -77,8 +82,24 @@ describe('Python domain presets (plan 9i N1)', () => {
     expect(presets.map((p) => p.order)).toEqual(java.presets!.map((p) => p.order));
     for (const preset of presets) {
       const twin = java.presets!.find((p) => p.id === preset.id)!;
-      expect([preset.title, preset.summary], preset.id).toEqual([twin.title, twin.summary]);
+      expect(preset.title, preset.id).toEqual(twin.title);
+      if (!SUMMARY_REWRITES.includes(preset.id)) expect(preset.summary, preset.id).toEqual(twin.summary);
       expect(preset.recommends.map((r) => r.option), preset.id).toEqual(RECOMMENDS[preset.id]);
+    }
+  });
+
+  it('rewrites the summaries TypeScript rewrites: no mobile automation, the mobile app needs a separate suite', () => {
+    const rewrittenInTs = ts.presets!.filter((p) => {
+      const twin = java.presets!.find((j) => j.id === p.id)!;
+      return JSON.stringify(p.summary) !== JSON.stringify(twin.summary);
+    });
+    expect(rewrittenInTs.map((p) => p.id)).toEqual(SUMMARY_REWRITES);
+    for (const id of SUMMARY_REWRITES) {
+      const { summary } = py.presets!.find((p) => p.id === id)!;
+      expect(summary.en, id).not.toMatch(/mobile automation/i);
+      expect(summary.uk, id).not.toMatch(/мобільна автоматизація/i);
+      expect(summary.en, id).toMatch(/the mobile app needs a separate suite\.$/);
+      expect(summary.uk, id).toMatch(/мобільний застосунок потребує окремого набору тестів\.$/);
     }
   });
 
