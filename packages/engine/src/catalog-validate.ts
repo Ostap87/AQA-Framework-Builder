@@ -158,6 +158,28 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
   checkData('changelog', 'changelog', schemas.changelog, catalog.changelog);
 
   // 2. Cross-reference and consistency rules.
+  // Build-time estimates (plan 9i, review I-2): an estimated package manager has levels and is estimated from another
+  // package manager that has levels and is itself measured, not estimated.
+  const buildTime = catalog.buildTime;
+  if (buildTime?.estimates !== undefined) {
+    const declared = new Set(Object.keys(buildTime.packageManagers ?? {}));
+    for (const [pm, estimate] of Object.entries(buildTime.estimates)) {
+      if (estimate === undefined) continue;
+      const problem = !declared.has(pm)
+        ? `${pm} has no packageManagers levels`
+        : estimate.from === pm
+          ? `${pm} is estimated from itself`
+          : !declared.has(estimate.from)
+            ? `${pm} is estimated from ${estimate.from}, which has no packageManagers levels`
+            : estimate.from in buildTime.estimates
+              ? `${pm} is estimated from ${estimate.from}, which is itself estimated, not measured`
+              : undefined;
+      if (problem !== undefined) {
+        issues.push({ message: `build-time estimates: ${problem}`, ...at('build-time', undefined, jsonPointer('estimates', pm)) });
+      }
+    }
+  }
+
   const stepIds = new Set<StepId>(catalog.steps.map((s) => s.id));
   const optionIds = new Set<OptionId>();
   for (const option of catalog.options) {

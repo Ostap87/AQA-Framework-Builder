@@ -556,6 +556,26 @@ describe('validateCatalog', () => {
       expect(validateCatalog(catalog({ buildTime: buildTime({ lean: level }) }), schemas)).toEqual([]);
       expect(messages(catalog({ buildTime: buildTime({ huge: level }) }))).toMatch(/build-time \/levels/);
     });
+
+    it('requires estimates of measured package managers that have levels (plan 9i, R-P645)', () => {
+      const level = { combos: 3, minSeconds: 20, medianSeconds: 25, maxSeconds: 40 };
+      const withEstimates = (packageManagers: string[], estimates: object) =>
+        catalog({
+          buildTime: { ...buildTime({ lean: level })!, packageManagers: Object.fromEntries(packageManagers.map((pm) => [pm, { lean: level }])), estimates },
+        } as Partial<Catalog>);
+      // The Java build-time schema has no `estimates`: this checks the cross-reference rule only.
+      const issues = (c: Catalog) => validateCatalog(c, { ...schemas, buildTime: undefined }).map((i) => i.message);
+      const offset = (from: string) => ({ from, model: 'offset', seconds: 35, pairs: 5 });
+      expect(issues(withEstimates(['uv', 'poetry', 'pip'], { poetry: offset('uv'), pip: { from: 'uv', model: 'factor', factor: 7, pairs: 5 } }))).toEqual([]);
+      expect(issues(withEstimates(['uv'], { poetry: offset('uv') }))).toEqual(['build-time estimates: poetry has no packageManagers levels']);
+      expect(issues(withEstimates(['poetry'], { poetry: offset('uv') }))).toEqual([
+        'build-time estimates: poetry is estimated from uv, which has no packageManagers levels',
+      ]);
+      expect(issues(withEstimates(['uv'], { uv: offset('uv') }))).toEqual(['build-time estimates: uv is estimated from itself']);
+      expect(issues(withEstimates(['uv', 'poetry', 'pip'], { poetry: offset('uv'), pip: offset('poetry') }))).toEqual([
+        'build-time estimates: pip is estimated from poetry, which is itself estimated, not measured',
+      ]);
+    });
   });
 
   describe('issue locations (plan 5c)', () => {
