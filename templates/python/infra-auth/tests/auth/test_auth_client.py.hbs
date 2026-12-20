@@ -128,6 +128,23 @@ def test_a_discovered_token_endpoint_with_user_info(monkeypatch):
 
 def test_a_discovery_document_of_an_issuer_with_user_info(monkeypatch):
     discover(monkeypatch, "issuer", "{url}")
+
+
+def test_a_token_url_with_a_key_in_its_query_answered_401(monkeypatch):
+    # A query may carry a key (RFC 6749 allows a query): the token request fails, and no frame shows the URL.
+    def send(adapter, request, **_):
+        response = requests.Response()
+        response.status_code = 401
+        response._content = b'{"error": "invalid_client"}'
+        response.headers["Content-Type"] = "application/json"
+        response.request, response.url = request, request.url
+        return response
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
+    # No local of this frame holds the URL; the settings mask its query.
+    AuthClient(
+        AuthSettings(token_url="https://idp.example.com/token?code=" + os.environ["LEAK_CHECK_PASSWORD"], client_id="c")
+    ).access_token()
 """
 
 
@@ -406,7 +423,8 @@ def test_the_hook_checks_a_long_text_with_many_colons_quickly() -> None:
 def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options: list[str]) -> None:
     # pytest prints the arguments of every frame of a traceback (--tb=long), the locals (-l) and both sides of a failed
     # assert and its diff of their fields: the settings mask the user info of their URLs, the hook of the token
-    # fixtures masks the diff, and the URL check and the check of the discovery document leave no frame that holds it.
+    # fixtures masks the diff, and the URL check, the check of the discovery document and a failed token request (a
+    # key in the query of the token URL) leave no frame that holds it.
     (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     (tmp_path / "test_user_info_leak_check.py").write_text(USER_INFO_LEAK_TESTS, encoding="utf-8")
     environment = {
@@ -427,9 +445,10 @@ def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options
     )
     output = run.stdout + run.stderr
 
-    assert "11 failed" in run.stdout, run.stdout[-2000:]
+    assert "12 failed" in run.stdout, run.stdout[-2000:]
     assert "must be a plain URL" in output, "The URL check did not stop the client."
     assert "the userinfo endpoint of the discovery document must be a plain URL" in output, "Discovery did not stop."
+    assert "https://idp.example.com/token?*** answered HTTP 401 (invalid_client)" in output, "No token request failed."
     assert "issuer='https://***'" in output, "The failures do not show the masked settings."
     assert "or a URL with user info" in output, "The comparison of the settings keeps pytest's diff of their fields."
     leaked = USER_INFO_PASSWORD in output

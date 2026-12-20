@@ -457,6 +457,9 @@ class AuthClient:
                 )
         if failure:
             # Raised here, with no cause: the frames of Authlib keep the request form (the password) and the answer.
+            # The endpoint (whose query can hold a key) and the session (its hook holds the endpoint) are deleted
+            # first: pytest prints the locals of this frame under --showlocals.
+            del endpoint, session
             raise AuthError(failure)
         return SecretText(token["access_token"]), requested + lifetime - min(REFRESH_MARGIN_SECONDS, lifetime / 2)
 

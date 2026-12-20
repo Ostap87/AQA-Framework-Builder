@@ -199,7 +199,10 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     const tests = text(tree, 'tests/auth/test_auth_client.py');
     expect(tests).toContain('def test_a_failed_test_never_shows_the_password_in_a_url(');
     expect(tests).toContain('    assert settings_at("") == settings_at("/x")\n');
-    expect(tests).toContain('assert "11 failed" in run.stdout');
+    expect(tests).toContain('assert "12 failed" in run.stdout');
+    // R-P688: a failed token request leaves no local with the token URL (its query can hold a key).
+    expect(client).toContain('            del endpoint, session\n            raise AuthError(failure)\n');
+    expect(tests).toContain('def test_a_token_url_with_a_key_in_its_query_answered_401(monkeypatch):');
     expect(tests).toContain('    assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])\n');
     expect(tests).toContain('[sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)]');
     // A plain URL is shown up to its path, its query or fragment masked (S-3, R-P684); any other value (user info, a
