@@ -45,6 +45,13 @@ describe('build-time estimate per Python package manager (plan 9i)', () => {
     expect(text).toContain('about 20 s (measured 19 to 21 s on 3 harness combos of this level). Measured with uv.');
   });
 
+  it('falls back to uv, not npm, when no Python option pins a package manager', () => {
+    const unpinned = { ...python, options: python.options.map((o) => ({ ...o, versions: o.versions.map(({ packageManager: _unused, ...v }) => v) })) };
+    const text = complexityText(unpinned, buildtool([]));
+    expect(text).toContain('about 20 s');
+    expect(text).toContain('Measured with uv.');
+  });
+
   it('shows Poetry and pip, not the uv of the build option, when the buildtool step chooses them', () => {
     expect(complexityText(python, buildtool([buildtoolOf(python, 'poetry')]))).toContain('about 30 s');
     expect(screen.getByRole('region', { name: 'Complexity' }).textContent).toContain('Measured with poetry.');

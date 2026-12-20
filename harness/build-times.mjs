@@ -124,8 +124,13 @@ function writePython() {
   if (Object.keys(levels).length === 0) throw new Error('the timings have no uv runs of Python combos (run the py-* combos with HARNESS_PYTHON_PACKAGE_MANAGER=uv)');
   const hosts = [...new Set(files.map((f) => `${f.host.os}, ${f.host.cpus} CPUs, Node.js ${f.host.node}`))];
   if (hosts.length !== 1) throw new Error(`the timings come from ${hosts.length} hosts: ${hosts.join('; ')}`);
-  const uvCombos = new Set(samples.filter((s) => s.packageManager === 'uv').map((s) => s.combo)).size;
-  const derived = (on) => Object.entries(factors).map(([pm, f]) => `${pm} ×${f.factor} ${on} ${f.combos}`).join(', ');
+  const uvRuns = new Map();
+  for (const s of samples) if (s.packageManager === 'uv') uvRuns.set(s.combo, (uvRuns.get(s.combo) ?? 0) + 1);
+  const uvCombos = uvRuns.size;
+  // [runs, combos] pairs, fewest runs first: how many uv runs each combo's median is taken over.
+  const runGroups = [...Map.groupBy(uvRuns.values(), (n) => n)].map(([n, list]) => [n, list.length]).sort((a, b) => a[0] - b[0]);
+  const runs = (single, median) => runGroups.map(([n, c]) => (n === 1 ? single(c) : median(n, c))).join(', ');
+  const derived = (on) => Object.entries(factors).map(([pm, f]) => `${pm} ×${f.factor.toFixed(2)} ${on} ${f.combos}`).join(', ');
   const command = 'uv sync | poetry sync | pip install + pytest -m smoke';
   const buildTime = {
     measuredAt,
@@ -134,12 +139,17 @@ function writePython() {
     basis: {
       en:
         `Duration of the dependency install and the first smoke run (${command}) of ${uvCombos} Python harness combos with uv, ` +
-        'grouped by complexity level, on one developer machine with a warm package cache (uv cache; the median of repeated runs). ' +
+        'grouped by complexity level, on one shared developer machine under background load, with a warm package cache ' +
+        `(uv cache, after a warm-up run): ${runs((c) => `a single run for ${c} combos`, (n, c) => `the median of ${n} runs for ${c} combos`)}. ` +
+        // The run-to-run spread of the plan 9i measurement (repeat spread median 10 %, p90 32 %).
+        'Expect roughly ±15–30 % run-to-run noise. ' +
         `Poetry and pip: the uv time times their median ratio to uv on the same combos (${derived('on')} combos). ` +
         'Excludes the static checks, Docker images and browsers; a first install on a new machine takes longer.',
       uk:
         `Тривалість встановлення залежностей і першого smoke-запуску (${command}) ${uvCombos} Python-комбінацій harness з uv, ` +
-        'згрупована за рівнем складності, на одній машині розробника з прогрітим кешем пакетів (кеш uv; медіана повторних запусків). ' +
+        'згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем пакетів ' +
+        `(кеш uv, після прогрівального запуску): ${runs((c) => `один запуск для ${c} комбінацій`, (n, c) => `медіана ${n} запусків для ${c} комбінацій`)}. ` +
+        'Розкид між запусками — приблизно ±15–30 %. ' +
         `Poetry і pip: час uv, помножений на їхнє медіанне відношення до uv на тих самих комбінаціях (${derived('на')} комбінаціях). ` +
         'Не враховує статичні перевірки, Docker-образи й браузери; перше встановлення на новій машині триває довше.',
     },

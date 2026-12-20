@@ -24,8 +24,9 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
   const level = t(`complexity.${c.level}`);
   const buildTime = resolved.catalog.buildTime;
   // Plan 7i2: an npm catalog measures each package manager; npm (no packageManager option) is the default. Plan 9i: in
-  // the Python catalog the build option pins uv, so uv is the default there without a buildtool option.
-  const manager = buildTime?.packageManagers === undefined ? undefined : (packageManagerOf(resolved) ?? 'npm');
+  // the Python catalog the build option pins uv, and uv is also the default when no option pins a package manager.
+  const fallback = resolved.catalog.language === 'python' ? 'uv' : 'npm';
+  const manager = buildTime?.packageManagers === undefined ? undefined : (packageManagerOf(resolved) ?? fallback);
   const time = buildTimeFor(buildTime, c.level, manager);
   const ownTime = manager !== undefined && buildTime?.packageManagers?.[manager as BuildTimePackageManager]?.[c.level] !== undefined;
   const dates = resolved.options.map((o) => o.option.verifiedAt);
