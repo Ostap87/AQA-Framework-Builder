@@ -47,12 +47,12 @@ notes:
 recommends:
   - option: axe-playwright
     reason:
-      en: Public-sector sites and apps must meet WCAG 2.1 AA (EN 301 549, Section 508).
-      uk: Сайти й застосунки публічного сектору мають відповідати WCAG 2.1 AA (EN 301 549, Section 508).
+      en: Public-sector sites must meet WCAG 2.1 AA in the EU (EN 301 549) and WCAG 2.0 AA in the US (Section 508).
+      uk: Сайти публічного сектору мають відповідати WCAG 2.1 AA у ЄС (EN 301 549) і WCAG 2.0 AA у США (Section 508).
   - option: axe-selenium
     reason:
-      en: Public-sector sites and apps must meet WCAG 2.1 AA (EN 301 549, Section 508).
-      uk: Сайти й застосунки публічного сектору мають відповідати WCAG 2.1 AA (EN 301 549, Section 508).
+      en: Public-sector sites must meet WCAG 2.1 AA in the EU (EN 301 549) and WCAG 2.0 AA in the US (Section 508).
+      uk: Сайти публічного сектору мають відповідати WCAG 2.1 AA у ЄС (EN 301 549) і WCAG 2.0 AA у США (Section 508).
   - option: zap
     reason:
       en: Public services are frequent attack targets; scan them for common web vulnerabilities.
