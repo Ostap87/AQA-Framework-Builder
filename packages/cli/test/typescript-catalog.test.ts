@@ -141,10 +141,13 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
     expect(resolved.runtimeVersion).toBe(24);
   });
 
-  it('has the starters of plan 7i1a in order, each equal to its harness combo and valid', () => {
+  it('has the starters of plan 7i1a and the web starters of the starters parity in order, each equal to its harness combo and valid', () => {
     const starters = ts.starters ?? [];
-    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'minimal', 'api-db', 'hardware-qat', 'protocols']);
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'minimal', 'api-db', 'hardware-qat', 'protocols', 'web-nonfunctional', 'web-infrastructure']);
+    expect(starters.map((s) => s.order)).toEqual(starters.map((_, i) => i));
     for (const starter of starters) {
+      expect(starter.harnessCombo, starter.id).toBe(`ts-starter-${starter.id}-${starter.structure}`);
+      expect(starter.title, starter.id).toEqual(java.starters!.find((s) => s.id === starter.id)!.title);
       const combo = JSON.parse(readFileSync(join(COMBOS, `${starter.harnessCombo}.json`), 'utf8'));
       expect(combo.language, starter.id).toBe('typescript');
       expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({ structure: combo.structure, choices: combo.choices });
@@ -153,6 +156,22 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
       expect(validateSelection(ts, { language: 'typescript', project: combo.project, structure: starter.structure, choices: starter.choices }), starter.id).toEqual([]);
       expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).toMatch(/[Ѐ-ӿ]/);
       expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).not.toMatch(/\?\?/);
+    }
+  });
+
+  it('starters choose active options, auto-include none deprecated and name the licence of every restrictive option they ship', () => {
+    for (const starter of ts.starters ?? []) {
+      const combo = JSON.parse(readFileSync(join(COMBOS, `${starter.harnessCombo}.json`), 'utf8'));
+      // Over the resolved selection: an auto-included option ships with the project too.
+      const resolved = resolve(ts, { language: 'typescript', project: combo.project, structure: starter.structure, choices: starter.choices });
+      for (const { option, auto } of resolved.options) {
+        // Auto-included helpers may be hidden; none may be deprecated.
+        if (auto) expect(option.status, `${starter.id} ${option.id}`).not.toBe('deprecated');
+        else expect(option.status, `${starter.id} ${option.id}`).toBe('active');
+        if (option.license.restrictive !== true) continue;
+        expect(starter.summary.en, `${starter.id} ${option.id}`).toContain(option.license.spdx);
+        expect(starter.summary.uk, `${starter.id} ${option.id}`).toContain(option.license.spdx);
+      }
     }
   });
 

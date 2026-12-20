@@ -18,6 +18,17 @@ Fixed: the DRM note of the Media preset named only Playwright's bundled Chromium
 
 - Only the README.md of projects generated with the Media preset changes (Domain notes and the WebKit reason), plus the catalogVersion string. The repository rename affects only the GitHub metrics shown in the wizard.
 
+## 2026.12.28 - 2026-12-20
+
+Two more starters for TypeScript, as in the Java catalog: Web with non-functional checks (axe-core, Playwright screenshot comparison and Gatling JS) and Web with containers and infrastructure (Docker, a Playwright server, Keycloak and HashiCorp Vault), each one a harness combo that builds and tests exactly that selection. _(TS starters parity)_
+
+- Gatling JS stands in for the Gatling of the Java starter (the same engine and HTML report); its first perf:gatling run downloads the Gatling bundle with its own GraalVM (about 400 MB); the licence terms of that Oracle GraalVM runtime are NOT VERIFIED, so check them before you run it, also in CI. The infrastructure starter has no API client and runs the web tests in the default browser (Chromium); the Playwright request client or more browsers are one click away. HashiCorp Vault is BUSL-1.1; OpenBao is its MPL-2.0 fork.
+
+### Added
+
+- Starter `web-infrastructure`.
+- Starter `web-nonfunctional`.
+
 ## 2026.12.27 - 2026-12-15
 
 Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo. _(plan 7i1b)_

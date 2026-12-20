@@ -1,0 +1,77 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Starter Web Nonfunctional Single",
+    "artifactId": "ts-starter-web-nonfunctional-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsstarterwebnonfunctionalsingle",
+    "version": "0.1.0",
+    "description": "Starter web-nonfunctional: axe-core, Playwright screenshot comparison and Gatling JS with the Playwright web and request clients on npm and Node.js 24, dotenv, ADRs and GitHub Actions; test:a11y and test:visual run outside the smoke run",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "playwright-visual",
+      "gatling-js"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true,
+    "docker": false,
+    "taggedRuns": {
+      "a11y": 2,
+      "visual": 2
+    },
+    "scripts": [
+      "perf:gatling"
+    ]
+  }
+}

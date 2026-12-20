@@ -273,9 +273,10 @@ What the app offers:
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
   project details; the notice offers your previous selection back. Each starter is a harness combo. TypeScript has
-  six of them (plan 7i1a): Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols. Python
-  has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API; Web with
-  containers and infrastructure uses Playwright.
+  eight of them: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols (plan 7i1a), and
+  Web with non-functional checks and Web with containers and infrastructure (TS starters parity, catalog 2026.12.28).
+  Python has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API;
+  Web with containers and infrastructure uses Playwright.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,

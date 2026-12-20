@@ -877,7 +877,8 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
 - **Gatling** (`{{@root.pm.run}} perf:gatling`, `{{pathOf "tests/nonfunctional/gatling/"}}`): the Gatling JS CLI bundles the
   simulation and runs it on the Gatling bundle, which it downloads on the first run (about 400 MB, with its own
   GraalVM, so no JDK is needed) into `~/.gatling`, or into `GATLING_HOME` when it is set. The HTML report goes to
-  `nonfunctional-reports/gatling/`.
+  `nonfunctional-reports/gatling/`. The bundle includes an Oracle GraalVM runtime whose licence terms this generator
+  has not verified: check them before you run it, also in CI.
 {{/if}}
 {{#if has.artillery}}
 - **Artillery** (`{{@root.pm.run}} perf:artillery`, `{{pathOf "tests/nonfunctional/artillery/"}}`): an HTTP scenario (`demo-sut.yml`) and
