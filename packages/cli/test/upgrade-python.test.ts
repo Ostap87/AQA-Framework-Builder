@@ -95,6 +95,22 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect(result.out).toContain('`uv lock`');
   });
 
+  it('uv: --preset adds a domain preset (plan 9i, QN1-2): its options, the preset in the stamp, the README Domain notes', async () => {
+    const dir = project(UV_SINGLE);
+    write(dir, 'uv.lock', LOCK_TEXT);
+    expect(read(dir, 'README.md')).not.toContain('## Domain notes');
+
+    const result = await upgrade([dir, '--preset', 'medical']);
+    expect(result.code, result.err).toBe(0);
+    expect(read(dir, 'pyproject.toml')).toMatch(/"fhir\.resources==[^"]+"/i);
+    const selection = JSON.parse(read(dir, 'framework-builder.json')).selection;
+    expect(selection.preset).toBe('medical');
+    expect(selection.choices.data).toContain('faker');
+    expect(read(dir, 'README.md')).toContain('## Domain notes: Medical / Healthcare');
+    expect(read(dir, 'uv.lock')).toBe(LOCK_TEXT);
+    expect(read(dir, 'UPGRADE.md')).toContain('run `uv lock`');
+  });
+
   it('uv: a new Python version updates .python-version and pyproject.toml', async () => {
     const dir = project(UV_SINGLE);
     expect(read(dir, '.python-version').trim()).toBe('3.14');

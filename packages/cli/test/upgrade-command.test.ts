@@ -222,16 +222,18 @@ describe('fb upgrade errors', { timeout: 60_000 }, () => {
     expect(read(dir, 'UPGRADE.md')).toContain('--force');
   });
 
-  it('refuses a Python project and changes nothing (R-P14)', async () => {
+  it('upgrades a Python uv project: UPGRADE.md names `uv lock` and uv.lock stays as it was (R-P14 lifted in plan 9i)', async () => {
     const io = { stdout: () => {}, stderr: (s: string) => process.stderr.write(s) };
     const out = join(tmp, 'python');
     expect(await run(['generate', '--selection', join(REPO, 'harness', 'combos', 'py-api-only-single.json'), '--out', out], io)).toBe(0);
     const dir = join(out, 'py-api-only-single');
-    const before = snapshot(dir);
-    let err = '';
-    expect(await run(['upgrade', dir, '--add', 'loguru'], { stdout: () => {}, stderr: (s: string) => (err += s) })).toBe(1);
-    expect(err).toContain('fb upgrade does not support Python projects yet (plan 9a, R-P14)');
-    expect(snapshot(dir)).toEqual(before);
+    const lock = 'version = 1\n# the lockfile of the user\n';
+    write(dir, 'uv.lock', lock);
+    const result = await upgrade([dir, '--add', 'loguru']);
+    expect(result.code, result.err).toBe(0);
+    expect(read(dir, 'pyproject.toml')).toContain('loguru');
+    expect(read(dir, 'UPGRADE.md')).toContain('`uv lock`');
+    expect(read(dir, 'uv.lock')).toBe(lock);
   });
 });
 
