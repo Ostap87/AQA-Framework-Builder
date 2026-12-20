@@ -4,15 +4,16 @@ The client credentials grant, or the password grant when a username is set: only
 password grant is deprecated by the OAuth 2.0 Security Best Current Practice (RFC 9700, section 2.4) and removed in
 OAuth 2.1, and it fails for users with MFA or a federated login: prefer client credentials. The token endpoint comes
 from `token_url` or from the provider's discovery document (`<issuer>/.well-known/openid-configuration`, whose issuer
-must be the configured one); both must use https, except on localhost (or with allow_http, AUTH_ALLOW_HTTP=1), and have
-no user info, @ after the host (a literal @ is percent-encoded as %40), backslash or control character (a host another
-URL parser could read differently); a redirect is an error, never followed. An example placeholder (`<tenant>`) left in
-a URL, the client id, the scope or the audience stops the client before any request. The client authenticates with HTTP
-Basic (client_secret_basic), or sends only its id when it has no secret (a public client). A Bearer token is cached
-until shortly before it expires (30 seconds, or half its lifetime when that is shorter), for a day at most; a refresh
-token is not used: the client gets a new token. An error names the endpoint (its query masked: `?***`), the HTTP status
-and the provider's error code, never a secret, and is raised without the frames of Authlib. The tokens and the
-Authorization values it returns have a masked repr (SecretText, Credential).
+must be the configured one); both must use https, except on localhost (or with allow_http, AUTH_ALLOW_HTTP=1; the token
+endpoint of an https issuer always uses https), and have no user info, @ after the host (a literal @ is percent-encoded
+as %40), backslash or control character (a host another URL parser could read differently); a redirect is an error,
+never followed. An example placeholder (`<tenant>`) left in a URL, the client id, the scope or the audience stops the
+client before any request. The client authenticates with HTTP Basic (client_secret_basic), or sends only its id when it
+has no secret (a public client). A Bearer token is cached until shortly before it expires (30 seconds, or half its
+lifetime when that is shorter), for a day at most; a refresh token is not used: the client gets a new token. An error
+names the endpoint (its query masked: `?***`), the HTTP status and the provider's error code, never a secret, and is
+raised without the frames of Authlib. The tokens and the Authorization values it returns have a masked repr (SecretText,
+Credential).
 """
 
 import base64
@@ -178,9 +179,10 @@ def _host_of(url: str) -> str | None:
     return host if host == (sent_to or "").lower().strip("[]") else None
 
 
-def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> str:
+def _url_problem(url: str, what: str, settings: AuthSettings, query: bool, https_only: bool = False) -> str:
     """Why `url` cannot carry a secret, or "": one host for every parser, no #, no ? unless `query`, no placeholder
-    left, https, or http to localhost (or with allow_http). The message masks the query of the URL (see _masked)."""
+    left, https, or (unless `https_only`) http to localhost or with allow_http. The message masks the query of the URL
+    (see _masked)."""
     host = _host_of(url)
     if host is None:
         # The URL is not shown: user info can hold a password.
@@ -195,19 +197,23 @@ def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> st
     if _has_placeholder(url):
         return f"AuthClient: replace the placeholder in {what} ({_masked(url)})."
     scheme = urlsplit(url).scheme
-    if host and (scheme == "https" or (scheme == "http" and (host in LOOPBACK_HOSTS or settings.allow_http))):
+    if host and scheme == "https":
+        return ""
+    if https_only:
+        return f"AuthClient: {what} ({_masked(url)}) must be an https URL, as the issuer is."
+    if host and scheme == "http" and (host in LOOPBACK_HOSTS or settings.allow_http):
         return ""
     return (
         f"AuthClient: {what} ({_masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
     )
 
 
-def _check_url(url: str, what: str, settings: AuthSettings, query: bool = True) -> str:
+def _check_url(url: str, what: str, settings: AuthSettings, query: bool = True, https_only: bool = False) -> str:
     """`url` when it can carry a secret (see _url_problem), or an AuthError."""
     # pytest leaves this frame out of a traceback, and `url` (which can hold a password in its user info) is deleted
     # before the raise, so neither --tb=long nor --full-trace prints it with the arguments of the frame.
     __tracebackhide__ = True
-    problem = _url_problem(url, what, settings, query)
+    problem = _url_problem(url, what, settings, query, https_only)
     if problem:
         del url
         raise AuthError(problem)
@@ -319,11 +325,18 @@ class AuthClient:
         return self._discovery
 
     def token_endpoint(self) -> str:
-        """The token endpoint: token_url, or the one of the discovery document."""
+        """The token endpoint: token_url, or the one of the discovery document, which is https when the issuer is."""
         if self._settings.token_url:
             return _check_url(self._settings.token_url, "the token URL (AUTH_TOKEN_URL)", self._settings)
+        # AUTH_ALLOW_HTTP and localhost are for an http test provider: the document of an https issuer cannot send the
+        # credentials over http, to another host or to whatever listens on a local port. The endpoint is no local (a
+        # frame would show it, user info and all, under --showlocals), and the issuer is read once discovery() has
+        # checked it.
         return _check_url(
-            self.discovery()["token_endpoint"], "the token endpoint of the discovery document", self._settings
+            self.discovery()["token_endpoint"],
+            "the token endpoint of the discovery document",
+            self._settings,
+            https_only=urlsplit(self._settings.issuer).scheme == "https",
         )
 
     def access_token(self) -> SecretText:

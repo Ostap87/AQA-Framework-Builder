@@ -8,6 +8,7 @@ import sys
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -457,6 +458,34 @@ def test_the_token_endpoint_of_the_discovery_document_follows_the_url_rules(
         client.access_token()
     assert "stub-password" not in str(error.value)
     assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_the_token_endpoint_of_an_https_issuer_is_https(oidc_stub: OidcStub, monkeypatch: pytest.MonkeyPatch) -> None:
+    # AUTH_ALLOW_HTTP=1 and localhost are for an http test provider: the discovery document of an https issuer that
+    # announces http, to another host or to a local port, would send the credentials in clear text. The documents are
+    # served here (the stub has no TLS); the refused endpoints include the stub's, so a request would show there.
+    announced: dict[str, str] = {}
+
+    def discovery(url: str, **_: object) -> SimpleNamespace:
+        issuer = url.removesuffix("/.well-known/openid-configuration")
+        document = {"issuer": issuer, "token_endpoint": announced[issuer]}
+        return SimpleNamespace(status_code=200, json=lambda: document)
+
+    monkeypatch.setattr(requests, "get", discovery)
+    tls = "https://idp.example.test/realms/aqa"
+    refused = r"the token endpoint of the discovery document \(http://.*\) must be an https URL, as the issuer is"
+    for endpoint in (f"{oidc_stub.issuer}/token", "http://localhost:8180/token", "http://idp.example.test/token"):
+        announced[tls] = endpoint
+        with pytest.raises(AuthError, match=refused):
+            AuthClient(stub_settings(oidc_stub, issuer=tls, allow_http=True)).access_token()
+    assert oidc_stub.token_requests == []
+    announced[tls] = "https://idp.example.test/token"
+    assert AuthClient(stub_settings(oidc_stub, issuer=tls)).token_endpoint() == "https://idp.example.test/token"
+    # An http issuer keeps its rules: http to localhost, or to another host with AUTH_ALLOW_HTTP=1.
+    plain = "http://idp.example.test/realms/aqa"
+    announced[plain] = "http://idp.example.test/token"
+    assert AuthClient(stub_settings(oidc_stub, issuer=plain, allow_http=True)).token_endpoint() == announced[plain]
 
 
 @pytest.mark.smoke

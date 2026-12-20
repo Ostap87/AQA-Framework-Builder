@@ -189,7 +189,7 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
   it('masks the user info of URLs in the settings and leaves no frame that shows it (R-P332)', () => {
     const client = text(tree, `src/${PKG}/auth/auth_client.py`);
     expect(client).toContain('        shown.update(issuer=_masked(self.issuer), token_url=_masked(self.token_url))\n');
-    expect(client).toContain('    __tracebackhide__ = True\n    problem = _url_problem(url, what, settings, query)\n    if problem:\n        del url\n');
+    expect(client).toContain('    __tracebackhide__ = True\n    problem = _url_problem(url, what, settings, query, https_only)\n    if problem:\n        del url\n');
     expect(client).toContain('_NOT_JSON = (ValueError, RecursionError)');
     expect(client).toContain('            except Exception as error:\n');
     expect(client).not.toContain('AuthlibBaseError');
@@ -509,6 +509,11 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(tests).toContain('def test_a_redirect_of_the_discovery_document_is_not_followed(oidc_stub: OidcStub) -> None:');
     expect(tests).toContain('def test_the_token_endpoint_of_the_discovery_document_follows_the_url_rules(');
     expect(tests).toContain('def test_http_to_another_host_is_allowed_with_the_opt_in() -> None:');
+    // R-P681: the token endpoint that an https issuer announces is https, even on localhost or with AUTH_ALLOW_HTTP.
+    expect(client).toContain('            https_only=urlsplit(self._settings.issuer).scheme == "https",\n');
+    expect(client).toContain('        return f"AuthClient: {what} ({_masked(url)}) must be an https URL, as the issuer is."\n');
+    expect(tests).toContain('def test_the_token_endpoint_of_an_https_issuer_is_https(oidc_stub: OidcStub, monkeypatch: pytest.MonkeyPatch) -> None:');
+    expect(readme).toContain('the token endpoint that the discovery\n  document of an https issuer names must be https too');
     expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
   });
