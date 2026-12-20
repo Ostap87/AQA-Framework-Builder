@@ -919,7 +919,7 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   the zip before it installs the bundle, and a zip that does not match fails the job. It also fails when
   `@gatling.io/cli` changes version until the bundle version and SHA-256 in the workflow follow it (the `tests` job
   checks the version on pull requests too, so such a bump fails before it is merged), and when `GATLING_HOME` is set
-  in that job.{{/if}}
+  in that job to anything other than `~/.gatling`.{{/if}}
 {{/if}}
 {{#if has.artillery}}
 - **Artillery** (`{{@root.pm.run}} perf:artillery`, `{{pathOf "tests/nonfunctional/artillery/"}}`): an HTTP scenario (`demo-sut.yml`) and
@@ -1650,9 +1650,9 @@ Dependabot (`.github/dependabot.yml`) opens a pull request every week with the m
 packages (`package.json` and `{{@root.pm.lockFile}}`){{#if has.githubActions}} and one with the GitHub Actions updates{{/if}}; each major update comes as its own pull
 request. It needs no setup on GitHub.com: enable "Dependabot version updates" if the organisation turned it off.
 {{#if has.gatlingJs}}
-The Gatling packages (`@gatling.io/*`) come in a pull request of their own{{#if has.githubActions}}: it fails its checks until the
-Gatling steps of job `nonfunctional` in `.github/workflows/tests.yml` install the bundle of the new version (see
-"Non-functional checks"){{/if}}.
+The Gatling packages (`@gatling.io/*`) come in a pull request of their own, with all their updates, major ones
+included{{#if has.githubActions}}: it fails its checks until the Gatling steps of job `nonfunctional` in
+`.github/workflows/tests.yml` install the bundle of the new version (see "Non-functional checks"){{/if}}.
 {{/if}}
 
 {{/if}}

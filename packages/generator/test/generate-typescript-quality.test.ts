@@ -126,11 +126,13 @@ describe('Dependabot and Renovate (plan 7f1d1)', () => {
     expect(groups['gatling']).toEqual({ patterns: ['@gatling.io/*'] });
     expect(text(actions, file)).toContain('so that pull\n# request fails until the Gatling steps of that job follow the new version.\n');
     expect(text(actions, file)).not.toContain('"');
-    expect(text(actions, 'README.md')).toContain('The Gatling packages (`@gatling.io/*`) come in a pull request of their own: it fails');
+    // Review R2-5: the group has no update-types, so Gatling majors come in it too, not on their own.
+    expect(text(actions, file)).toContain('of their own, with all their updates, major ones\n# included: a dependency goes');
+    expect(text(actions, 'README.md')).toContain('of their own, with all their updates, major ones\nincluded: it fails');
     const jenkins = gen({ vcs: ['github'], ci: ['jenkins'], quality: ['dependabot'], nonfunctional: ['gatling-js'] });
     expect(Object.keys(yamlOf(jenkins, file)['updates'][0]['groups'])).toEqual(['gatling', 'test-stack']);
     expect(text(jenkins, file)).not.toContain('Job nonfunctional');
-    expect(text(jenkins, 'README.md')).toContain('The Gatling packages (`@gatling.io/*`) come in a pull request of their own.\n');
+    expect(text(jenkins, 'README.md')).toContain('come in a pull request of their own, with all their updates, major ones\nincluded.\n');
     const plain = gen({ vcs: ['github'], ci: ['github-actions'], quality: ['dependabot'] });
     expect(Object.keys(yamlOf(plain, file)['updates'][0]['groups'])).toEqual(['test-stack']);
     expect(text(plain, file)).not.toContain('Gatling');
