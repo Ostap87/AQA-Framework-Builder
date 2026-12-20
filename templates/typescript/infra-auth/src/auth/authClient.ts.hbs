@@ -161,6 +161,30 @@ export function describeAuthSettings(settings: AuthSettings): string {
   );
 }
 
+/**
+ * `settings` that print without the secret, the password, the user info and the query of the URLs: console.log
+ * (util.inspect) shows describeAuthSettings(), JSON.stringify the same fields masked. The values stay readable and the
+ * object is frozen; a copy (`{ ...settings }`) is a plain object again.
+ */
+export function redactedAuthSettings(settings: AuthSettings): AuthSettings {
+  const redacted = {
+    ...settings,
+    issuer: masked(settings.issuer),
+    tokenUrl: masked(settings.tokenUrl),
+    clientSecret: settings.clientSecret === '' ? '' : '***',
+    password: settings.password === '' ? '' : '***',
+  };
+  return Object.freeze(
+    Object.defineProperties(
+      { ...settings },
+      {
+        toJSON: { value: () => redacted },
+        [Symbol.for('nodejs.util.inspect.custom')]: { value: () => describeAuthSettings(settings) },
+      },
+    ),
+  );
+}
+
 export class AuthClient {
   readonly #settings: AuthSettings;
   readonly #now: () => number;

@@ -254,7 +254,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
     expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(13);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(14);
     for (const name of [
       'a URL that can hide a password is refused without showing it',
       'http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set',
@@ -294,7 +294,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
     expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(13);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(14);
     const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
     expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");
@@ -311,6 +311,21 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(spec).toContain("const withKey = 'http://idp.example.test/token?code=' + FAKE;");
     expect(spec).toContain("'(http://idp.example.test/token?***)',");
     expect(spec).toContain("expect(describeAuthSettings(withQuery)).not.toContain('tenant=a');");
+  });
+
+  it('authSettings() prints without the client secret and the password, as Settings.toString() in Java (S-5)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain('export function redactedAuthSettings(settings: AuthSettings): AuthSettings {');
+    expect(client).toContain("[Symbol.for('nodejs.util.inspect.custom')]: { value: () => describeAuthSettings(settings) },");
+    expect(client).toContain('toJSON: { value: () => redacted },');
+    const providers = text(tree, 'src/auth/authProviders.ts');
+    expect(providers).toContain("import { AuthClient, redactedAuthSettings } from './authClient.ts';");
+    expect(providers).toContain('  return redactedAuthSettings({\n    issuer: auth.issuer || example.issuer,');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("test('the settings print without the secret and the password', { tag: '@smoke' }, () => {");
+    expect(spec).toContain("expect(printed).not.toContain('stub-password');");
+    expect(text(tree, 'README.md')).toContain('`authSettings()` prints (`console.log`, `JSON.stringify`) without the client secret');
   });
 
   it('AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint on another host (FU-7)', () => {

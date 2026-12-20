@@ -1,12 +1,13 @@
 {{#if project.includeExamples}}
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { inspect } from 'node:util';
 {{#if has.logging}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';
 {{/if}}
-{{fitImport "AuthClient, MAX_LIFETIME_SECONDS, REFRESH_MARGIN_MS, describeAuthSettings" "src/auth/authClient.ts"}}
+{{fitImport "AuthClient, MAX_LIFETIME_SECONDS, REFRESH_MARGIN_MS, describeAuthSettings, redactedAuthSettings" "src/auth/authClient.ts"}}
 import type { AuthSettings } from '{{importOf "src/auth/authClient.ts"}}';
 import { authorizedRequest } from '{{importOf "src/auth/authRequest.ts"}}';
 
@@ -177,6 +178,24 @@ test.describe('AuthClient (OIDC stub)', () => {
 
     expect(message).toContain('answered 401: invalid_client');
     expect(message).not.toContain('wrong-stub-secret');
+  });
+
+  test('the settings print without the secret and the password', { tag: '@smoke' }, () => {
+    const redacted = redactedAuthSettings(
+      settings({ tokenUrl: `${issuer}/token?code=${FAKE}`, username: 'aqa-user', password: 'stub-password' }),
+    );
+
+    // console.log prints through util.inspect, a report or a log often through JSON.stringify.
+    const prints = [inspect(redacted), inspect({ settings: redacted }), JSON.stringify({ settings: redacted })];
+    for (const printed of prints) {
+      expect(printed).toContain('aqa-user');
+      expect(printed).not.toContain(CLIENT_SECRET);
+      expect(printed).not.toContain('stub-password');
+      expect(printed).not.toContain(FAKE);
+    }
+    expect(redacted.clientSecret).toBe(CLIENT_SECRET);
+    expect(redacted.password).toBe('stub-password');
+    expect(Object.isFrozen(redacted)).toBe(true);
   });
 
   test('the bearer token reaches a protected API through the request context', { tag: '@smoke' }, async () => {
