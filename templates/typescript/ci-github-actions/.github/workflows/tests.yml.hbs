@@ -491,7 +491,7 @@ jobs:
 
       - name: Record the visual baselines
         if: env.RECORD_BASELINES == 'true'
-        run: {{@root.pm.exec}} playwright test --grep @visual --workers=1 --update-snapshots=all
+        run: {{@root.pm.run}} test:visual{{#if (eq @root.pm.name "npm")}} --{{/if}} --update-snapshots=all
 
       - name: Upload the recorded baselines
         if: env.RECORD_BASELINES == 'true'

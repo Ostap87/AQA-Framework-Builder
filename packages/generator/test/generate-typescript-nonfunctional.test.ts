@@ -264,11 +264,16 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       for (const step of steps.slice(steps.indexOf(baselines) + 1)) expect(step.if, step.name ?? step.uses).toMatch(/baselines|RECORD_BASELINES/);
       expect(steps.find((s) => s.name === 'Install the dependencies')!.if).toBe(active);
       expect(steps.find((s) => s.run === 'npm run test:visual')!.if).toBe("steps.baselines.outputs.found == 'true' && env.RECORD_BASELINES != 'true'");
-      // Never recorded on the schedule: that would accept any change as the new baseline.
+      // Never recorded on the schedule: that would accept any change as the new baseline. QA QT-6: through the script, so
+      // the recording runs exactly the tests and options of test:visual (npm needs `--` before the extra argument).
       expect(steps.find((s) => s.name === 'Record the visual baselines')).toMatchObject({
         if: "env.RECORD_BASELINES == 'true'",
-        run: 'npx playwright test --grep @visual --workers=1 --update-snapshots=all',
+        run: 'npm run test:visual -- --update-snapshots=all',
       });
+      for (const buildtool of ['pnpm', 'yarn']) {
+        const other = jobSteps(text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'], buildtool: [buildtool] })), CI['github-actions']!.file), 'visual');
+        expect(other.find((s) => s.name === 'Record the visual baselines')!.run, buildtool).toBe(`${buildtool} run test:visual --update-snapshots=all`);
+      }
       expect(steps.find((s) => s.name === 'Upload the recorded baselines')!.with).toMatchObject({ name: 'visual-baselines', 'if-no-files-found': 'error' });
       expect(content).toContain('# - manually with "Record the visual baselines"');
       const readme = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), 'README.md');
