@@ -63,6 +63,9 @@ describe('ci workflow', () => {
     const script = steps[read]!.run!;
     expect(script).toContain("grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml");
     expect(script).toContain('echo "version=$versions" >> "$GITHUB_OUTPUT"');
+    // Only an x.y.z reaches GITHUB_OUTPUT, and setup-uv is skipped without it: never the latest uv (security review RN3-4).
+    expect(script).toContain("grep -Eqx '[0-9]+\\.[0-9]+\\.[0-9]+'");
+    expect(script.indexOf('grep -Eqx')).toBeLessThan(script.indexOf('>> "$GITHUB_OUTPUT"'));
     expect(steps[read]?.['continue-on-error']).toBe(true);
     const buildDir = new URL('../../../catalog/python/options/build/', import.meta.url);
     const pinned = new Set(
@@ -83,10 +86,23 @@ describe('ci workflow', () => {
     // catalog-freshness.yml runs the py-* combos with every combo, after a Java bump (plan 7i2), and after a Python
     // bump (plan 9i): uv and the Pythons are set up only then.
     if (name === 'catalog-freshness.yml') {
-      for (const step of [steps[read], steps[uv], steps[install]]) {
+      for (const step of [steps[read], steps[install]]) {
         expect(step?.if).toBe("steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'");
       }
+      expect(steps[uv]?.if).toBe("(steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true') && steps.uv-version.outcome == 'success'");
+      // The bot job can write and runs freshly bumped packages: it never saves a uv cache CI would restore (RN3-1).
+      expect(steps[uv]?.with?.['save-cache']).toBe(false);
+    } else {
+      expect(steps[uv]?.if).toBe("steps.uv-version.outcome == 'success'");
+      expect(steps[uv]?.with?.['save-cache']).toBeUndefined();
     }
+  });
+
+  it('bounds the PyPI steps of the freshness bot, so a stalled request cannot cost the Java and TypeScript bumps (plan 9i, RN3-2)', () => {
+    const steps = workflow('catalog-freshness.yml').jobs['freshness']!.steps as { id?: string; 'timeout-minutes'?: number; 'continue-on-error'?: boolean }[];
+    const minutes = Object.fromEntries(['freshness_py', 'metrics_py', 'status_py'].map((id) => [id, steps.find((s) => s.id === id)?.['timeout-minutes']]));
+    expect(minutes).toEqual({ freshness_py: 20, metrics_py: 30, status_py: 15 });
+    expect(steps.filter((s) => s.id?.endsWith('_py')).every((s) => s['continue-on-error'] === true)).toBe(true);
   });
 
   it('uploads the Playwright report and the traces of the app job on failure', () => {

@@ -123,9 +123,15 @@ jobs:
             echo "::error::catalog/python/options/build must pin exactly one uv@x.y.z, found: $(echo $versions)"
             exit 1
           fi
+          if ! printf '%s\n' "$versions" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::the uv version of catalog/python/options/build is no x.y.z: $versions"
+            exit 1
+          fi
           echo "version=$versions" >> "$GITHUB_OUTPUT"
       - name: Set up uv
         id: uv
+        # Without the catalog's uv the step is skipped, never the latest uv (security review RN3-4).
+        if: steps.uv-version.outcome == 'success'
         continue-on-error: true
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:

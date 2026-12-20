@@ -1,3 +1,5 @@
+import { fetchWithTimeout, REQUEST_TIMEOUT_MS } from '../http-timeout.ts';
+
 /** Read-only access to the GitHub REST API (plan 3f2); tests inject a fake (no network in unit tests). */
 export interface GithubClient {
   /** `GET /repos/{owner}/{repo}`; GitHub follows renames, so `fullName` may differ from the requested name. */
@@ -5,10 +7,11 @@ export interface GithubClient {
   /** `GET /repos/{owner}/{repo}/releases/latest` (no pre-releases or drafts); `null` on 404 (no release). */
   latestRelease(fullName: string): Promise<{ tag: string; publishedAt: string } | null>;
   /**
-   * `GET /repos/{owner}/{repo}/commits/{ref}`: the commit SHA a tag or branch points at; `null` on 404 (plan 9i, N3: the
-   * setup-uv pin of the Python generator). Optional: fakes without it skip the SHA check.
+   * The commit SHA of a tag: `GET /repos/{owner}/{repo}/git/ref/tags/{tag}` (an exact match), following an annotated tag
+   * (`GET /repos/{owner}/{repo}/git/tags/{sha}`) to its commit; `null` when the tag does not exist (plan 9i, N3: the
+   * setup-uv pin of the Python generator, security review RN3-3). Optional: without it a commit pin is not checked.
    */
-  commitOf?(fullName: string, ref: string): Promise<string | null>;
+  tagCommit?(fullName: string, tag: string): Promise<string | null>;
 }
 
 export interface GithubRepository {
@@ -39,6 +42,8 @@ export interface HttpGithubClientOptions {
   concurrency?: number;
   retries?: number;
   retryDelayMs?: number;
+  /** The timeout of one request (default 30 s); a timeout is retried like a network error. */
+  timeoutMs?: number;
 }
 
 export const GITHUB_API = 'https://api.github.com';
@@ -66,6 +71,7 @@ export function httpGithubClient(options: HttpGithubClientOptions = {}): GithubC
   const retries = options.retries ?? 2;
   const retryDelayMs = options.retryDelayMs ?? 1000;
   const limit = limiter(options.concurrency ?? 4);
+  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const headers: Record<string, string> = {
     accept: 'application/vnd.github+json',
     'x-github-api-version': '2022-11-28',
@@ -78,18 +84,20 @@ export function httpGithubClient(options: HttpGithubClientOptions = {}): GithubC
     const url = `${baseUrl}${path}`;
     for (let attempt = 0; ; attempt++) {
       let response: Response | undefined;
+      let text: string | undefined;
       let failure: unknown;
       try {
-        response = await limit(() => doFetch(url, { headers }));
+        ({ response, text } = await limit(() => fetchWithTimeout(doFetch, url, headers, timeoutMs)));
       } catch (error) {
         failure = error;
+        response = undefined;
       }
       const retryable = response === undefined || response.status >= 500;
       if (!retryable || attempt >= retries) {
         if (response === undefined) throw new Error(`GET ${url}: ${String(failure)}`);
         if (response.status === 404) return undefined;
         if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
-        return (await response.json()) as Record<string, unknown>;
+        return JSON.parse(text ?? '') as Record<string, unknown>;
       }
       if (retryDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
     }
@@ -113,9 +121,16 @@ export function httpGithubClient(options: HttpGithubClientOptions = {}): GithubC
       if (body === undefined) return null;
       return { tag: String(body['tag_name']), publishedAt: day(String(body['published_at'])) };
     },
-    async commitOf(fullName, ref) {
-      const body = await get(`/repos/${fullName}/commits/${encodeURIComponent(ref)}`);
-      return body === undefined ? null : String(body['sha']);
+    async tagCommit(fullName, tag) {
+      let body = await get(`/repos/${fullName}/git/ref/tags/${encodeURIComponent(tag)}`);
+      for (let depth = 0; body !== undefined; depth++) {
+        const object = (body['object'] ?? {}) as { type?: unknown; sha?: unknown };
+        if (typeof object.sha !== 'string' || !/^[0-9a-f]{40}$/.test(object.sha)) return null;
+        if (object.type === 'commit') return object.sha;
+        if (object.type !== 'tag' || depth >= 4) return null;
+        body = await get(`/repos/${fullName}/git/tags/${object.sha}`);
+      }
+      return null;
     },
   };
 }

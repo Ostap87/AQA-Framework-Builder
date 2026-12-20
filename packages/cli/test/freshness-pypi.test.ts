@@ -5,7 +5,7 @@ import { applyReport, templateNotes } from '../src/freshness/apply.ts';
 import { catalogPythonMinors, checkFreshness } from '../src/freshness/check.ts';
 import type { GroupResult } from '../src/freshness/check.ts';
 import { freshnessEntry } from '../src/freshness/command.ts';
-import { httpPypiClient, pypiGithubRepo, PypiNotFoundError } from '../src/freshness/pypi.ts';
+import { DOWNLOADS_OUTAGE_IN_A_ROW, httpPypiClient, pypiGithubRepo, PypiNotFoundError } from '../src/freshness/pypi.ts';
 import { actionPins, checkPythonCi, httpEndoflifeClient, pythonMinorChecks } from '../src/freshness/python-ci.ts';
 import { renderMarkdown } from '../src/freshness/report.ts';
 import type { FullReport } from '../src/freshness/report.ts';
@@ -14,6 +14,7 @@ import type { CatalogFile } from '../src/freshness/targets.ts';
 import type { GithubClient } from '../src/metrics/github.ts';
 import { fakeClient } from './freshness-fake.ts';
 import { fakePypi } from './pypi-fake.ts';
+import { hangOnce } from './timeout-fake.ts';
 
 const TODAY = '2026-12-17';
 const OLD = '2026-11-01';
@@ -218,6 +219,46 @@ describe('httpPypiClient (plan 9i, N3)', () => {
     expect(await client.weeklyDownloads(['httpx', 'ghost', 'fresh'])).toEqual(new Map([['httpx', 4]]));
     await expect(client.weeklyDownloads(['busy'])).rejects.toThrow('HTTP 429');
   });
+
+  it('keeps the counts already read when one project fails after its retries, and gives up on an outage (RN3-7)', async () => {
+    const week = (n: number) => ({ status: 200, body: { data: { last_week: n } } });
+    const url = (name: string) => `https://pypistats.org/api/packages/${name}/recent?period=week`;
+    const { fetchImpl, calls } = fakeFetch({
+      [url('a')]: week(1),
+      [url('limited')]: [{ status: 429 }, { status: 429 }, { status: 429 }],
+      [url('b')]: week(2),
+      [url('broken')]: [{ status: 503 }, { status: 503 }, { status: 503 }],
+      [url('c')]: week(3),
+    });
+    const client = httpPypiClient({ fetch: fetchImpl, retries: 2, retryDelayMs: 0, statsIntervalMs: 0 });
+    expect(await client.weeklyDownloads(['a', 'limited', 'b', 'broken', 'c'])).toEqual(new Map([['a', 1], ['b', 2], ['c', 3]]));
+
+    expect(calls.filter((c) => c.url === url('limited'))).toHaveLength(3);
+
+    // DOWNLOADS_OUTAGE_IN_A_ROW failures in a row: the service is down, the rest is not asked.
+    expect(DOWNLOADS_OUTAGE_IN_A_ROW).toBe(3);
+    const names = ['ok', 'x1', 'x2', 'x3', 'later', 'more', 'most'];
+    const failing = fakeFetch({ [url('ok')]: week(5), [url('x1')]: { status: 500 }, [url('x2')]: { status: 500 }, [url('x3')]: { status: 500 } });
+    const service = httpPypiClient({ fetch: failing.fetchImpl, retries: 0, retryDelayMs: 0, statsIntervalMs: 0 });
+    await expect(service.weeklyDownloads(names)).rejects.toThrow('HTTP 500');
+    expect(failing.calls.map((c) => c.url)).toEqual(['ok', 'x1', 'x2', 'x3'].map(url));
+    // 404s are projects without a count, never an outage.
+    const missing = fakeFetch({ [url('ok')]: week(5) });
+    const unknown = httpPypiClient({ fetch: missing.fetchImpl, retries: 0, retryDelayMs: 0, statsIntervalMs: 0 });
+    expect(await unknown.weeklyDownloads(names)).toEqual(new Map([['ok', 5]]));
+
+    // Scattered failures of more than half of the projects are an outage too.
+    const half = fakeFetch({ [url('a')]: week(1), [url('x1')]: { status: 500 }, [url('b')]: week(2), [url('x2')]: { status: 500 }, [url('x3')]: { status: 500 } });
+    const halfDown = httpPypiClient({ fetch: half.fetchImpl, retries: 0, retryDelayMs: 0, statsIntervalMs: 0 });
+    await expect(halfDown.weeklyDownloads(['x1', 'a', 'x2', 'b', 'x3'])).rejects.toThrow('HTTP 500');
+  });
+
+  it('retries a PyPI request that times out (RN3-2)', async () => {
+    const fetchImpl = hangOnce(() => new Response(JSON.stringify(PROJECT), { status: 200 }));
+    const client = httpPypiClient({ fetch: fetchImpl, retryDelayMs: 0, statsIntervalMs: 0, timeoutMs: 10 });
+    expect((await client.project('httpx')).githubRepo).toBe('encode/httpx');
+    expect(fetchImpl.calls).toBe(2);
+  });
 });
 
 describe('Python CI actions and Python versions (plan 9i, N3, report-only)', () => {
@@ -237,8 +278,8 @@ describe('Python CI actions and Python versions (plan 9i, N3, report-only)', () 
         if (tag === undefined) throw new Error(`GET /repos/${name}/releases/latest: HTTP 503`);
         return { tag, publishedAt: '2026-12-01' };
       },
-      async commitOf(name, ref) {
-        return commits[`${name}@${ref}`] ?? null;
+      async tagCommit(name, tag) {
+        return commits[`${name}@${tag}`] ?? null;
       },
     };
   }
@@ -253,7 +294,7 @@ describe('Python CI actions and Python versions (plan 9i, N3, report-only)', () 
   it('reports a newer release, a commit that is not its tag and a GitHub failure without failing', async () => {
     const endoflife = { pythonCycles: async () => [] };
     const newer = await checkPythonCi({
-      github: github({ 'astral-sh/setup-uv': 'v10.5.0', 'actions/setup-python': 'v7.1.0' }, { 'astral-sh/setup-uv@v10.5.0': 'f'.repeat(40) }),
+      github: github({ 'astral-sh/setup-uv': 'v10.5.0', 'actions/setup-python': 'v7.1.0' }, { 'astral-sh/setup-uv@v10.5.0': 'f'.repeat(40), 'astral-sh/setup-uv@v10.4.2': SHA }),
       endoflife,
       files: FILES,
       catalogMinors: [],
@@ -288,6 +329,34 @@ describe('Python CI actions and Python versions (plan 9i, N3, report-only)', () 
     expect(markdown).toContain('pinned commit is not the commit of its tag');
   });
 
+  it('fails closed on a commit pin without its tag comment, with a tag GitHub does not know or with a future tag (RN3-3)', async () => {
+    const endoflife = { pythonCycles: async () => [] };
+    const check = async (text: string, commits: Record<string, string>) =>
+      (await checkPythonCi({
+        github: github({ 'astral-sh/setup-uv': 'v10.4.2' }, commits),
+        endoflife,
+        files: [{ path: '.github/workflows/ci.yml', text }],
+        catalogMinors: [],
+        today: TODAY,
+      })).actions[0]!;
+    const known = { 'astral-sh/setup-uv@v10.4.2': SHA };
+    const bare = await check(`      - uses: astral-sh/setup-uv@${SHA}\n`, known);
+    expect([bare.status, bare.error]).toEqual(['error', 'a commit pin needs its `# <tag>` comment']);
+    const ghost = await check(`      - uses: astral-sh/setup-uv@${SHA} # v10.4.2\n`, {});
+    expect([ghost.status, ghost.error]).toEqual(['sha-mismatch', 'tag v10.4.2 not found']);
+    // An impostor commit (a fork's commit served under the repository) claiming a tag that does not exist yet.
+    const impostor = await check(`      - uses: astral-sh/setup-uv@${'a'.repeat(40)} # v99.0.0\n`, known);
+    expect([impostor.status, impostor.latestSha, impostor.error]).toEqual(['sha-mismatch', SHA, 'tag v99.0.0 not found']);
+    const noLookup = await checkPythonCi({
+      github: { ...github({ 'astral-sh/setup-uv': 'v10.4.2' }, known), tagCommit: undefined },
+      endoflife,
+      files: FILES,
+      catalogMinors: [],
+      today: TODAY,
+    });
+    expect(noLookup.actions.find((a) => a.action === 'astral-sh/setup-uv')?.status).toBe('not-checked');
+  });
+
   it('reports the catalog Python minors against endoflife.date and a released minor the catalog lacks', () => {
     const cycles = [
       { name: '3.16', releaseDate: '2027-10-01' },
@@ -309,9 +378,19 @@ describe('Python CI actions and Python versions (plan 9i, N3, report-only)', () 
     const body = { result: { releases: [{ name: '3.14', releaseDate: '2025-10-07', eolFrom: '2030-10-31', isEol: false, latest: { name: '3.14.3' } }] } };
     const ok = httpEndoflifeClient({ fetch: (async () => new Response(JSON.stringify(body), { status: 200 })) as typeof fetch });
     expect(await ok.pythonCycles()).toEqual([{ name: '3.14', releaseDate: '2025-10-07', eolFrom: '2030-10-31', isEol: false, latest: '3.14.3' }]);
-    const down = httpEndoflifeClient({ fetch: (async () => new Response(null, { status: 502 })) as typeof fetch });
+    let calls = 0;
+    const down = httpEndoflifeClient({ fetch: (async () => (calls++, new Response(null, { status: 502 }))) as typeof fetch, retryDelayMs: 0 });
     const report = await checkPythonCi({ endoflife: down, files: [], catalogMinors: ['3.14'], today: TODAY });
     expect(report.pythonMinors).toEqual([]);
     expect(report.errors).toEqual(['endoflife.date: GET https://endoflife.date/api/v1/products/python: HTTP 502']);
+    expect(calls).toBe(3);
+  });
+
+  it('retries an endoflife.date request that times out (RN3-2)', async () => {
+    const body = { result: { releases: [{ name: '3.15' }] } };
+    const client = httpEndoflifeClient({ fetch: hangOnce(() => new Response(JSON.stringify(body), { status: 200 })), retryDelayMs: 0, timeoutMs: 10 });
+    expect(await client.pythonCycles()).toEqual([{ name: '3.15' }]);
+    const stuck = httpEndoflifeClient({ fetch: hangOnce(() => new Response(null), 99), retries: 1, retryDelayMs: 0, timeoutMs: 10 });
+    await expect(stuck.pythonCycles()).rejects.toThrow(/products\/python: .*(Timeout|abort)/i);
   });
 });

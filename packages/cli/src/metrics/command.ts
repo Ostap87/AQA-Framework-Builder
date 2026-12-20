@@ -22,9 +22,9 @@ export const METRICS_USAGE = `Usage: fb metrics [--write] [--older-than-days <n>
   Collects GitHub metrics (stars, archived, last push, latest release) of every option's githubRepo (plan 3f2, A3 tier 2).
   For a catalog with npm packages (plan 7i2) also the weekly downloads of every package (npm downloads API) and the
   GitHub metrics of the repository each package names. A Python catalog's PyPI projects (plan 9i) get their weekly
-  downloads from pypistats.org; a project without a pypistats.org count keeps its stale weekly downloads from the
-  existing metrics.json or is left out. When pypistats.org is unavailable (rate limit, outage) every project falls back
-  that way and collectedAt keeps that file's date.
+  downloads from pypistats.org; a project without a pypistats.org count (none, or one failing request) keeps its stale
+  weekly downloads from the existing metrics.json or is left out. When pypistats.org is down (3 failures in a row or
+  more than half failed) every project falls back that way and collectedAt keeps that file's date.
   Set GITHUB_TOKEN or GH_TOKEN to raise the API rate limit (unauthenticated: 60 requests per hour).
   --write            write <catalog>/metrics.json (default: print a summary only)
   --older-than-days  with --write: keep metrics.json without any request while it is younger than <n> days
@@ -134,10 +134,12 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
 
   const failures: string[] = [];
   // npm (plan 7i2): weekly downloads and the repository of each package's highest catalog version. PyPI (plan 9i): the
-  // same from pypistats.org and the project's URLs. A project pypistats.org has no count for (404, no `last_week`) keeps
+  // same from pypistats.org and the project's URLs. A project pypistats.org has no count for (404, no `last_week`, or
+  // its request failing after the retries while the service answers the others: security review RN3-7) keeps
   // its weekly downloads from the existing metrics.json (the cache) or, without a previous value, is left out (with its
-  // repository); the other projects keep their fresh counts and `collectedAt` is today. pypistats.org unavailable as a
-  // whole (rate limit, 5xx, network) is no failure either: every project falls back the same way and `collectedAt` keeps
+  // repository); the other projects keep their fresh counts and `collectedAt` is today. pypistats.org down as a whole
+  // (`DOWNLOADS_OUTAGE_IN_A_ROW` failures in a row, or most requests failing) is no failure either: every project falls
+  // back the same way and `collectedAt` keeps
   // the previous date, so the file never looks fresher than its downloads and the next `--older-than-days` run tries
   // pypistats.org again.
   const npm = registry !== 'npm' || packageVersions.size === 0 ? undefined : (deps.npm ?? httpNpmClient());

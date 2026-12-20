@@ -81,6 +81,7 @@ jobs:
       - name: Check PyPI and apply the Python bumps
         id: freshness_py
         continue-on-error: true
+        timeout-minutes: 20
         run: >-
           node packages/cli/src/main.ts freshness --apply --catalog catalog/python
           --json "$RUNNER_TEMP/freshness-py.json" --markdown "$RUNNER_TEMP/freshness-py.md"
@@ -110,6 +111,7 @@ jobs:
       - name: Refresh GitHub and PyPI metrics of the Python catalog (every 28 days)
         id: metrics_py
         continue-on-error: true
+        timeout-minutes: 30
         run: node packages/cli/src/main.ts metrics --write --older-than-days 28 --catalog catalog/python
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -138,6 +140,7 @@ jobs:
         id: status_py
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 15
         run: >-
           node packages/cli/src/main.ts status --catalog catalog/python
           --json "$RUNNER_TEMP/status-py.json" --markdown "$RUNNER_TEMP/status-py.md"
@@ -227,15 +230,23 @@ jobs:
             echo "::error::catalog/python/options/build must pin exactly one uv@x.y.z, found: $(echo $versions)"
             exit 1
           fi
+          if ! printf '%s\n' "$versions" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::the uv version of catalog/python/options/build is no x.y.z: $versions"
+            exit 1
+          fi
           echo "version=$versions" >> "$GITHUB_OUTPUT"
+      # Without the catalog's uv the step is skipped (never the latest uv, security review RN3-4). This job can write
+      # (contents, pull requests, issues) and runs freshly bumped packages: it restores the uv cache but never saves one
+      # that CI on the default branch would restore (save-cache: false, security review RN3-1).
       - name: Set up uv
         id: uv
-        if: steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'
+        if: (steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true') && steps.uv-version.outcome == 'success'
         continue-on-error: true
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ steps.uv-version.outputs.version }}
           enable-cache: true
+          save-cache: false
           cache-dependency-glob: |
             catalog/python/**/*.yaml
             templates/python/**

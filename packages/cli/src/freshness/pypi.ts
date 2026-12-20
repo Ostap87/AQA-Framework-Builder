@@ -3,6 +3,7 @@
  * network in unit tests). https://docs.pypi.org/api/json/, https://docs.pypi.org/api/index-api/ (PEP 691, PEP 792
  * project status), https://pypistats.org/api/
  */
+import { fetchWithTimeout, REQUEST_TIMEOUT_MS } from '../http-timeout.ts';
 import { day, githubRepoOf, limiter, retryAfterMs } from './npm.ts';
 
 /** One release of a project, from the `releases` of the JSON API. */
@@ -46,9 +47,10 @@ export interface PypiStatusClient {
 export interface PypiDownloadsClient {
   /**
    * Downloads of the last week (pypistats.org `recent?period=week`) of every name, keyed by the name as given. A name
-   * pypistats.org has no count for (404, no `last_week`) is left out of the map: `fb metrics` then falls back for that
-   * project only. Throws when the service is unavailable (rate limit or 5xx after the retries, network error, a body
-   * that is no JSON): `fb metrics` then falls back for every project.
+   * pypistats.org has no count for (404, no `last_week`) or that fails after the retries (rate limit, 5xx, network
+   * error or timeout, a body that is no JSON) is left out of the map: `fb metrics` then falls back for that project
+   * only. Throws when the service is down (`DOWNLOADS_OUTAGE_IN_A_ROW` failures in a row, or more than half of the
+   * names failed): `fb metrics` then falls back for every project.
    */
   weeklyDownloads(names: string[]): Promise<Map<string, number>>;
 }
@@ -60,6 +62,9 @@ export class PypiNotFoundError extends Error {
     this.name = 'PypiNotFoundError';
   }
 }
+
+/** That many pypistats.org failures in a row mean the service is down, not one project (security review RN3-7). */
+export const DOWNLOADS_OUTAGE_IN_A_ROW = 3;
 
 export const PYPI_URL = 'https://pypi.org';
 export const PYPISTATS_API = 'https://pypistats.org/api';
@@ -125,6 +130,8 @@ export interface HttpPypiClientOptions {
   retryDelayMs?: number;
   /** Pause between two pypistats.org requests, which rate-limits hard (default 1 s); tests pass 0. */
   statsIntervalMs?: number;
+  /** The timeout of one request (default 30 s); a timeout is retried like a network error. */
+  timeoutMs?: number;
 }
 
 export function httpPypiClient(options: HttpPypiClientOptions = {}): PypiClient & PypiStatusClient & PypiDownloadsClient {
@@ -136,25 +143,28 @@ export function httpPypiClient(options: HttpPypiClientOptions = {}): PypiClient 
   const limit = limiter(options.concurrency ?? 6);
   const statsLimit = limiter(1);
   const statsIntervalMs = options.statsIntervalMs ?? 1000;
+  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const cache = new Map<string, Promise<unknown>>();
 
-  /** The JSON body, or `undefined` on 404. Retries network errors, 5xx and 429 (rate limit) with backoff. */
+  /** The JSON body, or `undefined` on 404. Retries network errors and timeouts, 5xx and 429 (rate limit) with backoff. */
   async function get(url: string, accept?: string, run = limit): Promise<Record<string, unknown> | undefined> {
     const headers: Record<string, string> = { 'user-agent': 'aqa-framework-builder-freshness', ...(accept ? { accept } : {}) };
     for (let attempt = 0; ; attempt++) {
       let response: Response | undefined;
+      let text: string | undefined;
       let failure: unknown;
       try {
-        response = await run(() => doFetch(url, { headers }));
+        ({ response, text } = await run(() => fetchWithTimeout(doFetch, url, headers, timeoutMs)));
       } catch (error) {
         failure = error;
+        response = undefined;
       }
       const retryable = response === undefined || response.status >= 500 || response.status === 429;
       if (!retryable || attempt >= retries) {
         if (response === undefined) throw new Error(`GET ${url}: ${String(failure)}`);
         if (response.status === 404) return undefined;
         if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
-        return (await response.json()) as Record<string, unknown>;
+        return JSON.parse(text ?? '') as Record<string, unknown>;
       }
       const wait = response === undefined ? undefined : retryAfterMs(response.headers.get('retry-after'));
       const delay = retryDelayMs === 0 ? 0 : Math.max(wait ?? 0, retryDelayMs * 2 ** attempt);
@@ -202,16 +212,31 @@ export function httpPypiClient(options: HttpPypiClientOptions = {}): PypiClient 
     },
     async weeklyDownloads(names) {
       const counts = new Map<string, number>();
-      for (const name of [...new Set(names)]) {
-        const count = await cached(`downloads ${normalizePypiName(name)}`, async () => {
-          const url = `${stats}/packages/${normalizePypiName(name)}/recent?period=week`;
-          const body = await get(url, 'application/json', paced);
-          if (body === undefined) return undefined;
-          const value = ((body['data'] ?? {}) as Record<string, unknown>)['last_week'];
-          return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
-        });
+      const unique = [...new Set(names)];
+      let failed = 0;
+      let inARow = 0;
+      let last: unknown;
+      for (const name of unique) {
+        let count: number | undefined;
+        try {
+          count = await cached(`downloads ${normalizePypiName(name)}`, async () => {
+            const url = `${stats}/packages/${normalizePypiName(name)}/recent?period=week`;
+            const body = await get(url, 'application/json', paced);
+            if (body === undefined) return undefined;
+            const value = ((body['data'] ?? {}) as Record<string, unknown>)['last_week'];
+            return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
+          });
+          inARow = 0;
+        } catch (error) {
+          // One project failing keeps the counts already read; a run of failures means the service is down.
+          failed++;
+          last = error;
+          if (++inARow >= DOWNLOADS_OUTAGE_IN_A_ROW) throw error;
+          continue;
+        }
         if (count !== undefined) counts.set(name, count);
       }
+      if (failed * 2 > unique.length) throw last;
       return counts;
     },
   };

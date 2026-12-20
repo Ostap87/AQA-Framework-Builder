@@ -7,6 +7,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { staleness } from '@fb/engine';
+import { fetchWithTimeout, REQUEST_TIMEOUT_MS } from '../http-timeout.ts';
 import type { GithubClient } from '../metrics/github.ts';
 import { comparePep440 } from './pep440.ts';
 
@@ -27,8 +28,9 @@ export interface ActionPin {
 
 export interface ActionCheck extends ActionPin {
   /**
-   * `up-to-date`; `update`: a newer release; `sha-mismatch`: the pinned commit is not the commit of its tag;
-   * `error`: GitHub did not answer; `not-checked`: no GitHub client.
+   * `up-to-date`; `update`: a newer release; `sha-mismatch`: the pinned commit is not the commit of its tag, or its tag
+   * does not exist; `error`: GitHub did not answer, or a commit pin without its `# <tag>` comment; `not-checked`: no
+   * GitHub client (or one that cannot resolve tags, for a commit pin).
    */
   status: 'up-to-date' | 'update' | 'sha-mismatch' | 'error' | 'not-checked';
   latestTag?: string;
@@ -73,15 +75,49 @@ export interface EndoflifeClient {
 
 export const ENDOFLIFE_API = 'https://endoflife.date/api/v1';
 
-export function httpEndoflifeClient(options: { fetch?: typeof fetch; baseUrl?: string } = {}): EndoflifeClient {
+export interface HttpEndoflifeClientOptions {
+  fetch?: typeof fetch;
+  baseUrl?: string;
+  retries?: number;
+  /** Base of the linear wait before a retry; tests pass 0. */
+  retryDelayMs?: number;
+  /** The timeout of one request (default 30 s); a timeout is retried like a network error (security review RN3-2). */
+  timeoutMs?: number;
+}
+
+export function httpEndoflifeClient(options: HttpEndoflifeClientOptions = {}): EndoflifeClient {
   const doFetch = options.fetch ?? fetch;
   const base = (options.baseUrl ?? ENDOFLIFE_API).replace(/\/+$/, '');
+  const retries = options.retries ?? 2;
+  const retryDelayMs = options.retryDelayMs ?? 1000;
+  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
+  const headers = { accept: 'application/json', 'user-agent': 'aqa-framework-builder-freshness' };
+
+  /** The body; retries network errors, timeouts, 5xx and 429. */
+  async function get(url: string): Promise<string> {
+    for (let attempt = 0; ; attempt++) {
+      let answer: { response: Response; text?: string } | undefined;
+      let failure: unknown;
+      try {
+        answer = await fetchWithTimeout(doFetch, url, headers, timeoutMs);
+      } catch (error) {
+        failure = error;
+      }
+      const status = answer?.response.status;
+      const retryable = status === undefined || status >= 500 || status === 429;
+      if (!retryable || attempt >= retries) {
+        if (answer === undefined) throw new Error(`GET ${url}: ${String(failure)}`);
+        if (!answer.response.ok) throw new Error(`GET ${url}: HTTP ${status}`);
+        return answer.text ?? '';
+      }
+      if (retryDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+    }
+  }
+
   return {
     async pythonCycles() {
       const url = `${base}/products/python`;
-      const response = await doFetch(url, { headers: { accept: 'application/json', 'user-agent': 'aqa-framework-builder-freshness' } });
-      if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
-      const body = (await response.json()) as { result?: { releases?: Record<string, unknown>[] } };
+      const body = JSON.parse(await get(url)) as { result?: { releases?: Record<string, unknown>[] } };
       const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
       return (body.result?.releases ?? []).map((r): PythonCycle => {
         const latest = r['latest'];
@@ -147,12 +183,16 @@ async function checkAction(pin: ActionPin, github: GithubClient | undefined): Pr
     if (latest === null) return { ...pin, status: 'error', error: 'no GitHub release' };
     const result: ActionCheck = { ...pin, status: 'up-to-date', latestTag: latest.tag, latestPublishedAt: latest.publishedAt };
     const pinnedTag = isSha(pin.ref) ? pin.tag : pin.ref;
-    if (isSha(pin.ref) && github.commitOf !== undefined) {
-      const sha = await github.commitOf(pin.action, latest.tag);
+    if (isSha(pin.ref)) {
+      // A commit pin is checked against the commit of its own tag, the latest one or an older one (QA QN3-3), and fails
+      // closed: no tag comment, a tag GitHub does not know or no tag lookup is never up to date (security review RN3-3).
+      if (pin.tag === undefined) return { ...result, status: 'error', error: 'a commit pin needs its `# <tag>` comment' };
+      if (github.tagCommit === undefined) return { ...result, status: 'not-checked' };
+      const sha = await github.tagCommit(pin.action, latest.tag);
       if (sha !== null) result.latestSha = sha;
-      // The pinned commit is checked against its own tag, the latest one or an older one (QA QN3-3).
-      const pinnedSha = pin.tag === undefined ? null : bare(pin.tag) === bare(latest.tag) ? sha : await github.commitOf(pin.action, pin.tag);
-      if (pinnedSha !== null && pinnedSha !== pin.ref) result.status = 'sha-mismatch';
+      const pinnedSha = bare(pin.tag) === bare(latest.tag) ? sha : await github.tagCommit(pin.action, pin.tag);
+      if (pinnedSha === null) return { ...result, status: 'sha-mismatch', error: `tag ${pin.tag} not found` };
+      if (pinnedSha !== pin.ref) result.status = 'sha-mismatch';
     }
     if (result.status === 'up-to-date' && (pinnedTag === undefined || comparePep440(bare(latest.tag), bare(pinnedTag)) > 0)) result.status = 'update';
     return result;
