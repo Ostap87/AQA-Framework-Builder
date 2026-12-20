@@ -1,0 +1,7 @@
+{{#if project.includeExamples}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+"""Tests of the remote and cloud browser settings."""
+{{else}}
+"""Tests of the secret redaction of the test reports."""
+{{/if}}
+{{/if}}

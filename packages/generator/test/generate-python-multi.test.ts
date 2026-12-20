@@ -431,6 +431,47 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     }
   });
 
+  it('long valid names keep the Infrastructure and axe-core lines within the line length of Ruff (QA 9h QH-13)', () => {
+    const long = (prefix: string): string => `${prefix}${'x'.repeat(64 - prefix.length)}`;
+    // Every option of the Infrastructure step that can go together (Podman excludes Docker; QM1-1), the identity
+    // providers and secret stores and the axe-core checks of both web engines.
+    const identity = ['auth0', 'okta', 'keycloak', 'entra-id', 'generic-oidc', 'hashicorp-vault', 'aws-secrets-manager'];
+    const playwright = {
+      ...ALL_CORE,
+      infrastructure: [
+        'docker', 'playwright-server', 'azure-playwright', 'browserstack-web', 'sauce-labs-web', 'testmu-ai-web', ...identity,
+      ],
+      nonfunctional: ['axe-playwright'],
+    };
+    const webDriver = {
+      ...ALL_CORE,
+      web: ['selenium'],
+      api: ['requests'],
+      infrastructure: ['selenium-grid', ...identity],
+      nonfunctional: ['axe-selenium'],
+    };
+    const renames = {
+      'framework-core': long('core-'), 'framework-ui': long('ui-'), tests: long('tests-'), 'ui-tests': long('ui-tests-'),
+      'e2e-tests': long('e2e-'),
+    };
+    // Ruff's E501 leaves out a trailing pragma comment (`# nosec B105  # why`, `# noqa: …`, `# type: ignore[…]`).
+    const width = (line: string): number => line.replace(/\s+# (nosec|noqa|type:)\b.*$/, '').length;
+    for (const includeExamples of [true, false]) for (const choices of [playwright, webDriver]) {
+      const project = { artifactId: long('a'), includeExamples };
+      const single = multi(choices, undefined, project);
+      for (const selection of [multi(choices, renames, project), { ...single, structure: 'single' as const }]) {
+        const tree = generatePy(selection);
+        if (includeExamples) expect(tree.has(selection.structure === 'multi' ? 'conftest.py' : 'tests/conftest.py')).toBe(true);
+        const tooLong = [...tree.keys()]
+          .filter((path) => path.endsWith('.py'))
+          .flatMap((path) => text(tree, path).split('\n').filter((line) => width(line) > 120).map((line) => `${path}: ${line}`));
+        const engine = choices === webDriver ? 'selenium' : 'playwright';
+        expect(tooLong, `${selection.structure}, ${engine}, examples: ${includeExamples}`).toEqual([]);
+      }
+    }
+    // Eight large projects: more than the default 5 s while the other test files run in parallel.
+  }, 60_000);
+
   it('the .env files and the Code quality section name the files of the modules (QF5)', () => {
     const tree = generatePy(multi({ ...ALL_CORE, config: ['python-dotenv'] }));
     const envPy = `framework/framework-core/src/${PKG}_core/config/env.py`;

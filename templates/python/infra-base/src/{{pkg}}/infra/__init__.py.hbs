@@ -1,0 +1,137 @@
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+"""Where the browsers of the tests run when not on this machine: the connect options of the conftest.py fixture."""
+{{else}}
+"""The secrets the conftest.py redaction masks in the test reports: the environment variables that hold them."""
+{{/if}}
+
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+from collections.abc import Mapping
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+from typing import Any, Final
+from urllib.parse import parse_qsl, urlsplit
+
+from playwright.sync_api import Browser, BrowserType
+from playwright.sync_api import Error as PlaywrightError
+
+from .redact import redact, secret_forms
+
+PLAYWRIGHT_VERSION: Final = "{{py.playwright}}"
+"""The Playwright version of this project: a Playwright server must run the same one, and a cloud is told it."""
+{{else}}
+from typing import Final
+
+{{/if}}
+{{!-- One comment per group keeps the tuple on its lines for ruff format, also with one name (QA 9h QH-10). --}}
+SECRET_VARIABLES: Final = (
+{{#if has.playwrightServer}}
+    # Playwright server: the whole endpoint, which can hold a token
+    "PW_TEST_CONNECT_WS_ENDPOINT",
+{{/if}}
+{{#if has.azurePlaywright}}
+    # Azure Playwright Testing: the access token
+    "PLAYWRIGHT_SERVICE_ACCESS_TOKEN",
+{{/if}}
+{{#if has.browserstackWeb}}
+    # BrowserStack: the user name and the access key
+    "BROWSERSTACK_USERNAME",
+    "BROWSERSTACK_ACCESS_KEY",
+{{/if}}
+{{#if has.sauceLabsWeb}}
+    # Sauce Labs: the user name and the access key
+    "SAUCE_USERNAME",
+    "SAUCE_ACCESS_KEY",
+{{/if}}
+{{#if has.testmuAiWeb}}
+    # TestMu AI: the user name and the access key
+    "LT_USERNAME",
+    "LT_ACCESS_KEY",
+{{/if}}
+{{#if has.seleniumGrid}}
+    # Selenium Grid: the whole URL, which can hold a user and a password
+    "BROWSER_REMOTE_URL",
+{{/if}}
+{{#if has.authClient}}
+    # The identity provider: the client secret and the password of the test user
+    "AUTH_CLIENT_SECRET",
+    "AUTH_PASSWORD",
+{{/if}}
+{{#if has.hashicorpVault}}
+    # HashiCorp Vault: the token
+    "VAULT_TOKEN",
+{{/if}}
+{{#if has.awsSecretsManager}}
+    # AWS: the secret key and the session token
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_SESSION_TOKEN",
+{{/if}}
+)
+{{!-- The cloud clause only with a cloud browser (QA 9h re-check 1); the Playwright server endpoint is the one secret of playwright-server (review 9h RV9-3). --}}
+"""The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks){{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}: the keys and
+the user names, which name the paid account{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}, and the secrets of the {{#if has.authClient}}identity provider{{#if (or has.hashicorpVault has.awsSecretsManager)}} and the {{/if}}{{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secret store{{/if}}{{/if}}{{else}}{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}: the
+secrets of the {{#if has.authClient}}identity provider{{#if (or has.hashicorpVault has.awsSecretsManager)}} and the {{/if}}{{/if}}{{#if (or has.hashicorpVault has.awsSecretsManager)}}secret store{{/if}}{{/if}}{{/if}}.{{#if has.seleniumGrid}}
+The URL of the Selenium Grid is one of them: it can hold a user and a password.{{/if}}{{#if has.playwrightServer}}
+The endpoint of the Playwright server is one of them: a server behind a proxy can take a token in it.{{/if}}"""
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+_LAUNCH_OPTIONS_HEADER: Final = "x-playwright-launch-options"
+
+
+class ConnectOptions(dict[str, Any]):
+    """The keyword arguments of BrowserType.connect, which can hold the keys of a cloud (in the endpoint or a header).
+
+    Its repr and str, which pytest prints for a fixture value, a local (--showlocals) or an assertion, name only the
+    endpoint without its user, query and fragment, and the sorted keys: never a key, a token or a header value.
+    """
+
+    def shown_endpoint(self) -> str:
+        """The endpoint without its user, query and fragment."""
+        url = urlsplit(str(self.get("endpoint", "")))
+        return f"{url.scheme}://{url.netloc.rpartition('@')[2]}{url.path}" if url.scheme else ""
+
+    def secrets(self) -> list[str]:
+        """What may hold a key: the endpoint, its user, query and query values, the header values (`secret_forms`)."""
+        __tracebackhide__ = True  # pytest prints no local of this frame: the keys
+        endpoint = str(self.get("endpoint", ""))
+        url = urlsplit(endpoint)
+        headers: dict[str, str] = self.get("headers") or {}
+        values = [endpoint, url.query, url.fragment, url.netloc.rpartition("@")[0]]
+        values += [value for _, value in parse_qsl(url.query)]
+        values += [value for name, value in headers.items() if name != _LAUNCH_OPTIONS_HEADER]
+        return secret_forms(values)
+
+    def __repr__(self) -> str:
+        return f"ConnectOptions(endpoint={self.shown_endpoint()!r}, keys={sorted(self)!r})"
+
+    __str__ = __repr__
+
+
+def connect(browser_type: BrowserType, options: ConnectOptions) -> Browser:
+    """BrowserType.connect whose failure names no key: a Playwright error (its message and call log name the endpoint
+    with its query, Playwright's frames hold the headers) becomes a ConnectionError with the endpoint without its query
+    and the first line of the message, the keys masked.
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys
+    try:
+        return browser_type.connect(**options)
+    except PlaywrightError as error:
+        reason = redact(error.message.splitlines()[0] if error.message else type(error).__name__, options.secrets())
+    # Raised outside the except block: the Playwright error, its message and its frames are gone.
+    raise ConnectionError(f"{browser_type.name} could not connect to {options.shown_endpoint()}: {reason}") from None
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+
+
+def cloud_build(environ: Mapping[str, str]) -> str:
+    """The build a cloud groups the sessions of one run under: CLOUD_BUILD (e.g. the CI run), else the project name."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
+    return environ.get("CLOUD_BUILD", "").strip() or {{json project.artifactId}}
+
+
+def required(environ: Mapping[str, str], keys: tuple[str, ...], message: str) -> list[str]:
+    """The values of the keys, stripped; a missing or blank one raises ValueError with the message."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
+    values = [environ.get(key, "").strip() for key in keys]
+    if not all(values):
+        raise ValueError(message)
+    return values
+{{/if}}
+{{/if}}

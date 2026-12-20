@@ -1,0 +1,42 @@
+"""BrowserStack Automate: a Playwright browser in the BrowserStack cloud (CLOUD_BROWSER=browserstack).
+
+The capabilities go JSON- and URL-encoded into the CDP endpoint, as BrowserStack documents it for Playwright without its
+SDK. BROWSERSTACK_LOCAL=true lets the cloud browser open the addresses of this machine through BrowserStack Local, which
+must run already (the BrowserStackLocal binary); without it the cloud browser opens public addresses only.
+"""
+
+import json
+from collections.abc import Mapping
+from typing import Final
+from urllib.parse import quote
+
+from . import PLAYWRIGHT_VERSION, ConnectOptions, cloud_build, required
+
+BROWSERSTACK_ENDPOINT: Final = "wss://cdp.browserstack.com/playwright"
+
+# A Playwright engine -> the BrowserStack browser; Chromium takes BROWSERSTACK_BROWSER (chrome, edge,
+# playwright-chromium).
+_BROWSERS: Final = {"firefox": "playwright-firefox", "webkit": "playwright-webkit"}
+
+
+def browserstack_connect_options(environ: Mapping[str, str], engine: str) -> ConnectOptions:
+    """The connect options of a BrowserStack session for the engine, with BROWSERSTACK_USERNAME and _ACCESS_KEY."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
+    username, access_key = required(
+        environ,
+        ("BROWSERSTACK_USERNAME", "BROWSERSTACK_ACCESS_KEY"),
+        "BrowserStack needs BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY.",
+    )
+    browser = _BROWSERS.get(engine) or environ.get("BROWSERSTACK_BROWSER", "").strip() or "chrome"
+    capabilities = {
+        "browser": browser,
+        "browser_version": "latest",
+        "os": "Windows",
+        "os_version": "11",
+        "build": cloud_build(environ),
+        "browserstack.username": username,
+        "browserstack.accessKey": access_key,
+        "browserstack.local": str(environ.get("BROWSERSTACK_LOCAL", "").strip().lower() == "true").lower(),
+        "client.playwrightVersion": PLAYWRIGHT_VERSION,
+    }
+    return ConnectOptions(endpoint=f"{BROWSERSTACK_ENDPOINT}?caps={quote(json.dumps(capabilities))}")

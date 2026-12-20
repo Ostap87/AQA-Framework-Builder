@@ -1,0 +1,296 @@
+"""Accessibility scans with axe-core (https://github.com/dequelabs/axe-core) in the browser a WebDriver drives.
+
+The project carries axe-core itself: vendor/axe-core/axe.min.js of the axe-core npm package (licence MPL-2.0, next to
+it; vendor/axe-core/README.md says where it comes from and how to update it). The checker verifies its SHA-256 and sends
+the script with every scan: execute_async_script evaluates it in a function scope of its own and runs that copy of
+axe-core, so an axe-core the page ships (any version, as window.axe or to an AMD loader) does not replace it. The scan
+fails when a script of the page could intercept the copy while it loads (an accessor or read-only window.axe, an
+accessor on Object.prototype) and when run or version of the loaded copy are not its own data properties; before the
+run starts, window.axe is the page's again. A page script can still tamper with the built-ins axe-core uses (Promise,
+Array, DOM methods): the check is no defence against a hostile page. The browser returns only the fields the report
+keeps; reports and errors name the page without its user info, query and fragment, which may carry secrets. The
+content of iframes is not scanned (`iframes: false`): axe needs its script in every frame, and the checker evaluates it
+in the top document only.
+Automatic rules find about half of the WCAG issues: keyboard use and screen readers still need a manual check.
+"""
+
+import hashlib
+import json
+import re
+from collections.abc import Callable
+from functools import cache
+from pathlib import Path
+from typing import Any, Protocol, TypedDict, cast
+from urllib.parse import urlsplit
+
+{{pyImport py.packages.core ".config.env" "PROJECT_ROOT"}}
+
+AXE_VERSION = "4.14.1"
+AXE_SCRIPT = PROJECT_ROOT / "vendor" / "axe-core" / "axe.min.js"
+AXE_SHA256 = "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c"
+"""The SHA-256 of axe.min.js of https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz."""
+WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]
+"""The WCAG 2.0, 2.1 and 2.2 rules of levels A and AA."""
+AXE_OPTIONS = {"runOnly": {"type": "tag", "values": WCAG_TAGS}, "resultTypes": ["violations"], "iframes": False}
+"""`iframes: false`: axe scans a frame only with its script injected there, and the checker injects the top document."""
+HTML_LIMIT = 300
+"""The characters of an element's HTML the report keeps."""
+REPORTS_DIR = PROJECT_ROOT / "nonfunctional-reports" / "a11y"
+
+_PAGE_SIZE = "return document.getElementsByTagName('*').length;"
+_AXE_SOURCE_SLOT = "/* the verified axe.min.js */"
+_RUN_AXE = """
+const [expected, options, htmlLimit, done] = arguments;
+const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const accessor = (found) => found !== undefined && (own(found, "get") || own(found, "set"));
+// A setter of the page would receive the axe-core instance while it loads (it sets window.axe, axe.version, ...).
+for (let target = window; target !== null; target = Object.getPrototypeOf(target)) {
+  const found = Object.getOwnPropertyDescriptor(target, "axe");
+  if (found !== undefined && (accessor(found) || !found.writable)) {
+    done({ error: "window.axe of the page is an accessor or read-only: it could intercept the vendored axe-core" });
+    return;
+  }
+}
+const hooks = Reflect.ownKeys(Object.prototype).filter(
+  (key) => key !== "__proto__" && accessor(Object.getOwnPropertyDescriptor(Object.prototype, key)),
+);
+if (hooks.length > 0) {
+  const names = hooks.map(String).join(", ");
+  done({ error: `Object.prototype has accessors of the page (${names}): they could intercept the vendored axe-core` });
+  return;
+}
+const previous = Object.getOwnPropertyDescriptor(window, "axe");
+let axeCore;
+try {
+  // module and define are parameters: axe-core exports itself to this module and to no AMD loader of the page.
+  axeCore = (function (module, exports, define) {
+/* the verified axe.min.js */
+;
+    return module.exports;
+  })({ exports: {} }, undefined, undefined);
+} catch (error) {
+  done({ error: `the vendored axe-core did not load: ${error}` });
+  return;
+}
+if (axeCore === null || typeof axeCore !== "object") {
+  done({ error: "the vendored axe-core did not export itself" });
+  return;
+}
+const data = (key) => {
+  const found = Object.getOwnPropertyDescriptor(axeCore, key);
+  return found !== undefined && !accessor(found) && found.writable ? found.value : undefined;
+};
+const version = data("version");
+const run = data("run");
+if (version !== expected) {
+  done({ error: `the vendored script is axe-core ${version}, expected ${expected}` });
+  return;
+}
+if (typeof run !== "function") {
+  done({ error: "run of the vendored axe-core is not its own function: a script of the page replaced it" });
+  return;
+}
+// axe-core set window.axe while it loaded: the page gets its own back and cannot reach the copy during the run.
+if (previous === undefined) {
+  delete window.axe;
+} else {
+  window.axe = previous.value;
+}
+if (window.axe === axeCore) {
+  done({ error: "the vendored axe-core stays reachable as window.axe of the page" });
+  return;
+}
+const short = (html) => (html.length > htmlLimit ? `${html.slice(0, htmlLimit)}...` : html);
+Reflect.apply(run, axeCore, [document, options]).then(
+  (results) => done({
+    url: results.url,
+    violations: results.violations.map((rule) => ({
+      id: rule.id,
+      impact: rule.impact,
+      help: rule.help,
+      helpUrl: rule.helpUrl,
+      nodes: rule.nodes.map((node) => ({
+        target: node.target,
+        html: short(node.html),
+        failureSummary: node.failureSummary,
+      })),
+    })),
+  }),
+  (error) => done({ error: String(error) }),
+);
+"""
+"""Runs the copy of axe-core it carries (in place of _AXE_SOURCE_SLOT), never window.axe of the page; it fails when a
+script of the page could intercept that copy while it loads, and hides the copy from the page before the run."""
+REPORT_NAME = re.compile(r"[\w.-]{1,200}")
+"""A report name: letters, digits, "_", "." and "-", so the report stays in the reports directory on every OS."""
+REPORT_NAME_BYTES = 200
+"""The longest report name in UTF-8 bytes: with ".json", it fits the 255 bytes of a file name on Linux and macOS."""
+
+
+class ScriptDriver(Protocol):
+    """What the checker needs of a WebDriver: a Selenium WebDriver and the driver of SeleniumBase's `sb` both fit."""
+
+    @property
+    def current_url(self) -> str: ...
+
+    @property
+    def timeouts(self) -> Any: ...
+
+    def execute_script(self, _script: str, /, *_args: Any) -> Any: ...
+
+    def execute_async_script(self, _script: str, /, *_args: Any) -> Any: ...
+
+
+class Node(TypedDict):
+    """An element that fails a rule: its selector (frames joined by a space, shadow roots by " >> ")."""
+
+    target: str
+    html: str
+    failure_summary: str
+
+
+class Violation(TypedDict):
+    """One axe violation, shortened for the report."""
+
+    id: str
+    impact: str
+    help: str
+    help_url: str
+    nodes: list[Node]
+
+
+@cache
+def _axe_source() -> str:
+    """The vendored axe-core script, once its SHA-256 matches AXE_SHA256."""
+    content = AXE_SCRIPT.read_bytes()
+    found = hashlib.sha256(content).hexdigest()
+    if found != AXE_SHA256:
+        raise RuntimeError(
+            f"{AXE_SCRIPT} is not axe-core {AXE_VERSION}: SHA-256 {found}, expected {AXE_SHA256}. If you did not"
+            " replace it, an editor or git changed its line endings or trailing whitespace (.editorconfig and"
+            " .gitattributes leave vendor/ as it is); restore it from the npm package (vendor/axe-core/README.md)."
+        )
+    return content.decode("utf-8")
+
+
+@cache
+def _run_axe_script() -> str:
+    """_RUN_AXE with the verified axe-core in it."""
+    return _RUN_AXE.replace(_AXE_SOURCE_SLOT, _axe_source(), 1)
+
+
+def _target(target: list[Any]) -> str:
+    """An axe target as one selector: a list is a path through shadow roots."""
+    return " ".join(" >> ".join(part) if isinstance(part, list) else str(part) for part in target)
+
+
+def violations_of(result: dict[str, Any]) -> list[Violation]:
+    """The violations of the payload _RUN_AXE returns."""
+    return [
+        Violation(
+            id=found["id"],
+            impact=found.get("impact") or "unknown",
+            help=found["help"],
+            help_url=found["helpUrl"],
+            nodes=[
+                Node(
+                    target=_target(node["target"]),
+                    html=node["html"],
+                    failure_summary=node.get("failureSummary") or "",
+                )
+                for node in found["nodes"]
+            ],
+        )
+        for found in result["violations"]
+    ]
+
+
+def _shown(url: str) -> str:
+    """The page URL a report or an error names: without its user info, query and fragment, which may carry secrets."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if ":" in host:
+        host = f"[{host}]"
+    netloc = host if parts.port is None else f"{host}:{parts.port}"
+    return parts._replace(netloc=netloc, query="", fragment="").geturl()
+
+
+def _unless_failing(explain: Callable[[], str | None]) -> str | None:
+    """An explanation of a failed scan, or None when asking the driver fails too (the browser may be gone)."""
+    try:
+        return explain()
+    except Exception:
+        return None
+
+
+def _is_timeout(error: Exception) -> bool:
+    """Selenium raises TimeoutException when a script outruns the script timeout (no import: SeleniumBase also fits)."""
+    return any(kind.__name__ in ("TimeoutException", "ScriptTimeoutException") for kind in type(error).__mro__)
+
+
+class AccessibilityChecker:
+    """Scans the page that is open and writes the violations to nonfunctional-reports/a11y/<name>.json."""
+
+    def __init__(self, driver: ScriptDriver, reports_dir: Path = REPORTS_DIR) -> None:
+        self.driver = driver
+        self.reports_dir = reports_dir
+
+    def scan(self, name: str) -> list[Violation]:
+        """The WCAG A and AA violations of the page that is open; `name` names the JSON report."""
+        if not REPORT_NAME.fullmatch(name) or not name.strip(".") or len(name.encode("utf-8")) > REPORT_NAME_BYTES:
+            raise ValueError(
+                f"report name {name!r} is not a file name: 1 to 200 letters, digits, '_', '.' or '-' (at most"
+                f" {REPORT_NAME_BYTES} bytes in UTF-8), not dots only"
+            )
+        url = self.driver.current_url
+        script = _run_axe_script()
+        try:
+            result = cast(
+                "dict[str, Any]", self.driver.execute_async_script(script, AXE_VERSION, AXE_OPTIONS, HTML_LIMIT)
+            )
+        except Exception as error:
+            # The explanations ask the driver again: when that fails too, the original error stands.
+            moved = _unless_failing(lambda: self._moved_from(url))
+            if moved is not None:
+                raise RuntimeError(moved) from error
+            hint = _unless_failing(self._timeout_hint) if _is_timeout(error) else None
+            if hint is not None:
+                raise TimeoutError(hint) from error
+            raise
+        moved = self._moved_from(url)
+        if moved is not None:
+            raise RuntimeError(moved)
+        if "error" in result:
+            raise RuntimeError(f"axe-core failed on {_shown(url)}: {result['error']}")
+        violations = violations_of(result)
+        report = {"url": _shown(result.get("url") or url), "axe_version": AXE_VERSION, "violations": violations}
+        self.reports_dir.mkdir(parents=True, exist_ok=True)
+        (self.reports_dir / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        return violations
+
+    def _moved_from(self, url: str) -> str | None:
+        """Why the scan does not count when the page navigated during it: its violations would mix two pages."""
+        now = self.driver.current_url
+        if now == url:
+            return None
+        return (
+            f"the page navigated during the axe scan, from {_shown(url)} to {_shown(now)}; scan a page that has settled"
+        )
+
+    def _timeout_hint(self) -> str:
+        """Why axe.run outran the script timeout: the timeout and the size of the page."""
+        seconds = self.driver.timeouts.script
+        try:
+            elements = self.driver.execute_script(_PAGE_SIZE)
+        except Exception:
+            elements = "unknown number of"
+        return (
+            f"axe.run outran the WebDriver script timeout of {seconds} s on {_shown(self.driver.current_url)}"
+            f" ({elements} elements); raise it with driver.set_script_timeout(120) before the scan,"
+            " or scan a smaller page"
+        )
+
+
+def blocking(violations: list[Violation]) -> list[Violation]:
+    """The violations that block users: impact critical or serious."""
+    return [violation for violation in violations if violation["impact"] in ("critical", "serious")]

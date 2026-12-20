@@ -13,6 +13,8 @@ import pytest
 from {{py.packages.core}}.config.env import settings
 from {{py.packages.ui}}.pages.browser_use import agent
 
+_SECRETS = {"app_password": "x"}  # nosec B105  # a test value, not a credential
+
 
 @pytest.mark.smoke
 def test_browser_agent_model_names_a_known_provider() -> None:
@@ -30,8 +32,8 @@ def test_the_agent_may_navigate_to_the_application_host_only(base_url: str) -> N
 def test_the_secrets_are_typed_on_the_application_origin_only(base_url: str) -> None:
     parts = urlsplit(base_url)
     origin = f"{parts.scheme}://{parts.hostname}" + (f":{parts.port}" if parts.port else "")
-    secrets = agent.sensitive_data_of(f"{base_url}/login.html", {"app_password": "x"})
-    assert secrets == {origin: {"app_password": "x"}}
+    secrets = agent.sensitive_data_of(f"{base_url}/login.html", _SECRETS)
+    assert secrets == {origin: _SECRETS}
 
 
 @pytest.mark.parametrize(
@@ -43,12 +45,12 @@ def test_the_secrets_are_typed_on_the_application_origin_only(base_url: str) -> 
     ],
 )
 def test_the_secret_origin_is_the_one_the_browser_shows(url: str, origin: str) -> None:
-    assert agent.sensitive_data_of(url, {"app_password": "x"}) == {origin: {"app_password": "x"}}
+    assert agent.sensitive_data_of(url, _SECRETS) == {origin: _SECRETS}
 
 
 def test_the_secrets_refuse_an_ipv6_host() -> None:
     with pytest.raises(ValueError, match="IPv6"):
-        agent.sensitive_data_of("http://[::1]:8080/login", {"app_password": "x"})
+        agent.sensitive_data_of("http://[::1]:8080/login", _SECRETS)
 
 
 def test_the_agent_without_an_api_key_fails_with_a_hint() -> None:
@@ -71,7 +73,7 @@ def test_the_agent_logs_in(base_url: str) -> None:
         f"{base_url}/login.html",
         # The LLM sees the placeholder name app_password only; browser-use types the value. This is no sandbox (code
         # the model writes, a screenshot or a script of the page can still reveal it): use test-only credentials.
-        secrets={"app_password": "demo-password"},
+        secrets={"app_password": "demo-password"},  # nosec B105  # the demo app's test-only password
     )
 
     assert history.is_successful(), f"result: {history.final_result()!r}; errors: {history.errors()!r}"

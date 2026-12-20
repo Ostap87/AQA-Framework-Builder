@@ -1,0 +1,42 @@
+{{#if project.includeExamples}}
+"""A real token from the identity provider of AUTH_PROVIDER (the cloud run: `{{py.pm.run}}pytest -m cloud`).
+
+The settings come from {{#if has.pythonDotenv}}.env.<env> or {{/if}}the environment: AUTH_PROVIDER, the issuer and the client id of the
+provider (the presets of providers.py are placeholders), and AUTH_CLIENT_SECRET (or AUTH_USERNAME and AUTH_PASSWORD
+of a test user). Without them the test fails and says what to set: the cloud run is chosen on purpose, so it never
+passes without a token.
+"""
+
+import pytest
+
+{{pyImport py.packages.core ".auth.auth_client" "AuthClient"}}
+{{pyImport py.packages.core ".auth.providers" "auth_client"}}
+
+pytestmark = pytest.mark.cloud
+
+
+def token_checks(client: AuthClient) -> tuple[int, bool]:
+    """The length of a token and whether the client reuses it.
+
+    The token stays a local of this function, which has returned before an assertion fails: the test frame that
+    pytest prints (with its locals under `--showlocals`) never holds it.
+    """
+    token = client.access_token()
+    return len(token), client.access_token() == token
+
+
+def test_the_provider_issues_an_access_token_to_the_test_client() -> None:
+    client = auth_client()
+    if not client.settings.client_secret and not client.settings.username:
+        pytest.fail(
+            "The cloud run needs a test client of the identity provider: set AUTH_PROVIDER, AUTH_ISSUER (or "
+            "AUTH_TOKEN_URL), AUTH_CLIENT_ID and AUTH_CLIENT_SECRET (or AUTH_USERNAME and AUTH_PASSWORD).",
+            pytrace=False,
+        )
+
+    # Numbers and booleans only, with a message: pytest prints the values of a failed comparison and, under
+    # `--showlocals`, the locals of the test; the token is a credential.
+    length, reused = token_checks(client)
+    assert length > 20, f"The provider issued a token of {length} characters."
+    assert reused, "The client did not reuse its cached token."
+{{/if}}

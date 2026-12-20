@@ -1,0 +1,25 @@
+# The tests in a container: {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests (the smoke tests on the {{defaultEnv}} environment), or
+#   {{#if has.podman}}podman{{else}}docker{{/if}} build -t {{py.imageName}} . && {{#if has.podman}}podman{{else}}docker{{/if}} run --rm --shm-size=2g {{py.imageName}}
+# Another command: {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{py.pm.docker.run}}pytest
+# The Playwright image has the browsers of exactly this Playwright version ({{py.playwright}}); keep the tag in step with
+# playwright in pyproject.toml. Its own Python is 3.12 without venv: uv installs Python {{py.version}} of the project.
+# Only Playwright's own browsers are in it{{#if py.browsers.edge}} (and Microsoft Edge, installed below){{/if}}: compose.yaml clears PW_CHANNEL.
+FROM ghcr.io/astral-sh/uv:{{py.uv}} AS uv
+
+FROM mcr.microsoft.com/playwright/python:v{{py.playwright}}-noble
+COPY --from=uv /uv /uvx /usr/local/bin/
+# The tests run as the image's unprivileged pwuser, who owns the project's Python, the virtual environment and /tests.
+RUN install -d -o pwuser -g pwuser /tests /opt/uv-python{{#each py.pm.docker.owns}} {{this}}{{/each}}
+ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python UV_PYTHON_BIN_DIR=/opt/uv-python/bin UV_LINK_MODE=copy PATH=/opt/uv-python/bin:$PATH
+USER pwuser
+RUN uv python install {{py.version}}
+WORKDIR /tests
+COPY --chown=pwuser:pwuser . .
+RUN {{py.pm.docker.install}}
+{{#if py.browsers.edge}}
+# Microsoft Edge is not part of the Playwright image; its installer needs root.
+USER root
+RUN .venv/bin/playwright install msedge
+USER pwuser
+{{/if}}
+CMD {{py.pm.docker.run}}pytest -m smoke

@@ -1,0 +1,58 @@
+{{#if has.playwrightWeb}}
+"""A browser storage state with an access token, for web apps that keep their token in localStorage.
+
+Many single-page apps put the token of the signed-in user in localStorage after the OIDC login. A context created with
+this storage state starts signed in, without the login page: `browser.new_context(storage_state=...)`, or every test of
+a module with the `auth_storage_state` fixture:
+
+    @pytest.fixture
+    def browser_context_args(browser_context_args: dict[str, Any], auth_storage_state: StorageState) -> dict[str, Any]:
+        return {**browser_context_args, "storage_state": auth_storage_state}
+
+Set the localStorage key your app reads (AUTH_STORAGE_KEY, default access_token). An app that keeps its session in a
+cookie needs a real login instead: log in once in the browser and save `context.storage_state(path=".auth/state.json")`
+(`.auth/` is git-ignored: the file holds the session of the user).
+
+The token in the storage state is a SecretText: pytest prints the fixtures of a failed test (`auth_storage_state = ...`)
+and the dicts of a failed ==, and the token shows there as '***' (see SecretText for what it does not mask); Playwright
+sends its text.
+"""
+
+from urllib.parse import urlsplit
+
+from playwright.sync_api import StorageState
+
+{{pyImport py.packages.core ".auth.auth_client" "SecretText"}}
+
+DEFAULT_STORAGE_KEY = "access_token"
+
+
+DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def origin_of(url: str) -> str:
+    """`scheme://host[:port]` of a URL, lowercase and without user info or a default port: the origin the localStorage
+    entries belong to."""
+    parts = urlsplit(url)
+    scheme = parts.scheme.lower()
+    if scheme not in DEFAULT_PORTS or not parts.hostname:
+        raise ValueError(f'"{url}" is not an http(s) URL, so it has no origin for the storage state.')
+    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+    port = parts.port
+    return f"{scheme}://{host}" if port is None or port == DEFAULT_PORTS[scheme] else f"{scheme}://{host}:{port}"
+
+
+def token_storage_state(url: str, token: str, key: str = DEFAULT_STORAGE_KEY) -> StorageState:
+    """A storage state whose localStorage at the origin of `url` holds `token` under `key`; no cookies."""
+    try:
+        origin = origin_of(url)
+    except ValueError as error:
+        failure = error
+    else:
+        return {
+            "cookies": [],
+            "origins": [{"origin": origin, "localStorage": [{"name": key, "value": SecretText(token)}]}],
+        }
+    del token  # pytest prints the arguments of the frames of a traceback: the token must not be one of them
+    raise failure
+{{/if}}

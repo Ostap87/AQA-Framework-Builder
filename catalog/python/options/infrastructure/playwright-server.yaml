@@ -1,0 +1,69 @@
+id: playwright-server
+step: infrastructure
+group: remote-browsers
+name: Playwright server (Docker)
+summary:
+  en: >-
+    The browsers run in a Playwright server in Docker when PW_TEST_CONNECT_WS_ENDPOINT is set (the connect_options
+    fixture of pytest-playwright, with the addresses of this machine exposed to the remote browser), and on this machine
+    when it is empty, so the smoke run needs no server. A Docker check starts the server through Testcontainers 4.15.0.
+  uk: >-
+    Браузери працюють на Playwright-сервері в Docker, коли задано PW_TEST_CONNECT_WS_ENDPOINT (фікстура connect_options
+    із pytest-playwright, адреси цієї машини відкриті віддаленому браузеру), і на цій машині, коли значення порожнє, тож
+    smoke-запуску сервер не потрібен. Docker-перевірка запускає сервер через Testcontainers 4.15.0.
+details:
+  en: >-
+    Why chosen: the browsers run in the official Playwright Python image, so the test machine needs no browser install
+    and every run uses the same browser builds. What is generated: src/<package>/infra/remote_browser.py
+    (remote_connect_options: endpoint plus expose_network <loopback>, so the remote browser opens the demo app and
+    other localhost addresses through the connection), the connect_options fixture of tests/conftest.py,
+    PW_TEST_CONNECT_WS_ENDPOINT in .env.example, with the Docker or Podman option the playwright profile of compose.yaml
+    (mcr.microsoft.com/playwright/python of the project's version running playwright run-server on 127.0.0.1:3000),
+    tests/infra/test_playwright_server.py (smoke: the connect options; docker: a server started by Testcontainers opens
+    the demo app). The client and the server must have the same Playwright version; the server installs the playwright
+    package from PyPI on its start. PW_CHANNEL does not apply to remote browsers. Apache-2.0. When not: the browsers of
+    the test machine are enough, or a cloud service runs them.
+  uk: >-
+    Чому обирають: браузери працюють в офіційному образі Playwright для Python, тож тестовій машині не потрібно
+    встановлювати браузери, а кожен запуск використовує ті самі збірки. Що генерується: src/<пакет>/infra/remote_browser.py
+    (remote_connect_options: endpoint і expose_network <loopback>, тож віддалений браузер відкриває демо-застосунок та
+    інші адреси localhost через з'єднання), фікстура connect_options у tests/conftest.py, PW_TEST_CONNECT_WS_ENDPOINT у
+    .env.example, з опцією Docker або Podman — профіль playwright у compose.yaml (mcr.microsoft.com/playwright/python
+    версії проєкту, що запускає playwright run-server на 127.0.0.1:3000), tests/infra/test_playwright_server.py (smoke:
+    параметри з'єднання; docker: сервер, запущений через Testcontainers, відкриває демо-застосунок). Версії Playwright
+    клієнта й сервера мають збігатися; під час запуску сервер встановлює пакет playwright з PyPI. PW_CHANNEL на віддалені
+    браузери не впливає. Apache-2.0. Коли не підходить: достатньо браузерів тестової машини, або браузери запускає
+    хмарний сервіс.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The Playwright server serves the browsers of Playwright web tests; choose Playwright in the Web step.
+      uk: Playwright-сервер обслуговує браузери вебтестів Playwright; оберіть Playwright на кроці Web.
+    fixStep: web
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.66.0
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+    taggedRuns: [docker]
+templates: [docker-tests, infra-base, infra-remote-playwright]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/testcontainers/
+  - https://mcr.microsoft.com/en-us/artifact/mar/playwright/python/tags
+  - https://playwright.dev/python/docs/docker
+  - https://playwright.dev/python/docs/api/class-browsertype
+  - https://pypi.org/project/pytest-playwright/
+docsUrl: https://playwright.dev/python/docs/docker
+githubRepo: microsoft/playwright-python

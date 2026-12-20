@@ -148,6 +148,7 @@ describe('seleniumbase (plan 9g, L1)', () => {
       expect.objectContaining({ type: 'conflictsWith', options: ['playwright-web'], fixStep: 'web' }),
       expect.objectContaining({ type: 'conflictsWith', options: ['playwright-request'], fixStep: 'api' }),
       expect.objectContaining({ type: 'conflictsWith', options: ['browser-use'], fixStep: 'web' }),
+      expect.objectContaining({ type: 'conflictsWith', options: ['reportportal'], fixStep: 'reports' }),
     ]);
     expect(issueCodes({ web: ['seleniumbase'] })).toContain('SELECTED_DISABLED');
     expect(issueCodes({ web: ['seleniumbase', 'playwright-web'], api: ['requests'] })).toContain('SELECTED_DISABLED');

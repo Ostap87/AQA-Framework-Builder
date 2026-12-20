@@ -1,0 +1,47 @@
+id: infrastructure
+# Plan 9h (R-P280): after CI/CD (21) and before Learning (23). Containers, the Playwright server and the cloud browsers
+# (stream M1), the Selenium Grid (R-P400), identity providers and secret stores (stream M2, R-P300).
+order: 22
+title:
+  en: Infrastructure
+  uk: Інфраструктура
+learn:
+  en: >-
+    Infrastructure is what the tests need around them: containers that run the tests the same way everywhere, and
+    remote browsers on a server or in a cloud.
+  uk: >-
+    Інфраструктура — це все, що потрібно тестам довкола: контейнери, у яких тести йдуть однаково всюди, і віддалені
+    браузери на сервері чи в хмарі.
+select: multi
+required: false
+groups:
+  - id: containers
+    title:
+      en: "Containers"
+      uk: "Контейнери"
+  - id: remote-browsers
+    title:
+      en: "Remote browsers"
+      uk: "Віддалені браузери"
+  - id: cloud-browsers
+    title:
+      en: "Cloud browser farms"
+      uk: "Хмарні ферми браузерів"
+  # Plan 9h, stream M2 (R-P300): the groups and titles of TypeScript 7h.
+  - id: auth
+    title:
+      en: "Authentication (OIDC tokens)"
+      uk: "Автентифікація (токени OIDC)"
+  - id: secrets
+    title:
+      en: "Secret store"
+      uk: "Сховище секретів"
+# What every project already runs locally (R-P3 of Java). It is not an option; the wizard lists it read-only.
+defaults:
+  - id: local-browsers
+    title:
+      en: Local browsers
+      uk: Локальні браузери
+    summary:
+      en: Without a Playwright server or a cloud the tests start the browsers of the machine; the smoke run always does.
+      uk: Без Playwright-сервера чи хмари тести запускають браузери машини; smoke-запуск завжди так і робить.

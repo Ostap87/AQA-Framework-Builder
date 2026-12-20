@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pybrowserusepoetrymulti",
     "version": "0.1.0",
-    "description": "Poetry multi-module project with the browser-use agent and requests API tests, with ruff and mypy, on GitLab with GitLab CI and the English tutorial; the ai run is not executed",
+    "description": "Poetry multi-module project with the browser-use agent and requests API tests, with ruff, mypy, Bandit and Vulture, on GitLab with GitLab CI and the English tutorial; the ai run is not executed",
     "environments": [
       "dev",
       "stage"
@@ -41,7 +41,9 @@
     "reports": [],
     "quality": [
       "ruff",
-      "mypy"
+      "mypy",
+      "bandit",
+      "vulture"
     ],
     "vcs": [
       "gitlab"

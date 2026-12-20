@@ -1,0 +1,92 @@
+{{#if project.includeExamples}}
+"""The Playwright server settings, and a browser of a server in a container (`{{py.pm.run}}pytest -m docker`)."""
+
+import inspect
+from collections.abc import Iterator
+
+import pytest
+from playwright.sync_api import BrowserType, Playwright, expect
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import LogMessageWaitStrategy
+
+{{pyImport dockerHelper.module "container_host, publish_port, require_docker"}}
+{{pyImport py.packages.core ".infra" "PLAYWRIGHT_VERSION, connect"}}
+{{pyImport py.packages.core ".infra.remote_browser" "PLAYWRIGHT_IMAGE, remote_connect_options"}}
+
+# The playwright package alone (no dependencies, a wheel only): run-server needs its Node.js driver, not the Python API.
+SERVER_COMMAND = (
+    "python3 -m virtualenv -q /tmp/pw"
+    f" && /tmp/pw/bin/pip install -q --no-deps --only-binary=:all: playwright=={PLAYWRIGHT_VERSION}"
+    " && exec /tmp/pw/bin/playwright run-server --port 3000 --host 0.0.0.0"
+)
+
+
+@pytest.mark.smoke
+def test_a_local_server_url_becomes_the_connect_options_and_none_means_local_browsers() -> None:
+    options = remote_connect_options("ws://localhost:3000/")
+    assert options is not None
+    assert options == {"endpoint": "ws://localhost:3000/", "expose_network": "<loopback>"}
+    # The keys are the parameters of BrowserType.connect (Playwright 1.66 renamed ws_endpoint to endpoint).
+    inspect.signature(BrowserType.connect).bind(None, **options)
+    for local in ("ws://127.0.0.1:3000/", "ws://[::1]:3000/", "ws://playwright:3000/", "wss://localhost:3000/"):
+        assert remote_connect_options(local) == {"endpoint": local, "expose_network": "<loopback>"}, local
+    assert remote_connect_options("") is None
+    assert PLAYWRIGHT_IMAGE == f"mcr.microsoft.com/playwright/python:v{PLAYWRIGHT_VERSION}-noble"
+
+
+@pytest.mark.smoke
+def test_ws_is_for_local_hosts_only_and_a_server_elsewhere_gets_no_address_of_this_machine() -> None:
+    assert remote_connect_options("wss://grid.example.com/pw") == {"endpoint": "wss://grid.example.com/pw"}
+    # 167772165 is 10.0.0.5 and 0x7f000001 is 127.0.0.1 written as a number: an address, not a compose service name.
+    numbers = ("ws://167772165:3000/", "ws://0x7f000001/", "ws://0X0A000005:3000/", "ws://2130706433/")
+    for remote in ("ws://grid.example.com:3000/", "ws://10.0.0.5:3000/", "ws://[fe80::1]:3000/", *numbers):
+        with pytest.raises(ValueError, match="needs wss://"):
+            remote_connect_options(remote)
+
+
+@pytest.mark.smoke
+def test_errors_and_the_repr_name_the_scheme_and_the_host_only() -> None:
+    secrets = ("fake-user", "fake-secret", "fake-path", "fake-token")
+    with pytest.raises(ValueError, match=r"not http://localhost\.") as wrong_scheme:
+        remote_connect_options("http://fake-user:fake-secret@localhost:3000/fake-path?token=fake-token")
+    with pytest.raises(ValueError, match=r"ws://grid\.example\.com needs wss://") as unencrypted:
+        remote_connect_options("ws://fake-user:fake-secret@grid.example.com:3000/fake-path?token=fake-token")
+    options = remote_connect_options("wss://fake-user:fake-secret@grid.example.com/pw?token=fake-token")
+    assert repr(options) == "ConnectOptions(endpoint='wss://grid.example.com/pw', keys=['endpoint'])"
+    for shown in (str(wrong_scheme.value), str(unencrypted.value), repr(options), str(options)):
+        assert not [secret for secret in secrets if secret in shown], shown
+
+
+@pytest.fixture(scope="module")
+def playwright_server() -> Iterator[str]:
+    """A Playwright server in the official image, started the way compose.yaml starts it; yields its ws:// URL.
+
+    The server has no authentication: its port is published on 127.0.0.1 only with a local engine (publish_port), as
+    compose.yaml does.
+    """
+    require_docker()
+    # The first run pulls the image (about 2 GB) and the server installs playwright from PyPI.
+    container = (
+        DockerContainer(PLAYWRIGHT_IMAGE)
+        .with_command(["/bin/sh", "-c", SERVER_COMMAND])
+        .with_kwargs(user="pwuser", working_dir="/home/pwuser", init=True, shm_size="2g")
+        .waiting_for(LogMessageWaitStrategy("Listening on").with_startup_timeout(300))
+    )
+    with publish_port(container, 3000):
+        yield f"ws://{container_host(container)}:{container.get_exposed_port(3000)}/"
+
+
+@pytest.mark.docker
+def test_a_remote_chromium_opens_the_app_of_this_machine(
+    playwright: Playwright, playwright_server: str, base_url: str
+) -> None:
+    options = remote_connect_options(playwright_server)
+    assert options is not None
+    browser = connect(playwright.chromium, options)
+    try:
+        page = browser.new_page()
+        page.goto(f"{base_url}/login.html")
+        expect(page.get_by_role("button", name="Log in")).to_be_visible()
+    finally:
+        browser.close()
+{{/if}}

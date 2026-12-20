@@ -1,0 +1,174 @@
+{{#if project.includeExamples}}
+"""An in-process OpenID Connect stub for the tests of the token client: discovery, a token endpoint and a protected API.
+
+No identity provider and no network are needed: the stub listens on a free port of 127.0.0.1. Its client and its
+tokens are fixtures of the stub, not credentials.
+"""
+
+import base64
+import json
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+from urllib.parse import parse_qsl, unquote_plus, urlsplit
+
+STUB_CLIENT_ID = "stub-client"
+STUB_CLIENT_SECRET = "stub-only-secret"  # nosec B105  # a fixture of the stub, not a credential
+STUB_PUBLIC_CLIENT_ID = "stub-public-client"
+# A client whose secret has the characters that client_secret_basic form-encodes (RFC 6749 2.3.1).
+STUB_SPECIAL_CLIENT_ID = "stub-special:client"
+STUB_SPECIAL_CLIENT_SECRET = "a:b%c+d e/é"  # nosec B105  # a fixture of the stub, not a credential
+_STUB_SECRETS = {STUB_CLIENT_ID: STUB_CLIENT_SECRET, STUB_SPECIAL_CLIENT_ID: STUB_SPECIAL_CLIENT_SECRET}
+# Public clients whose token answer is unusual, for the error handling of the client.
+STUB_ODD_CLIENTS: dict[str, dict[str, object]] = {
+    "stub-malformed-expiry": {"expires_in": "soon"},
+    "stub-infinite-expiry": {"expires_in": float("inf")},  # sent as the JSON extension Infinity
+    "stub-nan-expiry": {"expires_in": float("nan")},  # sent as the JSON extension NaN
+    "stub-boolean-expiry": {"expires_in": True},
+    "stub-huge-expiry": {"expires_in": 10**400},  # an integer no float can hold
+    "stub-endless-expiry": {"expires_in": 1e308},
+    "stub-mac-token": {"token_type": "mac"},  # nosec B105  # a token type, not a token
+    "stub-expired-token": {"expires_in": 0},
+    "stub-negative-expiry": {"expires_in": -60},
+    "stub-short-expiry": {"expires_in": 40},
+    "stub-string-expiry": {"expires_in": "120"},
+    "stub-no-expiry": {"expires_in": None},  # left out of the answer
+}
+# A public client whose token answer is JSON nested too deep for json (RecursionError).
+STUB_DEEP_JSON_CLIENT_ID = "stub-deep-json"
+_DEEP_JSON = "[" * 100_000 + "]" * 100_000
+{{#if has.playwrightWeb}}
+# A page of the stub app: it shows the token the app finds in localStorage, as a single-page app would use it.
+STUB_PAGE = (
+    "<!doctype html><title>Stub app</title><p id='token'></p>"
+    "<script>document.getElementById('token').textContent = localStorage.getItem('access_token') ?? 'signed out'"
+    "</script>"
+)
+{{/if}}
+
+
+@dataclass
+class OidcStub:
+    """The issuer URL of the stub, the forms of the token requests and the decoded Basic credentials of the test.
+
+    The recorded requests stay out of the repr: pytest prints the fixtures of a failed test, and a test that sends
+    a real secret to the stub by mistake would show it.
+    """
+
+    issuer: str
+    # The token endpoint the discovery document announces; empty: <issuer>/token. The fixture resets it per test.
+    token_endpoint: str = ""
+    token_requests: list[dict[str, str]] = field(default_factory=list, repr=False)
+    basic_credentials: list[tuple[str, str]] = field(default_factory=list, repr=False)
+
+
+class _StubServer(ThreadingHTTPServer):
+    stub: OidcStub
+
+
+class _StubHandler(BaseHTTPRequestHandler):
+    server: _StubServer
+
+    def log_message(self, format: str, *args: Any) -> None:
+        """Keeps the request log of the stub out of the test output."""
+        del format, args  # nothing is logged
+
+    def _send(self, status: int, body: str, content_type: str = "application/json") -> None:
+        data = body.encode()
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _json(self, status: int, body: object) -> None:
+        self._send(status, json.dumps(body))
+
+    def do_GET(self) -> None:
+        stub = self.server.stub
+        if self.path == "/.well-known/openid-configuration":
+            self._json(200, {"issuer": stub.issuer, "token_endpoint": stub.token_endpoint or f"{stub.issuer}/token"})
+        elif self.path == "/other/.well-known/openid-configuration":
+            # The document of another issuer: the client must reject it.
+            self._json(200, {"issuer": stub.issuer, "token_endpoint": f"{stub.issuer}/token"})
+        elif self.path == "/moved/.well-known/openid-configuration":
+            # A redirect to the document of the stub: the client must not follow it.
+            self.send_response(302)
+            self.send_header("Location", "/.well-known/openid-configuration")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif self.path == "/api/me":
+            if self.headers.get("Authorization", "").startswith("Bearer token-"):
+                self._json(200, {"subject": STUB_CLIENT_ID})
+            else:
+                self._json(401, {"error": "unauthorized"})
+{{#if has.playwrightWeb}}
+        elif self.path == "/":
+            self._send(200, STUB_PAGE, "text/html")
+{{/if}}
+        else:
+            self._json(404, {})
+
+    def _basic_credentials(self) -> tuple[str, str] | None:
+        """The client id and secret of the Basic header: base64, then form-decoded (RFC 6749 2.3.1)."""
+        header = self.headers.get("Authorization", "")
+        if not header.startswith("Basic "):
+            return None
+        client_id, _, secret = base64.b64decode(header.removeprefix("Basic ")).decode().partition(":")
+        return unquote_plus(client_id), unquote_plus(secret)
+
+    def do_POST(self) -> None:
+        if self.path == "/redirect-token":
+            self.send_response(302)
+            self.send_header("Location", "/token")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        # A token endpoint may have a query (RFC 6749, section 3.2).
+        if urlsplit(self.path).path != "/token":
+            self._json(404, {})
+            return
+        length = int(self.headers.get("Content-Length", "0"))
+        form = dict(parse_qsl(self.rfile.read(length).decode()))
+        stub = self.server.stub
+        stub.token_requests.append(form)
+        credentials = self._basic_credentials()
+        if credentials is not None:
+            stub.basic_credentials.append(credentials)
+        confidential = credentials is not None and _STUB_SECRETS.get(credentials[0]) == credentials[1]
+        client_id = form.get("client_id", "")
+        public = "Authorization" not in self.headers and (
+            client_id in (STUB_PUBLIC_CLIENT_ID, STUB_DEEP_JSON_CLIENT_ID) or client_id in STUB_ODD_CLIENTS
+        )
+        if not (confidential or public):
+            self._json(401, {"error": "invalid_client", "error_description": "Client authentication failed"})
+            return
+        if client_id == STUB_DEEP_JSON_CLIENT_ID:
+            self._send(200, _DEEP_JSON)
+            return
+        token = f"token-{len(stub.token_requests)}"
+        answer = {
+            "access_token": token,
+            "token_type": "Bearer",  # nosec B105  # a token type, not a token
+            "expires_in": 300,
+            **STUB_ODD_CLIENTS.get(client_id, {}),
+        }
+        self._json(200, {key: value for key, value in answer.items() if value is not None})
+
+
+@contextmanager
+def running_oidc_stub() -> Iterator[OidcStub]:
+    """Starts the stub in a thread and yields it; stops it afterwards."""
+    server = _StubServer(("127.0.0.1", 0), _StubHandler)
+    server.stub = OidcStub(issuer=f"http://127.0.0.1:{server.server_address[1]}")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server.stub
+    finally:
+        server.shutdown()
+        server.server_close()
+{{/if}}

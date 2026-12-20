@@ -6,9 +6,9 @@ fail on any violation of every page and run only with `{{py.pm.run}}pytest -m a1
 import pytest
 from playwright.sync_api import Page
 
-from {{py.packages.ui}}.pages.a11y import AccessibilityChecker, blocking
-from {{py.packages.ui}}.pages.home_page import HomePage
-from {{py.packages.ui}}.pages.login_page import LoginPage
+{{pyImport py.packages.ui ".pages.a11y" "AccessibilityChecker, blocking"}}
+{{pyImport py.packages.ui ".pages.home_page" "HomePage"}}
+{{pyImport py.packages.ui ".pages.login_page" "LoginPage"}}
 
 
 @pytest.mark.smoke

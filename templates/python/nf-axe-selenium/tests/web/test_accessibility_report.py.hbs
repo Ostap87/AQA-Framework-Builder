@@ -1,0 +1,198 @@
+{{#if project.includeExamples}}
+"""The axe-core checker without a browser: a fake WebDriver answers its scan, so the smoke run checks the script it
+sends, the report without the user info and query of the page, and the scans that fail (a changed axe.min.js, an
+error of axe-core, a navigation, a timeout, a browser that dies with the scan, a bad report name).
+"""
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+{{pyImport py.packages.ui ".pages" "webdriver_a11y"}}
+from {{py.packages.ui}}.pages.webdriver_a11y import (
+    AXE_SCRIPT,
+    AXE_VERSION,
+    AccessibilityChecker,
+    blocking,
+)
+
+PAGE = "https://example.test/login"
+PAGE_WITH_TOKEN = f"{PAGE}?token=secret#state"
+RESULT: dict[str, Any] = {
+    "url": PAGE,
+    "violations": [
+        {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast",
+            "nodes": [
+                {"target": ["#login"], "html": '<button id="login">', "failureSummary": "Fix any of the following"},
+                {"target": [["demo-app", "#inner"]], "html": '<span id="inner">', "failureSummary": None},
+            ],
+        },
+        {
+            "id": "region",
+            "impact": "moderate",
+            "help": "All page content should be contained by landmarks",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region",
+            "nodes": [],
+        },
+    ],
+}
+
+
+class TimeoutException(Exception):
+    """Named like the exception Selenium raises when a script outruns the script timeout."""
+
+
+class FakeDriver:
+    """Answers execute_async_script like a browser on `at` with axe-core: with `result`, or with `error`; then the page
+    is at `moves_to`, or the browser is gone when it `dies`."""
+
+    def __init__(
+        self,
+        result: dict[str, Any] = RESULT,
+        *,
+        error: Exception | None = None,
+        at: str = PAGE,
+        moves_to: str | None = None,
+        dies: bool = False,
+    ) -> None:
+        self.url = at
+        self.timeouts = SimpleNamespace(script=30)
+        self.result = result
+        self.error = error
+        self.moves_to = at if moves_to is None else moves_to
+        self.dies = dies
+        self.gone = False
+        self.scans: list[tuple[str, tuple[Any, ...]]] = []
+
+    @property
+    def current_url(self) -> str:
+        if self.gone:
+            raise ConnectionError("the browser is gone")
+        return self.url
+
+    def execute_script(self, _script: str, /, *_args: Any) -> Any:
+        return 1500
+
+    def execute_async_script(self, script: str, /, *args: Any) -> Any:
+        self.scans.append((script, args))
+        self.url = self.moves_to
+        self.gone = self.dies
+        if self.error is not None:
+            raise self.error
+        return self.result
+
+
+@pytest.mark.smoke
+def test_every_scan_runs_the_vendored_axe_core_and_reports_the_failing_elements(tmp_path: Path) -> None:
+    driver = FakeDriver()
+    checker = AccessibilityChecker(driver, tmp_path)
+
+    checker.scan("first")
+    violations = checker.scan("fake")
+
+    vendored = AXE_SCRIPT.read_text(encoding="utf-8")
+    assert [vendored in script and args[0] == AXE_VERSION for script, args in driver.scans] == [True, True]
+    report = json.loads((tmp_path / "fake.json").read_text(encoding="utf-8"))
+    assert report["url"] == PAGE
+    assert report["axe_version"] == AXE_VERSION
+    assert report["violations"] == violations
+    assert [node["target"] for node in violations[0]["nodes"]] == ["#login", "demo-app >> #inner"]
+    assert [violation["id"] for violation in blocking(violations)] == ["color-contrast"]
+
+
+@pytest.mark.smoke
+def test_reports_and_errors_name_the_page_without_its_query_and_fragment(tmp_path: Path) -> None:
+    AccessibilityChecker(FakeDriver({**RESULT, "url": PAGE_WITH_TOKEN}, at=PAGE_WITH_TOKEN), tmp_path).scan("fake")
+    failing = FakeDriver({"error": "axe-core broke"}, at=PAGE_WITH_TOKEN)
+
+    with pytest.raises(RuntimeError, match="failed on https://example.test/login: axe-core broke"):
+        AccessibilityChecker(failing, tmp_path).scan("failing")
+    assert json.loads((tmp_path / "fake.json").read_text(encoding="utf-8"))["url"] == PAGE
+
+
+@pytest.mark.smoke
+def test_reports_and_errors_name_the_page_without_its_user_info(tmp_path: Path) -> None:
+    page = "http://u:secret@127.0.0.1:8080/page"
+    AccessibilityChecker(FakeDriver({**RESULT, "url": page}, at=page), tmp_path).scan("fake")
+    with pytest.raises(RuntimeError) as failed:
+        AccessibilityChecker(FakeDriver({"error": "axe-core broke"}, at=page), tmp_path).scan("failing")
+
+    report = (tmp_path / "fake.json").read_text(encoding="utf-8")
+    assert json.loads(report)["url"] == "http://127.0.0.1:8080/page"
+    assert "secret" not in report
+    assert "secret" not in str(failed.value)
+    assert "http://127.0.0.1:8080/page" in str(failed.value)
+    assert webdriver_a11y._shown("http://u:p@[::1]:8080/page?q=1") == "http://[::1]:8080/page"
+
+
+@pytest.mark.smoke
+def test_a_changed_axe_core_script_is_refused_before_the_browser_gets_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    changed = tmp_path / "axe.min.js"
+    changed.write_bytes(AXE_SCRIPT.read_bytes() + b"\n")
+    monkeypatch.setattr(webdriver_a11y, "AXE_SCRIPT", changed)
+    driver = FakeDriver()
+    # The verified script is cached: the scan must read the changed one, and later tests the vendored one again.
+    webdriver_a11y._axe_source.cache_clear()
+    webdriver_a11y._run_axe_script.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="is not axe-core"):
+            AccessibilityChecker(driver, tmp_path / "reports").scan("fake")
+    finally:
+        webdriver_a11y._axe_source.cache_clear()
+        webdriver_a11y._run_axe_script.cache_clear()
+    assert driver.scans == []
+
+
+@pytest.mark.smoke
+def test_an_error_of_axe_core_fails_the_scan(tmp_path: Path) -> None:
+    driver = FakeDriver({"error": f"the vendored script is axe-core 4.8.0, expected {AXE_VERSION}"})
+
+    with pytest.raises(RuntimeError, match="axe-core failed on .*expected"):
+        AccessibilityChecker(driver, tmp_path).scan("fake")
+
+
+@pytest.mark.smoke
+def test_a_navigation_during_the_scan_fails(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="navigated during the axe scan"):
+        AccessibilityChecker(FakeDriver(moves_to="https://example.test/home"), tmp_path).scan("fake")
+
+
+@pytest.mark.smoke
+def test_a_scan_that_outruns_the_script_timeout_names_the_timeout(tmp_path: Path) -> None:
+    driver = FakeDriver(error=TimeoutException("script timeout"))
+
+    with pytest.raises(TimeoutError, match="script timeout of 30 s .*1500 elements"):
+        AccessibilityChecker(driver, tmp_path).scan("fake")
+
+
+@pytest.mark.smoke
+def test_a_browser_that_dies_with_the_scan_keeps_the_error_of_the_scan(tmp_path: Path) -> None:
+    driver = FakeDriver(error=TimeoutException("script timeout"), dies=True)
+
+    with pytest.raises(TimeoutException, match="script timeout"):
+        AccessibilityChecker(driver, tmp_path).scan("fake")
+
+
+@pytest.mark.smoke
+def test_a_report_name_that_is_no_file_name_is_refused_before_the_scan(tmp_path: Path) -> None:
+    driver = FakeDriver()
+    checker = AccessibilityChecker(driver, tmp_path)
+    paths = ["../escape", "sub/dir", "sub\\dir", "C:report", "..", ""]
+    not_on_windows = ["a*b", "a?b", 'a"b', "a<b>", "a|b", "a\tb"]
+    too_long = ["x" * 201, "я" * 120]
+
+    for name in paths + not_on_windows + too_long:
+        with pytest.raises(ValueError, match="is not a file name"):
+            checker.scan(name)
+    assert driver.scans == []
+    assert list(tmp_path.iterdir()) == []
+{{/if}}

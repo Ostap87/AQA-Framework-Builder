@@ -1,0 +1,83 @@
+{{#if has.playwrightRequest}}
+"""A Playwright request context that sends the bearer token of an AuthClient, for API tests behind the provider."""
+
+import re
+from collections.abc import Callable
+from typing import Any, Final
+
+from playwright.sync_api import APIRequestContext, APIResponse, Error, Playwright
+
+{{pyImport py.packages.core ".auth.auth_client" "AuthClient"}}
+
+# A header line of Playwright's call log ("  - Authorization: Bearer ...").
+AUTHORIZATION_LINE: Final = re.compile(r"(?im)^(\s*-?\s*authorization:).*$")
+
+
+class AuthorizedRequest:
+    """The request methods of an APIRequestContext whose errors leave out the Authorization header.
+
+    The message of a Playwright error ends with the call log of the request, its headers (the token) included: the
+    error is raised again with that line masked and without its Playwright frames, whose arguments hold it too.
+    """
+
+    def __init__(self, context: APIRequestContext) -> None:
+        self.context = context
+
+    def get(self, url: str, **kwargs: Any) -> APIResponse:
+        return self._send(self.context.get, url, kwargs)
+
+    def head(self, url: str, **kwargs: Any) -> APIResponse:
+        return self._send(self.context.head, url, kwargs)
+
+    def post(self, url: str, **kwargs: Any) -> APIResponse:
+        return self._send(self.context.post, url, kwargs)
+
+    def put(self, url: str, **kwargs: Any) -> APIResponse:
+        return self._send(self.context.put, url, kwargs)
+
+    def patch(self, url: str, **kwargs: Any) -> APIResponse:
+        return self._send(self.context.patch, url, kwargs)
+
+    def delete(self, url: str, **kwargs: Any) -> APIResponse:
+        return self._send(self.context.delete, url, kwargs)
+
+    def fetch(self, url: str, **kwargs: Any) -> APIResponse:
+        return self._send(self.context.fetch, url, kwargs)
+
+    def dispose(self) -> None:
+        self.context.dispose()
+
+    def _send(self, method: Callable[..., APIResponse], url: str, kwargs: dict[str, Any]) -> APIResponse:
+        result = _attempt(method, url, kwargs)
+        if isinstance(result, Error):
+            # Raised here, outside the except block: no Playwright frame and no cause in the report.
+            raise result
+        return result
+
+
+def _attempt(method: Callable[..., APIResponse], url: str, kwargs: dict[str, Any]) -> APIResponse | Error:
+    try:
+        return method(url, **kwargs)
+    except Error as error:
+        masked = type(error)(_mask(error.message))
+        # The name and the stack of the original error, masked too; the frames and the cause are left out. Error has no
+        # public setter for them (read-only properties over `_name` and `_stack`, which Playwright's own parse_error
+        # sets the same way): this depends on Playwright's internals and keeps `name` (e.g. "TimeoutError") for callers.
+        masked._name = error.name
+        masked._stack = _mask(error.stack) if error.stack is not None else None
+    return masked
+
+
+def _mask(text: str) -> str:
+    return AUTHORIZATION_LINE.sub(r"\1 ***", text)
+
+
+def authorized_request(playwright: Playwright, base_url: str, client: AuthClient) -> AuthorizedRequest:
+    """A request context for `base_url` with the client's current token in every request; dispose() it after use.
+
+    The token is read once: a context that lives longer than the token (5 minutes or more) needs a new one.
+    """
+    return AuthorizedRequest(
+        playwright.request.new_context(base_url=f"{base_url.rstrip('/')}/", extra_http_headers=client.bearer_headers())
+    )
+{{/if}}

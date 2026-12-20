@@ -1,0 +1,57 @@
+{{#if project.includeExamples}}
+"""The provider presets of the project: the selected identity providers, and AUTH_PROVIDER checked by name."""
+
+import re
+from urllib.parse import urlsplit
+
+import pytest
+
+{{pyImport py.packages.core ".auth.providers" "AUTH_PROVIDERS, DEFAULT_PROVIDER, auth_settings"}}
+
+
+@pytest.mark.smoke
+def test_the_presets_of_the_selected_providers() -> None:
+{{#if has.keycloak}}
+    assert "keycloak" in AUTH_PROVIDERS
+{{/if}}
+{{#if has.entraId}}
+    assert "entra-id" in AUTH_PROVIDERS
+{{/if}}
+{{#if has.okta}}
+    assert "okta" in AUTH_PROVIDERS
+{{/if}}
+{{#if has.auth0}}
+    assert "auth0" in AUTH_PROVIDERS
+{{/if}}
+{{#if has.genericOidc}}
+    assert "generic-oidc" in AUTH_PROVIDERS
+{{/if}}
+    assert DEFAULT_PROVIDER in AUTH_PROVIDERS
+    # The example issuers keep placeholders such as <tenant>: the URL is valid once they are filled in.
+    for name, preset in AUTH_PROVIDERS.items():
+        if preset.issuer:
+            parts = urlsplit(re.sub(r"<[^>]+>", "example", preset.issuer))
+            assert (parts.scheme in {"http", "https"}, bool(parts.netloc)) == (True, True), name
+
+
+@pytest.mark.smoke
+def test_the_auth_variables_override_the_preset_and_the_secret_stays_hidden() -> None:
+    secret = "env-only-secret"  # nosec B105  # a test value of the stub, not a credential
+    settings = auth_settings(DEFAULT_PROVIDER, {"AUTH_ISSUER": "https://issuer.example", "AUTH_CLIENT_SECRET": secret})
+
+    assert settings.issuer == "https://issuer.example"
+    assert settings.client_secret == secret
+    assert secret not in repr(settings)
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(("value", "allowed"), [("1", True), ("true", False)])
+def test_only_auth_allow_http_1_allows_http_to_another_host(value: str, allowed: bool) -> None:
+    assert auth_settings(environ={"AUTH_ALLOW_HTTP": value}).allow_http is allowed
+
+
+@pytest.mark.smoke
+def test_an_unknown_auth_provider_is_rejected_with_the_known_names() -> None:
+    with pytest.raises(ValueError, match='Unknown AUTH_PROVIDER "no-such-provider"; expected one of: '):
+        auth_settings(environ={"AUTH_PROVIDER": "no-such-provider"})
+{{/if}}

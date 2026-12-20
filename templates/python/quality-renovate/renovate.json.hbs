@@ -7,12 +7,32 @@
     "enabled": true
   },
 {{/if}}
+{{#if has.axeSelenium}}
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["**/pages/webdriver_a11y.py"],
+      "matchStrings": ["AXE_VERSION = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "axe-core",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "npm"
+    }
+  ],
+{{/if}}
   "packageRules": [
     {
       "description": "One pull request per week for all patch and minor updates of the test stack.",
       "matchUpdateTypes": ["minor", "patch"],
+{{#if has.axeSelenium}}
+      "matchDepNames": ["!axe-core"],
+{{/if}}
       "groupName": "test stack (minor and patch)",
       "schedule": ["before 6am on monday"]
-    }
+    }{{#if has.axeSelenium}},
+    {
+      "description": "axe-core of the WebDriver checker, alone: the pull request bumps AXE_VERSION only, so every axe scan fails until the pull request also brings the axe.min.js of that version and its SHA-256 (vendor/axe-core/README.md).",
+      "matchDepNames": ["axe-core"],
+      "matchManagers": ["custom.regex"]
+    }{{/if}}
   ]
 }

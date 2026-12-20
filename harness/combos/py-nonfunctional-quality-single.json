@@ -68,6 +68,7 @@
     "fullTestsMin": 13,
     "fullTestsMax": 13,
     "fullRunExceedsSmoke": true,
-    "docker": true
+    "docker": true,
+    "a11y": true
   }
 }

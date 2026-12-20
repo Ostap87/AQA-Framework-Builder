@@ -140,6 +140,10 @@ definitions:
 {{#if ciInstallsBrowsers}}
           - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
+{{#if ciWebDriverA11y}}
+          # Google Chrome for the axe-core checks of the WebDriver tests (a11y marker; the image runs as root).
+          - curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update && apt-get install -y /tmp/chrome.deb
+{{/if}}
           - export ENV={{defaultEnv}}
           - |
             status=0
@@ -153,6 +157,11 @@ definitions:
         artifacts:
           - nonfunctional-reports/**
           - test-results/**
+{{#if ciWebDriverA11y}}
+{{#if has.seleniumbase}}
+          - latest_logs/**
+{{/if}}
+{{/if}}
 {{/if}}
 
 pipelines:

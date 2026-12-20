@@ -153,12 +153,14 @@
 //   folder (installed in place, editable), not from a copy in .venv.
 //   POETRY_VIRTUALENVS_* (Poetry) and the pip variables that change the install (PIP_TARGET, PIP_NO_DEPS, ...; see
 //   python-combo.mjs) are dropped as well.
-//   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke, docker; `smokeTestsMax: 0` allows a project
+//   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke, docker, a11y; `smokeTestsMax: 0` allows a project
 //   without examples (its conftest turns pytest's "no tests collected" exit status 5 into 0, R-P11). Tagged runs (plan
 //   9b, R-P119): the tags of the addopts filter `-m "not (...)"` are collected (`pytest --co -q -m <tags>`, at least one
 //   test with examples), and none of those tests may be in the JUnit report of the smoke or the full run. `docker` must
 //   be set exactly when docker is one of the tags; with HARNESS_DOCKER=1 a third run `pytest -m docker` (`-n 0` with
-//   pytest-xdist) must then execute at least one test (none without examples). Python combos are not written to
+//   pytest-xdist) must then execute at least one test (none without examples). `a11y` (plan 9h, L1) likewise must be set
+//   exactly when a11y is one of the tags; a run `pytest -m a11y` must then execute at least one test (none without
+//   examples): axe-core against the demo pages, in the browser of the other runs. Python combos are not written to
 //   timings.json.
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -175,7 +177,7 @@ import {
 } from './node-combo.mjs';
 import {
   catalogPackageManager, catalogUvVersion, collectedNodeIds, junitCounts, junitExecutedTests, packageManagerEnvironment,
-  packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonDockerProblem,
+  packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonDockerProblem, pythonTagExpectProblem,
   pythonExpectProblems, pythonTaggedRunArgs, pythonTaggedRunsOf, taggedCollectionProblem, taggedLeakProblem, taggedRunCountProblem,
   modulesInPlaceProblem, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonModulesOf, pythonPackagesProbe, pythonReportOutputs,
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
@@ -1188,6 +1190,8 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   const tags = pythonTaggedRunsOf(pyproject);
   const dockerProblem = pythonDockerProblem(expect, tags);
   if (dockerProblem) return fail(dockerProblem);
+  const a11yProblem = pythonTagExpectProblem(expect, tags, 'a11y');
+  if (a11yProblem) return fail(a11yProblem);
   const counts = [`Python ${needed}`, uvSetup.version];
   for (const install of pythonInstallCommands(pm.tool, tools)) {
     const failed = await exec(install, install.run);
@@ -1304,6 +1308,14 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');
     }
+  }
+  if (expect?.a11y) {
+    // axe-core against the demo pages, in the browser of the other runs (as the Java a11y run).
+    const a11y = await countedRun(pythonTaggedRunArgs(['a11y'], pyproject), 'a11y');
+    if (a11y.failed) return a11y.failed;
+    counts.push(`a11y: ${a11y.executed} tests`);
+    const runProblem = taggedRunCountProblem('a11y', a11y.executed, examples);
+    if (runProblem) return fail(runProblem);
   }
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
 }

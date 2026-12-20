@@ -324,6 +324,10 @@ jobs:
       - name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
         run: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
+{{#if ciWebDriverA11y}}
+
+      # The axe-core checks of the WebDriver tests (a11y marker) use the Google Chrome of the ubuntu-latest image.
+{{/if}}
 {{#if has.pipAudit}}
 
       # The installed packages against the PyPI advisory database (the modules of the project itself are skipped).
@@ -346,6 +350,11 @@ jobs:
           path: |
             nonfunctional-reports/
             test-results/
+{{#if ciWebDriverA11y}}
+{{#if has.seleniumbase}}
+            latest_logs/
+{{/if}}
+{{/if}}
           if-no-files-found: ignore
           retention-days: 7
 {{/if}}

@@ -1,5 +1,8 @@
 """Fixtures of every test: the base URLs of the selected environment{{#if (or has.playwrightWeb has.seleniumbase)}}, the browser{{/if}}{{#if has.playwrightRequest}}, the API request context{{/if}}."""
 
+{{#if py.conftestImports.json}}
+import json
+{{/if}}
 {{#if py.conftestImports.os}}
 import os
 {{/if}}
@@ -9,8 +12,8 @@ import shlex
 {{#if py.conftestImports.warnings}}
 import warnings
 {{/if}}
-{{#if py.conftestImports.iterator}}
-from collections.abc import Iterator
+{{#if (or py.conftestImports.callable py.conftestImports.iterator)}}
+from collections.abc import {{#if py.conftestImports.callable}}Callable{{#if py.conftestImports.iterator}}, {{/if}}{{/if}}{{#if py.conftestImports.iterator}}Iterator{{/if}}
 {{/if}}
 {{#if py.conftestImports.path}}
 from pathlib import Path
@@ -23,9 +26,11 @@ from typing import Any
 {{/if}}
 import pytest
 {{#if py.browsers.chosen}}
-from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}BrowserType, Playwright
+from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}Browser, {{/if}}BrowserType, Playwright
 {{else if has.playwrightRequest}}
-from playwright.sync_api import APIRequestContext, Playwright
+from playwright.sync_api import APIRequestContext, {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}Browser, BrowserType, {{/if}}Playwright
+{{else if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+from playwright.sync_api import Browser, BrowserType
 {{/if}}
 {{#if has.seleniumbase}}
 {{#if has.pytestXdist}}
@@ -38,9 +43,41 @@ from seleniumbase import Driver
 from demo_sut.server import running_demo_sut
 {{/unless}}
 {{/if}}
-from {{py.packages.core}}.config.env import settings
+{{pyImport py.packages.core ".config.env" "settings"}}
+{{#if has.seleniumbase}}
+{{#if has.seleniumGrid}}
+{{pyImport py.packages.core ".config.selenium_grid" "remote_grid, seleniumbase_options"}}
+{{/if}}
+{{/if}}
+{{#if has.playwrightWeb}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{pyImport py.packages.core ".infra" "SECRET_VARIABLES, ConnectOptions, connect"}}
+{{/if}}
+{{/if}}
+{{#unless (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
+{{pyImport py.packages.core ".infra" "SECRET_VARIABLES"}}
+{{/if}}
+{{/unless}}
+{{#if has.playwrightWeb}}
+{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{pyImport py.packages.core ".infra.cloud_browser" "cloud_connect_options"}}
+{{/if}}
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))}}
+{{#if has.allurePytest}}
+{{pyImport py.packages.core ".infra.redact" "allure_redaction, redaction_hooks"}}
+{{else}}
+{{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
+{{/if}}
+{{/if}}
+{{#if has.playwrightWeb}}
+{{#if has.playwrightServer}}
+{{pyImport py.packages.core ".infra.remote_browser" "remote_connect_options"}}
+{{/if}}
+{{/if}}
 {{#if has.logging}}
-from {{py.packages.core}}.log.logger import logger
+{{pyImport py.packages.core ".log.logger" "logger"}}
 {{/if}}
 {{#if project.includeExamples}}
 {{#if py.packageBeforeDemoSut}}
@@ -53,7 +90,7 @@ from demo_sut.server import running_demo_sut
 # pact, so that no test sends data; remove this line to allow it.
 os.environ.setdefault("PACT_DO_NOT_TRACK", "true")
 {{/if}}
-{{#if (or has.reportportal has.xray has.testrail has.zephyrScale)}}
+{{#if (or has.reportportal has.xray has.testrail has.zephyrScale has.authClient has.hashicorpVault)}}
 
 pytest_plugins = [
 {{#if has.reportportal}}
@@ -64,6 +101,13 @@ pytest_plugins = [
 {{/if}}
 {{#if has.zephyrScale}}
     "{{py.packages.core}}.reporting.zephyr",
+{{/if}}
+{{#if has.authClient}}
+    "{{py.packages.core}}.auth.fixtures",
+{{else}}
+{{#if has.hashicorpVault}}
+    "{{py.packages.core}}.secrets.assertions",
+{{/if}}
 {{/if}}
 ]
 {{/if}}
@@ -192,13 +236,84 @@ def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[s
         return browser_type_launch_args
     return {**browser_type_launch_args, "channel": settings.browser_channel}
 {{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+
+
+@pytest.fixture(scope="session")
+def connect_options(browser_type_launch_args: dict[str, Any]{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}, browser_name: str{{/if}}) -> ConnectOptions | None:
+    """Where the browsers connect instead of launching here, None: on this machine.
+
+    The address: {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}CLOUD_BROWSER{{#if has.playwrightServer}}, else {{/if}}{{/if}}{{#if has.playwrightServer}}PW_TEST_CONNECT_WS_ENDPOINT{{/if}}. The remote browser gets the launch options
+    (headless, slow_mo, ...) but no channel: it has its own browsers. Its repr shows no key: pytest prints it.
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the endpoint or a header can hold a key
+{{#if has.playwrightServer}}
+    endpoint = os.environ.get("PW_TEST_CONNECT_WS_ENDPOINT", "")
 {{/if}}
+    try:
+        options = {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}cloud_connect_options(os.environ, {{#if py.browsers.chosen}}_engine(browser_name){{else}}browser_name{{/if}}){{#if has.playwrightServer}} or {{/if}}{{/if}}{{#if has.playwrightServer}}remote_connect_options(endpoint){{/if}}
+    except ValueError as error:
+        raise pytest.fail.Exception(str(error), pytrace=False) from None
+    if options is None:
+        return None
+    launch_args = {key: value for key, value in browser_type_launch_args.items() if key != "channel"}
+    headers = {"x-playwright-launch-options": json.dumps(launch_args), **options.get("headers", {})}
+    return ConnectOptions({**options, "headers": headers})
+
+
+@pytest.fixture(scope="session")
+def launch_browser(
+    browser_type_launch_args: dict[str, Any], browser_type: BrowserType, connect_options: ConnectOptions | None
+) -> Callable[..., Browser]:
+    """pytest-playwright's browser factory (the `browser` and `page` fixtures): a remote browser connects through
+    connect(), whose failure names no key, with the launch options of this call but no channel.
+    """
+
+    def launch(**kwargs: Any) -> Browser:
+        __tracebackhide__ = True  # pytest prints no local of this frame: the connect options
+        launch_options = {**browser_type_launch_args, **kwargs}
+        if connect_options is None:
+            return browser_type.launch(**launch_options)
+        remote_options = {key: value for key, value in launch_options.items() if key != "channel"}
+        headers = {**connect_options.get("headers", {}), "x-playwright-launch-options": json.dumps(remote_options)}
+        return connect(browser_type, ConnectOptions({**connect_options, "headers": headers}))
+
+    return launch
+
+
+# Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,
+# junit.xml, the HTML report{{#if has.allurePytest}}, allure-results{{/if}}), and an assertion on ConnectOptions prints no dict
+# diff. Another secret: pass the names of its variables too.
+pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))
+{{#if has.allurePytest}}
+pytest_sessionstart = allure_redaction(SECRET_VARIABLES)
+{{/if}}
+{{/if}}
+{{/if}}
+{{#unless (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)}}
+
+
+# Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,
+# junit.xml, the HTML report{{#if has.allurePytest}}, allure-results{{/if}}). Another secret: pass the names of its variables too.
+pytest_runtest_makereport = redaction_hooks(SECRET_VARIABLES)[0]
+{{#if has.allurePytest}}
+pytest_sessionstart = allure_redaction(SECRET_VARIABLES)
+{{/if}}
+{{/if}}
+{{/unless}}
 {{#if has.seleniumbase}}
 
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config: pytest.Config) -> None:
     """Hands BROWSER to SeleniumBase's --browser unless --browser is given; headless unless --headed is given.
+{{#if has.seleniumGrid}}
+
+    BROWSER_REMOTE_URL becomes SeleniumBase's --server, --protocol and --port (its Selenium Grid) unless --server is
+    given (SeleniumBase has no --servername); a --protocol or --port given replaces that part of the URL. An invalid
+    URL, or a --protocol=http that sends its user and password where BROWSER_REMOTE_URL may not, is a usage error.
+{{/if}}
 
     --browser counts on the command line, in PYTEST_ADDOPTS and in the addopts of pyproject.toml.
     """
@@ -209,6 +324,9 @@ def pytest_configure(config: pytest.Config) -> None:
     ]
     if not any(arg == "--browser" or arg.startswith("--browser=") for arg in args):
         config.option.browser = settings.browser
+{{#if has.seleniumGrid}}
+    _use_selenium_grid(config, args)
+{{/if}}
     if not config.option.headed:
         config.option.headless = True
 {{#if has.pytestXdist}}
@@ -222,6 +340,10 @@ def _download_driver(config: pytest.Config) -> None:
     Workers that download the driver at the same time replace the file another worker runs (PermissionError on Windows).
     Not for --collect-only (IDE test discovery), which starts no worker.
     """
+{{#if has.seleniumGrid}}
+    if config.option.servername != "localhost":
+        return  # the browsers run on the Selenium Grid, which has its drivers
+{{/if}}
     shortcuts = {"use_chrome": "chrome", "use_edge": "edge", "use_firefox": "firefox"}
     browser = next((name for dest, name in shortcuts.items() if config.getoption(dest, False)), config.option.browser)
     if browser not in ("chrome", "edge", "firefox"):
@@ -230,6 +352,32 @@ def _download_driver(config: pytest.Config) -> None:
         Driver(browser=browser, headless=True).quit()
     except Exception as error:
         warnings.warn(f"SeleniumBase could not prepare the {browser} driver: {error}", stacklevel=1)
+{{/if}}
+{{#if has.seleniumGrid}}
+
+
+def _given(args: list[str], option: str) -> bool:
+    return any(arg == option or arg.startswith(f"{option}=") for arg in args)
+
+
+def _use_selenium_grid(config: pytest.Config, args: list[str]) -> None:
+    """BROWSER_REMOTE_URL as SeleniumBase's options; pytest prints no local of this frame (the URL holds a password)."""
+    __tracebackhide__ = True
+    if _given(args, "--server"):
+        return
+    try:
+        grid = remote_grid()
+        if grid is None:
+            return
+        options = seleniumbase_options(
+            grid,
+            config.option.port if _given(args, "--port") else None,
+            config.option.protocol if _given(args, "--protocol") else None,
+        )
+    except ValueError as error:
+        raise pytest.UsageError(str(error)) from None
+    for name, value in options.items():
+        setattr(config.option, name, value)
 {{/if}}
 {{/if}}
 {{#if has.playwrightRequest}}

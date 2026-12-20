@@ -1,0 +1,251 @@
+{{#if project.includeExamples}}
+"""The redaction of secrets in test reports{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}, and a failed connect that names no key{{/if}}."""
+
+{{#if has.allurePytest}}
+import inspect
+{{/if}}
+import json
+{{#if has.allurePytest}}
+import sys
+from pathlib import Path
+{{/if}}
+from urllib.parse import quote, quote_plus
+
+{{#if has.allurePytest}}
+import pluggy
+{{/if}}
+import pytest
+{{#if has.allurePytest}}
+from allure_commons import model2
+from allure_commons._hooks import AllureDeveloperHooks
+from allure_commons.logger import AllureFileLogger
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+from playwright.sync_api import Playwright
+
+{{pyImport py.packages.core ".infra" "ConnectOptions, connect"}}
+{{else}}
+
+{{/if}}
+{{#if has.allurePytest}}
+{{pyImport py.packages.core ".infra.redact" "MASK, AllureRedaction, environ_secrets, redact, redaction_hooks"}}
+{{else}}
+{{pyImport py.packages.core ".infra.redact" "MASK, environ_secrets, redact, redaction_hooks"}}
+{{/if}}
+
+FAKE_KEY = "fake key+value/1"
+"""Not a real key: a value with the characters URL encoding changes."""
+{{#if has.allurePytest}}
+
+pytest_plugins = ("pytester",)  # the `pytester` fixture: a pytest run of its own with --alluredir
+
+ALLURE_RUN_TEST = """
+import os
+
+import allure
+import pytest
+
+KEY = os.environ["FAKE_ACCESS_KEY"]
+
+
+@pytest.fixture
+def key():
+    with allure.step(f"set up {KEY}"):
+        pass
+    yield KEY
+    allure.attach(f"tear down {KEY}", name="tear down")
+
+
+def test_login(key, tmp_path):
+    note = tmp_path / "note.txt"
+    note.write_text(f"Bearer {key}", encoding="utf-8")
+    allure.attach.file(note, name="note", attachment_type=allure.attachment_type.TEXT)
+    allure.global_attach(f"global note {key}", name="global note")
+    allure.global_error(f"global error {key}")
+    assert key == "wrong", f"key={key}"
+"""
+"""A test that puts the key in a fixture (a container), a text and a file attachment, the globals and the failure."""
+{{/if}}
+
+
+@pytest.mark.smoke
+def test_the_values_of_the_variables_and_their_url_forms_become_masks_and_short_values_stay() -> None:
+    environ = {"FAKE_ACCESS_KEY": f" {FAKE_KEY} ", "FAKE_SHORT": "ab"}
+    secrets = environ_secrets(("FAKE_ACCESS_KEY", "FAKE_SHORT", "FAKE_MISSING"), environ)
+    text = (
+        "raw fake key+value/1, quote fake%20key%2Bvalue%2F1 fake%20key%2Bvalue/1, quote_plus fake+key%2Bvalue%2F1,"
+        " short ab"
+    )
+    assert redact(text, secrets) == f"raw {MASK}, quote {MASK} {MASK}, quote_plus {MASK}, short ab"
+
+
+@pytest.mark.smoke
+def test_the_escaped_forms_of_a_value_and_their_url_forms_become_masks() -> None:
+    key = 'fake key/QA7+"é\\x'
+    secrets = environ_secrets(("FAKE_ACCESS_KEY",), {"FAKE_ACCESS_KEY": key})
+    shown = [
+        quote(json.dumps({"key": key})),
+        quote_plus(json.dumps({"key": key}, ensure_ascii=False)),
+        repr({"headers": {"Authorization": f"Bearer {key}"}}),
+        ascii([key]),
+        json.dumps(key),
+    ]
+    for text in shown:
+        assert "fake" not in redact(text, secrets), text
+    assert len(secrets) == len(set(secrets))
+
+
+@pytest.mark.smoke
+def test_the_report_hook_masks_the_failure_text_and_the_captured_output(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_ACCESS_KEY", FAKE_KEY)
+    makereport, _ = redaction_hooks(("FAKE_ACCESS_KEY",))
+    report = pytest.TestReport(
+        nodeid="test_x",
+        location=("test_x.py", 0, "test_x"),
+        keywords={},
+        outcome="failed",
+        longrepr=f"E   ValueError: endpoint wss://cloud.example.com/?key={FAKE_KEY}",
+        when="call",
+        sections=[("Captured stdout call", f"Authorization: Bearer {FAKE_KEY}")],
+    )
+    hook = makereport(request.node, pytest.CallInfo.from_call(lambda: None, when="call"))
+    next(hook)
+    with pytest.raises(StopIteration) as stop:
+        hook.send(report)
+    assert stop.value.value is report
+    assert report.longreprtext == f"E   ValueError: endpoint wss://cloud.example.com/?key={MASK}"
+    assert report.sections == [("Captured stdout call", f"Authorization: Bearer {MASK}")]
+{{#if has.allurePytest}}
+
+
+@pytest.mark.smoke
+def test_the_allure_results_hold_no_secret(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A plugin manager of its own with the file writer of allure-pytest: the real allure-results stay untouched.
+    monkeypatch.setenv("FAKE_ACCESS_KEY", FAKE_KEY)
+    plugins = pluggy.PluginManager("allure")
+    plugins.add_hookspecs(AllureDeveloperHooks)
+    plugins.register(AllureFileLogger(str(tmp_path)))  # type: ignore[no-untyped-call]  # allure-pytest has no annotations here
+    plugins.register(AllureRedaction(("FAKE_ACCESS_KEY",), tmp_path))
+    failure = model2.StatusDetails(message=f"AssertionError: key={FAKE_KEY}", trace=f"E   {quote(FAKE_KEY)}")
+    step = model2.TestStepResult(name=f"login with {FAKE_KEY}", status=model2.Status.FAILED, statusDetails=failure)
+    result = model2.TestResult(
+        uuid="fake-uuid",
+        name=f"test_login[{FAKE_KEY}]",
+        status=model2.Status.FAILED,
+        statusDetails=model2.StatusDetails(message=f"key={FAKE_KEY}"),
+        steps=[step],
+        parameters=[model2.Parameter(name="key", value=repr(FAKE_KEY))],
+    )
+    plugins.hook.report_result(result=result)
+    plugins.hook.report_attached_data(body=f"Bearer {FAKE_KEY}".encode(), file_name="fake-attachment.txt")
+    plugins.hook.report_attached_data(body=b"\x89PNG\r\n\x1a\n\xff", file_name="fake-attachment.png")
+    names = {path.name for path in tmp_path.iterdir()}
+    results = [name for name in names if name.endswith("-result.json")]
+    assert names - set(results) == {"fake-attachment.png", "fake-attachment.txt"}
+    assert len(results) == 1
+    text = "".join(path.read_text(encoding="utf-8", errors="replace") for path in tmp_path.iterdir())
+    assert "value/1" not in text
+    assert "value%2F1" not in text
+    assert text.count(MASK) == 7
+
+
+@pytest.mark.smoke
+def test_a_failed_masking_raises_nothing_and_leaves_no_unmasked_attachment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_ACCESS_KEY", FAKE_KEY)
+    plugin = AllureRedaction(("FAKE_ACCESS_KEY",), tmp_path)
+
+    def broken(*_: object) -> None:
+        raise OSError("fake failure")
+
+    for target in ("os.replace", "pathlib.Path.read_bytes"):
+        attachment = tmp_path / "fake-attachment.txt"
+        attachment.write_text(f"Bearer {FAKE_KEY}", encoding="utf-8")
+        with monkeypatch.context() as patched:
+            patched.setattr(target, broken)
+            with pytest.warns(RuntimeWarning) as warned:
+                plugin.report_attached_data(file_name=attachment.name)
+        assert list(tmp_path.iterdir()) == [], target
+        message = "allure-results: the attachment fake-attachment.txt could not be masked (OSError): removed"
+        assert [str(warning.message) for warning in warned] == [message]
+
+    def broken_walk(*_: object) -> None:
+        raise ValueError("fake failure")
+
+    # A model that cannot be masked: the file the writer saves for it is masked as text, or deleted.
+    monkeypatch.setattr(sys.modules[AllureRedaction.__module__], "_masked", broken_walk)
+    result = model2.TestResult(uuid="fake-uuid", name="test_fake")
+    written = tmp_path / "fake-result.json"
+    with pytest.warns(RuntimeWarning, match=r"TestResult could not be masked"):
+        plugin.report_result(result=result)
+    written.write_text(json.dumps({"message": f"key={FAKE_KEY}"}), encoding="utf-8")
+    plugin.report_result_written(result=result)
+    assert json.loads(written.read_text(encoding="utf-8")) == {"message": f"key={MASK}"}
+    with pytest.warns(RuntimeWarning, match=r"TestResult could not be masked"):
+        plugin.report_result(result=result)
+    written.write_text(json.dumps({"message": f"key={FAKE_KEY}"}), encoding="utf-8")
+    with monkeypatch.context() as patched:
+        patched.setattr("os.replace", broken)
+        with pytest.warns(RuntimeWarning, match=r"fake-result\.json could not be masked \(OSError\): removed"):
+            plugin.report_result_written(result=result)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_pytest_run_with_alluredir_writes_no_secret(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The conftest wiring of the project (pytest_sessionstart, the --alluredir option) in a pytest run of its own.
+    module = AllureRedaction.__module__
+    monkeypatch.setenv("FAKE_ACCESS_KEY", FAKE_KEY)
+    monkeypatch.setenv("PYTHONPATH", str(Path(inspect.getfile(AllureRedaction)).parents[module.count(".")]))
+    wiring = "pytest_sessionstart = allure_redaction(('FAKE_ACCESS_KEY',))"
+    pytester.makeconftest(f"from {module} import allure_redaction\n\n{wiring}\n")
+    pytester.makepyfile(test_login=ALLURE_RUN_TEST)
+    results = pytester.path / "allure-results"
+    pytester.runpytest_subprocess(f"--alluredir={results}", "-p", "no:cacheprovider").assert_outcomes(failed=1)
+    files = {path.name: path.read_text(encoding="utf-8", errors="replace") for path in results.iterdir()}
+    kinds = {
+        "-result.json": "key=***",  # report_result: the failure
+        "-container.json": "set up ***",  # report_container: the step of the fixture
+        "-globals.json": "global error ***",  # report_globals
+        "-attachment.txt": "Bearer ***",  # report_attached_file: allure.attach.file
+    }
+    for suffix, masked in kinds.items():
+        assert any(name.endswith(suffix) and masked in text for name, text in files.items()), suffix
+    shown = "".join(files.values())
+    assert "tear down ***" in shown  # report_attached_data: allure.attach
+    assert "global note ***" in shown  # report_attached_data: allure.global_attach
+    assert "value/1" not in shown
+    assert "value%2F1" not in shown
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+
+
+@pytest.mark.smoke
+def test_an_assertion_on_connect_options_prints_their_repr_and_no_diff(pytestconfig: pytest.Config) -> None:
+    _, assertrepr_compare = redaction_hooks((), hidden=(ConnectOptions,))
+    options = ConnectOptions(endpoint="wss://cloud.example.com/pw", headers={"Authorization": f"Bearer {FAKE_KEY}"})
+    lines = assertrepr_compare(pytestconfig, "==", options, {"endpoint": "wss://cloud.example.com/pw"})
+    shown = "ConnectOptions(endpoint='wss://cloud.example.com/pw', keys=['endpoint', 'headers'])"
+    assert lines == [shown + " == {'endpoint': 'wss://cloud.example.com/pw'}"]
+    assert assertrepr_compare(pytestconfig, "==", {"a": 1}, {"a": 2}) is None
+
+
+@pytest.mark.smoke
+def test_a_failed_connect_names_the_endpoint_without_its_query_and_no_key(playwright: Playwright) -> None:
+    # Port 9 (discard) of this machine: nothing listens, the connection is refused.
+    options = ConnectOptions(
+        endpoint=f"ws://127.0.0.1:9/pw?token={FAKE_KEY}",
+        headers={"Authorization": f"Bearer {FAKE_KEY}"},
+        timeout=10_000,
+    )
+    with pytest.raises(ConnectionError, match=r"^chromium could not connect to ws://127\.0\.0\.1:9/pw: ") as failure:
+        connect(playwright.chromium, options)
+    assert "fake" not in str(failure.value)
+    assert failure.value.__cause__ is None
+    assert failure.value.__suppress_context__
+{{/if}}
+{{/if}}

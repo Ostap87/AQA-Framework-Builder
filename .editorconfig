@@ -10,3 +10,12 @@ trim_trailing_whitespace = true
 
 [*.cmd]
 end_of_line = crlf
+
+# Vendored files of the templates as published (axe-core of the Python templates checks its SHA-256).
+[templates/**/vendor/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = false
+trim_trailing_whitespace = false
+indent_style = unset
+indent_size = unset

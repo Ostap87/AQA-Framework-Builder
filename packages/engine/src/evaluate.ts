@@ -267,6 +267,8 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'google-genai', 'griffelib', 'httpx2', 'jiter', 'logfire-api', 'mcp', 'mcp-types', 'openai', 'pillow',
   'pydantic-ai-slim', 'pydantic-graph', 'pyjwt', 'python-multipart', 'regex', 'sniffio', 'sse-starlette', 'starlette',
   'tiktoken', 'uuid7', 'uvicorn', 'websockets',
+  // Plan 9h (M2): what Authlib requires (cryptography is listed above for plan 9d).
+  'joserfc',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

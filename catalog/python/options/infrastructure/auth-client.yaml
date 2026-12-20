@@ -1,0 +1,62 @@
+id: auth-client
+step: infrastructure
+group: auth
+name: OIDC token client
+summary:
+  en: >-
+    The AuthClient of the identity provider options (Authlib 1.9.11: OIDC discovery, client credentials or the password
+    grant, a token cache) with the presets of the selected providers and its pytest fixtures; added automatically, not
+    selectable.
+  uk: >-
+    AuthClient опцій постачальників ідентичності (Authlib 1.9.11: OIDC discovery, client credentials або password grant,
+    кеш токена) з наборами обраних постачальників і його фікстурами pytest; додається автоматично, самостійно не
+    обирається.
+details:
+  en: >-
+    Added automatically by Keycloak, Microsoft Entra ID, Okta, Auth0 and the generic OIDC provider: src/<package>/auth/
+    (auth_client.py on Authlib's OAuth2Session for Requests, providers.py, fixtures.py; with Playwright web tests
+    storage_state.py, with Playwright requests api_request.py), the pytest_plugins line of the root conftest.py and the
+    smoke tests of tests/auth/ against an in-process OIDC stub. The report redaction of src/<package>/infra/ (redact.py)
+    masks AUTH_CLIENT_SECRET and AUTH_PASSWORD in the test reports. Authlib is BSD-3-Clause, types-authlib (typeshed)
+    and Requests are Apache-2.0.
+  uk: >-
+    Додається автоматично опціями Keycloak, Microsoft Entra ID, Okta, Auth0 і загального постачальника OIDC:
+    src/<пакет>/auth/ (auth_client.py на OAuth2Session з Authlib для Requests, providers.py, fixtures.py; з вебтестами
+    Playwright — storage_state.py, із запитами Playwright — api_request.py), рядок pytest_plugins у кореневому
+    conftest.py і smoke-тести tests/auth/ із заглушкою OIDC у тому ж процесі. Маскування звітів src/<пакет>/infra/
+    (redact.py) ховає AUTH_CLIENT_SECRET і AUTH_PASSWORD у звітах тестів. Authlib має ліцензію BSD-3-Clause,
+    types-authlib (typeshed) і Requests — Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+  note:
+    en: Authlib is BSD-3-Clause; its type stubs (types-authlib) and Requests are Apache-2.0.
+    uk: Authlib має ліцензію BSD-3-Clause; його заглушки типів (types-authlib) і Requests — Apache-2.0.
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 1.9.11
+    artifacts: []
+    packages:
+      - name: authlib
+        version: 1.9.11
+        dev: true
+      - name: types-authlib
+        version: 1.9.10.20261123
+        dev: true
+      - name: requests
+        version: 2.34.2
+        dev: true
+templates: [infra-base, infra-auth]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/Authlib/
+  - https://pypi.org/project/types-Authlib/
+  - https://docs.authlib.org/en/latest/client/requests.html
+  - https://openid.net/specs/openid-connect-discovery-1_0.html
+  - https://www.rfc-editor.org/rfc/rfc6749#section-2.3.1
+docsUrl: https://docs.authlib.org/en/latest/client/oauth2.html
+githubRepo: authlib/authlib

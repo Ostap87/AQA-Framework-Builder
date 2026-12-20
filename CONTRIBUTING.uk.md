@@ -299,6 +299,76 @@ loop (працює поруч із pytest-playwright); `close()` має лиша
 `field(repr=False, compare=False)`; тести `ai` отримують `flaky(reruns=0)` і `timeout(AI_TEST_TIMEOUT)`, коли обрано ці плагіни;
 опція python-dotenv має тримати версію, яку фіксує browser-use (це перевіряє vitest).
 
+**Python, план 9h (M1).** Команди для контейнерів беруться з таблиці `py.pm.docker` у `package-manager.ts`
+(встановлення, запуск і каталоги, якими має володіти pwuser), а не з id опцій. Python-harness не має перевірки
+`container` (R-P296): після змін у `templates/python/infra-containers/**` або `infra-remote-playwright/**` згенеруйте
+проєкт і вручну запустіть `docker compose run --rm tests` (smoke і повний прогін, з `PW_CHANNEL=msedge` у
+`.env.<env>`), `docker compose up -d playwright` і прогін на хості з `PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`,
+потім `docker compose --profile playwright down --rmi local -v`; перевірте uv, Poetry і pip. Правило для секретів: усе,
+що тримає ключ хмари, повертає `ConnectOptions` (його `repr` показує лише endpoint без query і ключі опцій), а кожен
+кадр функції, що тримає ключ або `os.environ`, ставить `__tracebackhide__ = True`; браузери під'єднуються лише
+через `infra.connect()` (її використовує й перевизначена в conftest `launch_browser`); нова секретна змінна
+додається до `SECRET_VARIABLES` або до виклику `redaction_hooks(...)` у conftest, а не другим
+`pytest_runtest_makereport`; перевіряйте фальшивими ключами проти закритого порту і `pytest --tb=long --showlocals
+--junitxml --html` на тестах, що падають: нуль збігів. Імпорти в шаблонах, довші за 120 колонок, проходять
+через хелпер `pyImport`. Крок покривають combos `py-infrastructure-single` і `py-pip-podman-clouds-multi`, генератор —
+`generate-python-infrastructure.test.ts`; хмарні тести зі справжніми ключами не запускаються ні в harness, ні в CI.
+
+**Python, план 9h (M2).** Групи `auth` і `secrets` Python-кроку Infrastructure використовують прапорці шаблонів
+`has.authClient` (будь-який постачальник ідентичності, через приховану опцію `auth-client`), `has.keycloak`,
+`has.entraId`, `has.okta`, `has.auth0`, `has.genericOidc`, `has.hashicorpVault` і `has.awsSecretsManager`; у Python
+немає `has.secretStore` (цей прапорець лише Java), тож «будь-яке сховище секретів» — це
+`(or has.hashicorpVault has.awsSecretsManager)`. `generate-py.ts` переносить `auth/` і `secrets/` у core-модуль
+multi-проєктів (`py.infraDirs`, таблиця шляхів README). Згенерований код не має показувати секрети у виводі pytest із
+типовими параметрами, `--tb=long`, `--full-trace`, `--showlocals` і `--junitxml`: чисті помилки піднімаються поза
+блоками `except` на межі бібліотеки, секретні поля мають `field(repr=False, compare=False)`, значення, які отримують
+тести (токени), загортаються в `SecretText`, токени перевіряються як булеві значення чи числа з повідомленням. Кожна опція auth і
+secrets тягне й `infra-base` (`infra/redact.py`, `SECRET_VARIABLES`), тож хук звіту маскує їхні змінні й без
+віддаленого браузера; нова секретна змінна додається до `SECRET_VARIABLES` під рядком-коментарем `# <група>` (коментар тримає кортеж з
+одним іменем на рядках для `ruff format`). Згенерований код чистий для Bandit і
+Vulture: тестове значення отримує вузький `# nosec <id>  # <причина>` на своєму рядку, аргумент, якого вимагає
+сигнатура, — `del <ім'я>  # <причина>`; без `skips` і без whitelist. Порти
+контейнерів docker-запуску публікуються через `publish_port` з `docker_runtime.py` (127.0.0.1 з локальним
+двигуном; так само Playwright-сервер). Smoke-тести працюють із заглушками OIDC, Vault і Stubber у тому ж процесі;
+`pytest -m docker` і `pytest -m cloud` не запускаються ні в типовому запуску, ні в CI. Combos
+`py-auth-keycloak-single`, `py-pip-auth-oidc-api-single` і `py-secrets-vault-aws-poetry-multi` локально запускаються з
+`HARNESS_DOCKER=1` і `PW_CHANNEL=msedge`; `generate-python-infrastructure-auth.test.ts` покриває опції.
+
+**Python, план 9h (Selenium Grid).** `selenium-grid` живе в `templates/python/infra-selenium-grid` і використовує
+`docker-tests` (`docker_runtime.py`: виявлення Docker, `publish_port` на 127.0.0.1 з локальним двигуном). Тримайте
+`GRID_IMAGE` (`config/selenium_grid.py.hbs`) і рядок `docker run` розділу README «Selenium Grid» на одному тегу, його
+версію Grid рівною піну selenium у `selenium.yaml` і `seleniumbase.yaml` (інакше падає згенерований smoke-тест), а тег —
+не молодшим за 3 доби UTC. `demo_sut` лишається лише на стандартній бібліотеці: docker-тест запускає його python3
+образу Grid. Користувач і пароль Grid ніколи не потрапляють у помилки, repr, рядки логу чи локальні змінні
+`pytest -l`. Combos `py-selenium-grid-single` і `py-seleniumbase-grid-poetry-multi` запускають Docker-перевірку з
+`HARNESS_DOCKER=1`. `selenium-grid` тягне й `infra-base`: увесь `BROWSER_REMOTE_URL` входить до `SECRET_VARIABLES` і
+маскується у звітах. `py-playwright-server-vault-single` (Playwright-сервер без хмари і лише Vault) тримає шляхи коду
+з однією опцією під ruff, Bandit і Vulture. Частини постачальників ідентичності лише для Playwright (storage state,
+сторінка застосунку-стабу) вмикайте за `has.playwrightWeb`, а не `has.web`: `py-selenium-auth-keycloak-single`
+(Selenium з Keycloak і Auth0) ловить імпорт Playwright у проєкті без Playwright, а `py-seleniumbase-auth-entra-single`
+(без опції API) — параметр, який від Vulture ховав би лише код опції API: параметр, який callback мусить приймати,
+але не читає, позначайте підкресленням на початку (`_method`). Імпорти згенерованих пакетів пишіть через
+`{{pyImport …}}`, який понад 120 символів бере їх у дужки (artifactId до 64 символів). З `allure-pytest` маскування
+ще реєструє `AllureRedaction` у `allure_commons.plugin_manager` (`pytest_sessionstart = allure_redaction(SECRET_VARIABLES)`):
+воно маскує модель результату до запису файлу і переписує текстові вкладення після нього. Його хуки ніколи не кидають виняток у pytest чи allure: збій
+дає попередження (`RuntimeWarning`, лише ім'я файлу), а текстове вкладення, яке не вдалося переписати, видаляється
+(fail closed); `tests/infra/test_redact.py` запускає pytest з `--alluredir` через `pytester` і ламає `os.replace`, щоб
+перевірити обидва; `py-allure-rp-server-aws-keycloak-single` (Allure і ReportPortal із Playwright server, AWS і Keycloak, Bandit і
+Vulture) запускає свій smoke-тест, що в allure-results немає секрету.
+
+**Python, план 9h (axe-selenium).** `templates/python/nf-axe-selenium/vendor/axe-core/` містить `axe.min.js` і
+`LICENSE` npm-пакета axe-core (копіюються з закінченнями рядків, нормалізованими до LF; в axe.min.js немає CR, тож він
+лишається побайтовим, а `generate-python-axe-selenium.test.ts` перевіряє SHA-256; кореневі `.editorconfig` і
+`.gitattributes` не чіпають `templates/**/vendor/**`) і `README.md.hbs` (походження). Оновлення axe-core: взяти обидва файли з тарболу нової версії
+`latest` (не молодшої за 3 доби UTC), оновити `AXE_VERSION` і `AXE_SHA256` у `webdriver_a11y.py.hbs`, версію,
+integrity і хеш у `vendor/axe-core/README.md.hbs`, `version`, `sourceUrls` і `verifiedAt` у
+`catalog/python/options/nonfunctional/axe-selenium.yaml` і хеші в тесті. `templates/python/core/.editorconfig` і
+`.gitattributes` тепер `.hbs` (блок `vendor/**` лише з axe-selenium). Прапорці CI: `ciInstallsBrowsers` (браузери
+Playwright, `axe-playwright`) і `ciWebDriverA11y` (`axe-selenium` із запуском a11y: Chrome у nf-задачі GitLab,
+Bitbucket і CircleCI, артефакт `latest_logs/` із SeleniumBase). Harness запускає `pytest -m a11y` Python-combo з
+`"expect.a11y": true` і падає, якщо запуск не виконав жодного тесту. Combos: `py-selenium-axe-single`,
+`py-seleniumbase-axe-poetry-multi`.
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;

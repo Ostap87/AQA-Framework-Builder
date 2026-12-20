@@ -1,0 +1,65 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Pip Auth Oidc Api Single",
+    "artifactId": "py-pip-auth-oidc-api-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypipauthoidcapisingle",
+    "version": "0.1.0",
+    "description": "Auth0, Okta, Microsoft Entra ID and a generic OIDC provider (Authlib token client, Requests with the bearer token, a cloud check left out) without web tests, with pip, ruff, mypy, Bandit and Vulture in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-312"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [
+      "requests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy",
+      "bandit",
+      "vulture"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "infrastructure": [
+      "auth0",
+      "okta",
+      "entra-id",
+      "generic-oidc"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 71,
+    "smokeTestsMax": 71,
+    "fullTestsMin": 73,
+    "fullTestsMax": 73,
+    "fullRunExceedsSmoke": true
+  }
+}

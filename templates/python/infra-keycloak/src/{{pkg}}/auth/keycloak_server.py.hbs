@@ -1,0 +1,48 @@
+"""A local Keycloak in Docker for the tests: development mode with the test realm of infra/keycloak/aqa-realm.json.
+
+The realm has the confidential client aqa-tests and the user tester. Their secret and password are fixtures of this
+local realm, not credentials: never import the realm into a shared Keycloak. The admin password is new on every run and
+the port is published on 127.0.0.1 only (with a local Docker engine). Testcontainers pulls the pinned image on the
+first run and removes the container afterwards; Keycloak needs 20-60 seconds to start and import the realm.
+"""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from secrets import token_urlsafe
+from typing import Final
+
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import HttpWaitStrategy
+
+{{pyImport dockerHelper.module "container_url, publish_port"}}
+
+KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"
+REALM_FILE: Final = Path(__file__).resolve().parents[{{rootDepth}}] / "infra" / "keycloak" / "aqa-realm.json"
+REALM: Final = "aqa"
+CLIENT_ID: Final = "aqa-tests"
+CLIENT_SECRET: Final = "aqa-tests-local-only-secret"  # a fixture of the local test realm, not a credential
+TEST_USERNAME: Final = "tester"
+TEST_PASSWORD: Final = "tester-local-only-password"  # a fixture of the local test realm, not a credential
+HTTP_PORT: Final = 8080
+STARTUP_TIMEOUT_SECONDS: Final = 240
+
+
+@contextmanager
+def running_keycloak() -> Iterator[str]:
+    """Starts Keycloak with the test realm and yields the issuer URL of the realm; removes the container afterwards."""
+    admin_password = token_urlsafe(24)
+    container = (
+        DockerContainer(KEYCLOAK_IMAGE)
+        .with_env("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
+        .with_env("KC_BOOTSTRAP_ADMIN_PASSWORD", admin_password)
+        .with_copy_into_container(REALM_FILE, f"/opt/keycloak/data/import/{REALM_FILE.name}")
+        .with_command(["start-dev", "--import-realm"])
+        .waiting_for(
+            HttpWaitStrategy(HTTP_PORT, f"/realms/{REALM}/.well-known/openid-configuration").with_startup_timeout(
+                STARTUP_TIMEOUT_SECONDS
+            )
+        )
+    )
+    with publish_port(container, HTTP_PORT):
+        yield f"{container_url(container, HTTP_PORT)}/realms/{REALM}"

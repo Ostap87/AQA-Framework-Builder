@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+"""The cloud browsers: CLOUD_BROWSER picks the cloud (smoke); a page in the cloud (`{{py.pm.run}}pytest -m cloud`)."""
+
+import os
+
+import pytest
+from playwright.sync_api import BrowserType, expect
+
+{{pyImport py.packages.core ".infra" "ConnectOptions, connect"}}
+{{pyImport py.packages.core ".infra.cloud_browser" "CLOUDS, cloud_connect_options"}}
+
+
+@pytest.mark.smoke
+def test_without_cloud_browser_the_browsers_run_locally_and_an_unknown_cloud_is_an_error() -> None:
+    assert cloud_connect_options({}, "chromium") is None
+    assert cloud_connect_options({"CLOUD_BROWSER": " "}, "chromium") is None
+    with pytest.raises(ValueError, match='Unknown CLOUD_BROWSER "nowhere"; expected one of: '):
+        cloud_connect_options({"CLOUD_BROWSER": "nowhere"}, "chromium")
+    for cloud in CLOUDS:
+        # No keys: each cloud names the variables to set.
+        with pytest.raises(ValueError, match="needs"):
+            cloud_connect_options({"CLOUD_BROWSER": cloud}, "chromium")
+
+
+# Paid: never on pull requests, only by hand or a scheduled CI job with the keys of CLOUD_BROWSER in its secrets.
+# The test takes no `page`: the browser of the cloud is the only one it starts.
+@pytest.mark.cloud
+def test_a_cloud_browser_renders_a_page(browser_type: BrowserType, connect_options: ConnectOptions | None) -> None:
+    if not os.environ.get("CLOUD_BROWSER", "").strip() or connect_options is None:
+        pytest.fail(
+            f"Set CLOUD_BROWSER to one of: {', '.join(CLOUDS)}, and the keys of that cloud (.env.example).",
+            pytrace=False,
+        )
+    browser = connect(browser_type, connect_options)
+    try:
+        page = browser.new_page()
+        page.set_content("<h1>Hello from the cloud</h1>")
+        expect(page.get_by_role("heading", name="Hello from the cloud")).to_be_visible()
+    finally:
+        browser.close()
+{{/if}}

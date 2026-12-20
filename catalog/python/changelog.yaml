@@ -4,6 +4,117 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.9
+    date: 2026-12-19
+    source: plan 9h
+    summary:
+      en: "Python gains the infrastructure step: Docker/Podman images, a local Playwright server, four cloud browsers, Selenium Grid, identity providers and secret stores, and axe-core accessibility checks for Selenium and SeleniumBase (plan 9h)."
+      uk: "Python отримує крок infrastructure: образи Docker/Podman, локальний сервер Playwright, чотири хмарні браузери, Selenium Grid, постачальників ідентичності й сховища секретів, а також перевірки доступності axe-core для Selenium і SeleniumBase (план 9h)."
+    notes:
+      - en: New Python step `infrastructure` (order 22) with options `docker`, `podman` (both require playwright-web or playwright-request; non-root pwuser image, shm 2 GB), `playwright-server` (testcontainers 4.15.0 dev, taggedRuns [docker]; server published on 127.0.0.1:3000 only; plain ws:// for loopback or a non-numeric service name only), `azure-playwright`, `browserstack-web`, `sauce-labs-web`, `testmu-ai-web` (taggedRuns [cloud], `pytest -m cloud`, never on pull requests; connect errors name no key and conftest masks the keys and user names in the test reports).
+        uk: Новий Python-крок `infrastructure` (order 22) з опціями `docker`, `podman` (обидві вимагають playwright-web або playwright-request; образ від non-root pwuser, shm 2 ГБ), `playwright-server` (testcontainers 4.15.0 dev, taggedRuns [docker]; сервер опубліковано лише на 127.0.0.1:3000; простий ws:// лише для loopback або нечислового імені сервісу), `azure-playwright`, `browserstack-web`, `sauce-labs-web`, `testmu-ai-web` (taggedRuns [cloud], `pytest -m cloud`, ніколи на pull request; помилка з'єднання не показує ключа, а conftest маскує ключі й імена користувачів у звітах тестів).
+      - en: "New Python infrastructure options `keycloak`, `auth0`, `okta`, `entra-id`, `generic-oidc` (group auth, on the hidden `auth-client`: authlib 1.9.11, types-authlib 1.9.10.20261123, requests 2.34.2), `hashicorp-vault` (hvac 2.4.0, types-hvac 2.4.0.20261102; server BUSL-1.1) and `aws-secrets-manager` (boto3 1.45.0, boto3-stubs 1.44.23, mypy-boto3-secretsmanager 1.45.0) (group secrets); Keycloak, Vault and moto run under `pytest -m docker` with testcontainers 4.15.0, cloud checks under `pytest -m cloud`."
+        uk: "Нові Python-опції кроку infrastructure `keycloak`, `auth0`, `okta`, `entra-id`, `generic-oidc` (група auth, на прихованій `auth-client`: authlib 1.9.11, types-authlib 1.9.10.20261123, requests 2.34.2), `hashicorp-vault` (hvac 2.4.0, types-hvac 2.4.0.20261102; сервер під BUSL-1.1) і `aws-secrets-manager` (boto3 1.45.0, boto3-stubs 1.44.23, mypy-boto3-secretsmanager 1.45.0) (група secrets); Keycloak, Vault і moto запускаються через `pytest -m docker` з testcontainers 4.15.0, хмарні перевірки — через `pytest -m cloud`."
+      - en: "New Python infrastructure option `selenium-grid` (group remote-browsers, requires selenium or seleniumbase): Remote WebDriver on the Grid of BROWSER_REMOTE_URL (basic authentication through ClientConfig, http:// only to localhost unless BROWSER_REMOTE_ALLOW_HTTP=1, credentials never shown), SeleniumBase through --server/--port/--protocol, local browsers when the URL is empty; `pytest -m docker` starts selenium/standalone-chrome (Grid 4.55.0) with testcontainers 4.15.0 behind a random user and password."
+        uk: "Нова Python-опція кроку infrastructure `selenium-grid` (група remote-browsers, потребує selenium або seleniumbase): Remote WebDriver на Grid з BROWSER_REMOTE_URL (basic-автентифікація через ClientConfig, http:// лише на localhost, якщо не задано BROWSER_REMOTE_ALLOW_HTTP=1, облікові дані ніколи не показуються), SeleniumBase через --server/--port/--protocol, локальні браузери з порожньою адресою; `pytest -m docker` запускає selenium/standalone-chrome (Grid 4.55.0) через testcontainers 4.15.0 за випадковими користувачем і паролем."
+      - en: "New Python nonfunctional option `axe-selenium` (group a11y, requires selenium or seleniumbase): vendored axe-core 4.14.1 (MPL-2.0, SHA-256 and version checked) sent through the WebDriver with every scan and run in a scope of its own, failing when a page script could intercept it while it loads and hidden from the page during the run; report names checked up front; report URLs without user info, query and fragment; JSON reports with URL and axe-core version in nonfunctional-reports/a11y; `pytest -m a11y`; Renovate custom manager for AXE_VERSION."
+        uk: "Нова Python-опція кроку nonfunctional `axe-selenium` (група a11y, потребує selenium або seleniumbase): вендорний axe-core 4.14.1 (MPL-2.0, перевірка SHA-256 і версії), що надсилається через WebDriver з кожним скануванням і виконується у власній області видимості, а сканування падає, якщо скрипт сторінки може перехопити копію під час завантаження, і під час запуску копія від сторінки прихована; імена звітів перевіряються до сканування; адреси у звітах без облікових даних, query і fragment; JSON-звіти з адресою сторінки й версією axe-core в nonfunctional-reports/a11y; `pytest -m a11y`; custom manager Renovate для AXE_VERSION."
+      - en: "Report masking (the conftest hook of `infra/redact.py`) also comes without a remote Playwright browser, with any auth or secrets option or `selenium-grid`: AUTH_CLIENT_SECRET, AUTH_PASSWORD, VAULT_TOKEN, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN and the whole BROWSER_REMOTE_URL of the Grid become *** in the test reports (whole values only); the docker test of `playwright-server` publishes the server port through publish_port (127.0.0.1 with a local engine); without playwright-web (Selenium, SeleniumBase, Stagehand, browser-use or API only) the auth options give the token client and the API helpers but no Playwright storage state; the generated code passes ruff format, ruff check, mypy, Bandit and Vulture with every infrastructure option, alone or together, with each web engine the option allows, with or without an API option and the examples (a one-name SECRET_VARIABLES stays on its lines; imports of the generated packages in the templates of these options wrap past 120 columns, so with them artifactIds up to 64 characters pass; the older Stagehand and browser-use templates can still exceed 120 columns with such names)."
+        uk: "Маскування у звітах (хук conftest з `infra/redact.py`) генерується й без віддаленого браузера Playwright — з будь-якою опцією auth чи secrets або з `selenium-grid`: AUTH_CLIENT_SECRET, AUTH_PASSWORD, VAULT_TOKEN, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN і весь BROWSER_REMOTE_URL Grid стають *** у звітах тестів (лише цілі значення); docker-тест `playwright-server` публікує порт сервера через publish_port (127.0.0.1 з локальним двигуном); без playwright-web (Selenium, SeleniumBase, Stagehand, browser-use чи лише API) опції auth дають клієнт токенів і помічники для API, але не storage state Playwright; згенерований код проходить ruff format, ruff check, mypy, Bandit і Vulture з кожною опцією кроку infrastructure — окремо чи разом, з кожним вебрушієм, який опція дозволяє, з опцією API чи без неї та з прикладами чи без них (SECRET_VARIABLES з одним іменем лишається на своїх рядках; імпорти згенерованих пакетів у шаблонах цих опцій переносяться понад 120 символів, тож із ними artifactId до 64 символів проходить; старіші шаблони Stagehand і browser-use з такими іменами ще можуть перевищувати 120 символів)."
+      - en: "With `allure-pytest` the report masking also covers allure-results: the result model (status message and trace, steps, parameters) is masked before it is written and text attachments are rewritten after; masking never fails a run: a text attachment or result file it cannot mask is deleted with a warning naming only the file (binary attachments, test ids, Playwright traces and the log records the ReportPortal agent sends while a test runs are not masked); with `playwright-server` the whole PW_TEST_CONNECT_WS_ENDPOINT is masked too; the Docker/Podman `.dockerignore` leaves out `.auth/`; AWS_SECRETS_ENDPOINT must be https, http to localhost or http with AWS_SECRETS_ALLOW_HTTP=1, without user info."
+        uk: "З `allure-pytest` маскування у звітах охоплює й allure-results: модель результату (повідомлення й trace статусу, кроки, параметри) маскується до запису, а текстові вкладення переписуються після нього; маскування ніколи не зриває запуск: текстове вкладення чи файл результату, які не вдалося замаскувати, видаляються з попередженням, що називає лише файл (двійкові вкладення, id тестів, трейси Playwright і записи журналу, які агент ReportPortal надсилає під час тесту, не маскуються); з `playwright-server` маскується й увесь PW_TEST_CONNECT_WS_ENDPOINT; `.dockerignore` Docker/Podman не включає `.auth/`; AWS_SECRETS_ENDPOINT має бути https, http на localhost або http з AWS_SECRETS_ALLOW_HTTP=1, без облікових даних в адресі."
+      - en: "SeleniumBase and ReportPortal now conflict (a python-main defect fixed in 9h): seleniumbase 4.60.2 requires certifi>=2026.11.20, while pytest-reportportal 5.6.13 pins reportportal-client 5.7.12 (and 5.8.0 too), which allows only certifi 2026.10.19 to 2026.10.23, so such a project could not be installed; report SeleniumBase tests with Allure or pytest-html, or use plain Selenium with ReportPortal."
+        uk: "SeleniumBase і ReportPortal тепер конфліктують (дефект python-main, виправлений у 9h): seleniumbase 4.60.2 вимагає certifi>=2026.11.20, а pytest-reportportal 5.6.13 фіксує reportportal-client 5.7.12 (так само й 5.8.0), що дозволяє лише certifi від 2026.10.19 до 2026.10.23, тож такий проєкт не встановлювався; звітуйте тести SeleniumBase через Allure чи pytest-html або використовуйте з ReportPortal звичайний Selenium."
+    changes:
+      steps:
+        added: [ infrastructure ]
+      options:
+        added:
+          - id: auth-client
+            name: OIDC token client
+            step: infrastructure
+            status: hidden
+            versions: [ 1.9.11 ]
+          - id: auth0
+            name: Auth0
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            step: infrastructure
+            status: active
+            versions: [ 1.45.0 ]
+          - id: axe-selenium
+            name: axe-core for Selenium / SeleniumBase
+            step: nonfunctional
+            status: active
+            versions: [ 4.14.1 ]
+          - id: azure-playwright
+            name: Azure Playwright Workspaces
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: browserstack-web
+            name: BrowserStack Automate
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: entra-id
+            name: Microsoft Entra ID
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: generic-oidc
+            name: Generic OIDC provider
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            step: infrastructure
+            status: active
+            versions: [ 2.4.0 ]
+          - id: keycloak
+            name: Keycloak
+            step: infrastructure
+            status: active
+            versions: [ 26.8.2 ]
+          - id: okta
+            name: Okta
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: playwright-server
+            name: Playwright server (Docker)
+            step: infrastructure
+            status: active
+            versions: [ 1.66.0 ]
+          - id: podman
+            name: Podman
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: sauce-labs-web
+            name: Sauce Labs
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: selenium-grid
+            name: Selenium Grid 4
+            step: infrastructure
+            status: active
+            versions: [ 4.55.0 ]
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.8
     date: 2026-12-17
     source: plan 9g

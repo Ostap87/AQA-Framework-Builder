@@ -1,0 +1,69 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Seleniumbase Grid Poetry Multi",
+    "artifactId": "py-seleniumbase-grid-poetry-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyseleniumbasegridpoetrymulti",
+    "version": "0.1.0",
+    "description": "Poetry project of modules with Selenium WebDriver and SeleniumBase on pytest-xdist workers, both on a Selenium Grid from BROWSER_REMOTE_URL (a Grid container under the docker tag), the requests API client, ruff, mypy, Bandit and Vulture, on GitLab CI with the Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "poetry"
+    ],
+    "runner": [
+      "pytest",
+      "pytest-xdist"
+    ],
+    "web": [
+      "selenium",
+      "seleniumbase"
+    ],
+    "api": [
+      "requests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy",
+      "bandit",
+      "vulture"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "infrastructure": [
+      "selenium-grid"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 16,
+    "smokeTestsMax": 16,
+    "fullTestsMin": 20,
+    "fullTestsMax": 20,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}
