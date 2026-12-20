@@ -613,7 +613,9 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
       if (!optionIds.has(id)) issues.push({ message: `preset ${preset.id}: unknown option '${id}'`, ...where });
       else if (recommended.has(id)) issues.push({ optionId: id, message: `preset ${preset.id}: option '${id}' is recommended twice`, ...where });
       recommended.add(id);
-      (unlessSelected ?? []).forEach((other, j) => {
+      // A malformed (non-array) list is the schema check's diagnostic, not a crash here.
+      if (!Array.isArray(unlessSelected)) return;
+      unlessSelected.forEach((other, j) => {
         if (optionIds.has(other)) return;
         const pointer = jsonPointer('recommends', k, 'unlessSelected', String(j));
         issues.push({ message: `preset ${preset.id}: unknown option '${other}' in unlessSelected`, ...at('preset', preset.id, pointer) });

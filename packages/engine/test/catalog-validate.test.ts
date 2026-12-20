@@ -468,6 +468,11 @@ describe('validateCatalog', () => {
           pointer: '/recommends/0/unlessSelected/0',
         }),
       ]);
+
+      const scalar = [{ option: 'java-21', reason: i18n('LTS'), unlessSelected: 'requests' }] as unknown as Preset['recommends'];
+      const scalarIssues = validateCatalog(catalog({ presets: [preset({ recommends: scalar })] }), pythonSchemas);
+      expect(scalarIssues).toEqual([expect.objectContaining({ entity: 'preset', entityId: 'medical' })]);
+      expect(scalarIssues[0]?.message).toMatch(/unlessSelected.*array|array.*unlessSelected/);
     });
   });
 
