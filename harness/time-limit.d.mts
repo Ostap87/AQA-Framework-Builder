@@ -8,7 +8,7 @@ export interface ComboGuard {
   expire(kill?: (pid: number) => void): void;
   /** Registers cleanup that runs even after a time-out; the returned function runs it now (once). */
   defer(cleanup: () => Promise<unknown> | unknown): () => Promise<void>;
-  /** Runs the pending cleanup, the last registered first. */
+  /** Runs the pending cleanup, the last registered first, then waits for cleanup still in flight. */
   cleanUp(): Promise<void>;
 }
 

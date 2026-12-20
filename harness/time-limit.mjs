@@ -59,6 +59,8 @@ export function killTree(pid, platform = process.platform) {
 export function createComboGuard() {
   const children = new Set();
   const cleanups = new Set();
+  // Review R-3 (R-P666): cleanup the combo itself started and that is still running; cleanUp() waits for it.
+  const inflight = new Set();
   let expired = false;
   return {
     get expired() {
@@ -74,15 +76,26 @@ export function createComboGuard() {
     },
     /**
      * Registers cleanup that must run even if the combo times out; returns a function that runs it now (once). Cleanup
-     * still pending when the combo ends (after a time-out, or if it returned or threw early) runs in `cleanUp()`.
+     * still pending when the combo ends (after a time-out, or if it returned or threw early) runs in `cleanUp()`, which
+     * also waits for cleanup the combo started itself and that is still running.
      */
     defer(cleanup) {
       cleanups.add(cleanup);
       return async () => {
-        if (cleanups.delete(cleanup)) await cleanup();
+        if (!cleanups.delete(cleanup)) return;
+        const running = Promise.resolve().then(cleanup);
+        inflight.add(running);
+        try {
+          await running;
+        } finally {
+          inflight.delete(running);
+        }
       };
     },
-    /** Runs the pending cleanup, the last registered first; a failing step does not stop the others. */
+    /**
+     * Runs the pending cleanup, the last registered first, then waits for the cleanup still in flight; a failing step
+     * does not stop the others.
+     */
     async cleanUp() {
       for (const cleanup of [...cleanups].reverse()) {
         cleanups.delete(cleanup);
@@ -92,6 +105,7 @@ export function createComboGuard() {
           // Best effort: the next cleanup step still runs.
         }
       }
+      await Promise.allSettled([...inflight]);
     },
   };
 }
@@ -104,7 +118,8 @@ export function currentGuard() {
 /**
  * Runs `run()` with a time limit of `ms` (0: none), with `guard` as `currentGuard()` in its async context. On time-out
  * the guard kills the combo's processes, then the combo gets up to `graceMs` to unwind (its next commands return at
- * once) so that it never overlaps the next combo. Deferred cleanup still pending at the end then runs.
+ * once) so that it never overlaps the next combo. Deferred cleanup still pending at the end then runs, and cleanup the
+ * combo started itself is awaited (R-P666).
  */
 export async function withTimeLimit(run, { ms, guard, kill = killTree, graceMs = 60_000 }) {
   try {

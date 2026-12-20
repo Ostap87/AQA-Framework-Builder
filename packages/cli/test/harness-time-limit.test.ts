@@ -105,6 +105,32 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(steps.at(-1)).toBe('after throw');
   });
 
+  it('waits for a cleanup the combo started itself and that outlasts the grace period (R-P666)', async () => {
+    const guard = createComboGuard();
+    let finishRemove!: () => void;
+    let removed = false;
+    let settled = false;
+    const combo = async () => {
+      const remove = guard.defer(async () => {
+        // A slow docker rm -f, still running when the time limit and the grace period are over.
+        await new Promise<void>((resolve) => {
+          finishRemove = resolve;
+        });
+        removed = true;
+      });
+      await remove();
+    };
+    const limited = withTimeLimit(combo, { ms: 20, guard, kill: () => {}, graceMs: 20 }).then((r) => {
+      settled = true;
+      return r;
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    expect(settled).toBe(false);
+    finishRemove();
+    expect(await limited).toEqual({ timedOut: true });
+    expect(removed).toBe(true);
+  });
+
   it('gives every combo its own guard, so a late command of a timed-out combo meets its own expired guard (R-P661)', async () => {
     expect(currentGuard()).toBeUndefined();
     const first = createComboGuard();

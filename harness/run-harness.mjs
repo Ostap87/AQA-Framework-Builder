@@ -276,7 +276,7 @@ function runLogged(command, args, options, logPath, { cleanup = false } = {}) {
   if (guard?.expired && !cleanup) return Promise.resolve({ code: 1, error: new Error('the combo ran out of time') });
   const fd = openSync(logPath, 'a');
   return new Promise((resolve) => {
-    const child = spawn(command, args, { ...options, stdio: ['ignore', fd, fd], ...(cleanup ? { timeout: CLEANUP_TIMEOUT_MS } : {}) });
+    const child = spawn(command, args, { ...options, stdio: ['ignore', fd, fd], ...(cleanup ? { timeout: CLEANUP_TIMEOUT_MS, killSignal: 'SIGKILL' } : {}) });
     if (!cleanup) guard?.track(child);
     // The child holds its own copy of the descriptor.
     closeSync(fd);
