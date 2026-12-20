@@ -148,4 +148,41 @@ describe('every Python starter composed with every Python domain preset (plan 9i
       }
     });
   }
+
+  // Review I-6 (R-P646): generate all 112 compositions (the app's order: preset, then starter). Every package of every
+  // resolved option is a dependency in a pyproject.toml, and a chosen REST client keeps playwright-request out.
+  it('preset then starter: every composition generates, with the packages of its options as dependencies', () => {
+    const norm = (name: string) => name.toLowerCase().replace(/[-_.]+/g, '-');
+    const restClients = ['requests', 'httpx'];
+    let skippedRole = 0;
+    for (const s of starters) {
+      for (const id of presetIds) {
+        const where = `${s.id} + ${id}`;
+        const result = presetThenStarter(id, s);
+        const resolved = resolve(py, result.selection);
+        const tree = generate(resolved, bundledTemplatesFor('python'), { generatorVersion: GENERATOR_VERSION });
+        const toml = norm(
+          [...tree]
+            .filter(([path]) => path.endsWith('pyproject.toml'))
+            .map(([, file]) => String(file.content))
+            .join('\n'),
+        );
+        expect(toml, where).not.toBe('');
+        for (const { option, variant } of resolved.options) {
+          for (const pkg of variant.packages ?? []) expect(toml, `${where}: ${option.id} ${pkg.name}`).toContain(`"${norm(pkg.name)}`);
+        }
+        const api = result.selection.choices['api'] ?? [];
+        if (api.some((o) => restClients.includes(o))) {
+          expect(api, where).not.toContain('playwright-request');
+          if (withPlaywrightRequest.includes(id)) {
+            expect(result.skipped, where).toContainEqual({ option: 'playwright-request', why: 'role-filled' });
+            skippedRole++;
+          }
+          if (!resolved.options.some(({ option }) => option.id.startsWith('playwright'))) expect(toml, where).not.toContain('playwright');
+        }
+      }
+    }
+    // The starters with a REST client (api-only, api-db, …) meet the thirteen presets that recommend playwright-request.
+    expect(skippedRole).toBeGreaterThan(0);
+  }, 300_000);
 });
