@@ -178,6 +178,9 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
   });
 
   it('starters name only scripts their project has and warn of every licence the catalog has not verified (review F8)', () => {
+    // A whole script name, more than one colon included (QA QT-2), without the punctuation after it.
+    const SCRIPT_NAME = /(?<![\w@./-])(?:test|perf|security):[a-z0-9:-]*[a-z0-9]/g;
+    expect('test:visual:ci, perf:gatling: and (security:zap).'.match(SCRIPT_NAME)).toEqual(['test:visual:ci', 'perf:gatling', 'security:zap']);
     const templates = fsTemplateSource(join(REPO, 'templates', 'typescript'));
     const named = new Set<string>();
     for (const starter of ts.starters ?? []) {
@@ -193,7 +196,7 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
         });
       expect(scripts.length, starter.id).toBeGreaterThan(0);
       for (const summary of [starter.summary.en, starter.summary.uk]) {
-        for (const [script] of summary.matchAll(/(?<![\w@./-])(?:test|perf|security):[a-z0-9-]+/g)) {
+        for (const [script] of summary.matchAll(SCRIPT_NAME)) {
           named.add(script);
           expect(scripts, `${starter.id} names ${script}`).toContain(script);
         }
