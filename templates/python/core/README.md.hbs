@@ -1184,9 +1184,10 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   the example tests compare tokens and secrets as booleans. Never put credentials in a URL: a token URL may have a query
   (RFC 6749) without an `@`, which the errors and the `repr()` of the settings mask, as it can carry a key
   (`?code=...`): a key goes in the query of `AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment
-  (`https://idp/<key>/token`), which is shown as is. `access_token()` returns a `SecretText`, a `str` whose `repr()` is
-  `'***'`: pytest shows `'***'` for the token in the arguments and local
-  variables it prints{{#if has.playwrightWeb}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
+  (`https://idp/<key>/token`), which is shown as is. The token fixtures mask a URL in a failed assertion for its user
+  info only, not for its query: assert on the host or the path of a token URL, not on the whole URL. `access_token()`
+  returns a `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments
+  and local variables it prints{{#if has.playwrightWeb}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
   explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a text that may hold the user
   info of a URL (an `@` after `//`, or `user:password@` at the start) with the masked token and the type and size of the
   other operand. The operands are searched in the fields of dataclasses, attrs classes and named tuples and the items of

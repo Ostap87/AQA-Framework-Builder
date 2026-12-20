@@ -508,6 +508,8 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(readme).toContain('Never put credentials in a URL: a token URL may have a query\n  (RFC 6749) without an `@`, which the errors and the `repr()` of the settings mask');
     // R-P687: a key in a path segment is shown as is (R-T453, R-J551).
     expect(readme).toContain('a key goes in the query of `AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment\n  (`https://idp/<key>/token`), which is shown as is.');
+    // R-P690: the assertion hook masks user info, not the query of a URL: assert on its host or path.
+    expect(readme).toContain('The token fixtures mask a URL in a failed assertion for its user\n  info only, not for its query: assert on the host or the path of a token URL, not on the whole URL.');
     expect(readme).toContain('A URL with user info or an `@` after its host (in its path, query or fragment:\n  `https://svc:12?<password>@idp` reads as the host `svc`)');
     expect(readme).toContain('is refused\n  without being echoed (percent-encode a literal `@` as `%40`)');
     const stub = text(tree, `src/${PKG}/auth/oidc_stub.py`);
