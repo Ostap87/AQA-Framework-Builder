@@ -194,3 +194,24 @@ describe('language picker with Python (plan 9a, in-memory catalog)', () => {
     expect(stored().selection.language).toBe('python');
   });
 });
+
+describe('Python starters (plan 9i, N2, bundled catalog)', () => {
+  setupCleanWizard();
+
+  it('the first Python step shows the Python starters; Use API only sets every step and Multi-module', async () => {
+    const py = bundledCatalogFor('python')!;
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    await user.click(within(picker()).getByRole('radio', { name: 'Python' }));
+    expect(screen.queryByText('Start from a preset')).not.toBeNull();
+    expect(py.starters!.map((s) => screen.queryByRole('button', { name: `Use ${s.title.en}` }) !== null)).toEqual(py.starters!.map(() => true));
+    expect(screen.queryByRole('button', { name: 'Use BDD with Cucumber' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Use API only' }));
+    expect(screen.getByRole('status').textContent).toContain('The preset was applied: API only');
+    const starter = py.starters!.find((s) => s.id === 'api-only')!;
+    expect(stored().selection.language).toBe('python');
+    expect(stored().selection.structure).toBe('multi');
+    expect(stored().selection.choices).toEqual(starter.choices);
+  });
+});

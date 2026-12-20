@@ -1,0 +1,62 @@
+{
+  "id": "hardware-qat",
+  "order": 4,
+  "title": {
+    "en": "Hardware QAT",
+    "uk": "QAT для обладнання"
+  },
+  "summary": {
+    "en": "Hardware acceptance tests on pytest: Modbus TCP (pymodbus), MQTT (paho-mqtt), OPC UA (asyncua), SNMP (pysnmp), serial ports (pyserial) and SCPI over TCP, each against a generated simulator, with python-dotenv, Loguru, Allure (allure-pytest), ADRs and GitHub Actions.",
+    "uk": "Приймальні тести обладнання на pytest: Modbus TCP (pymodbus), MQTT (paho-mqtt), OPC UA (asyncua), SNMP (pysnmp), послідовні порти (pyserial) і SCPI через TCP, кожен проти згенерованого симулятора, з python-dotenv, Loguru, Allure (allure-pytest), ADR і GitHub Actions."
+  },
+  "harnessCombo": "py-starter-hardware-qat-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [
+      "modbus",
+      "mqtt",
+      "opcua",
+      "snmp",
+      "serial",
+      "scpi-socket"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "allure-pytest"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  }
+}
