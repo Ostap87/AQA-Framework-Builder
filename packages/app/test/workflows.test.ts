@@ -98,6 +98,33 @@ describe('ci workflow', () => {
     }
   });
 
+  it('upgrade.yml sets up the uv of the catalog for the py-* upgrade cases and fails without it (plan 9i)', () => {
+    const steps = workflow('upgrade.yml').jobs['upgrade']!.steps as {
+      id?: string;
+      if?: string;
+      uses?: string;
+      with?: Record<string, unknown>;
+      run?: string;
+      env?: Record<string, string>;
+      'continue-on-error'?: boolean;
+    }[];
+    const read = steps.findIndex((s) => s.id === 'uv-version');
+    const uv = steps.findIndex((s) => s.uses?.startsWith('astral-sh/setup-uv@'));
+    const check = steps.findIndex((s) => s.run === 'npm run harness:upgrade');
+    expect(read).toBeGreaterThanOrEqual(0);
+    expect(uv).toBeGreaterThan(read);
+    expect(check).toBeGreaterThan(uv);
+    // The same pinned action and the same catalog-reading script as ci.yml.
+    const ci = workflow('ci.yml').jobs['harness']!.steps as typeof steps;
+    expect(steps[uv]?.uses).toBe(ci.find((s) => s.uses?.startsWith('astral-sh/setup-uv@'))?.uses);
+    expect(steps[read]?.run).toBe(ci.find((s) => s.id === 'uv-version')?.run);
+    expect(steps[uv]?.with?.['version']).toBe('${{ steps.uv-version.outputs.version }}');
+    expect(steps[uv]?.if).toBe("steps.uv-version.outcome == 'success'");
+    // Fail closed: the upgrade check has no Java/TypeScript-only fallback to protect.
+    expect(steps.filter((s) => s['continue-on-error'] !== undefined)).toEqual([]);
+    expect(steps[check]?.env?.['HARNESS_UV']).toBe('${{ steps.uv.outputs.uv-path }}');
+  });
+
   it('bounds the PyPI steps of the freshness bot, so a stalled request cannot cost the Java and TypeScript bumps (plan 9i, RN3-2)', () => {
     const steps = workflow('catalog-freshness.yml').jobs['freshness']!.steps as { id?: string; 'timeout-minutes'?: number; 'continue-on-error'?: boolean }[];
     const minutes = Object.fromEntries(['freshness_py', 'metrics_py', 'status_py'].map((id) => [id, steps.find((s) => s.id === id)?.['timeout-minutes']]));

@@ -62,12 +62,30 @@ jobs:
 
       - run: npm ci
 
-      # Plan 9i (N5): the py-* cases install and smoke-test the upgraded Python projects with uv (as ci.yml: `version`
-      # follows the catalog's uv@x.y.z, R-P4) and a uv-managed Python 3.14 (their build option); Poetry runs through uv.
+      # Plan 9i (N5): the py-* cases install and smoke-test the upgraded Python projects with uv and a uv-managed
+      # Python 3.14 (their build option); Poetry runs through uv. As in ci.yml, `version` is read from the catalog's one
+      # uv@x.y.z in catalog/python/options/build (R-P4, R-P601); unlike ci.yml there is no continue-on-error: without
+      # the catalog's uv the job fails, it never runs the latest uv (RN3-4).
+      - name: Read the uv version of the catalog
+        id: uv-version
+        shell: bash
+        run: |
+          versions=$(grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml | sed 's/.*uv@//' | sort -u)
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 1 ]; then
+            echo "::error::catalog/python/options/build must pin exactly one uv@x.y.z, found: $(echo $versions)"
+            exit 1
+          fi
+          if ! printf '%s\n' "$versions" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::the uv version of catalog/python/options/build is no x.y.z: $versions"
+            exit 1
+          fi
+          echo "version=$versions" >> "$GITHUB_OUTPUT"
       - name: Set up uv
+        id: uv
+        if: steps.uv-version.outcome == 'success'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.15
+          version: ${{ steps.uv-version.outputs.version }}
           enable-cache: true
           cache-dependency-glob: |
             catalog/python/**/*.yaml
@@ -78,6 +96,9 @@ jobs:
       # The Java cases use API-only selections: no browsers are needed; ts-single and the py-* cases run their web smoke
       # tests on the runner's installed browser (PW_CHANNEL: msedge on Windows, chrome on Linux), nothing is downloaded.
       - run: npm run harness:upgrade
+        env:
+          # The py-* cases run the uv of the catalog.
+          HARNESS_UV: ${{ steps.uv.outputs.uv-path }}
 
       - name: Upload the upgrade check logs
         if: failure()
