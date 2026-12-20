@@ -12,6 +12,22 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.30 - 2026-12-20
+
+Hardening: Playwright 1.66.0 for @playwright/test (Playwright Test, browser tests, APIRequestContext, screenshot comparison with the CI image mcr.microsoft.com/playwright:v1.66.0-noble) and the Playwright server in Docker, and axe-core for Playwright pins playwright-core 1.66.0 (the hold on 1.66.0, R-T10, is lifted); the GitHub Actions workflow no longer keeps the git token after checkout in any job (persist-credentials: false) and keeps uploaded reports 7 days instead of 90, and the Jenkinsfile deletes archived artifacts after 7 days. _(Пункти 31–32: hardening (Playwright 1.66.0, GitHub Actions))_
+
+- Node.js 20 or newer is still enough (engines.node >=20, unchanged). The Playwright 1.66 breaking changes (locator.waitForFunction, aria snapshots, the default cookie path) do not touch generated code; screenshot baselines recorded in the v1.65.2 image may need to be re-recorded once (Chromium 160).
+- BrowserStack lists Playwright up to 1.65, TestMu AI publishes no list of supported Playwright versions and Azure Playwright Workspaces documents only a minimum (1.50): cloud runs there may not start until the service supports 1.66.
+- GitHub Actions artifacts of earlier runs keep their 90-day retention; delete them by hand if they may hold tokens. Jenkins keeps the artifacts of the last successful and last stable build, and JUnit results (with test output) live as long as the build (up to 30 builds), not 7 days.
+
+### Changed
+
+- **Playwright APIRequestContext** (`playwright-request`): 1.65.2 → 1.66.0.
+- **Playwright server (Docker)** (`playwright-server`): 1.65.2 → 1.66.0.
+- **Playwright Test** (`playwright-test`): 1.65.2 → 1.66.0.
+- **Playwright screenshot comparison** (`playwright-visual`): 1.65.2 → 1.66.0.
+- **Playwright browser tests** (`playwright-web`): 1.65.2 → 1.66.0.
+
 ## 2026.12.27 - 2026-12-15
 
 Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo. _(plan 7i1b)_

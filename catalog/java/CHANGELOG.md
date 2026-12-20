@@ -12,6 +12,21 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.30 - 2026-12-20
+
+Hardening: Docker Compose publishes every service port on 127.0.0.1 only; AuthClient accepts https only (http to localhost, 127.0.0.1 and ::1, or anywhere with AUTH_ALLOW_HTTP=true), checks the issuer of the discovery document, follows no redirects and refuses URLs with user info without echoing them; Selenium Grid in SeleniumGridContainerTest is published on 127.0.0.1 and RemoteBrowser masks hub credentials; Playwright 1.66.0 for Playwright for Java, the Playwright API and the Playwright server in Docker (image mcr.microsoft.com/playwright:v1.66.0-noble); the GitHub Actions workflow no longer keeps the git token after checkout (persist-credentials: false) and keeps uploaded artifacts 7 days instead of 90, and the Jenkinsfile deletes archived artifacts after 7 days. _(Пункти 30–32: hardening (Java hardening, Playwright 1.66.0, GitHub Actions))_
+
+- Behaviour change: AuthClient checks the issuer of the discovery document, so Microsoft Entra ID needs the tenant ID (GUID) in auth.issuer (https://login.microsoftonline.com/<tenant-GUID>/v2.0); a domain-name tenant or common / organizations, which worked before, now fails (or set auth.token.url). The issuer must be a URL without a query or fragment, a token URL without a fragment; a token is cached for one day at most and a non-numeric expires_in is an error. AuthClient.Settings has a new allowHttp component (the 8-argument constructor stays); SimpleJson reads integers beyond the range of a long as BigInteger.
+- Tests in the compose tests service reach Keycloak as http://keycloak:8080, so they need AUTH_ALLOW_HTTP=true and AUTH_ISSUER=http://keycloak:8080/realms/aqa (the compose file passes both). To reach a compose service from another machine, change its port mapping or use an SSH tunnel.
+- The Playwright 1.66 breaking changes (locator.waitForFunction awaits a returned promise, aria snapshots with [required] and option labels, the RFC 6265 default cookie path) do not touch generated code. Screenshot baselines recorded with Playwright 1.65.2 (Chromium 159) may differ under 1.66.0 (Chromium 160): re-record them once with -Dvisual.update=true.
+- GitHub Actions artifacts of earlier runs keep their 90-day retention; delete them by hand if they may hold tokens. Jenkins keeps the artifacts of the last successful and last stable build, and JUnit results (with test output) live as long as the build (up to 30 builds), not 7 days.
+
+### Changed
+
+- **Playwright for Java** (`playwright`): 1.65.2 → 1.66.0.
+- **Playwright API (APIRequestContext)** (`playwright-api`): 1.65.2 → 1.66.0.
+- **Playwright server (Docker)** (`playwright-server`): 1.65.2 → 1.66.0.
+
 ## 2026.12.28 - 2026-12-19
 
 ZAP security scan: the generated ZapSecurityTest starts ZAP with -silent, so ZAP no longer downloads add-on updates at start; a newly published update of its network add-on restarted the proxy on its default port and broke the scan. _(fix: ZAP -silent)_
