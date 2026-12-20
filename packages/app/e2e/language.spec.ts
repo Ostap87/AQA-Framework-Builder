@@ -61,6 +61,8 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
     'API + database',
     'Hardware QAT',
     'API and protocols',
+    'Web with non-functional checks',
+    'Web with containers and infrastructure',
   ]);
 
   const choose: Record<string, RegExp> = {

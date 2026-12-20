@@ -1,0 +1,59 @@
+{
+  "id": "web-nonfunctional",
+  "order": 6,
+  "title": {
+    "en": "Web with non-functional checks",
+    "uk": "Веб із нефункціональними перевірками"
+  },
+  "summary": {
+    "en": "Playwright Test for the web and its request client for the API on Node.js 24, plus axe-core accessibility scans (@axe-core/playwright), screenshot comparison with Playwright's toHaveScreenshot against committed baselines and a Gatling JS load test. Each check has its own run (test:a11y, test:visual, perf:gatling) against the local demo site, so it needs no external service and stays out of the smoke run; the smoke run only adds a scan of the login page and a compile of the simulation. The first perf:gatling run downloads the Gatling bundle (about 400 MB).",
+    "uk": "Playwright Test для вебу і його клієнт запитів для API на Node.js 24, а також сканування доступності axe-core (@axe-core/playwright), порівняння знімків екрана через toHaveScreenshot у Playwright із закоміченими еталонами та навантажувальний тест Gatling JS. Кожна перевірка має власний запуск (test:a11y, test:visual, perf:gatling) проти локального демо-сайту, тож не потребує зовнішніх сервісів і не входить у smoke-прогін: той додає лише сканування сторінки входу й компіляцію симуляції. Перший запуск perf:gatling завантажує бандл Gatling (близько 400 МБ)."
+  },
+  "harnessCombo": "ts-starter-web-nonfunctional-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "playwright-visual",
+      "gatling-js"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  }
+}
