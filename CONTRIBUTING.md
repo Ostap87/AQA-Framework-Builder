@@ -641,4 +641,4 @@ touches the catalog, the harness combos, the engine or the CLI. It compares the 
 it also checks the `verifiedAt` of new and re-versioned options. Every problem appears as an annotation on the
 file and line in the "Files changed" tab, and the job summary lists the problems and the added, changed and removed
 options, steps, starters and presets. The regular CI (`ci.yml`) runs the unit tests, the web app tests and the full
-harness on Linux and Windows.
+harness on Linux and Windows (on Windows in two shards, `HARNESS_SHARD`).

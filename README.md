@@ -694,6 +694,11 @@ combo in CI takes about 5 minutes. When a combo is still running at the limit, t
 command it runs (a hung browser teardown, for example), marks the combo FAIL with "timeout" and goes on with the next
 combo.
 
+`HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, or every
+combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. CI runs the harness whole on
+ubuntu-latest and in two shards (`1/2`, `2/2`) on windows-latest, as the jobs `harness (windows-latest, 1/2)` and
+`harness (windows-latest, 2/2)`, so each Windows job stays well below the 360-minute limit of GitHub-hosted runners.
+
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
 generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
 would (a new test class, a changed property, a README paragraph, a deleted example test), upgrades them with the current

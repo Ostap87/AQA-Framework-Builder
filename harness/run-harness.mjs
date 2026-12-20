@@ -16,6 +16,8 @@
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Time limit per combo (plan 9i, R-P642): HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: none). A combo still
 //   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs.
+// - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given, or
+//   every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in two this way.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
 //       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
@@ -189,6 +191,7 @@ import {
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
   withPythonPackageManager,
 } from './python-combo.mjs';
+import { parseShard, shardCombos } from './shard.mjs';
 import { comboTimeoutMinutes, createComboGuard, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -1365,7 +1368,16 @@ async function main() {
     console.error(`Unknown combo(s): ${unknown.join(', ')}. Available: ${available.join(', ')}`);
     return 1;
   }
-  const names = requested.length > 0 ? requested : available;
+  const listed = requested.length > 0 ? requested : available;
+  let shard;
+  try {
+    shard = parseShard(process.env.HARNESS_SHARD);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
+  const names = shardCombos(listed, shard);
+  if (shard) console.log(`shard ${shard.index}/${shard.count}: ${names.length} of ${listed.length} combos (HARNESS_SHARD)`);
   const lock = lockPath();
   if (lock) {
     await acquireLock(lock, { combos: names.length });

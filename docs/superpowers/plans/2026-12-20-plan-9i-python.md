@@ -20,7 +20,7 @@ TypeScript output stays byte-identical; the Python catalog moves to `catalogVers
 **Where to read more:**
 
 - [`docs/decisions.md`](../../decisions.md), section «Повторна перевірка (2026-12-20, план 9i …)»: the stream decisions
-  above, the integration decisions R-P620 … R-P641 and the review follow-ups R-P642 … R-P648.
+  above, the integration decisions R-P620 … R-P641 and the review follow-ups R-P642 … R-P649.
 - The same file, section «Відкладені відомі обмеження (план 9i)»: what is still open (measuring the new combos,
   the build-time schema mechanism, security follow-ups of the bot split, and more).
 - `CONTRIBUTING.md`: "Writing a domain preset", "PyPI: the freshness bot and metrics", "Python: the build-time
