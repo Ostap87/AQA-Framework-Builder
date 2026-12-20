@@ -112,24 +112,6 @@ jobs:
         if: github.event_name != 'schedule'
         run: {{@root.pm.run}} knip
 {{/if}}
-{{#if has.gatlingJs}}
-{{#each options}}
-{{#if (eq id "gatling-js")}}
-
-      # The version check of job nonfunctional, which runs only at night, also on pull requests: a bump of
-      # @gatling.io/cli (a Dependabot pull request, for example) fails here, before it is merged, until the Gatling
-      # steps of job nonfunctional install the bundle of the new version.
-      - name: Check that the Gatling bundle ({{version}}) of job nonfunctional matches the installed Gatling CLI
-        if: github.event_name != 'schedule'
-        run: |
-          cli="$(node -p "require('@gatling.io/cli/package.json').version")"
-          if [ "$cli" != '{{version}}' ]; then
-            echo "::error title=Gatling bundle::@gatling.io/cli is $cli, but job nonfunctional installs the Gatling bundle {{version}}: set $cli in its Gatling steps and the SHA-256 of gatling-js-bundle-$cli-Linux-x64.zip (https://github.com/gatling/gatling-js/releases)"
-            exit 1
-          fi
-{{/if}}
-{{/each}}
-{{/if}}
 
 {{#if has.allureTestops}}
       - name: Install allurectl
@@ -262,6 +244,25 @@ jobs:
             monocart-report/
 {{/if}}
           if-no-files-found: ignore
+{{#if has.gatlingJs}}
+{{#each options}}
+{{#if (eq id "gatling-js")}}
+
+      # Job nonfunctional, which checks the Gatling version, does not run on pull requests: this step repeats its check
+      # there, so a bump of @gatling.io/cli (a Dependabot pull request, for example) fails before it is merged, until
+      # the Gatling steps of job nonfunctional install the bundle of the new version. It runs last, after a failed step
+      # too, so the pull request also shows whether the tests pass with the new version.
+      - name: Check that the Gatling bundle ({{version}}) of job nonfunctional matches the installed Gatling CLI
+        if: "!cancelled() && github.event_name == 'pull_request'"
+        run: |
+          cli="$(node -p "require('@gatling.io/cli/package.json').version")"
+          if [ "$cli" != '{{version}}' ]; then
+            echo "::error title=Gatling bundle::@gatling.io/cli is $cli, but job nonfunctional installs the Gatling bundle {{version}}: set $cli in its Gatling steps and the SHA-256 of gatling-js-bundle-$cli-Linux-x64.zip (https://github.com/gatling/gatling-js/releases)"
+            exit 1
+          fi
+{{/if}}
+{{/each}}
+{{/if}}
 {{#if has.sonar}}
 
   # Sonar runs on pull requests and manual runs when the SONAR_TOKEN secret exists. The SONAR_HOST_URL variable selects a

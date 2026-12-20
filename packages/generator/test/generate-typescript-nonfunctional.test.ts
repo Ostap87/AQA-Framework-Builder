@@ -261,18 +261,20 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(without).not.toMatch(/gatling|actions\/cache/);
     });
 
-    it('checks the Gatling bundle version on pull requests too, in job tests (R-T458)', () => {
+    it('checks the Gatling bundle version on pull requests too, at the end of job tests (R-T458)', () => {
       const version = catalog.options.find((o) => o.id === 'gatling-js')!.versions[0]!.version;
       const content = text(gen(select({ nonfunctional: ALL, ci: ['github-actions'] })), CI['github-actions']!.file);
       const steps = jobSteps(content, 'tests');
       const guard = steps.find((s) => s.name === `Check that the Gatling bundle (${version}) of job nonfunctional matches the installed Gatling CLI`)!;
-      // Review M-3: the nightly check alone would let a Dependabot bump of @gatling.io/cli merge green.
-      expect(guard.if).toBe("github.event_name != 'schedule'");
+      // Review M-3: the nightly check alone would let a Dependabot bump of @gatling.io/cli merge green. Review R2-1: last,
+      // after a failed step too, so the suite still runs and reports on such a pull request.
+      expect(guard.if).toBe("!cancelled() && github.event_name == 'pull_request'");
+      expect(steps.indexOf(guard)).toBe(steps.length - 1);
+      expect(steps.indexOf(guard)).toBeGreaterThan(steps.findIndex((s) => s.name === 'Upload the reports'));
       const nightly = jobSteps(content, 'nonfunctional').find((s) => s.name === `Check that the Gatling bundle (${version}) matches the installed Gatling CLI`)!;
       const versionCheck = (run: string): string => run.split('\nfi\n')[0]!.replace(/::error.*/, '');
       expect(versionCheck(guard.run!)).toBe(versionCheck(nightly.run!));
       expect(guard.run).toMatch(/::error title=Gatling bundle::@gatling\.io\/cli is \$cli, but job nonfunctional installs the Gatling bundle .*\n\s+exit 1\nfi\n$/);
-      expect(steps.indexOf(guard)).toBeGreaterThan(steps.findIndex((s) => s.name === 'Install the dependencies'));
       const without = jobSteps(text(gen(select({ nonfunctional: ['k6'], ci: ['github-actions'] })), CI['github-actions']!.file), 'tests');
       expect(without.some((s) => s.name?.includes('Gatling'))).toBe(false);
     });
