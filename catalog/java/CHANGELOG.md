@@ -12,6 +12,12 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.29 - 2026-12-20
+
+Government and Media presets: the axe recommendations name WCAG 2.1 AA in the EU (EN 301 549) and WCAG 2.0 AA in the US (Section 508), as the note does; the DRM note maps Widevine (Chrome, Edge, Firefox, Android), PlayReady (Edge on Windows, Xbox, smart TVs) and FairPlay (Safari, Apple devices) to their browsers and devices and says that Playwright's WebKit build cannot stand in for Safari DRM. The githubRepo values of Podman, TestRail (trcli) and Xray (xray-junit-extensions) name their renamed GitHub repositories. _(fix: preset wording, githubRepo renames)_
+
+- Only the README.md of projects generated with the Government or Media preset changes (Domain notes and the reasons of the recommended options), plus the catalogVersion string; githubRepo feeds only the GitHub metrics of the wizard.
+
 ## 2026.12.28 - 2026-12-19
 
 ZAP security scan: the generated ZapSecurityTest starts ZAP with -silent, so ZAP no longer downloads add-on updates at start; a newly published update of its network add-on restarted the proxy on its default port and broke the scan. _(fix: ZAP -silent)_

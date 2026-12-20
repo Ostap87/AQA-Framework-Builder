@@ -57,4 +57,4 @@ sourceUrls:
   - https://playwright.dev/docs/test-reporters#junit-reporter
   - https://www.testrail.com/pricing/
 docsUrl: https://github.com/gurock/trcli
-githubRepo: gurock/trcli
+githubRepo: sembi-oss/trcli

@@ -4,6 +4,16 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.29
+    date: 2026-12-20
+    source: "fix: preset wording, githubRepo renames"
+    summary:
+      en: "Government and Media presets: the axe recommendations name WCAG 2.1 AA in the EU (EN 301 549) and WCAG 2.0 AA in the US (Section 508), as the note does; the DRM note maps Widevine (Chrome, Edge, Firefox, Android), PlayReady (Edge on Windows, Xbox, smart TVs) and FairPlay (Safari, Apple devices) to their browsers and devices and says that Playwright's WebKit build cannot stand in for Safari DRM. The githubRepo values of Podman, TestRail (trcli) and Xray (xray-junit-extensions) name their renamed GitHub repositories."
+      uk: "Пресети «Державний сектор» і «Медіа / стримінг»: рекомендації axe називають WCAG 2.1 AA у ЄС (EN 301 549) і WCAG 2.0 AA у США (Section 508), як і нотатка; нотатка про DRM зіставляє Widevine (Chrome, Edge, Firefox, Android), PlayReady (Edge на Windows, Xbox, смарт-ТВ) і FairPlay (Safari, пристрої Apple) з їхніми браузерами й пристроями та каже, що збірка WebKit від Playwright не замінює Safari для DRM. githubRepo опцій Podman, TestRail (trcli) і Xray (xray-junit-extensions) називає їхні перейменовані репозиторії GitHub."
+    notes:
+      - en: Only the README.md of projects generated with the Government or Media preset changes (Domain notes and the reasons of the recommended options), plus the catalogVersion string; githubRepo feeds only the GitHub metrics of the wizard.
+        uk: Змінюється лише README.md проєктів, згенерованих із пресетом «Державний сектор» чи «Медіа / стримінг» (Domain notes і причини рекомендованих опцій), та рядок catalogVersion; githubRepo використовують лише метрики GitHub у майстрі.
+    changes: {}
   - catalogVersion: 2026.12.28
     date: 2026-12-19
     source: "fix: ZAP -silent"

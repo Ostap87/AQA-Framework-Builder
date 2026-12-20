@@ -76,16 +76,6 @@
         "publishedAt": "2026-11-16"
       }
     },
-    "Xray-App/xray-junit-extensions": {
-      "url": "https://github.com/Xray-App/xray-junit-extensions",
-      "stars": 19,
-      "archived": false,
-      "pushedAt": "2026-10-15",
-      "latestRelease": {
-        "tag": "1.1.0",
-        "publishedAt": "2026-10-15"
-      }
-    },
     "adr/madr": {
       "url": "https://github.com/adr/madr",
       "stars": 2702,
@@ -313,16 +303,6 @@
         "publishedAt": "2026-12-04"
       }
     },
-    "containers/podman": {
-      "url": "https://github.com/containers/podman",
-      "stars": 33493,
-      "archived": false,
-      "pushedAt": "2026-12-10",
-      "latestRelease": {
-        "tag": "v6.2.1",
-        "publishedAt": "2026-11-24"
-      }
-    },
     "cucumber/cucumber-jvm": {
       "url": "https://github.com/cucumber/cucumber-jvm",
       "stars": 2845,
@@ -541,16 +521,6 @@
       "latestRelease": {
         "tag": "v1.86.0",
         "publishedAt": "2026-11-24"
-      }
-    },
-    "gurock/trcli": {
-      "url": "https://github.com/gurock/trcli",
-      "stars": 1,
-      "archived": false,
-      "pushedAt": "2026-11-12",
-      "latestRelease": {
-        "tag": "v1.16.0",
-        "publishedAt": "2026-11-12"
       }
     },
     "h2database/h2database": {
@@ -918,6 +888,16 @@
         "publishedAt": "2026-11-27"
       }
     },
+    "podman-container-tools/podman": {
+      "url": "https://github.com/podman-container-tools/podman",
+      "stars": 33493,
+      "archived": false,
+      "pushedAt": "2026-12-10",
+      "latestRelease": {
+        "tag": "v6.2.1",
+        "publishedAt": "2026-11-24"
+      }
+    },
     "projectlombok/lombok": {
       "url": "https://github.com/projectlombok/lombok",
       "stars": 13481,
@@ -1060,6 +1040,26 @@
       "latestRelease": {
         "tag": "v7.19.3",
         "publishedAt": "2026-11-25"
+      }
+    },
+    "sembi-oss/trcli": {
+      "url": "https://github.com/sembi-oss/trcli",
+      "stars": 1,
+      "archived": false,
+      "pushedAt": "2026-11-12",
+      "latestRelease": {
+        "tag": "v1.16.0",
+        "publishedAt": "2026-11-12"
+      }
+    },
+    "sembi-oss/xray-junit-extensions": {
+      "url": "https://github.com/sembi-oss/xray-junit-extensions",
+      "stars": 19,
+      "archived": false,
+      "pushedAt": "2026-10-15",
+      "latestRelease": {
+        "tag": "1.1.0",
+        "publishedAt": "2026-10-15"
       }
     },
     "serenity-bdd/serenity-core": {

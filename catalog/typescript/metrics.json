@@ -406,16 +406,6 @@
         "publishedAt": "2026-10-29"
       }
     },
-    "gurock/trcli": {
-      "url": "https://github.com/sembi-oss/trcli",
-      "stars": 1,
-      "archived": false,
-      "pushedAt": "2026-11-12",
-      "latestRelease": {
-        "tag": "v1.16.0",
-        "publishedAt": "2026-11-12"
-      }
-    },
     "hashicorp/vault": {
       "url": "https://github.com/hashicorp/vault",
       "stars": 36647,
@@ -892,6 +882,16 @@
       "latestRelease": {
         "tag": "v0.217.0",
         "publishedAt": "2026-11-05"
+      }
+    },
+    "sembi-oss/trcli": {
+      "url": "https://github.com/sembi-oss/trcli",
+      "stars": 1,
+      "archived": false,
+      "pushedAt": "2026-11-12",
+      "latestRelease": {
+        "tag": "v1.16.0",
+        "publishedAt": "2026-11-12"
       }
     },
     "sequelize/umzug": {
