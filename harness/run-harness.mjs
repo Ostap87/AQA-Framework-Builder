@@ -1390,6 +1390,22 @@ function allCombos() {
     .sort();
 }
 
+/**
+ * QA QF-6 (R-P672): writes the probes of a failed combo that timed out or were refused to its log, and returns the log
+ * path for the tail when the log belongs to this run (written since `startedAt`). A log left by an earlier run, when the
+ * combo failed before resetting it, is replaced, not appended to.
+ */
+function writeProbeNotes(name, notes, startedAt) {
+  const logPath = join(OUT_DIR, `${name}.log`);
+  const current = existsSync(logPath) && statSync(logPath).mtimeMs >= startedAt;
+  if (notes.length > 0) {
+    mkdirSync(OUT_DIR, { recursive: true });
+    (current ? appendFileSync : writeFileSync)(logPath, notes.map((note) => `--- ${note}`).join(''));
+    return logPath;
+  }
+  return current ? logPath : undefined;
+}
+
 async function main() {
   // Plan 9i (R-P642): minutes per combo before its processes are killed and it FAILs (0: no limit); the shard to run.
   let timeoutMinutes;
@@ -1441,23 +1457,27 @@ async function main() {
   for (const name of names) {
     console.log(`> ${name} ...`);
     const started = performance.now();
+    const startedAt = Date.now();
+    const guard = createComboGuard();
     let outcome;
     try {
       const language = comboLanguage(name);
       const run = language === 'typescript' ? runNodeCombo : language === 'python' ? runPythonCombo : runCombo;
-      const limited = await withTimeLimit(() => run(name), { ms: timeoutMinutes * 60_000, guard: createComboGuard() });
+      const limited = await withTimeLimit(() => run(name), { ms: timeoutMinutes * 60_000, guard });
       if (limited.timedOut) {
-        const logPath = join(OUT_DIR, `${name}.log`);
         outcome = {
           result: 'FAIL',
           note: `timeout: still running after ${timeoutMinutes} min (HARNESS_COMBO_TIMEOUT_MINUTES), its processes were killed`,
-          ...(existsSync(logPath) ? { logPath } : {}),
         };
       } else {
         outcome = limited.outcome;
       }
     } catch (error) {
       outcome = { result: 'FAIL', note: error instanceof Error ? error.message : String(error) };
+    }
+    if (outcome.result === 'FAIL' && !outcome.logPath) {
+      const logPath = writeProbeNotes(name, guard.notes, startedAt);
+      if (logPath) outcome = { ...outcome, logPath };
     }
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     rows.push({ name, ...outcome, seconds });

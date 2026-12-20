@@ -696,8 +696,9 @@ When a combo is still running at the limit, the harness kills the process tree o
 teardown, for example), marks the combo FAIL with "timeout" and goes on with the next combo. It still removes the
 container and image of a Docker smoke run that the limit stopped, and waits for that removal before the next combo. A
 short synchronous check (a tool version probe, a `git` call or a test collection) cannot be stopped this way, so each
-has a limit of its own: after 5 minutes it is killed and the combo FAILs. A combo that ran out of time starts no
-further check. The harness exits at the latest 30 s after its summary, even if a process it started survived the kill.
+has a limit of its own: after 5 minutes it is killed, with any process it started, and the combo FAILs. A combo that
+ran out of time starts no further check. The check's command line and its output so far go to the combo log.
+The harness exits at the latest 30 s after its summary, even if a process it started survived the kill.
 
 `HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, without
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left

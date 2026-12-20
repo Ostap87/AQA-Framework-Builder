@@ -201,6 +201,34 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(result).toEqual({ timedOut: true });
     expect(started).toEqual(['uv']);
     expect(String(late)).toContain('pytest not started: the combo ran out of time');
+    expect(guard.notes).toEqual(['probe not started, the combo ran out of time: pytest --collect-only\n']);
+  });
+
+  it('kills the child processes of a timed-out probe and records the probe and its output for the combo log (R-P672)', async () => {
+    // A shell starts a node grandchild that inherits the probe's pipes, like python under `uv run`; spawnSync alone kills
+    // only the shell. (A node probe would not do: Node puts its own children in a job object that dies with it.)
+    const node = `"${process.execPath}" -e "console.log('grandchild '+process.pid);setInterval(()=>{},1000)"`;
+    const [shell, args, options] =
+      process.platform === 'win32'
+        ? ['cmd.exe', ['/d', '/s', '/c', `"${node}"`], { windowsVerbatimArguments: true }] as const
+        : ['sh', ['-c', `${node}; true`], {}] as const;
+    const guard = createComboGuard();
+    let error: unknown;
+    await withTimeLimit(
+      async () => {
+        try {
+          probeSync(shell, args, { ...options, encoding: 'utf8' }, { timeoutMs: 4000 });
+        } catch (thrown) {
+          error = thrown;
+        }
+      },
+      { ms: 0, guard },
+    );
+    expect(String(error)).toMatch(/did not finish in 4 s and was killed/);
+    const [note] = guard.notes;
+    expect(note).toMatch(/^probe timed out: .+ did not finish in 4 s and was killed\nstdout \(last 1 lines\):\ngrandchild \d+\n$/);
+    const grandchild = Number(/grandchild (\d+)/.exec(note!)![1]);
+    await waitFor(() => !processAlive(grandchild));
   });
 
   it('makes run-harness stop with a one-line error and exit code 2 on an invalid HARNESS_COMBO_TIMEOUT_MINUTES (R-P662)', () => {

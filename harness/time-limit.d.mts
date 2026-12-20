@@ -5,6 +5,9 @@ export const PROBE_TIMEOUT_MS: number;
 
 export interface ComboGuard {
   readonly expired: boolean;
+  /** Notes for the combo log: probes that timed out or were refused (R-P672). */
+  readonly notes: string[];
+  record(note: string): void;
   track(child: ChildProcess): void;
   expire(kill?: (pid: number) => void): void;
   /** Registers cleanup that runs even after a time-out; the returned function runs it now (once). */
@@ -17,15 +20,22 @@ export interface ComboGuard {
 export function comboTimeoutMinutes(env?: Record<string, string | undefined>): number;
 /** Kills the process `pid` and all its descendants. */
 export function killTree(pid: number, platform?: NodeJS.Platform): void;
+/** Kills the child processes a probe left running after spawnSync killed it on its time-out (R-P672). */
+export function killProbeLeftovers(pid: number | undefined, since: number, platform?: NodeJS.Platform): void;
 /**
- * spawnSync for a short probe of a combo: killed with SIGKILL after `timeoutMs` (default 5 min), which then throws; throws
- * without starting the command once the calling combo's guard has expired.
+ * spawnSync for a short probe of a combo: killed with SIGKILL after `timeoutMs` (default 5 min), with its child
+ * processes, which then throws; throws without starting the command once the calling combo's guard has expired. Either
+ * case is recorded on the combo's guard.
  */
 export function probeSync(
   command: string,
   args: readonly string[],
   options?: import('node:child_process').SpawnSyncOptionsWithStringEncoding,
-  opts?: { timeoutMs?: number; spawn?: typeof import('node:child_process').spawnSync },
+  opts?: {
+    timeoutMs?: number;
+    spawn?: typeof import('node:child_process').spawnSync;
+    killLeftovers?: (pid: number | undefined, since: number) => void;
+  },
 ): import('node:child_process').SpawnSyncReturns<string>;
 /** The child processes one combo is running; once expired, they are killed and no new one may start. */
 export function createComboGuard(): ComboGuard;

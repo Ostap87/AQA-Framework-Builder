@@ -4,7 +4,8 @@
 // the combo is running, refuses to start new ones, marks the combo FAIL and goes on with the next combo.
 // The limit cannot interrupt a synchronous probe (spawnSync: version checks, git, test collection), so every probe runs
 // through probeSync (review R-2, R-P667): a time limit of its own (5 min, SIGKILL), and none starts once the combo is
-// out of time.
+// out of time. QA QF-5 (R-P672): a probe killed on its time-out takes its child processes with it; QF-6: a timed-out or
+// refused probe is recorded on the combo's guard, and run-harness writes it to the combo log.
 // QA 9i follow-ups (R-P660, R-P661): every combo runs in an async context of its own (AsyncLocalStorage), so a command
 // that a timed-out combo starts late meets that combo's expired guard, never the next combo's; and cleanup a combo
 // deferred (docker rm -f of its container, docker image rm -f) still runs after a time-out.
@@ -14,6 +15,7 @@ import { spawnSync } from 'node:child_process';
 export const DEFAULT_COMBO_TIMEOUT_MINUTES = 30;
 export const PROBE_TIMEOUT_MS = 5 * 60_000;
 const KILL_TIMEOUT_MS = 30_000;
+const PROBE_OUTPUT_LINES = 20;
 const TIMED_OUT = Symbol('timed out');
 const guardStorage = new AsyncLocalStorage();
 
@@ -64,15 +66,77 @@ export function killTree(pid, platform = process.platform) {
 }
 
 /**
- * spawnSync for a short probe of a combo (a version check, git, test collection; R-P667): killed with SIGKILL after
- * `timeoutMs`, which then throws, so the combo FAILs instead of blocking the harness. It throws without starting the
- * command when the calling combo's guard has expired (a late probe of a timed-out combo).
+ * Kills what a probe that spawnSync killed on its time-out left running (QA QF-5, R-P672): spawnSync kills only the
+ * probe itself, not its children (`uv run` -> python, cmd.exe -> node). On Windows those still name the dead probe as
+ * their parent, so they are found by parent id; only processes started after the probe (`since`, ms) count, so a
+ * reused process id cannot hit an unrelated process. Elsewhere the probe led a process group of its own (`detached` in
+ * probeSync), and the group is killed.
  */
-export function probeSync(command, args, options = {}, { timeoutMs = PROBE_TIMEOUT_MS, spawn = spawnSync } = {}) {
-  if (currentGuard()?.expired) throw new Error(`${command} not started: the combo ran out of time`);
-  const result = spawn(command, args, { ...options, timeout: timeoutMs, killSignal: 'SIGKILL' });
+export function killProbeLeftovers(pid, since, platform = process.platform) {
+  if (!pid) return;
+  if (platform !== 'win32') {
+    try {
+      process.kill(-pid, 'SIGKILL');
+    } catch {
+      // The group is already gone.
+    }
+    return;
+  }
+  const list = spawnSync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      `Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}' | ForEach-Object { '{0} {1}' -f $_.ProcessId, ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() }`,
+    ],
+    { encoding: 'utf8', timeout: KILL_TIMEOUT_MS, windowsHide: true },
+  );
+  for (const line of (list.stdout ?? '').split(/\r?\n/)) {
+    const [child, created] = line.trim().split(/\s+/).map(Number);
+    if (child && created >= since - 1000) killTree(child, platform);
+  }
+}
+
+/** The last lines of a probe's output for the combo log; empty when there is none. */
+function outputTail(label, text) {
+  const trimmed = String(text ?? '').trimEnd();
+  if (!trimmed) return '';
+  const lines = trimmed.split(/\r?\n/).slice(-PROBE_OUTPUT_LINES);
+  return `${label} (last ${lines.length} lines):\n${lines.join('\n')}\n`;
+}
+
+/**
+ * spawnSync for a short probe of a combo (a version check, git, test collection; R-P667): killed with SIGKILL after
+ * `timeoutMs`, together with its child processes (R-P672), which then throws, so the combo FAILs instead of blocking the
+ * harness. It throws without starting the command when the calling combo's guard has expired (a late probe of a
+ * timed-out combo). Either case is recorded on the guard (command line, output so far) for the combo log.
+ */
+export function probeSync(
+  command,
+  args,
+  options = {},
+  { timeoutMs = PROBE_TIMEOUT_MS, spawn = spawnSync, killLeftovers = killProbeLeftovers } = {},
+) {
+  const guard = currentGuard();
+  const commandLine = [command, ...args].join(' ');
+  if (guard?.expired) {
+    guard.record(`probe not started, the combo ran out of time: ${commandLine}\n`);
+    throw new Error(`${command} not started: the combo ran out of time`);
+  }
+  const since = Date.now();
+  // Outside Windows the probe leads a process group of its own, so its children can be killed with it (R-P672).
+  const result = spawn(command, args, {
+    ...options,
+    ...(process.platform === 'win32' ? {} : { detached: true }),
+    timeout: timeoutMs,
+    killSignal: 'SIGKILL',
+  });
   if (result.error?.code === 'ETIMEDOUT') {
-    throw new Error(`${[command, ...args].join(' ')} did not finish in ${timeoutMs / 1000} s and was killed`);
+    killLeftovers(result.pid, since);
+    const message = `${commandLine} did not finish in ${timeoutMs / 1000} s and was killed`;
+    guard?.record(`probe timed out: ${message}\n${outputTail('stdout', result.stdout)}${outputTail('stderr', result.stderr)}`);
+    throw new Error(message);
   }
   return result;
 }
@@ -83,10 +147,18 @@ export function createComboGuard() {
   const cleanups = new Set();
   // Review R-3 (R-P666): cleanup the combo itself started and that is still running; cleanUp() waits for it.
   const inflight = new Set();
+  const notes = [];
   let expired = false;
   return {
     get expired() {
       return expired;
+    },
+    /** Notes for the combo log (QA QF-6, R-P672): probes that timed out or were refused. */
+    get notes() {
+      return [...notes];
+    },
+    record(note) {
+      notes.push(note);
     },
     track(child) {
       children.add(child);
