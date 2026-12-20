@@ -121,6 +121,7 @@ describe('Docker and Podman (R-P281..R-P283)', () => {
     for (const key of ['ENV', 'BASE_URL', 'API_BASE_URL', 'APP_USERNAME', 'APP_PASSWORD']) expect(compose).toContain(`      - ${key}\n`);
     expect(compose).not.toContain('playwright:');
     expect(compose).not.toContain('CLOUD_BROWSER');
+    expect(compose).not.toContain('AUTH_');
     const ignore = text(tree, '.dockerignore');
     const secrets = ['.env', '.env.*', '!.env.example', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', '.netrc', '.pypirc', 'pip.conf', 'secrets/', '.auth/'];
     const caches = ['**/__pycache__/', '**/*.py[co]', '**/.pytest_cache/', '**/.mypy_cache/', '**/.ruff_cache/'];
@@ -131,6 +132,16 @@ describe('Docker and Podman (R-P281..R-P283)', () => {
     expect(readme).not.toContain('podman compose');
     expect(readme).toContain('so `compose.yaml` clears `PW_CHANNEL`');
     expect(readme).toContain('The tests run as the unprivileged `pwuser` of the image');
+  });
+
+  it('with an identity provider, compose.yaml passes every AUTH_* key through, without a value (R-P682)', () => {
+    const tree = gen({ infrastructure: ['docker', 'keycloak'] });
+    const environment: string[] = parse(text(tree, 'compose.yaml')).services.tests.environment;
+    const read = [...text(tree, `src/${PKG}/auth/providers.py`).matchAll(/value\("(AUTH_\w+)"/g)].map((match) => match[1]);
+    expect(read).toContain('AUTH_PASSWORD');
+    expect(environment.filter((key) => key.startsWith('AUTH_')).sort()).toEqual([...read, 'AUTH_STORAGE_KEY'].sort());
+    expect(text(tree, `src/${PKG}/auth/fixtures.py`)).toContain('os.environ.get("AUTH_STORAGE_KEY", "")');
+    expect(text(tree, 'README.md')).toContain('the credentials, every `AUTH_*` key of the identity provider');
   });
 
   it('Podman gets the same files and a README for podman and the rootless socket', () => {

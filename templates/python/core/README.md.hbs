@@ -1412,7 +1412,7 @@ The CI never runs the `ai` tests: they call an LLM and cost tokens (see "AI brow
 | `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` | stops and removes the Playwright server (a `down` without the profile leaves it running) |
 {{/if}}
 
-The container reads `.env.<ENV>` when it exists and takes `BASE_URL`, the credentials{{#if (or has.playwrightServer (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}} and the remote browser keys{{/if}} from
+The container reads `.env.<ENV>` when it exists and takes `BASE_URL`, the credentials{{#if has.authClient}}, every `AUTH_*` key of the identity provider{{/if}}{{#if (or has.playwrightServer (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}} and the remote browser keys{{/if}} from
 your shell; `.dockerignore` keeps `.venv/`, the caches and the `.env` files out of the image. Keep the image tag in step
 with `playwright` in `pyproject.toml`: the browsers of the image belong to that version. The image has only Playwright's
 own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}}, so `compose.yaml` clears `PW_CHANNEL` (a `PW_CHANNEL=chrome` of `.env.<ENV>` would fail
