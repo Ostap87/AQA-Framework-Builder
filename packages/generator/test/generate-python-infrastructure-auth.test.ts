@@ -188,7 +188,7 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
 
   it('masks the user info of URLs in the settings and leaves no frame that shows it (R-P332)', () => {
     const client = text(tree, `src/${PKG}/auth/auth_client.py`);
-    expect(client).toContain('        shown.update(issuer=_without_user_info(self.issuer, query=False), token_url=_without_user_info(self.token_url))\n');
+    expect(client).toContain('        shown.update(issuer=_masked(self.issuer), token_url=_masked(self.token_url))\n');
     expect(client).toContain('    __tracebackhide__ = True\n    problem = _url_problem(url, what, settings, query)\n    if problem:\n        del url\n');
     expect(client).toContain('_NOT_JSON = (ValueError, RecursionError)');
     expect(client).toContain('            except Exception as error:\n');
@@ -200,10 +200,19 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(tests).toContain('assert "7 failed" in run.stdout');
     expect(tests).toContain('    assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])\n');
     expect(tests).toContain('[sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)]');
-    // A plain URL: only the authority holds user info; any other value (a password with a / ? or #, an @ after the
-    // host, a query or fragment in the issuer, no scheme) shows only its scheme. The hooks mask any @ after // and
-    // user:password@ at the start: better too much masked than a password shown.
-    expect(client).toContain('_USER_INFO = re.compile(r"//[^/?#]*@")');
+    // A plain URL is shown up to its path, its query or fragment masked (S-3, R-P684); any other value (user info, a
+    // password with a / ? or #, an @ after the host, no scheme) shows only its scheme. The hooks mask any @ after //
+    // and user:password@ at the start: better too much masked than a password shown.
+    expect(client).toContain(
+      '    if not _host_of(url):\n        scheme, separator, _ = url.partition("://")\n        return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"\n',
+    );
+    expect(client).toContain('    end = re.search(r"[?#]", url)\n    return url if end is None else f"{url[: end.start() + 1]}***"\n');
+    expect(client).not.toContain('_without_user_info');
+    expect(client).toContain('return f"AuthClient: replace the placeholder in {what} ({_masked(url)})."');
+    expect(client).toContain(
+      'f"AuthClient: {what} ({_masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."',
+    );
+    expect(client).toContain('shown = repr(_masked(announced)) if isinstance(announced, str) else "(none)"');
     // No colon in the user name (RFC 3986): the check is linear on a text with many colons (R-P330).
     expect(client).toContain('_SCHEMELESS_USER_INFO = re.compile(r"[^\\s/@:]+:[^\\s@]*@")');
     // An @ after the host means a password with a / ? or #: the URL is refused (R-P332), also in the query of the
@@ -219,19 +228,22 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(client).toContain('return f"AuthClient: {what} must be a URL without {refused}."');
     expect(client).toContain('    if not query and ("?" in url or "#" in url):\n        return "a query (?) or fragment (#)"\n    return "a fragment (#)" if "#" in url else ""\n');
     expect(client).toContain('_check_url(self._settings.issuer, "the issuer (AUTH_ISSUER)", self._settings, query=False)');
-    expect(client).toContain('    if not url or (_host_of(url) and not _query_or_fragment(url, query)):\n        return _USER_INFO.sub("//***@", url)\n');
     expect(tests).toContain('def test_an_issuer_with_a_query_or_fragment_is_refused(issuer: str) -> None:');
     expect(tests).toContain('"https://idp.example.com/realms/aqa#frag",');
     expect(tests).toContain('def test_the_token_url_may_have_a_query() -> None:');
     expect(tests).toContain('    url = "https://idp.example.com/token?tenant=me%40corp.example"\n');
     expect(tests).toContain('        "http://user:12?stub-password@127.0.0.1",\n        "http://user:12/realms?stub-password@127.0.0.1",\n        "http://local host",\n');
-    expect(tests).toContain('def test_a_token_url_with_a_fragment_is_refused(url: str) -> None:');
-    // The errors of the token endpoint show only the scheme of a URL with a query (Java never prints it).
+    expect(tests).toContain('def test_a_token_url_with_a_fragment_is_refused(url: str, shown: str) -> None:');
+    expect(tests).toContain('    assert "token_url=\'https://idp.example.com/token?***\'" in repr(AuthSettings(token_url=url))\n');
+    // The errors of the token endpoint mask the query of the URL (S-3, R-P684).
     expect(client).toContain('def _shown_endpoint(endpoint: str) -> str:');
     expect(client).toContain('prefix = f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} answered HTTP {response.status_code}"');
     expect(client).toContain('f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} is not reachable "');
     expect(client).toContain('f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} sent an unusable answer "');
-    expect(tests).toContain('def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: OidcStub) -> None:');
+    expect(client).toContain('    return _masked(endpoint)\n');
+    expect(tests).toContain('def test_an_error_of_a_token_url_with_a_query_masks_the_query(oidc_stub: OidcStub) -> None:');
+    expect(tests).toContain('match=r"\\(http://idp\\.example\\.com/token\\?\\*\\*\\*\\) must be an https URL")');
+    expect(tests).toContain('("https://idp.example.com/realms/aqa?code=stub-password", "https://idp.example.com/realms/aqa?***"),');
     expect(tests).toContain('def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:');
     expect(tests).toContain('("https://tester:stub/password@idp.example.com", "https://***"),');
     expect(tests).toContain('("tester:stub-password@idp.example.com:8443", "***"),');
@@ -485,7 +497,8 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(readme).toContain('- **Token endpoint checks**');
     expect(readme).toContain('never use it in\n  a run with real secrets');
     expect(readme).toContain('a request of `AuthorizedSession` or `authorized_request` raises\n  without those frames');
-    expect(readme).toContain('Never put\n  credentials in a URL: a token URL may have a query (RFC 6749) without an `@`');
+    expect(readme).toContain('a URL is shown up to its path, its query or\n  fragment masked: `https://idp/token?***`');
+    expect(readme).toContain('Never put credentials in a URL: a token URL may have a query\n  (RFC 6749) without an `@`, which the errors and the `repr()` of the settings mask');
     expect(readme).toContain('A URL\n  with user info or an `@` after its host (in its path, query or fragment');
     expect(readme).toContain('is refused without being echoed (percent-encode a\n  literal `@` as `%40`)');
     const stub = text(tree, `src/${PKG}/auth/oidc_stub.py`);

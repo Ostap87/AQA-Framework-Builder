@@ -10,9 +10,9 @@ URL parser could read differently); a redirect is an error, never followed. An e
 a URL, the client id, the scope or the audience stops the client before any request. The client authenticates with HTTP
 Basic (client_secret_basic), or sends only its id when it has no secret (a public client). A Bearer token is cached
 until shortly before it expires (30 seconds, or half its lifetime when that is shorter), for a day at most; a refresh
-token is not used: the client gets a new token. An error names the endpoint (only its scheme when it has a query), the
-HTTP status and the provider's error code, never a secret, and is raised without the frames of Authlib. The tokens and
-the Authorization values it returns have a masked repr (SecretText, Credential).
+token is not used: the client gets a new token. An error names the endpoint (its query masked: `?***`), the HTTP status
+and the provider's error code, never a secret, and is raised without the frames of Authlib. The tokens and the
+Authorization values it returns have a masked repr (SecretText, Credential).
 """
 
 import base64
@@ -92,9 +92,10 @@ class AuthSettings:
     allow_http: bool = False
 
     def __repr__(self) -> str:
-        # The user info of a URL can hold a password: masked like the secrets, which repr() leaves out.
+        # The user info and the query of a URL can hold a password or a key: masked like the secrets, which repr()
+        # leaves out.
         shown = {item.name: getattr(self, item.name) for item in fields(self) if item.repr}
-        shown.update(issuer=_without_user_info(self.issuer, query=False), token_url=_without_user_info(self.token_url))
+        shown.update(issuer=_masked(self.issuer), token_url=_masked(self.token_url))
         return f"{type(self).__name__}({', '.join(f'{name}={value!r}' for name, value in shown.items())})"
 
 
@@ -123,26 +124,25 @@ _NOT_SECONDS = (ValueError, TypeError, OverflowError)
 _NOT_JSON = (ValueError, RecursionError)
 
 
-# The authority of a URL (after //, before the first /, ? or #) up to its last @: the user info, which can hold a
-# password.
-_USER_INFO = re.compile(r"//[^/?#]*@")
-
-
 # A scheme (RFC 3986, section 3.1), and user info without one (`user:password@host`): the user name holds no colon
 # (section 3.2.1), so the match takes linear time also for a long text with many colons (minified JSON).
 _SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*")
 _SCHEMELESS_USER_INFO = re.compile(r"[^\s/@:]+:[^\s@]*@")
 
 
-def _without_user_info(url: str, query: bool = True) -> str:
-    """`url` for repr(): a plain URL (one host, no @ after the host, see _host_of; no #, and no ? at all unless
-    `query`) as it is; of any other value all but the scheme masked, since a password with a / ? or # ends the
-    authority early (`https://svc:12?pw@idp`) or the scheme is missing (`user:password@host`): better too much masked
-    than a password shown."""
-    if not url or (_host_of(url) and not _query_or_fragment(url, query)):
-        return _USER_INFO.sub("//***@", url)
-    scheme, separator, _ = url.partition("://")
-    return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"
+def _masked(url: str) -> str:
+    """`url` for repr() and the errors: a plain URL (one host, no user info, no @ after the host, see _host_of) up to
+    its path, its query or fragment masked (`https://idp/token?***`: a token URL can carry a key in its query,
+    `?code=...`); of any other value all but the scheme masked, since a password with a / ? or # ends the authority
+    early (`https://svc:12?pw@idp`) or the scheme is missing (`user:password@host`): better too much masked than a
+    password shown."""
+    if not url:
+        return url
+    if not _host_of(url):
+        scheme, separator, _ = url.partition("://")
+        return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"
+    end = re.search(r"[?#]", url)
+    return url if end is None else f"{url[: end.start() + 1]}***"
 
 
 def _query_or_fragment(url: str, query: bool) -> str:
@@ -180,7 +180,7 @@ def _host_of(url: str) -> str | None:
 
 def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> str:
     """Why `url` cannot carry a secret, or "": one host for every parser, no #, no ? unless `query`, no placeholder
-    left, https, or http to localhost (or with allow_http)."""
+    left, https, or http to localhost (or with allow_http). The message masks the query of the URL (see _masked)."""
     host = _host_of(url)
     if host is None:
         # The URL is not shown: user info can hold a password.
@@ -193,11 +193,13 @@ def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> st
         # Not shown either: a password that looks like a port, then a ? (`https://svc:12?pw@idp`), reads as a query.
         return f"AuthClient: {what} must be a URL without {refused}."
     if _has_placeholder(url):
-        return f"AuthClient: replace the placeholder in {what} ({url})."
+        return f"AuthClient: replace the placeholder in {what} ({_masked(url)})."
     scheme = urlsplit(url).scheme
     if host and (scheme == "https" or (scheme == "http" and (host in LOOPBACK_HOSTS or settings.allow_http))):
         return ""
-    return f"AuthClient: {what} ({url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
+    return (
+        f"AuthClient: {what} ({_masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
+    )
 
 
 def _check_url(url: str, what: str, settings: AuthSettings, query: bool = True) -> str:
@@ -241,9 +243,8 @@ def _client_secret_basic(
 
 
 def _shown_endpoint(endpoint: str) -> str:
-    """The token endpoint for an error message: only its scheme when it has a query, which can hold a password that
-    looks like a port, then a ? (`https://u:12?pw@idp`)."""
-    return _without_user_info(endpoint, query=False)
+    """The token endpoint for an error message, its query masked (see _masked)."""
+    return _masked(endpoint)
 
 
 def _check_token_response(endpoint: str) -> Callable[[requests.Response], requests.Response]:
@@ -362,10 +363,10 @@ class AuthClient:
             document = None
         if not isinstance(document, dict) or not isinstance(document.get("token_endpoint"), str):
             raise AuthError(f"AuthClient: {url} has no token_endpoint.")
-        if not _same_issuer(issuer, document.get("issuer")):
-            raise AuthError(
-                f"AuthClient: {url} is the document of the issuer {document.get('issuer')!r}, not of {issuer}."
-            )
+        announced = document.get("issuer")
+        if not _same_issuer(issuer, announced):
+            shown = repr(_masked(announced)) if isinstance(announced, str) else "(none)"
+            raise AuthError(f"AuthClient: {url} is the document of the issuer {shown}, not of {issuer}.")
         return cast(Discovery, document)
 
     def _request_token(self) -> tuple[SecretText, float]:

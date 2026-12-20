@@ -2,6 +2,7 @@
 """The token client against the in-process OIDC stub (oidc_stub.py): no identity provider and no network."""
 
 import os
+import re
 import subprocess  # nosec B404  # runs pytest itself on a generated test file, no shell
 import sys
 import time
@@ -185,6 +186,11 @@ def test_a_secret_is_sent_only_over_https_or_to_localhost(oidc_stub: OidcStub) -
     ):
         with pytest.raises(AuthError, match=r"must be an https URL \(http only to localhost, or with AUTH_ALLOW_HTTP"):
             AuthClient(settings).access_token()
+    # A key in the query of the token URL (?code=...) is not shown: the URL only up to its path.
+    with_key = AuthSettings(token_url="http://idp.example.com/token?code=stub-password", client_id=STUB_CLIENT_ID)  # nosec B106  # a token URL, not a token
+    with pytest.raises(AuthError, match=r"\(http://idp\.example\.com/token\?\*\*\*\) must be an https URL") as error:
+        AuthClient(with_key).access_token()
+    assert "stub-password" not in str(error.value)
     assert oidc_stub.token_requests == []
 
 
@@ -262,10 +268,12 @@ def test_an_issuer_with_a_query_or_fragment_is_refused(issuer: str) -> None:
 @pytest.mark.smoke
 def test_the_token_url_may_have_a_query() -> None:
     # RFC 6749, section 3.2: the token endpoint may have a query; a literal @ in it goes percent-encoded (%40) and is
-    # sent as it is, a bare @ is refused without the URL: `https://svc:12?pw@idp` reads as host svc.
+    # sent as it is, a bare @ is refused without the URL: `https://svc:12?pw@idp` reads as host svc. The repr of the
+    # settings masks the query, which can carry a key (?code=...).
     url = "https://idp.example.com/token?tenant=me%40corp.example"
     assert AuthClient(AuthSettings(token_url=url)).token_endpoint() == url
-    assert f"token_url='{url}'" in repr(AuthSettings(token_url=url))
+    assert "token_url='https://idp.example.com/token?***'" in repr(AuthSettings(token_url=url))
+    assert "tenant" not in repr(AuthSettings(token_url=url))
     bare = "https://idp.example.com/token?tenant=me@stub-password.example"
     with pytest.raises(AuthError, match=r"\(percent-encode a literal @ as %40\)") as error:
         AuthClient(AuthSettings(token_url=bare)).token_endpoint()
@@ -275,16 +283,20 @@ def test_the_token_url_may_have_a_query() -> None:
 
 @pytest.mark.smoke
 @pytest.mark.parametrize(
-    "url", ["https://idp.example.com/token#frag", "https://idp.example.com/token?tenant=me#stub-password"]
+    ("url", "shown"),
+    [
+        ("https://idp.example.com/token#frag", "https://idp.example.com/token#***"),
+        ("https://idp.example.com/token?tenant=me#stub-password", "https://idp.example.com/token?***"),
+    ],
 )
-def test_a_token_url_with_a_fragment_is_refused(url: str) -> None:
-    # RFC 6749, section 3.2: the token endpoint has no fragment, even with a query; neither the message nor the repr
-    # of the settings shows the URL.
+def test_a_token_url_with_a_fragment_is_refused(url: str, shown: str) -> None:
+    # RFC 6749, section 3.2: the token endpoint has no fragment, even with a query; the message does not show the URL,
+    # the repr of the settings only up to its path.
     refused = r"the token URL \(AUTH_TOKEN_URL\) must be a URL without a fragment \(#\)\.$"
     with pytest.raises(AuthError, match=refused) as error:
         AuthClient(AuthSettings(token_url=url)).token_endpoint()
     assert url not in str(error.value), "the URL is in the message"
-    assert "token_url='https://***'" in repr(AuthSettings(token_url=url))
+    assert f"token_url='{shown}'" in repr(AuthSettings(token_url=url))
 
 
 @pytest.mark.smoke
@@ -295,14 +307,13 @@ def test_http_to_another_host_is_allowed_with_the_opt_in() -> None:
 
 
 @pytest.mark.smoke
-def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: OidcStub) -> None:
-    # A password that looks like a port, then a ?, reads as a query (`https://u:12?pw@idp`): the errors of the token
-    # endpoint show only the scheme of such a URL.
+def test_an_error_of_a_token_url_with_a_query_masks_the_query(oidc_stub: OidcStub) -> None:
+    # A query can carry a key (?code=...): the errors of the token endpoint show the URL only up to its path.
     client = AuthClient(
         stub_settings(oidc_stub, token_url=f"{oidc_stub.issuer}/token?tenant=stub-password", client_secret="wrong")  # nosec B106  # test values of the stub, not credentials
     )
 
-    masked = r"the token endpoint http://\*\*\* answered HTTP 401 \(invalid_client"
+    masked = rf"the token endpoint {re.escape(oidc_stub.issuer)}/token\?\*\*\* answered HTTP 401 \(invalid_client"
     with pytest.raises(AuthError, match=masked) as error:
         client.access_token()
     assert "stub-password" not in str(error.value)
@@ -321,16 +332,18 @@ def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: O
         ("tester:stub-password@idp.example.com:8443", "***"),
         ("https://idp.example.com/me@corp.example#a@b", "https://***"),
         ("https://idp.example.com/x?email=me@corp.example", "https://***"),
-        ("https://idp.example.com/realms/aqa#frag", "https://***"),
+        ("https://idp.example.com/realms/aqa#frag", "https://idp.example.com/realms/aqa#***"),
+        ("https://idp.example.com/realms/aqa?code=stub-password", "https://idp.example.com/realms/aqa?***"),
         ("https://idp.example.com/realms/aqa", "https://idp.example.com/realms/aqa"),
     ],
 )
 def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:
-    # An issuer that is not plain (user info, also with a / ? or # in the password, an @ in the path or the fragment, a
-    # query or fragment, or no scheme) shows only its scheme; the token URL may have a query, but no fragment
-    # (test_the_token_url_may_have_a_query, test_a_token_url_with_a_fragment_is_refused).
+    # A URL that is not plain (user info, also with a / ? or # in the password, an @ in the path, the query or the
+    # fragment, or no scheme) shows only its scheme; a plain one is shown up to its path, its query or fragment masked
+    # (a key: ?code=...).
     assert f"issuer='{shown}'" in repr(AuthSettings(issuer=url))
-    assert "password" not in repr(AuthSettings(token_url=url))
+    assert f"token_url='{shown}'" in repr(AuthSettings(token_url=url))
+    assert "password" not in repr(AuthSettings(issuer=url, token_url=url))
 
 
 @pytest.mark.smoke
