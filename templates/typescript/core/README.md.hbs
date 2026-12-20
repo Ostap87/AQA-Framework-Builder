@@ -958,6 +958,9 @@ the host and from the `tests` service:
 - `secrets`: {{#if has.hashicorpVault}}HashiCorp Vault{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack (AWS Secrets Manager){{/if}}
 {{/if}}
 
+The ports are published on 127.0.0.1 only, so other machines on the network cannot reach these services (most of them
+have no login or a local-only one).
+
 {{/if}}
 The `@docker` tests (Testcontainers) run on the host with `{{pm.run}} test:docker`, not in the `tests` container: it has
 no container runtime of its own.

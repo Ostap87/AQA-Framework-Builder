@@ -151,7 +151,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     ]);
     const compose = text(many, 'compose.yaml');
     // MySQL and MariaDB together: MariaDB moves to 3307 on the host.
-    expect(compose).toContain("'3307:3306'");
+    expect(compose).toContain("'127.0.0.1:3307:3306'");
     expect(compose).toContain('podman compose run --rm tests');
     expect(compose).not.toMatch(/\bdocker compose\b/);
     expect(compose).toContain('image: localstack/localstack:4.14.0\n');
@@ -162,6 +162,29 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     }
     const testsService = compose.slice(compose.indexOf('  tests:'), compose.indexOf('\n\n', compose.indexOf('  tests:')));
     expect(testsService).not.toMatch(/^ {6}- [A-Z_]+=/m);
+  });
+
+  it('compose.yaml publishes every port of every server on 127.0.0.1 only (FU-1, as Java R-J520)', () => {
+    const tree = gen(
+      withChoices('ts-infra-docker-single', {
+        db: ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'mongodb', 'ioredis', 'testcontainers'],
+        protocols: ['kafka', 'rabbitmq'],
+        infrastructure: ['docker', 'playwright-server', 'keycloak', 'hashicorp-vault', 'aws-secrets-manager'],
+      }),
+    );
+    const compose = text(tree, 'compose.yaml');
+    const published: string[] = [];
+    let inPorts = false;
+    for (const line of compose.split('\n')) {
+      if (line === '    ports:') inPorts = true;
+      else if (inPorts && line.startsWith('      - ')) published.push(line);
+      else inPorts = false;
+    }
+    expect(published).toHaveLength(14);
+    for (const line of published) expect(line).toMatch(/^ {6}- '127\.0\.0\.1:\d+:\d+'$/);
+    expect(compose).not.toMatch(/^ {6}- '\d+:\d+'$/m);
+    expect(compose).toContain('published on 127.0.0.1 only');
+    expect(text(tree, 'README.md')).toContain('The ports are published on 127.0.0.1 only');
   });
 
   it('no file carries a secret: credentials come from the environment, the local containers have marked passwords', () => {

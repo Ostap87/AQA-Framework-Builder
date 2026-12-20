@@ -2190,6 +2190,12 @@
 - ✅ **Рішення R-T434:** (пункти 30–32, Python) Python не змінюється: каталог Python уже закріплює Playwright 1.66.0 (`playwright-web`, `playwright-request`, образ `mcr.microsoft.com/playwright/python:v1.66.0-noble`), а його compose і GitHub Actions мають ті самі правила з планів 9b і 9h; вивід усіх 65 комбінацій Python побайтово тотожний main, `catalogVersion` 2026.12.9 не змінено (2026.12.10 зарезервовано іншим потоком) — ціна помилки: немає.
 - 🔵 Перевірено: див. звіт `C:\fb9x\dev-hardening-report.md` (identity усіх комбінацій проти 4694fd9, vitest, harness).
 
+**Посилення безпеки: follow-ups рев'ю (FU-1…FU-8, FU-13, FU-14), 2026-12-20**
+
+Гілка `plan/hardening-fu` від `plan/hardening-main` a998b6d; один коміт на follow-up рев'ю `C:\fb9x\review-hardening.md`. Кожен змінює вивід згенерованих проєктів, тож потрібна згода власника; `catalogVersion` і журнали змін не змінено (версію призначають під час злиття, текст записів — у звіті `C:\fb9x\dev-hardening-fu-report.md`). Номери: Java — з R-J540, TypeScript — з R-T440. FU-9…FU-12 і FU-15 не робилися. Python не змінено (див. звіт: розбіжності Python).
+
+- ✅ **Рішення R-T440:** (FU-1, TypeScript) `compose.yaml` публікує всі порти сервісів лише на 127.0.0.1 (`'127.0.0.1:<host>:<container>'`), як Java R-J520 і Python: PostgreSQL 5432, MySQL 3306, MariaDB 3306/3307, SQL Server 1433, Oracle 1521, MongoDB 27017, Redis 6379, Kafka 9092, RabbitMQ 5672 і 15672, Playwright-сервер 3000 (`run-server` без автентифікації), Keycloak 8180, Vault 8200 (dev-токен), LocalStack 4566. `--host 0.0.0.0` у `run-server` і `VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200` лишаються (адреса всередині контейнера, потрібна сервісу `tests`). Заголовок compose і README кажуть про 127.0.0.1; генераторний тест перевіряє всі 14 опублікованих портів — ціна помилки: низька — доступ з іншої машини дає зміна відображення або SSH-тунель; клієнт, що звертається до `localhost`, який резолвиться в `::1`, у Node.js 20+ пробує обидві адреси (`autoSelectFamily`).
+
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
 - ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).
@@ -2963,7 +2969,7 @@
 - **Не маскуються:** URL Playwright-сервера (`PlaywrightFactory`), `APPIUM_URL` у `MobileDriverFactory`, URI Redis у `RedisClients`, адреса Vault у `VaultSecretStore` (QJ-4), а також власні винятки Selenium / Selenide, що можуть повторити URL хаба з user info (НЕ ПЕРЕВІРЕНО). Follow-up: спільний помічник `UrlMasking`.
 - **Vault (Java):** правила https / loopback для `VAULT_ADDR` (Python M2, R-P333, R-P335) немає — follow-up.
 - **IPv4-відображена loopback-адреса** у smoke `httpOnlyToLocalhost` перевірена harness'ом на Windows (JDK 17, 21, 25), на Linux — у CI.
-- **TypeScript compose публікує порти на всіх інтерфейсах:** `templates/typescript/infra-containers/compose.yaml.hbs` (`'5432:5432'`, `'3000:3000'`, `'8180:8080'`, `'8200:8200'`, `'4566:4566'` тощо), тоді як Java (R-J520) і Python (`127.0.0.1:3000:3000`) — лише 127.0.0.1. Пункт 30 був лише для Java; вирівнювання TypeScript — окремий follow-up (потрібна згода користувача).
+- ~~**TypeScript compose публікує порти на всіх інтерфейсах:** `templates/typescript/infra-containers/compose.yaml.hbs` (`'5432:5432'`, `'3000:3000'`, `'8180:8080'`, `'8200:8200'`, `'4566:4566'` тощо), тоді як Java (R-J520) і Python (`127.0.0.1:3000:3000`) — лише 127.0.0.1. Пункт 30 був лише для Java; вирівнювання TypeScript — окремий follow-up (потрібна згода користувача).~~ — виправлено у FU-1 (R-T440, гілка `plan/hardening-fu`).
 - **Java `axe-playwright`** (binding зібрано з Playwright 1.63.0) використовує Playwright проєкту, тепер 1.66.0; Java-комбінацію з ним у цій інтеграції harness'ом не запускали.
 - **`packages/app/package.json` `@playwright/test ^1.65.2`** — власні e2e майстра, не пін каталогу; оновлюється окремо. `catalog/java/metrics.json` показує знімок релізу Playwright від 2026-12-07 (оновлює `fb metrics --write`).
 - **GitHub Actions:** артефакти попередніх запусків зберігають 90-денний термін; ліміт репозиторію чи організації, менший за 7 днів, переважає; `retention-days` не стосується логів запусків (RG-6, типово 90 днів).

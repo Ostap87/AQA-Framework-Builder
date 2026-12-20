@@ -4,6 +4,8 @@
 # The image tags are the ones of the @docker tests: the Playwright, Keycloak, Vault and LocalStack versions are fixed,
 # the database and broker tags follow a version line (postgres:17-alpine, for example).
 # The tests service reads .env.<ENV> (dev by default) when it exists, and the variables below from your shell.
+# The ports of the services are published on 127.0.0.1 only: they have no authentication (or a local-only login), so
+# other machines on the network must not reach them.
 # The @docker tests (Testcontainers) run on the host with {{pm.run}} test:docker, not in this container: it has no
 # container runtime of its own.
 services:
@@ -80,7 +82,7 @@ services:
       - POSTGRES_PASSWORD=aqa-local-only
       - POSTGRES_DB=aqa
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
 {{/if}}
 {{#if has.mysql}}
 
@@ -95,7 +97,7 @@ services:
       - MYSQL_PASSWORD=aqa-local-only
       - MYSQL_DATABASE=aqa
     ports:
-      - '3306:3306'
+      - '127.0.0.1:3306:3306'
 {{/if}}
 {{#if has.mariadb}}
 
@@ -109,7 +111,7 @@ services:
       - MARIADB_PASSWORD=aqa-local-only
       - MARIADB_DATABASE=aqa
     ports:
-      - '{{#if has.mysql}}3307{{else}}3306{{/if}}:3306'
+      - '127.0.0.1:{{#if has.mysql}}3307{{else}}3306{{/if}}:3306'
 {{/if}}
 {{#if has.mssql}}
 
@@ -122,7 +124,7 @@ services:
       - ACCEPT_EULA=Y
       - MSSQL_SA_PASSWORD=Aqa-local-only-1
     ports:
-      - '1433:1433'
+      - '127.0.0.1:1433:1433'
 {{/if}}
 {{#if has.oracle}}
 
@@ -136,7 +138,7 @@ services:
       - APP_USER=aqa
       - APP_USER_PASSWORD=aqa-local-only
     ports:
-      - '1521:1521'
+      - '127.0.0.1:1521:1521'
 {{/if}}
 {{#if has.mongodb}}
 
@@ -145,7 +147,7 @@ services:
     image: mongo:8.0
     profiles: [db]
     ports:
-      - '27017:27017'
+      - '127.0.0.1:27017:27017'
 {{/if}}
 {{#if (or has.ioredis has.nodeRedis)}}
 
@@ -154,7 +156,7 @@ services:
     image: redis:7-alpine
     profiles: [db]
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
 {{/if}}
 {{#if has.kafka}}
 
@@ -175,7 +177,7 @@ services:
       - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
       - CLUSTER_ID=4L6g3nShT-eMCtK--X86sw
     ports:
-      - '9092:9092'
+      - '127.0.0.1:9092:9092'
 {{/if}}
 {{#if has.rabbitmq}}
 
@@ -185,8 +187,8 @@ services:
     image: rabbitmq:4.4.1-management-alpine
     profiles: [rabbitmq]
     ports:
-      - '5672:5672'
-      - '15672:15672'
+      - '127.0.0.1:5672:5672'
+      - '127.0.0.1:15672:15672'
 {{/if}}
 {{#if has.playwrightServer}}
 
@@ -201,7 +203,7 @@ services:
     working_dir: /home/pwuser
     command: ['/bin/sh', '-c', 'npx -y playwright@{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}} run-server --port 3000 --host 0.0.0.0']
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
 {{/if}}
 {{#if has.keycloak}}
 
@@ -216,7 +218,7 @@ services:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin-local-only
     ports:
-      - '8180:8080'
+      - '127.0.0.1:8180:8080'
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
 {{/if}}
@@ -233,7 +235,7 @@ services:
       - VAULT_DEV_ROOT_TOKEN_ID=aqa-local-only-root-token
       - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
     ports:
-      - '8200:8200'
+      - '127.0.0.1:8200:8200'
 {{/if}}
 {{#if has.awsSecretsManager}}
 
@@ -247,5 +249,5 @@ services:
     environment:
       - SERVICES=secretsmanager
     ports:
-      - '4566:4566'
+      - '127.0.0.1:4566:4566'
 {{/if}}
