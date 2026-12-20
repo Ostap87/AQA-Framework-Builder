@@ -489,6 +489,43 @@ def test_the_token_endpoint_of_an_https_issuer_is_https(oidc_stub: OidcStub, mon
 
 
 @pytest.mark.smoke
+def test_the_userinfo_endpoint_of_the_discovery_document_follows_the_url_rules(
+    oidc_stub: OidcStub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A test sends the bearer token to it: the rules of the token endpoint, https when the issuer is (also on localhost
+    # and with AUTH_ALLOW_HTTP=1); discovery() fails without the URL, before any token request.
+    announced: dict[str, object] = {}
+
+    def discovery(url: str, **_: object) -> SimpleNamespace:
+        issuer = url.removesuffix("/.well-known/openid-configuration")
+        document = {"issuer": issuer, "token_endpoint": f"{issuer}/token", "userinfo_endpoint": announced[issuer]}
+        return SimpleNamespace(status_code=200, json=lambda: document)
+
+    monkeypatch.setattr(requests, "get", discovery)
+    plain = "http://127.0.0.1:8180/realms/aqa"
+    tls = "https://idp.example.test/realms/aqa"
+    https = r"must be an https URL \(http only to localhost"
+    for issuer, userinfo, refused in (
+        (plain, "http://u:stub-password@127.0.0.1/me", r"must be a plain URL, without user info"),
+        (plain, "http://127.0.0.1/me?id=stub-password@corp", r"must be a plain URL, without user info"),
+        (plain, "http://127.0.0.1/me#stub-password", r"must be a URL without a fragment \(#\)\.$"),
+        (plain, "http://idp.example.com/me?stub-password", rf"\(http://idp\.example\.com/me\?\*\*\*\) {https}"),
+        (tls, "http://localhost:8180/me", r"\(http://localhost:8180/me\) must be an https URL, as the issuer is"),
+    ):
+        announced[issuer] = userinfo
+        with pytest.raises(AuthError, match=f"the userinfo endpoint of the discovery document {refused}") as error:
+            AuthClient(stub_settings(oidc_stub, issuer=issuer, allow_http=issuer == tls)).discovery()
+        assert "stub-password" not in str(error.value)
+    assert oidc_stub.token_requests == []
+    announced[tls] = "https://idp.example.test/userinfo"
+    assert AuthClient(stub_settings(oidc_stub, issuer=tls)).discovery().get("userinfo_endpoint") == announced[tls]
+    # A value that is no URL is left out, as when the document has none.
+    for missing in ("", None, 42):
+        announced[plain] = missing
+        assert "userinfo_endpoint" not in AuthClient(stub_settings(oidc_stub, issuer=plain)).discovery()
+
+
+@pytest.mark.smoke
 def test_an_unusable_token_answer_is_an_auth_error_without_the_token(oidc_stub: OidcStub) -> None:
     for client_id, message in (
         ("stub-malformed-expiry", "with an expires_in that is not a number of seconds"),

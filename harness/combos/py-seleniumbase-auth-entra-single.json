@@ -50,10 +50,10 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 74,
-    "smokeTestsMax": 74,
-    "fullTestsMin": 76,
-    "fullTestsMax": 76,
+    "smokeTestsMin": 75,
+    "smokeTestsMax": 75,
+    "fullTestsMin": 77,
+    "fullTestsMax": 77,
     "fullRunExceedsSmoke": true,
     "docker": false
   }

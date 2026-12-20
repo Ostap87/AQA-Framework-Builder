@@ -4,16 +4,16 @@ The client credentials grant, or the password grant when a username is set: only
 password grant is deprecated by the OAuth 2.0 Security Best Current Practice (RFC 9700, section 2.4) and removed in
 OAuth 2.1, and it fails for users with MFA or a federated login: prefer client credentials. The token endpoint comes
 from `token_url` or from the provider's discovery document (`<issuer>/.well-known/openid-configuration`, whose issuer
-must be the configured one); both must use https, except on localhost (or with allow_http, AUTH_ALLOW_HTTP=1; the token
-endpoint of an https issuer always uses https), and have no user info, @ after the host (a literal @ is percent-encoded
-as %40), backslash or control character (a host another URL parser could read differently); a redirect is an error,
-never followed. An example placeholder (`<tenant>`) left in a URL, the client id, the scope or the audience stops the
-client before any request. The client authenticates with HTTP Basic (client_secret_basic), or sends only its id when it
-has no secret (a public client). A Bearer token is cached until shortly before it expires (30 seconds, or half its
-lifetime when that is shorter), for a day at most; a refresh token is not used: the client gets a new token. An error
-names the endpoint (its query masked: `?***`), the HTTP status and the provider's error code, never a secret, and is
-raised without the frames of Authlib. The tokens and the Authorization values it returns have a masked repr (SecretText,
-Credential).
+must be the configured one); both, and the userinfo endpoint of the document, must use https, except on localhost (or
+with allow_http, AUTH_ALLOW_HTTP=1; the endpoints of an https issuer always use https), and have no user info, @ after
+the host (a literal @ is percent-encoded as %40), backslash or control character (a host another URL parser could read
+differently); a redirect is an error, never followed. An example placeholder (`<tenant>`) left in a URL, the client id,
+the scope or the audience stops the client before any request. The client authenticates with HTTP Basic
+(client_secret_basic), or sends only its id when it has no secret (a public client). A Bearer token is cached until
+shortly before it expires (30 seconds, or half its lifetime when that is shorter), for a day at most; a refresh token is
+not used: the client gets a new token. An error names the endpoint (its query masked: `?***`), the HTTP status and the
+provider's error code, never a secret, and is raised without the frames of Authlib. The tokens and the Authorization
+values it returns have a masked repr (SecretText, Credential).
 """
 
 import base64
@@ -105,6 +105,7 @@ class Discovery(TypedDict):
 
     issuer: str
     token_endpoint: str
+    # Checked as the token endpoint; call it without following a redirect (allow_redirects=False): it gets the token.
     userinfo_endpoint: NotRequired[str]
 
 
@@ -380,6 +381,16 @@ class AuthClient:
         if not _same_issuer(issuer, announced):
             shown = repr(_masked(announced)) if isinstance(announced, str) else "(none)"
             raise AuthError(f"AuthClient: {url} is the document of the issuer {shown}, not of {issuer}.")
+        if isinstance(document.get("userinfo_endpoint"), str) and document["userinfo_endpoint"]:
+            # A test sends the bearer token to it: the rules of the token endpoint, https when the issuer is.
+            _check_url(
+                document["userinfo_endpoint"],
+                "the userinfo endpoint of the discovery document",
+                self._settings,
+                https_only=urlsplit(issuer).scheme == "https",
+            )
+        else:
+            document.pop("userinfo_endpoint", None)
         return cast(Discovery, document)
 
     def _request_token(self) -> tuple[SecretText, float]:

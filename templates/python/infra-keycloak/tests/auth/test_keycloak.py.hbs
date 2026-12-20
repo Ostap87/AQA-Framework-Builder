@@ -64,9 +64,10 @@ def test_the_test_user_calls_the_protected_userinfo_endpoint(issuer: str) -> Non
     userinfo = client.discovery().get("userinfo_endpoint")
     assert userinfo is not None
 
-    response = requests.get(userinfo, headers=client.bearer_headers(), timeout=30)
+    # A redirect is not followed: it must not take the token to another URL.
+    response = requests.get(userinfo, headers=client.bearer_headers(), timeout=30, allow_redirects=False)
     assert response.status_code == 200
     user = response.json()
     assert (user["preferred_username"], user["email"]) == ("tester", "tester@example.com")
-    assert requests.get(userinfo, timeout=30).status_code == 401
+    assert requests.get(userinfo, timeout=30, allow_redirects=False).status_code == 401
 {{/if}}

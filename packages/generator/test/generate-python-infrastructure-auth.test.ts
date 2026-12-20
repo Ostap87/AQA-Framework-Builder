@@ -132,6 +132,8 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     const test = text(tree, 'tests/auth/test_keycloak.py');
     expect(test).toContain('pytestmark = pytest.mark.docker\n');
     expect(test).toContain(`from ${PKG}.docker.docker_runtime import require_docker`);
+    expect(test).toContain('requests.get(userinfo, headers=client.bearer_headers(), timeout=30, allow_redirects=False)');
+    expect(test.split('requests.get(').length).toBe(test.split('allow_redirects=False)').length);
     const server = text(tree, `src/${PKG}/auth/keycloak_server.py`);
     expect(server).toContain('KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"');
     expect(server).toContain('Path(__file__).resolve().parents[3] / "infra" / "keycloak" / "aqa-realm.json"');
@@ -514,6 +516,12 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(client).toContain('        return f"AuthClient: {what} ({_masked(url)}) must be an https URL, as the issuer is."\n');
     expect(tests).toContain('def test_the_token_endpoint_of_an_https_issuer_is_https(oidc_stub: OidcStub, monkeypatch: pytest.MonkeyPatch) -> None:');
     expect(readme).toContain('the token endpoint that the discovery\n  document of an https issuer names must be https too');
+    // R-P685: the discovered userinfo endpoint gets the bearer token: the token endpoint's rules.
+    expect(client).toContain(
+      '            _check_url(\n                document["userinfo_endpoint"],\n                "the userinfo endpoint of the discovery document",\n                self._settings,\n                https_only=urlsplit(issuer).scheme == "https",\n            )\n        else:\n            document.pop("userinfo_endpoint", None)\n',
+    );
+    expect(tests).toContain('def test_the_userinfo_endpoint_of_the_discovery_document_follows_the_url_rules(\n');
+    expect(readme).toContain('follows the rules of the token endpoint (call it with `allow_redirects=False`)');
     expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
   });
