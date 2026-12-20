@@ -3,7 +3,8 @@
 # The tests: docker compose run --rm tests (smoke on the {{defaultEnv}} environment; append {{#if has.gradle}}Gradle{{else}}Maven{{/if}} arguments to override,
 # e.g. docker compose run --rm tests test -Denv=stage). The services below start only with their profile, e.g.
 # docker compose --profile {{#if has.seleniumGrid}}grid{{else}}{{#if has.playwrightServer}}playwright{{else}}{{#if has.keycloak}}auth{{else}}<profile>{{/if}}{{/if}}{{/if}} up -d. Every image tag is pinned; update them together with the versions in the {{#if has.gradle}}version catalog{{else}}pom{{/if}}.
-# Podman: podman compose reads this file unchanged.
+# Podman: podman compose reads this file unchanged. The ports of the services are published on 127.0.0.1 only: they
+# have no authentication (or a local-only login), so other machines on the network must not reach them.
 services:
   tests:
     build: .
@@ -20,6 +21,8 @@ services:
       - AUTH_ISSUER
       - AUTH_CLIENT_ID
       - AUTH_CLIENT_SECRET
+      # http to a provider that is not localhost, such as http://keycloak:8080 of the auth profile (see .env.example).
+      - AUTH_ALLOW_HTTP
 {{/if}}
 {{#if has.hashicorpVault}}
       - VAULT_ADDR
@@ -33,9 +36,9 @@ services:
     image: selenium/hub:4.54.0-20261124
     profiles: [grid]
     ports:
-      - "4442:4442"
-      - "4443:4443"
-      - "4444:4444"
+      - "127.0.0.1:4442:4442"
+      - "127.0.0.1:4443:4443"
+      - "127.0.0.1:4444:4444"
 {{#each browsers}}
 {{#if (eq this 'chrome')}}
 
@@ -83,12 +86,14 @@ services:
     image: mcr.microsoft.com/playwright:v1.65.2-noble
     profiles: [playwright]
     init: true
+    # The host IPC namespace, as the Playwright Docker guide recommends: Chromium can run out of shared memory and
+    # crash without it (https://playwright.dev/docs/docker).
     ipc: host
     user: pwuser
     working_dir: /home/pwuser
     command: ["/bin/sh", "-c", "npx -y playwright@1.65.2 run-server --port 3000 --host 0.0.0.0"]
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
 {{/if}}
 {{#if has.keycloak}}
 
@@ -102,7 +107,7 @@ services:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
     ports:
-      - "8180:8080"
+      - "127.0.0.1:8180:8080"
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
 {{/if}}
@@ -118,7 +123,7 @@ services:
       - VAULT_DEV_ROOT_TOKEN_ID=aqa-local-only-root-token
       - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
 {{/if}}
 {{#if has.kafkaClients}}
 
@@ -127,7 +132,7 @@ services:
     image: apache/kafka:4.4.0
     profiles: [kafka]
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
 {{/if}}
 {{#if has.rabbitmq}}
 
@@ -136,8 +141,8 @@ services:
     image: rabbitmq:4.4.1-management-alpine
     profiles: [rabbitmq]
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
 {{/if}}
 {{#if has.sonar}}
 
@@ -147,6 +152,6 @@ services:
     image: sonarqube:26.12.0.136340-community
     profiles: [sonar]
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
 {{/if}}
 {{/cmd}}

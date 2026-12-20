@@ -3,11 +3,14 @@ package {{project.basePackage}}.ui.remote;
 import {{project.basePackage}}.core.config.ConfigLoader;
 import java.net.MalformedURLException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 {{#if has.browserCloud}}
 import java.util.LinkedHashMap;
 import java.util.Map;
 {{/if}}
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.openqa.selenium.MutableCapabilities;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.remote.RemoteWebDriver;
@@ -21,6 +24,8 @@ import org.openqa.selenium.remote.RemoteWebDriver;
  * environment variables {{#if has.browserstackWeb}}{@code BROWSERSTACK_USERNAME} and {@code BROWSERSTACK_ACCESS_KEY}{{/if}}{{#if has.sauceLabsWeb}}{@code SAUCE_USERNAME} and {@code SAUCE_ACCESS_KEY}{{/if}}{{#if has.testmuAiWeb}}{@code LT_USERNAME} and {@code LT_ACCESS_KEY}{{/if}} (or a {@code -D} for one run){{/if}}.
  */
 public final class RemoteBrowser {
+
+    private static final Pattern SCHEME = Pattern.compile("^([A-Za-z][A-Za-z0-9+.-]*)://");
 {{#if has.browserCloud}}
 
     /** The {@code browser.cloud} value of the farm; {@code none} is the local browser{{#if has.seleniumGrid}} or the grid{{/if}}. */
@@ -127,6 +132,13 @@ public final class RemoteBrowser {
         public WebDriver start(MutableCapabilities options) {
             return new RemoteWebDriver(toUrl(hubUrl()), capabilities(options));
         }
+
+        /** The settings with the user info of the hub and the access key masked, for a log or a report. */
+        @Override
+        public String toString() {
+            return "Settings[url=" + masked(url) + ", cloud=" + cloud + ", user=" + user + ", accessKey="
+                + (accessKey.isEmpty() ? "" : "***") + "]";
+        }
     }
 
     /** Whether the configured browser runs remotely. */
@@ -134,9 +146,11 @@ public final class RemoteBrowser {
         return Settings.fromConfig().enabled();
     }
 
-    /** The configured hub. */
+    /** The configured hub, checked to be a URL (Selenide reads it as {@code Configuration.remote}). */
     public static String url() {
-        return Settings.fromConfig().hubUrl();
+        String hub = Settings.fromConfig().hubUrl();
+        toUrl(hub);
+        return hub;
     }
 
     /** {@code options} with the configured remote settings. */
@@ -149,11 +163,37 @@ public final class RemoteBrowser {
         return Settings.fromConfig().start(options);
     }
 
+    /**
+     * {@code url} for a message or a log: the user info (the grid login, the farm user and key) masked. A value that is
+     * not a plain URL keeps only its scheme, since a password with a / ? or # in it ends the user info early (an @ in
+     * the path, the query or the fragment).
+     */
+    public static String masked(String url) {
+        if (url == null || url.indexOf('@') < 0) {
+            return url;
+        }
+        try {
+            URI uri = new URI(url);
+            String path = uri.getRawPath() == null ? "" : uri.getRawPath();
+            String query = uri.getRawQuery() == null ? "" : uri.getRawQuery();
+            String fragment = uri.getRawFragment() == null ? "" : uri.getRawFragment();
+            if (uri.getHost() != null && !path.contains("@") && !query.contains("@") && !fragment.contains("@")
+                && url.indexOf('\\') < 0) {
+                return uri.getRawUserInfo() == null ? url : url.replace("//" + uri.getRawUserInfo() + "@", "//***@");
+            }
+        } catch (URISyntaxException e) {
+            // Masked below: the message of the exception repeats the URL.
+        }
+        Matcher scheme = SCHEME.matcher(url);
+        return scheme.find() ? scheme.group(1) + "://***" : "***";
+    }
+
     private static URL toUrl(String url) {
         try {
-            return URI.create(url).toURL();
-        } catch (MalformedURLException | IllegalArgumentException e) {
-            throw new IllegalStateException("browser.remote.url is not a URL: " + url, e);
+            return new URI(url).toURL();
+        } catch (URISyntaxException | MalformedURLException | IllegalArgumentException e) {
+            // Not chained: the messages of these exceptions repeat the URL with its user info.
+            throw new IllegalStateException("browser.remote.url (BROWSER_REMOTE_URL) is not a URL: " + masked(url));
         }
     }
 }
