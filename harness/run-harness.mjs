@@ -117,7 +117,7 @@
 //   every command of the combo. Without it the combo SKIPs (FAILs with HARNESS_REQUIRE_ALL=1). The package manager comes
 //   from the generated package.json: npm as above; pnpm (`install --no-frozen-lockfile`) and Yarn (`install --no-immutable`)
 //   through Corepack, which the harness installs once per run (corepack@latest into <out>/.corepack, because Node.js 25+
-//   no longer bundles it) and runs with the combo's Node.js. With Firefox or WebKit chosen in the browsers step, the
+//   no longer bundles it; a failed install is tried once more by the next combo, R-P670) and runs with the combo's Node.js. With Firefox or WebKit chosen in the browsers step, the
 //   harness downloads those Playwright browsers after the install (`playwright install firefox webkit`, without
 //   --with-deps: CI installs the system libraries); Chrome and Edge use the installed channels.
 //   Plan 7g: the runner comes from the generated test script (harness/node-combo.mjs `nodeTestRunner`): Playwright Test
@@ -190,6 +190,7 @@ import {
   defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, jestFormatExecutedTests,
   jestFormatTaggedExecuted, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, nodeHomeVar, nodeMajorOf,
   nodeReportArguments, nodeRunsProblem, nodeTaggedRuns, nodeTestRunner, playwrightExecutedTests, playwrightTaggedTests,
+  retryingOnce,
 } from './node-combo.mjs';
 import {
   catalogPackageManager, catalogUvVersion, collectedNodeIds, junitCounts, junitExecutedTests, packageManagerEnvironment,
@@ -800,23 +801,21 @@ function nodeEnvFor(needed) {
   return { env, node };
 }
 
-let corepack;
 /**
  * The script of Corepack, which runs the pnpm or Yarn version a project pins (plan 7b). Node.js 25 and newer no longer
  * bundle it, so the harness installs corepack@latest once per run into <out>/.corepack with npm and runs the script with
- * the combo's Node.js; undefined when that install fails (its output goes to `logPath`).
+ * the combo's Node.js; undefined when that install fails (its output goes to the log of the combo that installs). A
+ * failed install (a registry stall, a combo time-out) is not kept: the next combo that needs Corepack tries once more
+ * (review R-7, R-P670).
  */
-function corepackScript(logPath) {
-  corepack ??= (async () => {
-    const prefix = join(OUT_DIR, '.corepack');
-    mkdirSync(prefix, { recursive: true });
-    const [command, args] = npmCommand(['install', '--prefix', prefix, '--no-audit', '--no-fund', 'corepack@latest']);
-    const outcome = await runLogged(command, args, { cwd: prefix }, logPath);
-    const script = join(prefix, 'node_modules', 'corepack', 'dist', 'corepack.js');
-    return outcome.code === 0 && existsSync(script) ? script : undefined;
-  })();
-  return corepack;
-}
+const corepackScript = retryingOnce(async (logPath) => {
+  const prefix = join(OUT_DIR, '.corepack');
+  mkdirSync(prefix, { recursive: true });
+  const [command, args] = npmCommand(['install', '--prefix', prefix, '--no-audit', '--no-fund', 'corepack@latest']);
+  const outcome = await runLogged(command, args, { cwd: prefix }, logPath);
+  const script = join(prefix, 'node_modules', 'corepack', 'dist', 'corepack.js');
+  return outcome.code === 0 && existsSync(script) ? script : undefined;
+});
 
 /** npm with `args`: through cmd on Windows (npm.cmd is a batch file, which Node no longer spawns without a shell). */
 function npmCommand(args) {
