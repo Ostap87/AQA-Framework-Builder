@@ -206,6 +206,22 @@ notes» його звіту: оновіть їх у pull request бота. Ло�
 `node harness/build-times.mjs --language typescript --timings <тека виводу harness>/timings.json`; закомітьте
 `catalog/typescript/metrics.json` і `catalog/typescript/build-time.json`.
 
+**PyPI: бот свіжості й метрики (план 9i).** «Catalog freshness» перевіряє й `catalog/python` на PyPI (реєстр
+визначає `language` у catalog.json): порядок PEP 440, лише фінальні релізи з 2–4 чисел, без yanked-релізів, G11 для
+першого завантаження і без релізу, чий `Requires-Python` відкидає мінорну версію Python з опцій `build`. Після
+підвищення Python він запускає комбінації py-* (після підвищення Java — усі); коли Java не змінилася, він генерує
+комбінації незмінених мов до і після підвищення й вимагає тотожних дерев. `version:` setup-uv у ci.yml і workflow
+свіжості береться з uv у `catalog/python/options/build`; пін setup-uv (за комітом), setup-python і мінорні версії
+Python на endoflife.date — лише у звіті: змінюйте `packages/generator/src/python/package-manager.ts` і workflow
+вручну. Локально: `npm run fb -- freshness --catalog catalog/python`.
+
+**Python: оцінка часу збирання (план 9i).** Запустіть комбінації `py-*` з `HARNESS_PYTHON_PACKAGE_MANAGER=uv`, а
+частину з них — з `poetry` і з `pip` (спершу прогрів для кожної пари комбінація — менеджер пакетів, потім вимірюваний
+прогін; збережіть `timings.json` кожного прогону), далі `node harness/build-times.mjs --language python --timings
+<файл> [--timings <файл> …]` і закомітьте `catalog/python/build-time.json`. Poetry і pip — це час uv, помножений на
+медіану їхнього відношення до uv на комбінаціях, виміряних з обома; без такої пари для кожного команда завершується
+з помилкою.
+
 **Опції Python (план 9a).** Опція з `catalog/python/` має `artifacts: []` і перелічує свої пакети PyPI у `packages`
 (`name`, нормалізована за PEP 503 — малі літери, `-`, точна `version` з PyPI, `dev: true` для групи залежностей `dev`,
 інакше — `[project] dependencies`); згенерований `pyproject.toml` закріплює їх через `==`, за абеткою. `sourceUrls`
@@ -565,6 +581,12 @@ npm run app:e2e                          # the web app in a browser
 
 `npm run app:e2e` використовує Playwright; без його браузерів скористайтеся встановленим: `PW_CHANNEL=msedge`
 (PowerShell: `$env:PW_CHANNEL='msedge'; npm run app:e2e`). Параметри harness описано в README.
+
+`npm run harness:upgrade` запускає й Python-випадки `py-single`, `py-multi`, `py-add-option` і `py-conflict`
+(план 9i; три з них стартують з коміту main cb73d89): їм потрібні uv (`HARNESS_UV` або `PATH`) і Python 3.14, яким
+керує uv; вони перевіряють, що `uv.lock` / `poetry.lock` лишаються байт у байт тими самими і що нотатка `- Lockfile:`
+в `UPGRADE.md` називає команду оновлення, потім пишуть lock-файл, встановлюють залежності й запускають `pytest -m smoke`.
+Новий коміт `from` випадку має бути комітом першого батька (first-parent) main.
 
 ## Коміти й pull request
 

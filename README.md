@@ -287,7 +287,8 @@ What the app offers:
   choices, and shows the catalog version with the verification dates. An option verified more than 90
   days ago gets a "Check freshness" badge. It also shows an approximate build time for the level: the
   smoke-run times of the harness combos of that level on one machine with a warm Maven cache (downloads
-  excluded). None of this blocks the build.
+  excluded); for TypeScript and Python, install plus the first smoke run of the selected package manager.
+  None of this blocks the build.
 - **Build.** The button stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
   (`npm run fb -- generate --selection <file> --out <dir> --zip`).
@@ -860,7 +861,13 @@ run, `node harness/build-times.mjs --date <YYYY-MM-DD>` turns it into `catalog/j
 median and max seconds per complexity level, with the command, the host and the basis the wizard shows.
 For TypeScript (plan 7i2) the harness also records the dependency install of every passed `ts-*` combo, and
 `node harness/build-times.mjs --language typescript` writes `catalog/typescript/build-time.json`: install plus the
-first smoke run, per level and per package manager (npm, pnpm, Yarn).
+first smoke run, per level and per package manager (npm, pnpm, Yarn). For Python (plan 9i) the harness records the
+dependency install of every passed `py-*` combo with the package manager `HARNESS_PYTHON_PACKAGE_MANAGER` names
+(`uv`, `poetry` or `pip`), and `node harness/build-times.mjs --language python --timings <file> [--timings <file> …]`
+(one timings file per harness run) writes `catalog/python/build-time.json`: uv measured on every combo, Poetry and pip
+as uv times their median ratio to uv on combos measured with both. It fails unless Poetry and pip each have such a
+pair (`--allow-unpaired` writes the file anyway; the wizard then shows the uv time for them). Run every (combo,
+package manager) once as a warm-up before the measured run.
 
 ### Publishing to GitHub Pages
 

@@ -210,10 +210,18 @@ followed by `node harness/build-times.mjs --language typescript --timings <harne
 **PyPI: the freshness bot and metrics (plan 9i).** "Catalog freshness" checks `catalog/python` on PyPI too (the
 registry follows `language` in catalog.json): PEP 440 order, final releases of 2 to 4 numbers only, no yanked
 releases, G11 on the first upload, and no release whose `Requires-Python` drops a Python minor of the `build` options.
-After a Python-only bump it runs the py-* combos and a Java/TypeScript identity check. The setup-uv pin (by commit) and
-setup-python, and the Python minors on endoflife.date, are report-only: edit
+After a Python bump it runs the py-* combos (every combo after a Java bump); when Java did not change, it generates the
+combos of the languages that did not change before and after the bump and requires identical trees. The setup-uv
+`version:` in ci.yml and the freshness workflow follows the uv of `catalog/python/options/build`; the setup-uv pin (by
+commit) and setup-python, and the Python minors on endoflife.date, are report-only: edit
 `packages/generator/src/python/package-manager.ts` and the workflows by hand. Run it locally with
 `npm run fb -- freshness --catalog catalog/python`.
+
+**Python: the build-time estimate (plan 9i).** Run the `py-*` combos with `HARNESS_PYTHON_PACKAGE_MANAGER=uv`, and a
+sample of them with `poetry` and with `pip` (a warm-up run per combo and package manager first, then the measured run;
+keep each run's `timings.json`), then `node harness/build-times.mjs --language python --timings <file> [--timings
+<file> …]` and commit `catalog/python/build-time.json`. Poetry and pip are uv times their median ratio to uv on the
+combos timed with both; the command fails unless each has such a pair.
 
 **Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in
 `packages` (`name` normalized as PEP 503 — lowercase, `-` — the exact `version` from PyPI, `dev: true` for the `dev`
