@@ -889,10 +889,12 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   render differently on Windows, macOS and Linux, so the CI needs baselines recorded where it runs the comparison:
   GitHub Actions runs it in the Playwright Docker image
   (`mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble`), the other CI systems in the image or on the agent of
-  their non-functional job, always with Playwright's Chromium.{{#if has.githubActions}} Until a `*-snapshots/` folder is committed the GitHub
-  Actions job only notes that there is nothing to compare; run the workflow manually with "Record the visual baselines"
-  to record them in that image, then commit the folders of its `visual-baselines` artifact.{{/if}} A failed CI run keeps the actual images in its
-  `test-results` artifact.
+  their non-functional job, always with Playwright's Chromium.{{#if has.githubActions}} Until a `*-snapshots/` folder is
+  committed the GitHub Actions job only notes that there is nothing to compare; run the workflow manually with
+  "Record the visual baselines" to record them in that image, then commit the folders of its `visual-baselines`
+  artifact.{{/if}}
+  A failed CI run keeps the actual and the expected images (`test-results/`) as an artifact{{#if (or has.githubActions has.azurePipelines)}}
+  ({{listOf has.githubActions "`visual-reports` on GitHub Actions" has.azurePipelines "in `nonfunctional-reports` on Azure Pipelines"}}){{/if}}.
 {{/if}}
 {{#if has.k6}}
 - **k6** (`{{@root.pm.run}} perf:k6`, `{{pathOf "tests/nonfunctional/k6/"}}`): the scenario is TypeScript that k6 runs itself, typed by

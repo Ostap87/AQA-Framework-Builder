@@ -273,6 +273,12 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(content).toContain('# - manually with "Record the visual baselines"');
       const readme = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), 'README.md');
       expect(readme).toContain('"Record the visual baselines"');
+      // QA QT-4: the README names the artifact of each CI that has its own name for it.
+      expect(readme).toContain('images (`test-results/`) as an artifact\n  (`visual-reports` on GitHub Actions).');
+      const azure = text(gen(select({ nonfunctional: ['playwright-visual'], vcs: ['azure-repos'], ci: ['azure-pipelines'] })), 'README.md');
+      expect(azure).toContain('as an artifact\n  (in `nonfunctional-reports` on Azure Pipelines).');
+      const gitlabReadme = text(gen(select({ nonfunctional: ['playwright-visual'], vcs: ['gitlab'], ci: ['gitlab-ci'] })), 'README.md');
+      expect(gitlabReadme).toContain('images (`test-results/`) as an artifact.\n');
       // Without the screenshot comparison, or on another CI, neither the input nor the text.
       const without = text(gen(select({ nonfunctional: ['axe-playwright'], ci: ['github-actions'] })), CI['github-actions']!.file);
       expect(without).not.toMatch(/record-visual-baselines|RECORD_BASELINES|Record the visual baselines/);
