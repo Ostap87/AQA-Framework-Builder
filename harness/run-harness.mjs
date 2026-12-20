@@ -13,7 +13,8 @@
 //   on PATH) is used when it matches; otherwise JAVA_HOME_<N>_X64 (set by actions/setup-java); otherwise SKIP.
 // - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on). Gradle
 //   does not read it; GRADLE_OPTS / the Gradle user home's gradle.properties configure a Gradle run instead.
-// - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
+// - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead. The
+//   harness exits at the latest 30 s after the summary, even if a process it started is still running (R-P669).
 // - Time limit per combo (plan 9i, R-P642): HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: none). A combo still
 //   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs. Its container
 //   and image are still removed (R-P660). A synchronous probe (version checks, git, test collection) cannot be
@@ -1499,4 +1500,11 @@ function writeTimings(rows) {
   );
 }
 
-process.exitCode = await main();
+const exitCode = await main();
+process.exitCode = exitCode;
+// Review R-5 (R-P669): a process of a timed-out combo that survived its kill would keep Node running after the summary,
+// until the CI job times out (cancelled, not failed). The timer is unref'd, so it never delays a clean exit.
+setTimeout(() => {
+  console.error(`run-harness: processes the harness started are still running 30 s after the summary; exiting with code ${exitCode}`);
+  process.exit(exitCode);
+}, 30_000).unref();

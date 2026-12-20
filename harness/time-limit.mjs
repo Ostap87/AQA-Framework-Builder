@@ -32,7 +32,11 @@ export function comboTimeoutMinutes(env = process.env) {
 /** Kills the process `pid` and all its descendants. */
 export function killTree(pid, platform = process.platform) {
   if (platform === 'win32') {
-    spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore', timeout: KILL_TIMEOUT_MS });
+    const result = spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore', timeout: KILL_TIMEOUT_MS });
+    // Review R-5 (R-P669): 128 means the process is already gone; anything else may leave a process running.
+    if (result.status !== 0 && result.status !== 128) {
+      console.warn(`  warning: taskkill /T /F of process ${pid} failed (${result.error?.message ?? `exit code ${result.status}`})`);
+    }
     return;
   }
   const ps = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', timeout: KILL_TIMEOUT_MS });
