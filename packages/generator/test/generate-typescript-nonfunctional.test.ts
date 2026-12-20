@@ -196,6 +196,39 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(workflow.jobs['visual']!.container!.image).toBe('mcr.microsoft.com/playwright:v1.65.2-noble');
     });
 
+    type Step = { id?: string; if?: string; uses?: string; run?: string; with?: Record<string, string> };
+    const jobSteps = (content: string, job: string): Step[] =>
+      (parse(content) as { jobs: Record<string, { steps: Step[] }> }).jobs[job]!.steps;
+
+    it('installs the Gatling bundle on GitHub Actions from the cache or a checksum-checked download (R-T450)', () => {
+      const version = catalog.options.find((o) => o.id === 'gatling-js')!.versions[0]!.version;
+      const content = text(gen(select({ nonfunctional: ALL, ci: ['github-actions'] })), CI['github-actions']!.file);
+      const steps = jobSteps(content, 'nonfunctional');
+      const index = (predicate: (s: Step) => boolean): number => steps.findIndex(predicate);
+      const restore = steps[index((s) => s.id === 'gatling-cache')]!;
+      const install = steps[index((s) => s.id === 'gatling-bundle')]!;
+      const save = steps[index((s) => s.uses === 'actions/cache/save@v6')]!;
+      const perf = steps[index((s) => s.run === 'npm run perf:gatling')]!;
+      expect(restore).toMatchObject({ uses: 'actions/cache/restore@v6', with: { path: `~/.gatling/gatling-js-bundle/${version}` } });
+      expect(save.with).toEqual(restore.with);
+      expect(install.if).toBe("steps.gatling-cache.outputs.cache-hit != 'true'");
+      expect(install.run).toContain(`/releases/download/v${version}/gatling-js-bundle-${version}-Linux-x64.zip`);
+      expect(install.run).toMatch(/echo "[0-9a-f]{64} {2}\$dir\/gatling-js-bundle\.zip" \| sha256sum -c -\n/);
+      expect(install.run).toContain('npx gatling install "$dir/gatling-js-bundle.zip"');
+      expect(save.if).toBe("steps.gatling-bundle.outcome == 'success'");
+      // Without the checked bundle the Gatling CLI would download one itself, unchecked: the run is skipped instead.
+      expect(perf.if).toBe("!cancelled() && (steps.gatling-cache.outputs.cache-hit == 'true' || steps.gatling-bundle.outcome == 'success')");
+      expect(index((s) => s.id === 'gatling-cache')).toBeLessThan(index((s) => s.run === 'npm run test:a11y'));
+      expect(index((s) => s.run === 'npm run perf:k6')).toBeGreaterThan(0);
+      expect(steps[index((s) => s.run === 'npm run perf:k6')]!.if).toBe('!cancelled()');
+      // The version of the download is the catalog's: a bump of gatling-js fails here until the checksum is updated too.
+      expect([...new Set([...content.matchAll(/gatling-js-bundle[-/](\d+\.\d+\.\d+)/g)].map((m) => m[1]))]).toEqual([version]);
+      expect(content.match(/[0-9a-f]{64}/g)).toEqual(['cdb22ecddadb60489296a74f980d9fb67e277720a909e26d4bfb6cf1e4f7e236']);
+      expect(content).toContain(`(${version}`);
+      const without = text(gen(select({ nonfunctional: ALL.filter((id) => id !== 'gatling-js'), ci: ['github-actions'] })), CI['github-actions']!.file);
+      expect(without).not.toMatch(/gatling|actions\/cache/);
+    });
+
     it('adds only OSV-Scanner and the audit with the dependency audit alone', () => {
       for (const [ci, { file, vcs, yaml }] of Object.entries(CI)) {
         const content = text(gen(select({ nonfunctional: ['dependency-audit'], vcs: [vcs], ci: [ci] })), file);

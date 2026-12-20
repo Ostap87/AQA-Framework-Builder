@@ -341,6 +341,36 @@ jobs:
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 {{/if}}
+{{#if has.gatlingJs}}
+
+      # The Gatling bundle (about 213 MB zipped, with its own GraalVM) is downloaded once per version with its SHA-256
+      # checked, installed into ~/.gatling and kept in the Actions cache. perf:gatling runs only on that bundle: without
+      # it the Gatling CLI would download one itself, unchecked.
+      - name: Restore the Gatling bundle (3.16.102) from the cache
+        id: gatling-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.gatling/gatling-js-bundle/3.16.102
+          key: gatling-js-bundle-3.16.102-Linux-x64
+
+      - name: Download and install the Gatling bundle (3.16.102, checksum checked)
+        id: gatling-bundle
+        if: steps.gatling-cache.outputs.cache-hit != 'true'
+        run: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl -sSfL --retry 3 -o "$dir/gatling-js-bundle.zip" https://github.com/gatling/gatling-js/releases/download/v3.16.102/gatling-js-bundle-3.16.102-Linux-x64.zip
+          echo "cdb22ecddadb60489296a74f980d9fb67e277720a909e26d4bfb6cf1e4f7e236  $dir/gatling-js-bundle.zip" | sha256sum -c -
+          {{@root.pm.exec}} gatling install "$dir/gatling-js-bundle.zip"
+
+      - name: Save the Gatling bundle to the cache
+        if: steps.gatling-bundle.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.gatling/gatling-js-bundle/3.16.102
+          key: gatling-js-bundle-3.16.102-Linux-x64
+{{/if}}
 {{#if has.dependencyAudit}}
 
       # OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database (https://osv.dev) and fails on any known
@@ -362,7 +392,11 @@ jobs:
 {{#each stepScripts.nonfunctional}}
 
       - name: Run {{@root.pm.run}} {{this}}
+{{#if (eq this "perf:gatling")}}
+        if: "!cancelled() && (steps.gatling-cache.outputs.cache-hit == 'true' || steps.gatling-bundle.outcome == 'success')"
+{{else}}
         if: '!cancelled()'
+{{/if}}
         run: {{@root.pm.run}} {{this}}
 {{/each}}
 
