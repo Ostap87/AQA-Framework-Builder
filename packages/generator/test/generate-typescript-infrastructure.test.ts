@@ -300,6 +300,19 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");
   });
 
+  it('errors and describeAuthSettings() show a URL up to its path, its query masked (S-3)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain("return end < 0 ? url : `${url.slice(0, end + 1)}***`;");
+    expect(client).toContain('`AuthClient: ${what} (${masked(url)}) must be an https URL');
+    expect(client).toContain('`AuthSettings[issuer=${masked(issuer)}, tokenUrl=${masked(tokenUrl)}');
+    expect(client).not.toContain('masked(url, ');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("const withKey = 'http://idp.example.test/token?code=' + FAKE;");
+    expect(spec).toContain("'(http://idp.example.test/token?***)',");
+    expect(spec).toContain("expect(describeAuthSettings(withQuery)).not.toContain('tenant=a');");
+  });
+
   it('AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint on another host (FU-7)', () => {
     const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
     const client = text(tree, 'src/auth/authClient.ts');

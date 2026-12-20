@@ -244,15 +244,17 @@ class AuthClientSmokeTest extends BaseTest {
     @DisplayName("http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set")
     void httpOnlyToLocalhost() {
 {{/if}}
-        // The stub by an IPv4-mapped IPv6 address: not one of the loopback names the client trusts with http.
-        String tokenUrl = "http://[::ffff:127.0.0.1]:" + server.getAddress().getPort() + "/realms/stub/token";
+        // The stub by an IPv4-mapped IPv6 address: not one of the loopback names the client trusts with http. A key in
+        // the query of the token URL (?code=...) is not shown.
+        String tokenUrl = "http://[::ffff:127.0.0.1]:" + server.getAddress().getPort() + "/realms/stub/token?code=fake-key";
 
         String message = failure(new AuthClient(
             new AuthClient.Settings("", tokenUrl, "aqa-tests", "fake-secret", "", "", "", "", false)));
         String token = new AuthClient(
             new AuthClient.Settings("", tokenUrl, "aqa-tests", "fake-secret", "", "", "", "", true)).accessToken();
 
-        assertTrue(message.contains("must be an https URL"), message);
+        assertTrue(message.contains("must be an https URL") && message.contains("/realms/stub/token?***)"), message);
+        assertFalse(message.contains("fake-key"), message);
 {{#if has.testng}}
         assertEquals(token, "stub-token-1");
         assertEquals(tokenCalls.get(), 1);
@@ -336,7 +338,9 @@ class AuthClientSmokeTest extends BaseTest {
         assertEquals("stub-token-1", client.accessToken());
         assertEquals(issuer + "/token?tenant=a", client.tokenEndpoint());
 {{/if}}
-        assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?tenant=a"), withQuery.toString());
+        // The query is masked: it can carry a key.
+        assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?***"), withQuery.toString());
+        assertFalse(withQuery.toString().contains("tenant=a"), withQuery.toString());
     }
 
 {{#if has.testng}}

@@ -57,6 +57,7 @@ public final class AuthClient {
 
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "::1");
     private static final Pattern SCHEME = Pattern.compile("^([A-Za-z][A-Za-z0-9+.-]*)://");
+    private static final Pattern QUERY_OR_FRAGMENT = Pattern.compile("[?#]");
 
     private static AuthClient shared;
 
@@ -135,7 +136,7 @@ public final class AuthClient {
         // OpenID Connect Discovery 1.0, section 4.3: the document must be the one of the configured issuer.
         if (announced == null || !withoutOneSlash(announced).equals(withoutOneSlash(settings.issuer()))) {
             throw new IllegalStateException("The discovery document " + url + " is the one of the issuer "
-                + (announced == null ? "(none)" : masked(announced, false)) + ", not of " + settings.issuer());
+                + (announced == null ? "(none)" : masked(announced)) + ", not of " + settings.issuer());
         }
         String endpoint = SimpleJson.string(document, "token_endpoint");
         if (endpoint == null || endpoint.isBlank()) {
@@ -257,8 +258,8 @@ public final class AuthClient {
             || ("http".equals(scheme) && (LOOPBACK_HOSTS.contains(host) || allowHttp))) {
             return uri;
         }
-        throw new IllegalStateException(what + " (" + url + ") must be an https URL (http only to localhost, or with"
-            + " AUTH_ALLOW_HTTP=true" + (settings.allowHttp() && !allowHttp ? " and an http issuer" : "") + ")");
+        throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL (http only to localhost,"
+            + " or with AUTH_ALLOW_HTTP=true" + (settings.allowHttp() && !allowHttp ? " and an http issuer" : "") + ")");
     }
 
     /**
@@ -289,19 +290,20 @@ public final class AuthClient {
         return uri;
     }
 
-    /** {@code url} for a message: a plain URL without a fragment as it is, any other value masked but for its scheme. */
+    /**
+     * {@code url} for a message: a plain URL up to its path, its query or fragment masked (a token URL can carry a key
+     * in its query: {@code ?code=...}); any other value masked but for its scheme.
+     */
     private static String masked(String url) {
-        return masked(url, true);
-    }
-
-    /** {@link #masked(String)}: a URL with a fragment ({@code #}) masked, and one with a query ({@code ?}) unless {@code query}. */
-    private static String masked(String url, boolean query) {
-        if (url == null || url.isEmpty()
-            || (plainUrl(url) != null && url.indexOf('#') < 0 && (query || url.indexOf('?') < 0))) {
+        if (url == null || url.isEmpty()) {
             return url;
         }
-        Matcher scheme = SCHEME.matcher(url);
-        return scheme.find() ? scheme.group(1) + "://***" : "***";
+        if (plainUrl(url) == null) {
+            Matcher scheme = SCHEME.matcher(url);
+            return scheme.find() ? scheme.group(1) + "://***" : "***";
+        }
+        Matcher end = QUERY_OR_FRAGMENT.matcher(url);
+        return end.find() ? url.substring(0, end.start() + 1) + "***" : url;
     }
 
     private static String withoutOneSlash(String url) {
@@ -395,10 +397,10 @@ public final class AuthClient {
             return !clientId.isBlank() && !(issuer.isBlank() && tokenUrl.isBlank());
         }
 
-        /** The settings without the secret, the password and the user info of the URLs, for a log or a report. */
+        /** The settings without the secret, the password, the user info and the query of the URLs, for a log or a report. */
         @Override
         public String toString() {
-            return "Settings[issuer=" + masked(issuer, false) + ", tokenUrl=" + masked(tokenUrl) + ", clientId=" + clientId
+            return "Settings[issuer=" + masked(issuer) + ", tokenUrl=" + masked(tokenUrl) + ", clientId=" + clientId
                 + ", clientSecret=" + (clientSecret.isEmpty() ? "" : "***") + ", scope=" + scope + ", audience="
                 + audience + ", username=" + username + ", password=" + (password.isEmpty() ? "" : "***")
                 + ", allowHttp=" + allowHttp + "]";

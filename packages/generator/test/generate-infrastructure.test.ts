@@ -317,6 +317,19 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(text(tree, 'README.md')).toContain('is refused without being echoed (percent-encode a literal `@` as `%40`)');
   });
 
+  it('AuthClient: errors and Settings.toString() show a URL up to its path, its query masked (S-3)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).toContain('return end.find() ? url.substring(0, end.start() + 1) + "***" : url;');
+    expect(client).toContain('throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL');
+    expect(client).toContain('"Settings[issuer=" + masked(issuer) + ", tokenUrl=" + masked(tokenUrl)');
+    expect(client).not.toContain('masked(url, ');
+    const smoke = text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`);
+    expect(smoke).toContain('"/realms/stub/token?code=fake-key";');
+    expect(smoke).toContain('assertFalse(message.contains("fake-key"), message);');
+    expect(smoke).toContain('assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?***"), withQuery.toString());');
+  });
+
   it('AuthClient: AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint elsewhere (FU-7)', () => {
     const client = text(treeOf('single', { infrastructure: ['okta'] }), `${MAIN}/core/auth/AuthClient.java`);
     expect(client).toContain('URI issuer = checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);');

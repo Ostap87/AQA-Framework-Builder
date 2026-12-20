@@ -85,13 +85,17 @@ function plainUrl(url: string): URL | undefined {
 }
 
 /**
- * `url` for a message: a plain URL without a fragment (and, unless `query`, without a query) as it is; any other value
- * masked but for its scheme.
+ * `url` for a message: a plain URL up to its path, its query or fragment masked (a token URL can carry a key in its
+ * query: ?code=...); any other value masked but for its scheme.
  */
-function masked(url: string, query = true): string {
-  if (url === '' || (plainUrl(url) !== undefined && !url.includes('#') && (query || !url.includes('?')))) return url;
-  const scheme = SCHEME.exec(url);
-  return scheme === null ? '***' : `${scheme[1] ?? ''}://***`;
+function masked(url: string): string {
+  if (url === '') return url;
+  if (plainUrl(url) === undefined) {
+    const scheme = SCHEME.exec(url);
+    return scheme === null ? '***' : `${scheme[1] ?? ''}://***`;
+  }
+  const end = url.search(/[?#]/);
+  return end < 0 ? url : `${url.slice(0, end + 1)}***`;
 }
 
 function withoutOneSlash(url: string): string {
@@ -146,11 +150,11 @@ function reason(error: unknown, url: URL): string {
   return shown ? `${name} (${failure.message})` : name;
 }
 
-/** The settings without the secret, the password and the user info of the URLs, for a log or a report. */
+/** The settings without the secret, the password, the user info and the query of the URLs, for a log or a report. */
 export function describeAuthSettings(settings: AuthSettings): string {
   const { issuer, tokenUrl, clientId, clientSecret, scope, audience, username, password } = settings;
   return (
-    `AuthSettings[issuer=${masked(issuer, false)}, tokenUrl=${masked(tokenUrl)}, clientId=${clientId}, ` +
+    `AuthSettings[issuer=${masked(issuer)}, tokenUrl=${masked(tokenUrl)}, clientId=${clientId}, ` +
     `clientSecret=${clientSecret === '' ? '' : '***'}, scope=${scope}, audience=${audience}, username=${username}, ` +
     `password=${password === '' ? '' : '***'}, allowHttp=${String(settings.allowHttp === true)}]`
   );
@@ -224,7 +228,7 @@ export class AuthClient {
       return url;
     const issuer = this.#settings.allowHttp === true && !allowHttp ? ' and an http issuer' : '';
     throw new Error(
-      `AuthClient: ${what} (${url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true${issuer}).`,
+      `AuthClient: ${what} (${masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true${issuer}).`,
     );
   }
 
@@ -260,7 +264,7 @@ export class AuthClient {
     if (announced === undefined || withoutOneSlash(announced) !== withoutOneSlash(issuer)) {
       throw new Error(
         `AuthClient: the discovery document ${url} is the one of the issuer ` +
-          `${announced === undefined ? '(none)' : masked(announced, false)}, not of ${issuer}.`,
+          `${announced === undefined ? '(none)' : masked(announced)}, not of ${issuer}.`,
       );
     }
     const endpoint = document['token_endpoint'];
