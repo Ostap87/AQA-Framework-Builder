@@ -117,6 +117,25 @@ describe('Dependabot and Renovate (plan 7f1d1)', () => {
     expect(gen({ vcs: ['github'], ci: ['github-actions'] }).has('.github/dependabot.yml')).toBe(false);
   });
 
+  it('Dependabot sends the Gatling packages in a pull request of their own (review M-3, R-T458)', () => {
+    const file = '.github/dependabot.yml';
+    const actions = gen({ vcs: ['github'], ci: ['github-actions'], quality: ['dependabot'], nonfunctional: ['gatling-js'] });
+    const groups = yamlOf(actions, file)['updates'][0]['groups'] as Yaml;
+    // A dependency goes to the first group it matches, so gatling comes before test-stack.
+    expect(Object.keys(groups)).toEqual(['gatling', 'test-stack']);
+    expect(groups['gatling']).toEqual({ patterns: ['@gatling.io/*'] });
+    expect(text(actions, file)).toContain('so that pull\n# request fails until the Gatling steps of that job follow the new version.\n');
+    expect(text(actions, file)).not.toContain('"');
+    expect(text(actions, 'README.md')).toContain('The Gatling packages (`@gatling.io/*`) come in a pull request of their own: it fails');
+    const jenkins = gen({ vcs: ['github'], ci: ['jenkins'], quality: ['dependabot'], nonfunctional: ['gatling-js'] });
+    expect(Object.keys(yamlOf(jenkins, file)['updates'][0]['groups'])).toEqual(['gatling', 'test-stack']);
+    expect(text(jenkins, file)).not.toContain('Job nonfunctional');
+    expect(text(jenkins, 'README.md')).toContain('The Gatling packages (`@gatling.io/*`) come in a pull request of their own.\n');
+    const plain = gen({ vcs: ['github'], ci: ['github-actions'], quality: ['dependabot'] });
+    expect(Object.keys(yamlOf(plain, file)['updates'][0]['groups'])).toEqual(['test-stack']);
+    expect(text(plain, file)).not.toContain('Gatling');
+  });
+
   it('Renovate gets the recommended preset and one weekly group of minor and patch updates', () => {
     const tree = gen({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: ['renovate'] });
     const config = JSON.parse(text(tree, 'renovate.json')) as Record<string, any>;

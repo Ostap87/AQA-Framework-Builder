@@ -249,7 +249,7 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
         const cli = (JSON.parse(text(tree, 'package.json')) as { devDependencies: Record<string, string> }).devDependencies['@gatling.io/cli'];
         expect(cli, structure).toBe(version);
         const pinned = [...workflow.matchAll(/gatling-js-bundle[-/](\d+\.\d+\.\d+)|Gatling bundle \((\d+\.\d+\.\d+)|!= '(\d+\.\d+\.\d+)'/g)];
-        expect(pinned.length, structure).toBe(13);
+        expect(pinned.length, structure).toBe(15);
         expect([...new Set(pinned.map((m) => m[1] ?? m[2] ?? m[3]))], structure).toEqual([cli]);
         const sha = BUNDLE_SHA256[cli!];
         expect(workflow.match(/[0-9a-f]{64}/g), structure).toEqual([sha]);
@@ -257,6 +257,22 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       }
       const without = text(gen(select({ nonfunctional: ALL.filter((id) => id !== 'gatling-js'), ci: ['github-actions'] })), CI['github-actions']!.file);
       expect(without).not.toMatch(/gatling|actions\/cache/);
+    });
+
+    it('checks the Gatling bundle version on pull requests too, in job tests (R-T458)', () => {
+      const version = catalog.options.find((o) => o.id === 'gatling-js')!.versions[0]!.version;
+      const content = text(gen(select({ nonfunctional: ALL, ci: ['github-actions'] })), CI['github-actions']!.file);
+      const steps = jobSteps(content, 'tests');
+      const guard = steps.find((s) => s.name === `Check that the Gatling bundle (${version}) of job nonfunctional matches the installed Gatling CLI`)!;
+      // Review M-3: the nightly check alone would let a Dependabot bump of @gatling.io/cli merge green.
+      expect(guard.if).toBe("github.event_name != 'schedule'");
+      const nightly = jobSteps(content, 'nonfunctional').find((s) => s.name === `Check that the Gatling bundle (${version}) matches the installed Gatling CLI`)!;
+      const versionCheck = (run: string): string => run.split('\nfi\n')[0]!.replace(/::error.*/, '');
+      expect(versionCheck(guard.run!)).toBe(versionCheck(nightly.run!));
+      expect(guard.run).toMatch(/::error title=Gatling bundle::@gatling\.io\/cli is \$cli, but job nonfunctional installs the Gatling bundle .*\n\s+exit 1\nfi\n$/);
+      expect(steps.indexOf(guard)).toBeGreaterThan(steps.findIndex((s) => s.name === 'Install the dependencies'));
+      const without = jobSteps(text(gen(select({ nonfunctional: ['k6'], ci: ['github-actions'] })), CI['github-actions']!.file), 'tests');
+      expect(without.some((s) => s.name?.includes('Gatling'))).toBe(false);
     });
 
     it('compares screenshots on GitHub Actions only once baselines are committed, and records them on a manual run (R-T452)', () => {
