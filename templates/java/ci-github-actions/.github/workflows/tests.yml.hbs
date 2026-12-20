@@ -45,41 +45,21 @@ jobs:
       BROWSER_NAME: $\{{ matrix.browser }}
 {{/if}}
       SUITE: $\{{ github.event_name == 'schedule' && 'regression' || inputs.suite || 'smoke' }}
-{{#if has.qase}}
-      # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions);
-      # the project code is the repository variable QASE_TESTOPS_PROJECT.
-      QASE_MODE: $\{{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
-      QASE_TESTOPS_API_TOKEN: $\{{ secrets.QASE_TESTOPS_API_TOKEN }}
-      QASE_TESTOPS_PROJECT: $\{{ vars.QASE_TESTOPS_PROJECT }}
+{{#if has.allureTestops}}
+      # Only whether the secret exists; the token itself reaches the test step alone.
+      HAS_ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN != '' }}
+{{/if}}
+{{#if (or has.xray has.zephyrScale has.testrail)}}
+      # Only whether the secrets of the test management tools exist; each secret reaches its own upload step alone.
 {{/if}}
 {{#if has.xray}}
-      # The Xray import runs only when the XRAY_CLIENT_ID secret exists (Xray Cloud API key: client id and secret);
-      # the Jira project key is the repository variable XRAY_PROJECT_KEY.
-      XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID }}
-      XRAY_CLIENT_SECRET: $\{{ secrets.XRAY_CLIENT_SECRET }}
-      XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}
+      HAS_XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID != '' }}
 {{/if}}
 {{#if has.zephyrScale}}
-      # The Zephyr Scale upload runs only when the ZEPHYR_TOKEN secret (a Zephyr Scale API access token) exists;
-      # the Jira project key is the repository variable ZEPHYR_PROJECT_KEY.
-      ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN }}
-      ZEPHYR_PROJECT_KEY: $\{{ vars.ZEPHYR_PROJECT_KEY }}
+      HAS_ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN != '' }}
 {{/if}}
 {{#if has.testrail}}
-      # The TestRail upload runs only when the TESTRAIL_API_KEY secret exists; the server, user and project are the
-      # repository variables TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT.
-      TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
-      TESTRAIL_URL: $\{{ vars.TESTRAIL_URL }}
-      TESTRAIL_USER: $\{{ vars.TESTRAIL_USER }}
-      TESTRAIL_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
-{{/if}}
-{{#if has.allureTestops}}
-      # Allure TestOps receives the results only when the ALLURE_TOKEN secret exists; the server and project are the
-      # repository variables ALLURE_ENDPOINT and ALLURE_PROJECT_ID.
-      ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN }}
-      ALLURE_ENDPOINT: $\{{ vars.ALLURE_ENDPOINT }}
-      ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
-      ALLURE_RESULTS: target/allure-results
+      HAS_TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY != '' }}
 {{/if}}
     steps:
       - uses: actions/checkout@v7
@@ -112,7 +92,7 @@ jobs:
 {{/if}}
 {{#if has.allureTestops}}
       - name: Install allurectl
-        if: env.ALLURE_TOKEN != ''
+        if: env.HAS_ALLURE_TOKEN == 'true'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/allurectl"
@@ -123,11 +103,33 @@ jobs:
           chmod +x "$RUNNER_TEMP/allurectl/allurectl"
           echo "$RUNNER_TEMP/allurectl" >> "$GITHUB_PATH"
 
-      # With the ALLURE_TOKEN secret, allurectl watch runs the tests and streams target/allure-results to Allure TestOps.
+{{/if}}
+{{#if (or has.qase has.allureTestops)}}
+      # The secrets of the reporting services reach only this step, not the browser installs or the other steps.
+{{/if}}
       - name: Run the $\{{ env.SUITE }} suite
-        run: $\{{ env.ALLURE_TOKEN != '' && 'allurectl watch -- ' || '' }}./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}
+{{#if (or has.qase has.allureTestops)}}
+        env:
+{{#if has.qase}}
+          # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions);
+          # the project code is the repository variable QASE_TESTOPS_PROJECT.
+          QASE_MODE: $\{{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
+          QASE_TESTOPS_API_TOKEN: $\{{ secrets.QASE_TESTOPS_API_TOKEN }}
+          QASE_TESTOPS_PROJECT: $\{{ vars.QASE_TESTOPS_PROJECT }}
+{{/if}}
+{{#if has.allureTestops}}
+          # Allure TestOps receives the results only when the ALLURE_TOKEN secret exists; the server and project are the
+          # repository variables ALLURE_ENDPOINT and ALLURE_PROJECT_ID.
+          ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN }}
+          ALLURE_ENDPOINT: $\{{ vars.ALLURE_ENDPOINT }}
+          ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
+          ALLURE_RESULTS: target/allure-results
+{{/if}}
+{{/if}}
+{{#if has.allureTestops}}
+        # With the ALLURE_TOKEN secret, allurectl watch runs the tests and streams target/allure-results to Allure TestOps.
+        run: $\{{ env.HAS_ALLURE_TOKEN == 'true' && 'allurectl watch -- ' || '' }}./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}
 {{else}}
-      - name: Run the $\{{ env.SUITE }} suite
         run: ./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}
 {{/if}}
 {{#if has.xray}}
@@ -138,8 +140,14 @@ jobs:
 {{else}}
       # and imported with the Xray Maven plugin (run by its coordinates, so it is not part of the project's build).
 {{/if}}
+      # The Xray import runs only when the XRAY_CLIENT_ID secret exists (Xray Cloud API key: client id and secret);
+      # the Jira project key is the repository variable XRAY_PROJECT_KEY.
       - name: Import the results into Xray
-        if: always() && env.XRAY_CLIENT_ID != ''
+        if: always() && env.HAS_XRAY_CLIENT_ID == 'true'
+        env:
+          XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}
+          XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: $\{{ secrets.XRAY_CLIENT_SECRET }}
         run: |
           mkdir -p target/xray-upload
           find . -path '*/target/xray-reports/*.xml' -not -path './target/xray-upload/*' | while read -r report; do
@@ -163,8 +171,13 @@ jobs:
 
       # The Surefire reports of every module go into one zip under unique names; Zephyr Scale links a result to a test
       # case by the case key at the start of the method name (PROJ_T12_...) and creates the missing cases.
+      # The upload runs only when the ZEPHYR_TOKEN secret (a Zephyr Scale API access token) exists; the Jira project key is
+      # the repository variable ZEPHYR_PROJECT_KEY.
       - name: Send the results to Zephyr Scale
-        if: always() && env.ZEPHYR_TOKEN != ''
+        if: always() && env.HAS_ZEPHYR_TOKEN == 'true'
+        env:
+          ZEPHYR_PROJECT_KEY: $\{{ vars.ZEPHYR_PROJECT_KEY }}
+          ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN }}
         run: |
           mkdir -p target/zephyr-upload
           find . -path '*/target/surefire-reports/TEST-*.xml' -not -path './target/zephyr-upload/*' | while read -r report; do
@@ -178,14 +191,20 @@ jobs:
 {{#if has.testrail}}
 
       - uses: actions/setup-python@v7
-        if: always() && env.TESTRAIL_API_KEY != ''
+        if: always() && env.HAS_TESTRAIL_API_KEY == 'true'
         with:
           python-version: '3.13'
 
       # trcli adds a test run with the Surefire results of every module; a result is matched to a case by a C<id>_ prefix
-      # of the test method name (C123_userCanLogIn).
+      # of the test method name (C123_userCanLogIn). The upload runs only when the TESTRAIL_API_KEY secret exists; the server,
+      # user and project are the repository variables TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT.
       - name: Send the results to TestRail
-        if: always() && env.TESTRAIL_API_KEY != ''
+        if: always() && env.HAS_TESTRAIL_API_KEY == 'true'
+        env:
+          TESTRAIL_URL: $\{{ vars.TESTRAIL_URL }}
+          TESTRAIL_USER: $\{{ vars.TESTRAIL_USER }}
+          TESTRAIL_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
+          TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
         run: |
           pip install trcli==1.16.0
           trcli -y -h "$TESTRAIL_URL" --project "$TESTRAIL_PROJECT" -u "$TESTRAIL_USER" -k "$TESTRAIL_API_KEY" \
@@ -268,31 +287,34 @@ jobs:
   sonar:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    # HAS_SONAR_TOKEN tells the steps whether the secret exists; the token itself reaches only the analysis step.
     env:
-      SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
+      HAS_SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN != '' }}
       SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
       SONAR_ORGANIZATION: $\{{ vars.SONAR_ORGANIZATION }}
       SONAR_PROJECT_KEY: $\{{ vars.SONAR_PROJECT_KEY }}
     steps:
       - name: Report a missing SONAR_TOKEN
-        if: env.SONAR_TOKEN == ''
+        if: env.HAS_SONAR_TOKEN != 'true'
         run: echo "SONAR_TOKEN is not set; the Sonar analysis is skipped."
 
       - uses: actions/checkout@v7
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-java@v6
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         with:
           distribution: temurin
           java-version: '{{javaVersion}}'
           cache: maven
 
       - name: Run the Sonar analysis
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
+        env:
+          SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
         run: |
           [ -n "$SONAR_HOST_URL" ] || unset SONAR_HOST_URL
           chmod +x mvnw
@@ -329,12 +351,6 @@ jobs:
   nonfunctional:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-{{#if has.dependencyCheck}}
-    env:
-      # Dependency-Check runs only when NVD_API_KEY is set (a free key from https://nvd.nist.gov/developers/request-an-api-key);
-      # without it the first NVD download takes hours, so the check is skipped.
-      NVD_API_KEY: $\{{ secrets.NVD_API_KEY }}
-{{/if}}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -357,6 +373,13 @@ jobs:
 
       - name: Run the {{title}}
         if: '!cancelled()'
+{{#if nvd}}
+        # Dependency-Check runs only when NVD_API_KEY is set (a free key from
+        # https://nvd.nist.gov/developers/request-an-api-key); without it the first NVD download takes hours, so the check is
+        # skipped. The key reaches this step alone.
+        env:
+          NVD_API_KEY: $\{{ secrets.NVD_API_KEY }}
+{{/if}}
         run: ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}
 {{/each}}
 

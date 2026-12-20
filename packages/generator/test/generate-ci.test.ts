@@ -207,7 +207,14 @@ describe('Sonar (plan 3e2)', () => {
     const tree = treeOf({ ci: ['github-actions', 'jenkins'], quality: ['sonar'] });
     const gha = yamlOf(tree, '.github/workflows/tests.yml');
     expect(gha['jobs']['sonar']['if']).toBe("github.event_name != 'schedule'");
-    expect(gha['jobs']['sonar']['env']['SONAR_TOKEN']).toBe('${{ secrets.SONAR_TOKEN }}');
+    const sonar = gha['jobs']['sonar'];
+    expect(sonar['env']).toMatchObject({ HAS_SONAR_TOKEN: "${{ secrets.SONAR_TOKEN != '' }}" });
+    expect(sonar['env']).not.toHaveProperty('SONAR_TOKEN');
+    for (const step of sonar['steps'].slice(1)) expect(step['if']).toBe("env.HAS_SONAR_TOKEN == 'true'");
+    // FU-4: the token reaches the analysis step alone.
+    const withToken = sonar['steps'].filter((s: Yaml) => JSON.stringify(s).includes('secrets.SONAR_TOKEN }}'));
+    expect(withToken.map((s: Yaml) => s['name'])).toEqual(['Run the Sonar analysis']);
+    expect(withToken[0]['env']).toEqual({ SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}' });
     expect(gha['jobs']['quality']).toBeUndefined();
     const jenkins = text(tree, 'Jenkinsfile');
     expect(jenkins).toContain("stage('Sonar')");

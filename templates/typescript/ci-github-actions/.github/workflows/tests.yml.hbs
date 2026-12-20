@@ -258,44 +258,48 @@ jobs:
   sonar:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    # HAS_SONAR_TOKEN tells the steps whether the secret exists; the token itself reaches only the analysis step, not the
+    # install of the dependencies.
     env:
-      SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
+      HAS_SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN != '' }}
       SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
       SONAR_ORGANIZATION: $\{{ vars.SONAR_ORGANIZATION }}
       SONAR_PROJECT_KEY: $\{{ vars.SONAR_PROJECT_KEY }}
     steps:
       - name: Report a missing SONAR_TOKEN
-        if: env.SONAR_TOKEN == ''
+        if: env.HAS_SONAR_TOKEN != 'true'
         run: echo "SONAR_TOKEN is not set; the Sonar analysis is skipped."
 
       - uses: actions/checkout@v7
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         with:
           fetch-depth: 0
           persist-credentials: false
 
 {{#if (eq pm.name "npm")}}
       - uses: actions/setup-node@v7
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package.json
 {{else}}
       - uses: actions/setup-node@v7
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         with:
           node-version-file: .nvmrc
 {{/if}}
 
       - name: Install the dependencies
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         run: {{@root.pm.installCi}}
 
       # The scanner downloads its Java runtime from the server; empty variables are unset, so they do not override the
       # defaults (an empty SONAR_HOST_URL would not mean SonarQube Cloud).
       - name: Run the Sonar analysis
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
+        env:
+          SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
         run: |
           [ -n "$SONAR_HOST_URL" ] || unset SONAR_HOST_URL
           [ -n "$SONAR_ORGANIZATION" ] || unset SONAR_ORGANIZATION

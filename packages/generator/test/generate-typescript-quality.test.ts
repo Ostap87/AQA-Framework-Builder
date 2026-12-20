@@ -297,9 +297,14 @@ describe('SonarQube (plan 7f1d1)', () => {
     const github = yamlOf(ciTree('github-actions', ['sonar']), CI_FILES['github-actions']!);
     const sonar = github['jobs']['sonar'];
     expect(sonar['if']).toBe("github.event_name != 'schedule'");
-    expect(sonar['env']).toMatchObject({ SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}', SONAR_HOST_URL: '${{ vars.SONAR_HOST_URL }}' });
+    expect(sonar['env']).toMatchObject({ HAS_SONAR_TOKEN: "${{ secrets.SONAR_TOKEN != '' }}", SONAR_HOST_URL: '${{ vars.SONAR_HOST_URL }}' });
+    expect(sonar['env']).not.toHaveProperty('SONAR_TOKEN');
     expect(sonar['steps'].find((s: Yaml) => s['uses'] === 'actions/checkout@v7')['with']).toEqual({ 'fetch-depth': 0, 'persist-credentials': false });
-    for (const step of sonar['steps'].slice(1)) expect(step['if']).toBe("env.SONAR_TOKEN != ''");
+    for (const step of sonar['steps'].slice(1)) expect(step['if']).toBe("env.HAS_SONAR_TOKEN == 'true'");
+    // FU-4: the token reaches the analysis alone, not the install of the dependencies.
+    const withToken = sonar['steps'].filter((s: Yaml) => JSON.stringify(s).includes('secrets.SONAR_TOKEN }}'));
+    expect(withToken.map((s: Yaml) => s['name'])).toEqual(['Run the Sonar analysis']);
+    expect(withToken[0]['env']).toEqual({ SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}' });
 
     const gitlab = yamlOf(ciTree('gitlab-ci', ['sonar']), CI_FILES['gitlab-ci']!);
     expect(gitlab['sonar']).toMatchObject({ variables: { GIT_DEPTH: '0' }, rules: [{ if: '$CI_PIPELINE_SOURCE != "schedule" && $SONAR_TOKEN' }] });
