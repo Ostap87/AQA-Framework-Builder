@@ -53,3 +53,7 @@ export function nodeReportArguments(
 export function jestFormatExecutedTests(report: unknown): number;
 /** Executed tests of a Jest-format report with `tag` (Vitest tags, or `@tag` in the full title). */
 export function jestFormatTaggedExecuted(report: unknown, tag: string): number;
+/** The folder of the Gatling simulations, from a `perf:gatling` script `node <folder>/run.ts` (review F3), or undefined. */
+export function gatlingSourcesFolder(packageJson: unknown): string | undefined;
+/** The `node -e` program of the Gatling dry build (review F3): arguments `<sources folder> <output folder>`. */
+export const GATLING_DRY_BUILD: string;

@@ -92,6 +92,46 @@ export function nodeRunsProblem(expect, packageJson) {
 }
 
 /**
+ * The folder of the Gatling simulations (review F3): the folder of the `perf:gatling` launcher (`node
+ * <folder>/run.ts`, which passes its own folder to the Gatling CLI as `--sources-folder`), or undefined without one.
+ */
+export function gatlingSourcesFolder(packageJson) {
+  const command = packageJson.scripts?.['perf:gatling'];
+  return typeof command === 'string' ? /^node (\S+)\/run\.ts$/.exec(command)?.[1] : undefined;
+}
+
+/**
+ * The `node -e` program of the Gatling dry build (review F3), run in the project with the arguments `<sources folder>
+ * <output folder>`: it finds the simulations and bundles them with the project's own @gatling.io/cli, as `gatling build`
+ * does, but without the Gatling bundle (the CLI's build first downloads it, about 200 MB with a JVM). It fails when the
+ * folder has no `*.gatling.ts` simulation, when esbuild cannot bundle one, or when the bundle does not export each one.
+ */
+export const GATLING_DRY_BUILD = `
+const { readFileSync, statSync } = require('node:fs');
+const { join } = require('node:path');
+const { bundle } = require('@gatling.io/cli/target/bundle');
+const { findSimulations } = require('@gatling.io/cli/target/simulations');
+(async () => {
+  const [sourcesFolder, outDir] = process.argv.slice(1);
+  const simulations = await findSimulations(sourcesFolder);
+  if (simulations.length === 0) throw new Error('no *.gatling.ts or *.gatling.js simulation in ' + sourcesFolder);
+  const bundleFile = join(outDir, 'bundle.js');
+  await bundle({
+    sourcesFolder, simulations, bundleFile,
+    protoFolder: join(outDir, 'protobuf'), protoTargetFolder: join(outDir, 'protobuf-target'),
+  });
+  const text = readFileSync(bundleFile, 'utf8');
+  const exported = (name) => text.includes(' ' + name + ': () =>') || text.includes(JSON.stringify(name) + ': () =>');
+  const missing = simulations.filter((s) => !exported(s.name));
+  if (missing.length > 0) throw new Error('the bundle lacks ' + missing.map((s) => s.name).join(', '));
+  console.log('gatling dry build: ' + simulations.map((s) => s.name).join(', ') + ' (' + statSync(bundleFile).size + ' bytes)');
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
+`;
+
+/**
  * Tests a Playwright run executed according to its JSON report (`--reporter=json`): passed, failed and flaky tests;
  * skipped tests do not count. Throws when `report` has no `stats` block of counts.
  */
