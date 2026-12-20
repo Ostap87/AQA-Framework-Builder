@@ -193,6 +193,20 @@ describe('language picker with Python (plan 9a, in-memory catalog)', () => {
     await user.click(within(picker()).getByRole('radio', { name: 'Python' }));
     expect(stored().selection.language).toBe('python');
   });
+
+  it('the first Python step shows the fourteen domains; Medical / Healthcare recommends FHIR (plan 9i N1)', async () => {
+    const py = bundledCatalogFor('python')!;
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    await user.click(within(picker()).getByRole('radio', { name: 'Python' }));
+    const domain = screen.getByRole('combobox', { name: 'Domain of the system under test' });
+    expect([...(domain as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', ...py.presets!.map((p) => p.id)]);
+    expect(py.presets).toHaveLength(14);
+    await user.selectOptions(domain, 'Medical / Healthcare');
+    expect(screen.getByRole('status').textContent).toContain('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir.resources), Faker');
+    expect(screen.getByText(/FHIR R4 is the interoperability standard/).textContent).toBe('💡 FHIR (fhir.resources) (selected): FHIR R4 is the interoperability standard of modern health systems.');
+    expect(stored().selection.choices.protocols).toContain('fhir');
+  });
 });
 
 describe('Python starters (plan 9i, N2, bundled catalog)', () => {

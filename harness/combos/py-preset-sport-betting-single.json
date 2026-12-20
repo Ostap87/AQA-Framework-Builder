@@ -1,0 +1,65 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Preset Sport Betting Single",
+    "artifactId": "py-preset-sport-betting-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypresetsportbettingsingle",
+    "version": "0.1.0",
+    "description": "The Sport / Betting domain preset applied to the default Python selection on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "websockets",
+      "kafka"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [
+      "tenacity"
+    ],
+    "nonfunctional": [
+      "locust"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "preset": "sport-betting",
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 19,
+    "fullTestsMax": 19,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

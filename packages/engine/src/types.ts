@@ -387,6 +387,11 @@ export interface PresetRecommendation {
   reason: I18n;
   /** `false`: recommended (💡) but never pre-selected. Paid and restrictive options are never pre-selected anyway. */
   preselect?: boolean;
+  /**
+   * Options that already fill the recommendation's role (plan 9i, R-P515): when one of them is selected the option is
+   * not pre-selected (💡 only), e.g. no Playwright request client next to Requests.
+   */
+  unlessSelected?: OptionId[];
 }
 
 /**

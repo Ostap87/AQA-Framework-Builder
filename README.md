@@ -257,7 +257,9 @@ What the app offers:
   Media / Streaming, Gaming, Travel / Hospitality). A domain pre-selects the
   options recommended for it, marks each recommendation with a 💡 badge and its reason, and adds "Domain notes" to the
   generated README (standards, tools that are not options, caveats). It only adds: it never overrides an option you
-  chose, never pre-selects a paid or restrictive-license tool and never makes the selection invalid. Switching the
+  chose, never pre-selects a paid or restrictive-license tool and never makes the selection invalid. A recommendation
+  can name the options that already fill its role: with one of them chosen it stays a 💡 recommendation only (a Python
+  domain does not pre-select Playwright's request client next to Requests or HTTPX). Switching the
   domain withdraws what the previous one added and you have not touched; a starter keeps the domain. The CLI applies a
   preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain. TypeScript has the
   same fourteen domains (plan 7i1b), recommending its own options (for example FHIR through fhir-kit-client, Faker,
