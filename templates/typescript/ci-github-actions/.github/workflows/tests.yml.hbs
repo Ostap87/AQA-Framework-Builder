@@ -475,7 +475,8 @@ jobs:
   # summary, that there is nothing to compare yet. Run the workflow manually with "Record the visual baselines" to
   # record them here and commit the folders of its visual-baselines artifact. Once they are committed, a missing or
   # changed screenshot fails the job; the actual and the expected images are in the visual-reports artifact. Then set
-  # the repository variable VISUAL_REQUIRE_BASELINES to true, so that baselines which go missing later fail the job.
+  # the repository variable VISUAL_REQUIRE_BASELINES to true (or 1, yes; any case), so that baselines which go missing
+  # later fail the job.
   visual:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -495,6 +496,13 @@ jobs:
         env:
           VISUAL_REQUIRE_BASELINES: $\{{ vars.VISUAL_REQUIRE_BASELINES }}
         run: |
+          require=false
+          case "$(printf '%s' "$VISUAL_REQUIRE_BASELINES" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+            true | 1 | yes) require=true ;;
+            '' | false | 0 | no) ;;
+            *) echo "::warning title=VISUAL_REQUIRE_BASELINES::The repository variable VISUAL_REQUIRE_BASELINES is" \
+                 "'$VISUAL_REQUIRE_BASELINES', neither true, 1, yes nor false, 0, no: it is taken as false." ;;
+          esac
           if [ -n "$(find . -path ./node_modules -prune -o -path ./.git -prune -o -type f -path '*-snapshots/*' -print | head -n 1)" ]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
           else
@@ -503,8 +511,8 @@ jobs:
               message='No *-snapshots/ folder is committed, so there is nothing to compare.'
               record='Run this workflow manually with "Record the visual baselines" and commit the folders of'
               record="$record its visual-baselines artifact."
-              if [ "$VISUAL_REQUIRE_BASELINES" = 'true' ]; then
-                message="$message The repository variable VISUAL_REQUIRE_BASELINES is true. $record"
+              if [ "$require" = true ]; then
+                message="$message The repository variable VISUAL_REQUIRE_BASELINES requires them. $record"
                 echo "::error title=Visual baselines missing::$message"
                 printf '### Visual baselines missing\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
                 exit 1

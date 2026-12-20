@@ -297,7 +297,14 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(baselines.run).toContain('echo "::warning title=No visual baselines yet::$message $record"');
       expect(baselines.run).toContain("printf '### No visual baselines yet\\n\\n%s %s %s\\n' \"$message\" \"$record\" \"$hint\" >> \"$GITHUB_STEP_SUMMARY\"");
       expect(baselines.run).toMatch(
-        /if \[ "\$VISUAL_REQUIRE_BASELINES" = 'true' \]; then\n.*\n {6}echo "::error title=Visual baselines missing::\$message"\n {6}printf .*>> "\$GITHUB_STEP_SUMMARY"\n {6}exit 1\n {4}fi\n/,
+        /if \[ "\$require" = true \]; then\n.*\n {6}echo "::error title=Visual baselines missing::\$message"\n {6}printf .*>> "\$GITHUB_STEP_SUMMARY"\n {6}exit 1\n {4}fi\n/,
+      );
+      // Review R2-2: the variable is read without regard to case and blanks, and an unknown value warns.
+      expect(baselines.run).toContain(
+        `case "$(printf '%s' "$VISUAL_REQUIRE_BASELINES" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in\n` +
+          '  true | 1 | yes) require=true ;;\n' +
+          "  '' | false | 0 | no) ;;\n" +
+          '  *) echo "::warning title=VISUAL_REQUIRE_BASELINES::',
       );
       expect(content).toMatch(/# snapshotPathTemplate or snapshotDir in playwright\.config\.ts, change the -path pattern[^\n]*\n[^\n]*\n {6}- name: Look for committed baselines\n/);
       const active = "steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true'";
@@ -321,6 +328,7 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(readme).toContain('"Record the visual baselines"');
       expect(readme).toContain('run summary, that there is nothing to compare');
       expect(readme).toContain('Then set the repository variable `VISUAL_REQUIRE_BASELINES` to `true`');
+      expect(readme).toContain('The variable also takes `1` or `yes`, in any case;');
       expect(readme).toContain('`snapshotPathTemplate` or `snapshotDir` in `playwright.config.ts`');
       // QA QT-4: the README names the artifact of each CI that has its own name for it.
       expect(readme).toContain('images (`test-results/`) as an artifact\n  (`visual-reports` on GitHub Actions).');
