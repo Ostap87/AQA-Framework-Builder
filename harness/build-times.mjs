@@ -1,6 +1,6 @@
 // Turns the harness timings into the wizard's approximate build time (plan 3f2 R-P4).
 //
-// Usage: node harness/build-times.mjs [--timings <file>]... [--date YYYY-MM-DD] [--language java|typescript|python]
+// Usage: node harness/build-times.mjs [--timings <file>]... [--date YYYY-MM-DD] [--language java|typescript|python] [--allow-unpaired]
 // - Reads <timings> (default: <HARNESS_OUT_DIR or harness/.out>/timings.json, written by run-harness.mjs): the duration of
 //   the first smoke run of every passed combo.
 // - Classifies every combo by the complexity level of its selection (the engine's `complexity`, as the wizard does).
@@ -12,20 +12,28 @@
 //   HARNESS_PYTHON_PACKAGE_MANAGER=uv on every combo, and with poetry and pip on a sample of them, repeated) and writes
 //   catalog/python/build-time.json: `levels` and `packageManagers.uv` over the uv runs, Poetry and pip as uv times the
 //   median ratio on the combos timed with both (the engine's `pairedBuildTimes`). Repeated runs count as their median.
+//   It fails unless every package manager a buildtool option pins (poetry, pip) has a run paired with uv on the same combo;
+//   --allow-unpaired writes the file anyway, and the wizard then shows the uv time for the unpaired ones (the basis says so).
+//   The pure part is `pythonBuildTime` in python-build-time.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
-import { applyRequiredDefaults, complexity, pairedBuildTimes, resolve, selectionLanguage, summarizeBuildTimes } from '../packages/engine/src/index.ts';
+import { applyRequiredDefaults, complexity, resolve, selectionLanguage, summarizeBuildTimes } from '../packages/engine/src/index.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
 import { readCombo } from './combo.mjs';
-import { withPythonPackageManager } from './python-combo.mjs';
+import { pythonBuildTime } from './python-build-time.mjs';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
 const OUT_DIR = process.env.HARNESS_OUT_DIR ? resolvePath(process.env.HARNESS_OUT_DIR) : join(HARNESS_DIR, '.out');
 
 const { values } = parseArgs({
-  options: { timings: { type: 'string', multiple: true }, date: { type: 'string' }, language: { type: 'string', default: 'java' } },
+  options: {
+    timings: { type: 'string', multiple: true },
+    date: { type: 'string' },
+    language: { type: 'string', default: 'java' },
+    'allow-unpaired': { type: 'boolean', default: false },
+  },
 });
 // Java and TypeScript read one file (the first); Python reads every one (plan 9i: one file per harness run).
 const timingsPaths = values.timings ?? [join(OUT_DIR, 'timings.json')];
@@ -106,56 +114,15 @@ function writeTypeScript() {
   console.log(`${target}: ${JSON.stringify(buildTime.levels)}`);
 }
 
-/** Plan 9i (N4): catalog/python/build-time.json from the `python` entries of every timings file. */
+/** Plan 9i (N4): catalog/python/build-time.json from the `python` entries of every timings file (`pythonBuildTime`). */
 function writePython() {
-  const files = timingsPaths.map((path) => JSON.parse(readFileSync(path, 'utf8')));
-  const samples = files.flatMap((file) =>
-    Object.entries(file.python ?? {}).flatMap(([name, t]) => {
-      const { selection } = readCombo(join(HARNESS_DIR, 'combos', `${name}.json`));
-      if (selectionLanguage(selection) !== 'python') return [];
-      // The level of the selection as run: with the package manager the harness used (HARNESS_PYTHON_PACKAGE_MANAGER).
-      const forced = withPythonPackageManager(catalog, selection.choices, t.packageManager);
-      if (forced.problem) throw new Error(`${name}: ${forced.problem}`);
-      const { level } = complexity(resolve(catalog, applyRequiredDefaults(catalog, { ...selection, choices: forced.choices })));
-      return [{ combo: name, level, seconds: t.installSeconds + t.smokeSeconds, packageManager: t.packageManager }];
-    }),
-  );
-  const { levels, packageManagers, factors } = pairedBuildTimes(samples, 'uv');
-  if (Object.keys(levels).length === 0) throw new Error('the timings have no uv runs of Python combos (run the py-* combos with HARNESS_PYTHON_PACKAGE_MANAGER=uv)');
-  const hosts = [...new Set(files.map((f) => `${f.host.os}, ${f.host.cpus} CPUs, Node.js ${f.host.node}`))];
-  if (hosts.length !== 1) throw new Error(`the timings come from ${hosts.length} hosts: ${hosts.join('; ')}`);
-  const uvRuns = new Map();
-  for (const s of samples) if (s.packageManager === 'uv') uvRuns.set(s.combo, (uvRuns.get(s.combo) ?? 0) + 1);
-  const uvCombos = uvRuns.size;
-  // [runs, combos] pairs, fewest runs first: how many uv runs each combo's median is taken over.
-  const runGroups = [...Map.groupBy(uvRuns.values(), (n) => n)].map(([n, list]) => [n, list.length]).sort((a, b) => a[0] - b[0]);
-  const runs = (single, median) => runGroups.map(([n, c]) => (n === 1 ? single(c) : median(n, c))).join(', ');
-  const derived = (on) => Object.entries(factors).map(([pm, f]) => `${pm} ×${f.factor.toFixed(2)} ${on} ${f.combos}`).join(', ');
-  const command = 'uv sync | poetry sync | pip install + pytest -m smoke';
-  const buildTime = {
+  const { buildTime, factors } = pythonBuildTime({
+    catalog,
+    files: timingsPaths.map((path) => JSON.parse(readFileSync(path, 'utf8'))),
+    selectionOf: (name) => readCombo(join(HARNESS_DIR, 'combos', `${name}.json`)).selection,
     measuredAt,
-    command,
-    host: hosts[0],
-    basis: {
-      en:
-        `Duration of the dependency install and the first smoke run (${command}) of ${uvCombos} Python harness combos with uv, ` +
-        'grouped by complexity level, on one shared developer machine under background load, with a warm package cache ' +
-        `(uv cache, after a warm-up run): ${runs((c) => `a single run for ${c} combos`, (n, c) => `the median of ${n} runs for ${c} combos`)}. ` +
-        // The run-to-run spread of the plan 9i measurement (repeat spread median 10 %, p90 32 %).
-        'Expect roughly ±15–30 % run-to-run noise. ' +
-        `Poetry and pip: the uv time times their median ratio to uv on the same combos (${derived('on')} combos). ` +
-        'Excludes the static checks, Docker images and browsers; a first install on a new machine takes longer.',
-      uk:
-        `Тривалість встановлення залежностей і першого smoke-запуску (${command}) ${uvCombos} Python-комбінацій harness з uv, ` +
-        'згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем пакетів ' +
-        `(кеш uv, після прогрівального запуску): ${runs((c) => `один запуск для ${c} комбінацій`, (n, c) => `медіана ${n} запусків для ${c} комбінацій`)}. ` +
-        'Розкид між запусками — приблизно ±15–30 %. ' +
-        `Poetry і pip: час uv, помножений на їхнє медіанне відношення до uv на тих самих комбінаціях (${derived('на')} комбінаціях). ` +
-        'Не враховує статичні перевірки, Docker-образи й браузери; перше встановлення на новій машині триває довше.',
-    },
-    levels,
-    packageManagers,
-  };
+    allowUnpaired: values['allow-unpaired'],
+  });
   const target = join(catalogDir, 'build-time.json');
   writeFileSync(target, `${JSON.stringify(buildTime, null, 2)}\n`);
   console.log(`${target}: ${JSON.stringify(buildTime.levels)} ${JSON.stringify(factors)}`);
