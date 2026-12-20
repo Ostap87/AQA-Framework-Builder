@@ -45,4 +45,15 @@ describe('HARNESS_SHARD (plan 9i, R-P642)', () => {
     expect(result.stderr.trim()).toBe('run-harness: HARNESS_SHARD must be k/n with 1 <= k <= n (for example 1/2), got "3/2"');
     expect(result.stdout).toBe('');
   });
+
+  it('drops duplicate combo names before sharding and notes an empty shard with exit code 0 (R-P663)', () => {
+    const result = spawnSync(process.execPath, [join(HARNESS, 'run-harness.mjs'), 'defaults-multi', 'defaults-multi'], {
+      env: { ...process.env, HARNESS_SHARD: '2/2', HARNESS_COMBO_TIMEOUT_MINUTES: '', HARNESS_LOCK: 'off' },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('shard 2/2: 0 of 1 combos (HARNESS_SHARD)');
+    expect(result.stdout).toContain('Nothing to run: shard 2/2 has no combo (more shards than combos)');
+    expect(result.stdout).not.toContain('defaults-multi ...');
+  });
 });

@@ -694,8 +694,9 @@ combo in CI takes about 5 minutes. When a combo is still running at the limit, t
 command it runs (a hung browser teardown, for example), marks the combo FAIL with "timeout" and goes on with the next
 combo.
 
-`HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, or every
-combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. CI runs the harness whole on
+`HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, without
+duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
+with no combo (more shards than combos) prints `Nothing to run` and exits 0. CI runs the harness whole on
 ubuntu-latest and in two shards (`1/2`, `2/2`) on windows-latest, as the jobs `harness (windows-latest, 1/2)` and
 `harness (windows-latest, 2/2)`, so each Windows job stays well below the 360-minute limit of GitHub-hosted runners.
 An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness before it runs anything, with a

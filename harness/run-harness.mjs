@@ -18,8 +18,9 @@
 //   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs. Its container
 //   and image are still removed (R-P660). A synchronous probe (spawnSync: version checks, git, test collection) cannot be
 //   interrupted; the limit takes effect once it returns.
-// - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given, or
-//   every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in two this way.
+// - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given,
+//   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in
+//   two this way. A shard with no combo prints a note and exits 0.
 // - An invalid HARNESS_COMBO_TIMEOUT_MINUTES or HARNESS_SHARD stops the harness before it runs anything, with a one-line
 //   error and exit code 2 (R-P662).
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
@@ -1406,9 +1407,14 @@ async function main() {
     console.error(`Unknown combo(s): ${unknown.join(', ')}. Available: ${available.join(', ')}`);
     return 1;
   }
-  const listed = requested.length > 0 ? requested : available;
+  const listed = [...new Set(requested.length > 0 ? requested : available)];
   const names = shardCombos(listed, shard);
   if (shard) console.log(`shard ${shard.index}/${shard.count}: ${names.length} of ${listed.length} combos (HARNESS_SHARD)`);
+  if (shard && names.length === 0) {
+    // QA 9i follow-ups (R-P663): more shards than combos; not an error.
+    console.log(`Nothing to run: shard ${shard.index}/${shard.count} has no combo (more shards than combos)`);
+    return 0;
+  }
   const lock = lockPath();
   if (lock) {
     await acquireLock(lock, { combos: names.length });
