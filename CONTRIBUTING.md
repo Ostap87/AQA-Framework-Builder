@@ -217,6 +217,23 @@ commit) and setup-python, and the Python minors on endoflife.date, are report-on
 `packages/generator/src/python/package-manager.ts` and the workflows by hand. Run it locally with
 `npm run fb -- freshness --catalog catalog/python`.
 
+**The bot's jobs (plan 9i, security review RN3-1).** The job `freshness` of the workflow fetches, bumps and runs
+the gates with `contents: read` and a checkout without stored credentials. Before any gate runs the bumped packages,
+it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 1 day) and the
+reports, and reports the SHA-256 of each as a job output. It saves no cache by configuration: Gradle is restore-only,
+Maven, npm and uv are not cached (code a gate runs can still write the Actions cache on purpose; that is a tracked
+follow-up). The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
+create-pull-request gets the job token) runs only when the catalogs changed. It checks both hashes and that the
+artifacts hold only the expected files. It also checks that the patch only creates, changes or deletes regular
+`.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, with no path segment
+starting with a dot, and that it is at most 5 MiB, failing otherwise. It then applies the patch and opens or updates
+the pull request. The job `status-issue` (`issues: write`) checks the reports' hash and updates the status issue from
+them. Neither runs a repository script or installs a package. The hashes bind these jobs to what `freshness` had
+before its gates; the security boundary is the allowlist plus your review of the pull request. A new catalog file of
+another type fails `publish`: widen the allowlist in the workflow first. Change a step that runs repository code only
+in `freshness`, and pass its results to the other jobs through job outputs used in `env`, never interpolated into a
+script.
+
 **Python: the build-time estimate (plan 9i).** Run the `py-*` combos with `HARNESS_PYTHON_PACKAGE_MANAGER=uv`, and a
 sample of them with `poetry` and with `pip` (a warm-up run per combo and package manager first, then the measured run;
 keep each run's `timings.json`), then `node harness/build-times.mjs --language python --timings <file> [--timings

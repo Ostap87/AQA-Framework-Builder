@@ -760,7 +760,11 @@ validates the catalog before writing and lists prose that still names an old ver
 
 `.github/workflows/catalog-freshness.yml` runs it every Monday (and by hand) with `--apply`. When the catalog
 changes, it runs typecheck, unit tests and the full harness on Linux, then opens or updates one pull request
-from `bot/catalog-freshness`. A failed check makes the pull request a draft. The bot covers the "current
+from `bot/catalog-freshness`. A failed check makes the pull request a draft. The checks, bumps and gates run in a
+read-only job without stored credentials; it uploads the catalog changes as a patch and seals the patch and the
+reports with their hashes before the gates. A second job checks the hashes, and that the patch touches only
+`.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, then opens the pull
+request. It runs no repository script or package (plan 9i, security review RN3-1). The bot covers the "current
 versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
 pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
 requests" in the repository settings.

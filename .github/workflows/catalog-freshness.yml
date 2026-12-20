@@ -14,6 +14,15 @@ name: catalog-freshness
 # the Python generator pins (setup-uv by commit, setup-python) and the Python minors on endoflife.date, report-only.
 # After a Python-only bump the harness runs only the py-* combos; whenever Java did not change, a cheap identity check
 # proves that the combos of the languages that did not change generate the same files.
+# Plan 9i (security review RN3-1): three jobs. `freshness` reads only (contents: read, no persisted git credentials,
+# no cache saved by configuration): it runs the checks, the bumps and the gates, which run freshly bumped third-party
+# packages. Before any gate runs, it uploads the catalog changes as a binary-safe patch and the reports, and fixes the
+# hash of each as a job output. `publish` (contents and pull-requests write, no persisted credentials) runs no
+# repository script and installs nothing. It checks both hashes and that the patch only touches regular .yaml, .json
+# and .md files under catalog/java, catalog/typescript and catalog/python (fail closed). It then applies the patch,
+# writes the pull request body from the reports and the gate outcomes, and opens or updates the pull request.
+# `status-issue` (issues write) checks the reports' hash and updates the status issue from them. Without catalog
+# changes `publish` is skipped. The security boundary is the allowlist plus human review of the pull request.
 on:
   schedule:
     - cron: '0 4 * * 1' # Monday 04:00 UTC
@@ -29,24 +38,49 @@ jobs:
   freshness:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    # Read-only (security review RN3-1): the API calls of the checks need no more, and the publish jobs write.
     permissions:
-      contents: write # push the bot/catalog-freshness branch
-      pull-requests: write # open or update its pull request
-      issues: write # open, update or close the status issue (plan 4b)
+      contents: read
+    # Step outcomes are recorded by the runner, not by the steps; the diff flags and the hashes of the patch and the
+    # reports are written before any gate runs freshly bumped packages. The publish jobs use them in `if:` and `env:` only.
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      java: ${{ steps.diff.outputs.java }}
+      typescript: ${{ steps.diff.outputs.typescript }}
+      python: ${{ steps.diff.outputs.python }}
+      patch-sha256: ${{ steps.patch.outputs.sha256 }}
+      reports-sha256: ${{ steps.reports.outputs.sha256 }}
+      freshness_ts: ${{ steps.freshness_ts.outcome }}
+      freshness_py: ${{ steps.freshness_py.outcome }}
+      metrics: ${{ steps.metrics.outcome }}
+      metrics_ts: ${{ steps.metrics_ts.outcome }}
+      metrics_py: ${{ steps.metrics_py.outcome }}
+      status: ${{ steps.status.outcome }}
+      status_ts: ${{ steps.status_ts.outcome }}
+      status_py: ${{ steps.status_py.outcome }}
+      typecheck: ${{ steps.typecheck.outcome }}
+      unit: ${{ steps.unit.outcome }}
+      harness: ${{ steps.harness.outcome }}
+      identity: ${{ steps.identity.outcome }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # TypeScript combos run on the Node.js major of their build option (plan 7b): the harness takes Node.js 22 and 26
-      # from HARNESS_NODE_<N>; the last setup-node (24, with the npm cache) stays the default for everything else.
+      # from HARNESS_NODE_<N>; the last setup-node (24) stays the default for everything else. This job runs freshly
+      # bumped packages, so it saves no cache that CI would restore (security review RN3-1): no npm cache.
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Record Node.js 22 for the harness
         shell: bash
         run: echo "HARNESS_NODE_22=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          package-manager-cache: false
       - name: Record Node.js 26 for the harness
         shell: bash
         run: echo "HARNESS_NODE_26=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
@@ -54,7 +88,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
 
       - run: npm ci
 
@@ -178,6 +212,71 @@ jobs:
             echo "versions=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Security review RN3-1: the catalog changes leave this job as one patch, made and uploaded before any gate runs
+      # freshly bumped packages. Its hash is a job output fixed here, so the publish job applies the tree as it was before
+      # the gates; the security boundary is the publish job's path and type allowlist plus human review. --binary keeps
+      # every byte; new and deleted files are in it, as create-pull-request's add-paths would stage them. It is staged in
+      # a separate index read from HEAD (no stat data of the checkout's index, so no racy-git miss), so this checkout's
+      # index and the gates' `git diff` do not change.
+      - name: Package the catalog changes
+        id: patch
+        if: steps.diff.outputs.changed == 'true'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/catalog-patch"
+          patch="$RUNNER_TEMP/catalog-patch/catalog.patch"
+          index="$RUNNER_TEMP/catalog-patch.index"
+          GIT_INDEX_FILE="$index" git read-tree HEAD
+          GIT_INDEX_FILE="$index" git add --all -- catalog/java catalog/typescript catalog/python
+          GIT_INDEX_FILE="$index" git diff --cached --binary --full-index --no-renames --no-color --no-ext-diff --no-textconv \
+            HEAD -- catalog/java catalog/typescript catalog/python > "$patch"
+          rm -f "$index"
+          git apply --stat "$patch"
+          echo "sha256=$(sha256sum "$patch" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the catalog patch
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalog-freshness-patch
+          path: ${{ runner.temp }}/catalog-patch/catalog.patch
+          if-no-files-found: error
+          retention-days: 1
+
+      # The reports feed the pull request body and the status issue; they are uploaded before the gates run too.
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalog-freshness-report
+          path: |
+            ${{ runner.temp }}/freshness.json
+            ${{ runner.temp }}/freshness.md
+            ${{ runner.temp }}/status.json
+            ${{ runner.temp }}/status.md
+            ${{ runner.temp }}/freshness-ts.json
+            ${{ runner.temp }}/freshness-ts.md
+            ${{ runner.temp }}/status-ts.json
+            ${{ runner.temp }}/status-ts.md
+            ${{ runner.temp }}/freshness-py.json
+            ${{ runner.temp }}/freshness-py.md
+            ${{ runner.temp }}/status-py.json
+            ${{ runner.temp }}/status-py.md
+          if-no-files-found: ignore
+
+      # Security review M2: the reports' hash is a job output fixed before the gates, as the patch's; the publish and
+      # status-issue jobs check it, so a gate cannot replace the report artifact the pull request and the issue are
+      # written from. The same list, in the same order, as the upload above and the checks of those jobs.
+      - name: Seal the reports
+        id: reports
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP" || exit 1
+          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md)
+          sum=$(for f in "${reports[@]}"; do if [ -f "$f" ]; then sha256sum -- "$f"; fi; done | sha256sum | cut -d ' ' -f 1)
+          echo "sha256=$sum" >> "$GITHUB_OUTPUT"
+
       # The gates run here because a pull request opened with GITHUB_TOKEN does not trigger ci.yml.
       - name: 'Gate: typecheck'
         id: typecheck
@@ -192,7 +291,8 @@ jobs:
         run: npm test
 
       # Every JDK gets JAVA_HOME_<N>_X64 (the harness picks the one a combo needs); the last one is the default.
-      # Only the Java combos need them: a TypeScript-only bump runs the ts-* combos (plan 7i2).
+      # Only the Java combos need them: a TypeScript-only bump runs the ts-* combos (plan 7i2). No Maven cache: setup-java
+      # would save the repository the bumped build filled under the key CI restores after the merge (RN3-1).
       - uses: actions/setup-java@v6
         if: steps.diff.outputs.java == 'true'
         with:
@@ -201,14 +301,11 @@ jobs:
             17
             25
             21
-          cache: maven
-          cache-dependency-path: |
-            catalog/java/**/*.yaml
-            templates/java/**
 
-      - name: Cache the Gradle distribution and dependencies
+      # Restore only (RN3-1): the Gradle cache CI saved, never a new one.
+      - name: Restore the Gradle distribution and dependencies
         if: steps.diff.outputs.java == 'true'
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
@@ -235,9 +332,9 @@ jobs:
             exit 1
           fi
           echo "version=$versions" >> "$GITHUB_OUTPUT"
-      # Without the catalog's uv the step is skipped (never the latest uv, security review RN3-4). This job can write
-      # (contents, pull requests, issues) and runs freshly bumped packages: it restores the uv cache but never saves one
-      # that CI on the default branch would restore (save-cache: false, security review RN3-1).
+      # Without the catalog's uv the step is skipped (never the latest uv, security review RN3-4). This job runs freshly
+      # bumped packages: it restores the uv cache but never saves one that CI on the default branch would restore
+      # (save-cache: false, security review RN3-1).
       - name: Set up uv
         id: uv
         if: (steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true') && steps.uv-version.outcome == 'success'
@@ -320,25 +417,133 @@ jobs:
           TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
           PYTHON: ${{ steps.diff.outputs.python }}
 
+      - name: Job summary
+        if: always()
+        run: |
+          for f in freshness freshness-ts freshness-py status status-ts status-py; do
+            if [ -f "$RUNNER_TEMP/$f.md" ]; then cat "$RUNNER_TEMP/$f.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+
+      - name: Upload the harness logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalog-freshness-harness-logs
+          path: harness/.out/*.log
+          if-no-files-found: ignore
+
+  # Security review RN3-1: the only job that can push and open pull requests. It runs no repository script and installs
+  # nothing (git, jq and bash of the runner, then create-pull-request); the patch is data, checked before it is applied.
+  publish:
+    needs: freshness
+    if: needs.freshness.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the bot/catalog-freshness branch
+      pull-requests: write # open or update its pull request
+    steps:
+      # The commit the freshness job checked out (github.sha), so the patch applies to the files it was made from. No
+      # stored credentials (security review L1): create-pull-request authenticates with its token input.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the catalog patch
+        uses: actions/download-artifact@v8
+        with:
+          name: catalog-freshness-patch
+          path: ${{ runner.temp }}/catalog-patch
+
+      - name: Download the report
+        uses: actions/download-artifact@v8
+        with:
+          name: catalog-freshness-report
+          path: ${{ runner.temp }}/report
+
+      # Security review M2: the reports the freshness job sealed before the gates, and nothing else (fail closed).
+      - name: Check the reports
+        shell: bash
+        env:
+          REPORT: ${{ runner.temp }}/report
+          REPORTS_SHA256: ${{ needs.freshness.outputs.reports-sha256 }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md)
+          [[ "$REPORTS_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "the freshness job reported no hash of the reports"
+          cd "$REPORT" || exit 1
+          while IFS= read -r -d '' entry; do
+            name=${entry#./}
+            known=false
+            for f in "${reports[@]}"; do if [ "$name" = "$f" ]; then known=true; fi; done
+            [ "$known" = true ] && [ -f "$name" ] && [ ! -L "$name" ] || fail "the catalog-freshness-report artifact holds an unexpected file: $name"
+          done < <(find . -mindepth 1 -print0)
+          sum=$(for f in "${reports[@]}"; do if [ -f "$f" ]; then sha256sum -- "$f"; fi; done | sha256sum | cut -d ' ' -f 1)
+          [ "$sum" = "$REPORTS_SHA256" ] || fail "the reports are not the ones the freshness job sealed"
+
+      # Fail closed: the patch the freshness job made (its hash), at most 5 MiB, regular files (mode 100644) named
+      # *.yaml, *.json or *.md under catalog/java, catalog/typescript and catalog/python only, no segment starting with a
+      # dot (security review L2), no rename, copy, mode change or symlink; after applying it, the checkout differs in
+      # those paths only.
+      - name: Check and apply the catalog patch
+        shell: bash
+        env:
+          PATCH_DIR: ${{ runner.temp }}/catalog-patch
+          PATCH_SHA256: ${{ needs.freshness.outputs.patch-sha256 }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          allowed='^catalog/(java|typescript|python)/([A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.(yaml|json|md)$'
+          check_path() {
+            [[ "$1" =~ $allowed ]] || fail "the catalog patch touches a path that is not a .yaml, .json or .md file under catalog/java, catalog/typescript or catalog/python: $1"
+            case "/${1,,}/" in */./* | */../* | */.git/*) fail "the catalog patch has a path with a ., .. or .git segment: $1" ;; esac
+          }
+          patch="$PATCH_DIR/catalog.patch"
+          [ "$(find "$PATCH_DIR" -mindepth 1 | wc -l)" -eq 1 ] && [ -f "$patch" ] && [ ! -L "$patch" ] || fail "the catalog-freshness-patch artifact must hold catalog.patch only"
+          [[ "$PATCH_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "the freshness job reported no hash of the catalog patch"
+          [ "$(sha256sum "$patch" | cut -d ' ' -f 1)" = "$PATCH_SHA256" ] || fail "the catalog patch is not the one the freshness job made"
+          [ "$(stat -c %s "$patch")" -le 5242880 ] || fail "the catalog patch is larger than 5 MiB"
+          # Every file of the patch as git apply reads it (NUL-separated, so no quoting); a rename or copy leaves an empty
+          # path here and fails.
+          files=0
+          while IFS= read -r -d '' entry; do
+            check_path "${entry#*$'\t'*$'\t'}"
+            files=$((files + 1))
+          done < <(git apply --numstat -z "$patch")
+          [ "$files" -gt 0 ] || fail "the catalog patch changes no file"
+          while IFS= read -r line; do
+            [[ "$line" =~ ^\ (create|delete)\ mode\ 100644\ (.+)$ ]] || fail "the catalog patch changes more than file contents: $line"
+            check_path "${BASH_REMATCH[2]}"
+          done < <(git apply --summary "$patch")
+          git apply --check "$patch"
+          git apply "$patch"
+          changed=0
+          while IFS= read -r -d '' entry; do
+            check_path "${entry:3}"
+            changed=$((changed + 1))
+          done < <(git status --porcelain=v1 -z --untracked-files=all)
+          [ "$changed" -gt 0 ] || fail "the catalog patch changed nothing"
+          git diff --stat
+
+      # Plan 9i (RN3-1): written here from the gate outcomes the runner recorded and the reports uploaded before the gates.
       - name: Write the pull request body
         id: body
-        if: steps.diff.outputs.changed == 'true'
         env:
-          TYPECHECK: ${{ steps.typecheck.outcome }}
-          UNIT: ${{ steps.unit.outcome }}
-          HARNESS: ${{ steps.harness.outcome }}
-          METRICS: ${{ steps.metrics.outcome }}
-          METRICS_TS: ${{ steps.metrics_ts.outcome }}
-          METRICS_PY: ${{ steps.metrics_py.outcome }}
-          STATUS: ${{ steps.status.outcome }}
-          STATUS_TS: ${{ steps.status_ts.outcome }}
-          STATUS_PY: ${{ steps.status_py.outcome }}
-          FRESHNESS_TS: ${{ steps.freshness_ts.outcome }}
-          FRESHNESS_PY: ${{ steps.freshness_py.outcome }}
-          IDENTITY: ${{ steps.identity.outcome }}
-          JAVA: ${{ steps.diff.outputs.java }}
-          TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
-          PYTHON: ${{ steps.diff.outputs.python }}
+          REPORT: ${{ runner.temp }}/report
+          TYPECHECK: ${{ needs.freshness.outputs.typecheck }}
+          UNIT: ${{ needs.freshness.outputs.unit }}
+          HARNESS: ${{ needs.freshness.outputs.harness }}
+          METRICS: ${{ needs.freshness.outputs.metrics }}
+          METRICS_TS: ${{ needs.freshness.outputs.metrics_ts }}
+          METRICS_PY: ${{ needs.freshness.outputs.metrics_py }}
+          STATUS: ${{ needs.freshness.outputs.status }}
+          STATUS_TS: ${{ needs.freshness.outputs.status_ts }}
+          STATUS_PY: ${{ needs.freshness.outputs.status_py }}
+          FRESHNESS_TS: ${{ needs.freshness.outputs.freshness_ts }}
+          FRESHNESS_PY: ${{ needs.freshness.outputs.freshness_py }}
+          IDENTITY: ${{ needs.freshness.outputs.identity }}
+          JAVA: ${{ needs.freshness.outputs.java }}
+          TYPESCRIPT: ${{ needs.freshness.outputs.typescript }}
+          PYTHON: ${{ needs.freshness.outputs.python }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           failed=false
@@ -366,8 +571,9 @@ jobs:
           actionable=0
           status_line=""
           for f in status status-ts status-py; do
-            if [ -f "$RUNNER_TEMP/$f.json" ]; then
-              n=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).actionable)" "$RUNNER_TEMP/$f.json")
+            if [ -f "$REPORT/$f.json" ]; then
+              n=$(jq -r '.actionable' "$REPORT/$f.json")
+              if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of findings to review"; exit 1; fi
               actionable=$((actionable + n))
             else
               status_line="$status_line ($f not checked)"
@@ -406,12 +612,12 @@ jobs:
             # TypeScript and Python).
             for report in "freshness.md 30000 Java" "freshness-ts.md 14000 TypeScript" "freshness-py.md 14000 Python"; do
               set -- $report
-              [ -f "$RUNNER_TEMP/$1" ] || continue
+              [ -f "$REPORT/$1" ] || continue
               echo
               echo "# $3 catalog"
               echo
-              head -c "$2" "$RUNNER_TEMP/$1"
-              if [ "$(wc -c < "$RUNNER_TEMP/$1")" -gt "$2" ]; then
+              head -c "$2" "$REPORT/$1"
+              if [ "$(wc -c < "$REPORT/$1")" -gt "$2" ]; then
                 echo
                 echo "… (truncated; the full report is the \`catalog-freshness-report\` artifact of the run)"
               fi
@@ -419,9 +625,9 @@ jobs:
           } > "$RUNNER_TEMP/pr-body.md"
 
       - name: Open or update the pull request
-        if: steps.diff.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
+          token: ${{ github.token }}
           branch: bot/catalog-freshness
           delete-branch: true
           add-paths: |
@@ -433,22 +639,58 @@ jobs:
           body-path: ${{ runner.temp }}/pr-body.md
           draft: ${{ steps.body.outputs.failed == 'true' && 'always-true' || 'false' }}
 
-      # One open issue tracks what needs a G9 review; nothing is removed from the catalog automatically (plan 4b).
+  # One open issue tracks what needs a G9 review; nothing is removed from the catalog automatically (plan 4b). It runs
+  # when the Java status check succeeded, even when a later step of the freshness job failed (as before the split).
+  status-issue:
+    needs: freshness
+    if: ${{ !cancelled() && needs.freshness.outputs.status == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write # open, update or close the status issue (plan 4b)
+    steps:
+      - name: Download the report
+        uses: actions/download-artifact@v8
+        with:
+          name: catalog-freshness-report
+          path: ${{ runner.temp }}/report
+
+      # Security review M2: the same check as in the publish job.
+      - name: Check the reports
+        shell: bash
+        env:
+          REPORT: ${{ runner.temp }}/report
+          REPORTS_SHA256: ${{ needs.freshness.outputs.reports-sha256 }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md)
+          [[ "$REPORTS_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "the freshness job reported no hash of the reports"
+          cd "$REPORT" || exit 1
+          while IFS= read -r -d '' entry; do
+            name=${entry#./}
+            known=false
+            for f in "${reports[@]}"; do if [ "$name" = "$f" ]; then known=true; fi; done
+            [ "$known" = true ] && [ -f "$name" ] && [ ! -L "$name" ] || fail "the catalog-freshness-report artifact holds an unexpected file: $name"
+          done < <(find . -mindepth 1 -print0)
+          sum=$(for f in "${reports[@]}"; do if [ -f "$f" ]; then sha256sum -- "$f"; fi; done | sha256sum | cut -d ' ' -f 1)
+          [ "$sum" = "$REPORTS_SHA256" ] || fail "the reports are not the ones the freshness job sealed"
+
       - name: Open, update or close the status issue
-        if: ${{ !cancelled() && steps.status.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: 'Catalog status: libraries to review'
-          STATUS_TS: ${{ steps.status_ts.outcome }}
-          STATUS_PY: ${{ steps.status_py.outcome }}
+          REPORT: ${{ runner.temp }}/report
+          STATUS_TS: ${{ needs.freshness.outputs.status_ts }}
+          STATUS_PY: ${{ needs.freshness.outputs.status_py }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
           # Plans 7i2 and 9i: the TypeScript and Python reports join when their check ran (a failed one is named in the issue).
           actionable=0
           for f in status status-ts status-py; do
-            if [ -f "$RUNNER_TEMP/$f.json" ]; then
-              n=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).actionable)" "$RUNNER_TEMP/$f.json")
+            if [ -f "$REPORT/$f.json" ]; then
+              n=$(jq -r '.actionable' "$REPORT/$f.json")
+              if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of findings to review"; exit 1; fi
               actionable=$((actionable + n))
             fi
           done
@@ -458,15 +700,15 @@ jobs:
             echo
             echo "# Java catalog"
             echo
-            head -c 30000 "$RUNNER_TEMP/status.md"
+            head -c 30000 "$REPORT/status.md"
             echo
             echo "# TypeScript catalog"
             echo
-            if [ -f "$RUNNER_TEMP/status-ts.md" ]; then head -c 14000 "$RUNNER_TEMP/status-ts.md"; else echo "Not checked this run ($STATUS_TS)."; fi
+            if [ -f "$REPORT/status-ts.md" ]; then head -c 14000 "$REPORT/status-ts.md"; else echo "Not checked this run ($STATUS_TS)."; fi
             echo
             echo "# Python catalog"
             echo
-            if [ -f "$RUNNER_TEMP/status-py.md" ]; then head -c 14000 "$RUNNER_TEMP/status-py.md"; else echo "Not checked this run ($STATUS_PY)."; fi
+            if [ -f "$REPORT/status-py.md" ]; then head -c 14000 "$REPORT/status-py.md"; else echo "Not checked this run ($STATUS_PY)."; fi
           } > "$RUNNER_TEMP/issue-body.md"
           if [ "$actionable" -gt 0 ]; then
             if [ -n "$number" ]; then
@@ -478,31 +720,3 @@ jobs:
             # An issue is closed only when every catalog was checked: a failed TypeScript or Python check keeps its old findings.
             gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Nothing left to review ([run]($RUN_URL))."
           fi
-
-      - name: Job summary
-        if: always()
-        run: |
-          for f in freshness freshness-ts freshness-py status status-ts status-py; do
-            if [ -f "$RUNNER_TEMP/$f.md" ]; then cat "$RUNNER_TEMP/$f.md" >> "$GITHUB_STEP_SUMMARY"; fi
-          done
-
-      - name: Upload the report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: catalog-freshness-report
-          path: |
-            ${{ runner.temp }}/freshness.json
-            ${{ runner.temp }}/freshness.md
-            ${{ runner.temp }}/status.json
-            ${{ runner.temp }}/status.md
-            ${{ runner.temp }}/freshness-ts.json
-            ${{ runner.temp }}/freshness-ts.md
-            ${{ runner.temp }}/status-ts.json
-            ${{ runner.temp }}/status-ts.md
-            ${{ runner.temp }}/freshness-py.json
-            ${{ runner.temp }}/freshness-py.md
-            ${{ runner.temp }}/status-py.json
-            ${{ runner.temp }}/status-py.md
-            harness/.out/*.log
-          if-no-files-found: ignore
