@@ -207,6 +207,18 @@ token from `GITHUB_TOKEN` or `GH_TOKEN` only) and the build-time estimate with `
 followed by `node harness/build-times.mjs --language typescript --timings <harness output>/timings.json`; commit
 `catalog/typescript/metrics.json` and `catalog/typescript/build-time.json`.
 
+**The bot's jobs (plan 9i, security review RN3-1).** The job `freshness` of the workflow fetches, bumps and runs
+the gates with `contents: read` and a checkout without stored credentials. Before any gate runs the bumped packages,
+it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 1 day) and
+reports its SHA-256. It also uploads the reports. It saves no cache: Gradle is restore-only, Maven, npm and uv are
+not cached. The job `publish` (`contents: write`, `pull-requests: write`) runs only when the catalogs changed. It
+checks the patch's hash, that it only creates, changes or deletes regular files under `catalog/java`,
+`catalog/typescript` and `catalog/python`, and that it is at most 5 MiB, failing otherwise. It then applies the patch
+and opens or updates the pull request. The job `status-issue` (`issues: write`) updates the status issue from the
+reports. Neither runs a repository script or installs a package. Change a step that runs repository code only in
+`freshness`, and pass its results to the other jobs through job outputs used in `env`, never interpolated into a
+script.
+
 **Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in
 `packages` (`name` normalized as PEP 503 — lowercase, `-` — the exact `version` from PyPI, `dev: true` for the `dev`
 dependency group, else `[project] dependencies`); the generated `pyproject.toml` pins them with `==`, sorted by name.
