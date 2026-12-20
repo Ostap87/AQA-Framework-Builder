@@ -92,10 +92,8 @@ describe('Python catalog starters (plan 9i, N2)', () => {
     }
   });
 
-  it('keeps the catalog valid against its schemas', async () => {
-    // The changelog entry and the catalogVersion bump of the new starters come with the plan 9i integration;
-    // catalog:validate checks the changelog.
-    const issues = validateCatalog(py, await loadSchemas(PY_DIR)).filter((i) => i.entity !== 'changelog');
+  it('keeps the catalog valid against its schemas and its changelog', async () => {
+    const issues = validateCatalog(py, await loadSchemas(PY_DIR));
     expect(issues).toEqual([]);
   });
 });
