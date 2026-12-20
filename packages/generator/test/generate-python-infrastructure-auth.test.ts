@@ -132,8 +132,10 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     const test = text(tree, 'tests/auth/test_keycloak.py');
     expect(test).toContain('pytestmark = pytest.mark.docker\n');
     expect(test).toContain(`from ${PKG}.docker.docker_runtime import require_docker`);
-    expect(test).toContain('requests.get(userinfo, headers=client.bearer_headers(), timeout=30, allow_redirects=False)');
-    expect(test.split('requests.get(').length).toBe(test.split('allow_redirects=False)').length);
+    // R-P689: the token goes through AuthorizedSession (no frame of http.client in a failure), without redirects.
+    expect(test).toContain('    with AuthorizedSession(client) as session:\n        response = session.get(userinfo, timeout=30, allow_redirects=False)\n');
+    expect(test).not.toContain('bearer_headers()');
+    expect(test.match(/(requests|session)\.get\(/g)?.length).toBe(test.split('allow_redirects=False)').length - 1);
     const server = text(tree, `src/${PKG}/auth/keycloak_server.py`);
     expect(server).toContain('KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"');
     expect(server).toContain('Path(__file__).resolve().parents[3] / "infra" / "keycloak" / "aqa-realm.json"');
