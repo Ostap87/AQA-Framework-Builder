@@ -1165,14 +1165,13 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   document of an https issuer names must be https too, whatever `AUTH_ALLOW_HTTP` says and also on `localhost`
   (`AUTH_TOKEN_URL` is your own choice: its rules do not change). The `userinfo_endpoint` of the document, which a test
   calls with the token, follows the rules of the token endpoint (call it with `allow_redirects=False`). The client
-  follows no redirect, accepts only a discovery document whose `issuer` is the configured one (one trailing slash
-  aside) and only `Bearer` tokens. A URL
-  with user info or an `@` after its host (in its path, query or fragment: `https://svc:12?<password>@idp` reads as the
-  host `svc`), a backslash, whitespace or a control character is refused without being echoed (percent-encode a
-  literal `@` as `%40`), as URL parsers could read another host in it (an internationalised host goes in punycode,
-  `xn--...`), and so is a URL with a fragment (`#`) or an issuer with a query (`?`): OpenID Connect issuers have
-  neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in the issuer, the client id, the scope or
-  the audience fails before any request.
+  follows no redirect, accepts only a discovery document whose `issuer` is the configured one (one trailing slash aside)
+  and only `Bearer` tokens. A URL with user info or an `@` after its host (in its path, query or fragment:
+  `https://svc:12?<password>@idp` reads as the host `svc`), a backslash, whitespace or a control character is refused
+  without being echoed (percent-encode a literal `@` as `%40`), as URL parsers could read another host in it (an
+  internationalised host goes in punycode, `xn--...`), and so is a URL with a fragment (`#`) or an issuer with a query
+  (`?`): OpenID Connect issuers have neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in the
+  issuer, the client id, the scope or the audience fails before any request.
   The issuer is the provider's own: Auth0 `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`;
   `https://<tenant>.auth0.com/` for older US tenants) or your custom domain; Okta
   `https://<org>.okta.com/oauth2/default` (also `oktapreview.com`, `okta-emea.com`, `okta-gov.com`, `okta.mil`) or your
