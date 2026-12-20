@@ -55,8 +55,8 @@ const SCHEME = /^([A-Za-z][A-Za-z0-9+.-]*):\/\/(?!\/)/;
 
 /**
  * `url` as a URL, or undefined when it may hide another host or a password: whitespace, a control character or a
- * backslash, user info, an @ in the path or the fragment (a password with a / or # in it ends the authority early), no
- * host, or no scheme.
+ * backslash, user info, an @ in the path, the query or the fragment (a password with a /, ? or # in it ends the
+ * authority early: https://svc:12?<password>@idp reads as the host svc), no host, or no scheme.
  */
 function plainUrl(url: string): URL | undefined {
   for (let i = 0; i < url.length; i++) {
@@ -76,6 +76,7 @@ function plainUrl(url: string): URL | undefined {
     parsed.username !== '' ||
     parsed.password !== '' ||
     parsed.pathname.includes('@') ||
+    parsed.search.includes('@') ||
     parsed.hash.includes('@')
   )
     return undefined;
@@ -209,7 +210,7 @@ export class AuthClient {
     if (parsed === undefined) {
       // Not shown: the user info can hold a password.
       throw new Error(
-        `AuthClient: ${what} must be a plain URL, without user info, an @ in its path, a backslash, whitespace or control characters.`,
+        `AuthClient: ${what} must be a plain URL, without user info, an @ after its host, a backslash, whitespace or control characters.`,
       );
     }
     if (!query && (url.includes('?') || url.includes('#'))) {

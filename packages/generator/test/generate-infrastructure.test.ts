@@ -294,6 +294,18 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(tree.has(`${UI_LIB}/ui/remote/RemoteBrowser.java`)).toBe(false);
   });
 
+  it('AuthClient: an @ in the query of a URL is refused as in its path, without showing the URL (FU-6)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).toContain('|| (uri.getRawQuery() != null && uri.getRawQuery().contains("@"))');
+    expect(client).toContain('must be a plain URL, without user info, an @ after its host, a"');
+    const smoke = text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`);
+    expect(smoke.slice(smoke.indexOf('void urlWithUserInfoIsRefused'), smoke.indexOf('void httpOnlyToLocalhost'))).toContain(
+      '"https://svc:12?" + fake + "@idp.example.test/realms/x",',
+    );
+    expect(text(tree, 'README.md')).toContain('or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`)');
+  });
+
   it('Keycloak: the realm in infra/ and the test resources is the same file; a Docker check', () => {
     const tree = treeOf('single', { runner: ['testng'], infrastructure: ['docker', 'keycloak'] });
     const realm = text(tree, 'infra/keycloak/aqa-realm.json');

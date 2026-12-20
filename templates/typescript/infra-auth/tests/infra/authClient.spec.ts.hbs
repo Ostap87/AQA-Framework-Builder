@@ -195,6 +195,9 @@ test.describe('AuthClient (OIDC stub)', () => {
       'https://idp.example.test/realms/x#' + FAKE + '@x',
       'https://idp.example.test\\@' + FAKE + '/realms/x',
       'https://idp.example.test/realms/x ' + FAKE,
+      // A password that looks like a port, then a ?: https://svc:12?<password>@idp reads as the host svc.
+      'https://svc:12?' + FAKE + '@idp.example.test/realms/x',
+      'http://user:12/realms?' + FAKE + '@127.0.0.1',
     ];
     for (const url of urls) {
       // As the issuer, and as the token URL without an issuer.
@@ -243,13 +246,12 @@ test.describe('AuthClient (OIDC stub)', () => {
   });
 
   test('an issuer with a query or fragment is refused; a token URL may have a query', { tag: '@smoke' }, async () => {
-    // A password that looks like a port, then a ?, reads as a query: https://svc:12?<password>@idp.
+    // A password that looks like a port, then a ? or #, reads as a query or a fragment: https://svc:12#<password>.
     for (const url of [
       issuer + '?' + FAKE,
       issuer + '#' + FAKE,
-      'https://svc:12?' + FAKE + '@idp.example.test/realms/x',
+      'https://svc:12?' + FAKE + '-idp.example.test/realms/x',
       'https://svc:12#' + FAKE + '-idp.example.test/realms/x',
-      'http://user:12/realms?' + FAKE + '@127.0.0.1',
     ]) {
       const refused = settings({ issuer: url });
       const message = await failure(new AuthClient(refused));

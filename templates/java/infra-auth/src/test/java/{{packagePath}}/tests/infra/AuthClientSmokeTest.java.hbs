@@ -211,7 +211,10 @@ class AuthClientSmokeTest extends BaseTest {
             "https://idp.example.test/realms/x@fake-password",
             "https://idp.example.test/realms/x#fake-password@x",
             "https://idp.example.test\\@fake-password/realms/x",
-            "https://idp.example.test/realms/x fake-password")) {
+            "https://idp.example.test/realms/x fake-password",
+            // A password that looks like a port, then a ?: https://svc:12?<password>@idp reads as the host svc.
+            "https://svc:12?" + fake + "@idp.example.test/realms/x",
+            "http://user:12/realms?" + fake + "@127.0.0.1")) {
             // As the issuer, and as the token URL without an issuer.
             for (AuthClient.Settings settings : List.of(
                 new AuthClient.Settings(url, "", "aqa-tests", "fake-secret", "", "", "", ""),
@@ -291,13 +294,12 @@ class AuthClientSmokeTest extends BaseTest {
     void issuerWithQueryIsRefused() {
 {{/if}}
         String fake = "fake-password";
-        // A password that looks like a port, then a ?, reads as a query: https://svc:12?<password>@idp.
+        // A password that looks like a port, then a ? or #, reads as a query or a fragment: https://svc:12#<password>.
         for (String url : List.of(
             issuer + "?" + fake,
             issuer + "#" + fake,
-            "https://svc:12?" + fake + "@idp.example.test/realms/x",
-            "https://svc:12#" + fake + "-idp.example.test/realms/x",
-            "http://user:12/realms?" + fake + "@127.0.0.1")) {
+            "https://svc:12?" + fake + "-idp.example.test/realms/x",
+            "https://svc:12#" + fake + "-idp.example.test/realms/x")) {
             AuthClient.Settings settings = new AuthClient.Settings(url, "", "aqa-tests", "fake-secret", "", "", "", "");
 
             String message = failure(new AuthClient(settings));

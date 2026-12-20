@@ -265,6 +265,17 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
       expect(spec).toContain(`'${name}'`);
   });
 
+  it('the AuthClient refuses an @ in the query of a URL as in its path, without showing the URL (FU-6)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain("parsed.search.includes('@') ||");
+    expect(client).toContain('must be a plain URL, without user info, an @ after its host, a backslash,');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    const plain = spec.slice(spec.indexOf("'a URL that can hide a password"), spec.indexOf("'http only to localhost"));
+    expect(plain).toContain("'https://svc:12?' + FAKE + '@idp.example.test/realms/x',");
+    expect(text(tree, 'README.md')).toContain('or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`)');
+  });
+
   it('every option that uses Testcontainers pins the same version', () => {
     const tree = gen(combo('ts-infra-no-examples-single'));
     const versions = ['testcontainers', '@testcontainers/vault', '@testcontainers/localstack'].map((name) =>
