@@ -1,13 +1,18 @@
 import { staleness } from '@fb/engine';
 import type { MavenClient } from './maven.ts';
 import type { NpmClient, NpmPackument } from './npm.ts';
+import { comparePep440, isCatalogRelease, supportsPythonMinor } from './pep440.ts';
+import type { PypiClient, PypiProject, PypiRelease } from './pypi.ts';
 import { compareNpmVersions, continuesPreRelease, isNpmPreRelease, supportsNodeMajor } from './semver.ts';
 import { collectTargets, coordinateOf, groupTargets } from './targets.ts';
-import type { CatalogFile, Group, UncheckedVersion } from './targets.ts';
+import type { CatalogFile, Group, PackageRegistry, UncheckedVersion } from './targets.ts';
 import { compareVersions, isPreRelease, lineDepth, lineOf, sameQualifier } from './version.ts';
 
-/** `engines` (plan 7i2): every newer release on the line drops a Node.js major the catalog supports. */
-export type GroupStatus = 'bump' | 'up-to-date' | 'held-back' | 'pin' | 'held' | 'error' | 'engines';
+/**
+ * `engines` (plan 7i2): every newer release on the line drops a Node.js major the catalog supports; `requires-python`
+ * (plan 9i): every newer release on the line drops a Python minor the catalog supports.
+ */
+export type GroupStatus = 'bump' | 'up-to-date' | 'held-back' | 'pin' | 'held' | 'error' | 'engines' | 'requires-python';
 
 export interface HeldBackRelease {
   version: string;
@@ -22,6 +27,15 @@ export interface EnginesHeldRelease {
   node?: string;
   /** The Node.js majors of the catalog the release no longer supports. */
   drops: number[];
+}
+
+/** A newer PyPI release skipped because its `Requires-Python` drops a Python minor of the catalog (plan 9i, N3). */
+export interface RequiresPythonHeldRelease {
+  version: string;
+  /** `Requires-Python` of the release (of the first package that drops a minor). */
+  requiresPython?: string;
+  /** The Python minors of the catalog (`3.12`) the release no longer supports. */
+  drops: string[];
 }
 
 export interface TargetRef {
@@ -51,11 +65,13 @@ export interface GroupResult {
   holds: string[];
   errors: string[];
   targets: TargetRef[];
-  /** `npm` for npm packages (plan 7i2); absent: Maven. */
-  registry?: 'npm';
+  /** `npm` or `pypi` for packages (plans 7i2, 9i); absent: Maven. */
+  registry?: PackageRegistry;
   /** npm: newer releases skipped for `engines.node` (R-T604); absent when none. */
   engines?: EnginesHeldRelease[];
-  /** npm: packages of the group whose newest release differs (R-T605); absent when none. */
+  /** PyPI: newer releases skipped for `Requires-Python` (plan 9i); absent when none. */
+  requiresPython?: RequiresPythonHeldRelease[];
+  /** npm, PyPI: packages of the group whose newest release differs (R-T605); absent when none. */
   notes?: string[];
 }
 
@@ -90,10 +106,12 @@ export interface StaleOption {
 export interface FreshnessReport {
   today: string;
   minAgeDays: number;
-  /** The registries checked when the catalog has npm packages (plan 7i2), e.g. `['npm']`; absent: Maven only. */
+  /** The registries checked when the catalog has packages (plans 7i2, 9i), e.g. `['npm']`, `['pypi']`; absent: Maven only. */
   registries?: string[];
   /** The Node.js majors of the catalog's `build` options that the npm `engines` check keeps (plan 7i2). */
   nodeMajors?: number[];
+  /** The Python minors of the catalog's `build` options that the PyPI `Requires-Python` check keeps (plan 9i). */
+  pythonMinors?: string[];
   groups: GroupResult[];
   generatorPins: GeneratorPinResult[];
   unchecked: UncheckedVersion[];
@@ -106,6 +124,10 @@ export interface CheckOptions {
   generatorPins?: GeneratorPin[];
   /** The npm registry (plan 7i2); needed when the catalog has npm packages. */
   npm?: NpmClient;
+  /** PyPI (plan 9i); needed when the catalog has PyPI packages. */
+  pypi?: PypiClient;
+  /** The registry of the catalog's packages (from catalog.json `language`, plan 9i); default npm. */
+  packageRegistry?: PackageRegistry;
 }
 
 interface Evaluation {
@@ -115,6 +137,7 @@ interface Evaluation {
   newLine?: string;
   errors: string[];
   engines?: EnginesHeldRelease[];
+  requiresPython?: RequiresPythonHeldRelease[];
   notes?: string[];
 }
 
@@ -340,11 +363,140 @@ export function catalogNodeMajors(files: CatalogFile[]): number[] {
   return [...majors].sort((a, b) => a - b);
 }
 
+/**
+ * The Python minors of the catalog (plan 9i, N3): the versions (`3.12`) of the `build` options' variants that name a
+ * package manager or carry packages, as `catalogNodeMajors` for Node.js.
+ */
+export function catalogPythonMinors(files: CatalogFile[]): string[] {
+  const minors = new Set<string>();
+  for (const f of files) {
+    if (f.option.step !== 'build') continue;
+    for (const variant of f.option.versions ?? []) {
+      const usable = variant.packageManager !== undefined || (variant.packages ?? []).length > 0;
+      if (usable && /^\d+\.\d+$/.test(variant.version)) minors.add(variant.version);
+    }
+  }
+  return [...minors].sort(comparePep440);
+}
+
+/** The release of `project` that is `version` (`17.4` also finds `17.4.0`: PEP 440 equality). */
+function releaseOf(project: PypiProject, version: string): PypiRelease | undefined {
+  return project.releases.find((r) => r.version === version) ?? project.releases.find((r) => comparePep440(r.version, version) === 0);
+}
+
+/**
+ * The PyPI counterpart of `evaluateNpm` (plan 9i, N3): the same line rules (R-P5, R-P6, R-P14) in PEP 440 order, with
+ * candidates limited to releases the catalog can hold (a final release of 2 to 4 numbers: no pre, post, dev, local or
+ * epoch part), not yanked and with files, the G11 holdback on the first upload, and no release whose `Requires-Python`
+ * drops a Python minor the catalog version supports.
+ */
+async function evaluatePypi(
+  coordinates: string[],
+  version: string,
+  lines: string[],
+  catalogVersions: Map<string, Set<string>>,
+  client: PypiClient | undefined,
+  pythonMinors: string[],
+  options: CheckOptions,
+): Promise<Evaluation> {
+  const known = (c: string): string[] => [...(catalogVersions.get(c) ?? [version])];
+  const errors: string[] = [];
+  const lineNumbers = (l: string): number => l.split('.').length;
+  for (const l of lines) {
+    if (lineOf(version, lineNumbers(l)) !== l) errors.push(`version ${version} is not on its versionLine ${l}`);
+  }
+  if (client === undefined) return { heldBack: [], errors: [...errors, 'no PyPI client'].sort() };
+  const fixedDepth = Math.max(0, ...lines.map(lineNumbers));
+  const projects = new Map<string, PypiProject>();
+  await Promise.all(
+    coordinates.map(async (c) => {
+      try {
+        projects.set(c, await client.project(c));
+      } catch (error) {
+        errors.push(`${c}: ${errorText(error)}`);
+      }
+    }),
+  );
+  if (errors.length > 0) return { heldBack: [], errors: errors.sort() };
+
+  const eligible = (r: PypiRelease): boolean => !r.yanked && r.hasFiles && isCatalogRelease(r.version);
+  const depth = Math.max(fixedDepth, ...coordinates.map((c) => lineDepth(version, known(c))));
+  const perCoordinate = new Map<string, string[]>();
+  let common: Set<string> | undefined;
+  for (const c of coordinates) {
+    const higher = known(c).filter((v) => comparePep440(v, version) > 0);
+    const candidates = projects
+      .get(c)!
+      .releases.filter(
+        (r) =>
+          eligible(r) &&
+          comparePep440(r.version, version) > 0 &&
+          lineOf(r.version, depth) === lineOf(version, depth) &&
+          higher.every((h) => comparePep440(r.version, h) < 0),
+      )
+      .map((r) => r.version);
+    perCoordinate.set(c, candidates);
+    common = new Set(common === undefined ? candidates : candidates.filter((v) => common!.has(v)));
+  }
+
+  const result: Evaluation = { heldBack: [], errors: [] };
+  const newest = (list: string[]): string | undefined => [...list].sort(comparePep440).at(-1);
+  if (coordinates.length > 1) {
+    const newestEach = coordinates.map((c) => [c, newest(perCoordinate.get(c)!) ?? version] as const);
+    if (new Set(newestEach.map(([, v]) => v)).size > 1) {
+      result.notes = [
+        `the packages of this group differ: ${newestEach.map(([c, v]) => `${c} ${v}`).join(', ')}; the group moves only to a version every package has`,
+      ];
+    }
+  }
+
+  const ordered = [...(common ?? [])].sort((a, b) => comparePep440(b, a));
+  for (const candidate of ordered) {
+    let held: RequiresPythonHeldRelease | undefined;
+    const dates: (string | undefined)[] = [];
+    for (const c of coordinates) {
+      const project = projects.get(c)!;
+      const current = releaseOf(project, version)?.requiresPython;
+      const next = releaseOf(project, candidate);
+      dates.push(next?.uploadedAt);
+      const drops = pythonMinors.filter((m) => supportsPythonMinor(current, m) !== false && supportsPythonMinor(next?.requiresPython, m) === false);
+      if (drops.length > 0 && held === undefined) held = { version: candidate, ...(next?.requiresPython === undefined ? {} : { requiresPython: next.requiresPython }), drops };
+    }
+    if (held !== undefined) {
+      (result.requiresPython ??= []).push(held);
+      continue;
+    }
+    const knownDates = dates.filter((d): d is string => d !== undefined).sort();
+    const latest = knownDates[knownDates.length - 1];
+    const complete = knownDates.length === dates.length && latest !== undefined;
+    if (complete && staleness(latest, options.today).ageDays >= options.minAgeDays) {
+      result.proposed = candidate;
+      result.proposedReleasedAt = latest;
+      break;
+    }
+    result.heldBack.push(complete ? { version: candidate, releasedAt: latest } : { version: candidate });
+  }
+
+  for (const c of coordinates) {
+    const catalog = known(c);
+    const highest = catalog.reduce((a, b) => (comparePep440(a, b) >= 0 ? a : b));
+    const depthOfLine = Math.max(fixedDepth, lineDepth(version, catalog));
+    if (highest !== version || depthOfLine === 0) continue;
+    const catalogLines = new Set(catalog.map((v) => lineOf(v, depthOfLine)));
+    for (const r of projects.get(c)!.releases) {
+      if (!eligible(r) || comparePep440(r.version, highest) <= 0 || catalogLines.has(lineOf(r.version, depthOfLine))) continue;
+      if (result.newLine === undefined || comparePep440(r.version, result.newLine) > 0) result.newLine = r.version;
+    }
+  }
+  return result;
+}
+
 function statusOf(group: Group, evaluation: Evaluation): GroupStatus {
   if (evaluation.errors.length > 0) return 'error';
   if (evaluation.proposed === undefined) {
     if (evaluation.heldBack.length > 0) return 'held-back';
-    return (evaluation.engines ?? []).length > 0 ? 'engines' : 'up-to-date';
+    if ((evaluation.engines ?? []).length > 0) return 'engines';
+    return (evaluation.requiresPython ?? []).length > 0 ? 'requires-python' : 'up-to-date';
   }
   if (group.holds.length > 0) return 'held';
   if (group.pinOnly) return 'pin';
@@ -357,7 +509,7 @@ function withoutUndefined<T extends object>(value: T): T {
 
 /** Checks every catalog version against Maven Central (through `client`) and returns a deterministic report. */
 export async function checkFreshness(files: CatalogFile[], client: MavenClient, options: CheckOptions): Promise<FreshnessReport> {
-  const collected = collectTargets(files);
+  const collected = collectTargets(files, options.packageRegistry ?? 'npm');
   const { groups, unchecked } = groupTargets(collected.targets);
 
   const catalogVersions = new Map<string, Set<string>>();
@@ -366,13 +518,17 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
   }
   const hasNpm = collected.targets.some((t) => t.registry === 'npm');
   const nodeMajors = hasNpm ? catalogNodeMajors(files) : [];
+  const hasPypi = collected.targets.some((t) => t.registry === 'pypi');
+  const pythonMinors = hasPypi ? catalogPythonMinors(files) : [];
 
   const results = await Promise.all(
     groups.map(async (group): Promise<GroupResult> => {
       const evaluation =
         group.registry === 'npm'
           ? await evaluateNpm(group.coordinates, group.version, group.lines, catalogVersions, options.npm, nodeMajors, options)
-          : await evaluate(group.coordinates, group.version, group.lines, catalogVersions, client, options);
+          : group.registry === 'pypi'
+            ? await evaluatePypi(group.coordinates, group.version, group.lines, catalogVersions, options.pypi, pythonMinors, options)
+            : await evaluate(group.coordinates, group.version, group.lines, catalogVersions, client, options);
       return withoutUndefined({
         status: statusOf(group, evaluation),
         version: group.version,
@@ -397,6 +553,7 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
         ),
         registry: group.registry,
         engines: (evaluation.engines ?? []).length > 0 ? evaluation.engines : undefined,
+        requiresPython: (evaluation.requiresPython ?? []).length > 0 ? evaluation.requiresPython : undefined,
         notes: evaluation.notes,
       });
     }),
@@ -433,6 +590,7 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
     today: options.today,
     minAgeDays: options.minAgeDays,
     ...(hasNpm ? { registries: hasMaven ? ['maven', 'npm'] : ['npm'], nodeMajors } : {}),
+    ...(hasPypi ? { registries: hasMaven ? ['maven', 'pypi'] : ['pypi'], pythonMinors } : {}),
     groups: results,
     generatorPins,
     unchecked: [...collected.unchecked, ...unchecked].sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0)),

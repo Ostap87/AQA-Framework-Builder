@@ -5,7 +5,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { validateCatalog } from '@fb/engine';
 import type { MavenClient } from '../src/freshness/maven.ts';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
+import { collectTargets } from '../src/freshness/targets.ts';
+import { loadOptionFiles } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
+import type { GithubClient } from '../src/metrics/github.ts';
+import { fakeNpm } from './npm-fake.ts';
+import { fakePypi } from './pypi-fake.ts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
 const GUAVA = 'com.google.guava:guava';
@@ -107,14 +112,44 @@ describe('fb freshness', { timeout: 30_000 }, () => {
     }
   });
 
-  it('rejects the Python catalog before any request (R-P14)', async () => {
+  it('checks the Python catalog on PyPI, never on Maven Central or npm, and reports the CI actions and Python minors (plan 9i, N3)', async () => {
     const fail = async (): Promise<never> => {
-      throw new Error('no request expected');
+      throw new Error('no Maven Central or npm request expected');
     };
     const python = join(CATALOG, '..', 'python');
+    const releases: Record<string, Record<string, string>> = {};
+    for (const t of collectTargets(await loadOptionFiles(python), 'pypi').targets) {
+      if (t.registry === 'pypi') (releases[t.coordinates[0]!] ??= {})[t.version] = '2026-11-01';
+    }
+    const pypi = fakePypi(Object.fromEntries(Object.entries(releases).map(([name, r]) => [name, { releases: r }])));
+    const github: GithubClient = {
+      async repository() {
+        throw new Error('not used');
+      },
+      async latestRelease() {
+        return { tag: 'v99.0.0', publishedAt: '2026-12-01' };
+      },
+    };
+    const endoflife = { pythonCycles: async () => [{ name: '3.14', releaseDate: '2025-10-07', eolFrom: '2030-10-31' }] };
+    const npm = fakeNpm({});
+    const dir = mkdtempSync(join(tmpdir(), 'fb-freshness-py-'));
+    dirs.push(dir);
     const { out, io } = capture();
-    expect(await run(['freshness', '--catalog', python, '--today', '2026-12-06'], io, { mavenClient: { versions: fail, releasedAt: fail } })).toBe(1);
-    expect(out.stderr).toContain('fb freshness does not support Python catalogs yet (plan 9a, R-P14)');
-    expect(out.stdout).toBe('');
+    const code = await run(['freshness', '--catalog', python, '--today', '2026-12-17', '--markdown', join(dir, 'report.md')], io, {
+      mavenClient: { versions: fail, releasedAt: fail },
+      npmClient: npm,
+      pypiClient: pypi,
+      githubClient: github,
+      endoflifeClient: endoflife,
+      env: {},
+    });
+    expect(code, out.stderr).toBe(0);
+    expect(out.stdout).toMatch(/^freshness 2026-12-17: 0 bump\(s\)/);
+    expect(pypi.calls.length).toBeGreaterThan(0);
+    expect(npm.calls).toEqual([]);
+    const markdown = readFileSync(join(dir, 'report.md'), 'utf8');
+    expect(markdown).toContain('## Python CI actions (report-only, edit by hand)');
+    expect(markdown).toContain('`astral-sh/setup-uv`');
+    expect(markdown).toContain('| 3.14 | yes | 2025-10-07 | 2030-10-31 |  | supported |');
   });
 });

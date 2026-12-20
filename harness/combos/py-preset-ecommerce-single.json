@@ -1,0 +1,66 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Preset E commerce Retail Single",
+    "artifactId": "py-preset-ecommerce-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypresetecommercesingle",
+    "version": "0.1.0",
+    "description": "The E-commerce / Retail domain preset applied to the default Python selection on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [
+      "mailpit"
+    ],
+    "nonfunctional": [
+      "axe-playwright",
+      "locust",
+      "visual-comparator"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "preset": "ecommerce",
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "a11y": true
+  }
+}

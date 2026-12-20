@@ -92,6 +92,7 @@ const catalog: Catalog = {
     ]),
     preset('finance', [rec('json-b'), rec('zap'), rec('fhir', { preselect: false })]),
     preset('chain', [rec('addon'), rec('zap')]),
+    preset('roles', [rec('zap', { unlessSelected: ['json-a', 'selenium'] }), rec('fhir')]),
   ],
 };
 
@@ -136,6 +137,20 @@ describe('applyPreset (plan 3l)', () => {
       { option: 'json-b', why: 'disabled' },
       { option: 'fhir', why: 'not-preselected' },
     ]);
+  });
+
+  it('skips an option whose role a selected option already fills (unlessSelected), in any step', () => {
+    const filled: Selection['choices'][] = [
+      { build: ['java-21'], tools: ['json-a'] },
+      { build: ['java-21'], web: ['selenium'] },
+    ];
+    for (const choices of filled) {
+      const result = applyPreset(catalog, base(choices), 'roles');
+
+      expect(result.added).toEqual(['fhir']);
+      expect(result.skipped).toEqual([{ option: 'zap', why: 'role-filled' }]);
+    }
+    expect(applyPreset(catalog, base(), 'roles').added).toEqual(['zap', 'fhir']);
   });
 
   it('adds in recommendation order, so an add-on listed before its base is skipped', () => {

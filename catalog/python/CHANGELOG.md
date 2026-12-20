@@ -12,6 +12,46 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.10 - 2026-12-20
+
+Python gains the fourteen domain presets and eight starters of Java and TypeScript; fb freshness, status and metrics check PyPI; fb upgrade upgrades Python projects; the wizard shows build-time estimates per package manager; the SNMP device works while Playwright's sync API runs an event loop. _(plan 9i)_
+
+- Domain presets for Python: the fourteen domains of the Java and TypeScript catalogs pre-select their Python options (FHIR, Faker, axe, ZAP, pip-audit, Kafka, MQTT, gRPC, SNMP, SOAP, pypdf, Mailpit, joserfc, cryptography, tenacity, Locust, …) and write Domain notes into the README, each one a harness combo. A recommendation whose role a chosen option already fills (Playwright's request client next to Requests or HTTPX) stays a recommendation only.
+- Python gains eight starters: web-api, api-only, minimal, api-db, hardware-qat, protocols, web-nonfunctional and web-infrastructure (Playwright variant; Vault under BUSL-1.1), each one a harness combo.
+- Generated output change with `snmp`: `snmp/device.py` sends its asyncio SNMP request from a worker thread when the calling thread already runs an event loop (Playwright's sync API keeps one), which refused asyncio.run before; `tests/hardware/test_snmp.py` gains a test for it, so SNMP projects run one more test.
+- fb freshness, status and metrics (and the weekly freshness bot) check the Python catalog on PyPI: PEP 440 final releases, no yanked releases, no release whose Requires-Python drops a Python minor of the build options; weekly downloads from pypistats.org (kept from the previous metrics.json when rate-limited); the setup-uv and setup-python pins and the Python minors on endoflife.date are reported. New catalog/python/metrics.json.
+- `fb upgrade` now upgrades Python projects. When a pyproject.toml changes, UPGRADE.md names the command that refreshes the lockfile (uv lock / poetry lock, then uv sync / poetry install). fb upgrade never runs or edits a lockfile. pip projects get no note.
+- Build-time estimates per package manager: the wizard shows the approximate install plus first smoke run of a Python project for uv, Poetry or pip (uv measured on 65 harness combos; Poetry estimated as uv + 35 s and pip as uv × 7.18, the median difference and ratio on 5 paired combos each). New catalog/python/build-time.json.
+
+### Added
+
+- Starter `api-db`.
+- Starter `api-only`.
+- Starter `hardware-qat`.
+- Starter `minimal`.
+- Starter `protocols`.
+- Starter `web-api`.
+- Starter `web-infrastructure`.
+- Starter `web-nonfunctional`.
+- Domain preset `automotive`.
+- Domain preset `ecommerce`.
+- Domain preset `edtech`.
+- Domain preset `finance`.
+- Domain preset `gaming`.
+- Domain preset `government`.
+- Domain preset `health-fitness`.
+- Domain preset `insurance`.
+- Domain preset `logistics`.
+- Domain preset `media`.
+- Domain preset `medical`.
+- Domain preset `sport-betting`.
+- Domain preset `telecom`.
+- Domain preset `travel`.
+
+### Changed
+
+- **SNMP (pysnmp)** (`snmp`): generated output changed (see the notes).
+
 ## 2026.12.9 - 2026-12-19
 
 Python gains the infrastructure step: Docker/Podman images, a local Playwright server, four cloud browsers, Selenium Grid, identity providers and secret stores, and axe-core accessibility checks for Selenium and SeleniumBase (plan 9h). _(plan 9h)_

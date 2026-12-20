@@ -30,7 +30,7 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     }
   });
 
-  it('every other language keeps byte-identical copies of the Java schemas (plan 7a, R-T1)', () => {
+  it('every other language keeps byte-identical copies of the Java schemas (plan 7a, R-T1; except Python build-time, R-P566)', () => {
     const catalogsDir = join(catalogDir, '..');
     const others = readdirSync(catalogsDir, { withFileTypes: true })
       .filter((d) => d.isDirectory() && d.name !== 'java')
@@ -40,11 +40,38 @@ describe('catalog JSON Schemas (plan 5c)', () => {
       const copies = readdirSync(join(catalogsDir, language, 'schema')).filter((f) => f.endsWith('.schema.json')).sort();
       expect(copies, language).toEqual(schemaFiles);
       for (const file of schemaFiles) {
+        if (language === 'python' && file === 'build-time.schema.json') continue;
         expect(readFileSync(join(catalogsDir, language, 'schema', file), 'utf8'), `${language}/${file}`).toBe(
           readFileSync(join(schemaDir, file), 'utf8'),
         );
       }
     }
+  });
+
+  it('the Python build-time schema differs from the Java one only in its id, texts, package managers and estimates (plan 9i, R-P566)', () => {
+    type BuildTimeSchema = {
+      $id: string;
+      title: string;
+      properties: {
+        packageManagers: { description: string; propertyNames: { enum: string[] } };
+        estimates?: { propertyNames: { enum: string[] } };
+      };
+    };
+    const python = JSON.parse(
+      readFileSync(join(catalogDir, '..', 'python', 'schema', 'build-time.schema.json'), 'utf8'),
+    ) as BuildTimeSchema;
+    const java = readSchema('build-time.schema.json') as BuildTimeSchema;
+    expect(python.properties.packageManagers.propertyNames.enum).toEqual(['uv', 'poetry', 'pip']);
+    expect(python.properties.estimates?.propertyNames.enum).toEqual(['poetry', 'pip']);
+    expect(java.properties.estimates).toBeUndefined();
+    const neutral = (schema: BuildTimeSchema) => {
+      const copy = structuredClone(schema);
+      copy.$id = copy.title = copy.properties.packageManagers.description = '';
+      copy.properties.packageManagers.propertyNames.enum = [];
+      delete copy.properties.estimates;
+      return copy;
+    };
+    expect(neutral(python)).toEqual(neutral(java));
   });
 
   it('rejects ids that are not kebab case and source URLs that are not https', async () => {

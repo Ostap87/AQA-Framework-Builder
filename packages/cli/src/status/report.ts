@@ -25,12 +25,16 @@ export function statusCounts(report: StatusReport): Record<RepoFindingKind | Art
   };
 }
 
-/** Counts of the npm findings (plan 7i2). */
+/** Counts of the npm (plan 7i2) or PyPI (plan 9i) findings. */
 export function packageCounts(report: StatusReport): Record<PackageFindingKind, number> {
   const count = (k: PackageFindingKind): number => (report.packages?.findings ?? []).filter((f) => f.kind === k).length;
   return {
     deprecated: count('deprecated'),
     'deprecated-latest': count('deprecated-latest'),
+    yanked: count('yanked'),
+    'project-archived': count('project-archived'),
+    'project-deprecated': count('project-deprecated'),
+    'project-quarantined': count('project-quarantined'),
     'package-not-found': count('package-not-found'),
     'version-not-found': count('version-not-found'),
     error: count('error'),
@@ -48,7 +52,10 @@ export function statusSummary(report: StatusReport): string {
     `${c['pom-not-found']} POM not found, ${c.artifactError} error(s))` +
     (report.packages === undefined
       ? ''
-      : `; ${report.packages.checked} npm package versions (${p.deprecated} deprecated, ${p['deprecated-latest']} with a deprecated latest release, ` +
+      : report.packages.registry === 'pypi'
+        ? `; ${report.packages.checked} PyPI project versions (${p.yanked} yanked, ${p['project-archived']} archived, ${p['project-deprecated']} deprecated, ` +
+          `${p['project-quarantined']} quarantined, ${p['package-not-found']} project not found, ${p['version-not-found']} version not found, ${p.error} error(s))`
+        : `; ${report.packages.checked} npm package versions (${p.deprecated} deprecated, ${p['deprecated-latest']} with a deprecated latest release, ` +
         `${p['package-not-found']} package not found, ${p['version-not-found']} version not found, ${p.error} error(s))`)
   );
 }
@@ -67,7 +74,10 @@ export function renderStatusMarkdown(report: StatusReport): string {
     '',
     (report.packages === undefined
       ? "Upstream status of every catalog library (plan 4b): the GitHub repository of each option's `githubRepo` and the Maven Central POM of each catalog artifact version. "
-      : "Upstream status of every catalog library (plans 4b and 7i2): the GitHub repository of each option's `githubRepo` and of each npm package " +
+      : report.packages.registry === 'pypi'
+        ? "Upstream status of every catalog library (plans 4b and 9i): the GitHub repository of each option's `githubRepo` and of each PyPI project " +
+          "(the project's source URL, the option's `sourceUrls`) and the PyPI metadata of each catalog package version (yanked releases, PEP 792 project status). "
+        : "Upstream status of every catalog library (plans 4b and 7i2): the GitHub repository of each option's `githubRepo` and of each npm package " +
         "(the package's `repository`, the option's `sourceUrls`), the Maven Central POM of each catalog artifact version and the npm registry metadata of each catalog package version. ") +
       'Report only: the catalog is not changed; replacing or deprecating an option is a G9 review.',
     '',
@@ -76,7 +86,11 @@ export function renderStatusMarkdown(report: StatusReport): string {
     `- Maven artifacts: ${report.artifacts.checked} versions of ${report.artifacts.coordinates} artifacts checked; relocated: ${c.relocated}; relocated in a newer release: ${c['relocated-later']}; POM not found: ${c['pom-not-found']}; errors: ${c.artifactError}`,
     ...(report.packages === undefined
       ? []
-      : [
+      : report.packages.registry === 'pypi'
+        ? [
+            `- PyPI projects: ${report.packages.checked} versions of ${report.packages.names} projects checked; yanked: ${p.yanked}; archived: ${p['project-archived']}; deprecated: ${p['project-deprecated']}; quarantined: ${p['project-quarantined']}; project not found: ${p['package-not-found']}; version not found: ${p['version-not-found']}; errors: ${p.error}`,
+          ]
+        : [
           `- npm packages: ${report.packages.checked} versions of ${report.packages.names} packages checked; deprecated: ${p.deprecated}; deprecated latest release: ${p['deprecated-latest']}; package not found: ${p['package-not-found']}; version not found: ${p['version-not-found']}; errors: ${p.error}`,
         ]),
     '',
@@ -110,7 +124,7 @@ export function renderStatusMarkdown(report: StatusReport): string {
     `## Inactive repositories (no push for ${report.inactiveDays} days or more; information only)`,
     '',
     ...table(['Repository', 'Last push', 'Days', 'Options'], repos('inactive').map((f) => [link(f.repo), f.pushedAt!, String(f.ageDays!), options(f)])),
-    ...(report.packages === undefined ? [] : npmSections(report)),
+    ...(report.packages === undefined ? [] : report.packages.registry === 'pypi' ? pypiSections(report) : npmSections(report)),
     '## Errors (not checked this run)',
     '',
     ...table(
@@ -143,6 +157,34 @@ function npmSections(report: StatusReport): string[] {
     ...table(
       ['Package', 'Catalog', 'Latest', 'Message', 'Options'],
       packages('deprecated-latest').map((f) => [`\`${f.name}\``, f.version, f.release ?? '', f.message ?? '', options(f)]),
+    ),
+  ];
+}
+
+/** The PyPI sections (plan 9i, N3), only for a Python catalog with packages. */
+function pypiSections(report: StatusReport): string[] {
+  const packages = (kind: PackageFindingKind): PackageFinding[] => (report.packages?.findings ?? []).filter((f) => f.kind === kind);
+  return [
+    '## PyPI projects or versions not found (removed or a wrong name)',
+    '',
+    ...table(
+      ['Project', 'Version', 'Status', 'Options'],
+      [...packages('package-not-found'), ...packages('version-not-found')].map((f) => [`\`${f.name}\``, f.version, f.kind, options(f)]),
+    ),
+    '## Yanked PyPI releases (the catalog version, PEP 592)',
+    '',
+    ...table(['Project', 'Version', 'Reason', 'Options'], packages('yanked').map((f) => [`\`${f.name}\``, f.version, f.message ?? '', options(f)])),
+    '## Archived, deprecated or quarantined PyPI projects (PEP 792)',
+    '',
+    ...table(
+      ['Project', 'Catalog', 'Status', 'Reason', 'Options'],
+      [...packages('project-archived'), ...packages('project-quarantined'), ...packages('project-deprecated')].map((f) => [
+        `\`${f.name}\``,
+        f.version,
+        f.kind.replace('project-', ''),
+        f.message ?? '',
+        options(f),
+      ]),
     ),
   ];
 }
