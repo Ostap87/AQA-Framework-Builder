@@ -360,3 +360,11 @@ Smoke опції працює офлайн на JDK 17, 21 і 25 з Maven і Gra
 ## План 9c: Python, API та протоколи — межа G11 для транзитивних залежностей (2026-12-17)
 
 G11 (релізи віком 0–2 дні UTC притримано) перевіряє лише версії, закріплені в каталозі. Згенерований Python-проєкт не має закоміченого lock-файла (`uv.lock`, `poetry.lock` чи pip-констрейнтів), тож транзитивні залежності резолвер вибирає під час встановлення — і може взяти реліз, якому кілька годин. Нативні бінарні транзитивні пакети тому закріплюються в опції явно, як `pact-python-ffi` 0.5.13.0 в опції `pact` (PyPI, 2026-11-20; найновіший 0.5.14.0 від 2026-12-16 притримано G11; `pact-python` 4.2.0 вимагає `~=0.5.12`). Решта транзитивних залежностей G11 не охоплює, доки проєкт не закомітить свій lock-файл.
+
+## План 9i: Python — доменні пресети, стартери, PyPI у боті свіжості (перевірка 2026-12-19)
+
+Нових версій пакетів немає; `catalogVersion` Python — `2026.12.10` (Java і TypeScript не змінено).
+
+- **Доменні пресети (N1).** Чотирнадцять пресетів `catalog/python/presets/*.yaml` з `verifiedAt` і `sourceUrls`; джерела, перевірені 2026-12-19 (HTTP 200): https://github.com/globocom/m3u8, https://github.com/sangwonl/python-mpegdash, https://grpc.io/docs/languages/python/, https://docs.locust.io/, https://playwright.dev/python/docs/clock, https://docs.python.org/3/library/decimal.html (решта — як у TypeScript 7i1b). Кожен пресет — комбінація `py-preset-<id>-single`.
+- **Стартери (N2).** Вісім стартерів, кожен — комбінація harness, усі PASS на Windows (smoke / повний прогін): `py-starter-api-db-multi` 8/44, `py-starter-api-only-multi` 2/4, `py-starter-hardware-qat-multi` 10/17 (16 до тесту SNMP плану 9i N1), `py-starter-minimal-single` 1/2, `py-starter-protocols-multi` 9/25, `py-starter-web-api-multi` 4/9, `py-starter-web-infrastructure-single` 113/116, `py-starter-web-nonfunctional-single` 7/12.
+- **PyPI і метрики (N3).** Перший `catalog/python/metrics.json` (118 репозиторіїв GitHub, 119 проєктів PyPI, pypistats.org). `githubRepo` у Python оновлено: containers/podman → podman-container-tools/podman, gurock/trcli → sembi-oss/trcli, seperman/deepdiff → qlustered/deepdiff, заархівований googleapis/python-storage → googleapis/google-cloud-python (монорепозиторій google-cloud-storage). У Java ще старі назви podman і trcli, у TypeScript — trcli.

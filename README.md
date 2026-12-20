@@ -99,8 +99,12 @@ with `develop = true` (after editing a module's `pyproject.toml`, run `poetry lo
 then `pip install --no-deps -e <module> …` for every module (always install them all with that one command); the module
 names and renames are the same as Java and TypeScript. An option's `taggedRuns` (as in TypeScript) turns its tests
 into a pytest marker left out of the default run (one `addopts -m "not …"`); `pytest -m docker` runs the Docker
-ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has no presets or starters yet, and `fb metrics` / `status` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
-Python catalog they stop with an error (exit code 1). `fb upgrade` upgrades Python projects too (plan 9i), see
+ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has the fourteen domain presets of
+Java and TypeScript and eight starters (plan 9i, see [Web app](#web-app)). `fb freshness`, `fb status` and `fb metrics`
+(and the weekly freshness bot) check the Python catalog on PyPI (plan 9i): `Requires-Python` keeps the catalog's
+Python minors, weekly downloads come from pypistats.org (kept from the previous `metrics.json` when it is
+rate-limited), and the report lists the setup-uv/setup-python pins and the Python minors on endoflife.date.
+`fb upgrade` upgrades Python projects too (plan 9i), see
 [Upgrading a generated project](#upgrading-a-generated-project). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
@@ -263,12 +267,15 @@ What the app offers:
   domain withdraws what the previous one added and you have not touched; a starter keeps the domain. The CLI applies a
   preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain. TypeScript has the
   same fourteen domains (plan 7i1b), recommending its own options (for example FHIR through fhir-kit-client, Faker,
-  Kafka, gRPC, SOAP) with notes rewritten for Node.js.
+  Kafka, gRPC, SOAP) with notes rewritten for Node.js. Python has them too (plan 9i), recommending its own options (for
+  example FHIR through fhir.resources, Faker, Kafka, gRPC, SNMP, Locust); mobile and SWIFT stay notes only.
 - **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
   project details; the notice offers your previous selection back. Each starter is a harness combo. TypeScript has
-  six of them (plan 7i1a): Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols.
+  six of them (plan 7i1a): Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols. Python
+  has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API; Web with
+  containers and infrastructure uses Playwright.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,
@@ -714,6 +721,10 @@ templates, new selection) and the file on disk.
 - Python: `fb upgrade` never runs or edits `uv.lock` / `poetry.lock`. When a `pyproject.toml` changes, `UPGRADE.md`
   names the command that refreshes the lockfile (`uv lock` or `poetry lock`, then `uv sync` / `poetry install`): run
   it and commit the lockfile with the upgrade. After a package-manager change, delete the old lockfile. pip has none.
+- Python projects generated before the Python catalog reached main (catalogVersion below 2026.12.8, from the
+  `plan/python-main` branch) have no generating commit on main's first-parent history, so the upgrade falls back to
+  two-way mode; pass `--base-ref <commit>` with the `plan/python-main` commit that generated the project to get the
+  three-way merge.
 
 The original generation is rebuilt from this repository: with the current generator when the project's
 `catalogVersion` is the current one, otherwise from the git commit that has that `catalogVersion` (the CLI must run

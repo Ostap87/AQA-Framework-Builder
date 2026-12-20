@@ -207,6 +207,14 @@ token from `GITHUB_TOKEN` or `GH_TOKEN` only) and the build-time estimate with `
 followed by `node harness/build-times.mjs --language typescript --timings <harness output>/timings.json`; commit
 `catalog/typescript/metrics.json` and `catalog/typescript/build-time.json`.
 
+**PyPI: the freshness bot and metrics (plan 9i).** "Catalog freshness" checks `catalog/python` on PyPI too (the
+registry follows `language` in catalog.json): PEP 440 order, final releases of 2 to 4 numbers only, no yanked
+releases, G11 on the first upload, and no release whose `Requires-Python` drops a Python minor of the `build` options.
+After a Python-only bump it runs the py-* combos and a Java/TypeScript identity check. The setup-uv pin (by commit) and
+setup-python, and the Python minors on endoflife.date, are report-only: edit
+`packages/generator/src/python/package-manager.ts` and the workflows by hand. Run it locally with
+`npm run fb -- freshness --catalog catalog/python`.
+
 **Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in
 `packages` (`name` normalized as PEP 503 — lowercase, `-` — the exact `version` from PyPI, `dev: true` for the `dev`
 dependency group, else `[project] dependencies`); the generated `pyproject.toml` pins them with `==`, sorted by name.
@@ -568,6 +576,12 @@ npm run app:e2e                          # the web app in a browser
 
 `npm run app:e2e` uses Playwright; without its browsers, use an installed one: `PW_CHANNEL=msedge` (PowerShell:
 `$env:PW_CHANNEL='msedge'; npm run app:e2e`). See the README for the harness options.
+
+`npm run harness:upgrade` also runs the Python cases `py-single`, `py-multi`, `py-add-option` and `py-conflict`
+(plan 9i; three of them start from main's cb73d89): they need uv (`HARNESS_UV` or `PATH`) and a uv-managed Python 3.14, check
+that `uv.lock` / `poetry.lock` stay byte-identical and that the `- Lockfile:` note of `UPGRADE.md` names the refresh
+command, then lock, install and run `pytest -m smoke`. A new `from` commit of a case must be a first-parent commit of
+main.
 
 ## Commits and pull requests
 
