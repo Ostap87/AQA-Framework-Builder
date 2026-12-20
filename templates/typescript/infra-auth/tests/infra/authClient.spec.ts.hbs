@@ -301,6 +301,31 @@ test.describe('AuthClient (OIDC stub)', () => {
       expect(message).not.toContain(FAKE);
     }
     expect(messages[2]).toContain('must be an https URL');
+    // The userinfo_endpoint, which a test calls with the bearer token, is checked the same way.
+    const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];
+    for (const [i, userinfo] of userinfos.entries()) {
+      const document = {
+        issuer: `${issuer}/userinfo${i}`,
+        token_endpoint: `${issuer}/token`,
+        userinfo_endpoint: userinfo,
+      };
+      routes.set(`/userinfo${i}/.well-known/openid-configuration`, (res) => json(res, 200, JSON.stringify(document)));
+      const message = await failure(new AuthClient(settings({ issuer: `${issuer}/userinfo${i}` })));
+
+      expect(message, userinfo).toContain('userinfo_endpoint');
+      expect(message, userinfo).toContain(i === 0 ? 'plain URL' : 'must be an https URL');
+      expect(message, userinfo).not.toContain(FAKE);
+    }
+    const valid = {
+      issuer: `${issuer}/userinfo2`,
+      token_endpoint: `${issuer}/token`,
+      userinfo_endpoint: `${issuer}/me`,
+    };
+    routes.set('/userinfo2/.well-known/openid-configuration', (res) => json(res, 200, JSON.stringify(valid)));
+    const discovery = await new AuthClient(settings({ issuer: `${issuer}/userinfo2` })).discovery();
+
+    expect(discovery.userinfo_endpoint).toBe(`${issuer}/me`);
+    expect(tokenRequests).toHaveLength(0);
 
     // allowHttp (AUTH_ALLOW_HTTP) does not let an https issuer send the credentials to http on another host.
     const tls = 'https://idp.example.test/tls';

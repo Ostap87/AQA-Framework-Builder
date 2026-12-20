@@ -6,8 +6,8 @@
  * has no secret (a public client). A token is cached until 30 seconds before it expires. Plain `fetch`, no library: one
  * token request needs none.
  *
- * The issuer, the token URL and the discovered token endpoint must be plain https URLs (no user info, no fragment), the
- * issuer without a query either; http is allowed only to localhost, 127.0.0.1 and ::1, or with `allowHttp`
+ * The issuer, the token URL and the discovered token and userinfo endpoints must be plain https URLs (no user info, no
+ * fragment), the issuer without a query either; http is allowed only to localhost, 127.0.0.1 and ::1, or with `allowHttp`
  * (AUTH_ALLOW_HTTP=true) for a test provider without TLS. The issuer of the discovery document must be the configured
  * one (OpenID Connect Discovery 1.0, section 4.3). Redirects are not followed, and a token is cached for one day at
  * most, whatever `expires_in` says.
@@ -35,6 +35,7 @@ export interface AuthSettings {
 export interface Discovery {
   issuer: string;
   token_endpoint: string;
+  /** Checked as the token endpoint; call it without following a redirect (`redirect: 'manual'`): it gets the token. */
   userinfo_endpoint?: string;
 }
 
@@ -271,7 +272,10 @@ export class AuthClient {
     return {
       issuer: announced,
       token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`, true, allowHttp),
-      ...(typeof userinfo === 'string' ? { userinfo_endpoint: userinfo } : {}),
+      // A test sends the bearer token to it: the same rules as for the token endpoint.
+      ...(typeof userinfo === 'string' && userinfo !== ''
+        ? { userinfo_endpoint: this.#checkedUrl(userinfo, `the userinfo_endpoint of ${url}`, true, allowHttp) }
+        : {}),
     };
   }
 

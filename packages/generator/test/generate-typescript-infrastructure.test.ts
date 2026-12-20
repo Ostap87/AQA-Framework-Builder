@@ -287,6 +287,19 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(text(tree, 'README.md')).toContain('is refused without being echoed\n(percent-encode a literal `@` as `%40`)');
   });
 
+  it('the discovered userinfo_endpoint is checked as the token endpoint; the Keycloak example does not follow a redirect (S-2)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    expect(text(tree, 'src/auth/authClient.ts')).toContain(
+      '? { userinfo_endpoint: this.#checkedUrl(userinfo, `the userinfo_endpoint of ${url}`, true, allowHttp) }',
+    );
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(13);
+    const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
+    expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
+    expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");
+  });
+
   it('AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint on another host (FU-7)', () => {
     const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
     const client = text(tree, 'src/auth/authClient.ts');
