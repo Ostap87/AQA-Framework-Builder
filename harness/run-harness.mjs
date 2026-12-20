@@ -160,8 +160,12 @@
 //   be set exactly when docker is one of the tags; with HARNESS_DOCKER=1 a third run `pytest -m docker` (`-n 0` with
 //   pytest-xdist) must then execute at least one test (none without examples). `a11y` (plan 9h, L1) likewise must be set
 //   exactly when a11y is one of the tags; a run `pytest -m a11y` must then execute at least one test (none without
-//   examples): axe-core against the demo pages, in the browser of the other runs. Python combos are not written to
-//   timings.json.
+//   examples): axe-core against the demo pages, in the browser of the other runs. Plan 9i (N4): a passed Python combo is
+//   written to timings.json under `python` (package manager, seconds of the install commands, from `uv sync` /
+//   `poetry env use` / `python -m venv` to the last install, and of the first smoke run), which
+//   `node harness/build-times.mjs --language python` turns into catalog/python/build-time.json. With
+//   HARNESS_PYTHON_PACKAGE_MANAGER=uv|poetry|pip every Python combo runs with that package manager instead of its own
+//   (uv: no buildtool option; Poetry, pip: the buildtool option that pins it), so one combo can be timed with each.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -181,6 +185,7 @@ import {
   pythonExpectProblems, pythonTaggedRunArgs, pythonTaggedRunsOf, taggedCollectionProblem, taggedLeakProblem, taggedRunCountProblem,
   modulesInPlaceProblem, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonModulesOf, pythonPackagesProbe, pythonReportOutputs,
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
+  withPythonPackageManager,
 } from './python-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -215,6 +220,8 @@ const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
 const RUN_NONFUNCTIONAL = process.env.HARNESS_NONFUNCTIONAL === '1';
 const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_GITLEAKS) : undefined;
+// Plan 9i (N4): uv, poetry or pip instead of every Python combo's own package manager (build-time measurement).
+const FORCED_PYTHON_PACKAGE_MANAGER = process.env.HARNESS_PYTHON_PACKAGE_MANAGER || undefined;
 // Built at run time so that a secret scan of this repository does not report the harness itself.
 const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
 
@@ -1097,7 +1104,9 @@ function samePath(a, b) {
 
 /** Runs a Python combo (plan 9a R-P16; see the header). */
 async function runPythonCombo(name) {
-  const { selection, expect } = readCombo(join(COMBOS_DIR, `${name}.json`));
+  const combo = readCombo(join(COMBOS_DIR, `${name}.json`));
+  const { expect } = combo;
+  let { selection } = combo;
   const problems = pythonExpectProblems(expect);
   if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
   if (selection.project?.artifactId !== name) {
@@ -1117,6 +1126,11 @@ async function runPythonCombo(name) {
   let pm;
   try {
     const catalog = await loadCatalogFromDir(join(REPO_ROOT, 'catalog', 'python'));
+    if (FORCED_PYTHON_PACKAGE_MANAGER) {
+      const forced = withPythonPackageManager(catalog, selection.choices, FORCED_PYTHON_PACKAGE_MANAGER);
+      if (forced.problem) return { result: 'FAIL', note: forced.problem };
+      selection = { ...selection, choices: forced.choices };
+    }
     catalogUv = catalogUvVersion(catalog, selection.choices, pickVariant);
     pm = catalogPackageManager(catalog, selection.choices, pickVariant);
   } catch (error) {
@@ -1193,10 +1207,12 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   const a11yProblem = pythonTagExpectProblem(expect, tags, 'a11y');
   if (a11yProblem) return fail(a11yProblem);
   const counts = [`Python ${needed}`, uvSetup.version];
+  const installStarted = performance.now();
   for (const install of pythonInstallCommands(pm.tool, tools)) {
     const failed = await exec(install, install.run);
     if (failed) return failed;
   }
+  const installSeconds = Number(((performance.now() - installStarted) / 1000).toFixed(1));
   const versionCommand = packageManagerVersionCommand(pm.tool, tools);
   if (versionCommand) {
     const shown = spawnSync(versionCommand.command, versionCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
@@ -1317,7 +1333,12 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
     const runProblem = taggedRunCountProblem('a11y', a11y.executed, examples);
     if (runProblem) return fail(runProblem);
   }
-  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
+  // Plan 9i (N4): the install and the first smoke run feed catalog/python/build-time.json (harness/build-times.mjs).
+  return {
+    result: 'PASS',
+    note: `${channel}, ${counts.join(', ')}`,
+    pythonTiming: { packageManager: pm.tool, installSeconds, smokeSeconds },
+  };
 }
 
 function allCombos() {
@@ -1388,8 +1409,14 @@ function writeTimings(rows) {
   // Plan 7i2: TypeScript combos under their own key (install and smoke seconds, package manager); Java stays in `combos`.
   const node = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.nodeTiming !== undefined).map((r) => [r.name, r.nodeTiming]));
   const typescript = Object.keys(node).length === 0 ? {} : { typescript: node };
+  // Plan 9i (N4): Python combos likewise under `python`.
+  const py = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.pythonTiming !== undefined).map((r) => [r.name, r.pythonTiming]));
+  const python = Object.keys(py).length === 0 ? {} : { python: py };
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(join(OUT_DIR, 'timings.json'), `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos, ...typescript }, null, 2)}\n`);
+  writeFileSync(
+    join(OUT_DIR, 'timings.json'),
+    `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos, ...typescript, ...python }, null, 2)}\n`,
+  );
 }
 
 process.exitCode = await main();

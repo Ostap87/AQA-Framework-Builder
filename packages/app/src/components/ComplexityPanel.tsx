@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { buildTimeFor, complexity, staleness, STALE_AFTER_DAYS, verifiedRange } from '@fb/engine';
-import type { OptionId, ResolvedProject, StepId } from '@fb/engine';
+import type { BuildTimePackageManager, OptionId, ResolvedProject, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { TodayContext } from '../model/today.ts';
 import { WhatsNew } from './WhatsNew.tsx';
@@ -23,10 +23,11 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
   const names = (ids: OptionId[]) => ids.map(name).join(', ');
   const level = t(`complexity.${c.level}`);
   const buildTime = resolved.catalog.buildTime;
-  // Plan 7i2: an npm catalog measures each package manager; npm (no packageManager option) is the default.
+  // Plan 7i2: an npm catalog measures each package manager; npm (no packageManager option) is the default. Plan 9i: in
+  // the Python catalog the build option pins uv, so uv is the default there without a buildtool option.
   const manager = buildTime?.packageManagers === undefined ? undefined : (packageManagerOf(resolved) ?? 'npm');
   const time = buildTimeFor(buildTime, c.level, manager);
-  const ownTime = manager !== undefined && buildTime?.packageManagers?.[manager as 'npm' | 'pnpm' | 'yarn']?.[c.level] !== undefined;
+  const ownTime = manager !== undefined && buildTime?.packageManagers?.[manager as BuildTimePackageManager]?.[c.level] !== undefined;
   const dates = resolved.options.map((o) => o.option.verifiedAt);
   const range = verifiedRange(dates);
   const stale = dates.filter((d) => staleness(d, today).stale).length;
@@ -91,8 +92,16 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
   );
 }
 
-/** The package manager of the selection (`pnpm` of `pnpm@12.29.0`), from the resolved variants' `packageManager`. */
+/**
+ * The package manager of the selection (`pnpm` of `pnpm@12.29.0`), from the resolved variants' `packageManager`: the
+ * last one in step order (plan 9i), because a Python build option pins uv and a later buildtool option (Poetry, pip)
+ * replaces it. A TypeScript selection has at most one.
+ */
 function packageManagerOf(resolved: ResolvedProject): string | undefined {
-  const spec = resolved.options.map((o) => o.variant.packageManager).find((p) => p !== undefined);
+  const order = new Map(resolved.catalog.steps.map((s) => [s.id, s.order]));
+  const spec = resolved.options
+    .filter((o) => o.variant.packageManager !== undefined)
+    .sort((a, b) => (order.get(a.option.step) ?? 0) - (order.get(b.option.step) ?? 0))
+    .at(-1)?.variant.packageManager;
   return spec === undefined ? undefined : spec.slice(0, spec.indexOf('@'));
 }

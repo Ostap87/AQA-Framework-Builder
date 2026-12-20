@@ -340,9 +340,12 @@ export interface CatalogBuildTime {
   host: string;
   basis: I18n;
   levels: Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>;
-  /** The same per package manager (plan 7i2, npm catalogs); the wizard prefers the selected one's. */
-  packageManagers?: Partial<Record<'npm' | 'pnpm' | 'yarn', Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>>>;
+  /** The same per package manager (plan 7i2 npm catalogs, plan 9i Python); the wizard prefers the selected one's. */
+  packageManagers?: Partial<Record<BuildTimePackageManager, Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>>>;
 }
+
+/** The package managers `build-time.json` may measure: npm, pnpm, Yarn (plan 7i2) and uv, Poetry, pip (plan 9i). */
+export type BuildTimePackageManager = 'npm' | 'pnpm' | 'yarn' | 'uv' | 'poetry' | 'pip';
 
 export interface Step {
   id: StepId;
