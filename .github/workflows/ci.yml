@@ -56,6 +56,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # Plan 9i (R-P642): main runs of Dec 2026 took up to 231 min on Ubuntu and 298 min on Windows, before the 22 new
+    # py-preset-*/py-starter-* combos (about 35 min more on a workstation). Ubuntu: measured plus a margin; Windows: the
+    # 360-min ceiling of GitHub-hosted runners, now set on purpose. The harness also limits every combo (30 min).
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 360 || 320 }}
     steps:
       - uses: actions/checkout@v7
 

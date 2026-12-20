@@ -14,6 +14,8 @@
 // - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on). Gradle
 //   does not read it; GRADLE_OPTS / the Gradle user home's gradle.properties configure a Gradle run instead.
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
+// - Time limit per combo (plan 9i, R-P642): HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: none). A combo still
+//   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
 //       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
@@ -187,6 +189,7 @@ import {
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
   withPythonPackageManager,
 } from './python-combo.mjs';
+import { comboTimeoutMinutes, createComboGuard, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
@@ -222,6 +225,10 @@ const RUN_NONFUNCTIONAL = process.env.HARNESS_NONFUNCTIONAL === '1';
 const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_GITLEAKS) : undefined;
 // Plan 9i (N4): uv, poetry or pip instead of every Python combo's own package manager (build-time measurement).
 const FORCED_PYTHON_PACKAGE_MANAGER = process.env.HARNESS_PYTHON_PACKAGE_MANAGER || undefined;
+// Plan 9i (integration review I-3, R-P642): minutes per combo before its processes are killed and it FAILs (0: no limit).
+const COMBO_TIMEOUT_MINUTES = comboTimeoutMinutes();
+// The guard of the running combo: tracks its child processes and, after its time limit, refuses new ones.
+let comboGuard;
 // Built at run time so that a secret scan of this repository does not report the harness itself.
 const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
 
@@ -255,9 +262,11 @@ function javaEnvFor(needed) {
 
 /** Runs a command with stdout and stderr appended to `logPath`; resolves to the exit code. */
 function runLogged(command, args, options, logPath) {
+  if (comboGuard?.expired) return Promise.resolve({ code: 1, error: new Error('the combo ran out of time') });
   const fd = openSync(logPath, 'a');
   return new Promise((resolve) => {
     const child = spawn(command, args, { ...options, stdio: ['ignore', fd, fd] });
+    comboGuard?.track(child);
     // The child holds its own copy of the descriptor.
     closeSync(fd);
     // 'close' may follow 'error'; the first settles the promise.
@@ -1366,6 +1375,11 @@ async function main() {
   }
   if (process.env.MAVEN_ARGS) console.log(`MAVEN_ARGS: ${process.env.MAVEN_ARGS}`);
   console.log(GITLEAKS ? `Secret scan: ${GITLEAKS}` : 'Secret scan skipped: HARNESS_GITLEAKS not set (not a SKIP; the combos still run)');
+  console.log(
+    COMBO_TIMEOUT_MINUTES > 0
+      ? `Time limit per combo: ${COMBO_TIMEOUT_MINUTES} min (HARNESS_COMBO_TIMEOUT_MINUTES)`
+      : 'Time limit per combo off (HARNESS_COMBO_TIMEOUT_MINUTES)',
+  );
 
   const rows = [];
   for (const name of names) {
@@ -1374,10 +1388,23 @@ async function main() {
     let outcome;
     try {
       const language = comboLanguage(name);
-      outcome =
-        language === 'typescript' ? await runNodeCombo(name) : language === 'python' ? await runPythonCombo(name) : await runCombo(name);
+      const run = language === 'typescript' ? runNodeCombo : language === 'python' ? runPythonCombo : runCombo;
+      comboGuard = createComboGuard();
+      const limited = await withTimeLimit(() => run(name), { ms: COMBO_TIMEOUT_MINUTES * 60_000, guard: comboGuard });
+      if (limited.timedOut) {
+        const logPath = join(OUT_DIR, `${name}.log`);
+        outcome = {
+          result: 'FAIL',
+          note: `timeout: still running after ${COMBO_TIMEOUT_MINUTES} min (HARNESS_COMBO_TIMEOUT_MINUTES), its processes were killed`,
+          ...(existsSync(logPath) ? { logPath } : {}),
+        };
+      } else {
+        outcome = limited.outcome;
+      }
     } catch (error) {
       outcome = { result: 'FAIL', note: error instanceof Error ? error.message : String(error) };
+    } finally {
+      comboGuard = undefined;
     }
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     rows.push({ name, ...outcome, seconds });

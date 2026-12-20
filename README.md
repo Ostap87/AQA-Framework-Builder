@@ -689,6 +689,11 @@ and printing which run holds the lock, until the first run ends. A lock is stale
 its process is gone, when it was created before the last boot, or when it is older than `HARNESS_LOCK_MAX_HOURS`
 (default 12). `HARNESS_LOCK=<path>` moves the lock file, and `HARNESS_LOCK=off` turns the lock off.
 
+Every combo has a time limit, `HARNESS_COMBO_TIMEOUT_MINUTES` (default 30; `0` or `off` turns it off). The longest
+combo in CI takes about 5 minutes. When a combo is still running at the limit, the harness kills the process tree of the
+command it runs (a hung browser teardown, for example), marks the combo FAIL with "timeout" and goes on with the next
+combo.
+
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
 generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
 would (a new test class, a changed property, a README paragraph, a deleted example test), upgrades them with the current
