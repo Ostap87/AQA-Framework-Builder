@@ -210,7 +210,7 @@ export class AuthClient {
     if (parsed === undefined) {
       // Not shown: the user info can hold a password.
       throw new Error(
-        `AuthClient: ${what} must be a plain URL, without user info, an @ after its host, a backslash, whitespace or control characters.`,
+        `AuthClient: ${what} must be a plain URL, without user info, an @ after its host (percent-encode a literal @ as %40), a backslash, whitespace or control characters.`,
       );
     }
     if (!query && (url.includes('?') || url.includes('#'))) {

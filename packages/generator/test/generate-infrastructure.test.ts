@@ -298,12 +298,23 @@ describe('Infrastructure step (plan 3k)', () => {
     const tree = treeOf('single', { infrastructure: ['okta'] });
     const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
     expect(client).toContain('|| (uri.getRawQuery() != null && uri.getRawQuery().contains("@"))');
-    expect(client).toContain('must be a plain URL, without user info, an @ after its host, a"');
+    expect(client).toContain('must be a plain URL, without user info, an @ after its host"');
     const smoke = text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`);
     expect(smoke.slice(smoke.indexOf('void urlWithUserInfoIsRefused'), smoke.indexOf('void httpOnlyToLocalhost'))).toContain(
       '"https://svc:12?" + fake + "@idp.example.test/realms/x",',
     );
     expect(text(tree, 'README.md')).toContain('or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`)');
+  });
+
+  it('AuthClient: the error for an @ after the host tells how to keep a literal @ (Q-3)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    expect(text(tree, `${MAIN}/core/auth/AuthClient.java`)).toContain(
+      '+ " (percent-encode a literal @ as %40), a backslash, whitespace or control characters");',
+    );
+    expect(text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`)).toContain(
+      'assertTrue(message.contains("percent-encode a literal @ as %40"), message);',
+    );
+    expect(text(tree, 'README.md')).toContain('is refused without being echoed (percent-encode a literal `@` as `%40`)');
   });
 
   it('AuthClient: AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint elsewhere (FU-7)', () => {

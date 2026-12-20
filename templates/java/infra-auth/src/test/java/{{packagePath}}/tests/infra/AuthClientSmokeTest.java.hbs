@@ -224,6 +224,7 @@ class AuthClientSmokeTest extends BaseTest {
                 String message = failure(new AuthClient(settings));
 
                 assertTrue(message.contains("plain URL") && !message.contains("fake-password"), message);
+                assertTrue(message.contains("percent-encode a literal @ as %40"), message);
                 assertFalse(settings.toString().contains("fake-password") || settings.toString().contains("fake-secret"),
                     settings.toString());
             }

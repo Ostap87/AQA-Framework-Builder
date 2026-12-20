@@ -241,8 +241,8 @@ public final class AuthClient {
         URI uri = plainUrl(url);
         if (uri == null) {
             // Not shown: the user info can hold a password.
-            throw new IllegalStateException(what + " must be a plain URL, without user info, an @ after its host, a"
-                + " backslash, whitespace or control characters");
+            throw new IllegalStateException(what + " must be a plain URL, without user info, an @ after its host"
+                + " (percent-encode a literal @ as %40), a backslash, whitespace or control characters");
         }
         if (!query && (url.indexOf('?') >= 0 || url.indexOf('#') >= 0)) {
             // Not shown either: a password that looks like a port, then a ? or # (https://svc:12?pw@idp), reads as a query.

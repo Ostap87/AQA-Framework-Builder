@@ -205,6 +205,7 @@ test.describe('AuthClient (OIDC stub)', () => {
         const message = await failure(new AuthClient(refused));
 
         expect(message, url).toContain('plain URL');
+        expect(message, url).toContain('percent-encode a literal @ as %40');
         expect(message, url).not.toContain(FAKE);
         expect(describeAuthSettings(refused), url).not.toContain(FAKE);
         expect(describeAuthSettings(refused), url).not.toContain(CLIENT_SECRET);

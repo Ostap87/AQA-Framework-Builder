@@ -269,11 +269,22 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
     const client = text(tree, 'src/auth/authClient.ts');
     expect(client).toContain("parsed.search.includes('@') ||");
-    expect(client).toContain('must be a plain URL, without user info, an @ after its host, a backslash,');
+    expect(client).toContain('must be a plain URL, without user info, an @ after its host (percent-encode');
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
     const plain = spec.slice(spec.indexOf("'a URL that can hide a password"), spec.indexOf("'http only to localhost"));
     expect(plain).toContain("'https://svc:12?' + FAKE + '@idp.example.test/realms/x',");
     expect(text(tree, 'README.md')).toContain('or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`)');
+  });
+
+  it('the error for an @ after the host tells how to keep a literal @ (Q-3)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    expect(text(tree, 'src/auth/authClient.ts')).toContain(
+      'an @ after its host (percent-encode a literal @ as %40), a backslash, whitespace or control characters.`,',
+    );
+    expect(text(tree, 'tests/infra/authClient.spec.ts')).toContain(
+      "expect(message, url).toContain('percent-encode a literal @ as %40');",
+    );
+    expect(text(tree, 'README.md')).toContain('is refused without being echoed\n(percent-encode a literal `@` as `%40`)');
   });
 
   it('AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint on another host (FU-7)', () => {
