@@ -220,9 +220,9 @@ commit) and setup-python, and the Python minors on endoflife.date, are report-on
 **The bot's jobs (plan 9i, security review RN3-1).** The job `freshness` of the workflow fetches, bumps and runs
 the gates with `contents: read` and a checkout without stored credentials. Before any gate runs the bumped packages,
 it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 1 day) and the
-reports, and reports the SHA-256 of each as a job output. It saves no cache by configuration: Gradle is restore-only,
-Maven, npm and uv are not cached (code a gate runs can still write the Actions cache on purpose; that is a tracked
-follow-up). The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
+reports, and reports the SHA-256 of each as a job output. It saves no cache by configuration: Gradle and uv are
+restore-only, Maven and npm are not cached (code a gate runs can still write the Actions cache on purpose; that is a
+tracked follow-up). The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
 create-pull-request gets the job token) runs only when the catalogs changed. It checks both hashes and that the
 artifacts hold only the expected files. It also checks that the patch only creates, changes or deletes regular
 `.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, with no path segment
