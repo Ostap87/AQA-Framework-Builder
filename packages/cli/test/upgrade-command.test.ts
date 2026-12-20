@@ -15,13 +15,15 @@ const README_LINE = 'The e-mail address of `user()` always starts with that id';
 
 let tmp: string;
 let pristine: string;
+// One full generation, and removing every project the tests copied: on a loaded machine either can take longer than
+// Vitest's default 10 s hook timeout, so both hooks get the same 60 s the tests below have.
 beforeAll(async () => {
   tmp = mkdtempSync(join(tmpdir(), 'fb-upgrade-'));
   const io = { stdout: () => {}, stderr: (s: string) => process.stderr.write(s) };
   expect(await run(['generate', '--selection', COMBO, '--out', join(tmp, 'pristine')], io)).toBe(0);
   pristine = join(tmp, 'pristine', 'api-only-multi');
-});
-afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+}, 60_000);
+afterAll(() => rmSync(tmp, { recursive: true, force: true }), 60_000);
 
 let counter = 0;
 /** A fresh copy of the generated project. */
