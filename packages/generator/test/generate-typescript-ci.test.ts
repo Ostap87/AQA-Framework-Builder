@@ -105,13 +105,15 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
   });
 
   it('GitHub Actions checks out without persisting the token and keeps artifacts 7 days in every job; Jenkins drops archived files after 7 days', () => {
-    const tree = ciProject('github-actions', { nonfunctional: ['axe-playwright', 'playwright-visual'] });
+    const tree = ciProject('github-actions', { quality: ['sonar', 'gitleaks'], nonfunctional: ['axe-playwright', 'playwright-visual'] });
     const jobs = parse(text(tree, '.github/workflows/tests.yml'))['jobs'] as Record<string, any>;
-    expect(Object.keys(jobs)).toEqual(['tests', 'nonfunctional', 'visual']);
+    expect(Object.keys(jobs)).toEqual(['tests', 'sonar', 'secrets', 'nonfunctional', 'visual']);
     for (const [name, job] of Object.entries(jobs)) {
       const uses = (prefix: string) => job['steps'].filter((s: any) => String(s['uses']).startsWith(prefix));
       expect(uses('actions/checkout@').map((s: any) => s['with']['persist-credentials']), name).toEqual([false]);
-      expect(uses('actions/upload-artifact@').map((s: any) => s['with']['retention-days']), name).toEqual([7]);
+      expect(uses('actions/upload-artifact@').map((s: any) => s['with']['retention-days']), name).toEqual(
+        ['sonar', 'secrets'].includes(name) ? [] : [7],
+      );
     }
     expect(text(ciProject('jenkins'), 'Jenkinsfile')).toContain("buildDiscarder(logRotator(numToKeepStr: '30', artifactDaysToKeepStr: '7'))");
   });

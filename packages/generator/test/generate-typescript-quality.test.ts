@@ -180,7 +180,7 @@ describe('Gitleaks (plan 7f1d1)', () => {
   it('the CI jobs fetch the full history, skip the nightly run and fit each CI file format', () => {
     const github = yamlOf(ciTree('github-actions', ['gitleaks']), CI_FILES['github-actions']!);
     expect(github['jobs']['secrets']['if']).toBe("github.event_name != 'schedule'");
-    expect(github['jobs']['secrets']['steps'][0]).toEqual({ uses: 'actions/checkout@v7', with: { 'fetch-depth': 0 } });
+    expect(github['jobs']['secrets']['steps'][0]).toEqual({ uses: 'actions/checkout@v7', with: { 'fetch-depth': 0, 'persist-credentials': false } });
 
     const gitlab = yamlOf(ciTree('gitlab-ci', ['gitleaks']), CI_FILES['gitlab-ci']!);
     expect(gitlab['secrets']).toMatchObject({
@@ -298,7 +298,7 @@ describe('SonarQube (plan 7f1d1)', () => {
     const sonar = github['jobs']['sonar'];
     expect(sonar['if']).toBe("github.event_name != 'schedule'");
     expect(sonar['env']).toMatchObject({ SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}', SONAR_HOST_URL: '${{ vars.SONAR_HOST_URL }}' });
-    expect(sonar['steps'].find((s: Yaml) => s['uses'] === 'actions/checkout@v7')['with']).toEqual({ 'fetch-depth': 0 });
+    expect(sonar['steps'].find((s: Yaml) => s['uses'] === 'actions/checkout@v7')['with']).toEqual({ 'fetch-depth': 0, 'persist-credentials': false });
     for (const step of sonar['steps'].slice(1)) expect(step['if']).toBe("env.SONAR_TOKEN != ''");
 
     const gitlab = yamlOf(ciTree('gitlab-ci', ['sonar']), CI_FILES['gitlab-ci']!);
