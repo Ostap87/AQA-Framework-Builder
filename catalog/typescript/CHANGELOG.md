@@ -16,7 +16,7 @@ edit this file by hand.
 
 Two more starters for TypeScript, as in the Java catalog: Web with non-functional checks (axe-core, Playwright screenshot comparison and Gatling JS) and Web with containers and infrastructure (Docker, a Playwright server, Keycloak and HashiCorp Vault), each one a harness combo that builds and tests exactly that selection. _(TS starters parity)_
 
-- Gatling JS stands in for the Gatling of the Java starter (the same engine and HTML report); its first perf:gatling run downloads the Gatling bundle with its own GraalVM (about 400 MB). The infrastructure starter has no API client and runs the web tests in the default browser (Chromium); the Playwright request client or more browsers are one click away. HashiCorp Vault is BUSL-1.1; OpenBao is its MPL-2.0 fork.
+- Gatling JS stands in for the Gatling of the Java starter (the same engine and HTML report); its first perf:gatling run downloads the Gatling bundle with its own GraalVM (about 400 MB); the licence terms of that Oracle GraalVM runtime are NOT VERIFIED, so check them before you run it, also in CI. The infrastructure starter has no API client and runs the web tests in the default browser (Chromium); the Playwright request client or more browsers are one click away. HashiCorp Vault is BUSL-1.1; OpenBao is its MPL-2.0 fork.
 
 ### Added
 
