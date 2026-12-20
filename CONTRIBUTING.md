@@ -568,6 +568,7 @@ text), applied in the listed order.
 - This differs from an option's `autoInclude` with `unlessSelected`: `autoInclude` is re-evaluated on every resolve and
   adds its companion automatically, while a preset checks `unlessSelected` once, when it is applied (the wizard applies
   it again after a starter), and the user can still pick the option.
+
 ## Adding a language
 
 Java, TypeScript (plan 7a) and Python (plan 9a) are the three languages today; the next one follows the same steps.

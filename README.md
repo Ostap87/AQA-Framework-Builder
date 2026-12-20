@@ -690,9 +690,11 @@ its process is gone, when it was created before the last boot, or when it is old
 (default 12). `HARNESS_LOCK=<path>` moves the lock file, and `HARNESS_LOCK=off` turns the lock off.
 
 Every combo has a time limit, `HARNESS_COMBO_TIMEOUT_MINUTES` (default 30; `0` or `off` turns it off). The longest
-combo in CI takes about 5 minutes. When a combo is still running at the limit, the harness kills the process tree of the
-command it runs (a hung browser teardown, for example), marks the combo FAIL with "timeout" and goes on with the next
-combo.
+combo in CI took about 5 minutes on windows-latest and under 4 minutes on ubuntu-latest (the `main` run of 2026-12-20).
+When a combo is still running at the limit, the harness kills the process tree of the command it runs (a hung browser
+teardown, for example), marks the combo FAIL with "timeout" and goes on with the next combo. It still removes the
+container and image of a Docker smoke run that the limit stopped. A short synchronous check (a tool version probe, a `git`
+call or a test collection) cannot be stopped this way; the limit applies when that check returns.
 
 `HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, without
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
