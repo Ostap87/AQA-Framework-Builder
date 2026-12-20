@@ -146,6 +146,23 @@ describe('Dependabot and Renovate (plan 7f1d1)', () => {
     expect(gen({ vcs: ['gitlab'], ci: ['gitlab-ci'] }).has('renovate.json')).toBe(false);
   });
 
+  it('Renovate sends the Gatling packages in a pull request of their own (review R2-6)', () => {
+    const actions = gen({ vcs: ['github'], ci: ['github-actions'], quality: ['renovate'], nonfunctional: ['gatling-js'] });
+    const rules = (JSON.parse(text(actions, 'renovate.json')) as Record<string, any>)['packageRules'] as Record<string, unknown>[];
+    // A later rule wins, so the gatling group comes after the weekly one and replaces its group name.
+    expect(rules).toHaveLength(2);
+    expect(rules[1]).toMatchObject({ matchPackageNames: ['@gatling.io/*'], groupName: 'gatling' });
+    expect(rules[1]).not.toHaveProperty('matchUpdateTypes');
+    expect(rules[1]!['description']).toContain('Job nonfunctional of .github/workflows/tests.yml');
+    expect(text(actions, 'README.md')).toContain('The Gatling packages (`@gatling.io/*`) come in pull requests of their own, apart from the weekly group: they\n');
+    const gitlab = gen({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: ['renovate'], nonfunctional: ['gatling-js'] });
+    const gitlabRules = (JSON.parse(text(gitlab, 'renovate.json')) as Record<string, any>)['packageRules'] as Record<string, unknown>[];
+    expect(gitlabRules[1]!['description']).not.toContain('Job nonfunctional');
+    expect(text(gitlab, 'README.md')).toContain('come in pull requests of their own, apart from the weekly group.\n');
+    const plain = text(gen({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: ['renovate'] }), 'renovate.json');
+    expect((JSON.parse(plain) as Record<string, any>)['packageRules']).toHaveLength(1);
+    expect(plain).not.toContain('atling');
+  });
   it('neither adds a package, a script or a CI job', () => {
     for (const quality of [['dependabot'], ['renovate']]) {
       const tree = gen({ vcs: ['github'], ci: ['github-actions'], quality });

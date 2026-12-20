@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "packageRules": [
+    {
+      "description": "One pull request per week for all patch and minor updates of the test stack.",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "test stack (minor and patch)",
+      "schedule": ["before 6am on monday"]
+    }{{#if has.gatlingJs}},
+    {
+      "description": "The Gatling packages in a pull request of their own (a later rule wins, so this group replaces the test stack one): a Gatling bump is not hidden in the weekly group.{{#if has.githubActions}} Job nonfunctional of .github/workflows/tests.yml installs the Gatling bundle of one exact version, so that pull request fails until the Gatling steps of that job follow the new version.{{/if}}",
+      "matchPackageNames": ["@gatling.io/*"],
+      "groupName": "gatling"
+    }{{/if}}
+  ]
+}

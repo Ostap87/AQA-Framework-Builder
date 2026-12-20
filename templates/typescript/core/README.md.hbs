@@ -1662,6 +1662,11 @@ included{{#if has.githubActions}}: it fails its checks until the Gatling steps o
 Renovate (`renovate.json`) groups the minor and patch updates into one pull request a week; each major update comes as
 its own pull request. Install the Renovate app (Mend) for the repository, or run the self-hosted Renovate CLI from your CI;
 the first run opens an onboarding pull request. https://docs.renovatebot.com/
+{{#if has.gatlingJs}}
+The Gatling packages (`@gatling.io/*`) come in pull requests of their own, apart from the weekly group{{#if has.githubActions}}: they
+fail their checks until the Gatling steps of job `nonfunctional` in `.github/workflows/tests.yml` install the bundle
+of the new version (see "Non-functional checks"){{/if}}.
+{{/if}}
 
 {{/if}}
 {{#if has.ci}}
