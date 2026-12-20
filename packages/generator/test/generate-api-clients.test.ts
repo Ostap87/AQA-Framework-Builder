@@ -305,7 +305,7 @@ describe('Playwright APIRequestContext', () => {
     const pom = pomXml(xml);
     expect(playwrightDeps(pom)).toHaveLength(1);
     expect(xml.match(/<playwright\.version>/g)).toHaveLength(1);
-    expect(pom.properties['playwright.version']).toBe('1.65.2');
+    expect(pom.properties['playwright.version']).toBe('1.66.0');
     expect(xml).toContain('<artifactId>wiremock-standalone</artifactId>');
   });
 
@@ -366,7 +366,7 @@ describe('Playwright APIRequestContext', () => {
       expect(dep[0]?.version, module).toBeUndefined();
     }
     const root = pomXml(text(t, 'pom.xml'));
-    expect(root.properties['playwright.version']).toBe('1.65.2');
+    expect(root.properties['playwright.version']).toBe('1.66.0');
   });
 
   it('the README names the service', () => {

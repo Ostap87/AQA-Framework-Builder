@@ -66,12 +66,16 @@ beforeAll(async () => {
 });
 
 describe('TypeScript catalog (plan 7a Task 2)', () => {
-  it('pins the Playwright of axe and of the screenshot image to the Playwright Test version (plan 7f2)', () => {
+  it('pins the Playwright of axe, of the screenshot image and of every Playwright option to the Playwright Test version (plan 7f2)', () => {
     const option = (id: string) => ts.options.find((o) => o.id === id)!;
     const runner = option('playwright-test').versions[0]!.packages!.find((p) => p.name === '@playwright/test')!.version;
     expect(option('axe-playwright').versions[0]!.packages!.find((p) => p.name === 'playwright-core')!.version).toBe(runner);
     // The Docker image of the CI screenshot comparison (mcr.microsoft.com/playwright:v<version>-noble).
     expect(option('playwright-visual').versions[0]!.version).toBe(runner);
+    // The displayed version of the options that are part of Playwright Test (the server image and run-server too).
+    for (const id of ['playwright-test', 'playwright-web', 'playwright-request', 'playwright-server']) {
+      expect(option(id).versions[0]!.version, id).toBe(runner);
+    }
   });
 
   it('has the same JSON Schemas as the Java catalog, byte for byte', () => {
