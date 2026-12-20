@@ -9,6 +9,11 @@ name: catalog-freshness
 # Plan 7i2: the same for catalog/typescript against the npm registry (freshness, metrics with weekly downloads, status
 # with deprecated and missing packages), in the same pull request and the same issue: one weekly review. The harness
 # runs every combo when Java versions changed, and only the ts-* combos when only TypeScript versions changed.
+# Plan 9i (N3): the same for catalog/python against PyPI (freshness with Requires-Python, metrics with pypistats.org
+# weekly downloads, status with yanked releases and PEP 792 project status). Its report also lists the GitHub Actions
+# the Python generator pins (setup-uv by commit, setup-python) and the Python minors on endoflife.date, report-only.
+# After a Python-only bump the harness runs only the py-* combos; whenever Java did not change, a cheap identity check
+# proves that the combos of the languages that did not change generate the same files.
 on:
   schedule:
     - cron: '0 4 * * 1' # Monday 04:00 UTC
@@ -71,6 +76,22 @@ jobs:
         if: steps.freshness_ts.outcome == 'failure'
         run: git checkout -- catalog/typescript
 
+      # Plan 9i (N3): the Python catalog against PyPI; GitHub (action pins) and endoflife.date are report-only. A failure
+      # does not block the other bumps: the Python catalog is restored and the pull request body names the outcome.
+      - name: Check PyPI and apply the Python bumps
+        id: freshness_py
+        continue-on-error: true
+        timeout-minutes: 20
+        run: >-
+          node packages/cli/src/main.ts freshness --apply --catalog catalog/python
+          --json "$RUNNER_TEMP/freshness-py.json" --markdown "$RUNNER_TEMP/freshness-py.md"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Restore the Python catalog after a failed check
+        if: steps.freshness_py.outcome == 'failure'
+        run: git checkout -- catalog/python
+
       # A failed refresh keeps the old metrics.json and does not block the version bumps (plan 4b).
       - name: Refresh GitHub metrics (every 28 days)
         id: metrics
@@ -83,6 +104,15 @@ jobs:
         id: metrics_ts
         continue-on-error: true
         run: node packages/cli/src/main.ts metrics --write --older-than-days 28 --catalog catalog/typescript
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # pypistats.org rate-limited or down is no failure: metrics.json then keeps the GitHub metrics only (plan 9i).
+      - name: Refresh GitHub and PyPI metrics of the Python catalog (every 28 days)
+        id: metrics_py
+        continue-on-error: true
+        timeout-minutes: 30
+        run: node packages/cli/src/main.ts metrics --write --older-than-days 28 --catalog catalog/python
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -106,14 +136,25 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: Check the upstream status of the Python catalog
+        id: status_py
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 15
+        run: >-
+          node packages/cli/src/main.ts status --catalog catalog/python
+          --json "$RUNNER_TEMP/status-py.json" --markdown "$RUNNER_TEMP/status-py.md"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - name: Detect catalog changes
         id: diff
         run: |
-          if git diff --quiet -- catalog/java catalog/typescript; then
+          if git diff --quiet -- catalog/java catalog/typescript catalog/python; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- catalog/java catalog/typescript
+            git diff --stat -- catalog/java catalog/typescript catalog/python
           fi
           # metrics.json is authoring-time data that no generated project reads, so it alone needs no harness.
           if git diff --quiet -- catalog/java ':(exclude)catalog/java/metrics.json'; then
@@ -126,7 +167,12 @@ jobs:
           else
             echo "typescript=true" >> "$GITHUB_OUTPUT"
           fi
-          if git diff --quiet -- catalog/java catalog/typescript ':(exclude)catalog/java/metrics.json' ':(exclude)catalog/typescript/metrics.json'; then
+          if git diff --quiet -- catalog/python ':(exclude)catalog/python/metrics.json'; then
+            echo "python=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "python=true" >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --quiet -- catalog/java catalog/typescript catalog/python ':(exclude)catalog/java/metrics.json' ':(exclude)catalog/typescript/metrics.json' ':(exclude)catalog/python/metrics.json'; then
             echo "versions=false" >> "$GITHUB_OUTPUT"
           else
             echo "versions=true" >> "$GITHUB_OUTPUT"
@@ -170,22 +216,42 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('catalog/java/**/*.yaml', 'templates/java/**') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      # The harness also runs the Python combos (py-*, plan 9a R-P16) when it runs every combo (a Java bump, plan 7i2):
-      # uv and their Pythons as in ci.yml (`version` follows the catalog's uv@x.y.z, R-P4; continue-on-error so a
-      # download failure blocks only the Python combos).
+      # The Python combos (py-*, plan 9a R-P16) run with every combo (a Java bump, plan 7i2) and after a Python bump
+      # (plan 9i): uv and their Pythons as in ci.yml (`version` is read from the catalog's uv@x.y.z after the bump, R-P4,
+      # so a uv bump runs with its own uv, R-P601; continue-on-error so a download failure blocks only the Python combos).
+      - name: Read the uv version of the catalog
+        id: uv-version
+        if: steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          versions=$(grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml | sed 's/.*uv@//' | sort -u)
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 1 ]; then
+            echo "::error::catalog/python/options/build must pin exactly one uv@x.y.z, found: $(echo $versions)"
+            exit 1
+          fi
+          if ! printf '%s\n' "$versions" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::the uv version of catalog/python/options/build is no x.y.z: $versions"
+            exit 1
+          fi
+          echo "version=$versions" >> "$GITHUB_OUTPUT"
+      # Without the catalog's uv the step is skipped (never the latest uv, security review RN3-4). This job can write
+      # (contents, pull requests, issues) and runs freshly bumped packages: it restores the uv cache but never saves one
+      # that CI on the default branch would restore (save-cache: false, security review RN3-1).
       - name: Set up uv
         id: uv
-        if: steps.diff.outputs.java == 'true'
+        if: (steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true') && steps.uv-version.outcome == 'success'
         continue-on-error: true
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.15
+          version: ${{ steps.uv-version.outputs.version }}
           enable-cache: true
+          save-cache: false
           cache-dependency-glob: |
             catalog/python/**/*.yaml
             templates/python/**
       - name: Install the Pythons of the Python combos
-        if: steps.diff.outputs.java == 'true'
+        if: steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'
         continue-on-error: true
         run: uv python install 3.12 3.13 3.14 3.15
 
@@ -195,7 +261,8 @@ jobs:
           version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/web/playwright.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version.split('.').slice(0, 2).join('.'));")
           npx --yes "playwright@${version}" install-deps chromium firefox webkit
 
-      # Plan 7i2: every combo after a Java bump; only the ts-* combos after a TypeScript-only bump.
+      # Plan 7i2: every combo after a Java bump; otherwise the ts-* combos after a TypeScript bump and the py-* combos
+      # after a Python bump (plan 9i).
       - name: 'Gate: harness'
         id: harness
         if: steps.diff.outputs.versions == 'true'
@@ -205,16 +272,53 @@ jobs:
           if [ "$JAVA" = "true" ]; then
             npm run harness
           else
-            npm run harness -- $(cd harness/combos && ls ts-*.json | sed 's/\.json$//')
+            prefixes=""
+            if [ "$TYPESCRIPT" = "true" ]; then prefixes="$prefixes ts"; fi
+            if [ "$PYTHON" = "true" ]; then prefixes="$prefixes py"; fi
+            combos=""
+            for prefix in $prefixes; do combos="$combos $(cd harness/combos && ls "$prefix"-*.json | sed 's/\.json$//' | tr '\n' ' ')"; done
+            npm run harness -- $combos
           fi
         env:
           JAVA: ${{ steps.diff.outputs.java }}
+          TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
+          PYTHON: ${{ steps.diff.outputs.python }}
           HARNESS_REQUIRE_ALL: '1'
           HARNESS_DOCKER: '1'
-          # The TypeScript (ts-*) and Python (py-*) combos use the runner's Google Chrome, as in ci.yml. The bot does not
-          # check the Python catalog (plan 9a R-P14): the py-* combos run with every combo, after a Java bump.
+          # The TypeScript (ts-*) and Python (py-*) combos use the runner's Google Chrome, as in ci.yml.
           PW_CHANNEL: chrome
           HARNESS_UV: ${{ steps.uv.outputs.uv-path }}
+
+      # Plan 9i (answer 12): when Java did not change, the combos of the languages that did not change are not built;
+      # instead they are generated with the catalogs before the bump (a worktree of HEAD) and after it, and the trees
+      # must be byte-identical: Java and TypeScript after a Python-only bump, Java after a TypeScript and/or Python bump
+      # (QA QN3-4). The worktree shares this checkout's node_modules; nothing is built.
+      - name: 'Gate: identity of the unchanged languages'
+        id: identity
+        if: steps.diff.outputs.java != 'true' && (steps.diff.outputs.python == 'true' || steps.diff.outputs.typescript == 'true')
+        continue-on-error: true
+        shell: bash
+        run: |
+          combos="$RUNNER_TEMP/identity-combos"
+          mkdir -p "$combos"
+          for f in harness/combos/*.json; do
+            case "$(basename "$f")" in
+              py-*) [ "$PYTHON" = "true" ] || cp "$f" "$combos/" ;;
+              ts-*) [ "$TYPESCRIPT" = "true" ] || cp "$f" "$combos/" ;;
+              *) cp "$f" "$combos/" ;;
+            esac
+          done
+          git worktree add --detach "$RUNNER_TEMP/identity-base" HEAD
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/identity-base/node_modules"
+          node harness/generate-all.mjs "$RUNNER_TEMP/identity-before" --combos "$combos" --cli "$RUNNER_TEMP/identity-base/packages/cli/src/main.ts"
+          node harness/generate-all.mjs "$RUNNER_TEMP/identity-after" --combos "$combos"
+          status=0
+          node harness/compare-trees.mjs "$RUNNER_TEMP/identity-before" "$RUNNER_TEMP/identity-after" || status=$?
+          git worktree remove --force "$RUNNER_TEMP/identity-base"
+          exit $status
+        env:
+          TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
+          PYTHON: ${{ steps.diff.outputs.python }}
 
       - name: Write the pull request body
         id: body
@@ -225,23 +329,43 @@ jobs:
           HARNESS: ${{ steps.harness.outcome }}
           METRICS: ${{ steps.metrics.outcome }}
           METRICS_TS: ${{ steps.metrics_ts.outcome }}
+          METRICS_PY: ${{ steps.metrics_py.outcome }}
           STATUS: ${{ steps.status.outcome }}
           STATUS_TS: ${{ steps.status_ts.outcome }}
+          STATUS_PY: ${{ steps.status_py.outcome }}
           FRESHNESS_TS: ${{ steps.freshness_ts.outcome }}
+          FRESHNESS_PY: ${{ steps.freshness_py.outcome }}
+          IDENTITY: ${{ steps.identity.outcome }}
           JAVA: ${{ steps.diff.outputs.java }}
+          TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
+          PYTHON: ${{ steps.diff.outputs.python }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           failed=false
-          for outcome in "$TYPECHECK" "$UNIT" "$HARNESS"; do
-            # A skipped harness means only metrics.json changed (plan 4b).
+          for outcome in "$TYPECHECK" "$UNIT" "$HARNESS" "$IDENTITY"; do
+            # A skipped harness means only metrics.json changed (plan 4b); a skipped identity check, a Java bump or none.
             if [ "$outcome" != "success" ] && [ "$outcome" != "skipped" ]; then failed=true; fi
           done
-          if [ "$HARNESS" = "skipped" ]; then HARNESS="skipped (only metrics.json changed)"; elif [ "$JAVA" != "true" ]; then HARNESS="$HARNESS (ts-* combos only: only TypeScript versions changed)"; fi
+          if [ "$HARNESS" = "skipped" ]; then
+            HARNESS="skipped (only metrics.json changed)"
+          elif [ "$JAVA" != "true" ]; then
+            only=""
+            if [ "$TYPESCRIPT" = "true" ]; then only="ts-*"; fi
+            if [ "$PYTHON" = "true" ]; then only="${only:+$only and }py-*"; fi
+            HARNESS="$HARNESS ($only combos only: no Java versions changed)"
+          fi
+          if [ "$IDENTITY" != "skipped" ]; then
+            same="Java"
+            if [ "$TYPESCRIPT" != "true" ]; then same="Java and TypeScript"; fi
+            if [ "$PYTHON" != "true" ]; then same="Java and Python"; fi
+            HARNESS="$HARNESS, identity of the $same combos (not built) **$IDENTITY**"
+          fi
           if git diff --quiet -- catalog/java/metrics.json; then metrics_line="Java not refreshed this week ($METRICS)"; else metrics_line="Java refreshed ($METRICS)"; fi
           if git diff --quiet -- catalog/typescript/metrics.json; then metrics_line="$metrics_line, TypeScript not refreshed this week ($METRICS_TS)"; else metrics_line="$metrics_line, TypeScript refreshed ($METRICS_TS)"; fi
+          if git diff --quiet -- catalog/python/metrics.json; then metrics_line="$metrics_line, Python not refreshed this week ($METRICS_PY)"; else metrics_line="$metrics_line, Python refreshed ($METRICS_PY)"; fi
           actionable=0
           status_line=""
-          for f in status status-ts; do
+          for f in status status-ts status-py; do
             if [ -f "$RUNNER_TEMP/$f.json" ]; then
               n=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).actionable)" "$RUNNER_TEMP/$f.json")
               actionable=$((actionable + n))
@@ -249,7 +373,7 @@ jobs:
               status_line="$status_line ($f not checked)"
             fi
           done
-          status_line="$actionable to review (the issue \"Catalog status: libraries to review\" and the run's job summary)$status_line; Java $STATUS, TypeScript $STATUS_TS"
+          status_line="$actionable to review (the issue \"Catalog status: libraries to review\" and the run's job summary)$status_line; Java $STATUS, TypeScript $STATUS_TS, Python $STATUS_PY"
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
           {
             echo "Weekly catalog freshness check (plan 4, C2). Review it as a G9 check: release notes, compatibility, \"most used\" (G11)."
@@ -261,7 +385,11 @@ jobs:
               echo
               echo "The npm registry check of the TypeScript catalog did not finish (**$FRESHNESS_TS**); catalog/typescript was left unchanged, see the run's log."
             fi
-            for language in java typescript; do
+            if [ "$FRESHNESS_PY" != "success" ]; then
+              echo
+              echo "The PyPI check of the Python catalog did not finish (**$FRESHNESS_PY**); catalog/python was left unchanged, see the run's log."
+            fi
+            for language in java typescript python; do
               if ! git diff --quiet -- "catalog/$language/changelog.yaml"; then
                 echo
                 echo "The catalog changelog (catalog/$language/CHANGELOG.md, plan 5b) has a generated entry for this release; to refine its texts, edit changelog.yaml on this branch and run \`npm run catalog:changelog\`."
@@ -274,8 +402,9 @@ jobs:
             echo
             echo "This pull request was opened with GITHUB_TOKEN, so ci.yml does not run on it; the gates above replace it (the Windows harness does not run here)."
             echo
-            # A pull request body holds 65536 characters; the full reports are the run's artifact (plan 7i2: Java and TypeScript).
-            for report in "freshness.md 38000 Java" "freshness-ts.md 20000 TypeScript"; do
+            # A pull request body holds 65536 characters; the full reports are the run's artifact (plans 7i2 and 9i: Java,
+            # TypeScript and Python).
+            for report in "freshness.md 30000 Java" "freshness-ts.md 14000 TypeScript" "freshness-py.md 14000 Python"; do
               set -- $report
               [ -f "$RUNNER_TEMP/$1" ] || continue
               echo
@@ -298,6 +427,7 @@ jobs:
           add-paths: |
             catalog/java
             catalog/typescript
+            catalog/python
           commit-message: 'chore(catalog): weekly freshness check (plan 4, C2; plan 4b)'
           title: 'chore(catalog): weekly freshness check'
           body-path: ${{ runner.temp }}/pr-body.md
@@ -310,12 +440,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TITLE: 'Catalog status: libraries to review'
           STATUS_TS: ${{ steps.status_ts.outcome }}
+          STATUS_PY: ${{ steps.status_py.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
-          # Plan 7i2: the TypeScript report joins when its check ran (a failed one is named in the issue).
+          # Plans 7i2 and 9i: the TypeScript and Python reports join when their check ran (a failed one is named in the issue).
           actionable=0
-          for f in status status-ts; do
+          for f in status status-ts status-py; do
             if [ -f "$RUNNER_TEMP/$f.json" ]; then
               n=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).actionable)" "$RUNNER_TEMP/$f.json")
               actionable=$((actionable + n))
@@ -327,11 +458,15 @@ jobs:
             echo
             echo "# Java catalog"
             echo
-            head -c 38000 "$RUNNER_TEMP/status.md"
+            head -c 30000 "$RUNNER_TEMP/status.md"
             echo
             echo "# TypeScript catalog"
             echo
-            if [ -f "$RUNNER_TEMP/status-ts.md" ]; then head -c 20000 "$RUNNER_TEMP/status-ts.md"; else echo "Not checked this run ($STATUS_TS)."; fi
+            if [ -f "$RUNNER_TEMP/status-ts.md" ]; then head -c 14000 "$RUNNER_TEMP/status-ts.md"; else echo "Not checked this run ($STATUS_TS)."; fi
+            echo
+            echo "# Python catalog"
+            echo
+            if [ -f "$RUNNER_TEMP/status-py.md" ]; then head -c 14000 "$RUNNER_TEMP/status-py.md"; else echo "Not checked this run ($STATUS_PY)."; fi
           } > "$RUNNER_TEMP/issue-body.md"
           if [ "$actionable" -gt 0 ]; then
             if [ -n "$number" ]; then
@@ -339,15 +474,15 @@ jobs:
             else
               gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/issue-body.md"
             fi
-          elif [ -n "$number" ] && [ "$STATUS_TS" = "success" ]; then
-            # An issue is closed only when both catalogs were checked: a failed TypeScript check keeps its old findings.
+          elif [ -n "$number" ] && [ "$STATUS_TS" = "success" ] && [ "$STATUS_PY" = "success" ]; then
+            # An issue is closed only when every catalog was checked: a failed TypeScript or Python check keeps its old findings.
             gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Nothing left to review ([run]($RUN_URL))."
           fi
 
       - name: Job summary
         if: always()
         run: |
-          for f in freshness freshness-ts status status-ts; do
+          for f in freshness freshness-ts freshness-py status status-ts status-py; do
             if [ -f "$RUNNER_TEMP/$f.md" ]; then cat "$RUNNER_TEMP/$f.md" >> "$GITHUB_STEP_SUMMARY"; fi
           done
 
@@ -365,5 +500,9 @@ jobs:
             ${{ runner.temp }}/freshness-ts.md
             ${{ runner.temp }}/status-ts.json
             ${{ runner.temp }}/status-ts.md
+            ${{ runner.temp }}/freshness-py.json
+            ${{ runner.temp }}/freshness-py.md
+            ${{ runner.temp }}/status-py.json
+            ${{ runner.temp }}/status-py.md
             harness/.out/*.log
           if-no-files-found: ignore

@@ -3,9 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PomClient } from '../src/freshness/maven.ts';
+import { collectTargets } from '../src/freshness/targets.ts';
+import { loadOptionFiles } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
 import type { GithubClient } from '../src/metrics/github.ts';
 import { fakeClient } from './freshness-fake.ts';
+import { fakeNpm } from './npm-fake.ts';
+import { fakePypi } from './pypi-fake.ts';
 
 /** GitHub where `google/truth` is archived and every other repository is active. */
 const github: GithubClient = {
@@ -63,15 +67,28 @@ describe('fb status', () => {
     expect(out.stderr).toContain('--inactive-days must be a positive whole number');
   });
 
-  it('rejects the Python catalog before any request (R-P14)', async () => {
+  it('checks the Python catalog on PyPI, never on Maven Central or npm (plan 9i, N3)', async () => {
     const { out, io } = capture();
     const fail = async (): Promise<never> => {
-      throw new Error('no request expected');
+      throw new Error('no Maven Central or npm request expected');
     };
-    const clients = { githubClient: { repository: fail, latestRelease: fail }, mavenClient: { versions: fail, releasedAt: fail }, pomClient: { pom: fail } };
     const python = join(import.meta.dirname, '..', '..', '..', 'catalog', 'python');
-    expect(await run(['status', '--catalog', python, '--today', '2026-12-07'], io, clients)).toBe(1);
-    expect(out.stderr).toContain('fb status does not support Python catalogs yet (plan 9a, R-P14)');
-    expect(out.stdout).toBe('');
+    const releases: Record<string, Record<string, string>> = {};
+    for (const t of collectTargets(await loadOptionFiles(python), 'pypi').targets) {
+      if (t.registry === 'pypi') (releases[t.coordinates[0]!] ??= {})[t.version] = '2026-11-01';
+    }
+    const pypi = fakePypi(Object.fromEntries(Object.entries(releases).map(([name, r]) => [name, { releases: r }])));
+    const npm = fakeNpm({});
+    const clients = {
+      githubClient: github,
+      mavenClient: { versions: fail, releasedAt: fail },
+      pomClient: { pom: fail },
+      npmClient: npm,
+      pypiClient: pypi,
+    };
+    expect(await run(['status', '--catalog', python, '--today', '2026-12-17'], io, clients), out.stderr).toBe(0);
+    expect(out.stdout).toMatch(/- PyPI projects: \d+ versions of \d+ projects checked; yanked: 0; archived: 0; deprecated: 0; quarantined: 0; project not found: 0; version not found: 0; errors: 0/);
+    expect(pypi.calls.some((c) => c.startsWith('status '))).toBe(true);
+    expect(npm.calls).toEqual([]);
   });
 });

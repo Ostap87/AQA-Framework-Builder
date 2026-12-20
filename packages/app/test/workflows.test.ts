@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
@@ -16,7 +16,7 @@ const workflow = (name: string): Workflow =>
   parse(readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), 'utf8')) as Workflow;
 
 // The harness step of ci.yml is `npm run harness`; catalog-freshness.yml's is a script that runs every combo or only the
-// ts-* ones (plan 7i2).
+// ts-* (plan 7i2) and py-* (plan 9i) ones.
 const runsHarness = (step: object): boolean => (step as { run?: string }).run?.includes('npm run harness') === true;
 
 describe('pages workflow', () => {
@@ -40,7 +40,7 @@ describe('ci workflow', () => {
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
   });
 
-  it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness uv 0.13.15 and Pythons 3.12 to 3.15 for the py-* combos (plans 9a, 9b)', (name) => {
+  it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness the uv of the catalog and Pythons 3.12 to 3.15 for the py-* combos (plans 9a, 9b, 9i)', (name) => {
     const job = Object.values(workflow(name).jobs).find((j) => j.steps.some(runsHarness))!;
     const steps = job.steps as {
       id?: string;
@@ -54,7 +54,26 @@ describe('ci workflow', () => {
     const uv = steps.findIndex((s) => s.uses?.startsWith('astral-sh/setup-uv@'));
     // setup-uv publishes no major-version tag: it is pinned by commit (v10.4.2).
     expect(steps[uv]?.uses).toBe('astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951');
-    expect(String(steps[uv]?.with?.['version'])).toBe('0.13.15');
+    // The version is read from the catalog's build options (R-P4), so a uv bump by the freshness bot runs with its own
+    // uv (plan 9i, R-P601); the step's pattern finds exactly one uv@x.y.z there.
+    const read = steps.findIndex((s) => s.id === 'uv-version');
+    expect(read).toBeGreaterThanOrEqual(0);
+    expect(read).toBeLessThan(uv);
+    expect(steps[uv]?.with?.['version']).toBe('${{ steps.uv-version.outputs.version }}');
+    const script = steps[read]!.run!;
+    expect(script).toContain("grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml");
+    expect(script).toContain('echo "version=$versions" >> "$GITHUB_OUTPUT"');
+    // Only an x.y.z reaches GITHUB_OUTPUT, and setup-uv is skipped without it: never the latest uv (security review RN3-4).
+    expect(script).toContain("grep -Eqx '[0-9]+\\.[0-9]+\\.[0-9]+'");
+    expect(script.indexOf('grep -Eqx')).toBeLessThan(script.indexOf('>> "$GITHUB_OUTPUT"'));
+    expect(steps[read]?.['continue-on-error']).toBe(true);
+    const buildDir = new URL('../../../catalog/python/options/build/', import.meta.url);
+    const pinned = new Set(
+      readdirSync(buildDir)
+        .filter((f) => f.endsWith('.yaml'))
+        .flatMap((f) => [...readFileSync(new URL(f, buildDir), 'utf8').matchAll(/packageManager: uv@([0-9][0-9.]*)/g)].map((m) => m[1])),
+    );
+    expect(pinned.size).toBe(1);
     const install = steps.findIndex((s) => s.run === 'uv python install 3.12 3.13 3.14 3.15');
     const harness = steps.findIndex(runsHarness);
     expect(uv).toBeGreaterThanOrEqual(0);
@@ -64,11 +83,26 @@ describe('ci workflow', () => {
     // A uv or Python download failure blocks only the Python combos, which then FAIL in the harness.
     expect(steps[uv]?.['continue-on-error']).toBe(true);
     expect(steps[install]?.['continue-on-error']).toBe(true);
-    // catalog-freshness.yml runs the py-* combos only with every combo, after a Java bump (plan 7i2): uv and the
-    // Pythons are set up only then, as the JDKs are.
+    // catalog-freshness.yml runs the py-* combos with every combo, after a Java bump (plan 7i2), and after a Python
+    // bump (plan 9i): uv and the Pythons are set up only then.
     if (name === 'catalog-freshness.yml') {
-      for (const step of [steps[uv], steps[install]]) expect(step?.if).toBe("steps.diff.outputs.java == 'true'");
+      for (const step of [steps[read], steps[install]]) {
+        expect(step?.if).toBe("steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'");
+      }
+      expect(steps[uv]?.if).toBe("(steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true') && steps.uv-version.outcome == 'success'");
+      // The bot job can write and runs freshly bumped packages: it never saves a uv cache CI would restore (RN3-1).
+      expect(steps[uv]?.with?.['save-cache']).toBe(false);
+    } else {
+      expect(steps[uv]?.if).toBe("steps.uv-version.outcome == 'success'");
+      expect(steps[uv]?.with?.['save-cache']).toBeUndefined();
     }
+  });
+
+  it('bounds the PyPI steps of the freshness bot, so a stalled request cannot cost the Java and TypeScript bumps (plan 9i, RN3-2)', () => {
+    const steps = workflow('catalog-freshness.yml').jobs['freshness']!.steps as { id?: string; 'timeout-minutes'?: number; 'continue-on-error'?: boolean }[];
+    const minutes = Object.fromEntries(['freshness_py', 'metrics_py', 'status_py'].map((id) => [id, steps.find((s) => s.id === id)?.['timeout-minutes']]));
+    expect(minutes).toEqual({ freshness_py: 20, metrics_py: 30, status_py: 15 });
+    expect(steps.filter((s) => s.id?.endsWith('_py')).every((s) => s['continue-on-error'] === true)).toBe(true);
   });
 
   it('uploads the Playwright report and the traces of the app job on failure', () => {
