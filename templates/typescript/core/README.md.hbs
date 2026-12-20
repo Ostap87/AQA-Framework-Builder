@@ -885,7 +885,7 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   `{{pathOf "tests/web/visual.spec.ts"}}` compare{{else}}`@visual` tests compare{{/if}} pages with the baselines
   committed next to the spec (`*-snapshots/`, one file per test, browser project and operating system). `{{@root.pm.run}} test:visual` runs them. A
   missing baseline is written and the test fails, so the first run records them: check the images, run again and commit
-  them. After an intended change, `{{@root.pm.exec}} playwright test --grep @visual --update-snapshots=all` rewrites them. Fonts
+  them. After an intended change, `{{@root.pm.run}} test:visual{{#if (eq @root.pm.name "npm")}} --{{/if}} --update-snapshots=all` rewrites them. Fonts
   render differently on Windows, macOS and Linux, so the CI needs baselines recorded where it runs the comparison:
   GitHub Actions runs it in the Playwright Docker image
   (`mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble`), the other CI systems in the image or on the agent of

@@ -106,8 +106,10 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(scripts(tree).audit, pm).toBe(audit);
       const readme = text(tree, 'README.md');
       expect(readme, pm).toContain(audit);
-      const exec = { npm: 'npx', pnpm: 'pnpm exec', yarn: 'yarn' }[pm];
-      expect(readme, pm).toContain(`${exec} playwright test --grep @visual --update-snapshots=all`);
+      // Review L-9: re-recorded through the script, like the GitHub Actions recording (npm needs `--`).
+      const record = `${pm} run test:visual${pm === 'npm' ? ' --' : ''} --update-snapshots=all`;
+      expect(readme, pm).toContain(`After an intended change, \`${record}\` rewrites them.`);
+      expect(text(tree, 'tests/web/visual.spec.ts'), pm).toContain(`re-record them all with \`${record}\`.`);
       for (const command of Object.values(scripts(tree))) expect(command, pm).not.toMatch(/\bnpx\b/);
       // npx is npm's pm.exec; with pnpm and Yarn no generated file of the step may name it.
       if (pm === 'npm') continue;
