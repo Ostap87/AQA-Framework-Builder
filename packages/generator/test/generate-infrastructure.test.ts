@@ -319,6 +319,18 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(client).toContain('(settings.allowHttp() && !allowHttp ? " and an http issuer" : "")');
   });
 
+  it('AuthClient: a network failure is not chained, its stack trace cannot print what reason() leaves out (FU-8)', () => {
+    for (const runner of ['junit6', 'testng']) {
+      const tree = treeOf('single', { runner: [runner], infrastructure: ['okta'] });
+      const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+      expect(client).toContain('"The identity provider is not reachable: " + reason(e, request.uri()));');
+      expect(client).not.toContain('reason(e, request.uri()), e)');
+      const smoke = text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`);
+      expect(smoke, runner).toContain('assertNull(error.getCause(), message);');
+      expect(smoke, runner).toMatch(/^import static org\.(?:testng\.Assert|junit\.jupiter\.api\.Assertions)\.assertNull;$/m);
+    }
+  });
+
   it('Keycloak: the realm in infra/ and the test resources is the same file; a Docker check', () => {
     const tree = treeOf('single', { runner: ['testng'], infrastructure: ['docker', 'keycloak'] });
     const realm = text(tree, 'infra/keycloak/aqa-realm.json');

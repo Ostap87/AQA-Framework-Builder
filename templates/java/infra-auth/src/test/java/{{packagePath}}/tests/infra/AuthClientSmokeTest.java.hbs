@@ -7,11 +7,13 @@ package {{project.basePackage}}.tests.infra;
 {{#if has.testng}}
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.expectThrows;
 import static org.testng.Assert.assertTrue;
 {{else}}
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
@@ -384,11 +386,19 @@ class AuthClientSmokeTest extends BaseTest {
             port = socket.getLocalPort();
         }
 
-        String message = failure(new AuthClient(new AuthClient.Settings(
-            "", "http://127.0.0.1:" + port + "/token", "aqa-tests", "fake-secret", "", "", "", "")));
+        AuthClient client = new AuthClient(new AuthClient.Settings(
+            "", "http://127.0.0.1:" + port + "/token", "aqa-tests", "fake-secret", "", "", "", ""));
+{{#if has.testng}}
+        IllegalStateException error = expectThrows(IllegalStateException.class, client::accessToken);
+{{else}}
+        IllegalStateException error = assertThrows(IllegalStateException.class, client::accessToken);
+{{/if}}
 
+        String message = error.getMessage();
         assertTrue(message.contains("not reachable: ") && message.contains("Exception") && !message.contains("null"),
             message);
+        // Not chained: a stack trace prints the cause with the message that the client leaves out.
+        assertNull(error.getCause(), message);
     }
 
 {{#if has.testng}}
