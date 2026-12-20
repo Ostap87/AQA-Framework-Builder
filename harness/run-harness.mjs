@@ -21,9 +21,9 @@
 //   interrupted, so each has a limit of its own (5 min, then killed: the combo FAILs) and none starts once the combo is
 //   out of time (R-P667).
 // - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given,
-//   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in
-//   two this way. A shard with no combo prints a note and exits 0, or FAILs (exit code 1) with HARNESS_REQUIRE_ALL=1;
-//   an empty combo list always FAILs (R-P668).
+//   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Ubuntu and the
+//   Windows job in two this way (R-P671). A shard with no combo prints a note and exits 0, or FAILs (exit code 1)
+//   with HARNESS_REQUIRE_ALL=1; an empty combo list always FAILs (R-P668).
 // - An invalid HARNESS_COMBO_TIMEOUT_MINUTES or HARNESS_SHARD stops the harness before it runs anything, with a one-line
 //   error and exit code 2 (R-P662).
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
