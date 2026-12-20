@@ -198,6 +198,16 @@ test.describe('AuthClient (OIDC stub)', () => {
     expect(Object.isFrozen(redacted)).toBe(true);
   });
 
+  test('a copy of the settings is not redacted: print the settings themselves', { tag: '@smoke' }, () => {
+    const redacted = redactedAuthSettings(settings({ password: 'stub-password' }));
+
+    // Documented (README), not hidden: a spread copy is a plain object with the raw values, as env.auth is.
+    const copy = { ...redacted };
+    expect(Object.isFrozen(copy)).toBe(false);
+    expect(JSON.stringify(copy)).toContain(CLIENT_SECRET);
+    expect(inspect(copy)).toContain('stub-password');
+  });
+
   test('the bearer token reaches a protected API through the request context', { tag: '@smoke' }, async () => {
     const api = await authorizedRequest(new AuthClient(settings()), issuer);
 

@@ -254,7 +254,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
     expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(14);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
     for (const name of [
       'a URL that can hide a password is refused without showing it',
       'http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set',
@@ -294,7 +294,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
     expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(14);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
     const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
     expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");
@@ -326,6 +326,16 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(spec).toContain("test('the settings print without the secret and the password', { tag: '@smoke' }, () => {");
     expect(spec).toContain("expect(printed).not.toContain('stub-password');");
     expect(text(tree, 'README.md')).toContain('`authSettings()` prints (`console.log`, `JSON.stringify`) without the client secret');
+  });
+
+  it('a copy of authSettings() is not redacted: the README says so and a spec pins it (R2-S1)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('but only when that object itself is printed or serialised: a spread or other copy, `console.table`');
+    expect(readme).toContain('and `env.auth` holds them too.\nDo not copy, tabulate or deep-compare the settings in logs or assertions.');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("test('a copy of the settings is not redacted: print the settings themselves', { tag: '@smoke' }, () => {");
+    expect(spec).toContain('expect(JSON.stringify(copy)).toContain(CLIENT_SECRET);');
   });
 
   it('AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint on another host (FU-7)', () => {

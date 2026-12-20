@@ -1072,7 +1072,9 @@ must equal `AUTH_ISSUER` (one trailing `/` aside); redirects are not followed, a
 or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed
 (percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`.
 `authSettings()` prints (`console.log`, `JSON.stringify`) without the client secret, the password and the query of the
-URLs.
+URLs, but only when that object itself is printed or serialised: a spread or other copy, `console.table` and the diff of a
+deep comparison (`assert.deepStrictEqual`, `expect(...).toEqual`) show the raw values, and `env.auth` holds them too.
+Do not copy, tabulate or deep-compare the settings in logs or assertions.
 {{#if has.keycloak}}
 Keycloak: `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile auth up -d` starts it on `http://localhost:8180` with the realm
 `infra/keycloak/aqa-realm.json` (client `aqa-tests`, user `tester`; their passwords are for this local container
