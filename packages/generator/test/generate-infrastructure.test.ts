@@ -330,6 +330,14 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(smoke).toContain('assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?***"), withQuery.toString());');
   });
 
+  it('the README tells that only the query of a URL is masked, so a key never goes in a path segment (R2-S2)', () => {
+    expect(text(treeOf('single', { infrastructure: ['okta'] }), 'README.md')).toContain(
+      'Errors and the printed settings (`Settings.toString()`) show a URL up to its path, with the query masked: a key goes in ' +
+        'the query of `auth.token.url` (`AUTH_TOKEN_URL`) or in `AUTH_CLIENT_SECRET`, never in a path segment ' +
+        '(`https://idp/<key>/token`), which is shown as is.',
+    );
+  });
+
   it('AuthClient: AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint elsewhere (FU-7)', () => {
     const client = text(treeOf('single', { infrastructure: ['okta'] }), `${MAIN}/core/auth/AuthClient.java`);
     expect(client).toContain('URI issuer = checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);');
