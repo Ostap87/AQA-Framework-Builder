@@ -7,6 +7,9 @@
 {{/if}}
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
 # - nightly and manually: the non-functional checks ({{#if (or has.axePlaywright stepScripts.nonfunctional.length)}}job nonfunctional{{#if has.playwrightVisual}}; {{/if}}{{/if}}{{#if has.playwrightVisual}}the screenshot comparison in job visual{{/if}}), never on pull requests
+{{#if has.playwrightVisual}}
+# - manually with "Record the visual baselines": job visual records the screenshot baselines to commit
+{{/if}}
 {{/if}}name: tests
 
 on:
@@ -30,6 +33,12 @@ on:
           - smoke
           - full
         default: smoke
+{{#if has.playwrightVisual}}
+      record-visual-baselines:
+        description: 'Record the visual baselines: job visual rewrites every screenshot baseline and uploads them as the visual-baselines artifact, to commit'
+        type: boolean
+        default: false
+{{/if}}
 
 permissions:
   contents: read
@@ -414,8 +423,10 @@ jobs:
 {{#if has.playwrightVisual}}
 
   # The screenshot comparison runs in the Playwright Docker image, whose fonts and libraries are fixed: record the
-  # baselines in the same image (see the README). A missing or changed screenshot fails the job; the actual and the
-  # expected images are in the test-results artifact.
+  # baselines in the same image. Until the first *-snapshots/ folder is committed the job only reports that there is
+  # nothing to compare yet. Run the workflow manually with "Record the visual baselines" to record them here and commit
+  # the folders of its visual-baselines artifact. Once they are committed, a missing or changed screenshot fails the job;
+  # the actual and the expected images are in the visual-reports artifact.
   visual:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -423,32 +434,64 @@ jobs:
       image: mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
+      RECORD_BASELINES: $\{{ inputs.record-visual-baselines == true }}
     steps:
       - uses: actions/checkout@v7
 
+      - name: Look for committed baselines
+        id: baselines
+        run: |
+          if [ -n "$(find . -path ./node_modules -prune -o -path ./.git -prune -o -type f -path '*-snapshots/*' -print | head -n 1)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            if [ "$RECORD_BASELINES" != 'true' ]; then
+              echo "::notice title=No visual baselines yet::No *-snapshots/ folder is committed, so there is nothing to compare. Run this workflow manually with \"Record the visual baselines\" and commit the folders of its visual-baselines artifact."
+            fi
+          fi
+
 {{#if (eq pm.name "npm")}}
       - uses: actions/setup-node@v7
+        if: steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package.json
 {{else}}
       - uses: actions/setup-node@v7
+        if: steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true'
         with:
           node-version-file: .nvmrc
 {{/if}}
 
       - name: Install the dependencies
+        if: steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true'
         run: {{@root.pm.installCi}}
 
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}){{else}}Playwright's Chromium{{/if}} (already in the image when the versions match)
+        if: steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true'
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 
       - name: Run {{@root.pm.run}} test:visual
+        if: steps.baselines.outputs.found == 'true' && env.RECORD_BASELINES != 'true'
         run: {{@root.pm.run}} test:visual
 
+      - name: Record the visual baselines
+        if: env.RECORD_BASELINES == 'true'
+        run: {{@root.pm.exec}} playwright test --grep @visual --workers=1 --update-snapshots=all
+
+      - name: Upload the recorded baselines
+        if: env.RECORD_BASELINES == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines
+          path: |
+            **/*-snapshots/
+            !**/node_modules/**
+          if-no-files-found: error
+
       - name: Upload the reports
-        if: always()
+        if: always() && (steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true')
         uses: actions/upload-artifact@v7
         with:
           name: visual-reports

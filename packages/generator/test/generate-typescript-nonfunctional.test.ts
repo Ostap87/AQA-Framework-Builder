@@ -196,7 +196,7 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(workflow.jobs['visual']!.container!.image).toBe('mcr.microsoft.com/playwright:v1.65.2-noble');
     });
 
-    type Step = { id?: string; if?: string; uses?: string; run?: string; with?: Record<string, string> };
+    type Step = { id?: string; name?: string; if?: string; uses?: string; run?: string; with?: Record<string, string> };
     const jobSteps = (content: string, job: string): Step[] =>
       (parse(content) as { jobs: Record<string, { steps: Step[] }> }).jobs[job]!.steps;
 
@@ -227,6 +227,38 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(content).toContain(`(${version}`);
       const without = text(gen(select({ nonfunctional: ALL.filter((id) => id !== 'gatling-js'), ci: ['github-actions'] })), CI['github-actions']!.file);
       expect(without).not.toMatch(/gatling|actions\/cache/);
+    });
+
+    it('compares screenshots on GitHub Actions only once baselines are committed, and records them on a manual run (R-T452)', () => {
+      const content = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), CI['github-actions']!.file);
+      const workflow = parse(content) as {
+        on: { workflow_dispatch: { inputs: Record<string, { type: string; default: unknown }> } };
+        jobs: { visual: { env: Record<string, string> } };
+      };
+      expect(workflow.on.workflow_dispatch.inputs['record-visual-baselines']).toMatchObject({ type: 'boolean', default: false });
+      expect(workflow.jobs.visual.env['RECORD_BASELINES']).toBe('${{ inputs.record-visual-baselines == true }}');
+      const steps = jobSteps(content, 'visual');
+      const baselines = steps.find((s) => s.id === 'baselines')!;
+      expect(baselines.run).toContain("-type f -path '*-snapshots/*'");
+      expect(baselines.run).toContain('::notice title=No visual baselines yet::');
+      const active = "steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true'";
+      // Nothing is installed or run without baselines, so a project without them passes with the notice.
+      for (const step of steps.slice(steps.indexOf(baselines) + 1)) expect(step.if, step.name ?? step.uses).toMatch(/baselines|RECORD_BASELINES/);
+      expect(steps.find((s) => s.name === 'Install the dependencies')!.if).toBe(active);
+      expect(steps.find((s) => s.run === 'npm run test:visual')!.if).toBe("steps.baselines.outputs.found == 'true' && env.RECORD_BASELINES != 'true'");
+      // Never recorded on the schedule: that would accept any change as the new baseline.
+      expect(steps.find((s) => s.name === 'Record the visual baselines')).toMatchObject({
+        if: "env.RECORD_BASELINES == 'true'",
+        run: 'npx playwright test --grep @visual --workers=1 --update-snapshots=all',
+      });
+      expect(steps.find((s) => s.name === 'Upload the recorded baselines')!.with).toMatchObject({ name: 'visual-baselines', 'if-no-files-found': 'error' });
+      expect(content).toContain('# - manually with "Record the visual baselines"');
+      const readme = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), 'README.md');
+      expect(readme).toContain('"Record the visual baselines"');
+      // Without the screenshot comparison, or on another CI, neither the input nor the text.
+      const without = text(gen(select({ nonfunctional: ['axe-playwright'], ci: ['github-actions'] })), CI['github-actions']!.file);
+      expect(without).not.toMatch(/record-visual-baselines|RECORD_BASELINES|Record the visual baselines/);
+      expect(text(gen(select({ nonfunctional: ['playwright-visual'], vcs: ['gitlab'], ci: ['gitlab-ci'] })), 'README.md')).not.toContain('Record the visual baselines');
     });
 
     it('adds only OSV-Scanner and the audit with the dependency audit alone', () => {
