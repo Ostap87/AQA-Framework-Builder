@@ -1055,7 +1055,7 @@
     "sembi-oss/xray-junit-extensions": {
       "url": "https://github.com/sembi-oss/xray-junit-extensions",
       "stars": 19,
-      "archived": false,
+      "archived": true,
       "pushedAt": "2026-10-15",
       "latestRelease": {
         "tag": "1.1.0",

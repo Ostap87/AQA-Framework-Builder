@@ -14,9 +14,9 @@ edit this file by hand.
 
 ## 2026.12.29 - 2026-12-20
 
-Media preset: the DRM note maps Widevine (Chrome, Edge, Firefox, Android), PlayReady (Edge on Windows, Xbox, smart TVs) and FairPlay (Safari, Apple devices) to their browsers and devices and says that Playwright's WebKit build cannot stand in for Safari DRM; the WebKit reason says so too. The githubRepo of TestRail (trcli) names its renamed GitHub repository. _(fix: preset wording, githubRepo renames)_
+Fixed: the DRM note of the Media preset named only Playwright's bundled Chromium as a limit. It now maps Widevine, PlayReady and FairPlay to the browsers and devices that play them and says that Playwright's WebKit build cannot replace Safari for DRM; the WebKit recommendation says so too. The GitHub metrics of TestRail (trcli) now use its renamed repository. _(fix: preset wording, githubRepo renames)_
 
-- Only the README.md of projects generated with the Media preset changes (Domain notes and the WebKit reason), plus the catalogVersion string; githubRepo feeds only the GitHub metrics of the wizard.
+- Only the README.md of projects generated with the Media preset changes (Domain notes and the WebKit reason), plus the catalogVersion string. The repository rename affects only the GitHub metrics shown in the wizard.
 
 ## 2026.12.27 - 2026-12-15
 

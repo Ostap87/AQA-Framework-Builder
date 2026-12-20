@@ -14,9 +14,9 @@ edit this file by hand.
 
 ## 2026.12.29 - 2026-12-20
 
-Government and Media presets: the axe recommendations name WCAG 2.1 AA in the EU (EN 301 549) and WCAG 2.0 AA in the US (Section 508), as the note does; the DRM note maps Widevine (Chrome, Edge, Firefox, Android), PlayReady (Edge on Windows, Xbox, smart TVs) and FairPlay (Safari, Apple devices) to their browsers and devices and says that Playwright's WebKit build cannot stand in for Safari DRM. The githubRepo values of Podman, TestRail (trcli) and Xray (xray-junit-extensions) name their renamed GitHub repositories. _(fix: preset wording, githubRepo renames)_
+Fixed: the axe recommendations of the Government preset tied Section 508 to WCAG 2.1 AA, but Section 508 requires WCAG 2.0 AA. They now say WCAG 2.1 AA in the EU (EN 301 549) and WCAG 2.0 AA in the US (Section 508), as the preset note does. Media preset: the DRM note named only Playwright's bundled Chromium as a limit. It now maps Widevine, PlayReady and FairPlay to the browsers and devices that play them and says that Playwright's WebKit build cannot replace Safari for DRM; the WebKit recommendation says so too. The GitHub metrics now use the renamed repositories of Podman, TestRail (trcli) and Xray (xray-junit-extensions); the Xray repository is archived upstream. _(fix: preset wording, githubRepo renames)_
 
-- Only the README.md of projects generated with the Government or Media preset changes (Domain notes and the reasons of the recommended options), plus the catalogVersion string; githubRepo feeds only the GitHub metrics of the wizard.
+- Only the README.md of projects generated with the Government or Media preset changes (Domain notes and the reasons of the recommended options), plus the catalogVersion string. The repository renames affect only the GitHub metrics shown in the wizard, which now marks Xray as archived.
 
 ## 2026.12.28 - 2026-12-19
 
