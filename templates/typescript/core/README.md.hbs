@@ -890,9 +890,13 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   GitHub Actions runs it in the Playwright Docker image
   (`mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble`), the other CI systems in the image or on the agent of
   their non-functional job, always with Playwright's Chromium.{{#if has.githubActions}} Until a `*-snapshots/` folder is
-  committed the GitHub Actions job only notes that there is nothing to compare; run the workflow manually with
-  "Record the visual baselines" to record them in that image, then commit the folders of its `visual-baselines`
-  artifact.{{/if}}
+  committed the GitHub Actions job only warns, in the run summary, that there is nothing to compare; run the workflow
+  manually with "Record the visual baselines" to record them in that image, then commit the folders of its
+  `visual-baselines` artifact. Then set the repository variable `VISUAL_REQUIRE_BASELINES` to `true`: from then on a
+  run that finds no baselines fails instead of warning, so baselines that are deleted, moved or git-ignored do not
+  silently turn the comparison off. The job looks for Playwright's default `*-snapshots/` folders; if you set
+  `snapshotPathTemplate` or `snapshotDir` in `playwright.config.ts`, change the search in the "Look for committed
+  baselines" step of `.github/workflows/tests.yml` to match.{{/if}}
   A failed CI run keeps the actual and the expected images (`test-results/`) as an artifact{{#if (or has.githubActions has.azurePipelines)}}
   ({{listOf has.githubActions "`visual-reports` on GitHub Actions" has.azurePipelines "in `nonfunctional-reports` on Azure Pipelines"}}){{/if}}.
 {{/if}}

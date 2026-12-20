@@ -196,7 +196,7 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(workflow.jobs['visual']!.container!.image).toBe('mcr.microsoft.com/playwright:v1.65.2-noble');
     });
 
-    type Step = { id?: string; name?: string; if?: string; uses?: string; run?: string; with?: Record<string, string> };
+    type Step = { id?: string; name?: string; if?: string; uses?: string; run?: string; with?: Record<string, string>; env?: Record<string, string> };
     const jobSteps = (content: string, job: string): Step[] =>
       (parse(content) as { jobs: Record<string, { steps: Step[] }> }).jobs[job]!.steps;
 
@@ -270,9 +270,18 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       const steps = jobSteps(content, 'visual');
       const baselines = steps.find((s) => s.id === 'baselines')!;
       expect(baselines.run).toContain("-type f -path '*-snapshots/*'");
-      expect(baselines.run).toContain('::notice title=No visual baselines yet::');
+      // Review M-2: no baselines warns in the annotations and in the run summary, and fails once the repository says
+      // that baselines must exist; the comment names the Playwright settings that move them.
+      expect(baselines.env).toEqual({ VISUAL_REQUIRE_BASELINES: '${{ vars.VISUAL_REQUIRE_BASELINES }}' });
+      expect(baselines.run).not.toContain('::notice');
+      expect(baselines.run).toContain('echo "::warning title=No visual baselines yet::$message $record"');
+      expect(baselines.run).toContain("printf '### No visual baselines yet\\n\\n%s %s %s\\n' \"$message\" \"$record\" \"$hint\" >> \"$GITHUB_STEP_SUMMARY\"");
+      expect(baselines.run).toMatch(
+        /if \[ "\$VISUAL_REQUIRE_BASELINES" = 'true' \]; then\n.*\n {6}echo "::error title=Visual baselines missing::\$message"\n {6}printf .*>> "\$GITHUB_STEP_SUMMARY"\n {6}exit 1\n {4}fi\n/,
+      );
+      expect(content).toMatch(/# snapshotPathTemplate or snapshotDir in playwright\.config\.ts, change the -path pattern[^\n]*\n[^\n]*\n {6}- name: Look for committed baselines\n/);
       const active = "steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true'";
-      // Nothing is installed or run without baselines, so a project without them passes with the notice.
+      // Nothing is installed or run without baselines, so a project without them passes with the warning.
       for (const step of steps.slice(steps.indexOf(baselines) + 1)) expect(step.if, step.name ?? step.uses).toMatch(/baselines|RECORD_BASELINES/);
       expect(steps.find((s) => s.name === 'Install the dependencies')!.if).toBe(active);
       expect(steps.find((s) => s.run === 'npm run test:visual')!.if).toBe("steps.baselines.outputs.found == 'true' && env.RECORD_BASELINES != 'true'");
@@ -290,6 +299,9 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(content).toContain('# - manually with "Record the visual baselines"');
       const readme = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), 'README.md');
       expect(readme).toContain('"Record the visual baselines"');
+      expect(readme).toContain('run summary, that there is nothing to compare');
+      expect(readme).toContain('Then set the repository variable `VISUAL_REQUIRE_BASELINES` to `true`');
+      expect(readme).toContain('`snapshotPathTemplate` or `snapshotDir` in `playwright.config.ts`');
       // QA QT-4: the README names the artifact of each CI that has its own name for it.
       expect(readme).toContain('images (`test-results/`) as an artifact\n  (`visual-reports` on GitHub Actions).');
       const azure = text(gen(select({ nonfunctional: ['playwright-visual'], vcs: ['azure-repos'], ci: ['azure-pipelines'] })), 'README.md');
