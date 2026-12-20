@@ -1,6 +1,7 @@
 import type { ChildProcess } from 'node:child_process';
 
 export const DEFAULT_COMBO_TIMEOUT_MINUTES: number;
+export const PROBE_TIMEOUT_MS: number;
 
 export interface ComboGuard {
   readonly expired: boolean;
@@ -16,6 +17,16 @@ export interface ComboGuard {
 export function comboTimeoutMinutes(env?: Record<string, string | undefined>): number;
 /** Kills the process `pid` and all its descendants. */
 export function killTree(pid: number, platform?: NodeJS.Platform): void;
+/**
+ * spawnSync for a short probe of a combo: killed with SIGKILL after `timeoutMs` (default 5 min), which then throws; throws
+ * without starting the command once the calling combo's guard has expired.
+ */
+export function probeSync(
+  command: string,
+  args: readonly string[],
+  options?: import('node:child_process').SpawnSyncOptionsWithStringEncoding,
+  opts?: { timeoutMs?: number; spawn?: typeof import('node:child_process').spawnSync },
+): import('node:child_process').SpawnSyncReturns<string>;
 /** The child processes one combo is running; once expired, they are killed and no new one may start. */
 export function createComboGuard(): ComboGuard;
 /** The guard of the combo whose async context this is, or undefined outside a combo. */

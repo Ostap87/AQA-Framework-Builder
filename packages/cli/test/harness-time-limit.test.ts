@@ -3,7 +3,8 @@ import { EventEmitter } from 'node:events';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  comboTimeoutMinutes, createComboGuard, currentGuard, DEFAULT_COMBO_TIMEOUT_MINUTES, killTree, withTimeLimit,
+  comboTimeoutMinutes, createComboGuard, currentGuard, DEFAULT_COMBO_TIMEOUT_MINUTES, killTree, probeSync, PROBE_TIMEOUT_MS,
+  withTimeLimit,
 } from '../../../harness/time-limit.mjs';
 import { processAlive } from '../../../harness/lock.mjs';
 
@@ -166,6 +167,40 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(seenLate).toBe(first);
     expect(first.expired).toBe(true);
     expect(second.expired).toBe(false);
+  });
+
+  it('gives a synchronous probe a time limit of its own: killed, then it throws, so the combo FAILs (R-P667)', () => {
+    expect(PROBE_TIMEOUT_MS).toBe(5 * 60_000);
+    expect(probeSync(process.execPath, ['-p', '6*7'], { encoding: 'utf8' }).stdout.trim()).toBe('42');
+    const started = Date.now();
+    expect(() => probeSync(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { encoding: 'utf8' }, { timeoutMs: 500 }))
+      .toThrow(/-e setInterval.* did not finish in 0.5 s and was killed/);
+    expect(Date.now() - started).toBeLessThan(10_000);
+  });
+
+  it('starts no probe for a combo that ran out of time (R-P667)', async () => {
+    const guard = createComboGuard();
+    const started: string[] = [];
+    const spawn = ((command: string) => {
+      started.push(command);
+      return { status: 0, stdout: '', stderr: '' };
+    }) as unknown as typeof spawnSync;
+    let late: unknown;
+    const result = await withTimeLimit(
+      async () => {
+        probeSync('uv', ['--version'], { encoding: 'utf8' }, { spawn });
+        await new Promise((r) => setTimeout(r, 100));
+        try {
+          probeSync('pytest', ['--collect-only'], { encoding: 'utf8' }, { spawn });
+        } catch (error) {
+          late = error;
+        }
+      },
+      { ms: 20, guard, kill: () => {}, graceMs: 1000 },
+    );
+    expect(result).toEqual({ timedOut: true });
+    expect(started).toEqual(['uv']);
+    expect(String(late)).toContain('pytest not started: the combo ran out of time');
   });
 
   it('makes run-harness stop with a one-line error and exit code 2 on an invalid HARNESS_COMBO_TIMEOUT_MINUTES (R-P662)', () => {

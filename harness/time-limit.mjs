@@ -2,7 +2,9 @@
 // browser teardown hang) used to burn the whole CI job budget. When a combo runs longer than
 // HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: no limit), the harness kills the process tree of every command
 // the combo is running, refuses to start new ones, marks the combo FAIL and goes on with the next combo.
-// The limit cannot interrupt a synchronous probe (spawnSync); those are short version and collection checks.
+// The limit cannot interrupt a synchronous probe (spawnSync: version checks, git, test collection), so every probe runs
+// through probeSync (review R-2, R-P667): a time limit of its own (5 min, SIGKILL), and none starts once the combo is
+// out of time.
 // QA 9i follow-ups (R-P660, R-P661): every combo runs in an async context of its own (AsyncLocalStorage), so a command
 // that a timed-out combo starts late meets that combo's expired guard, never the next combo's; and cleanup a combo
 // deferred (docker rm -f of its container, docker image rm -f) still runs after a time-out.
@@ -10,6 +12,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawnSync } from 'node:child_process';
 
 export const DEFAULT_COMBO_TIMEOUT_MINUTES = 30;
+export const PROBE_TIMEOUT_MS = 5 * 60_000;
+const KILL_TIMEOUT_MS = 30_000;
 const TIMED_OUT = Symbol('timed out');
 const guardStorage = new AsyncLocalStorage();
 
@@ -28,10 +32,10 @@ export function comboTimeoutMinutes(env = process.env) {
 /** Kills the process `pid` and all its descendants. */
 export function killTree(pid, platform = process.platform) {
   if (platform === 'win32') {
-    spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore', timeout: KILL_TIMEOUT_MS });
     return;
   }
-  const ps = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' });
+  const ps = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', timeout: KILL_TIMEOUT_MS });
   const children = new Map();
   for (const line of (ps.stdout ?? '').split('\n')) {
     const [child, parent] = line.trim().split(/\s+/).map(Number);
@@ -53,6 +57,20 @@ export function killTree(pid, platform = process.platform) {
       // Already gone.
     }
   }
+}
+
+/**
+ * spawnSync for a short probe of a combo (a version check, git, test collection; R-P667): killed with SIGKILL after
+ * `timeoutMs`, which then throws, so the combo FAILs instead of blocking the harness. It throws without starting the
+ * command when the calling combo's guard has expired (a late probe of a timed-out combo).
+ */
+export function probeSync(command, args, options = {}, { timeoutMs = PROBE_TIMEOUT_MS, spawn = spawnSync } = {}) {
+  if (currentGuard()?.expired) throw new Error(`${command} not started: the combo ran out of time`);
+  const result = spawn(command, args, { ...options, timeout: timeoutMs, killSignal: 'SIGKILL' });
+  if (result.error?.code === 'ETIMEDOUT') {
+    throw new Error(`${[command, ...args].join(' ')} did not finish in ${timeoutMs / 1000} s and was killed`);
+  }
+  return result;
 }
 
 /** The child processes one combo is running; once expired, they are killed and no new one may start. */

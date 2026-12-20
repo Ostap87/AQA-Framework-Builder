@@ -16,8 +16,9 @@
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Time limit per combo (plan 9i, R-P642): HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: none). A combo still
 //   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs. Its container
-//   and image are still removed (R-P660). A synchronous probe (spawnSync: version checks, git, test collection) cannot be
-//   interrupted; the limit takes effect once it returns.
+//   and image are still removed (R-P660). A synchronous probe (version checks, git, test collection) cannot be
+//   interrupted, so each has a limit of its own (5 min, then killed: the combo FAILs) and none starts once the combo is
+//   out of time (R-P667).
 // - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given,
 //   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in
 //   two this way. A shard with no combo prints a note and exits 0.
@@ -175,7 +176,7 @@
 //   `node harness/build-times.mjs --language python` turns into catalog/python/build-time.json. With
 //   HARNESS_PYTHON_PACKAGE_MANAGER=uv|poetry|pip every Python combo runs with that package manager instead of its own
 //   (uv: no buildtool option; Poetry, pip: the buildtool option that pins it), so one combo can be timed with each.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
@@ -197,7 +198,7 @@ import {
   withPythonPackageManager,
 } from './python-combo.mjs';
 import { parseShard, shardCombos } from './shard.mjs';
-import { comboTimeoutMinutes, createComboGuard, currentGuard, withTimeLimit } from './time-limit.mjs';
+import { comboTimeoutMinutes, createComboGuard, currentGuard, probeSync, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
@@ -240,7 +241,7 @@ const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
 
 /** Major version printed by `<javaBin> -version`, or undefined if it cannot run. */
 function javaMajor(javaBin) {
-  const result = spawnSync(javaBin, ['-version'], { encoding: 'utf8' });
+  const result = probeSync(javaBin, ['-version'], { encoding: 'utf8' });
   if (result.error || result.status !== 0) return undefined;
   const match = /version "(\d+)(?:\.(\d+))?/.exec(`${result.stderr}${result.stdout}`);
   if (!match) return undefined;
@@ -601,7 +602,7 @@ async function checkGitHook(projectDir, logPath, baseEnv = process.env) {
     : ['sh', ['init-git.sh']];
   const init = await runLogged(command, args, { cwd: projectDir, env }, logPath);
   if (init.code !== 0) return { problem: init.error ? `init-git did not run: ${init.error}` : `init-git failed (exit code ${init.code})` };
-  const git = (gitArgs) => spawnSync('git', gitArgs, { cwd: projectDir, env, encoding: 'utf8' });
+  const git = (gitArgs) => probeSync('git', gitArgs, { cwd: projectDir, env, encoding: 'utf8' });
   let head = git(['rev-parse', 'HEAD']);
   if (head.status !== 0) return { problem: 'init-git created no commit' };
   const hooksPath = git(['config', '--get', 'core.hooksPath']).stdout.trim();
@@ -758,7 +759,7 @@ function nodeCombos() {
 
 /** The major and the binary path of the Node.js `bin` runs (a path, or `node` on PATH); undefined when it does not run. */
 function nodeAt(bin) {
-  const result = spawnSync(bin, ['-p', 'process.versions.node + " " + process.execPath'], { encoding: 'utf8' });
+  const result = probeSync(bin, ['-p', 'process.versions.node + " " + process.execPath'], { encoding: 'utf8' });
   if (result.error || result.status !== 0) return undefined;
   const match = /^(\d+)\.\S* (.+)$/.exec(result.stdout.trim());
   return match ? { major: Number(match[1]), execPath: match[2] } : undefined;
@@ -778,7 +779,7 @@ function nodeEnvFor(needed) {
     const nodeExe = IS_WINDOWS ? 'node.exe' : 'node';
     const home = process.env[varName];
     const fromVar = home ? nodeAt(join(home, nodeExe)) : undefined;
-    const fnm = fromVar?.major === needed ? undefined : spawnSync('fnm', ['exec', `--using=${needed}`, 'node', '-p', 'process.execPath'], { encoding: 'utf8' });
+    const fnm = fromVar?.major === needed ? undefined : probeSync('fnm', ['exec', `--using=${needed}`, 'node', '-p', 'process.execPath'], { encoding: 'utf8' });
     const fromFnm = fnm && !fnm.error && fnm.status === 0 ? nodeAt(fnm.stdout.trim()) : undefined;
     const found = [fromVar, fromFnm].find((n) => n?.major === needed);
     if (found === undefined) {
@@ -792,7 +793,7 @@ function nodeEnvFor(needed) {
     env = { ...process.env, [pathKey]: `${dirname(node)}${delimiter}${process.env[pathKey] ?? ''}` };
   }
   const [command, args] = npmCommand(['--version']);
-  const npm = spawnSync(command, args, { encoding: 'utf8', env });
+  const npm = probeSync(command, args, { encoding: 'utf8', env });
   if (npm.error || npm.status !== 0) return { skip: `npm of Node.js ${needed} does not run` };
   return { env, node };
 }
@@ -1078,12 +1079,12 @@ function uvFor(needed) {
     const text = (result.error?.message ?? result.stderr ?? '').trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' | ');
     return text ? `: ${text}` : '';
   };
-  const version = spawnSync(uv, ['--version'], { encoding: 'utf8', env });
+  const version = probeSync(uv, ['--version'], { encoding: 'utf8', env });
   if (version.error || version.status !== 0) {
     const where = process.env.HARNESS_UV ? `HARNESS_UV=${process.env.HARNESS_UV} does not run` : 'HARNESS_UV not set, no uv on PATH';
     return { skip: `uv not found (${where}${detail(version)})` };
   }
-  const find = spawnSync(uv, ['python', 'find', '--no-project', needed], { encoding: 'utf8', env });
+  const find = probeSync(uv, ['python', 'find', '--no-project', needed], { encoding: 'utf8', env });
   if (find.error || find.status !== 0) {
     const installDir = process.env.UV_PYTHON_INSTALL_DIR ?? 'not set';
     return { skip: `no uv-managed Python ${needed} (uv python install ${needed}; UV_PYTHON_INSTALL_DIR ${installDir}${detail(find)})` };
@@ -1255,7 +1256,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   const installSeconds = Number(((performance.now() - installStarted) / 1000).toFixed(1));
   const versionCommand = packageManagerVersionCommand(pm.tool, tools);
   if (versionCommand) {
-    const shown = spawnSync(versionCommand.command, versionCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
+    const shown = probeSync(versionCommand.command, versionCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
     appendLog(logPath, `> ${versionCommand.command} ${versionCommand.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
     const versionProblem = packageManagerVersionProblem(pm.tool, shown.stdout, pm.version);
     if (versionProblem) return fail(versionProblem);
@@ -1265,7 +1266,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   const modules = ['pytest', ...new Set(checks.map(([module]) => module))];
   const venvDir = join(projectDir, '.venv');
   const probeCommand = pythonVenvProbe(pm.tool, tools, modules);
-  const probe = spawnSync(probeCommand.command, probeCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
+  const probe = probeSync(probeCommand.command, probeCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
   appendLog(logPath, `> ${probeCommand.command} ${probeCommand.args.join(' ')}\n${probe.stdout ?? ''}${probe.stderr ?? ''}`);
   if (probe.error || probe.status !== 0) {
     return fail(`the virtual environment probe failed (${probe.error?.message ?? `exit code ${probe.status}`})`);
@@ -1274,7 +1275,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   if (probeProblem) return fail(probeProblem);
   if (projectModules.length > 0) {
     const modulesProbe = pythonPackagesProbe(pm.tool, tools, projectModules.map((m) => m.package));
-    const shown = spawnSync(modulesProbe.command, modulesProbe.args, { cwd: projectDir, env, encoding: 'utf8' });
+    const shown = probeSync(modulesProbe.command, modulesProbe.args, { cwd: projectDir, env, encoding: 'utf8' });
     appendLog(logPath, `> ${modulesProbe.command} ${modulesProbe.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
     if (shown.error || shown.status !== 0) return fail(`the module probe failed (${shown.error?.message ?? `exit code ${shown.status}`})`);
     const inPlaceProblem = modulesInPlaceProblem(shown.stdout, projectDir, projectModules, insidePath);
@@ -1337,7 +1338,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   if (tags.length > 0) {
     // RI-9d-5: no tagged test may run (or skip) in the smoke and full runs; their node ids map to JUnit test cases.
     const collect = pythonModuleCommand(pm.tool, tools, 'pytest', ['--collect-only', '-q', ...pythonTaggedRunArgs(tags, pyproject)]);
-    const shown = spawnSync(collect.command, collect.args, { cwd: projectDir, env, encoding: 'utf8' });
+    const shown = probeSync(collect.command, collect.args, { cwd: projectDir, env, encoding: 'utf8' });
     appendLog(logPath, `> ${collect.command} ${collect.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
     // Exit status 5: no test collected (a project without examples).
     if (shown.error || (shown.status !== 0 && shown.status !== 5)) {
