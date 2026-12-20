@@ -3,10 +3,15 @@
 // HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: no limit), the harness kills the process tree of every command
 // the combo is running, refuses to start new ones, marks the combo FAIL and goes on with the next combo.
 // The limit cannot interrupt a synchronous probe (spawnSync); those are short version and collection checks.
+// QA 9i follow-ups (R-P660, R-P661): every combo runs in an async context of its own (AsyncLocalStorage), so a command
+// that a timed-out combo starts late meets that combo's expired guard, never the next combo's; and cleanup a combo
+// deferred (docker rm -f of its container, docker image rm -f) still runs after a time-out.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawnSync } from 'node:child_process';
 
 export const DEFAULT_COMBO_TIMEOUT_MINUTES = 30;
 const TIMED_OUT = Symbol('timed out');
+const guardStorage = new AsyncLocalStorage();
 
 /** The time limit per combo in minutes from HARNESS_COMBO_TIMEOUT_MINUTES; 0 means no limit. */
 export function comboTimeoutMinutes(env = process.env) {
@@ -53,6 +58,7 @@ export function killTree(pid, platform = process.platform) {
 /** The child processes one combo is running; once expired, they are killed and no new one may start. */
 export function createComboGuard() {
   const children = new Set();
+  const cleanups = new Set();
   let expired = false;
   return {
     get expired() {
@@ -66,14 +72,49 @@ export function createComboGuard() {
       expired = true;
       for (const child of children) if (child.pid) kill(child.pid);
     },
+    /**
+     * Registers cleanup that must run even if the combo times out; returns a function that runs it now (once). Cleanup
+     * still pending when the combo ends (after a time-out, or if it returned or threw early) runs in `cleanUp()`.
+     */
+    defer(cleanup) {
+      cleanups.add(cleanup);
+      return async () => {
+        if (cleanups.delete(cleanup)) await cleanup();
+      };
+    },
+    /** Runs the pending cleanup, the last registered first; a failing step does not stop the others. */
+    async cleanUp() {
+      for (const cleanup of [...cleanups].reverse()) {
+        cleanups.delete(cleanup);
+        try {
+          await cleanup();
+        } catch {
+          // Best effort: the next cleanup step still runs.
+        }
+      }
+    },
   };
 }
 
+/** The guard of the combo whose async context this is (see `withTimeLimit`), or undefined outside a combo. */
+export function currentGuard() {
+  return guardStorage.getStore();
+}
+
 /**
- * Runs `run()` with a time limit of `ms` (0: none). On time-out the guard kills the combo's processes, then the combo
- * gets up to `graceMs` to unwind (its next commands return at once) so that it never overlaps the next combo.
+ * Runs `run()` with a time limit of `ms` (0: none), with `guard` as `currentGuard()` in its async context. On time-out
+ * the guard kills the combo's processes, then the combo gets up to `graceMs` to unwind (its next commands return at
+ * once) so that it never overlaps the next combo. Deferred cleanup still pending at the end then runs.
  */
 export async function withTimeLimit(run, { ms, guard, kill = killTree, graceMs = 60_000 }) {
+  try {
+    return await limited(() => guardStorage.run(guard, run), { ms, guard, kill, graceMs });
+  } finally {
+    await guard.cleanUp();
+  }
+}
+
+async function limited(run, { ms, guard, kill, graceMs }) {
   const work = run();
   if (!ms) return { timedOut: false, outcome: await work };
   let timer;

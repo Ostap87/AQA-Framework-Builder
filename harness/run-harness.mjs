@@ -15,7 +15,9 @@
 //   does not read it; GRADLE_OPTS / the Gradle user home's gradle.properties configure a Gradle run instead.
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Time limit per combo (plan 9i, R-P642): HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: none). A combo still
-//   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs.
+//   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs. Its container
+//   and image are still removed (R-P660). A synchronous probe (spawnSync: version checks, git, test collection) cannot be
+//   interrupted; the limit takes effect once it returns.
 // - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given, or
 //   every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in two this way.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
@@ -192,7 +194,7 @@ import {
   withPythonPackageManager,
 } from './python-combo.mjs';
 import { parseShard, shardCombos } from './shard.mjs';
-import { comboTimeoutMinutes, createComboGuard, withTimeLimit } from './time-limit.mjs';
+import { comboTimeoutMinutes, createComboGuard, currentGuard, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
@@ -230,8 +232,8 @@ const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_
 const FORCED_PYTHON_PACKAGE_MANAGER = process.env.HARNESS_PYTHON_PACKAGE_MANAGER || undefined;
 // Plan 9i (integration review I-3, R-P642): minutes per combo before its processes are killed and it FAILs (0: no limit).
 const COMBO_TIMEOUT_MINUTES = comboTimeoutMinutes();
-// The guard of the running combo: tracks its child processes and, after its time limit, refuses new ones.
-let comboGuard;
+// A cleanup command (docker rm -f) that hangs this long is killed, so that cleanup cannot hang the harness.
+const CLEANUP_TIMEOUT_MS = 120_000;
 // Built at run time so that a secret scan of this repository does not report the harness itself.
 const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
 
@@ -263,19 +265,50 @@ function javaEnvFor(needed) {
   return { skip: `JDK ${needed} not found (current JDK: ${current ?? 'none'}; ${varName} ${home ? 'has no bin/java' : 'not set'})` };
 }
 
-/** Runs a command with stdout and stderr appended to `logPath`; resolves to the exit code. */
-function runLogged(command, args, options, logPath) {
-  if (comboGuard?.expired) return Promise.resolve({ code: 1, error: new Error('the combo ran out of time') });
+/**
+ * Runs a command with stdout and stderr appended to `logPath`; resolves to the exit code. The guard of the calling
+ * combo (R-P642) tracks it, and refuses it once the combo is out of time; a `cleanup` command (R-P660) runs even then,
+ * untracked and with a time limit of its own.
+ */
+function runLogged(command, args, options, logPath, { cleanup = false } = {}) {
+  const guard = currentGuard();
+  if (guard?.expired && !cleanup) return Promise.resolve({ code: 1, error: new Error('the combo ran out of time') });
   const fd = openSync(logPath, 'a');
   return new Promise((resolve) => {
-    const child = spawn(command, args, { ...options, stdio: ['ignore', fd, fd] });
-    comboGuard?.track(child);
+    const child = spawn(command, args, { ...options, stdio: ['ignore', fd, fd], ...(cleanup ? { timeout: CLEANUP_TIMEOUT_MS } : {}) });
+    if (!cleanup) guard?.track(child);
     // The child holds its own copy of the descriptor.
     closeSync(fd);
     // 'close' may follow 'error'; the first settles the promise.
     child.on('error', (error) => resolve({ code: 1, error }));
     child.on('close', (code) => resolve({ code: code ?? 1 }));
   });
+}
+
+/**
+ * The container check after `docker compose config`: `docker build` of the project as `image`, then `docker run --rm`
+ * of it (options `runOptions`); resolves to the problem, or undefined when the smoke run inside passed. The image and
+ * the container (named after the image) are removed in every case. Killing the docker CLI on a time-out stops neither a
+ * running container nor a finished build, so this removal is deferred cleanup of the combo's guard (R-P660): it runs
+ * even after a time-out. A container left by an aborted run is removed before the run.
+ */
+async function containerSmoke(image, runOptions, projectDir, logPath) {
+  const docker = (args, extra) => runLogged('docker', args, { cwd: projectDir }, logPath, extra);
+  const removeAll = async () => {
+    await docker(['rm', '-f', image], { cleanup: true });
+    await docker(['image', 'rm', '-f', image], { cleanup: true });
+  };
+  const remove = currentGuard()?.defer(removeAll) ?? removeAll;
+  try {
+    const build = await docker(['build', '-q', '-t', image, '.']);
+    if (build.code !== 0) return `docker build failed (exit code ${build.code})`;
+    await docker(['rm', '-f', image]);
+    const run = await docker(['run', '--rm', '--name', image, ...runOptions, image]);
+    if (run.code !== 0) return `the smoke run inside the container failed (exit code ${run.code})`;
+    return undefined;
+  } finally {
+    await remove();
+  }
 }
 
 function logTail(logPath) {
@@ -477,11 +510,8 @@ async function runCombo(name) {
       const image = `fb-harness-${name}`;
       const config = await docker(['compose', 'config', '-q']);
       if (config.code !== 0) return fail(`docker compose config -q failed (exit code ${config.code})`);
-      const build = await docker(['build', '-q', '-t', image, '.']);
-      if (build.code !== 0) return fail(`docker build failed (exit code ${build.code})`);
-      const run = await docker(['run', '--rm', '--shm-size=2g', image]);
-      await docker(['image', 'rm', '-f', image]);
-      if (run.code !== 0) return fail(`the smoke run inside the container failed (exit code ${run.code})`);
+      const problem = await containerSmoke(image, ['--shm-size=2g'], projectDir, logPath);
+      if (problem) return fail(problem);
       counts.push('container: compose valid, image built, smoke passed inside');
     } else {
       console.log('  container check skipped (HARNESS_DOCKER not set)');
@@ -1019,11 +1049,8 @@ async function runNodeCombo(name) {
         const config = await docker(['compose', 'config', '-q']);
         if (config.code !== 0) return fail(`docker compose config -q failed (exit code ${config.code})`);
       }
-      const build = await docker(['build', '-q', '-t', image, '.']);
-      if (build.code !== 0) return fail(`docker build failed (exit code ${build.code})`);
-      const run = await docker(['run', '--rm', '--init', '--ipc=host', image]);
-      await docker(['image', 'rm', '-f', image]);
-      if (run.code !== 0) return fail(`the smoke run inside the container failed (exit code ${run.code})`);
+      const problem = await containerSmoke(image, ['--init', '--ipc=host'], projectDir, logPath);
+      if (problem) return fail(problem);
       counts.push('container: compose valid, image built, smoke passed inside');
     } else {
       console.log('  container check skipped (HARNESS_DOCKER not set)');
@@ -1401,8 +1428,7 @@ async function main() {
     try {
       const language = comboLanguage(name);
       const run = language === 'typescript' ? runNodeCombo : language === 'python' ? runPythonCombo : runCombo;
-      comboGuard = createComboGuard();
-      const limited = await withTimeLimit(() => run(name), { ms: COMBO_TIMEOUT_MINUTES * 60_000, guard: comboGuard });
+      const limited = await withTimeLimit(() => run(name), { ms: COMBO_TIMEOUT_MINUTES * 60_000, guard: createComboGuard() });
       if (limited.timedOut) {
         const logPath = join(OUT_DIR, `${name}.log`);
         outcome = {
@@ -1415,8 +1441,6 @@ async function main() {
       }
     } catch (error) {
       outcome = { result: 'FAIL', note: error instanceof Error ? error.message : String(error) };
-    } finally {
-      comboGuard = undefined;
     }
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     rows.push({ name, ...outcome, seconds });

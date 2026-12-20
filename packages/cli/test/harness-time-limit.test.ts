@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import {
-  comboTimeoutMinutes, createComboGuard, DEFAULT_COMBO_TIMEOUT_MINUTES, killTree, withTimeLimit,
+  comboTimeoutMinutes, createComboGuard, currentGuard, DEFAULT_COMBO_TIMEOUT_MINUTES, killTree, withTimeLimit,
 } from '../../../harness/time-limit.mjs';
 import { processAlive } from '../../../harness/lock.mjs';
 
@@ -62,6 +62,83 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(killed).toEqual([4242]);
     expect(guard.expired).toBe(true);
     expect(unwound).toBe(true);
+  });
+
+  it('runs deferred cleanup after a time-out, even if the combo never unwinds (R-P660)', async () => {
+    const guard = createComboGuard();
+    const steps: string[] = [];
+    const combo = async () => {
+      currentGuard()!.defer(() => steps.push('image rm'));
+      currentGuard()!.defer(() => {
+        steps.push('container rm');
+        throw new Error('docker is gone');
+      });
+      await new Promise(() => {});
+    };
+    const result = await withTimeLimit(combo, { ms: 20, guard, kill: () => {}, graceMs: 20 });
+    expect(result).toEqual({ timedOut: true });
+    // The last registered first; a failing step does not stop the others.
+    expect(steps).toEqual(['container rm', 'image rm']);
+  });
+
+  it('runs a deferred cleanup once: now when the combo asks, otherwise when the combo ends (R-P660)', async () => {
+    const guard = createComboGuard();
+    const steps: string[] = [];
+    const result = await withTimeLimit(
+      async () => {
+        const removeContainer = guard.defer(() => steps.push('container'));
+        guard.defer(() => steps.push('left over'));
+        await removeContainer();
+        await removeContainer();
+        steps.push('combo done');
+        return 'PASS';
+      },
+      { ms: 1000, guard },
+    );
+    expect(result).toEqual({ timedOut: false, outcome: 'PASS' });
+    expect(steps).toEqual(['container', 'combo done', 'left over']);
+    await expect(withTimeLimit(async () => {
+      guard.defer(() => steps.push('after throw'));
+      throw new Error('boom');
+    }, { ms: 0, guard })).rejects.toThrow('boom');
+    expect(steps.at(-1)).toBe('after throw');
+  });
+
+  it('gives every combo its own guard, so a late command of a timed-out combo meets its own expired guard (R-P661)', async () => {
+    expect(currentGuard()).toBeUndefined();
+    const first = createComboGuard();
+    const second = createComboGuard();
+    let wakeFirst!: () => void;
+    let seenLate: ReturnType<typeof currentGuard>;
+    let lateDone!: () => void;
+    const late = new Promise<void>((resolve) => {
+      lateDone = resolve;
+    });
+    const timedOut = await withTimeLimit(
+      async () => {
+        expect(currentGuard()).toBe(first);
+        // Hangs past the time limit and the grace period, then starts its next command.
+        await new Promise<void>((resolve) => {
+          wakeFirst = resolve;
+        });
+        seenLate = currentGuard();
+        lateDone();
+      },
+      { ms: 20, guard: first, kill: () => {}, graceMs: 20 },
+    );
+    expect(timedOut).toEqual({ timedOut: true });
+    const next = await withTimeLimit(
+      async () => {
+        wakeFirst();
+        await late;
+        return currentGuard();
+      },
+      { ms: 1000, guard: second },
+    );
+    expect(next).toEqual({ timedOut: false, outcome: second });
+    expect(seenLate).toBe(first);
+    expect(first.expired).toBe(true);
+    expect(second.expired).toBe(false);
   });
 
   it('kills a real process tree (parent and grandchild)', async () => {
