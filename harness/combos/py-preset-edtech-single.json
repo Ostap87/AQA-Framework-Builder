@@ -1,0 +1,63 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Preset EdTech Single",
+    "artifactId": "py-preset-edtech-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypresetedtechsingle",
+    "version": "0.1.0",
+    "description": "The EdTech domain preset applied to the default Python selection on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [
+      "joserfc"
+    ],
+    "nonfunctional": [
+      "axe-playwright",
+      "locust",
+      "visual-comparator"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "preset": "edtech",
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 15,
+    "fullTestsMax": 15,
+    "fullRunExceedsSmoke": true,
+    "a11y": true
+  }
+}

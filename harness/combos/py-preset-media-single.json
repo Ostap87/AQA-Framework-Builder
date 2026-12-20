@@ -1,0 +1,67 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Preset Media Streaming Single",
+    "artifactId": "py-preset-media-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypresetmediasingle",
+    "version": "0.1.0",
+    "description": "The Media / Streaming domain preset applied to the default Python selection on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [
+      "firefox",
+      "webkit"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "streaming-manifests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "locust",
+      "visual-comparator",
+      "axe-playwright"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "preset": "media",
+  "expect": {
+    "smokeTestsMin": 12,
+    "smokeTestsMax": 12,
+    "fullTestsMin": 32,
+    "fullTestsMax": 32,
+    "fullRunExceedsSmoke": true,
+    "a11y": true
+  }
+}

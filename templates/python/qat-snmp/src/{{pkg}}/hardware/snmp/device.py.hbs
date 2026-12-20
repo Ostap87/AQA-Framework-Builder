@@ -1,6 +1,7 @@
 """A networked device read over SNMP v2c with pysnmp: a UPS, a PDU, a switch or anything with an SNMP agent."""
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
@@ -92,7 +93,13 @@ class SnmpDevice(Device):
     def _request(self, kind: str, oid: str) -> SnmpValue:
         if not self._open:
             raise DeviceError(f"Open the SNMP device {self.host} first")
-        return asyncio.run(self._send(kind, oid))
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(self._send(kind, oid))
+        # This thread already runs an event loop (Playwright's sync API keeps one), which refuses asyncio.run.
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            return worker.submit(asyncio.run, self._send(kind, oid)).result()
 
     async def _send(self, kind: str, oid: str) -> SnmpValue:
         engine = SnmpEngine()

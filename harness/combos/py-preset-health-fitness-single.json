@@ -1,0 +1,60 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Preset Health Fitness Single",
+    "artifactId": "py-preset-health-fitness-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypresethealthfitnesssingle",
+    "version": "0.1.0",
+    "description": "The Health & Fitness domain preset applied to the default Python selection on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "axe-playwright"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "preset": "health-fitness",
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true,
+    "a11y": true
+  }
+}

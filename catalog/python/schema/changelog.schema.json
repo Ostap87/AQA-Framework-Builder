@@ -72,7 +72,7 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["id", "name"],
-                    "anyOf": [{ "required": ["versions"] }, { "required": ["status"] }, { "required": ["step"] }],
+                    "anyOf": [{ "required": ["versions"] }, { "required": ["status"] }, { "required": ["step"] }, { "required": ["output"] }],
                     "properties": {
                       "id": { "$ref": "#/$defs/id" },
                       "name": { "type": "string", "minLength": 1 },
@@ -94,7 +94,8 @@
                         "additionalProperties": false,
                         "required": ["from", "to"],
                         "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" } }
-                      }
+                      },
+                      "output": { "const": true }
                     }
                   }
                 },

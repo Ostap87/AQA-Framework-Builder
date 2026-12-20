@@ -1,11 +1,14 @@
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { loadOptionFiles } from '../fs-catalog.ts';
-import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
+import { catalogLanguageOf } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { httpMavenClient } from '../freshness/maven.ts';
 import { httpNpmClient } from '../freshness/npm.ts';
 import type { NpmClient, NpmManifestClient } from '../freshness/npm.ts';
+import { httpPypiClient } from '../freshness/pypi.ts';
+import type { PypiClient, PypiStatusClient } from '../freshness/pypi.ts';
+import { packageRegistryOf } from '../freshness/targets.ts';
 import type { MavenClient, PomClient } from '../freshness/maven.ts';
 import { httpGithubClient } from '../metrics/github.ts';
 import type { GithubClient } from '../metrics/github.ts';
@@ -17,7 +20,9 @@ export const STATUS_USAGE = `Usage: fb status [--catalog <dir>] [--today YYYY-MM
   Reports the upstream status of every catalog library (plan 4b): archived, disabled, missing, renamed or inactive
   GitHub repositories (githubRepo) and Maven Central relocations of the catalog versions and of the newest releases.
   npm packages (plan 7i2): deprecated catalog versions or latest releases, missing packages or versions, and the GitHub
-  repositories behind them (the npm repository field, the option's sourceUrls).
+  repositories behind them (the npm repository field, the option's sourceUrls). A Python catalog's PyPI projects (plan 9i):
+  yanked catalog versions, archived, deprecated or quarantined projects (PEP 792), missing projects or versions, and the
+  GitHub repositories behind them (the project's source URL, the option's sourceUrls).
   Report only: the catalog is never changed and the exit code is 0 whatever is found.
   Set GITHUB_TOKEN or GH_TOKEN to raise the API rate limit (unauthenticated: 60 requests per hour).
   --catalog        catalog directory (default: catalog/java in the repository)
@@ -34,6 +39,8 @@ export interface StatusDeps {
   pom?: PomClient;
   /** The npm registry (plan 7i2); default: registry.npmjs.org. */
   npm?: NpmClient & NpmManifestClient;
+  /** PyPI (plan 9i, N3) for a Python catalog; default: pypi.org. */
+  pypi?: PypiClient & PypiStatusClient;
   now?: () => Date;
   env?: Record<string, string | undefined>;
   stdout: (text: string) => void;
@@ -64,7 +71,7 @@ export async function statusCommand(argv: string[], deps: StatusDeps): Promise<n
   }
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
-  rejectUnsupportedLanguage('status', await catalogLanguageOf(dir), 'catalogs', `review the PyPI packages and GitHub repositories of ${dir} by hand.`);
+  const registry = packageRegistryOf(await catalogLanguageOf(dir));
   const files = await loadOptionFiles(dir);
   const env = deps.env ?? process.env;
   const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'] || undefined;
@@ -75,9 +82,9 @@ export async function statusCommand(argv: string[], deps: StatusDeps): Promise<n
       github: deps.github ?? httpGithubClient(token === undefined ? {} : { token }),
       maven: deps.maven ?? http!,
       pom: deps.pom ?? http!,
-      npm: deps.npm ?? httpNpmClient(),
+      ...(registry === 'pypi' ? { pypi: deps.pypi ?? httpPypiClient() } : { npm: deps.npm ?? httpNpmClient() }),
     },
-    { today, inactiveDays: Number(inactiveText) },
+    { today, inactiveDays: Number(inactiveText), packageRegistry: registry },
   );
 
   const markdown = renderStatusMarkdown(report);

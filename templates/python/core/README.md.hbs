@@ -370,6 +370,23 @@ typo).
 Put the database code in `src/{{py.package}}/db`{{#if project.includeExamples}} and its tests in `tests/db`{{/if}} (see Database below).
 {{/if}}
 {{/if}}
+{{#if domain}}
+
+## Domain notes: {{domain.title}}
+
+{{domain.summary}} The project was configured with this domain preset of AQA Framework Builder; the preset only
+pre-selected options, so everything below is advice, not generated code.
+
+{{#each domain.notes}}
+- {{this}}
+{{/each}}
+
+Recommended for this domain:
+
+{{#each domain.recommendations}}
+- {{name}}{{#unless selected}} (not selected){{/unless}}: {{reason}}
+{{/each}}
+{{/if}}
 
 ## Environments and configuration
 

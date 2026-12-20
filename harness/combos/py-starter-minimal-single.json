@@ -1,0 +1,57 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Starter Minimal Single",
+    "artifactId": "py-starter-minimal-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pystarterminimalsingle",
+    "version": "0.1.0",
+    "description": "Starter minimal: pytest with ADRs as one uv project on Python 3.14",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 2,
+    "fullTestsMax": 2,
+    "fullRunExceedsSmoke": true
+  }
+}

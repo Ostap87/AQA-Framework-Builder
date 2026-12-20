@@ -42,6 +42,7 @@ import {
   uvVersionProblem,
   venvProbeProblem,
   venvPython,
+  withPythonPackageManager,
 } from '../../../harness/python-combo.mjs';
 import { pickVariant } from '../../engine/src/versions.ts';
 
@@ -376,6 +377,22 @@ describe('harness/python-combo.mjs', () => {
     // QE4: PEP 440 X.Y (pip 27.0) is a pin, a bare major is not.
     expect(catalogPackageManager(catalog, choices(['pip27']), pickVariant)).toEqual({ tool: 'pip', version: '27.0' });
     expect(catalogPackageManager(catalog, choices(['pip-major']), pickVariant).problem).toMatch(/pins no Poetry or pip \(packageManager "pip@27"\)/);
+  });
+  // Plan 9i (N4): HARNESS_PYTHON_PACKAGE_MANAGER times one combo with each package manager.
+  it('replaces the package manager of a combo by the buildtool option that pins it, by packageManager', () => {
+    const tool = (id: string, step: string, packageManager?: string) => ({
+      id,
+      step,
+      versions: [{ label: 'current', version: '1', artifacts: [], ...(packageManager ? { packageManager } : {}) }],
+    });
+    const catalog = { options: [tool('py-poetry', 'buildtool', 'poetry@2.5.3'), tool('py-pip', 'buildtool', 'pip@26.3.1'), tool('hatch', 'buildtool'), tool('runner-pip', 'runner', 'pip@1.0.0')] };
+    const choices = { build: ['python-314'], buildtool: ['py-poetry'], test: ['pytest'] };
+    expect(withPythonPackageManager(catalog, choices, 'uv')).toEqual({ choices: { ...choices, buildtool: [] } });
+    expect(withPythonPackageManager(catalog, choices, 'poetry')).toEqual({ choices });
+    expect(withPythonPackageManager(catalog, { build: ['python-314'] }, 'pip')).toEqual({ choices: { build: ['python-314'], buildtool: ['py-pip'] } });
+    expect(withPythonPackageManager(catalog, choices, 'pdm').problem).toBe('HARNESS_PYTHON_PACKAGE_MANAGER must be uv, poetry or pip, got "pdm"');
+    const twoPips = { options: [...catalog.options, tool('pip-again', 'buildtool', 'pip@26.3.1')] };
+    expect(withPythonPackageManager(twoPips, choices, 'pip').problem).toBe('the Python catalog has 2 buildtool options that pin pip, expected one');
   });
   it('installs with uv sync, with Poetry run by uv on the uv-managed Python, or with pip in a venv of that Python', () => {
     const tools = { uv: 'C:/uv/uv.exe', python: 'C:/uv/python/python.exe', venv: 'C:/p/.venv/Scripts/python.exe', version: '2.5.3' };

@@ -12,6 +12,12 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.29 - 2026-12-20
+
+Fixed: the DRM note of the Media preset named only Playwright's bundled Chromium as a limit. It now maps Widevine, PlayReady and FairPlay to the browsers and devices that play them and says that Playwright's WebKit build cannot replace Safari for DRM; the WebKit recommendation says so too. The GitHub metrics of TestRail (trcli) now use its renamed repository. _(fix: preset wording, githubRepo renames)_
+
+- Only the README.md of projects generated with the Media preset changes (Domain notes and the WebKit reason), plus the catalogVersion string. The repository rename affects only the GitHub metrics shown in the wizard.
+
 ## 2026.12.27 - 2026-12-15
 
 Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo. _(plan 7i1b)_

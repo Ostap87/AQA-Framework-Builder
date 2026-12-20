@@ -6,17 +6,24 @@ import type { Catalog } from '@fb/engine';
 import { addEntry, CHANGELOG_MD, CHANGELOG_YAML, writeChangelogFiles } from '../changelog/files.ts';
 import type { EntryInput } from '../changelog/files.ts';
 import { loadCatalogFromDir, loadOptionFiles, loadSchemas } from '../fs-catalog.ts';
-import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
+import { catalogLanguageOf } from '../language-support.ts';
+import { httpGithubClient } from '../metrics/github.ts';
+import type { GithubClient } from '../metrics/github.ts';
 import { UsageError } from '../usage-error.ts';
 import { applyReport, nextCatalogVersion, plannedEdits, reviewNotes, setCatalogVersion, templateNotes } from './apply.ts';
 import type { TemplateFile } from './apply.ts';
-import { checkFreshness } from './check.ts';
+import { catalogPythonMinors, checkFreshness } from './check.ts';
 import type { FreshnessReport } from './check.ts';
 import { generatorPins } from './generator-pins.ts';
 import { httpMavenClient } from './maven.ts';
 import type { MavenClient } from './maven.ts';
 import { httpNpmClient } from './npm.ts';
 import type { NpmClient } from './npm.ts';
+import { httpPypiClient } from './pypi.ts';
+import type { PypiClient } from './pypi.ts';
+import { checkPythonCi, httpEndoflifeClient, pinSourceFiles } from './python-ci.ts';
+import type { EndoflifeClient } from './python-ci.ts';
+import { packageRegistryOf } from './targets.ts';
 import { renderMarkdown, summaryCounts } from './report.ts';
 import type { FullReport } from './report.ts';
 
@@ -25,7 +32,9 @@ export const FRESHNESS_USAGE = `Usage: fb freshness [--apply] [--catalog <dir>] 
   Checks every catalog version against Maven Central (plan 4, C2), and the Gradle plugin versions against the Gradle
   Plugin Portal (plan 6b), and reports newer releases on the same line. npm packages and package managers of a catalog
   (packages, packageManager; plan 7i2) are checked against the npm registry, with engines.node kept for the catalog's
-  Node.js majors.
+  Node.js majors. A Python catalog (plan 9i) checks its packages and package managers against PyPI instead, with
+  Requires-Python kept for the catalog's Python minors, and reports (never applies) the setup-uv and setup-python pins
+  against GitHub and the catalog's Python minors against endoflife.date. Set GITHUB_TOKEN or GH_TOKEN for the GitHub API.
   --apply         write the bumps into the catalog (option YAML versions, verifiedAt, catalogVersion, changelog entry)
   --catalog       catalog directory (default: catalog/java in the repository)
   --today         the run date (default: today, UTC)
@@ -40,9 +49,13 @@ export function freshnessEntry(checked: FreshnessReport, today: string): EntryIn
   const from =
     registries === undefined
       ? { en: 'Maven Central', uk: 'Maven Central' }
-      : registries.includes('maven')
-        ? { en: 'Maven Central and the npm registry', uk: 'Maven Central і реєстру npm' }
-        : { en: 'the npm registry', uk: 'реєстру npm' };
+      : registries.includes('pypi')
+        ? registries.includes('maven')
+          ? { en: 'Maven Central and PyPI', uk: 'Maven Central і PyPI' }
+          : { en: 'PyPI', uk: 'PyPI' }
+        : registries.includes('maven')
+          ? { en: 'Maven Central and the npm registry', uk: 'Maven Central і реєстру npm' }
+          : { en: 'the npm registry', uk: 'реєстру npm' };
   const bumps = checked.groups.filter((g) => g.status === 'bump' && g.proposed !== undefined);
   const notes = bumps.map((g) => {
     const options = [...new Set(g.targets.map((t) => t.optionId))].sort().join(', ');
@@ -65,6 +78,16 @@ export interface FreshnessDeps {
   client?: MavenClient;
   /** The npm registry (plan 7i2); default: registry.npmjs.org. */
   npm?: NpmClient;
+  /** PyPI (plan 9i, N3) for a Python catalog; default: pypi.org. */
+  pypi?: PypiClient;
+  /** GitHub (the setup-uv / setup-python pins of a Python catalog's report); default: api.github.com with `env`'s token. */
+  github?: GithubClient;
+  /** endoflife.date (the Python minors of a Python catalog's report); default: endoflife.date. */
+  endoflife?: EndoflifeClient;
+  /** The repository whose generator and workflows pin the Python CI actions; absent: no action is checked. */
+  repoRoot?: string;
+  /** The environment the GitHub token is read from (default: `process.env`). */
+  env?: Record<string, string | undefined>;
   /**
    * The repository's `templates` folder (plan 7i2): `<templatesRoot>/<catalog language>` is searched for mentions of
    * bumped npm versions (review notes). Absent: no search.
@@ -99,7 +122,7 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
   if (!Number.isInteger(minAgeDays) || minAgeDays < 0) throw new UsageError('--min-age-days must be a whole number of days.');
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
-  rejectUnsupportedLanguage('freshness', await catalogLanguageOf(dir), 'catalogs', `update the PyPI versions of ${dir} by hand.`);
+  const registry = packageRegistryOf(await catalogLanguageOf(dir));
   const files = await loadOptionFiles(dir);
   const catalogJsonPath = join(dir, 'catalog.json');
   const catalogJson = await readFile(catalogJsonPath, 'utf8');
@@ -111,7 +134,8 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     today,
     minAgeDays,
     generatorPins: hasArtifacts ? generatorPins() : [],
-    npm: deps.npm ?? httpNpmClient(),
+    packageRegistry: registry,
+    ...(registry === 'pypi' ? { pypi: deps.pypi ?? httpPypiClient() } : { npm: deps.npm ?? httpNpmClient() }),
   });
   const changedOptions = [...plannedEdits(checked).keys()].sort();
   const catalog = await loadCatalogFromDir(dir);
@@ -125,6 +149,17 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     changedFiles: changedOptions.length === 0 ? [] : ['catalog.json', ...changedOptions, ...changelogFiles],
     reviewNotes: checked.registries === undefined ? reviewNotes(files, checked) : [...reviewNotes(files, checked), ...templateNotes(templates, checked)],
   };
+  if (registry === 'pypi') {
+    const env = deps.env ?? process.env;
+    const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'] || undefined;
+    report.pythonCi = await checkPythonCi({
+      github: deps.github ?? httpGithubClient(token === undefined ? {} : { token }),
+      endoflife: deps.endoflife ?? httpEndoflifeClient(),
+      files: deps.repoRoot === undefined ? [] : await pinSourceFiles(deps.repoRoot),
+      catalogMinors: catalogPythonMinors(files),
+      today,
+    });
+  }
 
   if (values.apply && report.nextCatalogVersion !== undefined) {
     const applied = applyReport(files, checked);
@@ -150,7 +185,7 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     const counts = summaryCounts(report);
     deps.stdout(
       `freshness ${today}: ${counts.bump} bump(s)${report.applied ? ' applied' : ''}, ${counts.pin} pin(s), ${counts.held} held, ` +
-        `${counts.heldBack} held back, ${report.registries === undefined ? '' : `${counts.engines} held for engines, `}${counts.error} error(s), ${counts.newLine} new line(s)\n`,
+        `${counts.heldBack} held back, ${report.registries === undefined ? '' : report.registries.includes('pypi') ? `${counts.requiresPython} held for requires-python, ` : `${counts.engines} held for engines, `}${counts.error} error(s), ${counts.newLine} new line(s)\n`,
     );
   }
   return 0;

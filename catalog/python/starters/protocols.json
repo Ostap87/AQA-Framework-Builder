@@ -1,0 +1,64 @@
+{
+  "id": "protocols",
+  "order": 5,
+  "title": {
+    "en": "API and protocols",
+    "uk": "API та протоколи"
+  },
+  "summary": {
+    "en": "The Playwright APIRequestContext client plus GraphQL (gql), SOAP (zeep), gRPC (grpcio), Protobuf payloads, WebSocket (websockets) and Kafka (confluent-kafka) on pytest, with python-dotenv, Loguru, Allure (allure-pytest), ADRs and GitHub Actions. The Kafka tests need Docker.",
+    "uk": "Клієнт APIRequestContext Playwright, а також GraphQL (gql), SOAP (zeep), gRPC (grpcio), дані Protobuf, WebSocket (websockets) і Kafka (confluent-kafka) на pytest, з python-dotenv, Loguru, Allure (allure-pytest), ADR і GitHub Actions. Тестам Kafka потрібен Docker."
+  },
+  "harnessCombo": "py-starter-protocols-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "gql",
+      "soap",
+      "grpc",
+      "protobuf",
+      "websockets",
+      "kafka"
+    ],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "allure-pytest"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  }
+}
