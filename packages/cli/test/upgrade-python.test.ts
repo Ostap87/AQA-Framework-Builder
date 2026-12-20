@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { run } from '../src/main.ts';
 import { MAX_GIT_CANDIDATES } from '../src/upgrade/base.ts';
@@ -36,11 +36,11 @@ function project(combo: string): string {
 }
 
 /** Runs `fb upgrade`; old commits are not rebuilt unless `maxGitCandidates` says so (R-P32 of plan 9a). */
-async function upgrade(args: string[], maxGitCandidates = 0) {
+async function upgrade(args: string[], maxGitCandidates = 0, repoRoot = REPO) {
   let out = '';
   let err = '';
   const code = await upgradeCommand(args, {
-    repoRoot: REPO,
+    repoRoot,
     maxGitCandidates,
     stdout: (s) => {
       out += s;
@@ -253,10 +253,29 @@ describe('fb upgrade of a Python project with BASE rebuilt from git history', ()
     }
   })();
 
+  // Old commits are rebuilt in `<repoRoot>/.fb-upgrade`, which upgrade-command.test.ts checks is gone after its own
+  // rebuild. Files run in parallel, so this test rebuilds in an empty git repository of its own that borrows this
+  // repository's objects (alternates) and node_modules (a link): nothing here creates `<this repository>/.fb-upgrade`
+  // (integration QA QI-1).
+  let isolated: string;
+  beforeAll(() => {
+    if (!hasHistory) return;
+    isolated = join(tmp, 'repo');
+    execFileSync('git', ['init', '-q', isolated], { stdio: 'pipe' });
+    const objects = resolve(REPO, execFileSync('git', ['rev-parse', '--git-path', 'objects'], { cwd: REPO, encoding: 'utf8' }).trim());
+    writeFileSync(join(isolated, '.git', 'objects', 'info', 'alternates'), `${objects}\n`);
+    symlinkSync(join(REPO, 'node_modules'), join(isolated, 'node_modules'), 'junction');
+  });
+  afterAll(() => {
+    // The link goes first, so removing the temporary folder can never reach this repository's node_modules.
+    const link = isolated === undefined ? undefined : join(isolated, 'node_modules');
+    if (link !== undefined && existsSync(link) && lstatSync(link).isSymbolicLink()) unlinkSync(link);
+  });
+
   it.skipIf(!hasHistory)('merges with the commit given by --base-ref and keeps the user edits', { timeout: 300_000 }, async () => {
     const { generateAtCommit } = await import('../src/upgrade/git-source.ts');
     const combo = JSON.parse(readFileSync(join(REPO, 'harness', 'combos', `${UV_SINGLE}.json`), 'utf8'));
-    const tree = await generateAtCommit(REPO, OLD, 'python', combo.selection ?? combo);
+    const tree = await generateAtCommit(isolated, OLD, 'python', combo.selection ?? combo);
     const dir = join(tmp, 'from-git');
     for (const [path, file] of tree) {
       const target = join(dir, ...path.split('/'));
@@ -269,7 +288,11 @@ describe('fb upgrade of a Python project with BASE rebuilt from git history', ()
     write(dir, 'pyproject.toml', `${read(dir, 'pyproject.toml')}\n[tool.our-team]\nowner = "qa"\n`);
     write(dir, 'tests/test_our_own.py', OWN_TEST);
 
-    const result = await upgrade([dir, '--base-ref', OLD], MAX_GIT_CANDIDATES);
+    const result = await upgrade(
+      [dir, '--base-ref', OLD, '--catalog', join(REPO, 'catalog', 'python'), '--templates', join(REPO, 'templates', 'python')],
+      MAX_GIT_CANDIDATES,
+      isolated,
+    );
     expect(result.code, result.err).toBe(0);
     const report = read(dir, 'UPGRADE.md');
     expect(report).toMatch(/git commit [0-9a-f]{7,40}/);
@@ -280,5 +303,6 @@ describe('fb upgrade of a Python project with BASE rebuilt from git history', ()
     expect(read(dir, 'tests/test_our_own.py')).toBe(OWN_TEST);
     expect(read(dir, 'uv.lock')).toBe(LOCK_TEXT);
     expect(JSON.parse(read(dir, 'framework-builder.json')).catalogVersion).not.toBe(old);
+    expect(existsSync(join(isolated, '.fb-upgrade'))).toBe(false);
   });
 });
