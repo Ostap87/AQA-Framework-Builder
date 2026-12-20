@@ -698,6 +698,8 @@ combo.
 combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. CI runs the harness whole on
 ubuntu-latest and in two shards (`1/2`, `2/2`) on windows-latest, as the jobs `harness (windows-latest, 1/2)` and
 `harness (windows-latest, 2/2)`, so each Windows job stays well below the 360-minute limit of GitHub-hosted runners.
+An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness before it runs anything, with a
+one-line error and exit code 2 (a failed combo gives exit code 1).
 
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
 generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user

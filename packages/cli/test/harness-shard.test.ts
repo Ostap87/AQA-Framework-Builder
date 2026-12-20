@@ -36,12 +36,13 @@ describe('HARNESS_SHARD (plan 9i, R-P642)', () => {
     }
   });
 
-  it('makes run-harness exit 1 on an invalid HARNESS_SHARD before it runs anything', () => {
+  it('makes run-harness exit 2 with a one-line error on an invalid HARNESS_SHARD before it runs anything (R-P662)', () => {
     const result = spawnSync(process.execPath, [join(HARNESS, 'run-harness.mjs'), 'defaults-multi'], {
-      env: { ...process.env, HARNESS_SHARD: '3/2', HARNESS_LOCK: 'off' },
+      env: { ...process.env, HARNESS_SHARD: '3/2', HARNESS_COMBO_TIMEOUT_MINUTES: '', HARNESS_LOCK: 'off' },
       encoding: 'utf8',
     });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('HARNESS_SHARD must be k/n with 1 <= k <= n (for example 1/2), got "3/2"');
+    expect(result.status).toBe(2);
+    expect(result.stderr.trim()).toBe('run-harness: HARNESS_SHARD must be k/n with 1 <= k <= n (for example 1/2), got "3/2"');
+    expect(result.stdout).toBe('');
   });
 });

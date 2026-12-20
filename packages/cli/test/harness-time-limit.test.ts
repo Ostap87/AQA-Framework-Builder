@@ -1,5 +1,6 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   comboTimeoutMinutes, createComboGuard, currentGuard, DEFAULT_COMBO_TIMEOUT_MINUTES, killTree, withTimeLimit,
@@ -139,6 +140,19 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(seenLate).toBe(first);
     expect(first.expired).toBe(true);
     expect(second.expired).toBe(false);
+  });
+
+  it('makes run-harness stop with a one-line error and exit code 2 on an invalid HARNESS_COMBO_TIMEOUT_MINUTES (R-P662)', () => {
+    const harness = join(import.meta.dirname, '..', '..', '..', 'harness', 'run-harness.mjs');
+    const result = spawnSync(process.execPath, [harness, 'defaults-multi'], {
+      env: { ...process.env, HARNESS_COMBO_TIMEOUT_MINUTES: 'soon', HARNESS_SHARD: '', HARNESS_LOCK: 'off' },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(2);
+    expect(result.stderr.trim()).toBe(
+      'run-harness: HARNESS_COMBO_TIMEOUT_MINUTES must be a number of minutes (0 or off: no limit), got "soon"',
+    );
+    expect(result.stdout).toBe('');
   });
 
   it('kills a real process tree (parent and grandchild)', async () => {

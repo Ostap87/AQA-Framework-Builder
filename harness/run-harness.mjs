@@ -20,6 +20,8 @@
 //   interrupted; the limit takes effect once it returns.
 // - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given, or
 //   every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in two this way.
+// - An invalid HARNESS_COMBO_TIMEOUT_MINUTES or HARNESS_SHARD stops the harness before it runs anything, with a one-line
+//   error and exit code 2 (R-P662).
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
 //       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
@@ -230,8 +232,6 @@ const RUN_NONFUNCTIONAL = process.env.HARNESS_NONFUNCTIONAL === '1';
 const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_GITLEAKS) : undefined;
 // Plan 9i (N4): uv, poetry or pip instead of every Python combo's own package manager (build-time measurement).
 const FORCED_PYTHON_PACKAGE_MANAGER = process.env.HARNESS_PYTHON_PACKAGE_MANAGER || undefined;
-// Plan 9i (integration review I-3, R-P642): minutes per combo before its processes are killed and it FAILs (0: no limit).
-const COMBO_TIMEOUT_MINUTES = comboTimeoutMinutes();
 // A cleanup command (docker rm -f) that hangs this long is killed, so that cleanup cannot hang the harness.
 const CLEANUP_TIMEOUT_MS = 120_000;
 // Built at run time so that a secret scan of this repository does not report the harness itself.
@@ -1388,6 +1388,17 @@ function allCombos() {
 }
 
 async function main() {
+  // Plan 9i (R-P642): minutes per combo before its processes are killed and it FAILs (0: no limit); the shard to run.
+  let timeoutMinutes;
+  let shard;
+  try {
+    timeoutMinutes = comboTimeoutMinutes();
+    shard = parseShard(process.env.HARNESS_SHARD);
+  } catch (error) {
+    // QA 9i follow-ups (R-P662): a settings error, not a combo failure: one line, no stack trace, exit code 2.
+    console.error(`run-harness: ${error instanceof Error ? error.message : String(error)}`);
+    return 2;
+  }
   const available = allCombos();
   const requested = process.argv.slice(2);
   const unknown = requested.filter((n) => !available.includes(n));
@@ -1396,13 +1407,6 @@ async function main() {
     return 1;
   }
   const listed = requested.length > 0 ? requested : available;
-  let shard;
-  try {
-    shard = parseShard(process.env.HARNESS_SHARD);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    return 1;
-  }
   const names = shardCombos(listed, shard);
   if (shard) console.log(`shard ${shard.index}/${shard.count}: ${names.length} of ${listed.length} combos (HARNESS_SHARD)`);
   const lock = lockPath();
@@ -1415,8 +1419,8 @@ async function main() {
   if (process.env.MAVEN_ARGS) console.log(`MAVEN_ARGS: ${process.env.MAVEN_ARGS}`);
   console.log(GITLEAKS ? `Secret scan: ${GITLEAKS}` : 'Secret scan skipped: HARNESS_GITLEAKS not set (not a SKIP; the combos still run)');
   console.log(
-    COMBO_TIMEOUT_MINUTES > 0
-      ? `Time limit per combo: ${COMBO_TIMEOUT_MINUTES} min (HARNESS_COMBO_TIMEOUT_MINUTES)`
+    timeoutMinutes > 0
+      ? `Time limit per combo: ${timeoutMinutes} min (HARNESS_COMBO_TIMEOUT_MINUTES)`
       : 'Time limit per combo off (HARNESS_COMBO_TIMEOUT_MINUTES)',
   );
 
@@ -1428,12 +1432,12 @@ async function main() {
     try {
       const language = comboLanguage(name);
       const run = language === 'typescript' ? runNodeCombo : language === 'python' ? runPythonCombo : runCombo;
-      const limited = await withTimeLimit(() => run(name), { ms: COMBO_TIMEOUT_MINUTES * 60_000, guard: createComboGuard() });
+      const limited = await withTimeLimit(() => run(name), { ms: timeoutMinutes * 60_000, guard: createComboGuard() });
       if (limited.timedOut) {
         const logPath = join(OUT_DIR, `${name}.log`);
         outcome = {
           result: 'FAIL',
-          note: `timeout: still running after ${COMBO_TIMEOUT_MINUTES} min (HARNESS_COMBO_TIMEOUT_MINUTES), its processes were killed`,
+          note: `timeout: still running after ${timeoutMinutes} min (HARNESS_COMBO_TIMEOUT_MINUTES), its processes were killed`,
           ...(existsSync(logPath) ? { logPath } : {}),
         };
       } else {
