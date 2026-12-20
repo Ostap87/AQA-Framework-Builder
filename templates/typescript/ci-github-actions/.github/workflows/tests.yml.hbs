@@ -354,10 +354,12 @@ jobs:
 {{#each options}}
 {{#if (eq id "gatling-js")}}
 
-      # The Gatling bundle (about 213 MB zipped, with its own GraalVM) is downloaded once per version with its SHA-256
-      # checked, installed into ~/.gatling and kept in the Actions cache. perf:gatling runs only on that bundle: without
-      # it the Gatling CLI would download one itself, unchecked. The CLI wants the bundle of its own version, so the job
-      # fails when @gatling.io/cli is bumped until the version and the SHA-256 below follow it.
+      # The Gatling bundle (about 213 MB zipped, with its own GraalVM) is downloaded once per version and kept zipped in
+      # the Actions cache, under a key with the start of its SHA-256. The SHA-256 is checked on every run, on a cached zip
+      # too, before the bundle is installed into ~/.gatling: a zip that does not match fails the job. perf:gatling runs
+      # only on that checked bundle: without it the Gatling CLI would download one itself, unchecked. The CLI wants the
+      # bundle of its own version, so the job fails when @gatling.io/cli is bumped until the version and the SHA-256
+      # below follow it, and when GATLING_HOME points the CLI to another folder.
       - name: Check that the Gatling bundle ({{version}}) matches the installed Gatling CLI
         run: |
           cli="$(node -p "require('@gatling.io/cli/package.json').version")"
@@ -365,31 +367,45 @@ jobs:
             echo "::error title=Gatling bundle::@gatling.io/cli is $cli, but this workflow installs the Gatling bundle {{version}}: set $cli in the Gatling steps of this job and the SHA-256 of gatling-js-bundle-$cli-Linux-x64.zip (https://github.com/gatling/gatling-js/releases)"
             exit 1
           fi
+          if [ -n "${GATLING_HOME:-}" ] && [ "$GATLING_HOME" != "$HOME/.gatling" ]; then
+            echo "::error title=Gatling bundle::GATLING_HOME is $GATLING_HOME: perf:gatling would look for the bundle there and the Gatling CLI would download one, unchecked. Remove GATLING_HOME from this job; it installs the checked bundle into ~/.gatling"
+            exit 1
+          fi
 
       - name: Restore the Gatling bundle ({{version}}) from the cache
         id: gatling-cache
         uses: actions/cache/restore@v6
         with:
-          path: ~/.gatling/gatling-js-bundle/{{version}}
-          key: gatling-js-bundle-{{version}}-Linux-x64
+          path: ~/.cache/gatling/gatling-js-bundle-{{version}}-Linux-x64.zip
+          key: gatling-js-bundle-{{version}}-Linux-x64-cdb22ecddadb
 
-      - name: Download and install the Gatling bundle ({{version}}, checksum checked)
-        id: gatling-bundle
+      - name: Download the Gatling bundle ({{version}})
         if: steps.gatling-cache.outputs.cache-hit != 'true'
+        run: curl -sSfL --retry 3 --create-dirs -o ~/.cache/gatling/gatling-js-bundle-{{version}}-Linux-x64.zip https://github.com/gatling/gatling-js/releases/download/v{{version}}/gatling-js-bundle-{{version}}-Linux-x64.zip
+
+      - name: Check the SHA-256 of the Gatling bundle ({{version}}) and install it
+        id: gatling-bundle
+        env:
+          CACHE_HIT: $\{{ steps.gatling-cache.outputs.cache-hit }}
+          CACHE_KEY: $\{{ steps.gatling-cache.outputs.cache-primary-key }}
         run: |
-          set -eu
-          dir="$(mktemp -d)"
-          trap 'rm -rf "$dir"' EXIT
-          curl -sSfL --retry 3 -o "$dir/gatling-js-bundle.zip" https://github.com/gatling/gatling-js/releases/download/v{{version}}/gatling-js-bundle-{{version}}-Linux-x64.zip
-          echo "cdb22ecddadb60489296a74f980d9fb67e277720a909e26d4bfb6cf1e4f7e236  $dir/gatling-js-bundle.zip" | sha256sum -c -
-          {{@root.pm.exec}} gatling install "$dir/gatling-js-bundle.zip"
+          zip="$HOME/.cache/gatling/gatling-js-bundle-{{version}}-Linux-x64.zip"
+          if ! echo "cdb22ecddadb60489296a74f980d9fb67e277720a909e26d4bfb6cf1e4f7e236  $zip" | sha256sum -c -; then
+            if [ "$CACHE_HIT" = 'true' ]; then
+              echo "::error title=Gatling bundle::The cached gatling-js-bundle-{{version}}-Linux-x64.zip does not have the SHA-256 of this workflow, so it is not installed. Delete the cache entry (gh cache delete $CACHE_KEY) and find out who wrote it"
+            else
+              echo "::error title=Gatling bundle::The downloaded gatling-js-bundle-{{version}}-Linux-x64.zip does not have the SHA-256 of this workflow, so it is not installed"
+            fi
+            exit 1
+          fi
+          {{@root.pm.exec}} gatling install "$zip"
 
       - name: Save the Gatling bundle to the cache
-        if: steps.gatling-bundle.outcome == 'success'
+        if: steps.gatling-cache.outputs.cache-hit != 'true' && steps.gatling-bundle.outcome == 'success'
         uses: actions/cache/save@v6
         with:
-          path: ~/.gatling/gatling-js-bundle/{{version}}
-          key: gatling-js-bundle-{{version}}-Linux-x64
+          path: ~/.cache/gatling/gatling-js-bundle-{{version}}-Linux-x64.zip
+          key: $\{{ steps.gatling-cache.outputs.cache-primary-key }}
 {{/if}}
 {{/each}}
 {{/if}}
@@ -415,7 +431,7 @@ jobs:
 
       - name: Run {{@root.pm.run}} {{this}}
 {{#if (eq this "perf:gatling")}}
-        if: "!cancelled() && (steps.gatling-cache.outputs.cache-hit == 'true' || steps.gatling-bundle.outcome == 'success')"
+        if: "!cancelled() && steps.gatling-bundle.outcome == 'success'"
 {{else}}
         if: '!cancelled()'
 {{/if}}

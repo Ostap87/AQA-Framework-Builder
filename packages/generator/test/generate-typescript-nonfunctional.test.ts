@@ -200,34 +200,44 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
     const jobSteps = (content: string, job: string): Step[] =>
       (parse(content) as { jobs: Record<string, { steps: Step[] }> }).jobs[job]!.steps;
 
-    it('installs the Gatling bundle on GitHub Actions from the cache or a checksum-checked download (R-T450)', () => {
+    it('installs the Gatling bundle on GitHub Actions from a cached or downloaded zip whose SHA-256 is checked on every run (R-T450, R-T456)', () => {
       const version = catalog.options.find((o) => o.id === 'gatling-js')!.versions[0]!.version;
       const content = text(gen(select({ nonfunctional: ALL, ci: ['github-actions'] })), CI['github-actions']!.file);
       const steps = jobSteps(content, 'nonfunctional');
       const index = (predicate: (s: Step) => boolean): number => steps.findIndex(predicate);
+      const zip = `~/.cache/gatling/gatling-js-bundle-${version}-Linux-x64.zip`;
       const restore = steps[index((s) => s.id === 'gatling-cache')]!;
+      const download = steps[index((s) => s.name === `Download the Gatling bundle (${version})`)]!;
       const install = steps[index((s) => s.id === 'gatling-bundle')]!;
       const save = steps[index((s) => s.uses === 'actions/cache/save@v6')]!;
       const perf = steps[index((s) => s.run === 'npm run perf:gatling')]!;
-      expect(restore).toMatchObject({ uses: 'actions/cache/restore@v6', with: { path: `~/.gatling/gatling-js-bundle/${version}` } });
-      expect(save.with).toEqual(restore.with);
-      expect(install.if).toBe("steps.gatling-cache.outputs.cache-hit != 'true'");
-      expect(install.run).toContain(`/releases/download/v${version}/gatling-js-bundle-${version}-Linux-x64.zip`);
-      expect(install.run).toMatch(/echo "[0-9a-f]{64} {2}\$dir\/gatling-js-bundle\.zip" \| sha256sum -c -\n/);
-      expect(install.run).toContain('npx gatling install "$dir/gatling-js-bundle.zip"');
-      expect(save.if).toBe("steps.gatling-bundle.outcome == 'success'");
+      // The zip is cached, not the installed tree, and its key changes with the SHA-256 (review M-1, L-4).
+      expect(restore).toMatchObject({ uses: 'actions/cache/restore@v6', with: { path: zip, key: `gatling-js-bundle-${version}-Linux-x64-cdb22ecddadb` } });
+      expect(save.with).toEqual({ path: zip, key: '${{ steps.gatling-cache.outputs.cache-primary-key }}' });
+      expect(download.if).toBe("steps.gatling-cache.outputs.cache-hit != 'true'");
+      expect(download.run).toBe(`curl -sSfL --retry 3 --create-dirs -o ${zip} https://github.com/gatling/gatling-js/releases/download/v${version}/gatling-js-bundle-${version}-Linux-x64.zip`);
+      // The check and the install run on a hit too: a cached zip is trusted no more than a downloaded one.
+      expect(install.if).toBeUndefined();
+      expect(install.run).toContain(`zip="$HOME/.cache/gatling/gatling-js-bundle-${version}-Linux-x64.zip"`);
+      expect(install.run).toMatch(/if ! echo "[0-9a-f]{64} {2}\$zip" \| sha256sum -c -; then\n/);
+      expect(install.run).toContain('gh cache delete $CACHE_KEY');
+      expect(install.run).toMatch(/\n {2}exit 1\nfi\nnpx gatling install "\$zip"\n$/);
+      expect(save.if).toBe("steps.gatling-cache.outputs.cache-hit != 'true' && steps.gatling-bundle.outcome == 'success'");
       // Without the checked bundle the Gatling CLI would download one itself, unchecked: the run is skipped instead.
-      expect(perf.if).toBe("!cancelled() && (steps.gatling-cache.outputs.cache-hit == 'true' || steps.gatling-bundle.outcome == 'success')");
+      expect(perf.if).toBe("!cancelled() && steps.gatling-bundle.outcome == 'success'");
       expect(index((s) => s.id === 'gatling-cache')).toBeLessThan(index((s) => s.run === 'npm run test:a11y'));
       expect(index((s) => s.run === 'npm run perf:k6')).toBeGreaterThan(0);
       expect(steps[index((s) => s.run === 'npm run perf:k6')]!.if).toBe('!cancelled()');
       // QA QT-1 (R-T455): a bumped @gatling.io/cli (Dependabot) would find the old bundle in the cache and download its own
-      // one unchecked, so the job fails first; the check comes after the install and before the cache.
+      // one unchecked, so the job fails first; the check comes after the install and before the cache. Review L-8: so does
+      // a GATLING_HOME that sends the CLI to another folder.
       const check = steps[index((s) => s.name?.startsWith('Check that the Gatling bundle') === true)]!;
       expect(check.if).toBeUndefined();
       expect(check.run).toContain(`cli="$(node -p "require('@gatling.io/cli/package.json').version")"`);
       expect(check.run).toContain(`if [ "$cli" != '${version}' ]; then`);
-      expect(check.run).toMatch(/::error title=Gatling bundle::.*\n\s+exit 1\n/);
+      expect(check.run).toMatch(/::error title=Gatling bundle::@gatling.*\n\s+exit 1\n/);
+      expect(check.run).toContain('if [ -n "${GATLING_HOME:-}" ] && [ "$GATLING_HOME" != "$HOME/.gatling" ]; then');
+      expect(check.run).toMatch(/::error title=Gatling bundle::GATLING_HOME.*\n\s+exit 1\n/);
       expect(steps.indexOf(check)).toBeGreaterThan(index((s) => s.name === 'Install the dependencies'));
       expect(steps.indexOf(check)).toBeLessThan(index((s) => s.id === 'gatling-cache'));
       // One version everywhere, the one of @gatling.io/cli in package.json (single and multi); a bump of gatling-js
@@ -239,9 +249,11 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
         const cli = (JSON.parse(text(tree, 'package.json')) as { devDependencies: Record<string, string> }).devDependencies['@gatling.io/cli'];
         expect(cli, structure).toBe(version);
         const pinned = [...workflow.matchAll(/gatling-js-bundle[-/](\d+\.\d+\.\d+)|Gatling bundle \((\d+\.\d+\.\d+)|!= '(\d+\.\d+\.\d+)'/g)];
-        expect(pinned.length, structure).toBe(9);
+        expect(pinned.length, structure).toBe(13);
         expect([...new Set(pinned.map((m) => m[1] ?? m[2] ?? m[3]))], structure).toEqual([cli]);
-        expect(workflow.match(/[0-9a-f]{64}/g), structure).toEqual([BUNDLE_SHA256[cli!]]);
+        const sha = BUNDLE_SHA256[cli!];
+        expect(workflow.match(/[0-9a-f]{64}/g), structure).toEqual([sha]);
+        expect(workflow.match(/Linux-x64-([0-9a-f]+)$/m)?.[1], structure).toBe(sha?.slice(0, 12));
       }
       const without = text(gen(select({ nonfunctional: ALL.filter((id) => id !== 'gatling-js'), ci: ['github-actions'] })), CI['github-actions']!.file);
       expect(without).not.toMatch(/gatling|actions\/cache/);

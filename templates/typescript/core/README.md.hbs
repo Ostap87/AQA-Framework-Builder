@@ -910,8 +910,10 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   GraalVM, so no JDK is needed) into `~/.gatling`, or into `GATLING_HOME` when it is set. The HTML report goes to
   `nonfunctional-reports/gatling/`. The bundle includes an Oracle GraalVM runtime whose licence terms this generator
   has not verified: check them before you run it, also in CI.{{#if has.githubActions}} The GitHub Actions job downloads the bundle
-  once per version, checks its SHA-256 and keeps the installed bundle in the Actions cache; it fails when
-  `@gatling.io/cli` changes version until the bundle version and SHA-256 in the workflow follow it.{{/if}}
+  once per version and keeps the zip in the Actions cache; on every run, from the cache too, it checks the SHA-256 of
+  the zip before it installs the bundle, and a zip that does not match fails the job. It also fails when
+  `@gatling.io/cli` changes version until the bundle version and SHA-256 in the workflow follow it, and when
+  `GATLING_HOME` is set in that job.{{/if}}
 {{/if}}
 {{#if has.artillery}}
 - **Artillery** (`{{@root.pm.run}} perf:artillery`, `{{pathOf "tests/nonfunctional/artillery/"}}`): an HTTP scenario (`demo-sut.yml`) and
