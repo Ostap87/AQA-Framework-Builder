@@ -20,7 +20,7 @@ export interface FakePypiProject {
 /**
  * A fake PyPI, Index API and pypistats.org (plan 9i, N3), the PyPI counterpart of `fakeNpm`: `name → project`; an Error
  * value makes the project fail; a missing name answers 404. `downloadsError` makes every download request fail (a
- * pypistats.org outage or rate limit).
+ * pypistats.org outage or rate limit); a project without `downloads` has no pypistats.org count (left out of the map).
  */
 export function fakePypi(
   projects: Record<string, FakePypiProject | Error>,
@@ -64,9 +64,9 @@ export function fakePypi(
       if (options.downloadsError !== undefined) throw options.downloadsError;
       const counts = new Map<string, number>();
       for (const name of names) {
-        const p = lookup(name);
-        if (p.downloads === undefined) throw new Error(`GET downloads ${name}: HTTP 404`);
-        counts.set(name, p.downloads);
+        const entry = projects[name];
+        if (entry instanceof Error) throw entry;
+        if (entry?.downloads !== undefined) counts.set(name, entry.downloads);
       }
       return counts;
     },

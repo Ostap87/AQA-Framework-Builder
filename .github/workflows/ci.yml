@@ -108,16 +108,28 @@ jobs:
       # Python combos (py-*, plan 9a R-P16) run with uv and the managed Pythons of the build options; the harness never
       # downloads a Python (UV_PYTHON_DOWNLOADS=never), so they are installed here. setup-uv has no major-version tag:
       # it is pinned by commit. Its cache (UV_CACHE_DIR) holds the PyPI packages, keyed like the Maven repository.
-      # `version` follows the catalog, the source of truth: the packageManager uv@x.y.z of the build options in
-      # catalog/python/options/build (R-P4); the harness FAILs a Python combo when the uv it runs differs.
+      # `version` is read from the catalog, the source of truth: the one packageManager uv@x.y.z of the build options in
+      # catalog/python/options/build (R-P4; plan 9i R-P601: a uv bump by the freshness bot runs with its own uv); the
+      # harness FAILs a Python combo when the uv it runs differs.
       # continue-on-error: a uv or Python download failure must not block the Java and TypeScript combos; the Python
       # combos then FAIL (HARNESS_REQUIRE_ALL) with the harness's note (uv not found, no uv-managed Python 3.x).
+      - name: Read the uv version of the catalog
+        id: uv-version
+        continue-on-error: true
+        shell: bash
+        run: |
+          versions=$(grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml | sed 's/.*uv@//' | sort -u)
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 1 ]; then
+            echo "::error::catalog/python/options/build must pin exactly one uv@x.y.z, found: $(echo $versions)"
+            exit 1
+          fi
+          echo "version=$versions" >> "$GITHUB_OUTPUT"
       - name: Set up uv
         id: uv
         continue-on-error: true
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.15
+          version: ${{ steps.uv-version.outputs.version }}
           enable-cache: true
           cache-dependency-glob: |
             catalog/python/**/*.yaml

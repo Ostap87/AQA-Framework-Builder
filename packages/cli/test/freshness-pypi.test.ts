@@ -207,14 +207,15 @@ describe('httpPypiClient (plan 9i, N3)', () => {
     expect(calls[0]!.accept).toBe('application/vnd.pypi.simple.v1+json');
   });
 
-  it('reads the weekly downloads from pypistats.org and fails after the retries of a rate limit', async () => {
+  it('reads the weekly downloads from pypistats.org, leaves out a project without a count and fails after the retries of a rate limit', async () => {
     const limited = { status: 429, headers: { 'retry-after': '0' } };
     const { fetchImpl } = fakeFetch({
       'https://pypistats.org/api/packages/httpx/recent?period=week': { status: 200, body: { data: { last_day: 1, last_month: 9, last_week: 4 }, package: 'httpx' } },
+      'https://pypistats.org/api/packages/fresh/recent?period=week': { status: 200, body: { data: { last_week: null }, package: 'fresh' } },
       'https://pypistats.org/api/packages/busy/recent?period=week': [limited, limited, limited, limited],
     });
     const client = httpPypiClient({ fetch: fetchImpl, retryDelayMs: 0, statsIntervalMs: 0 });
-    expect(await client.weeklyDownloads(['httpx'])).toEqual(new Map([['httpx', 4]]));
+    expect(await client.weeklyDownloads(['httpx', 'ghost', 'fresh'])).toEqual(new Map([['httpx', 4]]));
     await expect(client.weeklyDownloads(['busy'])).rejects.toThrow('HTTP 429');
   });
 });
@@ -270,6 +271,17 @@ describe('Python CI actions and Python versions (plan 9i, N3, report-only)', () 
       today: TODAY,
     });
     expect(moved.actions.map((a) => a.status)).toEqual(['error', 'sha-mismatch']);
+    const olderMoved = await checkPythonCi({
+      github: github({ 'astral-sh/setup-uv': 'v10.5.0' }, { 'astral-sh/setup-uv@v10.5.0': 'f'.repeat(40), 'astral-sh/setup-uv@v10.4.2': 'e'.repeat(40) }),
+      endoflife,
+      files: FILES,
+      catalogMinors: [],
+      today: TODAY,
+    });
+    expect(olderMoved.actions.map((a) => [a.status, a.latestSha])).toEqual([
+      ['error', undefined],
+      ['sha-mismatch', 'f'.repeat(40)],
+    ]);
     expect(moved.actions[0]!.error).toContain('HTTP 503');
     const markdown = renderMarkdown({ today: TODAY, minAgeDays: 3, groups: [], generatorPins: [], unchecked: [], stale: [], catalogVersion: '2026.12.9', applied: false, changedFiles: [], reviewNotes: [], pythonCi: moved } as FullReport);
     expect(markdown).toContain('## Python CI actions (report-only, edit by hand)');

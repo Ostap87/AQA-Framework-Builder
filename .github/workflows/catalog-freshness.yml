@@ -12,7 +12,8 @@ name: catalog-freshness
 # Plan 9i (N3): the same for catalog/python against PyPI (freshness with Requires-Python, metrics with pypistats.org
 # weekly downloads, status with yanked releases and PEP 792 project status). Its report also lists the GitHub Actions
 # the Python generator pins (setup-uv by commit, setup-python) and the Python minors on endoflife.date, report-only.
-# After a Python-only bump the harness runs only the py-* combos, plus a cheap Java/TypeScript identity check.
+# After a Python-only bump the harness runs only the py-* combos; whenever Java did not change, a cheap identity check
+# proves that the combos of the languages that did not change generate the same files.
 on:
   schedule:
     - cron: '0 4 * * 1' # Monday 04:00 UTC
@@ -213,15 +214,27 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
 
       # The Python combos (py-*, plan 9a R-P16) run with every combo (a Java bump, plan 7i2) and after a Python bump
-      # (plan 9i): uv and their Pythons as in ci.yml (`version` follows the catalog's uv@x.y.z, R-P4; continue-on-error
-      # so a download failure blocks only the Python combos).
+      # (plan 9i): uv and their Pythons as in ci.yml (`version` is read from the catalog's uv@x.y.z after the bump, R-P4,
+      # so a uv bump runs with its own uv, R-P601; continue-on-error so a download failure blocks only the Python combos).
+      - name: Read the uv version of the catalog
+        id: uv-version
+        if: steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          versions=$(grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml | sed 's/.*uv@//' | sort -u)
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 1 ]; then
+            echo "::error::catalog/python/options/build must pin exactly one uv@x.y.z, found: $(echo $versions)"
+            exit 1
+          fi
+          echo "version=$versions" >> "$GITHUB_OUTPUT"
       - name: Set up uv
         id: uv
         if: steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'
         continue-on-error: true
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.15
+          version: ${{ steps.uv-version.outputs.version }}
           enable-cache: true
           cache-dependency-glob: |
             catalog/python/**/*.yaml
@@ -265,19 +278,24 @@ jobs:
           PW_CHANNEL: chrome
           HARNESS_UV: ${{ steps.uv.outputs.uv-path }}
 
-      # Plan 9i (answer 12): after a Python-only bump the Java and TypeScript combos are not built; instead every non-py
-      # combo is generated with the catalogs before the bump (a worktree of HEAD) and after it, and the trees must be
-      # byte-identical. The worktree shares this checkout's node_modules; nothing is built.
-      - name: 'Gate: Java/TypeScript identity'
+      # Plan 9i (answer 12): when Java did not change, the combos of the languages that did not change are not built;
+      # instead they are generated with the catalogs before the bump (a worktree of HEAD) and after it, and the trees
+      # must be byte-identical: Java and TypeScript after a Python-only bump, Java after a TypeScript and/or Python bump
+      # (QA QN3-4). The worktree shares this checkout's node_modules; nothing is built.
+      - name: 'Gate: identity of the unchanged languages'
         id: identity
-        if: steps.diff.outputs.python == 'true' && steps.diff.outputs.java != 'true' && steps.diff.outputs.typescript != 'true'
+        if: steps.diff.outputs.java != 'true' && (steps.diff.outputs.python == 'true' || steps.diff.outputs.typescript == 'true')
         continue-on-error: true
         shell: bash
         run: |
           combos="$RUNNER_TEMP/identity-combos"
           mkdir -p "$combos"
           for f in harness/combos/*.json; do
-            case "$(basename "$f")" in py-*) ;; *) cp "$f" "$combos/" ;; esac
+            case "$(basename "$f")" in
+              py-*) [ "$PYTHON" = "true" ] || cp "$f" "$combos/" ;;
+              ts-*) [ "$TYPESCRIPT" = "true" ] || cp "$f" "$combos/" ;;
+              *) cp "$f" "$combos/" ;;
+            esac
           done
           git worktree add --detach "$RUNNER_TEMP/identity-base" HEAD
           ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/identity-base/node_modules"
@@ -287,6 +305,9 @@ jobs:
           node harness/compare-trees.mjs "$RUNNER_TEMP/identity-before" "$RUNNER_TEMP/identity-after" || status=$?
           git worktree remove --force "$RUNNER_TEMP/identity-base"
           exit $status
+        env:
+          TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
+          PYTHON: ${{ steps.diff.outputs.python }}
 
       - name: Write the pull request body
         id: body
@@ -311,7 +332,7 @@ jobs:
         run: |
           failed=false
           for outcome in "$TYPECHECK" "$UNIT" "$HARNESS" "$IDENTITY"; do
-            # A skipped harness means only metrics.json changed (plan 4b); a skipped identity check, no Python-only bump.
+            # A skipped harness means only metrics.json changed (plan 4b); a skipped identity check, a Java bump or none.
             if [ "$outcome" != "success" ] && [ "$outcome" != "skipped" ]; then failed=true; fi
           done
           if [ "$HARNESS" = "skipped" ]; then
@@ -322,7 +343,12 @@ jobs:
             if [ "$PYTHON" = "true" ]; then only="${only:+$only and }py-*"; fi
             HARNESS="$HARNESS ($only combos only: no Java versions changed)"
           fi
-          if [ "$IDENTITY" != "skipped" ]; then HARNESS="$HARNESS, Java/TypeScript identity after the Python-only bump **$IDENTITY**"; fi
+          if [ "$IDENTITY" != "skipped" ]; then
+            same="Java"
+            if [ "$TYPESCRIPT" != "true" ]; then same="Java and TypeScript"; fi
+            if [ "$PYTHON" != "true" ]; then same="Java and Python"; fi
+            HARNESS="$HARNESS, identity of the $same combos (not built) **$IDENTITY**"
+          fi
           if git diff --quiet -- catalog/java/metrics.json; then metrics_line="Java not refreshed this week ($METRICS)"; else metrics_line="Java refreshed ($METRICS)"; fi
           if git diff --quiet -- catalog/typescript/metrics.json; then metrics_line="$metrics_line, TypeScript not refreshed this week ($METRICS_TS)"; else metrics_line="$metrics_line, TypeScript refreshed ($METRICS_TS)"; fi
           if git diff --quiet -- catalog/python/metrics.json; then metrics_line="$metrics_line, Python not refreshed this week ($METRICS_PY)"; else metrics_line="$metrics_line, Python refreshed ($METRICS_PY)"; fi

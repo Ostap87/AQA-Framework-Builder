@@ -150,7 +150,9 @@ async function checkAction(pin: ActionPin, github: GithubClient | undefined): Pr
     if (isSha(pin.ref) && github.commitOf !== undefined) {
       const sha = await github.commitOf(pin.action, latest.tag);
       if (sha !== null) result.latestSha = sha;
-      if (pin.tag !== undefined && bare(pin.tag) === bare(latest.tag) && sha !== null && sha !== pin.ref) result.status = 'sha-mismatch';
+      // The pinned commit is checked against its own tag, the latest one or an older one (QA QN3-3).
+      const pinnedSha = pin.tag === undefined ? null : bare(pin.tag) === bare(latest.tag) ? sha : await github.commitOf(pin.action, pin.tag);
+      if (pinnedSha !== null && pinnedSha !== pin.ref) result.status = 'sha-mismatch';
     }
     if (result.status === 'up-to-date' && (pinnedTag === undefined || comparePep440(bare(latest.tag), bare(pinnedTag)) > 0)) result.status = 'update';
     return result;

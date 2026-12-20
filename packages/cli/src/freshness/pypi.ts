@@ -45,8 +45,10 @@ export interface PypiStatusClient {
 
 export interface PypiDownloadsClient {
   /**
-   * Downloads of the last week (pypistats.org `recent?period=week`) of every name, keyed by the name as given. Throws
-   * when one is unavailable (rate limit after the retries, outage): `fb metrics` then falls back to GitHub only.
+   * Downloads of the last week (pypistats.org `recent?period=week`) of every name, keyed by the name as given. A name
+   * pypistats.org has no count for (404, no `last_week`) is left out of the map: `fb metrics` then falls back for that
+   * project only. Throws when the service is unavailable (rate limit or 5xx after the retries, network error, a body
+   * that is no JSON): `fb metrics` then falls back for every project.
    */
   weeklyDownloads(names: string[]): Promise<Map<string, number>>;
 }
@@ -204,12 +206,11 @@ export function httpPypiClient(options: HttpPypiClientOptions = {}): PypiClient 
         const count = await cached(`downloads ${normalizePypiName(name)}`, async () => {
           const url = `${stats}/packages/${normalizePypiName(name)}/recent?period=week`;
           const body = await get(url, 'application/json', paced);
-          if (body === undefined) throw new Error(`GET ${url}: HTTP 404`);
+          if (body === undefined) return undefined;
           const value = ((body['data'] ?? {}) as Record<string, unknown>)['last_week'];
-          if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) throw new Error(`GET ${url}: no download count for ${name}`);
-          return value;
+          return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
         });
-        counts.set(name, count);
+        if (count !== undefined) counts.set(name, count);
       }
       return counts;
     },
