@@ -105,6 +105,8 @@ export function gatlingSourcesFolder(packageJson) {
  * <output folder>`: it finds the simulations and bundles them with the project's own @gatling.io/cli, as `gatling build`
  * does, but without the Gatling bundle (the CLI's build first downloads it, about 200 MB with a JVM). It fails when the
  * folder has no `*.gatling.ts` simulation, when esbuild cannot bundle one, or when the bundle does not export each one.
+ * `target/bundle` and `target/simulations` are internal modules of the CLI (checked with 3.16.102): after a bump of
+ * @gatling.io/cli, check that they still export `bundle` and `findSimulations` (QA QT-3).
  */
 export const GATLING_DRY_BUILD = `
 const { readFileSync, statSync } = require('node:fs');
