@@ -48,21 +48,27 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     }
   });
 
-  it('the Python build-time schema differs from the Java one only in its id, texts and package managers (plan 9i, R-P566)', () => {
+  it('the Python build-time schema differs from the Java one only in its id, texts, package managers and estimates (plan 9i, R-P566)', () => {
     type BuildTimeSchema = {
       $id: string;
       title: string;
-      properties: { packageManagers: { description: string; propertyNames: { enum: string[] } } };
+      properties: {
+        packageManagers: { description: string; propertyNames: { enum: string[] } };
+        estimates?: { propertyNames: { enum: string[] } };
+      };
     };
     const python = JSON.parse(
       readFileSync(join(catalogDir, '..', 'python', 'schema', 'build-time.schema.json'), 'utf8'),
     ) as BuildTimeSchema;
     const java = readSchema('build-time.schema.json') as BuildTimeSchema;
     expect(python.properties.packageManagers.propertyNames.enum).toEqual(['uv', 'poetry', 'pip']);
+    expect(python.properties.estimates?.propertyNames.enum).toEqual(['poetry', 'pip']);
+    expect(java.properties.estimates).toBeUndefined();
     const neutral = (schema: BuildTimeSchema) => {
       const copy = structuredClone(schema);
       copy.$id = copy.title = copy.properties.packageManagers.description = '';
       copy.properties.packageManagers.propertyNames.enum = [];
+      delete copy.properties.estimates;
       return copy;
     };
     expect(neutral(python)).toEqual(neutral(java));
