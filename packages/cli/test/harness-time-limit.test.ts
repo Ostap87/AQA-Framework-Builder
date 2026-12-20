@@ -73,5 +73,5 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(processAlive(grandchild)).toBe(true);
     killTree(parent.pid!);
     await waitFor(() => !processAlive(parent.pid!) && !processAlive(grandchild));
-  }, 30_000);
+  });
 });
