@@ -52,4 +52,4 @@ sourceUrls:
   - https://docs.podman.io/en/latest/markdown/podman-compose.1.html
   - https://java.testcontainers.org/supported_docker_environment/#podman
 docsUrl: https://docs.podman.io/
-githubRepo: containers/podman
+githubRepo: podman-container-tools/podman

@@ -1,5 +1,14 @@
 import type { Option } from '@fb/engine';
 import { PACKAGE_MANAGER_PACKAGES } from './npm.ts';
+import { PYPI_PACKAGE_MANAGER_PACKAGES } from './pypi.ts';
+
+/** The registry of a catalog's packages (plan 9i, N3): npm for TypeScript, PyPI for Python, from catalog.json `language`. */
+export type PackageRegistry = 'npm' | 'pypi';
+
+/** The registry of the packages of a catalog in `language`. */
+export function packageRegistryOf(language: string): PackageRegistry {
+  return language === 'python' ? 'pypi' : 'npm';
+}
 
 /** One option file of the catalog: its path relative to the catalog folder (`/` separators), text and parsed value. */
 export interface CatalogFile {
@@ -16,7 +25,8 @@ export interface CatalogFile {
  * - `display`: a variant's `version` that no artifact inherits (every artifact `bomManaged` or explicit): it only
  *   mirrors another version and follows the group it is linked to;
  * - `package` (plan 7i2): an npm package's `version`, or the version of a variant's `packageManager` (`pnpm@<v>`,
- *   whose `prefix` the scalar keeps), checked on the npm registry (`registry: 'npm'`).
+ *   whose `prefix` the scalar keeps), checked on the npm registry (`registry: 'npm'`); in a Python catalog a PyPI
+ *   package or the `uv@<v>`, `poetry@<v>`, `pip@<v>` of a `packageManager`, checked on PyPI (`registry: 'pypi'`, plan 9i).
  */
 export interface Target {
   id: string;
@@ -29,8 +39,8 @@ export interface Target {
   version: string;
   /** `groupId:artifactId` the version applies to (none for a display target); the npm package name of a package. */
   coordinates: string[];
-  /** `npm` for a package target (plan 7i2); absent: Maven Central or the Gradle Plugin Portal. */
-  registry?: 'npm';
+  /** `npm` or `pypi` for a package target (plans 7i2, 9i); absent: Maven Central or the Gradle Plugin Portal. */
+  registry?: PackageRegistry;
   /** Text before the version in the scalar (`pnpm@` of a `packageManager`); absent: the scalar is the version. */
   prefix?: string;
   /** Display target of a variant with packages (plan 7i2): the package targets of the variant with its version. */
@@ -59,8 +69,8 @@ export interface Group {
   /** Distinct `versionLine` values of the members, sorted. */
   lines: string[];
   pinOnly: boolean;
-  /** `npm` when the members are npm packages (plan 7i2). */
-  registry?: 'npm';
+  /** `npm` or `pypi` when the members are packages (plans 7i2, 9i). */
+  registry?: PackageRegistry;
 }
 
 /** A variant version with nothing to check: no artifacts, or a display version that mirrors no catalog version. */
@@ -80,7 +90,7 @@ export function pluginMarkerOf(pluginId: string): string {
   return coordinateOf(pluginId, `${pluginId}.gradle.plugin`);
 }
 
-export function collectTargets(files: CatalogFile[]): { targets: Target[]; unchecked: UncheckedVersion[] } {
+export function collectTargets(files: CatalogFile[], registry: PackageRegistry = 'npm'): { targets: Target[]; unchecked: UncheckedVersion[] } {
   const targets: Target[] = [];
   const unchecked: UncheckedVersion[] = [];
   for (const file of files) {
@@ -125,14 +135,14 @@ export function collectTargets(files: CatalogFile[]): { targets: Target[]; unche
         ...(variant.versionLine === undefined ? {} : { line: variant.versionLine }),
       };
       const path = ['versions', vi, 'version'];
-      // npm packages (plan 7i2): the registry follows the data — `packages` and `packageManager` are npm, `artifacts` Maven.
+      // Packages (plans 7i2, 9i): `packages` and `packageManager` are npm or PyPI by the catalog's language, `artifacts` Maven.
       const packageTargets: Target[] = [];
       (variant.packages ?? []).forEach((p, pi) => {
         packageTargets.push({
           ...base,
           id: `${variantId}.package${pi}`,
           kind: 'package',
-          registry: 'npm',
+          registry,
           version: p.version,
           coordinates: [p.name],
           pin: false,
@@ -141,13 +151,13 @@ export function collectTargets(files: CatalogFile[]): { targets: Target[]; unche
         });
       });
       const manager = variant.packageManager === undefined ? null : /^([a-z]+)@(.+)$/.exec(variant.packageManager);
-      const managerPackage = manager === null ? undefined : PACKAGE_MANAGER_PACKAGES[manager[1]!];
+      const managerPackage = manager === null ? undefined : (registry === 'pypi' ? PYPI_PACKAGE_MANAGER_PACKAGES : PACKAGE_MANAGER_PACKAGES)[manager[1]!];
       if (manager !== null && managerPackage !== undefined) {
         packageTargets.push({
           ...base,
           id: `${variantId}.packageManager`,
           kind: 'package',
-          registry: 'npm',
+          registry,
           version: manager[2]!,
           coordinates: [managerPackage],
           prefix: `${manager[1]!}@`,
@@ -278,6 +288,7 @@ export function groupTargets(targets: Target[]): { groups: Group[]; unchecked: U
   const groups = [...byRoot.values()].map((members): Group => {
     members.sort((a, b) => text(a.id, b.id));
     const versioned = members.filter((m) => m.kind !== 'display');
+    const packageRegistry = versioned.find((m) => m.registry !== undefined)?.registry;
     return {
       version: members[0]!.version,
       targets: members,
@@ -285,7 +296,7 @@ export function groupTargets(targets: Target[]): { groups: Group[]; unchecked: U
       holds: [...new Set(members.flatMap((m) => (m.hold === undefined ? [] : [m.hold])))].sort(),
       lines: [...new Set(members.flatMap((m) => (m.line === undefined ? [] : [m.line])))].sort(),
       pinOnly: versioned.every((m) => m.pin),
-      ...(versioned.some((m) => m.registry === 'npm') ? { registry: 'npm' as const } : {}),
+      ...(packageRegistry === undefined ? {} : { registry: packageRegistry }),
     };
   });
   groups.sort((a, b) => text(a.coordinates[0] ?? '', b.coordinates[0] ?? '') || text(a.version, b.version));

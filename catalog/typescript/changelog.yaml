@@ -4,6 +4,16 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.29
+    date: 2026-12-20
+    source: "fix: preset wording, githubRepo renames"
+    summary:
+      en: "Fixed: the DRM note of the Media preset named only Playwright's bundled Chromium as a limit. It now maps Widevine, PlayReady and FairPlay to the browsers and devices that play them and says that Playwright's WebKit build cannot replace Safari for DRM; the WebKit recommendation says so too. The GitHub metrics of TestRail (trcli) now use its renamed repository."
+      uk: "Виправлено: нотатка про DRM пресета «Медіа / стримінг» називала обмеженням лише вбудований Chromium Playwright. Тепер вона зіставляє Widevine, PlayReady і FairPlay з браузерами й пристроями, що їх відтворюють, і каже, що збірка WebKit від Playwright не замінює Safari для DRM; про це каже й рекомендація WebKit. Метрики GitHub для TestRail (trcli) тепер беруть його перейменований репозиторій."
+    notes:
+      - en: Only the README.md of projects generated with the Media preset changes (Domain notes and the WebKit reason), plus the catalogVersion string. The repository rename affects only the GitHub metrics shown in the wizard.
+        uk: Змінюється лише README.md проєктів, згенерованих із пресетом «Медіа / стримінг» (Domain notes і причина WebKit), та рядок catalogVersion. Перейменування репозиторію зачіпає лише метрики GitHub у майстрі.
+    changes: {}
   - catalogVersion: 2026.12.28
     date: 2026-12-20
     source: TS starters parity

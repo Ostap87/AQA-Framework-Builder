@@ -4,27 +4,43 @@ import { parseRelocation, relocationTarget } from '../freshness/maven.ts';
 import { githubRepoOf, NpmNotFoundError } from '../freshness/npm.ts';
 import type { NpmClient, NpmManifestClient } from '../freshness/npm.ts';
 import { compareNpmVersions } from '../freshness/semver.ts';
+import { comparePep440 } from '../freshness/pep440.ts';
+import { PypiNotFoundError } from '../freshness/pypi.ts';
+import type { PypiClient, PypiStatusClient } from '../freshness/pypi.ts';
 import { collectTargets } from '../freshness/targets.ts';
-import type { CatalogFile } from '../freshness/targets.ts';
+import type { CatalogFile, PackageRegistry } from '../freshness/targets.ts';
 import { compareVersions, isPreRelease } from '../freshness/version.ts';
 import { GithubNotFoundError } from '../metrics/github.ts';
 import type { GithubClient } from '../metrics/github.ts';
 
 export type RepoFindingKind = 'archived' | 'disabled' | 'not-found' | 'renamed' | 'inactive' | 'error';
 export type ArtifactFindingKind = 'relocated' | 'relocated-later' | 'pom-not-found' | 'error';
-/** npm (plan 7i2): the catalog version or the `latest` release deprecated, the package or the version gone. */
-export type PackageFindingKind = 'deprecated' | 'deprecated-latest' | 'package-not-found' | 'version-not-found' | 'error';
+/**
+ * npm (plan 7i2): the catalog version or the `latest` release deprecated, the package or the version gone. PyPI (plan 9i):
+ * the catalog version yanked (PEP 592), the project archived, deprecated or quarantined (PEP 792), the project or the
+ * version gone.
+ */
+export type PackageFindingKind =
+  | 'deprecated'
+  | 'deprecated-latest'
+  | 'yanked'
+  | 'project-archived'
+  | 'project-deprecated'
+  | 'project-quarantined'
+  | 'package-not-found'
+  | 'version-not-found'
+  | 'error';
 
 export interface PackageFinding {
   kind: PackageFindingKind;
-  /** The npm package name. */
+  /** The npm package or PyPI project name. */
   name: string;
   /** The catalog version (`deprecated-latest`: the package's highest catalog version). */
   version: string;
   options: string[];
   /** `deprecated-latest`: the `latest` release that is deprecated. */
   release?: string;
-  /** The deprecation message (often names the successor of a renamed package). */
+  /** The deprecation message (often names the successor of a renamed package); PyPI: the yank or status reason. */
   message?: string;
   error?: string;
 }
@@ -64,7 +80,7 @@ export interface StatusReport {
   /** `checked`: distinct coordinate and version pairs; `coordinates`: distinct coordinates. */
   artifacts: { checked: number; coordinates: number; findings: ArtifactFinding[] };
   /** npm packages (plan 7i2), only for a catalog with packages: `checked` name and version pairs, `names` packages. */
-  packages?: { checked: number; names: number; findings: PackageFinding[] };
+  packages?: { checked: number; names: number; findings: PackageFinding[]; registry?: 'pypi' };
   /** Findings that need a G9 review (R-P5): neither `inactive` nor `error`. */
   actionable: number;
 }
@@ -75,19 +91,33 @@ export interface StatusClients {
   pom: PomClient;
   /** The npm registry (plan 7i2); needed when the catalog has npm packages. */
   npm?: NpmClient & NpmManifestClient;
+  /** PyPI (plan 9i, N3); needed when the catalog's packages are PyPI projects. */
+  pypi?: PypiClient & PypiStatusClient;
 }
 
 export interface StatusOptions {
   today: string;
   /** A repository without a push for at least this many days is `inactive` (information only). */
   inactiveDays: number;
+  /** The registry of the catalog's packages (plan 9i: from catalog.json `language`); default npm. */
+  packageRegistry?: PackageRegistry;
 }
 
 export const DEFAULT_INACTIVE_DAYS = 365;
 
 const REPO_ORDER: RepoFindingKind[] = ['archived', 'disabled', 'not-found', 'renamed', 'inactive', 'error'];
 const ARTIFACT_ORDER: ArtifactFindingKind[] = ['relocated', 'relocated-later', 'pom-not-found', 'error'];
-const PACKAGE_ORDER: PackageFindingKind[] = ['package-not-found', 'version-not-found', 'deprecated', 'deprecated-latest', 'error'];
+const PACKAGE_ORDER: PackageFindingKind[] = [
+  'package-not-found',
+  'version-not-found',
+  'project-archived',
+  'project-quarantined',
+  'project-deprecated',
+  'yanked',
+  'deprecated',
+  'deprecated-latest',
+  'error',
+];
 /** Paths of github.com that are not `owner/name` of a repository. */
 const NOT_OWNERS = new Set(['orgs', 'sponsors', 'features', 'topics', 'marketplace', 'advisories', 'apps', 'settings', 'collections']);
 
@@ -136,12 +166,12 @@ function splitKey(key: string): [string, string] {
   return [key.slice(0, at), key.slice(at + 1)];
 }
 
-async function checkArtifacts(files: CatalogFile[], clients: StatusClients): Promise<StatusReport['artifacts']> {
+async function checkArtifacts(files: CatalogFile[], clients: StatusClients, registry: PackageRegistry): Promise<StatusReport['artifacts']> {
   // Artifacts with an own or inherited version; `bomManaged` ones take theirs from a BOM whose POM is checked itself.
   const byVersion = new Map<string, Set<string>>();
   const byCoordinate = new Map<string, Set<string>>();
-  for (const t of collectTargets(files).targets) {
-    if (t.registry === 'npm') continue; // npm packages: checkPackages (plan 7i2)
+  for (const t of collectTargets(files, registry).targets) {
+    if (t.registry !== undefined) continue; // npm and PyPI packages: checkPackages (plans 7i2, 9i)
     for (const c of t.coordinates) {
       add(byVersion, `${c}@${t.version}`, t.optionId);
       add(byCoordinate, c, t.optionId);
@@ -230,15 +260,7 @@ async function checkPackages(
     add(byName, t.coordinates[0]!, t.optionId);
   }
   if (byName.size === 0) return undefined;
-  const repos = new Map<string, Set<string>>();
-  for (const f of files) {
-    if (!(f.option.versions ?? []).some((v) => (v.packages ?? []).length > 0 || v.packageManager !== undefined)) continue;
-    for (const url of f.option.sourceUrls ?? []) {
-      if (!/^https:\/\/github\.com\//.test(url)) continue;
-      const repo = githubRepoOf(url);
-      if (repo !== undefined && !NOT_OWNERS.has(repo.split('/')[0]!.toLowerCase())) add(repos, repo, f.option.id);
-    }
-  }
+  const repos = sourceUrlRepos(files);
   const findings: PackageFinding[] = [];
   const notFound = new Set<string>();
   const split = (key: string): [string, string] => {
@@ -294,10 +316,93 @@ async function checkPackages(
   return { packages: { checked: byVersion.size, names: byName.size, findings }, repos };
 }
 
+/** The GitHub repositories of the `sourceUrls` of every option with packages or a package manager (plans 7i2, 9i). */
+function sourceUrlRepos(files: CatalogFile[]): Map<string, Set<string>> {
+  const repos = new Map<string, Set<string>>();
+  for (const f of files) {
+    if (!(f.option.versions ?? []).some((v) => (v.packages ?? []).length > 0 || v.packageManager !== undefined)) continue;
+    for (const url of f.option.sourceUrls ?? []) {
+      if (!/^https:\/\/github\.com\//.test(url)) continue;
+      const repo = githubRepoOf(url);
+      if (repo !== undefined && !NOT_OWNERS.has(repo.split('/')[0]!.toLowerCase())) add(repos, repo, f.option.id);
+    }
+  }
+  return repos;
+}
+
+/** PEP 440 order where both parse, else text order (a finding's version is a catalog version, which always parses). */
+const pep440Order = (a: string, b: string): number => {
+  try {
+    return comparePep440(a, b);
+  } catch {
+    return text(a, b);
+  }
+};
+
+/**
+ * The PyPI projects of a Python catalog (plan 9i, N3): every catalog version must be a release with files that is not
+ * yanked (PEP 592), and the project's PEP 792 status (Index API) must be active; plus the GitHub repositories behind
+ * them: the source URL among the project URLs and the option's `sourceUrls` on github.com.
+ */
+async function checkPypiPackages(
+  files: CatalogFile[],
+  pypi: (PypiClient & PypiStatusClient) | undefined,
+): Promise<{ packages: NonNullable<StatusReport['packages']>; repos: Map<string, Set<string>> } | undefined> {
+  const byVersion = new Map<string, Set<string>>();
+  const byName = new Map<string, Set<string>>();
+  for (const t of collectTargets(files, 'pypi').targets) {
+    if (t.registry !== 'pypi') continue;
+    add(byVersion, `${t.coordinates[0]!}@${t.version}`, t.optionId);
+    add(byName, t.coordinates[0]!, t.optionId);
+  }
+  if (byName.size === 0) return undefined;
+  const repos = sourceUrlRepos(files);
+  const findings: PackageFinding[] = [];
+  await Promise.all(
+    [...byName].map(async ([name, ids]) => {
+      const versions = [...byVersion.keys()].map(splitKey).filter(([n]) => n === name).map(([, v]) => v);
+      const highest = versions.reduce((a, b) => (pep440Order(a, b) >= 0 ? a : b));
+      try {
+        if (pypi === undefined) throw new Error('no PyPI client');
+        let project;
+        try {
+          project = await pypi.project(name);
+        } catch (error) {
+          if (!(error instanceof PypiNotFoundError)) throw error;
+          for (const version of versions) findings.push({ kind: 'package-not-found', name, version, options: [...byVersion.get(`${name}@${version}`)!].sort() });
+          return;
+        }
+        for (const version of versions) {
+          const versionIds = [...byVersion.get(`${name}@${version}`)!];
+          const base = { name, version, options: versionIds.sort() };
+          const release = project.releases.find((r) => r.version === version) ?? project.releases.find((r) => pep440Order(r.version, version) === 0);
+          if (release === undefined || !release.hasFiles) findings.push({ kind: 'version-not-found', ...base });
+          else if (release.yanked) findings.push({ kind: 'yanked', ...base, ...(release.yankedReason === undefined ? {} : { message: release.yankedReason }) });
+          if (project.githubRepo !== undefined) for (const id of versionIds) add(repos, project.githubRepo, id);
+        }
+        const status = await pypi.projectStatus(name);
+        if (status === undefined || status.status === 'active') return;
+        const kind: PackageFindingKind | undefined =
+          status.status === 'archived' ? 'project-archived' : status.status === 'deprecated' ? 'project-deprecated' : status.status === 'quarantined' ? 'project-quarantined' : undefined;
+        const base = { name, version: highest, options: [...ids].sort() };
+        if (kind === undefined) findings.push({ kind: 'error', ...base, error: `unknown PyPI project status "${status.status}"` });
+        else findings.push({ kind, ...base, ...(status.reason === undefined ? {} : { message: status.reason }) });
+      } catch (error) {
+        findings.push({ kind: 'error', name, version: highest, options: [...ids].sort(), error: errorText(error) });
+      }
+    }),
+  );
+  findings.sort((x, y) => PACKAGE_ORDER.indexOf(x.kind) - PACKAGE_ORDER.indexOf(y.kind) || text(x.name, y.name) || pep440Order(x.version, y.version));
+  return { packages: { checked: byVersion.size, names: byName.size, findings, registry: 'pypi' }, repos };
+}
 /** The upstream status of every catalog library (plan 4b); a report only, the catalog is never changed. */
 export async function checkStatus(files: CatalogFile[], clients: StatusClients, options: StatusOptions): Promise<StatusReport> {
-  const npm = await checkPackages(files, clients.npm);
-  const [repoFindings, artifacts] = await Promise.all([checkRepositories(files, clients.github, options, npm?.repos), checkArtifacts(files, clients)]);
+  const registry = options.packageRegistry ?? 'npm';
+  const npm = registry === 'pypi' ? await checkPypiPackages(files, clients.pypi) : await checkPackages(files, clients.npm);
+  const [repoFindings, artifacts] = await Promise.all([
+    checkRepositories(files, clients.github, options, npm?.repos),
+    checkArtifacts(files, clients, registry),
+  ]);
   const repos = new Set(files.flatMap((f) => (f.option.githubRepo === undefined ? [] : [f.option.githubRepo])));
   for (const repo of npm?.repos.keys() ?? []) if (![...repos].some((r) => r.toLowerCase() === repo.toLowerCase())) repos.add(repo);
   const actionable =

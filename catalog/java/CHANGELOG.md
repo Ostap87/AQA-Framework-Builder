@@ -12,6 +12,12 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.29 - 2026-12-20
+
+Fixed: the axe recommendations of the Government preset tied Section 508 to WCAG 2.1 AA, but Section 508 requires WCAG 2.0 AA. They now say WCAG 2.1 AA in the EU (EN 301 549) and WCAG 2.0 AA in the US (Section 508), as the preset note does. Media preset: the DRM note named only Playwright's bundled Chromium as a limit. It now maps Widevine, PlayReady and FairPlay to the browsers and devices that play them and says that Playwright's WebKit build cannot replace Safari for DRM; the WebKit recommendation says so too. The GitHub metrics now use the renamed repositories of Podman, TestRail (trcli) and Xray (xray-junit-extensions); the Xray repository is archived upstream. _(fix: preset wording, githubRepo renames)_
+
+- Only the README.md of projects generated with the Government or Media preset changes (Domain notes and the reasons of the recommended options), plus the catalogVersion string. The repository renames affect only the GitHub metrics shown in the wizard, which now marks Xray as archived.
+
 ## 2026.12.28 - 2026-12-19
 
 ZAP security scan: the generated ZapSecurityTest starts ZAP with -silent, so ZAP no longer downloads add-on updates at start; a newly published update of its network add-on restarted the proxy on its default port and broke the scan. _(fix: ZAP -silent)_

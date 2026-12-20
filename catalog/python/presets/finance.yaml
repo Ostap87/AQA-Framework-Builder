@@ -1,0 +1,70 @@
+id: finance
+order: 3
+title:
+  en: Finance / Banking / FinTech
+  uk: Фінанси / банкінг / фінтех
+summary:
+  en: >-
+    Banking, payments, trading and FinTech platforms: SWIFT and card messages, signed and encrypted payloads, OAuth/JWT
+    APIs and strict security checks.
+  uk: >-
+    Банкінг, платежі, трейдинг і фінтех-платформи: повідомлення SWIFT і карткові повідомлення, підписані й зашифровані
+    дані, OAuth/JWT API та суворі перевірки безпеки.
+notes:
+  - en: >-
+      Card messages (ISO 8583) are not offered as an option: build them with pyiso8583 (MIT), added yourself, or with a
+      helper of your own from the card scheme's or processor's specification, and compare them with the processor's
+      sample messages, or use the processor's simulator.
+    uk: >-
+      Карткові повідомлення (ISO 8583) не пропонуються як опція: складайте їх через pyiso8583 (MIT), доданий самостійно,
+      або власним помічником за специфікацією платіжної системи чи процесингу й порівнюйте зі зразками повідомлень
+      процесингу або використовуйте його симулятор.
+  - en: >-
+      Payment APIs often require mutual TLS: set the client certificate in the HTTP client (client_certificates of
+      Playwright's request context) and read the key passphrase from the secrets provider, never from the repository.
+    uk: >-
+      Платіжні API часто вимагають взаємного TLS: задайте клієнтський сертифікат в HTTP-клієнті (client_certificates
+      контексту запитів Playwright) і читайте пароль ключа з провайдера секретів, а не з репозиторію.
+  - en: >-
+      SWIFT MT is being replaced by ISO 20022 (MX, pacs/pain/camt), which is XML: there is no SWIFT option here, so
+      compare generated messages with the published schemas and approved samples. PCI DSS forbids real card numbers in
+      test data: use test PANs from the payment provider.
+    uk: >-
+      SWIFT MT поступово замінюється на ISO 20022 (MX, pacs/pain/camt), тобто XML: опції SWIFT тут немає, тож порівнюйте
+      згенеровані повідомлення з опублікованими схемами й погодженими зразками. PCI DSS забороняє реальні номери карток
+      у тестових даних: беріть тестові PAN від платіжного провайдера.
+  - en: >-
+      Signatures and encryption of payment payloads are covered by the cryptography option (hashes, encryption,
+      signatures and X.509 certificates), and the joserfc option covers JWS and JWE.
+    uk: >-
+      Підписи й шифрування платіжних даних покриває опція cryptography (хеші, шифрування, підписи й сертифікати X.509),
+      а опція joserfc покриває JWS і JWE.
+recommends:
+  - option: cryptography
+    reason:
+      en: Signatures, encryption and certificates for payment payloads and mTLS test keys.
+      uk: Підписи, шифрування й сертифікати для платіжних даних і тестових ключів mTLS.
+  - option: joserfc
+    reason:
+      en: Open banking and payment APIs use signed JWTs and OAuth 2.0 tokens.
+      uk: Open banking і платіжні API використовують підписані JWT і токени OAuth 2.0.
+  - option: playwright-request
+    reason:
+      en: Accounts, payments and trading are exposed as HTTP APIs.
+      uk: Рахунки, платежі й трейдинг доступні як HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
+  - option: pip-audit
+    reason:
+      en: Regulators and auditors expect known vulnerabilities to be tracked.
+      uk: Регулятори й аудитори очікують відстеження відомих вразливостей.
+  - option: zap
+    reason:
+      en: Scan internet banking for common web vulnerabilities.
+      uk: Скануйте інтернет-банкінг на поширені вебвразливості.
+  - option: hashicorp-vault
+    reason:
+      en: Banks usually keep certificates and API keys in a vault (BUSL licence, so not pre-selected).
+      uk: Банки зазвичай тримають сертифікати й API-ключі у сховищі секретів (ліцензія BUSL, тож не вибирається заздалегідь).
+harnessCombo: py-preset-finance-single

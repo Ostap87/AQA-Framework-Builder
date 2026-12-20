@@ -124,7 +124,7 @@ export function reviewNotes(files: CatalogFile[], report: FreshnessReport): Revi
     if (group === undefined) continue;
     notes.push({
       optionId: u.optionId,
-      message: `variant ${u.variantLabel} shows ${u.version} without ${group.registry === 'npm' ? 'packages' : 'artifacts'}; ${group.coordinates[0]} moves to ${group.proposed}`,
+      message: `variant ${u.variantLabel} shows ${u.version} without ${group.registry === undefined ? 'artifacts' : 'packages'}; ${group.coordinates[0]} moves to ${group.proposed}`,
     });
   }
   const key = (n: ReviewNote): string => `${n.file ?? ''}\u0000${n.optionId}\u0000${String(n.line ?? 0).padStart(6, '0')}\u0000${n.message}`;
@@ -147,13 +147,14 @@ export function packageKeyword(name: string): string {
 }
 
 /**
- * Template lines that mention the old version of a bumped npm package (plan 7i2, R-T606): a version written outside
- * the catalog (a Docker image tag, a CI cache key) that `--apply` does not rewrite. Only npm groups are matched.
+ * Template lines that mention the old version of a bumped npm or PyPI package (plans 7i2, R-T606, and 9i): a version
+ * written outside the catalog (a Docker image tag, a CI cache key) that `--apply` does not rewrite. Only package groups
+ * (npm, PyPI) are matched.
  */
 export function templateNotes(templates: TemplateFile[], report: FreshnessReport): ReviewNote[] {
   const notes: ReviewNote[] = [];
   for (const group of report.groups) {
-    if (group.registry !== 'npm' || group.status !== 'bump' || group.proposed === undefined) continue;
+    if (group.registry === undefined || group.status !== 'bump' || group.proposed === undefined) continue;
     const escaped = group.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     // A `v` may precede the version, as in a Docker image tag (`playwright:v1.65.2-noble`).
     const version = new RegExp(`(?<![\\w.-])v?${escaped}(?![\\w]|\\.\\d)`);

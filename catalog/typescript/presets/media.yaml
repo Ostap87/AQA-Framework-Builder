@@ -12,14 +12,19 @@ summary:
     усіх браузерах і на мобільних та ТВ-пристроях, доступні плеєри й субтитри.
 notes:
   - en: >-
-      DRM (Widevine, PlayReady, FairPlay) does not play in Playwright's bundled Chromium, which has no Widevine CDM: run
-      DRM checks in a branded Chrome or Edge channel or on real devices, against the DRM vendor's test licence server.
-      Measure start-up time and rebuffering with the player's events or a real-device service, not with unit tests.
+      DRM depends on the browser and the device: Widevine plays in Chrome, Edge, Firefox and on Android; PlayReady in
+      Edge on Windows, on Xbox and on smart TVs; FairPlay only in Safari and on Apple devices. Playwright's bundled
+      Chromium has no Widevine CDM, and Playwright's WebKit build is not Safari and does not play FairPlay, so it
+      cannot stand in for Safari DRM: run DRM checks in branded Chrome or Edge channels, in Safari on macOS or iOS, or
+      on real devices, against the DRM vendor's test licence server. Measure start-up time and rebuffering with the
+      player's events or a real-device service, not with unit tests.
     uk: >-
-      DRM (Widevine, PlayReady, FairPlay) не відтворюється у вбудованому Chromium Playwright, у якому немає Widevine
-      CDM: запускайте перевірки DRM у брендованому каналі Chrome чи Edge або на справжніх пристроях, проти тестового
-      ліцензійного сервера постачальника DRM. Час старту й буферизацію вимірюйте подіями плеєра або сервісом справжніх
-      пристроїв, а не модульними тестами.
+      DRM залежить від браузера й пристрою: Widevine відтворюється в Chrome, Edge, Firefox і на Android; PlayReady — в
+      Edge на Windows, на Xbox і смарт-ТВ; FairPlay — лише в Safari й на пристроях Apple. У вбудованому Chromium
+      Playwright немає Widevine CDM, а збірка WebKit від Playwright — не Safari й не відтворює FairPlay, тож не
+      замінює Safari для DRM: запускайте перевірки DRM у брендованих каналах Chrome чи Edge, у Safari на macOS чи iOS
+      або на справжніх пристроях, проти тестового ліцензійного сервера постачальника DRM. Час старту й буферизацію
+      вимірюйте подіями плеєра або сервісом справжніх пристроїв, а не модульними тестами.
   - en: >-
       Smart TVs and set-top boxes (Tizen, webOS, Roku, tvOS) need the vendors' SDKs and tools and are not covered here;
       Android TV and Fire TV apps need Appium, which is not part of the TypeScript catalog.
@@ -51,14 +56,14 @@ recommends:
       uk: Плеєри поводяться по-різному в різних браузерах (Media Source Extensions, кодеки).
   - option: webkit
     reason:
-      en: Safari plays HLS natively; test the WebKit path too.
-      uk: Safari відтворює HLS нативно; перевіряйте й шлях WebKit.
+      en: Safari plays HLS natively; test the WebKit path too (FairPlay DRM still needs real Safari).
+      uk: Safari відтворює HLS нативно; перевіряйте й шлях WebKit (DRM FairPlay однаково потребує справжнього Safari).
   - option: playwright-request
     reason:
       en: Catalogue, entitlement and playback APIs are HTTP APIs.
       uk: API каталогу, прав доступу й відтворення — це HTTP API.
 harnessCombo: ts-preset-media-single
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-20"
 sourceUrls:
   - https://www.rfc-editor.org/rfc/rfc8216
   - https://dashif.org/guidelines/
@@ -66,3 +71,6 @@ sourceUrls:
   - https://eur-lex.europa.eu/eli/dir/2019/882/oj
   - https://github.com/videojs/m3u8-parser
   - https://github.com/videojs/mpd-parser
+  - https://developers.google.com/widevine/drm/overview
+  - https://learn.microsoft.com/en-us/playready/overview/overview
+  - https://developer.apple.com/streaming/fps/

@@ -16,13 +16,28 @@
 // deleted generated file is .github/pull_request_template.md, and the smoke run is `npm install` + `npm run test:smoke`
 // on the Node.js major of the build option (node on PATH, HARNESS_NODE_<N> or fnm, as run-harness.mjs), with ENV=dev,
 // PW_CHANNEL (unset: msedge on Windows, chrome elsewhere) and an own DEMO_SUT_PORT per case (4391 and up).
+// Plan 9i (N5): the py-* cases do the same for Python projects (Python catalog 2026.12.8 of cb73d89 → the current one).
+// Right after the generation the project gets the lockfile init-git would write (`uv lock`, or `poetry lock` run by uv;
+// none for pip); the own file is a Python module next to the first generated test_*.py, the changed config value is the
+// (commented) BASE_URL line of .env.dev, the deleted generated file is the pull/merge request template. fb upgrade must
+// leave the lockfile as it was and, when the report has a lockfile note (always with --add), name the refresh command
+// there; the smoke run then follows the note (`uv lock` / `poetry lock`), installs as run-harness.mjs does (uv sync;
+// poetry env use + poetry sync; pip venv + pip install --group dev) and runs `pytest -m smoke` with ENV=dev, PW_CHANNEL
+// and an empty PLAYWRIGHT_BROWSERS_PATH. py-conflict also writes the lockfile first and asserts that the dry run and the
+// real run leave it as it was. Needs uv (HARNESS_UV or PATH) and a uv-managed Python of the build option.
 // Usage: node harness/upgrade-check.mjs [case ...]
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { delimiter, dirname, join, relative, resolve as resolvePath, sep } from 'node:path';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
 import { generateAtCommit } from '../packages/cli/src/upgrade/git-source.ts';
+import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
+import { pickVariant } from '../packages/engine/src/versions.ts';
 import { defaultBrowserChannel, nodeHomeVar, nodeMajorOf } from './node-combo.mjs';
+import {
+  catalogPackageManager, packageManagerEnvironment, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonVersionOf,
+  uvEnvironment, uvExecutable, uvPoetry, venvPython,
+} from './python-combo.mjs';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
@@ -54,6 +69,14 @@ const CASES = {
   'ts-multi': { from: 'ed33a7f', combo: 'ts-npm-api-renames-multi' },
   'ts-add-option': { combo: 'ts-npm-api-renames-multi', args: ['--add', 'faker'] },
   'ts-conflict': { from: 'ed33a7f', combo: 'ts-npm-api-renames-multi', conflict: true },
+  // Plan 9i (N5): Python projects (uv and Poetry). cb73d89 (#69, a first-parent commit of main) carries Python catalog
+  // 2026.12.8; in a pull request into main fb upgrade finds the base among main's first-parent commits of that version.
+  // py-add-option uses Poetry: `poetry sync` refuses a poetry.lock older than pyproject.toml, so the smoke run proves the
+  // refresh command of the note.
+  'py-single': { from: 'cb73d89', combo: 'py-defaults-single' },
+  'py-multi': { from: 'cb73d89', combo: 'py-poetry-gitlab-renames-multi' },
+  'py-add-option': { combo: 'py-poetry-gitlab-renames-multi', args: ['--add', 'faker'] },
+  'py-conflict': { from: 'cb73d89', combo: 'py-defaults-single', conflict: true },
 };
 
 function javaMajor(javaBin) {
@@ -161,9 +184,92 @@ function tsUserEdits(dir, selection) {
   return { ownTest, ownTestText, config, configValue: OWN_ENV[1], deleted: TS_DELETED, selection };
 }
 
+/** Plan 9i (N5): the user edits of a Python project (see the header). */
+function pyUserEdits(dir, selection) {
+  const all = files(dir);
+  const test = all.find((p) => /(^|\/)test_[^/]+\.py$/.test(p) && !p.startsWith('.venv/'));
+  if (!test) throw new Error('no generated test_*.py found');
+  const ownTest = `${test.includes('/') ? test.slice(0, test.lastIndexOf('/') + 1) : ''}upgrade_check_own.py`;
+  const ownTestText = '"""Written by the user, never generated."""\n\n\ndef owner() -> str:\n    return "team"\n';
+  write(dir, ownTest, ownTestText);
+
+  const config = '.env.dev';
+  if (!all.includes(config) || !read(dir, config).includes(OWN_ENV[0])) throw new Error(`no ${OWN_ENV[0]} in ${config}`);
+  write(dir, config, read(dir, config).replace(OWN_ENV[0], OWN_ENV[1]));
+
+  const readme = read(dir, 'README.md');
+  const firstBreak = readme.indexOf('\n\n');
+  write(dir, 'README.md', `${readme.slice(0, firstBreak)}\n\n${OWN_PARAGRAPH}${readme.slice(firstBreak)}`);
+
+  const deleted = [TS_DELETED, '.gitlab/merge_request_templates/Default.md'].find((p) => all.includes(p));
+  if (!deleted) throw new Error('no pull or merge request template to delete');
+  rmSync(join(dir, ...deleted.split('/')));
+  return { ownTest, ownTestText, config, configValue: OWN_ENV[1], deleted, selection };
+}
+
+/** Plan 9i (N5): uv, the Python of the build option, the package manager and its environment for a Python project. */
+async function pythonTools(dir, selection) {
+  const needed = pythonVersionOf(selection.choices.build[0]);
+  const uv = uvExecutable(process.env);
+  const found = spawnSync(uv, ['python', 'find', '--no-project', needed], { encoding: 'utf8', env: uvEnvironment(process.env) });
+  if (found.error || found.status !== 0) throw new Error(`no uv or no uv-managed Python ${needed} (uv python install ${needed})`);
+  const pm = catalogPackageManager(await loadCatalogFromDir(join(REPO_ROOT, 'catalog', 'python')), selection.choices, pickVariant);
+  if (pm.problem) throw new Error(pm.problem);
+  const python = found.stdout.trim().split(/\r?\n/).at(-1);
+  return { pm, env: packageManagerEnvironment(pm.tool, process.env), tools: { uv, python, venv: venvPython(dir, process.platform), version: pm.version } };
+}
+
+/** The lockfile of `tool` and the command that writes it, as init-git and the UPGRADE.md note run it; none for pip. */
+function pythonLock(tool, { uv, python, version }) {
+  if (tool === 'uv') return { file: 'uv.lock', run: 'uv lock', command: uv, args: ['lock'] };
+  if (tool === 'poetry') return { file: 'poetry.lock', run: 'poetry lock', command: uv, args: uvPoetry(version, python, ['lock']) };
+  return undefined;
+}
+
+/** Plan 9i (N5): writes the lockfile the project has after init-git; returns `{ file, text }` or undefined (pip). */
+async function pythonLockBefore(dir, selection, logPath) {
+  const { pm, env, tools } = await pythonTools(dir, selection);
+  const lock = pythonLock(pm.tool, tools);
+  if (!lock) return undefined;
+  const run = await runLogged(lock.command, lock.args, { cwd: dir, env }, logPath);
+  if (run.code !== 0) throw new Error(`${lock.run} before the upgrade failed (exit ${run.code}), see ${logPath}`);
+  return { file: lock.file, run: lock.run, text: read(dir, lock.file) };
+}
+
+/** The module folders of a multi project (each folder below the root with a pyproject.toml, outside hidden folders). */
+function moduleDirs(dir) {
+  return files(dir)
+    .filter((p) => p.endsWith('/pyproject.toml') && !p.split('/').some((part) => part.startsWith('.')))
+    .map((p) => p.slice(0, -'/pyproject.toml'.length));
+}
+
+/** Plan 9i (N5): the lockfile refresh of the UPGRADE.md note, the install and `pytest -m smoke` of a Python project. */
+async function pythonSmoke(dir, selection, logPath) {
+  const { pm, env: pmEnv, tools } = await pythonTools(dir, selection);
+  const browsersDir = join(OUT_DIR, `${relative(OUT_DIR, dir)}.browsers`);
+  rmSync(browsersDir, { recursive: true, force: true });
+  mkdirSync(browsersDir, { recursive: true });
+  const env = { ...pmEnv, ENV: 'dev', PW_CHANNEL: process.env.PW_CHANNEL || defaultBrowserChannel(process.platform), PLAYWRIGHT_BROWSERS_PATH: browsersDir };
+  if (pm.tool === 'pip') {
+    const editables = pipEditablesOf(read(dir, 'README.md'), moduleDirs(dir));
+    if (editables.problem) throw new Error(editables.problem);
+    tools.modules = editables.dirs;
+  }
+  const lock = pythonLock(pm.tool, tools);
+  try {
+    for (const step of [...(lock ? [lock] : []), ...pythonInstallCommands(pm.tool, tools), { ...pythonModuleCommand(pm.tool, tools, 'pytest', ['-m', 'smoke']), run: 'pytest -m smoke' }]) {
+      const run = await runLogged(step.command, step.args, { cwd: dir, env }, logPath);
+      if (run.code !== 0) throw new Error(`${step.run} failed (exit ${run.code}${run.error ? `: ${run.error}` : ''}), see ${logPath}`);
+    }
+  } finally {
+    rmSync(browsersDir, { recursive: true, force: true });
+  }
+}
+
 /** Applies the scripted user edits and returns what to check afterwards. */
 function userEdits(dir, selection) {
   if (selection.language === 'typescript') return tsUserEdits(dir, selection);
+  if (selection.language === 'python') return pyUserEdits(dir, selection);
   const all = files(dir);
   const testsRoot = all.find((p) => /(^|\/)src\/test\/java\/.+\/tests\/[^/]+\.java$/.test(p));
   if (!testsRoot) throw new Error('no generated test class found');
@@ -269,6 +375,7 @@ async function runCase(name, spec) {
     const line = `catalog ${fromVersion}. The complete selection is`;
     check(read(dir, 'README.md').includes(line), `README.md has no line with "${line}"`);
     write(dir, 'README.md', read(dir, 'README.md').replace(line, `catalog ${fromVersion} (edited by us). The complete selection is`));
+    const lock = selection.language === 'python' ? await pythonLockBefore(dir, selection, logPath) : undefined;
     const before = new Map(files(dir).map((p) => [p, read(dir, p)]));
     const dry = upgrade(dir, ['--dry-run'], logPath);
     check(dry.status === 3, `dry run: exit ${dry.status}, expected 3: ${dry.stderr}`);
@@ -283,9 +390,12 @@ async function runCase(name, spec) {
     const report = read(dir, 'UPGRADE.md');
     check(/## Conflicts[^\n]*\n[\s\S]*`README\.md`/.test(report), 'UPGRADE.md does not list README.md as a conflict');
     check(JSON.parse(read(dir, 'framework-builder.json')).catalogVersion === CURRENT_VERSION, 'stamp not upgraded');
-    return `conflict in README.md marked, exit 3; dry run wrote nothing`;
+    if (lock) check(read(dir, lock.file) === lock.text, `fb upgrade changed ${lock.file}`);
+    return `conflict in README.md marked, exit 3; dry run wrote nothing${lock ? `; ${lock.file} unchanged` : ''}`;
   }
 
+  const python = selection.language === 'python';
+  const lockBefore = python ? await pythonLockBefore(dir, selection, logPath) : undefined;
   const edits = userEdits(dir, selection);
   const result = upgrade(dir, spec.args ?? [], logPath);
   check(result.status === 0, `fb upgrade exit ${result.status}: ${result.stderr || result.stdout}`);
@@ -305,10 +415,19 @@ async function runCase(name, spec) {
     check(Object.values(stamp.selection.choices).flat().includes(id), `${id} not in the new selection`);
     check(report.includes(`(${id})`), `UPGRADE.md does not list ${id}`);
   }
+  let lockNote = '';
+  if (lockBefore) {
+    check(read(dir, lockBefore.file) === lockBefore.text, `fb upgrade changed ${lockBefore.file}`);
+    const note = /^- Lockfile: .+$/m.exec(report)?.[0];
+    check(!(spec.args ?? []).includes('--add') || note !== undefined, 'UPGRADE.md has no lockfile note');
+    check(note === undefined || note.includes(`\`${lockBefore.run}\``), `the lockfile note does not name \`${lockBefore.run}\`: ${note}`);
+    lockNote = note ? `, note: ${lockBefore.run}` : ', no lockfile note';
+  }
   if (stamp.selection.language === 'typescript') await nodeSmoke(dir, stamp.selection, logPath, 4391 + Object.keys(CASES).indexOf(name));
+  else if (python) await pythonSmoke(dir, stamp.selection, logPath);
   else await smoke(dir, stamp.selection, logPath);
   const summary = /^- Files: (.+)$/m.exec(report)?.[1] ?? '';
-  return `${fromVersion} -> ${CURRENT_VERSION}, base ${base.split(' (')[0]}; ${summary}; smoke passed`;
+  return `${fromVersion} -> ${CURRENT_VERSION}, base ${base.split(' (')[0]}; ${summary}${lockNote}; smoke passed`;
 }
 
 const requested = process.argv.slice(2);
