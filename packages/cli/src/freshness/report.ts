@@ -1,5 +1,7 @@
 import type { FreshnessReport, GroupResult, HeldBackRelease } from './check.ts';
 import type { ReviewNote } from './apply.ts';
+import { renderPythonCi } from './python-ci.ts';
+import type { PythonCiReport } from './python-ci.ts';
 
 /** The JSON report (the source of truth) and the input of the Markdown rendering. */
 export interface FullReport extends FreshnessReport {
@@ -10,6 +12,8 @@ export interface FullReport extends FreshnessReport {
   /** Option files `--apply` changed (or would change), relative to the catalog folder. */
   changedFiles: string[];
   reviewNotes: ReviewNote[];
+  /** A Python catalog (plan 9i, N3): the CI actions of the generator and the Python minors, report-only. */
+  pythonCi?: PythonCiReport;
 }
 
 export function summaryCounts(report: FreshnessReport): Record<string, number> {
@@ -22,6 +26,7 @@ export function summaryCounts(report: FreshnessReport): Record<string, number> {
     upToDate: count('up-to-date'),
     error: count('error'),
     engines: count('engines'),
+    requiresPython: count('requires-python'),
     newLine: report.groups.filter((g) => g.newLine !== undefined).length,
     generatorUpdates: report.generatorPins.filter((p) => p.status === 'bump').length,
     stale: report.stale.length,
@@ -48,7 +53,6 @@ function table(header: string[], rows: string[][]): string[] {
   return [`| ${header.join(' | ')} |`, `|${header.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`), ''];
 }
 
-/** The Markdown report: the pull request body of the weekly run and the output of a dry run. */
 /** The npm wording of the report (plan 7i2): only when the catalog has npm packages, so Maven reports do not change. */
 function npmIntro(report: FullReport): string {
   const what = report.registries?.includes('maven') ? 'Maven Central versions of every catalog artifact and npm registry' : 'npm registry';
@@ -59,21 +63,34 @@ function npmIntro(report: FullReport): string {
   );
 }
 
+/** The PyPI wording of the report (plan 9i, N3): only when the catalog has PyPI packages. */
+function pypiIntro(report: FullReport): string {
+  const what = report.registries?.includes('maven') ? 'Maven Central versions of every catalog artifact and PyPI' : 'PyPI';
+  return (
+    `${what} versions of every catalog package (plan 9i; rules G9/G11: final releases of 2 to 4 numbers only, no pre-, post-, dev or local releases, ` +
+    `no yanked releases, releases younger than ${report.minAgeDays} days held back, the catalog's version line kept, ` +
+    `\`Requires-Python\` keeps the Python minors of the catalog: ${(report.pythonMinors ?? []).join(', ') || 'none'}). `
+  );
+}
+
+/** The Markdown report: the pull request body of the weekly run and the output of a dry run. */
 export function renderMarkdown(report: FullReport): string {
   const counts = summaryCounts(report);
   const verb = report.applied ? 'Applied' : 'Proposed';
-  const npm = report.registries !== undefined;
-  const maven = !npm || report.registries!.includes('maven');
-  const label = npm && !maven ? 'Package' : 'Artifact';
+  const packages = report.registries !== undefined;
+  const npm = report.registries?.includes('npm') === true;
+  const pypi = report.registries?.includes('pypi') === true;
+  const maven = !packages || report.registries!.includes('maven');
+  const label = packages && !maven ? 'Package' : 'Artifact';
   const lines: string[] = [
     `# Catalog freshness check (${report.today})`,
     '',
-    `${npm ? npmIntro(report) : `Maven Central versions of every catalog artifact (plan 4, C2; rules G9/G11: no pre-releases, releases younger than ${report.minAgeDays} days held back, the catalog's version line kept). `}` +
+    `${pypi ? pypiIntro(report) : npm ? npmIntro(report) : `Maven Central versions of every catalog artifact (plan 4, C2; rules G9/G11: no pre-releases, releases younger than ${report.minAgeDays} days held back, the catalog's version line kept). `}` +
       `${report.applied ? 'This run edited the catalog.' : 'Dry run: nothing was written.'}`,
     '',
     `- Catalog version: ${report.catalogVersion}${report.nextCatalogVersion === undefined ? '' : ` → ${report.nextCatalogVersion}`}`,
     `- Bumps: ${counts.bump}; pins to re-check: ${counts.pin}; held (\`versionHold\`): ${counts.held}; held back (too new): ${counts.heldBack}; ` +
-      `${npm ? `held for \`engines\`: ${counts.engines}; ` : ''}up to date: ${counts.upToDate}; errors: ${counts.error}`,
+      `${npm ? `held for \`engines\`: ${counts.engines}; ` : ''}${pypi ? `held for \`Requires-Python\`: ${counts.requiresPython}; ` : ''}up to date: ${counts.upToDate}; errors: ${counts.error}`,
     `- New version lines available: ${counts.newLine}; ${maven ? `generator constants with an update: ${counts.generatorUpdates}; ` : ''}options not verified for over 90 days: ${counts.stale}`,
     '',
   ];
@@ -103,6 +120,19 @@ export function renderMarkdown(report: FullReport): string {
         ),
       ),
     );
+  }
+  if (pypi) {
+    lines.push('## Held: newer releases drop a Python minor of the catalog (`Requires-Python`, not applied)', '');
+    lines.push(
+      ...table(
+        [label, 'Catalog', 'Skipped release', 'Requires-Python', 'Drops Python', 'Options'],
+        report.groups.flatMap((g) =>
+          (g.requiresPython ?? []).map((e) => [coordinates(g), g.version, e.version, e.requiresPython ?? '', e.drops.join(', '), options(g)]),
+        ),
+      ),
+    );
+  }
+  if (packages) {
     lines.push('## Packages of one group that differ (bumped together only to a version every package has)', '');
     lines.push(...table([label, 'Catalog', 'Note', 'Options'], report.groups.flatMap((g) => (g.notes ?? []).map((n) => [coordinates(g), g.version, n, options(g)]))));
   }
@@ -148,7 +178,7 @@ export function renderMarkdown(report: FullReport): string {
       ? ['None.', '']
       : [...report.reviewNotes.map((n) => `- ${n.optionId}${n.file === undefined ? '' : ` (\`${n.file}\`:${n.line ?? ''})`}: ${n.message}`), '']),
   );
-  lines.push(npm ? '## Not checked (no artifact or package behind the version)' : '## Not checked (no Maven artifact behind the version)', '');
+  lines.push(packages ? '## Not checked (no artifact or package behind the version)' : '## Not checked (no Maven artifact behind the version)', '');
   lines.push(
     ...table(
       ['Option', 'Variant', 'Version', 'Why'],
@@ -156,12 +186,13 @@ export function renderMarkdown(report: FullReport): string {
         u.optionId,
         u.variantLabel,
         u.version,
-        u.reason === 'no-artifacts' ? (npm ? 'no artifacts or packages' : 'no artifacts') : 'display version without a source',
+        u.reason === 'no-artifacts' ? (packages ? 'no artifacts or packages' : 'no artifacts') : 'display version without a source',
       ]),
     ),
   );
   lines.push('## Options not verified for over 90 days (C1)', '');
   lines.push(...table(['Option', 'Verified', 'Days'], report.stale.map((s) => [s.optionId, s.verifiedAt, String(s.ageDays)])));
+  if (report.pythonCi !== undefined) lines.push(...renderPythonCi(report.pythonCi));
   if (report.changedFiles.length > 0) {
     lines.push(`## ${report.applied ? 'Changed' : 'Would change'} files`, '', ...report.changedFiles.map((f) => `- \`${f}\``), '');
   }

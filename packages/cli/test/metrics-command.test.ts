@@ -7,6 +7,9 @@ import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
 import { GithubNotFoundError, httpGithubClient } from '../src/metrics/github.ts';
 import type { GithubClient } from '../src/metrics/github.ts';
+import { catalogPackages } from '../src/metrics/command.ts';
+import { fakePypi } from './pypi-fake.ts';
+import { hangOnce } from './timeout-fake.ts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
 
@@ -51,15 +54,14 @@ describe('fb metrics', () => {
     expect(readFileSync(join(dir, 'metrics.json'), 'utf8')).toBe(before);
   });
 
-  it('rejects the Python catalog before any request (R-P14)', async () => {
-    const fail = async (): Promise<never> => {
-      throw new Error('no request expected');
-    };
+  it('collects the Python catalog from GitHub and PyPI as a dry run (plan 9i, N3; more in metrics-pypi.test.ts)', async () => {
     const python = join(CATALOG, '..', 'python');
+    const projects = catalogPackages(await loadCatalogFromDir(python), 'pypi');
+    const pypi = fakePypi(Object.fromEntries([...projects].map(([name, version]) => [name, { releases: { [version]: '2026-11-01' }, downloads: 3 }])));
     const { out, io } = capture();
-    expect(await run(['metrics', '--catalog', python], io, { githubClient: { repository: fail, latestRelease: fail } })).toBe(1);
-    expect(out.stderr).toContain('fb metrics does not support Python catalogs yet (plan 9a, R-P14)');
-    expect(out.stdout).toBe('');
+    expect(await run(['metrics', '--catalog', python, '--today', '2026-12-17'], io, { githubClient: client, pypiClient: pypi, env: {} }), out.stderr).toBe(0);
+    expect(out.stdout).toMatch(new RegExp(`^metrics 2026-12-17: \\d+ repositories, ${projects.size} PyPI projects\\n`));
+    expect(out.stdout).toContain('dry run: nothing was written');
   });
 
   it('--write writes sorted, valid metrics.json for every githubRepo', async () => {
@@ -209,5 +211,37 @@ describe('httpGithubClient', () => {
     expect((await github.repository('o/flaky')).stars).toBe(1);
     expect(calls).toBe(2);
     await expect(github.repository('o/forbidden')).rejects.toThrow('HTTP 403');
+  });
+
+  it('resolves a lightweight and an annotated tag to its commit, and an unknown tag to null (plan 9i, RN3-3)', async () => {
+    const [commit, tagObject] = ['c'.repeat(40), 'd'.repeat(40)];
+    const seen: { url: string }[] = [];
+    const base = 'https://api.github.com/repos/astral-sh/setup-uv/git';
+    const github = httpGithubClient({
+      retryDelayMs: 0,
+      fetch: fakeFetch(
+        {
+          [`${base}/ref/tags/v10.4.2`]: { status: 200, body: { ref: 'refs/tags/v10.4.2', object: { type: 'commit', sha: commit } } },
+          [`${base}/ref/tags/v10.5.0`]: { status: 200, body: { ref: 'refs/tags/v10.5.0', object: { type: 'tag', sha: tagObject } } },
+          [`${base}/tags/${tagObject}`]: { status: 200, body: { object: { type: 'commit', sha: commit } } },
+          [`${base}/ref/tags/odd`]: { status: 200, body: { object: { type: 'tree', sha: commit } } },
+        },
+        seen,
+      ),
+    });
+    expect(await github.tagCommit!('astral-sh/setup-uv', 'v10.4.2')).toBe(commit);
+    expect(await github.tagCommit!('astral-sh/setup-uv', 'v10.5.0')).toBe(commit);
+    expect(await github.tagCommit!('astral-sh/setup-uv', 'v99.0.0')).toBeNull();
+    expect(await github.tagCommit!('astral-sh/setup-uv', 'odd')).toBeNull();
+    expect(seen.map((s) => s.url)).toContain(`${base}/tags/${tagObject}`);
+  });
+
+  it('retries a GitHub request that times out (RN3-2)', async () => {
+    const fetchImpl = hangOnce(() => new Response(JSON.stringify({ tag_name: 'v2', published_at: '2026-11-02T10:00:00Z' }), { status: 200 }));
+    const github = httpGithubClient({ fetch: fetchImpl, retryDelayMs: 0, timeoutMs: 10 });
+    expect(await github.latestRelease('o/r')).toEqual({ tag: 'v2', publishedAt: '2026-11-02' });
+    expect(fetchImpl.calls).toBe(2);
+    const stuck = httpGithubClient({ fetch: hangOnce(() => new Response(null), 99), retries: 1, retryDelayMs: 0, timeoutMs: 10 });
+    await expect(stuck.latestRelease('o/r')).rejects.toThrow(/releases\/latest: .*(Timeout|abort)/i);
   });
 });

@@ -25,7 +25,8 @@ import { displayProject, optionWarnings } from '@fb/engine';
 import type { I18n, Language, Option, ProjectInfo, ResolvedProject } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
-import type { Caveat, StackEntry } from '../render.ts';
+import type { Caveat, DomainNotes, StackEntry } from '../render.ts';
+import { domainNotes } from '../domain-notes.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { adrRecords, LEARNING_STEP } from '../adr.ts';
 import type { AdrOption, AdrRecord } from '../adr.ts';
@@ -232,6 +233,8 @@ export interface PyTemplateContext {
   stack: StackEntry[];
   /** Warnings of the selected options (`warnWith`); empty when there are none. */
   caveats: Caveat[];
+  /** The Domain notes section of README.md (plan 9i N1): set when the selection was configured with a domain preset. */
+  domain: DomainNotes | null;
   generatorVersion: string;
   catalogVersion: string;
   stamp: TsStamp;
@@ -594,6 +597,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       version: variant.version,
     })),
     caveats: caveats(resolved),
+    domain: domainNotes(resolved),
     generatorVersion: meta.generatorVersion,
     catalogVersion: resolved.catalogVersion,
     stamp: {

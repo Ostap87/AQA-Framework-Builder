@@ -207,6 +207,40 @@ token from `GITHUB_TOKEN` or `GH_TOKEN` only) and the build-time estimate with `
 followed by `node harness/build-times.mjs --language typescript --timings <harness output>/timings.json`; commit
 `catalog/typescript/metrics.json` and `catalog/typescript/build-time.json`.
 
+**PyPI: the freshness bot and metrics (plan 9i).** "Catalog freshness" checks `catalog/python` on PyPI too (the
+registry follows `language` in catalog.json): PEP 440 order, final releases of 2 to 4 numbers only, no yanked
+releases, G11 on the first upload, and no release whose `Requires-Python` drops a Python minor of the `build` options.
+After a Python bump it runs the py-* combos (every combo after a Java bump); when Java did not change, it generates the
+combos of the languages that did not change before and after the bump and requires identical trees. The setup-uv
+`version:` in ci.yml and the freshness workflow follows the uv of `catalog/python/options/build`; the setup-uv pin (by
+commit) and setup-python, and the Python minors on endoflife.date, are report-only: edit
+`packages/generator/src/python/package-manager.ts` and the workflows by hand. Run it locally with
+`npm run fb -- freshness --catalog catalog/python`.
+
+**The bot's jobs (plan 9i, security review RN3-1).** The job `freshness` of the workflow fetches, bumps and runs
+the gates with `contents: read` and a checkout without stored credentials. Before any gate runs the bumped packages,
+it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 1 day) and the
+reports, and reports the SHA-256 of each as a job output. It saves no cache by configuration: Gradle and uv are
+restore-only, Maven and npm are not cached (code a gate runs can still write the Actions cache on purpose; that is a
+tracked follow-up). The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
+create-pull-request gets the job token) runs only when the catalogs changed. It checks both hashes and that the
+artifacts hold only the expected files. It also checks that the patch only creates, changes or deletes regular
+`.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, with no path segment
+starting with a dot, and that it is at most 5 MiB, failing otherwise. It then applies the patch and opens or updates
+the pull request. The job `status-issue` (`issues: write`) checks the reports' hash and updates the status issue from
+them. Neither runs a repository script or installs a package. The hashes bind these jobs to what `freshness` had
+before its gates; the security boundary is the allowlist plus your review of the pull request. A new catalog file of
+another type fails `publish`: widen the allowlist in the workflow first. Change a step that runs repository code only
+in `freshness`, and pass its results to the other jobs through job outputs used in `env`, never interpolated into a
+script.
+
+**Python: the build-time estimate (plan 9i).** Run the `py-*` combos with `HARNESS_PYTHON_PACKAGE_MANAGER=uv`, and a
+sample of them with `poetry` and with `pip` (a warm-up run per combo and package manager first, then the measured run;
+keep each run's `timings.json`), then `node harness/build-times.mjs --language python --timings <file> [--timings
+<file> …]` and commit `catalog/python/build-time.json`. Over the combos timed with uv and with them, Poetry is uv plus
+the median difference (whole seconds) and pip is uv times the median ratio (`PYTHON_MODELS` in
+`harness/python-build-time.mjs`, recorded in the file's `estimates`); the command fails unless each has such a pair.
+
 **Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in
 `packages` (`name` normalized as PEP 503 — lowercase, `-` — the exact `version` from PyPI, `dev: true` for the `dev`
 dependency group, else `[project] dependencies`); the generated `pyproject.toml` pins them with `==`, sorted by name.
@@ -516,6 +550,23 @@ sourceUrls:
 docsUrl: https://example.org/my-tool/docs
 ```
 
+## Writing a domain preset
+
+A domain preset (`catalog/<language>/presets/<id>.yaml`, e.g. `finance`) pre-selects options for an industry. Besides
+`id`, `order`, the en/uk `title`, `summary` and `notes` (they become the README's Domain notes) and `harnessCombo` (one
+combo per preset, e.g. `py-preset-finance-single`), it lists `recommends`: options with an en/uk `reason` (the badge
+text), applied in the listed order.
+
+- A recommendation is pre-selected only if the option is visible, free, not under a restrictive licence, enabled by the
+  current choices, its single-select step has no choice yet and adding it does not make the selection less valid;
+  otherwise it stays a recommendation (badge only). Nothing the user chose is removed or replaced.
+- `preselect: false`: recommended, never pre-selected.
+- `unlessSelected: [ids]`: recommended but not pre-selected when one of these options is already selected, because it
+  fills the same role (Python: `playwright-request` unless `requests` or `httpx`). Options added earlier by the same
+  preset count as selected, so put the preferred option first.
+- This differs from an option's `autoInclude` with `unlessSelected`: `autoInclude` is re-evaluated on every resolve and
+  adds its companion automatically, while a preset checks `unlessSelected` once, when it is applied (the wizard applies
+  it again after a starter), and the user can still pick the option.
 ## Adding a language
 
 Java, TypeScript (plan 7a) and Python (plan 9a) are the three languages today; the next one follows the same steps.
@@ -569,6 +620,12 @@ npm run app:e2e                          # the web app in a browser
 `npm run app:e2e` uses Playwright; without its browsers, use an installed one: `PW_CHANNEL=msedge` (PowerShell:
 `$env:PW_CHANNEL='msedge'; npm run app:e2e`). See the README for the harness options.
 
+`npm run harness:upgrade` also runs the Python cases `py-single`, `py-multi`, `py-add-option` and `py-conflict`
+(plan 9i; three of them start from main's cb73d89): they need uv (`HARNESS_UV` or `PATH`) and a uv-managed Python 3.14, check
+that `uv.lock` / `poetry.lock` stay byte-identical and that the `- Lockfile:` note of `UPGRADE.md` names the refresh
+command, then lock, install and run `pytest -m smoke`. A new `from` commit of a case must be a first-parent commit of
+main.
+
 ## Commits and pull requests
 
 - One tool, or one coherent change, per pull request; use the pull-request template's checklist.
@@ -584,4 +641,4 @@ touches the catalog, the harness combos, the engine or the CLI. It compares the 
 it also checks the `verifiedAt` of new and re-versioned options. Every problem appears as an annotation on the
 file and line in the "Files changed" tab, and the job summary lists the problems and the added, changed and removed
 options, steps, starters and presets. The regular CI (`ci.yml`) runs the unit tests, the web app tests and the full
-harness on Linux and Windows.
+harness on Linux and Windows (on Windows in two shards, `HARNESS_SHARD`).

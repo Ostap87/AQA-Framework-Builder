@@ -74,14 +74,22 @@ export function encodePackageName(name: string): string {
   return name.replace('/', '%2F');
 }
 
-/** `owner/name` of a GitHub repository URL or npm `repository` shorthand; undefined when it is not on GitHub. */
+/**
+ * `owner/name` of a GitHub repository URL or npm `repository` shorthand; undefined when it is not on GitHub or not a
+ * valid owner and name. The host is anchored (github.com or www.github.com, after an optional scheme and user, or
+ * scp-like `git@github.com:`); the owner is letters, digits and hyphens; the name is no `.` or `..` (plan 9i, security
+ * review RN3-8: PyPI project URLs and npm manifests feed it, and the result goes into GitHub API paths).
+ */
 export function githubRepoOf(repository: unknown): string | undefined {
   const url = typeof repository === 'string' ? repository : typeof repository === 'object' && repository !== null ? (repository as { url?: unknown }).url : undefined;
   if (typeof url !== 'string') return undefined;
-  const shorthand = /^(?:github:)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(url);
-  const full = /github\.com[/:]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:[/#?].*)?$/.exec(url);
-  const m = full ?? shorthand;
-  return m === null ? undefined : `${m[1]}/${m[2]!.replace(/\.git$/, '')}`;
+  const full = /^(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:[^@/\s]+@)?|[^@/\s:]+@)?(?:www\.)?github\.com[/:]([^/#?\s]+)\/([^/#?\s]+?)(?:[/#?].*)?$/.exec(url);
+  const m = full ?? /^(?:github:)?([^/#?\s:]+)\/([^/#?\s:]+)$/.exec(url);
+  if (m === null) return undefined;
+  const owner = m[1]!;
+  const name = m[2]!.replace(/\.git$/, '');
+  if (!/^[A-Za-z0-9-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(name) || name === '.' || name === '..') return undefined;
+  return `${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
 }
 
 export interface HttpNpmClientOptions {
@@ -96,7 +104,8 @@ export interface HttpNpmClientOptions {
   downloadsIntervalMs?: number;
 }
 
-function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T> {
+/** Runs at most `concurrency` tasks at a time (shared with the PyPI client, plan 9i). */
+export function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T> {
   let active = 0;
   const waiting: (() => void)[] = [];
   return async <T>(task: () => Promise<T>): Promise<T> => {
@@ -111,7 +120,8 @@ function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T>
   };
 }
 
-const day = (timestamp: unknown): string | undefined => {
+/** The UTC day (`YYYY-MM-DD`) of a timestamp; undefined when unreadable. */
+export const day = (timestamp: unknown): string | undefined => {
   if (typeof timestamp !== 'string') return undefined;
   const time = Date.parse(timestamp);
   return Number.isNaN(time) ? undefined : new Date(time).toISOString().slice(0, 10);

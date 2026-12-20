@@ -31,6 +31,16 @@ entries:
           - id: playwright-server
             name: Playwright server (Docker)
             versions: { from: [ 1.65.2 ], to: [ 1.66.0 ] }
+  - catalogVersion: 2026.12.29
+    date: 2026-12-20
+    source: "fix: preset wording, githubRepo renames"
+    summary:
+      en: "Fixed: the axe recommendations of the Government preset tied Section 508 to WCAG 2.1 AA, but Section 508 requires WCAG 2.0 AA. They now say WCAG 2.1 AA in the EU (EN 301 549) and WCAG 2.0 AA in the US (Section 508), as the preset note does. Media preset: the DRM note named only Playwright's bundled Chromium as a limit. It now maps Widevine, PlayReady and FairPlay to the browsers and devices that play them and says that Playwright's WebKit build cannot replace Safari for DRM; the WebKit recommendation says so too. The GitHub metrics now use the renamed repositories of Podman, TestRail (trcli) and Xray (xray-junit-extensions); the Xray repository is archived upstream."
+      uk: "Виправлено: рекомендації axe пресета «Державний сектор» пов’язували Section 508 з WCAG 2.1 AA, хоча Section 508 вимагає WCAG 2.0 AA. Тепер вони називають WCAG 2.1 AA у ЄС (EN 301 549) і WCAG 2.0 AA у США (Section 508), як і нотатка пресета. Пресет «Медіа / стримінг»: нотатка про DRM називала обмеженням лише вбудований Chromium Playwright. Тепер вона зіставляє Widevine, PlayReady і FairPlay з браузерами й пристроями, що їх відтворюють, і каже, що збірка WebKit від Playwright не замінює Safari для DRM; про це каже й рекомендація WebKit. Метрики GitHub тепер беруть перейменовані репозиторії Podman, TestRail (trcli) і Xray (xray-junit-extensions); репозиторій Xray архівовано."
+    notes:
+      - en: Only the README.md of projects generated with the Government or Media preset changes (Domain notes and the reasons of the recommended options), plus the catalogVersion string. The repository renames affect only the GitHub metrics shown in the wizard, which now marks Xray as archived.
+        uk: Змінюється лише README.md проєктів, згенерованих із пресетом «Державний сектор» чи «Медіа / стримінг» (Domain notes і причини рекомендованих опцій), та рядок catalogVersion. Перейменування репозиторіїв зачіпають лише метрики GitHub у майстрі, який тепер позначає Xray як архівований.
+    changes: {}
   - catalogVersion: 2026.12.28
     date: 2026-12-19
     source: "fix: ZAP -silent"
