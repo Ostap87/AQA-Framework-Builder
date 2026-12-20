@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolve } from '@fb/engine';
+import { resolve, validateSelection } from '@fb/engine';
 import type { Catalog, Selection, Starter } from '@fb/engine';
 import { generate, GENERATOR_VERSION } from '@fb/generator';
 import { applyStarter, applyStarterWithDomain } from '../../src/components/StartersPanel.tsx';
@@ -118,6 +118,33 @@ describe('a Python domain preset composed with a starter (review RN1-1)', () => 
       const none = starter('none', {});
       for (const fixture of [web, none]) {
         expect(compose('finance', fixture).selection.choices['api'], fixture.id).toEqual(['playwright-request']);
+      }
+    });
+  }
+});
+
+// Integration TODO 7 (plan 9i): every real Python starter composed with every Python domain preset, in both orders, is a
+// valid selection, and the api-only fixture above is the real api-only starter.
+describe('every Python starter composed with every Python domain preset (plan 9i)', () => {
+  const starters = py.starters ?? [];
+
+  it('the catalog has eight starters and the API_ONLY fixture equals the real api-only starter', () => {
+    expect(starters).toHaveLength(8);
+    const real = starters.find((s) => s.id === 'api-only');
+    expect(real?.choices).toEqual(API_ONLY.choices);
+  });
+
+  for (const [order, compose] of [
+    ['preset then starter', presetThenStarter],
+    ['starter then preset', starterThenPreset],
+  ] as const) {
+    it(`${order}: validateSelection finds no issue`, () => {
+      for (const s of starters) {
+        for (const id of presetIds) {
+          const { selection } = compose(id, s);
+          expect(validateSelection(py, selection), `${s.id} + ${id}`).toEqual([]);
+          expect(selection.preset, `${s.id} + ${id}`).toBe(id);
+        }
       }
     });
   }

@@ -318,6 +318,21 @@ test('Python (plan 9i): a starter sets every step, stays Python, and the ZIP mat
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 
+test('Python (plan 9i): a domain preset pre-selects its options, the README gets Domain notes, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('Python', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir.resources), Faker');
+  await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
+  await navButton(page, 'Project').click();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  expect(zipTexts(uiBytes, '/README.md')).toContain('## Domain notes: Medical / Healthcare');
+  expect(zipTexts(uiBytes, '/pyproject.toml')).toMatch(/"fhir\.resources==/i);
+  const exported = await exportSelection(page);
+  expect((exported.selection as { preset?: string }).preset).toBe('medical');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
 test('Python (plan 9b): Poetry, Edge and Firefox, pytest-xdist, Multi-module builds path dependencies, and the ZIP matches the CLI', async ({ page }) => {
   await openApp(page);
   await picker(page).getByText('Python', { exact: true }).click();
