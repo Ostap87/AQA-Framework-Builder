@@ -38,7 +38,8 @@ import java.util.stream.Collectors;
  *
  * <p>The issuer, the token URL and the discovered token endpoint must be plain https URLs (no user info, no
  * fragment), the issuer without a query either; http is allowed only to localhost, 127.0.0.1 and ::1, or with
- * {@code AUTH_ALLOW_HTTP=true} for a test provider without TLS.
+ * {@code AUTH_ALLOW_HTTP=true} for a test provider without TLS; the token endpoint discovered from an https issuer must
+ * be https, even to a loopback host.
  * The issuer of the discovery document must be the configured one (OpenID Connect Discovery 1.0, section 4.3).
  * Redirects are not followed, and a token is cached for {@value #MAX_LIFETIME_SECONDS} seconds at most, whatever
  * {@code expires_in} says.
@@ -142,9 +143,10 @@ public final class AuthClient {
         if (endpoint == null || endpoint.isBlank()) {
             throw new IllegalStateException("The discovery document " + url + " has no token_endpoint");
         }
-        // AUTH_ALLOW_HTTP is for an http test provider: an https issuer cannot send the credentials to http elsewhere.
-        boolean allowHttp = settings.allowHttp() && !"https".equalsIgnoreCase(issuer.getScheme());
-        return checkedUrl(endpoint, "the token_endpoint of " + url, true, allowHttp).toString();
+        // An https issuer keeps the credentials on TLS: no http endpoint, not even to a loopback host (AUTH_ALLOW_HTTP is
+        // for an http test provider).
+        boolean httpsOnly = "https".equalsIgnoreCase(issuer.getScheme());
+        return checkedUrl(endpoint, "the token_endpoint of " + url, true, httpsOnly).toString();
     }
 
     private void requestToken() {
@@ -234,11 +236,14 @@ public final class AuthClient {
      * {@code query}, without a query ({@code ?}).
      */
     private URI checkedUrl(String url, String what, boolean query) {
-        return checkedUrl(url, what, query, settings.allowHttp());
+        return checkedUrl(url, what, query, false);
     }
 
-    /** As {@link #checkedUrl(String, String, boolean)}, http to any host only when {@code allowHttp}. */
-    private URI checkedUrl(String url, String what, boolean query, boolean allowHttp) {
+    /**
+     * As {@link #checkedUrl(String, String, boolean)}; with {@code httpsOnly} (an endpoint discovered from an https
+     * issuer), with https only.
+     */
+    private URI checkedUrl(String url, String what, boolean query, boolean httpsOnly) {
         URI uri = plainUrl(url);
         if (uri == null) {
             // Not shown: the user info can hold a password.
@@ -254,12 +259,17 @@ public final class AuthClient {
         }
         String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
         String host = uri.getHost().toLowerCase(Locale.ROOT).replaceAll("^\\[|\\]$", "");
-        if ("https".equals(scheme)
-            || ("http".equals(scheme) && (LOOPBACK_HOSTS.contains(host) || allowHttp))) {
+        if ("https".equals(scheme)) {
+            return uri;
+        }
+        if (httpsOnly) {
+            throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL, as the issuer is");
+        }
+        if ("http".equals(scheme) && (LOOPBACK_HOSTS.contains(host) || settings.allowHttp())) {
             return uri;
         }
         throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL (http only to localhost,"
-            + " or with AUTH_ALLOW_HTTP=true" + (settings.allowHttp() && !allowHttp ? " and an http issuer" : "") + ")");
+            + " or with AUTH_ALLOW_HTTP=true)");
     }
 
     /**

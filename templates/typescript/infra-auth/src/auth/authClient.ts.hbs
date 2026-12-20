@@ -8,7 +8,8 @@
  *
  * The issuer, the token URL and the discovered token and userinfo endpoints must be plain https URLs (no user info, no
  * fragment), the issuer without a query either; http is allowed only to localhost, 127.0.0.1 and ::1, or with `allowHttp`
- * (AUTH_ALLOW_HTTP=true) for a test provider without TLS. The issuer of the discovery document must be the configured
+ * (AUTH_ALLOW_HTTP=true) for a test provider without TLS; the endpoints discovered from an https issuer must be https,
+ * even to a loopback host. The issuer of the discovery document must be the configured
  * one (OpenID Connect Discovery 1.0, section 4.3). Redirects are not followed, and a token is cached for one day at
  * most, whatever `expires_in` says.
  */
@@ -208,9 +209,10 @@ export class AuthClient {
 
   /**
    * `url` when it can carry the credentials: a plain URL (see plainUrl) without a fragment (#, RFC 6749, section 3.2)
-   * and, unless `query`, without a query (?), with https, or http to a loopback host (or with `allowHttp`).
+   * and, unless `query`, without a query (?), with https, or http to a loopback host (or with `allowHttp`); with
+   * `httpsOnly` (an endpoint discovered from an https issuer), with https only.
    */
-  #checkedUrl(url: string, what: string, query = true, allowHttp = this.#settings.allowHttp === true): string {
+  #checkedUrl(url: string, what: string, query = true, httpsOnly = false): string {
     const parsed = plainUrl(url);
     if (parsed === undefined) {
       // Not shown: the user info can hold a password.
@@ -224,11 +226,11 @@ export class AuthClient {
     }
     if (url.includes('#')) throw new Error(`AuthClient: ${what} must be a URL without a fragment (#).`);
     const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-    if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && (LOOPBACK_HOSTS.has(host) || allowHttp)))
-      return url;
-    const issuer = this.#settings.allowHttp === true && !allowHttp ? ' and an http issuer' : '';
+    if (parsed.protocol === 'https:') return url;
+    if (httpsOnly) throw new Error(`AuthClient: ${what} (${masked(url)}) must be an https URL, as the issuer is.`);
+    if (parsed.protocol === 'http:' && (LOOPBACK_HOSTS.has(host) || this.#settings.allowHttp === true)) return url;
     throw new Error(
-      `AuthClient: ${what} (${masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true${issuer}).`,
+      `AuthClient: ${what} (${masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true).`,
     );
   }
 
@@ -271,14 +273,15 @@ export class AuthClient {
     if (typeof endpoint !== 'string' || endpoint.trim() === '')
       throw new Error(`AuthClient: the discovery document ${url} has no token_endpoint.`);
     const userinfo = document['userinfo_endpoint'];
-    // AUTH_ALLOW_HTTP is for an http test provider: an https issuer cannot send the credentials to http elsewhere.
-    const allowHttp = this.#settings.allowHttp === true && new URL(issuer).protocol !== 'https:';
+    // An https issuer keeps the credentials on TLS: no http endpoint, not even to a loopback host (AUTH_ALLOW_HTTP is
+    // for an http test provider).
+    const httpsOnly = new URL(issuer).protocol === 'https:';
     return {
       issuer: announced,
-      token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`, true, allowHttp),
+      token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`, true, httpsOnly),
       // A test sends the bearer token to it: the same rules as for the token endpoint.
       ...(typeof userinfo === 'string' && userinfo !== ''
-        ? { userinfo_endpoint: this.#checkedUrl(userinfo, `the userinfo_endpoint of ${url}`, true, allowHttp) }
+        ? { userinfo_endpoint: this.#checkedUrl(userinfo, `the userinfo_endpoint of ${url}`, true, httpsOnly) }
         : {}),
     };
   }

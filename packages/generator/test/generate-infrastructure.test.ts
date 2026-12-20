@@ -333,14 +333,22 @@ describe('Infrastructure step (plan 3k)', () => {
   it('AuthClient: AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint elsewhere (FU-7)', () => {
     const client = text(treeOf('single', { infrastructure: ['okta'] }), `${MAIN}/core/auth/AuthClient.java`);
     expect(client).toContain('URI issuer = checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);');
+    expect(client).toContain('boolean httpsOnly = "https".equalsIgnoreCase(issuer.getScheme());');
     expect(client).toContain(
-      'boolean allowHttp = settings.allowHttp() && !"https".equalsIgnoreCase(issuer.getScheme());',
+      'return checkedUrl(endpoint, "the token_endpoint of " + url, true, httpsOnly).toString();',
     );
-    expect(client).toContain(
-      'return checkedUrl(endpoint, "the token_endpoint of " + url, true, allowHttp).toString();',
-    );
-    expect(client).toContain('(LOOPBACK_HOSTS.contains(host) || allowHttp)');
-    expect(client).toContain('(settings.allowHttp() && !allowHttp ? " and an http issuer" : "")');
+    expect(client).toContain('(LOOPBACK_HOSTS.contains(host) || settings.allowHttp())');
+  });
+
+  it('AuthClient: an https issuer cannot discover an http token endpoint, not even on a loopback host (S-4)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    expect(text(tree, 'README.md')).toContain('discovered from an https issuer stays https, even to a loopback host)');
+    const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).toContain(`        if (httpsOnly) {
+            throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL, as the issuer is");
+        }
+        if ("http".equals(scheme)`);
+    expect(client).not.toContain('an http issuer');
   });
 
   it('AuthClient: a network failure is not chained, its stack trace cannot print what reason() leaves out (FU-8)', () => {

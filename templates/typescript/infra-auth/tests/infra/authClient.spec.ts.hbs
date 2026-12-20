@@ -335,14 +335,19 @@ test.describe('AuthClient (OIDC stub)', () => {
     expect(discovery.userinfo_endpoint).toBe(`${issuer}/me`);
     expect(tokenRequests).toHaveLength(0);
 
-    // allowHttp (AUTH_ALLOW_HTTP) does not let an https issuer send the credentials to http on another host.
+    // An https issuer does not send the credentials to http: not to another host with allowHttp (AUTH_ALLOW_HTTP), not
+    // to a loopback host either.
     const tls = 'https://idp.example.test/tls';
     let tokenEndpoint = 'http://idp.example.test/token';
     routes.set('/tls/.well-known/openid-configuration', (res) =>
       json(res, 200, JSON.stringify({ issuer: tls, token_endpoint: tokenEndpoint })),
     );
     expect(await viaStub(() => failure(new AuthClient(settings({ issuer: tls, allowHttp: true }))))).toContain(
-      'must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true and an http issuer)',
+      'must be an https URL, as the issuer is',
+    );
+    tokenEndpoint = `${issuer}/token`;
+    expect(await viaStub(() => failure(new AuthClient(settings({ issuer: tls }))))).toContain(
+      'must be an https URL, as the issuer is',
     );
     expect(tokenRequests).toHaveLength(0);
     tokenEndpoint = 'https://idp.example.test/token';
