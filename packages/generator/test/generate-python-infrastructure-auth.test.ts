@@ -501,6 +501,8 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(readme).toContain('a request of `AuthorizedSession` or `authorized_request` raises\n  without those frames');
     expect(readme).toContain('a URL is shown up to its path, its query or\n  fragment masked: `https://idp/token?***`');
     expect(readme).toContain('Never put credentials in a URL: a token URL may have a query\n  (RFC 6749) without an `@`, which the errors and the `repr()` of the settings mask');
+    // R-P687: a key in a path segment is shown as is (R-T453, R-J551).
+    expect(readme).toContain('a key goes in the query of `AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment\n  (`https://idp/<key>/token`), which is shown as is.');
     expect(readme).toContain('A URL\n  with user info or an `@` after its host (in its path, query or fragment');
     expect(readme).toContain('is refused without being echoed (percent-encode a\n  literal `@` as `%40`)');
     const stub = text(tree, `src/${PKG}/auth/oidc_stub.py`);
