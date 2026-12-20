@@ -239,9 +239,9 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(client).toContain("const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);");
     expect(client).toContain("redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS)");
     expect(client).toContain('export const MAX_LIFETIME_SECONDS = 86_400;');
-    expect(client).toContain('must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true).');
+    expect(client).toContain('must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true${issuer}).');
     expect(client).toContain('withoutOneSlash(announced) !== withoutOneSlash(issuer)');
-    expect(client).toContain("token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`)");
+    expect(client).toContain('token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`');
     // The errors name neither the token endpoint nor the cause of a network failure.
     expect(client).not.toContain('the token endpoint ${endpoint}');
     expect(client).not.toMatch(/new Error\([^)]*\{ cause/);
@@ -274,6 +274,20 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     const plain = spec.slice(spec.indexOf("'a URL that can hide a password"), spec.indexOf("'http only to localhost"));
     expect(plain).toContain("'https://svc:12?' + FAKE + '@idp.example.test/realms/x',");
     expect(text(tree, 'README.md')).toContain('or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`)');
+  });
+
+  it('AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint on another host (FU-7)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain(
+      "const allowHttp = this.#settings.allowHttp === true && new URL(issuer).protocol !== 'https:';",
+    );
+    expect(client).toContain(
+      'token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`, true, allowHttp),',
+    );
+    expect(text(tree, 'tests/infra/authClient.spec.ts')).toContain(
+      "'must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true and an http issuer)'",
+    );
   });
 
   it('every option that uses Testcontainers pins the same version', () => {

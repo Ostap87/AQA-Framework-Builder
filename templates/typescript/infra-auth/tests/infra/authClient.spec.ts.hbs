@@ -300,7 +300,21 @@ test.describe('AuthClient (OIDC stub)', () => {
       expect(message).not.toContain(FAKE);
     }
     expect(messages[2]).toContain('must be an https URL');
+
+    // allowHttp (AUTH_ALLOW_HTTP) does not let an https issuer send the credentials to http on another host.
+    const tls = 'https://idp.example.test/tls';
+    let tokenEndpoint = 'http://idp.example.test/token';
+    routes.set('/tls/.well-known/openid-configuration', (res) =>
+      json(res, 200, JSON.stringify({ issuer: tls, token_endpoint: tokenEndpoint })),
+    );
+    expect(await viaStub(() => failure(new AuthClient(settings({ issuer: tls, allowHttp: true }))))).toContain(
+      'must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true and an http issuer)',
+    );
     expect(tokenRequests).toHaveLength(0);
+    tokenEndpoint = 'https://idp.example.test/token';
+    expect(await viaStub(() => new AuthClient(settings({ issuer: tls, allowHttp: true })).accessToken())).toBe(
+      'stub-token-1',
+    );
   });
 
   test('a provider that is not reachable fails with the cause, without the URL', { tag: '@smoke' }, async () => {

@@ -1065,7 +1065,8 @@ expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends 
 holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
 `AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with
-`AUTH_ALLOW_HTTP=true` (for a test provider in a container, never for a real one). The issuer is a URL without a query
+`AUTH_ALLOW_HTTP=true` (for a test provider in a container, never for a real one; the `token_endpoint` discovered from
+an https issuer stays https or loopback). The issuer is a URL without a query
 (`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document
 must equal `AUTH_ISSUER` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`)
 or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed, and a

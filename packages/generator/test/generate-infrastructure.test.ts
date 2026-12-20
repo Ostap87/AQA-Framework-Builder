@@ -306,6 +306,19 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(text(tree, 'README.md')).toContain('or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`)');
   });
 
+  it('AuthClient: AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint elsewhere (FU-7)', () => {
+    const client = text(treeOf('single', { infrastructure: ['okta'] }), `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).toContain('URI issuer = checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);');
+    expect(client).toContain(
+      'boolean allowHttp = settings.allowHttp() && !"https".equalsIgnoreCase(issuer.getScheme());',
+    );
+    expect(client).toContain(
+      'return checkedUrl(endpoint, "the token_endpoint of " + url, true, allowHttp).toString();',
+    );
+    expect(client).toContain('(LOOPBACK_HOSTS.contains(host) || allowHttp)');
+    expect(client).toContain('(settings.allowHttp() && !allowHttp ? " and an http issuer" : "")');
+  });
+
   it('Keycloak: the realm in infra/ and the test resources is the same file; a Docker check', () => {
     const tree = treeOf('single', { runner: ['testng'], infrastructure: ['docker', 'keycloak'] });
     const realm = text(tree, 'infra/keycloak/aqa-realm.json');

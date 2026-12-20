@@ -121,7 +121,7 @@ public final class AuthClient {
             throw new IllegalStateException("Set auth.issuer (AUTH_ISSUER) or auth.token.url (AUTH_TOKEN_URL)");
         }
         // OpenID Connect Discovery 1.0, section 3, and RFC 8414, section 2: an issuer has no query and no fragment.
-        checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);
+        URI issuer = checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);
         String url = settings.issuer().replaceAll("/+$", "") + "/.well-known/openid-configuration";
         HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(url)).GET());
         if (response.statusCode() != 200) {
@@ -139,7 +139,9 @@ public final class AuthClient {
         if (endpoint == null || endpoint.isBlank()) {
             throw new IllegalStateException("The discovery document " + url + " has no token_endpoint");
         }
-        return checkedUrl(endpoint, "the token_endpoint of " + url).toString();
+        // AUTH_ALLOW_HTTP is for an http test provider: an https issuer cannot send the credentials to http elsewhere.
+        boolean allowHttp = settings.allowHttp() && !"https".equalsIgnoreCase(issuer.getScheme());
+        return checkedUrl(endpoint, "the token_endpoint of " + url, true, allowHttp).toString();
     }
 
     private void requestToken() {
@@ -229,6 +231,11 @@ public final class AuthClient {
      * {@code query}, without a query ({@code ?}).
      */
     private URI checkedUrl(String url, String what, boolean query) {
+        return checkedUrl(url, what, query, settings.allowHttp());
+    }
+
+    /** As {@link #checkedUrl(String, String, boolean)}, http to any host only when {@code allowHttp}. */
+    private URI checkedUrl(String url, String what, boolean query, boolean allowHttp) {
         URI uri = plainUrl(url);
         if (uri == null) {
             // Not shown: the user info can hold a password.
@@ -245,11 +252,11 @@ public final class AuthClient {
         String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
         String host = uri.getHost().toLowerCase(Locale.ROOT).replaceAll("^\\[|\\]$", "");
         if ("https".equals(scheme)
-            || ("http".equals(scheme) && (LOOPBACK_HOSTS.contains(host) || settings.allowHttp()))) {
+            || ("http".equals(scheme) && (LOOPBACK_HOSTS.contains(host) || allowHttp))) {
             return uri;
         }
         throw new IllegalStateException(what + " (" + url + ") must be an https URL (http only to localhost, or with"
-            + " AUTH_ALLOW_HTTP=true)");
+            + " AUTH_ALLOW_HTTP=true" + (settings.allowHttp() && !allowHttp ? " and an http issuer" : "") + ")");
     }
 
     /**

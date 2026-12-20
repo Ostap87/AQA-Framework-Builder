@@ -203,9 +203,9 @@ export class AuthClient {
 
   /**
    * `url` when it can carry the credentials: a plain URL (see plainUrl) without a fragment (#, RFC 6749, section 3.2)
-   * and, unless `query`, without a query (?), with https, or http to a loopback host (or with allowHttp).
+   * and, unless `query`, without a query (?), with https, or http to a loopback host (or with `allowHttp`).
    */
-  #checkedUrl(url: string, what: string, query = true): string {
+  #checkedUrl(url: string, what: string, query = true, allowHttp = this.#settings.allowHttp === true): string {
     const parsed = plainUrl(url);
     if (parsed === undefined) {
       // Not shown: the user info can hold a password.
@@ -219,13 +219,11 @@ export class AuthClient {
     }
     if (url.includes('#')) throw new Error(`AuthClient: ${what} must be a URL without a fragment (#).`);
     const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-    if (
-      parsed.protocol === 'https:' ||
-      (parsed.protocol === 'http:' && (LOOPBACK_HOSTS.has(host) || this.#settings.allowHttp === true))
-    )
+    if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && (LOOPBACK_HOSTS.has(host) || allowHttp)))
       return url;
+    const issuer = this.#settings.allowHttp === true && !allowHttp ? ' and an http issuer' : '';
     throw new Error(
-      `AuthClient: ${what} (${url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true).`,
+      `AuthClient: ${what} (${url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true${issuer}).`,
     );
   }
 
@@ -268,9 +266,11 @@ export class AuthClient {
     if (typeof endpoint !== 'string' || endpoint.trim() === '')
       throw new Error(`AuthClient: the discovery document ${url} has no token_endpoint.`);
     const userinfo = document['userinfo_endpoint'];
+    // AUTH_ALLOW_HTTP is for an http test provider: an https issuer cannot send the credentials to http elsewhere.
+    const allowHttp = this.#settings.allowHttp === true && new URL(issuer).protocol !== 'https:';
     return {
       issuer: announced,
-      token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`),
+      token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`, true, allowHttp),
       ...(typeof userinfo === 'string' ? { userinfo_endpoint: userinfo } : {}),
     };
   }
