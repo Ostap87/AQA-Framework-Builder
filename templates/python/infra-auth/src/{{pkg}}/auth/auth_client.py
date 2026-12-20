@@ -227,6 +227,48 @@ def _same_issuer(configured: str, announced: object) -> bool:
     return isinstance(announced, str) and announced.removesuffix("/") == configured.removesuffix("/")
 
 
+def _json_of(response: requests.Response) -> object:
+    """The JSON body of `response`, or None."""
+    try:
+        return response.json()
+    except _NOT_JSON:
+        return None
+
+
+def _discovery_problem(document: object, issuer: str, url: str, settings: AuthSettings) -> str:
+    """Why `document` (fetched from `url`) is not the discovery document of `issuer`, or "": it names a token endpoint,
+    the configured issuer and, when it has one, a userinfo endpoint that follows the rules of the token endpoint (a test
+    sends the bearer token to it), https when the issuer is."""
+    if not isinstance(document, dict) or not isinstance(document.get("token_endpoint"), str):
+        return f"AuthClient: {url} has no token_endpoint."
+    announced = document.get("issuer")
+    if not _same_issuer(issuer, announced):
+        shown = repr(_masked(announced)) if isinstance(announced, str) else "(none)"
+        return f"AuthClient: {url} is the document of the issuer {shown}, not of {issuer}."
+    userinfo = document.get("userinfo_endpoint")
+    if isinstance(userinfo, str) and userinfo:
+        https_only = urlsplit(issuer).scheme == "https"
+        return _url_problem(userinfo, "the userinfo endpoint of the discovery document", settings, True, https_only)
+    return ""
+
+
+def _checked_discovery(document: object, issuer: str, url: str, settings: AuthSettings) -> Discovery:
+    """`document` when it is the discovery document of `issuer` (see _discovery_problem), without a userinfo_endpoint
+    that is no URL, or an AuthError."""
+    # As in _check_url: pytest leaves this frame out of a traceback, and the document (whose URLs can hold a password in
+    # their user info) is deleted before the raise, so neither --showlocals nor --full-trace prints it.
+    __tracebackhide__ = True
+    problem = _discovery_problem(document, issuer, url, settings)
+    if problem:
+        del document
+        raise AuthError(problem)
+    checked = cast(dict[str, object], document)
+    userinfo = checked.get("userinfo_endpoint")
+    if not (isinstance(userinfo, str) and userinfo):
+        checked.pop("userinfo_endpoint", None)
+    return cast(Discovery, checked)
+
+
 def _grant(settings: AuthSettings) -> dict[str, str]:
     """The form of the token request; built here so no frame of the request keeps the password in a local."""
     grant = (
@@ -371,27 +413,8 @@ class AuthClient:
             raise AuthError(f"AuthClient: the discovery document {url} is not reachable ({error}).") from None
         if response.status_code != 200:
             raise AuthError(f"AuthClient: the discovery document {url} answered HTTP {response.status_code}.")
-        try:
-            document = response.json()
-        except _NOT_JSON:
-            document = None
-        if not isinstance(document, dict) or not isinstance(document.get("token_endpoint"), str):
-            raise AuthError(f"AuthClient: {url} has no token_endpoint.")
-        announced = document.get("issuer")
-        if not _same_issuer(issuer, announced):
-            shown = repr(_masked(announced)) if isinstance(announced, str) else "(none)"
-            raise AuthError(f"AuthClient: {url} is the document of the issuer {shown}, not of {issuer}.")
-        if isinstance(document.get("userinfo_endpoint"), str) and document["userinfo_endpoint"]:
-            # A test sends the bearer token to it: the rules of the token endpoint, https when the issuer is.
-            _check_url(
-                document["userinfo_endpoint"],
-                "the userinfo endpoint of the discovery document",
-                self._settings,
-                https_only=urlsplit(issuer).scheme == "https",
-            )
-        else:
-            document.pop("userinfo_endpoint", None)
-        return cast(Discovery, document)
+        # No local holds the document: its URLs can hold a password in their user info (see _checked_discovery).
+        return _checked_discovery(_json_of(response), issuer, url, self._settings)
 
     def _request_token(self) -> tuple[SecretText, float]:
         settings = self._settings

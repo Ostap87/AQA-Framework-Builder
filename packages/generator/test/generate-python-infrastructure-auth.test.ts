@@ -199,7 +199,7 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     const tests = text(tree, 'tests/auth/test_auth_client.py');
     expect(tests).toContain('def test_a_failed_test_never_shows_the_password_in_a_url(');
     expect(tests).toContain('    assert settings_at("") == settings_at("/x")\n');
-    expect(tests).toContain('assert "7 failed" in run.stdout');
+    expect(tests).toContain('assert "11 failed" in run.stdout');
     expect(tests).toContain('    assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])\n');
     expect(tests).toContain('[sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)]');
     // A plain URL is shown up to its path, its query or fragment masked (S-3, R-P684); any other value (user info, a
@@ -518,8 +518,12 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(readme).toContain('the token endpoint that the discovery\n  document of an https issuer names must be https too');
     // R-P685: the discovered userinfo endpoint gets the bearer token: the token endpoint's rules.
     expect(client).toContain(
-      '            _check_url(\n                document["userinfo_endpoint"],\n                "the userinfo endpoint of the discovery document",\n                self._settings,\n                https_only=urlsplit(issuer).scheme == "https",\n            )\n        else:\n            document.pop("userinfo_endpoint", None)\n',
+      '        return _url_problem(userinfo, "the userinfo endpoint of the discovery document", settings, True, https_only)\n',
     );
+    // R-P686: no frame that pytest shows (--showlocals, --full-trace) keeps the discovery document in a local.
+    expect(client).toContain('    __tracebackhide__ = True\n    problem = _discovery_problem(document, issuer, url, settings)\n    if problem:\n        del document\n');
+    expect(client).toContain('        return _checked_discovery(_json_of(response), issuer, url, self._settings)\n');
+    expect(tests).toContain('def test_a_discovered_userinfo_endpoint_with_user_info(monkeypatch):');
     expect(tests).toContain('def test_the_userinfo_endpoint_of_the_discovery_document_follows_the_url_rules(\n');
     expect(readme).toContain('follows the rules of the token endpoint (call it with `allow_redirects=False`)');
     expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');

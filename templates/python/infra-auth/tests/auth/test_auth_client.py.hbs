@@ -49,6 +49,9 @@ USER_INFO_PASSWORD = "user-info-password-of-the-leak-check"  # nosec B105  # a f
 USER_INFO_LEAK_TESTS = """
 import os
 from collections import deque
+from types import SimpleNamespace
+
+import requests
 
 {{pyImport py.packages.core ".auth.auth_client" "AuthClient, AuthSettings"}}
 
@@ -97,6 +100,34 @@ def test_compares_user_info_without_a_scheme():
 
 def test_compares_a_deque_with_a_url():
     assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])
+
+
+def discover(monkeypatch, key, form):
+    # The document is built in the fake requests.get, which returns before the failure: no frame of the test holds it.
+    def get(url, **_):
+        issuer = url.removesuffix("/.well-known/openid-configuration")
+        document = {"issuer": issuer, "token_endpoint": issuer + "/token"}
+        document[key] = form.format(url=os.environ["LEAK_CHECK_URL"], password=os.environ["LEAK_CHECK_PASSWORD"])
+        return SimpleNamespace(status_code=200, json=lambda: document)
+
+    monkeypatch.setattr(requests, "get", get)
+    AuthClient(AuthSettings(issuer="https://idp.example.com", client_id="stub-client")).access_token()
+
+
+def test_a_discovered_userinfo_endpoint_with_user_info(monkeypatch):
+    discover(monkeypatch, "userinfo_endpoint", "{url}/userinfo")
+
+
+def test_a_discovered_userinfo_endpoint_with_an_at_in_its_query(monkeypatch):
+    discover(monkeypatch, "userinfo_endpoint", "https://idp.example.com/userinfo?x={password}@evil")
+
+
+def test_a_discovered_token_endpoint_with_user_info(monkeypatch):
+    discover(monkeypatch, "token_endpoint", "{url}/token")
+
+
+def test_a_discovery_document_of_an_issuer_with_user_info(monkeypatch):
+    discover(monkeypatch, "issuer", "{url}")
 """
 
 
@@ -375,7 +406,7 @@ def test_the_hook_checks_a_long_text_with_many_colons_quickly() -> None:
 def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options: list[str]) -> None:
     # pytest prints the arguments of every frame of a traceback (--tb=long), the locals (-l) and both sides of a failed
     # assert and its diff of their fields: the settings mask the user info of their URLs, the hook of the token
-    # fixtures masks the diff, and the URL check leaves no frame that holds it.
+    # fixtures masks the diff, and the URL check and the check of the discovery document leave no frame that holds it.
     (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     (tmp_path / "test_user_info_leak_check.py").write_text(USER_INFO_LEAK_TESTS, encoding="utf-8")
     environment = {
@@ -396,8 +427,9 @@ def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options
     )
     output = run.stdout + run.stderr
 
-    assert "7 failed" in run.stdout, run.stdout[-2000:]
+    assert "11 failed" in run.stdout, run.stdout[-2000:]
     assert "must be a plain URL" in output, "The URL check did not stop the client."
+    assert "the userinfo endpoint of the discovery document must be a plain URL" in output, "Discovery did not stop."
     assert "issuer='https://***'" in output, "The failures do not show the masked settings."
     assert "or a URL with user info" in output, "The comparison of the settings keeps pytest's diff of their fields."
     leaked = USER_INFO_PASSWORD in output
