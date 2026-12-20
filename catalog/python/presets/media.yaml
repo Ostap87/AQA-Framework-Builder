@@ -71,6 +71,9 @@ recommends:
     reason:
       en: Catalogue, entitlement and playback APIs are HTTP APIs.
       uk: API каталогу, прав доступу й відтворення — це HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
 harnessCombo: py-preset-media-single
 verifiedAt: "2026-12-19"
 sourceUrls:

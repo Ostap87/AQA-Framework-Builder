@@ -40,4 +40,7 @@ recommends:
     reason:
       en: Remote commands, charging and user accounts are backend APIs.
       uk: Віддалені команди, зарядка й облікові записи — це бекенд-API.
+    unlessSelected:
+      - requests
+      - httpx
 harnessCombo: py-preset-automotive-single

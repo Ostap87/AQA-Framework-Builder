@@ -85,6 +85,9 @@ recommends:
     reason:
       en: Registers and e-services expose HTTP APIs.
       uk: Реєстри й е-сервіси доступні як HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
 harnessCombo: py-preset-government-single
 verifiedAt: "2026-12-19"
 sourceUrls:

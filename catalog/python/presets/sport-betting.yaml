@@ -44,4 +44,7 @@ recommends:
     reason:
       en: Accounts, wallets and bet history are HTTP APIs.
       uk: Облікові записи, гаманці й історія ставок — це HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
 harnessCombo: py-preset-sport-betting-single

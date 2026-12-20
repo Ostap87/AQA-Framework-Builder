@@ -79,6 +79,9 @@ recommends:
     reason:
       en: Search, booking and payment are HTTP APIs.
       uk: Пошук, бронювання й оплата — це HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
 harnessCombo: py-preset-travel-single
 verifiedAt: "2026-12-19"
 sourceUrls:

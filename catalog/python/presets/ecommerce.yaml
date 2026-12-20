@@ -50,4 +50,7 @@ recommends:
     reason:
       en: Catalogue, cart and order services are HTTP APIs.
       uk: Сервіси каталогу, кошика й замовлень — це HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
 harnessCombo: py-preset-ecommerce-single

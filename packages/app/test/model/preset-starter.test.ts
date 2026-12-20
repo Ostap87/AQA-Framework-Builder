@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { resolve } from '@fb/engine';
+import type { Catalog, Selection, Starter } from '@fb/engine';
+import { generate, GENERATOR_VERSION } from '@fb/generator';
+import { applyStarter, applyStarterWithDomain } from '../../src/components/StartersPanel.tsx';
+import { bundledCatalogFor } from '../../src/data/catalog-bundle.ts';
+import { bundledTemplatesFor } from '../../src/data/template-bundle.ts';
+import { choosePreset, initialState } from '../../src/model/state.ts';
+
+// Review RN1-1 (plan 9i, R-P515): a Python domain preset must not add playwright-request next to an API client that
+// already fills the REST role. The fixture equals the api-only starter of plan 9i N2 (requests, no web engine).
+
+const py = bundledCatalogFor('python') as Catalog;
+
+const starter = (id: string, choices: Record<string, string[]>): Starter => ({
+  id,
+  order: 1,
+  title: { en: id, uk: id },
+  summary: { en: id, uk: id },
+  harnessCombo: `py-starter-${id}-multi`,
+  structure: 'multi',
+  choices: {
+    build: ['python-314'],
+    buildtool: [],
+    runner: ['pytest'],
+    web: [],
+    browsers: [],
+    api: [],
+    protocols: [],
+    db: [],
+    hardware: [],
+    assertions: [],
+    data: [],
+    config: [],
+    logging: [],
+    reports: [],
+    utilities: [],
+    tms: [],
+    nonfunctional: [],
+    patterns: [],
+    quality: [],
+    vcs: [],
+    ci: [],
+    infrastructure: [],
+    learning: [],
+    ...choices,
+  },
+});
+
+const API_ONLY = starter('api-only', {
+  api: ['requests'],
+  assertions: ['pydantic'],
+  config: ['python-dotenv'],
+  logging: ['loguru'],
+  reports: ['allure-pytest'],
+  patterns: ['adr'],
+  vcs: ['github'],
+  ci: ['github-actions'],
+});
+
+const presetIds = (py.presets ?? []).map((p) => p.id);
+const withPlaywrightRequest = (py.presets ?? []).filter((p) => p.recommends.some((r) => r.option === 'playwright-request')).map((p) => p.id);
+
+/** Preset first, then the starter (the app re-applies the domain, R-P4). */
+function presetThenStarter(presetId: string, fixture: Starter) {
+  const withPreset = choosePreset(py, initialState(py), presetId).state.selection;
+  return applyStarterWithDomain(py, withPreset, fixture);
+}
+
+/** Starter first, then the preset. */
+function starterThenPreset(presetId: string, fixture: Starter) {
+  const state = initialState(py);
+  return choosePreset(py, { ...state, selection: applyStarter(state.selection, fixture) }, presetId);
+}
+
+/** The dependency lines of every generated pyproject.toml. */
+function pyprojects(selection: Selection): string {
+  const tree = generate(resolve(py, selection), bundledTemplatesFor('python'), { generatorVersion: GENERATOR_VERSION });
+  return [...tree]
+    .filter(([path]) => path.endsWith('pyproject.toml'))
+    .map(([, file]) => String(file.content))
+    .join('\n');
+}
+
+describe('a Python domain preset composed with a starter (review RN1-1)', () => {
+  it('thirteen presets recommend playwright-request', () => {
+    expect(presetIds).toHaveLength(14);
+    expect(withPlaywrightRequest).toHaveLength(13);
+  });
+
+  for (const [order, compose] of [
+    ['preset then starter', presetThenStarter],
+    ['starter then preset', starterThenPreset],
+  ] as const) {
+    it(`${order}: requests keeps the REST role, playwright-request stays a recommendation`, () => {
+      for (const id of presetIds) {
+        const result = compose(id, API_ONLY);
+        const api = result.selection.choices['api'] ?? [];
+        expect(api, id).toContain('requests');
+        expect(api, id).not.toContain('playwright-request');
+        expect(result.selection.choices['web'] ?? [], id).toEqual([]);
+        if (withPlaywrightRequest.includes(id)) {
+          expect(result.skipped, id).toContainEqual({ option: 'playwright-request', why: 'role-filled' });
+        }
+      }
+    });
+
+    it(`${order}: the generated dependencies have requests and no Playwright`, () => {
+      for (const id of ['finance', 'media', 'travel']) {
+        const toml = pyprojects(compose(id, API_ONLY).selection);
+        expect(toml, id).toMatch(/"requests[>=~<]/);
+        expect(toml, id).not.toMatch(/playwright/i);
+      }
+    }, 60_000);
+
+    it(`${order}: a web selection or an empty api step still gets playwright-request`, () => {
+      const web = starter('web', { web: ['playwright-web'] });
+      const none = starter('none', {});
+      for (const fixture of [web, none]) {
+        expect(compose('finance', fixture).selection.choices['api'], fixture.id).toEqual(['playwright-request']);
+      }
+    });
+  }
+});

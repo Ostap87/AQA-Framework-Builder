@@ -52,6 +52,9 @@ recommends:
     reason:
       en: Accounts, payments and trading are exposed as HTTP APIs.
       uk: Рахунки, платежі й трейдинг доступні як HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
   - option: pip-audit
     reason:
       en: Regulators and auditors expect known vulnerabilities to be tracked.

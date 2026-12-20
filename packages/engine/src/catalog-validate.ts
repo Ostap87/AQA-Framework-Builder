@@ -608,11 +608,16 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     if (presetIds.has(preset.id)) issues.push({ message: `Duplicate preset id '${preset.id}'`, ...at('preset', preset.id, '/id') });
     presetIds.add(preset.id);
     const recommended = new Set<OptionId>();
-    (preset.recommends ?? []).forEach(({ option: id }, k) => {
+    (preset.recommends ?? []).forEach(({ option: id, unlessSelected }, k) => {
       const where = at('preset', preset.id, jsonPointer('recommends', k, 'option'));
       if (!optionIds.has(id)) issues.push({ message: `preset ${preset.id}: unknown option '${id}'`, ...where });
       else if (recommended.has(id)) issues.push({ optionId: id, message: `preset ${preset.id}: option '${id}' is recommended twice`, ...where });
       recommended.add(id);
+      (unlessSelected ?? []).forEach((other, j) => {
+        if (optionIds.has(other)) return;
+        const pointer = jsonPointer('recommends', k, 'unlessSelected', String(j));
+        issues.push({ message: `preset ${preset.id}: unknown option '${other}' in unlessSelected`, ...at('preset', preset.id, pointer) });
+      });
     });
   }
 

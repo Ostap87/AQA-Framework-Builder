@@ -449,6 +449,26 @@ describe('validateCatalog', () => {
       const bad = { ...preset(), recommends: [{ option: 'java-21' }], extra: true } as unknown as Preset;
       expect(messages(catalog({ presets: [bad] }))).toMatch(/preset medical .*(reason|additional)/);
     });
+
+    it('accepts unlessSelected in the Python schema and reports an unknown option in it', () => {
+      const pythonSchemaDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'python', 'schema');
+      const pythonSchemas = {
+        ...schemas,
+        preset: JSON.parse(readFileSync(join(pythonSchemaDir, 'preset.schema.json'), 'utf8')) as object,
+      };
+      const recommends = (ids: string[]) => [{ option: 'java-21', reason: i18n('LTS'), unlessSelected: ids }];
+      expect(validateCatalog(catalog({ presets: [preset({ recommends: recommends(['java-21']) })] }), pythonSchemas)).toEqual([]);
+
+      const issues = validateCatalog(catalog({ presets: [preset({ recommends: recommends(['ghost']) })] }), pythonSchemas);
+      expect(issues).toEqual([
+        expect.objectContaining({
+          message: "preset medical: unknown option 'ghost' in unlessSelected",
+          entity: 'preset',
+          entityId: 'medical',
+          pointer: '/recommends/0/unlessSelected/0',
+        }),
+      ]);
+    });
   });
 
   describe('comparison criteria (plan 3f2)', () => {

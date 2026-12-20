@@ -38,6 +38,9 @@ recommends:
     reason:
       en: Device data, workouts and goals are synchronised through a cloud API.
       uk: Дані пристроїв, тренування й цілі синхронізуються через хмарний API.
+    unlessSelected:
+      - requests
+      - httpx
   - option: faker
     reason:
       en: Synthetic profiles instead of real health data.

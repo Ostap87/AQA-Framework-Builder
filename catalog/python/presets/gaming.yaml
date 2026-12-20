@@ -70,6 +70,9 @@ recommends:
     reason:
       en: Accounts, inventory and store are HTTP APIs.
       uk: Акаунти, інвентар і магазин — це HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
 harnessCombo: py-preset-gaming-single
 verifiedAt: "2026-12-19"
 sourceUrls:

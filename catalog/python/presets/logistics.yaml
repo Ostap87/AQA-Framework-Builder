@@ -36,6 +36,9 @@ recommends:
     reason:
       en: Booking, tracking and carrier integrations are HTTP APIs.
       uk: Бронювання, відстеження й інтеграції з перевізниками — це HTTP API.
+    unlessSelected:
+      - requests
+      - httpx
   - option: kafka
     reason:
       en: Order and parcel events flow through Kafka.
