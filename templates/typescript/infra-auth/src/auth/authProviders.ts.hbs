@@ -67,6 +67,7 @@ export function authSettings(name: string = env.auth.provider): AuthSettings {
     audience: auth.audience || example.audience,
     username: auth.username,
     password: auth.password,
+    allowHttp: auth.allowHttp,
   };
 }
 

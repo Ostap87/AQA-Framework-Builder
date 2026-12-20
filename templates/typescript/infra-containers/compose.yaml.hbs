@@ -53,6 +53,8 @@ services:
       - AUTH_AUDIENCE
       - AUTH_USERNAME
       - AUTH_PASSWORD
+      # http to a provider that is not localhost, such as http://keycloak:8080 of the auth profile (see .env.example).
+      - AUTH_ALLOW_HTTP
 {{/if}}
 {{#if has.hashicorpVault}}
       - VAULT_ADDR
@@ -209,7 +211,8 @@ services:
 
   # Keycloak with the local test realm (infra/keycloak/aqa-realm.json): --profile auth; AUTH_ISSUER is
   # http://localhost:8180/realms/aqa from the host, http://keycloak:8080/realms/aqa from the tests service (the issuer of
-  # the tokens follows the address used). The admin login below is for this local container only.
+  # the tokens follows the address used; not localhost, so with AUTH_ALLOW_HTTP=true). The admin login below is for this
+  # local container only.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     profiles: [auth]

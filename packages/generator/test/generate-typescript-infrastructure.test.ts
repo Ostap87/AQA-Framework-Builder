@@ -233,6 +233,38 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     for (const id of ['keycloak', "'entra-id'", 'okta', 'auth0', "'generic-oidc'"]) expect(providers).toContain(id);
   });
 
+  it('the AuthClient refuses http to another host than localhost, URLs with user info and redirects, as Java (FU-2)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain("const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);");
+    expect(client).toContain("redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS)");
+    expect(client).toContain('export const MAX_LIFETIME_SECONDS = 86_400;');
+    expect(client).toContain('must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true).');
+    expect(client).toContain('withoutOneSlash(announced) !== withoutOneSlash(issuer)');
+    expect(client).toContain("token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`)");
+    // The errors name neither the token endpoint nor the cause of a network failure.
+    expect(client).not.toContain('the token endpoint ${endpoint}');
+    expect(client).not.toMatch(/new Error\([^)]*\{ cause/);
+    expect(text(tree, 'src/config/env.ts')).toContain(
+      "allowHttp: ['1', 'true', 'yes'].includes(read('AUTH_ALLOW_HTTP', '').toLowerCase()),",
+    );
+    expect(text(tree, 'src/auth/authProviders.ts')).toContain('allowHttp: auth.allowHttp,');
+    expect(text(tree, '.env.example')).toMatch(/^AUTH_ALLOW_HTTP=$/m);
+    expect(text(tree, 'compose.yaml')).toMatch(/^ {6}- AUTH_PASSWORD\n.*\n {6}- AUTH_ALLOW_HTTP$/m);
+    expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
+    expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(13);
+    for (const name of [
+      'a URL that can hide a password is refused without showing it',
+      'http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set',
+      'the discovery document must name the configured issuer',
+      'a redirect of the discovery or the token endpoint is not followed',
+      'expires_in: a number only, cached for a day at most, not when not positive',
+    ])
+      expect(spec).toContain(`'${name}'`);
+  });
+
   it('every option that uses Testcontainers pins the same version', () => {
     const tree = gen(combo('ts-infra-no-examples-single'));
     const versions = ['testcontainers', '@testcontainers/vault', '@testcontainers/localstack'].map((name) =>
