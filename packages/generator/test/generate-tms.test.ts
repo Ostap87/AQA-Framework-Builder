@@ -201,6 +201,11 @@ describe('Upload-only test management systems', () => {
     expect(state.reasons.some((r) => r.fixStep === 'reports')).toBe(true);
     const workflow = text(treeOf({ tms: ['allure-testops'], ...CI }), WORKFLOW);
     expect(workflow).toContain("run: ${{ env.ALLURE_TOKEN != '' && 'allurectl watch -- ' || '' }}./mvnw -B test");
+    // The binary is checked against the pinned SHA-256 before it is made executable (FU-3).
+    expect(workflow).toMatch(
+      /allurectl_linux_amd64\n(?: {10}#.*\n)+ {10}echo "1e357ea587a0c51327eae6a15ba64be5a26eaaebbbae805a9158bf806ff86461 {2}\$RUNNER_TEMP\/allurectl\/allurectl" \| sha256sum -c -\n {10}chmod \+x /,
+    );
+    expect(workflow).toContain('          set -euo pipefail\n          mkdir -p "$RUNNER_TEMP/allurectl"');
   });
 
   it('a multi-module project gets the same workflow steps', () => {

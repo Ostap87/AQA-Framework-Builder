@@ -1899,7 +1899,7 @@ allurectl watch -- ./mvnw test -Psmoke -Denv={{defaultEnv}}
 {{#if has.github-actions}}
 
 In GitHub Actions add the `ALLURE_TOKEN` secret and the `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` variables; the
-workflow then installs allurectl 2.24.3 and runs the tests under `allurectl watch`.
+workflow then installs allurectl 2.24.3, checks its SHA-256 and runs the tests under `allurectl watch`.
 {{/if}}
 {{/if}}
 {{#if has.azureTestPlans}}

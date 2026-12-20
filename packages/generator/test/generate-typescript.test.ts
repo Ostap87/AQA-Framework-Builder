@@ -1018,6 +1018,11 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
     expect(workflow).toContain('https://github.com/allure-framework/allurectl/releases/download/2.24.3/allurectl_linux_amd64');
     expect(workflow).toContain('if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi');
     expect(workflow).toContain('ALLURE_RESULTS: allure-results');
+    // The binary is checked against the pinned SHA-256 before it is made executable (FU-3).
+    expect(workflow).toMatch(
+      /allurectl_linux_amd64\n(?: {10}#.*\n)+ {10}echo "1e357ea587a0c51327eae6a15ba64be5a26eaaebbbae805a9158bf806ff86461 {2}\$RUNNER_TEMP\/allurectl\/allurectl" \| sha256sum -c -\n {10}chmod \+x /,
+    );
+    expect(workflow).toContain('          set -euo pipefail\n          mkdir -p "$RUNNER_TEMP/allurectl"');
     expect(text(files, 'README.md')).toContain('allurectl watch -- npm test');
     expect([...files.keys()].some((p) => p.includes('tms'))).toBe(false);
   });

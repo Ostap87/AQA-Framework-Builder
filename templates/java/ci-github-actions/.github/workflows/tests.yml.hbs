@@ -114,8 +114,12 @@ jobs:
       - name: Install allurectl
         if: env.ALLURE_TOKEN != ''
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/allurectl"
           curl -sSfL -o "$RUNNER_TEMP/allurectl/allurectl" https://github.com/allure-framework/allurectl/releases/download/2.24.3/allurectl_linux_amd64
+          # The release publishes no checksum file: this is the SHA-256 digest GitHub records for the release asset,
+          # checked against a download of it. A changed binary stops the run here.
+          echo "1e357ea587a0c51327eae6a15ba64be5a26eaaebbbae805a9158bf806ff86461  $RUNNER_TEMP/allurectl/allurectl" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/allurectl/allurectl"
           echo "$RUNNER_TEMP/allurectl" >> "$GITHUB_PATH"
 

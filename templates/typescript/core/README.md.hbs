@@ -474,7 +474,7 @@ allurectl watch -- {{@root.pm.test}}
 Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
 `test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
 {{#if has.githubActions}}
-The GitHub Actions workflow installs allurectl and wraps the test run in `allurectl watch`
+The GitHub Actions workflow installs allurectl, checks its SHA-256 and wraps the test run in `allurectl watch`
 once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
 {{/if}}
 {{/if}}
