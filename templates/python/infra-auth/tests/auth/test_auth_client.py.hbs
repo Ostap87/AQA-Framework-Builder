@@ -226,8 +226,8 @@ def test_a_placeholder_in_the_client_id_scope_or_audience_is_never_sent(oidc_stu
 def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub: OidcStub, issuer: str) -> None:
     # urllib.parse reads 127.0.0.1 in the first one, urllib3 (which sends the request) evil.example; a password with a
     # / ? or # ends the authority early (host user, port 12), so an @ after the host is refused too, in the token URL
-    # as well (it may have a query, but not one with an @).
-    plain = r"must be a plain URL, without user info, an @ after its host, a backslash"
+    # as well (it may have a query, but not one with an @: a literal @ goes as %40).
+    plain = r"must be a plain URL, without user info, an @ after its host \(percent-encode a literal @ as %40\)"
     for settings, what in (
         (AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID), r"the issuer \(AUTH_ISSUER\)"),
         (AuthSettings(token_url=issuer, client_id=STUB_CLIENT_ID), r"the token URL \(AUTH_TOKEN_URL\)"),
@@ -267,7 +267,7 @@ def test_the_token_url_may_have_a_query() -> None:
     assert AuthClient(AuthSettings(token_url=url)).token_endpoint() == url
     assert f"token_url='{url}'" in repr(AuthSettings(token_url=url))
     bare = "https://idp.example.com/token?tenant=me@stub-password.example"
-    with pytest.raises(AuthError, match=r"must be a plain URL, without user info, an @ after its host") as error:
+    with pytest.raises(AuthError, match=r"\(percent-encode a literal @ as %40\)") as error:
         AuthClient(AuthSettings(token_url=bare)).token_endpoint()
     assert "stub-password" not in str(error.value)
     assert "token_url='https://***'" in repr(AuthSettings(token_url=bare))

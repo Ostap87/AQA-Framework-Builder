@@ -207,11 +207,12 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     // No colon in the user name (RFC 3986): the check is linear on a text with many colons (R-P330).
     expect(client).toContain('_SCHEMELESS_USER_INFO = re.compile(r"[^\\s/@:]+:[^\\s@]*@")');
     // An @ after the host means a password with a / ? or #: the URL is refused (R-P332), also in the query of the
-    // token URL (FU-6, R-P680).
+    // token URL (FU-6, R-P680), with the hint to percent-encode a literal @ (Q-3, R-P683).
     expect(client).toContain('if "@" in parts.netloc or "@" in parts.path or "@" in parts.query or "@" in parts.fragment:');
     expect(client).toContain(
-      'f"AuthClient: {what} must be a plain URL, without user info, an @ after its host, a backslash, whitespace "\n            "or control characters."',
+      'f"AuthClient: {what} must be a plain URL, without user info, an @ after its host (percent-encode a literal "\n            "@ as %40), a backslash, whitespace or control characters."',
     );
+    expect(tests).toContain('plain = r"must be a plain URL, without user info, an @ after its host \\(percent-encode a literal @ as %40\\)"');
     // The issuer has no query or fragment, so a password that looks like a port, then a ?, is refused too; the token
     // URL may have a query, but no fragment either (R-P332, R-P333).
     expect(client).toContain('    refused = _query_or_fragment(url, query)\n    if refused:\n');
@@ -486,6 +487,7 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(readme).toContain('a request of `AuthorizedSession` or `authorized_request` raises\n  without those frames');
     expect(readme).toContain('Never put\n  credentials in a URL: a token URL may have a query (RFC 6749) without an `@`');
     expect(readme).toContain('A URL\n  with user info or an `@` after its host (in its path, query or fragment');
+    expect(readme).toContain('is refused without being echoed (percent-encode a\n  literal `@` as `%40`)');
     const stub = text(tree, `src/${PKG}/auth/oidc_stub.py`);
     expect(stub).toContain('elif self.path == "/moved/.well-known/openid-configuration":');
     expect(stub).toContain('"token_endpoint": stub.token_endpoint or f"{stub.issuer}/token"');

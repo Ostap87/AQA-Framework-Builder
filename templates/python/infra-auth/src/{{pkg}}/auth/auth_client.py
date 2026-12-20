@@ -5,14 +5,14 @@ password grant is deprecated by the OAuth 2.0 Security Best Current Practice (RF
 OAuth 2.1, and it fails for users with MFA or a federated login: prefer client credentials. The token endpoint comes
 from `token_url` or from the provider's discovery document (`<issuer>/.well-known/openid-configuration`, whose issuer
 must be the configured one); both must use https, except on localhost (or with allow_http, AUTH_ALLOW_HTTP=1), and have
-no user info, @ after the host, backslash or control character (a host another URL parser could read differently); a
-redirect is an error, never followed. An example placeholder (`<tenant>`) left in a URL, the client id, the scope or the
-audience stops the client before any request. The client authenticates with HTTP Basic (client_secret_basic), or sends
-only its id when it has no secret (a public client). A Bearer token is cached until shortly before it expires (30
-seconds, or half its lifetime when that is shorter), for a day at most; a refresh token is not used: the client gets a
-new token. An error names the endpoint (only its scheme when it has a query), the HTTP status and the provider's error
-code, never a secret, and is raised without the frames of Authlib. The tokens and the Authorization values it returns
-have a masked repr (SecretText, Credential).
+no user info, @ after the host (a literal @ is percent-encoded as %40), backslash or control character (a host another
+URL parser could read differently); a redirect is an error, never followed. An example placeholder (`<tenant>`) left in
+a URL, the client id, the scope or the audience stops the client before any request. The client authenticates with HTTP
+Basic (client_secret_basic), or sends only its id when it has no secret (a public client). A Bearer token is cached
+until shortly before it expires (30 seconds, or half its lifetime when that is shorter), for a day at most; a refresh
+token is not used: the client gets a new token. An error names the endpoint (only its scheme when it has a query), the
+HTTP status and the provider's error code, never a secret, and is raised without the frames of Authlib. The tokens and
+the Authorization values it returns have a masked repr (SecretText, Credential).
 """
 
 import base64
@@ -164,7 +164,7 @@ def _host_of(url: str) -> str | None:
     """The lowercase host of `url`, or None when urllib.parse and urllib3 (which requests sends through) could read
     another host: a backslash, user info, whitespace or a control character (`http://evil.example\\@localhost/`); or
     when an @ after the host (in the path, the query or the fragment) may end the user info of a password with a /, ?
-    or # in it (`https://svc:12?pw@idp` reads as host svc, port 12)."""
+    or # in it (`https://svc:12?pw@idp` reads as host svc, port 12): a literal @ goes percent-encoded, as %40."""
     if "\\" in url or any(ord(char) <= 0x20 or ord(char) == 0x7F for char in url):
         return None
     try:
@@ -185,8 +185,8 @@ def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> st
     if host is None:
         # The URL is not shown: user info can hold a password.
         return (
-            f"AuthClient: {what} must be a plain URL, without user info, an @ after its host, a backslash, whitespace "
-            "or control characters."
+            f"AuthClient: {what} must be a plain URL, without user info, an @ after its host (percent-encode a literal "
+            "@ as %40), a backslash, whitespace or control characters."
         )
     refused = _query_or_fragment(url, query)
     if refused:
