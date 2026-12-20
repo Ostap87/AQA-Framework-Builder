@@ -313,6 +313,14 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(spec).toContain("expect(describeAuthSettings(withQuery)).not.toContain('tenant=a');");
   });
 
+  it('the README tells that only the query of a URL is masked, so a key never goes in a path segment (R2-S2)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    expect(text(tree, 'README.md')).toContain(
+      'Errors and the printed settings show a URL up to its path, with the query masked: a key goes in the query of\n' +
+        '`AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.\n',
+    );
+  });
+
   it('authSettings() prints without the client secret and the password, as Settings.toString() in Java (S-5)', () => {
     const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
     const client = text(tree, 'src/auth/authClient.ts');

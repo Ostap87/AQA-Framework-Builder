@@ -1071,6 +1071,8 @@ The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::
 must equal `AUTH_ISSUER` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`)
 or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed
 (percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`.
+Errors and the printed settings show a URL up to its path, with the query masked: a key goes in the query of
+`AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.
 `authSettings()` prints (`console.log`, `JSON.stringify`) without the client secret, the password and the query of the
 URLs, but only when that object itself is printed or serialised: a spread or other copy, `console.table` and the diff of a
 deep comparison (`assert.deepStrictEqual`, `expect(...).toEqual`) show the raw values, and `env.auth` holds them too.
