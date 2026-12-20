@@ -1503,7 +1503,7 @@ export SONAR_TOKEN=<token>
 The project key and name default to the `name` of `package.json` (`{{@root.pm.exec}} sonar-scanner-npm -Dsonar.projectKey=<key>` overrides the key;
 SonarQube Cloud usually expects `<organization>_<repository>`). Coverage is not measured: the tests check an application,
 not this code. {{#if has.ci}}The `sonar` job of the CI configuration{{#if has.jenkins}} (Jenkins: the `Sonar` stage after the tests, when
-`SONAR_CREDENTIALS_ID` names a "Secret text" credential){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
+`SONAR_CREDENTIALS_ID` names a "Secret text" credential, never on pull request builds){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
 password parameter of the project){{/if}} runs once the `SONAR_TOKEN` secret is set (with `SONAR_HOST_URL`, `SONAR_ORGANIZATION` and
 `SONAR_PROJECT_KEY` as optional variables), and skips the analysis without it. It never runs on the nightly run; otherwise:
 {{#if has.githubActions}}

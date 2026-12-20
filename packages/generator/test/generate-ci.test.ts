@@ -219,6 +219,11 @@ describe('Sonar (plan 3e2)', () => {
     const jenkins = text(tree, 'Jenkinsfile');
     expect(jenkins).toContain("stage('Sonar')");
     expect(jenkins).toContain('expression { env.SONAR_CREDENTIALS_ID }');
+    // FU-5: a pull request build, possibly from a fork, never binds the token.
+    const sonarStage = jenkins.slice(jenkins.indexOf("stage('Sonar')"), jenkins.indexOf('withCredentials'));
+    expect(sonarStage).toContain("not { triggeredBy 'TimerTrigger' }\n          not { changeRequest() }\n          expression { env.SONAR_CREDENTIALS_ID }");
+    const matrix = text(treeOf({ ci: ['jenkins'], quality: ['sonar'], browsers: ['chrome', 'firefox'] }), 'Jenkinsfile');
+    expect(matrix.slice(matrix.indexOf("stage('Sonar')"))).toMatch(/^[^]*?beforeAgent true[^]*?not \{ changeRequest\(\) \}[^]*?withCredentials/);
     expect(text(tree, 'README.md')).toContain('### Sonar');
   });
 });

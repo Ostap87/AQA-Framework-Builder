@@ -2101,7 +2101,7 @@ Pipeline (or a Pipeline from SCM) for the repository:
 
 {{#if has.qualityChecks}}
 The `Quality` stage runs the code checks, except on the nightly build. {{/if}}{{#if has.sonar}}The `Sonar` stage runs the analysis when
-the `SONAR_CREDENTIALS_ID` environment variable names a "Secret text" credential with the token (Credentials Binding plugin). {{/if}}Each build publishes the Surefire results
+the `SONAR_CREDENTIALS_ID` environment variable names a "Secret text" credential with the token (Credentials Binding plugin), and never on pull request builds. {{/if}}Each build publishes the Surefire results
 (JUnit plugin){{#if has.allure}} and the Allure report (Allure Jenkins plugin; configure the Allure Commandline tool once){{/if}} and archives the logs and
 reports. The first build adds the parameters; build again with "Build with Parameters".
 {{#if has.playwright}}

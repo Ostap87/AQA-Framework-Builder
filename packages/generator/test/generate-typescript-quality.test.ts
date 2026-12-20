@@ -326,6 +326,10 @@ describe('SonarQube (plan 7f1d1)', () => {
     const jenkins = text(ciTree('jenkins', ['sonar']), 'Jenkinsfile');
     expect(jenkins.indexOf("stage('Sonar')")).toBeGreaterThan(jenkins.indexOf("stage('Tests')"));
     expect(jenkins).toContain("withCredentials([string(credentialsId: env.SONAR_CREDENTIALS_ID, variable: 'SONAR_TOKEN')])");
+    // FU-5: a pull request build, possibly from a fork, never binds the token.
+    expect(jenkins.slice(jenkins.indexOf("stage('Sonar')"), jenkins.indexOf('withCredentials'))).toContain(
+      "not { triggeredBy 'TimerTrigger' }\n          not { changeRequest() }\n          expression { env.SONAR_CREDENTIALS_ID }",
+    );
     expect(jenkins).toContain('Credentials Binding');
 
     const kts = text(ciTree('teamcity', ['sonar']), '.teamcity/settings.kts');
