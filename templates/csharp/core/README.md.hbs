@@ -25,6 +25,9 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 {{/if}}
 {{/if}}
 - Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
+- Optional: opt out of telemetry. The .NET SDK and the test adapter (through `Microsoft.Testing.Extensions.Telemetry`,
+  which brings `Microsoft.ApplicationInsights`) send anonymous usage data; set `DOTNET_CLI_TELEMETRY_OPTOUT=1` and
+  `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` to turn it off{{#if has.githubActions}} (`.github/workflows/tests.yml` sets both){{/if}}.
 
 ## Quick start
 
