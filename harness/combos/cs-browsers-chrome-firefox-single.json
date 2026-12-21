@@ -1,0 +1,73 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Browsers Chrome Firefox Single",
+    "artifactId": "cs-browsers-chrome-firefox-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csbrowserschromefirefoxsingle",
+    "version": "0.1.0",
+    "description": "Playwright in Chromium and Firefox (the CI matrix) with RestSharp and Bogus",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
+  }
+}

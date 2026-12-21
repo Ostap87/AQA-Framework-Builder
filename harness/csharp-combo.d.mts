@@ -1,0 +1,33 @@
+/** `expect` keys a C# combo may use. */
+export const CSHARP_EXPECT_KEYS: string[];
+/** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
+export function csharpExpectProblems(expect: unknown): string[];
+/** The dotnet SDK of the harness: HARNESS_DOTNET, else `dotnet` on PATH. */
+export function dotnetExecutable(env: Record<string, string | undefined>): string;
+/** `env` without telemetry, banner and first-run experience, with NUGET_PACKAGES from HARNESS_NUGET_PACKAGES when set. */
+export function dotnetEnvironment(env: Record<string, string | undefined>): Record<string, string | undefined>;
+/** The `dotnet build` arguments (`-warnaserror` always). */
+export function dotnetBuildArgs(): string[];
+/** The arguments of one counted `dotnet test` run. */
+export function dotnetTestArgs(run: { filter?: string; resultsDir: string; settings?: string[] }): string[];
+/** Why a dotnet command failed (any exit code but 0, -1 included), or undefined. */
+export function dotnetExitProblem(outcome: { code?: number | null; error?: unknown }, run: string): string | undefined;
+/** The `*.junit.xml` files of a results directory, sorted; none when it is missing. */
+export function junitReportsIn(dir: string, list?: (dir: string) => string[]): string[];
+/** The executed tests of a run, summed over its JUnit reports (their texts); throws on a malformed report. */
+export function csharpExecutedTests(reports: string[]): number;
+/** The target framework (`net10.0`) of Directory.Build.props, or undefined. */
+export function targetFrameworkOf(props: string): string | undefined;
+/** The project-relative folders (`tests/<name>`) of the test projects, sorted. */
+export function testProjectDirs(
+  projectDir: string,
+  list?: (dir: string) => { name: string; isDirectory(): boolean }[],
+): string[];
+/** The Playwright browsers (firefox, webkit) the combo's browsers step asks the harness to install and run. */
+export function csharpBrowserRuns(choices: Record<string, string[]> | undefined): string[];
+/** Whether the harness may download Playwright browsers (CI=true or HARNESS_PLAYWRIGHT_INSTALL=1). */
+export function playwrightDownloadsAllowed(env: Record<string, string | undefined>): boolean;
+/** HARNESS_PLAYWRIGHT_BROWSERS when set, else `fallback`: where the Firefox and WebKit runs find their browsers. */
+export function downloadedBrowsersPath(env: Record<string, string | undefined>, fallback: string): string;
+/** The `pwsh` arguments that install `browsers` with the project's playwright.ps1. */
+export function playwrightInstallArgs(script: string, browsers: string[]): string[];

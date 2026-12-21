@@ -1,0 +1,53 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Starter Minimal Single",
+    "artifactId": "cs-starter-minimal-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstarterminimalsingle",
+    "version": "0.1.0",
+    "description": "The minimal starter: .NET 10, NUnit and the ADRs, no browser, API client or CI",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 3,
+    "fullTestsMax": 3,
+    "fullRunExceedsSmoke": true
+  }
+}
