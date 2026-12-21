@@ -670,7 +670,7 @@ WebSocket to the in-process echo server{{#if (or has.kafkaClients has.rabbitmq)}
 ## Non-functional testing
 
 Checks beyond functional behaviour. Each runs in its own {{#if has.gradle}}`-P` switch (a Gradle project property){{else}}Maven profile{{/if}}, so the default run and the smoke {{#if has.gradle}}run{{else}}profile{{/if}} stay
-fast and need no extra service{{#if has.anyCi}}; the CI configuration runs the profiles in a separate nightly job{{/if}}.
+fast and need no extra service{{#if has.anyCi}}; the CI configuration runs the profiles in a separate nightly job{{#if has.toxiproxy}}, except `docker`{{#if has.githubActions}}: the scheduled and manual `docker` job of GitHub Actions runs it only when the repository variable `RUN_DOCKER_TESTS` is true, 1 or yes, and otherwise the CI runs none of the `docker` tests{{else}}, which the CI does not run{{/if}}{{/if}}{{/if}}.
 
 | Command | Checks | Report |
 | --- | --- | --- |

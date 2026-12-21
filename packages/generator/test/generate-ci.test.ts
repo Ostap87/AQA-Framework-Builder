@@ -223,6 +223,12 @@ describe('the docker job of GitHub Actions (F2)', () => {
 
     const jenkins = treeOf({ ci: ['jenkins'], infrastructure: ['docker', 'hashicorp-vault'] });
     expect(text(jenkins, 'Jenkinsfile')).not.toContain('RUN_DOCKER_TESTS');
+
+    const toxiproxy = 'the CI configuration runs the profiles in a separate nightly job, except `docker`';
+    expect(dockerJob({ nonfunctional: ['toxiproxy'] }).readme).toContain(
+      `${toxiproxy}: the scheduled and manual \`docker\` job of GitHub Actions runs it only when the repository variable \`RUN_DOCKER_TESTS\` is true, 1 or yes, and otherwise the CI runs none of the \`docker\` tests.`,
+    );
+    expect(text(treeOf({ ci: ['jenkins'], nonfunctional: ['toxiproxy'] }), 'README.md')).toContain(`${toxiproxy}, which the CI does not run.`);
   });
 });
 
