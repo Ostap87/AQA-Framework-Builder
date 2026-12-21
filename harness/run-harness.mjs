@@ -1464,12 +1464,16 @@ async function runCsharpCombo(name) {
       ? fail(`would SKIP, but HARNESS_REQUIRE_ALL=1 requires every combo to run: ${sdk.skip}`)
       : { result: 'SKIP', note: sdk.skip, logPath };
   }
+  // QA 10a L-7: the SDK in the console, the log and every note (a PASS lists it first), so a version drift shows.
+  console.log(`  .NET SDK ${sdk.version} (${sdk.dotnet})`);
+  appendLog(logPath, `--- .NET SDK ${sdk.version} (${sdk.dotnet})`);
+  const failWithSdk = (note) => fail(`${note} (.NET SDK ${sdk.version})`);
   // An empty browsers directory: the runs prove PW_CHANNEL is honoured, no downloaded Chromium can stand in for it.
   const browsersDir = join(OUT_DIR, `${name}.browsers`);
   rmSync(browsersDir, { recursive: true, force: true });
   mkdirSync(browsersDir, { recursive: true });
   try {
-    return await runCsharpProject({ name, expect, selection, sdk, baseEnv, projectDir, logPath, browsersDir, fail });
+    return await runCsharpProject({ name, expect, selection, sdk, baseEnv, projectDir, logPath, browsersDir, fail: failWithSdk });
   } finally {
     rmSync(browsersDir, { recursive: true, force: true });
   }
@@ -1583,7 +1587,8 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, smokeSeconds } };
 }
 
-function allCombos() {  return readdirSync(COMBOS_DIR)
+function allCombos() {
+  return readdirSync(COMBOS_DIR)
     .filter((f) => f.endsWith('.json'))
     .map((f) => f.slice(0, -'.json'.length))
     .sort();
