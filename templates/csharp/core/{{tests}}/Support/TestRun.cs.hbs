@@ -1,4 +1,7 @@
 {{#if cs.testRun}}
+{{#if has.restsharp}}
+using {{cs.name}}.Api;
+{{/if}}
 using {{cs.name}}.Config;
 {{#if cs.demoSut}}
 using {{cs.name}}.DemoSut;
@@ -8,7 +11,8 @@ namespace {{cs.name}};
 
 /// <summary>
 /// Runs once around all tests of the project (a set-up fixture in the root namespace): it fixes the base URL of the
-/// application under test{{#if cs.demoSut}} and, when none is configured, starts the offline demo application for the run{{/if}}.
+/// application under test{{#if cs.demoSut}} and, when none is configured, starts the offline demo application for the run{{/if}}{{#if has.restsharp}};
+/// afterwards it disposes the shared RestSharp client{{/if}}.
 /// </summary>
 [SetUpFixture]
 public sealed class TestRun
@@ -38,7 +42,19 @@ public sealed class TestRun
 {{/if}}
         BaseUrl = configured;
     }
-{{#if cs.demoSut}}
+{{#if (and has.restsharp cs.demoSut)}}
+
+    [OneTimeTearDown]
+    public static void Stop()
+    {
+        RestClientFactory.DisposeShared();
+        demo?.Dispose();
+    }
+{{else if has.restsharp}}
+
+    [OneTimeTearDown]
+    public static void Stop() => RestClientFactory.DisposeShared();
+{{else if cs.demoSut}}
 
     [OneTimeTearDown]
     public static void Stop() => demo?.Dispose();

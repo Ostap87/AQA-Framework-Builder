@@ -164,8 +164,7 @@ public sealed class HealthTests
     [Test]
     public async Task ApplicationIsUp()
     {
-        using var client = RestClientFactory.Create();
-        var response = await client.ExecuteGetAsync(new RestRequest("health"));
+        var response = await RestClientFactory.Shared.ExecuteGetAsync(new RestRequest("health"));
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 }

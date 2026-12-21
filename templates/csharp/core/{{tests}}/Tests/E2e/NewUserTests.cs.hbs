@@ -21,8 +21,7 @@ public sealed class NewUserTests : BaseTest
     {
         var user = new UserBuilder().Build();
 {{#if has.restsharp}}
-        using var client = RestClientFactory.Create();
-        var response = await new UsersClient(client).CreateUserAsync(user);
+        var response = await new UsersClient(RestClientFactory.Shared).CreateUserAsync(user);
         var created = response.Data;
 {{else}}
         var response = await new PlaywrightUsersClient(Context.APIRequest).CreateUserAsync(user);

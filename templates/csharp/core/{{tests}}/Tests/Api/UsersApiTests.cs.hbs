@@ -25,9 +25,7 @@ public sealed class UsersApiTests
     [Category("Smoke")]
     public async Task GetsAnExistingUser()
     {
-        using var client = RestClientFactory.Create();
-
-        var response = await new UsersClient(client).GetUserAsync(1);
+        var response = await new UsersClient(RestClientFactory.Shared).GetUserAsync(1);
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -48,10 +46,9 @@ public sealed class UsersApiTests
 {{/if}}
     public async Task CreatesAUser()
     {
-        using var client = RestClientFactory.Create();
         var user = new UserBuilder().Build();
 
-        var response = await new UsersClient(client).CreateUserAsync(user);
+        var response = await new UsersClient(RestClientFactory.Shared).CreateUserAsync(user);
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -74,9 +71,7 @@ public sealed class UsersApiTests
 {{/if}}
     public async Task UnknownUserIsNotFound()
     {
-        using var client = RestClientFactory.Create();
-
-        var response = await new UsersClient(client).GetUserAsync(404);
+        var response = await new UsersClient(RestClientFactory.Shared).GetUserAsync(404);
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
