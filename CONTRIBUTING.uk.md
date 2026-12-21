@@ -4,7 +4,7 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Дякуємо за допомогу! Найчастіше внесок — це новий інструмент у каталозі або оновлення наявного. Каталог — це дані:
 кожен інструмент, який пропонує майстер, — один YAML-файл у `catalog/<language>/` (`catalog/java/`,
-`catalog/typescript/` або `catalog/python/`), а рушій, генератор і вебзастосунок читають його, не знаючи жодного
+`catalog/typescript/`, `catalog/python/` або `catalog/csharp/`), а рушій, генератор і вебзастосунок читають його, не знаючи жодного
 інструмента на ім'я. Цей посібник показує, як безпечно змінювати ці дані; перевірка pull request (`fb validate`)
 підкаже файл і рядок того, чого ще бракує.
 
@@ -403,6 +403,22 @@ Bitbucket і CircleCI, артефакт `latest_logs/` із SeleniumBase). Harne
 `"expect.a11y": true` і падає, якщо запуск не виконав жодного тесту. Combos: `py-selenium-axe-single`,
 `py-seleniumbase-axe-poetry-multi`.
 
+**C#, план 10a.** Опція `catalog/csharp/` має `artifacts: []` і перелічує свої NuGet-пакети в `nuget: [{ id,
+version }]` свого варіанта, з точними id NuGet; `fb validate` відхиляє id зі списку заборонених у
+`packages/engine/src/nuget.ts` (наприклад, FluentAssertions, Moq чи метапакет MSTest), а генератор відхиляє пакет
+спільного фреймворку .NET і дві версії одного id. Генератор (`packages/generator/src/csharp/`) будує в коді `global.json`,
+`Directory.Packages.props` (Central Package Management: один відсортований `PackageVersion` на id, посилання без версій),
+`.csproj` і `.slnx`; решта береться з `templates/csharp/<folder>/`. Згенерований код має збиратися з `-warnaserror` і
+проходити `dotnet format --verify-no-changes`: harness запускає обидва для кожної комбінації `cs-*`, потім аудит ліцензій
+NuGet (`harness/nuget-licence-audit.mjs`: SPDX-вирази з дозволеного списку, файл ліцензії лише з SHA-256 відомого тексту
+в `LICENCE_FILES`, URL ліцензії лише якщо його містить `LICENCE_URLS`), smoke-запуск (`Category=Smoke`) і повний запуск,
+лічені з JUnit XML. Новому пакету з файлом ліцензії потрібен його хеш там, після перевірки тексту. План 10a підтримує
+лише single-структуру, NUnit 4, GitHub і GitHub Actions; `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
+відмовляють для C# до плану 10i (NuGet). Локально запускайте комбінації з .NET 10 SDK (`dotnet` у PATH або
+`HARNESS_DOTNET`) і встановленим браузером (`PW_CHANNEL=msedge`; ніколи `playwright install`); запуски у Firefox і WebKit
+потребують CI або `HARNESS_PLAYWRIGHT_INSTALL=1`. `generate-csharp.test.ts`, `csharp-combo.test.ts` і
+`nuget-licence-audit.test.ts` покривають генератор і допоміжні функції harness.
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;
@@ -595,7 +611,7 @@ id опції, тож мова — це переважно дані й один 
    `packages/generator/src/generate.ts`. Він має лишатися чистим (без `fs`, `path`, `process`) і виводити прапорці
    шаблонів загально (`has.<id>`), без id опцій у коді.
 5. **Запуск у harness.** Комбінації `harness/combos/<prefix>-*.json` з `"language": "<id>"`; `harness/run-harness.mjs`
-   обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript, `runPythonCombo` для Python). Кожна опція,
+   обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript, `runPythonCombo` для Python, `runCsharpCombo` для C#). Кожна опція,
    яку можна вибрати, має бути в якійсь комбінації своєї мови.
 6. **Пакет застосунку.** Майстер сам пакує кожну теку `catalog/*` і `templates/*`
    (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); перевірте перемикач мови, завантаження ZIP
@@ -641,4 +657,4 @@ Workflow "Catalog PR check" (`.github/workflows/catalog-pr.yml`) запуска�
 `verifiedAt` нових опцій та опцій зі зміненими версіями. Кожна проблема з'являється як анотація на файлі й рядку у
 вкладці "Files changed", а підсумок job перелічує проблеми й додані, змінені та вилучені опції, кроки, стартери й
 пресети. Звичайний CI (`ci.yml`) запускає модульні тести, тести вебзастосунку й повний harness на Linux і Windows
-(на Windows — двома частинами, `HARNESS_SHARD`).
+(на кожній — трьома частинами, `HARNESS_SHARD`; план 10a).
