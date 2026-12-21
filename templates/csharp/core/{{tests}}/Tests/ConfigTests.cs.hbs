@@ -17,6 +17,9 @@ namespace {{cs.name}}.Tests;
 public sealed class ConfigTests
 {
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     [Category("Smoke")]
     public void LoadsTheSelectedEnvironment()
     {
@@ -41,6 +44,9 @@ public sealed class ConfigTests
     }
 
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     public async Task LoadsTheSettingsOnlyOnce()
     {
         var fromAnotherThread = await Task.Run(() => TestSettings.Current);

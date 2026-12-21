@@ -280,13 +280,19 @@ function csAdrRecords(resolved: ResolvedProject, has: Record<string, boolean>): 
   return records;
 }
 
-export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean>): CsFacts {
+/** Settings the catalog does not offer yet; a seam for the tests (`retries` becomes an option in 10b). */
+export interface CsGenerateOptions {
+  retries?: number;
+}
+
+export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean>, options: CsGenerateOptions = {}): CsFacts {
   const layout = csLayoutOf(resolved);
   const examples = resolved.project.includeExamples;
   const web = has['web'] === true;
   const api = has['api'] === true;
   const packages = csPackagesOf(resolved);
   const playwright = packages.find((p) => p.id.toLowerCase().startsWith('microsoft.playwright'));
+  const usesPlaywright = has['playwright'] === true || has['playwright-api'] === true;
   return {
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,
@@ -295,10 +301,10 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     e2e: examples && web && api,
     testRun: web || api,
     browsers: csBrowsersOf(resolved),
-    attrs: runnerAttrsOf(resolved.runner),
+    attrs: runnerAttrsOf(resolved.runner, options.retries ?? 0, usesPlaywright),
     packages,
     playwrightVersion: playwright?.version ?? '',
-    playwright: has['playwright'] === true || has['playwright-api'] === true,
+    playwright: usesPlaywright,
     patterns: (resolved.catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [])
       .filter((d) => csPatternApplies(d.id, { web, api, examples }))
       .map(({ id, title, summary }) => ({ id, title, summary: { en: flat(summary.en), uk: flat(summary.uk) } })),
@@ -307,7 +313,12 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
 
 const byPath = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-export function generateCsharp(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
+export function generateCsharp(
+  resolved: ResolvedProject,
+  templates: TemplateSource,
+  meta: GeneratorMeta,
+  options: CsGenerateOptions = {},
+): FileTree {
   const { project } = resolved;
   if (resolved.structure !== 'single') throw new Error(`The C# generator supports the single structure only (got "${resolved.structure}").`);
   const defaultEnv = project.environments[0];
@@ -315,7 +326,7 @@ export function generateCsharp(resolved: ResolvedProject, templates: TemplateSou
 
   let learn: TsLearnContext | null = null;
   const has = tsTemplateFlags(resolved);
-  const cs = csFactsOf(resolved, has);
+  const cs = csFactsOf(resolved, has, options);
   const adrs = csAdrRecords(resolved, has);
   const base: Omit<CsTemplateContext, 'env' | 'adr' | 'learn' | 'file'> = {
     project,

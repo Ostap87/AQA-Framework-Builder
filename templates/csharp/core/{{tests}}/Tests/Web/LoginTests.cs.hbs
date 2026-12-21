@@ -11,6 +11,9 @@ namespace {{cs.name}}.Tests.Web;
 public sealed class LoginTests : BaseTest
 {
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     [Category("Smoke")]
     public async Task HomePageLinksToTheLoginPage()
     {
@@ -24,6 +27,9 @@ public sealed class LoginTests : BaseTest
     }
 
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     [Category("Smoke")]
     public async Task ValidUserIsWelcomed()
     {
@@ -35,6 +41,9 @@ public sealed class LoginTests : BaseTest
     }
 
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     public async Task EmptyPasswordIsRejected()
     {
         var user = new UserBuilder().WithPassword("").Build();

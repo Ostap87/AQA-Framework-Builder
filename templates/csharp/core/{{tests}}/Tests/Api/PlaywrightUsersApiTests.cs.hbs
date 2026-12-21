@@ -13,6 +13,9 @@ namespace {{cs.name}}.Tests.Api;
 public sealed class PlaywrightUsersApiTests : ApiBaseTest
 {
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     [Category("Smoke")]
     public async Task GetsAnExistingUser()
     {
@@ -33,6 +36,9 @@ public sealed class PlaywrightUsersApiTests : ApiBaseTest
     }
 
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     public async Task CreatesAUser()
     {
         var user = new UserBuilder().Build();
@@ -56,6 +62,9 @@ public sealed class PlaywrightUsersApiTests : ApiBaseTest
     }
 
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     public async Task UnknownUserIsNotFound()
     {
         var response = await new PlaywrightUsersClient(Request).GetUserAsync(404);

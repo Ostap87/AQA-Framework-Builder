@@ -22,6 +22,9 @@ public sealed class DataTests
 
 {{/if}}
     [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     public void BuilderMakesUniqueValidUsers()
     {
         var first = new UserBuilder().Build();
@@ -47,6 +50,9 @@ public sealed class DataTests
 {{#if has.dataJson}}
 
     [TestCaseSource(nameof(UsersFromJson))]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     public void JsonUsersAreComplete(User user)
     {
 {{#if has.awesomeAssertions}}

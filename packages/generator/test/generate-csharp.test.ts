@@ -193,15 +193,43 @@ describe('Central Package Management (plan 10a)', () => {
 
 describe('runner attributes (R-C30)', () => {
   it('runs NUnit test classes in parallel with ParallelScope.Self and writes no retry with retries 0', () => {
-    expect(runnerAttrsOf('nunit')).toEqual({ parallel: '[Parallelizable(ParallelScope.Self)]', retry: '', retries: 0 });
-    expect(() => runnerAttrsOf('mstest')).toThrow(/No runner attributes/);
+    expect(runnerAttrsOf('nunit', 0, true)).toEqual({ parallel: '[Parallelizable(ParallelScope.Self)]', retry: '', retries: 0 });
+    expect(() => runnerAttrsOf('mstest', 0, true)).toThrow(/No runner attributes/);
   });
 
-  it('turns retries N into NUnit [Retry(N + 1)] with the flaky browser and network exceptions', () => {
-    expect(NUNIT_RETRY_EXCEPTIONS).toEqual(['PlaywrightException', 'TimeoutException']);
-    expect(nunitRetryAttribute(2)).toBe('[Retry(3, RetryExceptions = new[] { typeof(PlaywrightException), typeof(TimeoutException) })]');
-    expect(() => nunitRetryAttribute(-1)).toThrow(/whole number/);
-    expect(() => nunitRetryAttribute(1.5)).toThrow(/whole number/);
+  it('turns retries N into NUnit [Retry(N + 1)] with the flaky browser and network exceptions, fully qualified', () => {
+    expect(nunitRetryAttribute(2, true)).toBe(
+      '[Retry(3, RetryExceptions = new[] { typeof(global::Microsoft.Playwright.PlaywrightException), typeof(global::System.TimeoutException) })]',
+    );
+    expect(nunitRetryAttribute(1, false)).toBe(
+      '[Retry(2, RetryExceptions = new[] { typeof(global::System.TimeoutException), typeof(global::System.Net.Http.HttpRequestException) })]',
+    );
+    for (const types of Object.values(NUNIT_RETRY_EXCEPTIONS)) for (const t of types) expect(t).toMatch(/^global::/);
+    expect(() => nunitRetryAttribute(-1, true)).toThrow(/whole number/);
+    expect(() => nunitRetryAttribute(1.5, true)).toThrow(/whole number/);
+  });
+
+  it('puts the retry attribute on every test method with retries > 0, and no Playwright type without Playwright', () => {
+    const restOnly: Selection = {
+      ...combo('cs-defaults-single'),
+      choices: { ...combo('cs-defaults-single').choices, web: [], reports: [] },
+    };
+    for (const [selection, playwright] of [
+      [combo('cs-defaults-single'), true],
+      [combo('cs-playwright-api-single'), true],
+      [combo('cs-tutorial-uk-data-json-single'), false],
+      [restOnly, false],
+    ] as const) {
+      const tree = generateCsharp(resolveCs(selection), TEMPLATES, META, { retries: 2 });
+      const tests = textFiles(tree).filter(([path, content]) => path.endsWith('.cs') && /\[(Test|TestCaseSource\(.*\))\]/.test(content));
+      expect(tests.length).toBeGreaterThan(0);
+      for (const [path, content] of tests) {
+        const methods = content.match(/^ {4}\[(Test|TestCaseSource\(.*\))\]$/gm) ?? [];
+        const retries = content.match(/^ {4}\[Retry\(3, RetryExceptions = new\[\] \{ typeof\(global::/gm) ?? [];
+        expect(retries.length, path).toBe(methods.length);
+        expect(content.includes('Microsoft.Playwright.PlaywrightException'), path).toBe(playwright);
+      }
+    }
   });
 
   it('puts the parallel attribute on every generated test class', () => {
