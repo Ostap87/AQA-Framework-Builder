@@ -3,6 +3,7 @@ import {
   DEMO_SUT_BASE_PORT,
   defaultBrowserChannel,
   demoSutPort,
+  gatlingSourcesFolder,
   harnessBrowserDownloads,
   harnessPackageManager,
   jestFormatExecutedTests,
@@ -190,6 +191,16 @@ describe('harness/node-combo.mjs', () => {
       '"expect.scripts" lists lighthouse, not in package.json',
     );
     expect(nodeRunsProblem(undefined, { scripts: { test: 'playwright test' } })).toBeUndefined();
+  });
+
+  it('reads the folder of the Gatling simulations from the perf:gatling launcher (review F3)', () => {
+    expect(gatlingSourcesFolder({ scripts: { 'perf:gatling': 'node tests/nonfunctional/gatling/run.ts' } })).toBe('tests/nonfunctional/gatling');
+    expect(gatlingSourcesFolder({ scripts: { 'perf:gatling': 'node tests/nonfunctional-tests/gatling/run.ts' } })).toBe(
+      'tests/nonfunctional-tests/gatling',
+    );
+    expect(gatlingSourcesFolder({ scripts: { 'perf:k6': 'node tests/nonfunctional/k6/run.ts' } })).toBeUndefined();
+    expect(gatlingSourcesFolder({ scripts: { 'perf:gatling': 'gatling run --sources-folder sims' } })).toBeUndefined();
+    expect(gatlingSourcesFolder({})).toBeUndefined();
   });
 });
 

@@ -113,7 +113,7 @@ The smoke tests need no external system: the global setup of {{runnerName}} star
 every test, not only the `@smoke` ones.
 {{else}}
 The smoke tests need no external system: Playwright starts the offline demo application (`demo-sut/server.mjs`, Node.js
-only, port 4310) before the tests, and the web and API examples run against it. `{{@root.pm.test}}` runs every test, not only
+only, port 4310) before the tests, and the {{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it. `{{@root.pm.test}}` runs every test, not only
 the `@smoke` ones.
 {{/if}}
 {{else}}
@@ -242,12 +242,12 @@ everything and links the modules. {{#if has.playwrightTest}}Playwright{{else}}{{
 │   └── pages/             page objects (locators and actions, no assertions)
 {{/if}}
 {{/if}}
-└── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: web/, api/, config.spec.ts{{/if}}
+└── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}config.spec.ts{{/if}}
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit (and has.utilities project.includeExamples) has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd has.webdriverio has.seleniumWebdriver has.stagehand)}}
-Added by the chosen options (see "Framework modules"):
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit (and has.utilities project.includeExamples) has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd has.webdriverio has.seleniumWebdriver has.stagehand has.infrastructure has.k6 has.gatlingJs has.artillery has.lighthouse has.zap has.toxiproxy has.axePlaywright)}}
+Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.testAdapter has.webdriverio has.seleniumWebdriver has.stagehand has.k6 has.gatlingJs has.artillery has.lighthouse has.zap has.toxiproxy has.axePlaywright has.infrastructure)}} (see {{listOf (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.testAdapter has.webdriverio has.seleniumWebdriver has.stagehand) '"Framework modules"' (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap has.toxiproxy has.axePlaywright) '"Non-functional checks"' has.infrastructure '"Infrastructure"'}}){{/if}}:
 
 {{#if has.axios}}
 - `{{pathOf "src/api/axios/"}}`: the Axios client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-axios.spec.ts"}}`{{/if}}
@@ -311,7 +311,7 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{/if}}
 {{/if}}
-{{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit has.toxiproxy has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
 - `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running
 {{/if}}
 {{#if has.webdriverio}}
@@ -329,6 +329,33 @@ Added by the chosen options (see "Framework modules"):
 {{#if has.objectMother}}
 - `{{pathOf "src/data/userMother.ts"}}`: the Object Mother personas{{#if project.includeExamples}}, with `{{pathOf "tests/data/userMother.spec.ts"}}`{{/if}}
 {{/if}}
+{{#if has.axePlaywright}}
+- `{{pathOf "src/pages/a11y/"}}`: the axe accessibility checker
+{{/if}}
+{{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap (and has.toxiproxy project.includeExamples))}}
+- `{{pathOf "tests/nonfunctional/"}}`: {{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}the configurations and run scripts of the tools{{#if project.includeExamples}}, with the specs that check them{{/if}}{{else}}the Toxiproxy specs{{/if}}
+{{/if}}
+{{#if (or has.docker has.podman)}}
+- `Dockerfile`, `.dockerignore`, `compose.yaml`: the test image and the services of the project
+{{/if}}
+{{#if has.authClient}}
+- `{{pathOf "src/auth/"}}`: the OIDC token client and the provider presets
+{{/if}}
+{{#if has.keycloak}}
+- `infra/keycloak/`: the realm of the local Keycloak
+{{/if}}
+{{#if (or has.hashicorpVault has.awsSecretsManager)}}
+- `{{pathOf "src/secrets/"}}`: the secret store{{#if (and has.hashicorpVault has.awsSecretsManager)}}s{{/if}} of {{listOf has.hashicorpVault "HashiCorp Vault" has.awsSecretsManager "AWS Secrets Manager"}}
+{{/if}}
+{{#if (or has.playwrightServer has.azurePlaywright has.testmuAiWeb)}}
+- `{{pathOf "src/infra/"}}`: the connection to {{listOf has.playwrightServer "the Playwright server" (or has.azurePlaywright has.testmuAiWeb) "the cloud browsers"}}
+{{/if}}
+{{#if (or has.browserstackWeb has.sauceLabsWeb has.azurePlaywright)}}
+- {{listOf has.browserstackWeb "`browserstack.yml`" has.sauceLabsWeb "`.sauce/config.yml`" has.azurePlaywright "`playwright.service.config.ts`"}}: the configuration of the cloud browser runs
+{{/if}}
+{{#if (and project.includeExamples (or has.authClient has.playwrightServer has.hashicorpVault has.awsSecretsManager has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}}
+- `{{pathOf "tests/infra/"}}`: the specs of the infrastructure options
+{{/if}}
 {{#if has.adr}}
 - `docs/adr/`: the architecture decision records
 {{/if}}
@@ -337,7 +364,7 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 
 {{/if}}
-Put page objects in `{{pathOf "src/pages"}}`, API clients in `{{pathOf "src/api"}}` and specs in {{#if layout.multi}}the test modules{{else}}`{{pathOf "tests/"}}`{{/if}}. Mark the fast, essential checks with
+Put {{#if has.web}}page objects in `{{pathOf "src/pages"}}`{{#if has.api}}, {{else}} and {{/if}}{{/if}}{{#if has.api}}API clients in `{{pathOf "src/api"}}` and {{/if}}specs in {{#if layout.multi}}the test modules{{else}}`{{pathOf "tests/"}}`{{/if}}. Mark the fast, essential checks with
 `{ tag: '@smoke' }`; `{{@root.pm.run}} test:smoke` runs only those.
 {{#if domain}}
 
@@ -858,12 +885,21 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   `{{pathOf "tests/web/visual.spec.ts"}}` compare{{else}}`@visual` tests compare{{/if}} pages with the baselines
   committed next to the spec (`*-snapshots/`, one file per test, browser project and operating system). `{{@root.pm.run}} test:visual` runs them. A
   missing baseline is written and the test fails, so the first run records them: check the images, run again and commit
-  them. After an intended change, `{{@root.pm.exec}} playwright test --grep @visual --update-snapshots=all` rewrites them. Fonts
+  them. After an intended change, `{{@root.pm.run}} test:visual{{#if (eq @root.pm.name "npm")}} --{{/if}} --update-snapshots=all` rewrites them. Fonts
   render differently on Windows, macOS and Linux, so the CI needs baselines recorded where it runs the comparison:
   GitHub Actions runs it in the Playwright Docker image
   (`mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble`), the other CI systems in the image or on the agent of
-  their non-functional job, always with Playwright's Chromium. A failed CI run keeps the actual images in its
-  `test-results` artifact.
+  their non-functional job, always with Playwright's Chromium.{{#if has.githubActions}} Until a `*-snapshots/` folder is
+  committed the GitHub Actions job only warns, in the run summary, that there is nothing to compare; run the workflow
+  manually with "Record the visual baselines" to record them in that image, then commit the folders of its
+  `visual-baselines` artifact. Then set the repository variable `VISUAL_REQUIRE_BASELINES` to `true`: from then on a
+  run that finds no baselines fails instead of warning, so baselines that are deleted, moved or git-ignored do not
+  silently turn the comparison off. The variable also takes `1` or `yes`, in any case; `false`, `0`, `no` or no
+  variable keep the warning, and any other value is taken as `false` with a warning in the run. The job looks for Playwright's default `*-snapshots/` folders; if you set
+  `snapshotPathTemplate` or `snapshotDir` in `playwright.config.ts`, change the search in the "Look for committed
+  baselines" step of `.github/workflows/tests.yml` to match.{{/if}}
+  A failed CI run keeps the actual and the expected images (`test-results/`) as an artifact{{#if (or has.githubActions has.azurePipelines)}}
+  ({{listOf has.githubActions "`visual-reports` on GitHub Actions" has.azurePipelines "in `nonfunctional-reports` on Azure Pipelines"}}){{/if}}.
 {{/if}}
 {{#if has.k6}}
 - **k6** (`{{@root.pm.run}} perf:k6`, `{{pathOf "tests/nonfunctional/k6/"}}`): the scenario is TypeScript that k6 runs itself, typed by
@@ -878,7 +914,12 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   simulation and runs it on the Gatling bundle, which it downloads on the first run (about 400 MB, with its own
   GraalVM, so no JDK is needed) into `~/.gatling`, or into `GATLING_HOME` when it is set. The HTML report goes to
   `nonfunctional-reports/gatling/`. The bundle includes an Oracle GraalVM runtime whose licence terms this generator
-  has not verified: check them before you run it, also in CI.
+  has not verified: check them before you run it, also in CI.{{#if has.githubActions}} The GitHub Actions job downloads the bundle
+  once per version and keeps the zip in the Actions cache; on every run, from the cache too, it checks the SHA-256 of
+  the zip before it installs the bundle, and a zip that does not match fails the job. It also fails when
+  `@gatling.io/cli` changes version until the bundle version and SHA-256 in the workflow follow it (the `tests` job
+  checks the version on pull requests too, so such a bump fails before it is merged), and when `GATLING_HOME` is set
+  in that job to anything other than `~/.gatling`.{{/if}}
 {{/if}}
 {{#if has.artillery}}
 - **Artillery** (`{{@root.pm.run}} perf:artillery`, `{{pathOf "tests/nonfunctional/artillery/"}}`): an HTTP scenario (`demo-sut.yml`) and
@@ -1089,6 +1130,7 @@ The hosted providers need a tenant and an application of your own (the `AUTH_*` 
   `AWS_SECRET_ID` from your account and skips itself while it is not set.{{/if}}
 {{/if}}
 {{#if project.includeExamples}}
+
 The smoke tests use an in-process stub; the `@docker` tests start {{#if has.hashicorpVault}}Vault{{/if}}{{#if has.hashicorpVault}}{{#if has.awsSecretsManager}} and {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack{{/if}} with Testcontainers.
 {{/if}}
 
@@ -1607,6 +1649,11 @@ secret push protection).
 Dependabot (`.github/dependabot.yml`) opens a pull request every week with the minor and patch updates of the npm
 packages (`package.json` and `{{@root.pm.lockFile}}`){{#if has.githubActions}} and one with the GitHub Actions updates{{/if}}; each major update comes as its own pull
 request. It needs no setup on GitHub.com: enable "Dependabot version updates" if the organisation turned it off.
+{{#if has.gatlingJs}}
+The Gatling packages (`@gatling.io/*`) come in a pull request of their own, with all their updates, major ones
+included{{#if has.githubActions}}: it fails its checks until the Gatling steps of job `nonfunctional` in
+`.github/workflows/tests.yml` install the bundle of the new version (see "Non-functional checks"){{/if}}.
+{{/if}}
 
 {{/if}}
 {{#if has.renovate}}
@@ -1615,6 +1662,11 @@ request. It needs no setup on GitHub.com: enable "Dependabot version updates" if
 Renovate (`renovate.json`) groups the minor and patch updates into one pull request a week; each major update comes as
 its own pull request. Install the Renovate app (Mend) for the repository, or run the self-hosted Renovate CLI from your CI;
 the first run opens an onboarding pull request. https://docs.renovatebot.com/
+{{#if has.gatlingJs}}
+The Gatling packages (`@gatling.io/*`) come in pull requests of their own, apart from the weekly group{{#if has.githubActions}}: they
+fail their checks until the Gatling steps of job `nonfunctional` in `.github/workflows/tests.yml` install the bundle
+of the new version (see "Non-functional checks"){{/if}}.
+{{/if}}
 
 {{/if}}
 {{#if has.ci}}

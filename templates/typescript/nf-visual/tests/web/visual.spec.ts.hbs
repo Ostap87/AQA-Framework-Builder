@@ -9,7 +9,7 @@ import { LoginPage } from '{{importOf "src/pages/LoginPage.ts"}}';
 
 // Visual comparison with Playwright's toHaveScreenshot: each page is compared with its baseline in
 // visual.spec.ts-snapshots/ (one file per browser project and platform). A missing baseline fails the first run and is
-// written; re-record them all with `{{@root.pm.exec}} playwright test --grep @visual --update-snapshots=all`. Baselines depend on
+// written; re-record them all with `{{@root.pm.run}} test:visual{{#if (eq @root.pm.name "npm")}} --{{/if}} --update-snapshots=all`. Baselines depend on
 // the browser, the OS and the fonts: record the CI ones in the Playwright Docker image (see the README).
 const screenshot = { fullPage: true, animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.01 } as const;
 

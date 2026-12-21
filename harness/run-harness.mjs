@@ -104,7 +104,10 @@
 //   Plan 7f2: every other `test:<tag>` script (test:a11y, test:visual) needs its exact count in `expect.taggedRuns`; each
 //   runs once with --update-snapshots=all (recording the screenshot baselines), then counted. With
 //   HARNESS_NONFUNCTIONAL=1 the scripts of `expect.scripts` (perf:k6, lighthouse, security:zap, audit, …) must pass too;
-//   without it the harness prints that they were skipped.
+//   without it the harness prints that they were skipped. Review F3: unless that run covers perf:gatling, a project with
+//   a `perf:gatling` script (`node <folder>/run.ts`) gets a Gatling dry build: the project's own @gatling.io/cli finds
+//   the `*.gatling.ts` simulations of <folder> and bundles them with esbuild into <out>/<name>.gatling-dry/, as `gatling
+//   build` does but without downloading the Gatling bundle; no simulation, an esbuild error or a missing export fails.
 //   Plan 7h: likewise `cloud` must be set exactly when package.json has a test:cloud script (tests tagged @cloud: browser
 //   farms, identity providers, AWS); the smoke and full reports must hold no @cloud test, and a further `test:cloud` run
 //   must pass, list at least one @cloud test (none without examples) and execute none: without credentials every cloud
@@ -187,7 +190,7 @@ import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
-  defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, jestFormatExecutedTests,
+  defaultBrowserChannel, demoSutPort, GATLING_DRY_BUILD, gatlingSourcesFolder, harnessBrowserDownloads, harnessPackageManager, jestFormatExecutedTests,
   jestFormatTaggedExecuted, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, nodeHomeVar, nodeMajorOf,
   nodeReportArguments, nodeRunsProblem, nodeTaggedRuns, nodeTestRunner, playwrightExecutedTests, playwrightTaggedTests,
   retryingOnce,
@@ -1019,6 +1022,16 @@ async function runNodeCombo(name) {
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');
     }
+  }
+  // Review F3: perf:gatling runs only with HARNESS_NONFUNCTIONAL=1 (it downloads the Gatling bundle with a JVM), so
+  // otherwise the harness bundles the simulations with the project's own Gatling CLI, as `gatling build` does.
+  const gatlingSources = gatlingSourcesFolder(packageJson);
+  if (gatlingSources !== undefined && !(RUN_NONFUNCTIONAL && expect?.scripts?.includes('perf:gatling'))) {
+    const dryDir = join(OUT_DIR, `${name}.gatling-dry`);
+    rmSync(dryDir, { recursive: true, force: true });
+    const dry = await runLogged(nodeEnv.node, ['-e', GATLING_DRY_BUILD, gatlingSources, dryDir], { cwd: projectDir, env }, logPath);
+    if (dry.code !== 0) return fail(dry.error ? `the Gatling dry build did not run: ${dry.error}` : `the Gatling dry build failed (exit code ${dry.code})`);
+    counts.push('perf:gatling dry build ok');
   }
   // Plan 7f2: the tool scripts (load tests, Lighthouse, ZAP, the audit) need Docker, downloads or minutes each, so they
   // run only with HARNESS_NONFUNCTIONAL=1.

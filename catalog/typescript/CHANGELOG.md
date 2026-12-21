@@ -12,6 +12,22 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.31 - 2026-12-21
+
+Safer non-functional nightly runs on GitHub Actions: job nonfunctional installs the Gatling JS bundle itself (the zip is downloaded once per version into the Actions cache) and checks its SHA-256 on every run before perf:gatling uses it, and job visual warns in the run summary instead of failing while no screenshot baselines are committed; a manual run with "Record the visual baselines" records them in the Playwright image for you to commit. The README and compose.yaml now name only what the project has. _(TS starters follow-ups (review F1, F3–F5, F8))_
+
+- With Gatling JS and GitHub Actions: a zip whose SHA-256 does not match, from the cache too, is never installed and fails the job (for a cache entry, with the `gh cache delete` command); the cache key holds the start of the SHA-256. The job fails when `@gatling.io/cli` is no longer the version of the bundle in the workflow (3.16.102), until the version and the SHA-256 in its Gatling steps follow it; job tests checks the same on pull requests, after the tests, so a Dependabot or Renovate bump fails before it is merged. It also fails when `GATLING_HOME` is set to anything other than `~/.gatling`. Dependabot and Renovate send the `@gatling.io/*` updates in a pull request of their own (group `gatling`), with any CI.
+- With the screenshot comparison and GitHub Actions: once the baselines are committed, set the repository variable `VISUAL_REQUIRE_BASELINES` to `true` (or `1`, `yes`, in any case), so that a run that finds no `*-snapshots/` folder fails instead of warning; any value other than these and `false`, `0`, `no` is taken as `false`, with a warning. The job looks for Playwright's default `<spec>-snapshots/` folders: with `snapshotPathTemplate` or `snapshotDir` in `playwright.config.ts`, change the search in its "Look for committed baselines" step. The `visual-baselines` artifact is kept 7 days, like the reports. The README and the visual spec re-record the baselines through the test:visual script (`npm run test:visual -- --update-snapshots=all`).
+- The README lists, under "Added by the chosen options", the files of the non-functional, accessibility and infrastructure options and points only to the sections it has; the Quick start, the project tree and the "Put …" hint name only the web or API code the project contains, and the screenshot comparison names the CI artifact with the actual and expected images (`visual-reports` on GitHub Actions, `nonfunctional-reports` on Azure Pipelines). The `compose.yaml` header lists only the fixed image versions of its own services and takes its tag example from the chosen database.
+- Only generated files change (`.github/workflows/tests.yml`, README.md, compose.yaml, `.github/dependabot.yml`, renovate.json and the visual spec), plus the catalogVersion string; no version changes. The other CI systems (GitLab CI, CircleCI, Bitbucket Pipelines, Jenkins, Azure Pipelines, TeamCity) are not changed yet: their first perf:gatling run still downloads the bundle without a checksum, and their screenshot comparison fails until baselines are committed.
+
+### Changed
+
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Gatling JS** (`gatling-js`): generated output changed (see the notes).
+- **Playwright screenshot comparison** (`playwright-visual`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+
 ## 2026.12.30 - 2026-12-20
 
 Hardening: Playwright 1.66.0 for @playwright/test (Playwright Test, browser tests, APIRequestContext, screenshot comparison with the CI image mcr.microsoft.com/playwright:v1.66.0-noble) and the Playwright server in Docker, and axe-core for Playwright pins playwright-core 1.66.0 (the hold on 1.66.0, R-T10, is lifted); the GitHub Actions workflow no longer keeps the git token after checkout in any job (persist-credentials: false) and keeps uploaded reports 7 days instead of 90, and the Jenkinsfile deletes archived artifacts after 7 days. _(Пункти 31–32: hardening (Playwright 1.66.0, GitHub Actions))_

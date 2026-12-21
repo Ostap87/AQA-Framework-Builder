@@ -1,8 +1,12 @@
 # The tests: {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests (smoke on the {{defaultEnv}} environment); another command after the
 # service name, e.g. {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{pm.run}} test. The services below start only with their profile, e.g.
 # {{#if has.podman}}podman{{else}}docker{{/if}} compose --profile {{#if has.playwrightServer}}playwright{{else if has.keycloak}}auth{{else if has.hashicorpVault}}secrets{{else if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis)}}db{{else}}<profile>{{/if}} up -d.
-# The image tags are the ones of the @docker tests: the Playwright, Keycloak, Vault and LocalStack versions are fixed,
-# the database and broker tags follow a version line (postgres:17-alpine, for example).
+{{#if (or has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager has.kafka has.rabbitmq has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis)}}
+# The image tags are the ones of the @docker tests.{{#if (or has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager has.kafka has.rabbitmq)}} Fixed versions: {{listOf has.playwrightServer "Playwright" has.keycloak "Keycloak" has.hashicorpVault "Vault" has.awsSecretsManager "LocalStack" has.kafka "Kafka" has.rabbitmq "RabbitMQ"}}.{{/if}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis)}}
+# The database tags follow a version line ({{#if has.postgresql}}postgres:17-alpine{{else if has.mysql}}mysql:8.4{{else if has.mariadb}}mariadb:11.4{{else if has.mongodb}}mongo:8.0{{else if (or has.ioredis has.nodeRedis)}}redis:7-alpine{{else if has.mssql}}mcr.microsoft.com/mssql/server:2022-latest{{else}}gvenzl/oracle-free:23-slim-faststart{{/if}}, for example).
+{{/if}}
+{{/if}}
 # The tests service reads .env.<ENV> (dev by default) when it exists, and the variables below from your shell.
 # The @docker tests (Testcontainers) run on the host with {{pm.run}} test:docker, not in this container: it has no
 # container runtime of its own.
