@@ -557,9 +557,10 @@ A domain preset (`catalog/<language>/presets/<id>.yaml`, e.g. `finance`) pre-sel
 combo per preset, e.g. `py-preset-finance-single`), it lists `recommends`: options with an en/uk `reason` (the badge
 text), applied in the listed order.
 
-- A recommendation is pre-selected only if the option is visible, free, not under a restrictive licence, enabled by the
-  current choices, its single-select step has no choice yet and adding it does not make the selection less valid;
-  otherwise it stays a recommendation (badge only). Nothing the user chose is removed or replaced.
+- A recommendation is pre-selected only if the option is visible, its pricing model is not paid (`free` and
+  `freemium` both qualify), it is not under a restrictive licence, it is enabled by the current choices, its
+  single-select step has no choice yet and adding it does not make the selection less valid; otherwise it stays a
+  recommendation (badge only). Nothing the user chose is removed or replaced.
 - `preselect: false`: recommended, never pre-selected.
 - `unlessSelected: [ids]`: recommended but not pre-selected when one of these options is already selected, because it
   fills the same role (Python: `playwright-request` unless `requests` or `httpx`). Options added earlier by the same
@@ -567,6 +568,7 @@ text), applied in the listed order.
 - This differs from an option's `autoInclude` with `unlessSelected`: `autoInclude` is re-evaluated on every resolve and
   adds its companion automatically, while a preset checks `unlessSelected` once, when it is applied (the wizard applies
   it again after a starter), and the user can still pick the option.
+
 ## Adding a language
 
 Java, TypeScript (plan 7a) and Python (plan 9a) are the three languages today; the next one follows the same steps.

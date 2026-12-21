@@ -40,25 +40,31 @@ describe('ci workflow', () => {
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
   });
 
-  it('runs the harness whole on ubuntu and in two shards on windows, each with its own name, limit and logs (plan 9i R-P642)', () => {
+  it('runs the harness in two shards on ubuntu and on windows, each with its own name, limits and logs (plan 9i R-P642, R-P671)', () => {
     const job = workflow('ci.yml').jobs['harness'] as unknown as {
       name: string;
       'timeout-minutes': string;
       strategy: { 'fail-fast': boolean; matrix: { include: { os: string; shard: string; 'shard-id': string }[] } };
-      steps: { run?: string; env?: Record<string, string>; uses?: string; with?: Record<string, unknown> }[];
+      steps: { run?: string; if?: string; env?: Record<string, string>; uses?: string; with?: Record<string, unknown>; 'timeout-minutes'?: number }[];
     };
     const include = job.strategy.matrix.include;
     expect(include.map((m) => `${m.os} ${m.shard} ${m['shard-id']}`)).toEqual([
-      'ubuntu-latest 1/1 1-of-1',
+      'ubuntu-latest 1/2 1-of-2',
+      'ubuntu-latest 2/2 2-of-2',
       'windows-latest 1/2 1-of-2',
       'windows-latest 2/2 2-of-2',
     ]);
     for (const m of include) expect(m['shard-id']).toBe(m.shard.replace('/', '-of-'));
     expect(job.strategy['fail-fast']).toBe(false);
     expect(job.name).toBe('harness (${{ matrix.os }}, ${{ matrix.shard }})');
-    expect(job['timeout-minutes']).toBe("${{ matrix.os == 'windows-latest' && 240 || 320 }}");
-    expect(job.steps.find(runsHarness)?.env?.['HARNESS_SHARD']).toBe('${{ matrix.shard }}');
+    expect(job['timeout-minutes']).toBe(240);
+    const harness = job.steps.find(runsHarness)!;
+    expect(harness.env?.['HARNESS_SHARD']).toBe('${{ matrix.shard }}');
+    expect(harness.env?.['HARNESS_COMBO_TIMEOUT_MINUTES']).toBe('20');
+    // The step stops before the job, so a hung harness FAILs and still uploads its logs.
+    expect(harness['timeout-minutes']).toBe(225);
     const logs = job.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'))!;
+    expect(logs.if).toBe('failure() || cancelled()');
     expect(logs.with?.['name']).toBe('harness-logs-${{ matrix.os }}-${{ matrix.shard-id }}');
     const names = include.map((m) => `harness-logs-${m.os}-${m['shard-id']}`);
     expect(new Set(names).size).toBe(include.length);
