@@ -829,6 +829,27 @@ Any OpenID Connect provider with a discovery document (`<issuer>/.well-known/ope
 Licence: the `hashicorp/vault` image is under the Business Source License 1.1 (BUSL-1.1), a source-available licence, not an open-source one. It allows non-production use, and its Additional Use Grant allows production use except in a product offered to third parties that competes with HashiCorp's paid versions; hosting or using Vault for internal purposes within an organization is not a competitive offering. Testing your own systems with it is such a use. For any other use read the licence and HashiCorp's licensing FAQ (https://www.hashicorp.com/license-faq).
 
 OpenBao (https://openbao.org), the MPL-2.0 fork of Vault, serves the same KV version 2 HTTP API (`/v1/<mount>/data/<path>` with the header `X-Vault-Token`), so `VaultSecretStore` works with it unchanged: point `VAULT_ADDR` (`vault.addr`) at the OpenBao server and set `VAULT_TOKEN` to an OpenBao token. For a local dev server use the image `openbao/openbao:2.7.4` and the variables `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS` instead of `VAULT_DEV_ROOT_TOKEN_ID` and `VAULT_DEV_LISTEN_ADDRESS`: the OpenBao image reads only the `BAO_` names{{#if has.containers}} (the `vault` service of `docker-compose.yml`{{#if project.includeExamples}}{{#unless has.bdd}}, and `IMAGE` and the `withEnv` calls of `VaultContainerTest`{{/unless}}{{/if}}){{else}}{{#if project.includeExamples}}{{#unless has.bdd}} (`IMAGE` and the `withEnv` calls of `VaultContainerTest`){{/unless}}{{/if}}{{/if}}.
+
+Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request `id-token: write`, and this project does not change it. In a GitHub Actions job of your own, GitHub's OIDC token can log in to Vault's JWT auth method and give the tests a short-lived `VAULT_TOKEN` instead of a `VAULT_TOKEN` secret:
+
+```yaml
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VAULT_ADDR: https://vault.example.com:8200
+    steps:
+      # ... checkout and the JDK setup
+      - uses: hashicorp/vault-action@v4
+        with:
+          url: $\{{ env.VAULT_ADDR }}
+          method: jwt
+          role: aqa-tests
+          exportToken: true
+      # ... the test steps read VAULT_TOKEN from the environment
+```
+
+On the Vault side this needs the JWT auth method with `oidc_discovery_url` and `bound_issuer` set to `https://token.actions.githubusercontent.com`, and a role (`aqa-tests` above) with `role_type=jwt`, a `user_claim`, `bound_claims` that name your repository (and branch or environment) and `bound_audiences` that hold the audience of the token (the action's `jwtGithubAudience`), with a policy that only reads the secrets of the tests. The action's README (https://github.com/hashicorp/vault-action) gives the details.
 {{#if has.awsSecretsManager}}
 
 {{/if}}

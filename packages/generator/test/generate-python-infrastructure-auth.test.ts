@@ -427,6 +427,9 @@ describe('the secret stores', () => {
     expect(vaultReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
     expect(vaultReadme).toContain(`\`src/${PKG}/secrets/vault_server.py\` to \`openbao/openbao:2.7.4\``);
     expect(vaultReadme).toContain('`BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`');
+    expect(vaultReadme).toContain('does not request\n  `id-token: write`');
+    expect(vaultReadme).toContain('        - uses: hashicorp/vault-action@v4\n          with:\n            url: ${{ env.VAULT_ADDR }}\n            method: jwt\n');
+    expect(vaultReadme).toContain('            exportToken: true\n');
     const aws = gen({ infrastructure: ['aws-secrets-manager'] });
     expect(text(aws, `src/${PKG}/secrets/secret_store.py`)).toContain('`AwsSecretStore` (AWS Secrets Manager) implements it');
     expect(devGroup(text(aws, 'pyproject.toml')).some((d) => d.startsWith('hvac'))).toBe(false);

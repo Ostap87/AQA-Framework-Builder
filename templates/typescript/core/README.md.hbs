@@ -1107,6 +1107,33 @@ with the header `X-Vault-Token`), so the store works with it unchanged: point `V
 the OpenBao image reads only the `BAO_` names{{#if (or has.docker has.podman)}} (the `vault` service of `compose.yaml`){{/if}}.{{#if project.includeExamples}} In `{{pathOf "tests/infra/vaultSecretStore.spec.ts"}}`,
 start `new VaultContainer('openbao/openbao:2.7.4')` and add `.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next
 to `.withVaultToken(ROOT_TOKEN)`, which sets only the `VAULT_` names.{{/if}}
+
+Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request
+`id-token: write`, and this project does not change it. In a GitHub Actions job of your own, GitHub's OIDC token can log
+in to Vault's JWT auth method and give the tests a short-lived `VAULT_TOKEN` instead of a `VAULT_TOKEN` secret:
+
+```yaml
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VAULT_ADDR: https://vault.example.com:8200
+    steps:
+      # ... checkout and the install steps
+      - uses: hashicorp/vault-action@v4
+        with:
+          url: $\{{ env.VAULT_ADDR }}
+          method: jwt
+          role: aqa-tests
+          exportToken: true
+      # ... the test steps read VAULT_TOKEN from the environment
+```
+
+On the Vault side this needs the JWT auth method with `oidc_discovery_url` and `bound_issuer` set to
+`https://token.actions.githubusercontent.com`, and a role (`aqa-tests` above) with `role_type=jwt`, a `user_claim`,
+`bound_claims` that name your repository (and branch or environment) and `bound_audiences` that hold the audience of
+the token (the action's `jwtGithubAudience`), with a policy that only reads the secrets of the tests. The action's README
+(https://github.com/hashicorp/vault-action) gives the details.
 {{/if}}
 
 {{/if}}

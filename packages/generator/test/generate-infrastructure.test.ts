@@ -315,6 +315,9 @@ describe('Infrastructure step (plan 3k)', () => {
     const vaultReadme = text(vault, 'README.md');
     expect(vaultReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
     expect(vaultReadme).toContain('`openbao/openbao:2.7.4` and the variables `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`');
+    expect(vaultReadme).toContain('does not request `id-token: write`');
+    expect(vaultReadme).toContain('      - uses: hashicorp/vault-action@v4\n        with:\n          url: ${{ env.VAULT_ADDR }}\n          method: jwt\n');
+    expect(vaultReadme).toContain('          exportToken: true\n');
 
     const aws = treeOf('single', { infrastructure: ['aws-secrets-manager'] });
     const pom = text(aws, 'pom.xml');
