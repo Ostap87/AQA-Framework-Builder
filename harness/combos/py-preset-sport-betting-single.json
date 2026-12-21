@@ -32,26 +32,36 @@
       "kafka"
     ],
     "assertions": [],
-    "data": [],
+    "data": [
+      "faker"
+    ],
     "config": [
       "python-dotenv"
     ],
     "logging": [],
-    "reports": [],
+    "reports": [
+      "allure-pytest"
+    ],
     "utilities": [
       "tenacity"
     ],
     "nonfunctional": [
       "locust"
     ],
-    "quality": [],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "sport-betting",
   "expect": {

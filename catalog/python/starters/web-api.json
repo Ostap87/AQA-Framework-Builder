@@ -6,8 +6,8 @@
     "uk": "Web UI + API"
   },
   "summary": {
-    "en": "The catalog defaults: Playwright browser tests and the Playwright APIRequestContext client on pytest, with python-dotenv settings and a GitHub Actions workflow, as a uv workspace on Python 3.14.",
-    "uk": "Типові вибори каталогу: браузерні тести Playwright і клієнт APIRequestContext Playwright на pytest, з налаштуваннями python-dotenv і workflow GitHub Actions, як робочий простір uv на Python 3.14."
+    "en": "The catalog defaults: Playwright browser tests and the Playwright APIRequestContext client on pytest, with Allure reports, Faker test data, Ruff, python-dotenv settings, ADRs, AGENTS.md and a GitHub Actions workflow, as a uv workspace on Python 3.14.",
+    "uk": "Типові вибори каталогу: браузерні тести Playwright і клієнт APIRequestContext Playwright на pytest, зі звітами Allure, тестовими даними Faker, Ruff, налаштуваннями python-dotenv, ADR, AGENTS.md і workflow GitHub Actions, як робочий простір uv на Python 3.14."
   },
   "harnessCombo": "py-starter-web-api-multi",
   "structure": "multi",
@@ -30,17 +30,26 @@
     "db": [],
     "hardware": [],
     "assertions": [],
-    "data": [],
+    "data": [
+      "faker"
+    ],
     "config": [
       "python-dotenv"
     ],
     "logging": [],
-    "reports": [],
+    "reports": [
+      "allure-pytest"
+    ],
     "utilities": [],
     "tms": [],
     "nonfunctional": [],
-    "patterns": [],
-    "quality": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],

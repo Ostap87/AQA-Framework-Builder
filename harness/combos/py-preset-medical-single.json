@@ -38,20 +38,28 @@
       "python-dotenv"
     ],
     "logging": [],
-    "reports": [],
+    "reports": [
+      "allure-pytest"
+    ],
     "nonfunctional": [
       "axe-playwright",
       "zap",
       "pip-audit"
     ],
-    "quality": [],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "medical",
   "expect": {

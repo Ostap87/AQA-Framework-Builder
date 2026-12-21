@@ -35,25 +35,35 @@
       "streaming-manifests"
     ],
     "assertions": [],
-    "data": [],
+    "data": [
+      "faker"
+    ],
     "config": [
       "python-dotenv"
     ],
     "logging": [],
-    "reports": [],
+    "reports": [
+      "allure-pytest"
+    ],
     "nonfunctional": [
       "locust",
       "visual-comparator",
       "axe-playwright"
     ],
-    "quality": [],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "media",
   "expect": {

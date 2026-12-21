@@ -28,12 +28,16 @@
       "playwright-request"
     ],
     "assertions": [],
-    "data": [],
+    "data": [
+      "faker"
+    ],
     "config": [
       "python-dotenv"
     ],
     "logging": [],
-    "reports": [],
+    "reports": [
+      "allure-pytest"
+    ],
     "utilities": [
       "cryptography",
       "joserfc"
@@ -42,14 +46,20 @@
       "pip-audit",
       "zap"
     ],
-    "quality": [],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "finance",
   "expect": {

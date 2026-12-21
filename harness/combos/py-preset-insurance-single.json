@@ -32,26 +32,34 @@
     ],
     "assertions": [],
     "data": [
+      "faker",
       "data-excel",
-      "data-csv",
-      "faker"
+      "data-csv"
     ],
     "config": [
       "python-dotenv"
     ],
     "logging": [],
-    "reports": [],
+    "reports": [
+      "allure-pytest"
+    ],
     "utilities": [
       "pypdf"
     ],
-    "quality": [],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "insurance",
   "expect": {

@@ -37,6 +37,7 @@ license:
   note:
     en: No library is added; the two Markdown files are generated into your project.
     uk: Жодна бібліотека не додається; два файли Markdown генеруються у ваш проєкт.
+default: true
 depth: full
 module: root
 versions:

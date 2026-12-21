@@ -46,6 +46,19 @@
     "browsers": [
       "firefox",
       "webkit"
+    ],
+    "data": [
+      "faker"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "reports": [
+      "allure-playwright"
     ]
   },
   "preset": "media",

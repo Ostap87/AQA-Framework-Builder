@@ -34,20 +34,30 @@
       "mqtt"
     ],
     "assertions": [],
-    "data": [],
+    "data": [
+      "faker"
+    ],
     "config": [
       "python-dotenv"
     ],
     "logging": [],
-    "reports": [],
-    "quality": [],
+    "reports": [
+      "allure-pytest"
+    ],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "automotive",
   "expect": {

@@ -48,7 +48,18 @@
       "mqtt"
     ],
     "data": [
+      "faker",
       "data-csv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "reports": [
+      "allure-playwright"
     ]
   },
   "preset": "logistics",
