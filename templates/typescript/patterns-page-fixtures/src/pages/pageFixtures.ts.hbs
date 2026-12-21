@@ -11,22 +11,28 @@ import { HomePage } from './HomePage.ts';
 import { LoginPage } from './LoginPage.ts';
 {{/if}}
 
-/** Creates the page objects of one browser page and opens them: `pages.open(LoginPage)`. */
+/** Creates the page objects of one browser page once and opens them: `pages.open(LoginPage)`. */
 export class Pages {
   private readonly page: Page;
+  private readonly created = new Map<new (page: Page) => BasePage, BasePage>();
 
   constructor(page: Page) {
     this.page = page;
   }
 
-  /** The page object of `PageClass` on the browser page, without navigating. */
+  /** The page object of `PageClass` on the browser page, without navigating; the same object on every call. */
   get<P extends BasePage>(PageClass: new (page: Page) => P): P {
-    return new PageClass(this.page);
+    let pageObject = this.created.get(PageClass);
+    if (pageObject === undefined) {
+      pageObject = new PageClass(this.page);
+      this.created.set(PageClass, pageObject);
+    }
+    return pageObject as P;
   }
 
-  /** The page object of `PageClass`, opened (navigated to its path). */
+  /** The page object of `PageClass` (as `get` returns it), opened (navigated to its path). */
   async open<P extends BasePage>(PageClass: new (page: Page) => P): Promise<P> {
-    const pageObject = new PageClass(this.page);
+    const pageObject = this.get(PageClass);
     await pageObject.open();
     return pageObject;
   }

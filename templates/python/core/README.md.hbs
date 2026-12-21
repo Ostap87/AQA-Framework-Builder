@@ -613,7 +613,7 @@ Every project uses these patterns; they are not options.
 ### Page fixtures
 
 The `pages` fixture (`src/{{py.package}}/pages/pages.py`, `tests/web/conftest.py`) is a `Pages` object that creates each
-page object once per test (`pages.get(LoginPage)`; `pages.open(LoginPage)` also opens it){{#if project.includeExamples}}, and the fixtures `home_page`
+page object once per test (`pages.get(LoginPage)` returns the same object on every call; `pages.open(LoginPage)` also opens it){{#if project.includeExamples}}, and the fixtures `home_page`
 and `login_page` give a test its page objects by name (`tests/web/test_page_fixtures.py`){{/if}}. The TypeScript projects
 offer the same as the `page-fixtures` option.
 {{/if}}
@@ -645,8 +645,13 @@ record for each new decision and list it in `docs/adr/README.md`.
 {{#if (or has.playwrightWeb has.selenium has.seleniumbase has.stagehand)}}
 - **Singleton WebDriver**: one browser shared by all tests leaks state between them and blocks parallel runs; Selenium
   recommends a fresh browser per test, and every web test here gets its own.
-- **Page Factory** (`@FindBy` fields) and **Loadable Component**: only Selenium's Java binding has them (Selenium lists
-  Page Factory as legacy); the page objects here use locators and wait for the elements they use.
+- **Page Factory** (`@FindBy` fields) and **Loadable Component**: Selenium's Python binding has neither (the Java
+  binding has both, and Selenium lists Page Factory as legacy); the page objects here use locators and wait for the
+  elements they use.
+- **Assertions in page objects**: the page objects return locators and text, and the tests assert, so one page object
+  serves every check of its page.
+- **`time.sleep` and implicit waits**: a fixed pause waits too long or not long enough, and Selenium warns against
+  mixing implicit and explicit waits; the page objects wait for the element or the condition they need.
 {{/if}}
 - **Builder classes** for test data: {{#if has.factoryBoy}}factory_boy's keyword arguments set only the fields a test cares about{{else if has.polyfactory}}polyfactory's keyword arguments set only the fields a test cares about{{else}}Python's keyword arguments with defaults do a builder's job{{/if}}.
 

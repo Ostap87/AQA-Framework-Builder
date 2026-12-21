@@ -1860,6 +1860,11 @@ decision, add a record with the next number and mark the old one `superseded`.
 
 - **Singleton WebDriver**: one browser shared by all tests leaks state between them and blocks parallel runs; Selenium
   recommends a fresh browser per test, and every test here gets its own{{#if has.playwright}} (with Playwright, its own browser context){{/if}}.
+- **Assertions in page objects**: the page objects return elements and text, and the tests assert, so one page object
+  serves every check of its page{{#if (and has.loadableComponent project.includeExamples)}} (only `isLoaded()` of the Loadable Component throws, as its contract requires){{/if}}.
+- **`Thread.sleep` and implicit waits**: a fixed pause waits too long or not long enough, and Selenium warns against
+  mixing implicit and explicit waits; the page objects wait for the element or the condition they need{{#if (or has.playwright has.selenide)}}
+  ({{listOf has.playwright "Playwright" has.selenide "Selenide"}} wait{{#unless (and has.playwright has.selenide)}}s{{/unless}} automatically){{/if}}.
 {{#unless has.selenium}}
 - **Page Factory** and **Loadable Component**: they are Selenium API; with Selenium WebDriver they are options of this
   step.

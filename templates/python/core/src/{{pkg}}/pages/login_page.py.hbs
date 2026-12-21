@@ -14,10 +14,7 @@ class LoginPage(BasePage):
     def __init__(self, page: Page) -> None:
         super().__init__(page, "/login.html")
         self.form = LoginForm(page.get_by_role("form", name="Login form"))
-        """The login form (a page component); the fields below are its locators."""
-        self.username = self.form.username
-        self.password = self.form.password
-        self.submit = self.form.submit
+        """The login form (a page component) that owns the field locators."""
         self.message = page.get_by_role("status")
         """The result of the last login attempt (welcome text or error)."""
 

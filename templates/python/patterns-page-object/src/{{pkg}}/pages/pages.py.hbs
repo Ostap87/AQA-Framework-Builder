@@ -1,6 +1,7 @@
 """Page fixtures: a test gets its page objects from the `pages` fixture instead of building them itself."""
 
 from collections.abc import Callable
+from typing import cast
 
 from playwright.sync_api import Page
 
@@ -8,17 +9,20 @@ from {{py.packages.ui}}.pages.base_page import BasePage
 
 
 class Pages:
-    """Creates the page objects of one browser page and opens them: `pages.open(LoginPage)`."""
+    """Creates the page objects of one browser page once and opens them: `pages.open(LoginPage)`."""
 
     def __init__(self, page: Page) -> None:
         self.page = page
+        self._created: dict[Callable[[Page], BasePage], BasePage] = {}
 
     def get[P: BasePage](self, page_class: Callable[[Page], P]) -> P:
-        """The page object of `page_class` on the browser page, without navigating."""
-        return page_class(self.page)
+        """The page object of `page_class` on the browser page, without navigating; the same object on every call."""
+        if page_class not in self._created:
+            self._created[page_class] = page_class(self.page)
+        return cast(P, self._created[page_class])
 
     def open[P: BasePage](self, page_class: Callable[[Page], P]) -> P:
-        """The page object of `page_class`, opened (navigated to its path)."""
-        page_object = page_class(self.page)
+        """The page object of `page_class` (as `get` returns it), opened (navigated to its path)."""
+        page_object = self.get(page_class)
         page_object.open()
         return page_object

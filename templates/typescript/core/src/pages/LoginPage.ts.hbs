@@ -8,18 +8,12 @@ import { LoginForm } from './components/LoginForm.ts';
 export class LoginPage extends BasePage {
   /** The login form (a Page Component). */
   readonly form: LoginForm;
-  readonly username: Locator;
-  readonly password: Locator;
-  readonly submit: Locator;
   /** The result of the last login attempt (welcome text or error). */
   readonly message: Locator;
 
   constructor(page: Page) {
     super(page, '/login.html');
     this.form = new LoginForm(page.getByRole('form', { name: 'Login form' }));
-    this.username = this.form.username;
-    this.password = this.form.password;
-    this.submit = this.form.submit;
     this.message = page.getByRole('status');
   }
 

@@ -4,7 +4,8 @@ import { LoginPage } from '{{importOf "src/pages/LoginPage.ts"}}';
 import { expect, test } from '{{importOf "src/pages/pageFixtures.ts"}}';
 
 test.describe('page fixtures', () => {
-  test('a spec gets the opened login page as a fixture', { tag: '@smoke' }, async ({ loginPage }) => {
+  test('a spec gets the opened login page as a fixture', { tag: '@smoke' }, async ({ loginPage, pages }) => {
+    expect(pages.get(LoginPage)).toBe(loginPage);
     await loginPage.logIn('demo-user', 'demo-password');
 
     await expect(loginPage.message).toHaveText('Welcome, demo-user!');
@@ -15,7 +16,7 @@ test.describe('page fixtures', () => {
 
     await homePage.goToLogin();
     await expect(page).toHaveURL(/\/login\.html$/);
-    await expect(pages.get(LoginPage).submit).toBeVisible();
+    await expect(pages.get(LoginPage).form.submit).toBeVisible();
   });
 });
 {{/if}}

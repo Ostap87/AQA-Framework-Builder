@@ -12,13 +12,14 @@ from {{py.packages.ui}}.pages.pages import Pages
 
 
 @pytest.mark.smoke
-def test_the_login_page_fixture_is_opened(login_page: LoginPage) -> None:
-    expect(login_page.username).to_be_visible()
+def test_the_login_page_fixture_is_opened(login_page: LoginPage, pages: Pages) -> None:
+    expect(login_page.form.username).to_be_visible()
+    assert pages.get(LoginPage) is login_page
 
 
 def test_the_home_page_leads_to_the_login_page(home_page: HomePage, pages: Pages, page: Page) -> None:
     home_page.go_to_login()
 
     expect(page).to_have_url(re.compile(r"/login\.html$"))
-    expect(pages.get(LoginPage).submit).to_be_visible()
+    expect(pages.get(LoginPage).form.submit).to_be_visible()
 {{/if}}
