@@ -281,6 +281,8 @@ describe('Architecture decision records (plan 3f, R-P2/R-P3)', () => {
     const bare = titlesOf({ web: ['selenium'], api: ['rest-assured'] }, false);
     expect(bare).toContain('Base Page');
     for (const title of ['Page Object', 'Page Component', 'Fluent interface', 'Facade (steps layer)', 'Service Object']) expect(bare).not.toContain(title);
+    expect(one).toContain('Facade (steps layer)');
+    for (const approach of ['cucumber', 'serenity']) expect(titlesOf({ web: ['selenium'], approach: [approach] }), approach).not.toContain('Facade (steps layer)');
   });
   it('without the adr option there is no docs/adr and no README section', () => {
     const tree = treeOf({ patterns: ['agents-md'] });
@@ -371,6 +373,9 @@ describe('Default patterns (plan 3d4, R-P3/R-P5/R-P6/R-P7)', () => {
     expect(bareReadme).toContain('### Built-in patterns');
     expect(bareReadme).not.toContain('**Page Component**');
     expect(bareReadme).not.toContain('**Service Object**');
+    const mobile = text(treeOf({ mobile: ['appium-android'] }), 'README.md');
+    for (const p of ['**Screen Object**', '**Base Screen**', '`MobileDriverFactory`']) expect(mobile, p).toContain(p);
+    expect(plain).not.toContain('MobileDriverFactory');
   });
 
   it('without examples the Page Factory and Loadable Component sections name no example class', () => {

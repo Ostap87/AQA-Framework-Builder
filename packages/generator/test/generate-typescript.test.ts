@@ -1233,6 +1233,10 @@ describe('patterns, ADRs, AGENTS.md and Object Mother (plan 7f1a)', () => {
     expect(build).not.toMatch(/pom\.xml|Maven|Gradle|mvnw/);
     expect(text(files, 'README.md')).toContain('### Architecture decision records');
     expect(tree({ patterns: ['adr'] }, {}, 'multi').has('docs/adr/README.md')).toBe(true);
+    const patternsRecord = (f: FileTree): string => text(f, [...f.keys()].find((p) => /^docs\/adr\/\d{4}-patterns\.md$/.test(p))!);
+    expect(patternsRecord(files)).toContain('* Fixtures (dependency injection): ');
+    const vitest = tree({ patterns: ['adr'], runner: ['vitest'], web: ['selenium-webdriver'], api: ['fetch'] });
+    expect(patternsRecord(vitest)).not.toContain('Fixtures (dependency injection)');
   });
 
   it('AGENTS.md: the commands of the package manager, the layout and the conventions; CLAUDE.md imports it', () => {

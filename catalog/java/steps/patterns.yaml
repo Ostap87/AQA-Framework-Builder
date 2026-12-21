@@ -115,11 +115,12 @@ defaults:
       en: Facade (steps layer)
       uk: Facade (шар кроків)
     summary:
-      en: In the classic examples, LoginSteps combines page actions into one business step; BDD uses its step definitions instead.
-      uk: У класичних прикладах LoginSteps поєднує дії сторінок в один бізнес-крок; у BDD цю роль виконують step definitions.
+      en: In the classic examples, LoginSteps combines page actions into one business step (with BDD the step definitions play this role).
+      uk: У класичних прикладах LoginSteps поєднує дії сторінок в один бізнес-крок (у BDD цю роль виконують step definitions).
     appliesWhen:
       anyOf: [playwright, selenide, selenium]
       examples: true
+      noneOf: [cucumber, serenity]
   - id: template-method
     title:
       en: Template Method

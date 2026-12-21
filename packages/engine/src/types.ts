@@ -368,6 +368,8 @@ export interface AppliesWhen {
   min?: number;
   /** `true`: only in a project with example tests. A list: these `anyOf` options count only in a project with examples. */
   examples?: true | OptionId[];
+  /** Option ids that rule the item out: with any of them chosen it is not listed. */
+  noneOf?: OptionId[];
 }
 export interface Step {
   id: StepId;

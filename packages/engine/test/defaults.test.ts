@@ -20,4 +20,10 @@ describe('defaultApplies', () => {
     expect(defaultApplies(basePage, ['selenium'], true)).toBe(true);
     expect(defaultApplies(basePage, ['playwright-web'], false)).toBe(true);
   });
+
+  it('rules an item out when one of its noneOf options is chosen', () => {
+    const facade = { appliesWhen: { anyOf: ['selenium'], noneOf: ['cucumber', 'serenity'] } };
+    expect(defaultApplies(facade, ['selenium'], true)).toBe(true);
+    expect(defaultApplies(facade, ['selenium', 'cucumber'], true)).toBe(false);
+  });
 });

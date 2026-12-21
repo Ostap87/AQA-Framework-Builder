@@ -440,6 +440,20 @@ describe('validateCatalog', () => {
       ]);
     });
 
+    it('reports an unknown noneOf option and one that is also in anyOf', () => {
+      const bad = { ...item(['java-21']), appliesWhen: { anyOf: ['java-21'], noneOf: ['java-8', 'java-21'] } };
+      expect(validateCatalog(catalog({ steps: [step({ defaults: [bad] })] }), schemas)).toEqual([
+        expect.objectContaining({
+          message: "always-included item 'base-page': unknown option 'java-8' in appliesWhen noneOf",
+          pointer: '/defaults/0/appliesWhen/noneOf/0',
+        }),
+        expect.objectContaining({
+          message: "always-included item 'base-page': option 'java-21' is in both anyOf and noneOf",
+          pointer: '/defaults/0/appliesWhen/noneOf/1',
+        }),
+      ]);
+    });
+
     it('checks the appliesWhen schema', () => {
       const bad = { id: 'base-page', title: i18n('Base Page'), summary: i18n('x'), appliesWhen: { allOf: ['java-21'] } };
       expect(messages(catalog({ steps: [step({ defaults: [bad as never] })] }))).toMatch(/appliesWhen|additional/);

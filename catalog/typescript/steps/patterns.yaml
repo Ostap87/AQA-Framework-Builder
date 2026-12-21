@@ -76,6 +76,8 @@ defaults:
     summary:
       en: A test names what it needs (page, apiRequest, log) and Playwright sets it up before the test and tears it down after.
       uk: Тест називає, що йому потрібно (page, apiRequest, log), а Playwright готує це перед тестом і прибирає після нього.
+    appliesWhen:
+      anyOf: [playwright-test]
   - id: service-object
     title:
       en: Service Object

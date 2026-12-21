@@ -3,11 +3,11 @@ step: web
 name: Selenium WebDriver
 summary:
   en: >-
-    Browser tests with selenium-webdriver 4.55.0, run by the chosen test runner: page objects for the demo pages and a
-    login test tagged @smoke. BROWSER picks Chrome, Edge or Firefox; Selenium Manager downloads the driver on first use.
+    Browser tests with selenium-webdriver 4.55.0, run by the chosen test runner; the example tests add page objects for
+    the demo pages and a login test tagged @smoke. BROWSER picks Chrome, Edge or Firefox; Selenium Manager downloads the driver on first use.
   uk: >-
-    Браузерні тести з selenium-webdriver 4.55.0, які запускає обраний тест-раннер: page object для демо-сторінок і тест
-    входу з тегом @smoke. BROWSER обирає Chrome, Edge або Firefox; Selenium Manager завантажує драйвер під час першого
+    Браузерні тести з selenium-webdriver 4.55.0, які запускає обраний тест-раннер; приклади тестів додають page object
+    для демо-сторінок і тест входу з тегом @smoke. BROWSER обирає Chrome, Edge або Firefox; Selenium Manager завантажує драйвер під час першого
     запуску.
 details:
   en: >-

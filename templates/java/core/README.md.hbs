@@ -1750,6 +1750,16 @@ Every project uses these patterns; they are not options.
   in parallel.
 {{/unless}}
 {{/if}}
+{{#if (or has.appiumAndroid has.appiumIos)}}
+{{#if project.includeExamples}}
+- **Screen Object** (the Page Object of an app): `mobile.screens.LoginScreen` holds the locators and actions of one app
+  screen; the tests make the assertions.
+{{/if}}
+- **Base Screen**: `mobile.screens.BaseScreen` fills the annotated fields of every screen object with lazy Appium
+  locators that wait up to `timeout.seconds`.
+- **Factory**: `MobileDriverFactory` creates the Appium session from `MobileConfig` and `MobileCapabilities`, so tests
+  never construct a driver.
+{{/if}}
 - **Factory** for test data: `TestDataFactory` creates unique, run-scoped data; `TeardownRegistry` keeps the cleanup
   actions per test thread (**ThreadLocal**).
 - **Builder**: `UserBuilder.aUser().withName("ada").build()` sets only the fields a test cares about.
