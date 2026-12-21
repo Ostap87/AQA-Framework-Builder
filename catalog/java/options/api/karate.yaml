@@ -62,7 +62,7 @@ depth: full
 module: api
 versions:
   - label: current
-    version: 2.1.4
+    version: 2.1.5
     artifacts:
       # JUnit is a provided dependency of karate-junit6: the project's junit-jupiter (runner option) is on the classpath.
       - groupId: io.karatelabs
@@ -70,12 +70,12 @@ versions:
         scope: test
       - groupId: org.wiremock
         artifactId: wiremock-standalone
-        version: 3.13.2
+        version: 3.13.3
         scope: compile
 templates:
   - api-common
   - api-karate
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/karatelabs/karate-junit6/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/karatelabs/karate-core/2.1.4/karate-core-2.1.4.pom

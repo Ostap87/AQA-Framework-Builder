@@ -35,14 +35,14 @@ depth: full
 module: db
 versions:
   - label: current
-    version: 2.4.7
+    version: 2.4.8
     artifacts: []
     packages:
       - name: pymssql
-        version: 2.4.7
+        version: 2.4.8
         dev: true
 templates: [db-sql, db-mssql]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://pypi.org/project/pymssql/
   - https://pymssql.readthedocs.io/en/latest/intro.html

@@ -23,13 +23,13 @@ depth: dependency
 module: db
 versions:
   - label: current
-    version: 12.2.2
+    version: 12.2.3
     artifacts: []
     packages:
       - name: "@testcontainers/mysql"
-        version: 12.2.2
+        version: 12.2.3
         dev: true
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@testcontainers/mysql
   - https://node.testcontainers.org/modules/mysql/

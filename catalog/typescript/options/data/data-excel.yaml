@@ -45,15 +45,15 @@ depth: wired
 module: core
 versions:
   - label: current
-    version: 9.3.26
+    version: 9.3.29
     artifacts: []
     packages:
       - name: read-excel-file
-        version: 9.3.26
+        version: 9.3.29
       - name: fflate
         version: 0.8.4
 templates: [data-files]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/read-excel-file
   - https://gitlab.com/catamphetamine/read-excel-file

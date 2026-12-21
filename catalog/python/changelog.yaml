@@ -4,6 +4,131 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.11
+    date: 2026-12-21
+    source: freshness bot
+    summary:
+      en: "Freshness bot: 29 version bump(s) from PyPI."
+      uk: "Бот свіжості: оновлено версій із PyPI: 29."
+    notes:
+      - en: "`authlib` 1.9.11 → 1.9.12 (options: auth-client)."
+        uk: "`authlib` 1.9.11 → 1.9.12 (опції: auth-client)."
+      - en: "`boto3-stubs` 1.44.23 → 1.45.4 (options: aws-sdk, aws-secrets-manager)."
+        uk: "`boto3-stubs` 1.44.23 → 1.45.4 (опції: aws-sdk, aws-secrets-manager)."
+      - en: "`faker` 40.69.0 → 40.83.0 (options: faker)."
+        uk: "`faker` 40.69.0 → 40.83.0 (опції: faker)."
+      - en: "`google-cloud-storage` 3.18.1 → 3.18.2 (options: google-cloud)."
+        uk: "`google-cloud-storage` 3.18.1 → 3.18.2 (опції: google-cloud)."
+      - en: "`hypothesis` 6.173.3 → 6.177.1 (options: hypothesis)."
+        uk: "`hypothesis` 6.173.3 → 6.177.1 (опції: hypothesis)."
+      - en: "`mypy` 2.4.1 → 2.5.0 (options: mypy)."
+        uk: "`mypy` 2.4.1 → 2.5.0 (опції: mypy)."
+      - en: "`pact-python` 4.2.0 → 4.3.0 (options: pact)."
+        uk: "`pact-python` 4.2.0 → 4.3.0 (опції: pact)."
+      - en: "`pact-python-ffi` 0.5.13.0 → 0.5.14.0 (options: pact)."
+        uk: "`pact-python-ffi` 0.5.13.0 → 0.5.14.0 (опції: pact)."
+      - en: "`pika` 1.5.1 → 1.5.2 (options: rabbitmq)."
+        uk: "`pika` 1.5.1 → 1.5.2 (опції: rabbitmq)."
+      - en: "`playwright` 1.66.0 → 1.66.1 (options: playwright-request, playwright-web)."
+        uk: "`playwright` 1.66.0 → 1.66.1 (опції: playwright-request, playwright-web)."
+      - en: "`protobuf` 7.37.0 → 7.37.1 (options: grpc, protobuf)."
+        uk: "`protobuf` 7.37.0 → 7.37.1 (опції: grpc, protobuf)."
+      - en: "`pymssql` 2.4.7 → 2.4.8 (options: mssql)."
+        uk: "`pymssql` 2.4.7 → 2.4.8 (опції: mssql)."
+      - en: "`pypdf` 7.4.0 → 7.4.1 (options: pypdf)."
+        uk: "`pypdf` 7.4.0 → 7.4.1 (опції: pypdf)."
+      - en: "`pysnmp` 7.1.36 → 7.1.38 (options: snmp)."
+        uk: "`pysnmp` 7.1.36 → 7.1.38 (опції: snmp)."
+      - en: "`pyyaml` 6.0.4 → 6.0.5 (options: data-yaml)."
+        uk: "`pyyaml` 6.0.4 → 6.0.5 (опції: data-yaml)."
+      - en: "`redis` 8.2.0 → 8.2.1 (options: redis)."
+        uk: "`redis` 8.2.0 → 8.2.1 (опції: redis)."
+      - en: "`ruff` 0.17.7 → 0.17.8 (options: openapi, ruff)."
+        uk: "`ruff` 0.17.7 → 0.17.8 (опції: openapi, ruff)."
+      - en: "`schemathesis` 4.36.1 → 4.36.3 (options: schemathesis)."
+        uk: "`schemathesis` 4.36.1 → 4.36.3 (опції: schemathesis)."
+      - en: "`seleniumbase` 4.60.2 → 4.60.3 (options: seleniumbase)."
+        uk: "`seleniumbase` 4.60.2 → 4.60.3 (опції: seleniumbase)."
+      - en: "`sqlmodel` 0.0.50 → 0.0.51 (options: sqlmodel)."
+        uk: "`sqlmodel` 0.0.50 → 0.0.51 (опції: sqlmodel)."
+      - en: "`types-authlib` 1.9.10.20261123 → 1.9.12.20261218 (options: auth-client)."
+        uk: "`types-authlib` 1.9.10.20261123 → 1.9.12.20261218 (опції: auth-client)."
+      - en: "`types-grpcio` 1.85.0.20261122 → 1.86.1.20261217 (options: grpc, protobuf)."
+        uk: "`types-grpcio` 1.85.0.20261122 → 1.86.1.20261217 (опції: grpc, protobuf)."
+      - en: "`types-openpyxl` 3.1.5.20261204 → 3.1.5.20261216 (options: data-excel)."
+        uk: "`types-openpyxl` 3.1.5.20261204 → 3.1.5.20261216 (опції: data-excel)."
+      - en: "`types-peewee` 4.5.3.20261126 → 4.5.3.20261217 (options: peewee)."
+        uk: "`types-peewee` 4.5.3.20261126 → 4.5.3.20261217 (опції: peewee)."
+      - en: "`types-protobuf` 7.35.1.20261122 → 7.37.0.20261218 (options: grpc, protobuf)."
+        uk: "`types-protobuf` 7.35.1.20261122 → 7.37.0.20261218 (опції: grpc, protobuf)."
+      - en: "`types-pymysql` 1.2.4.20261204 → 1.2.4.20261216 (options: mariadb, mysql)."
+        uk: "`types-pymysql` 1.2.4.20261204 → 1.2.4.20261216 (опції: mariadb, mysql)."
+      - en: "`types-pyserial` 3.5.0.20261206 → 3.5.0.20261216 (options: serial)."
+        uk: "`types-pyserial` 3.5.0.20261206 → 3.5.0.20261216 (опції: serial)."
+      - en: "`types-pyyaml` 6.0.12.20261206 → 6.0.12.20261217 (options: data-yaml)."
+        uk: "`types-pyyaml` 6.0.12.20261206 → 6.0.12.20261217 (опції: data-yaml)."
+      - en: "`uv` 0.13.15 → 0.13.17 (options: python-312, python-313, python-314, python-315)."
+        uk: "`uv` 0.13.15 → 0.13.17 (опції: python-312, python-313, python-314, python-315)."
+    changes:
+      options:
+        changed:
+          - id: auth-client
+            name: OIDC token client
+            versions: { from: [ 1.9.11 ], to: [ 1.9.12 ] }
+          - id: data-yaml
+            name: YAML test data (PyYAML)
+            versions: { from: [ 6.0.4 ], to: [ 6.0.5 ] }
+          - id: faker
+            name: Faker
+            versions: { from: [ 40.69.0 ], to: [ 40.83.0 ] }
+          - id: google-cloud
+            name: Google Cloud Storage (google-cloud-storage)
+            versions: { from: [ 3.18.1 ], to: [ 3.18.2 ] }
+          - id: hypothesis
+            name: Hypothesis (property-based tests)
+            versions: { from: [ 6.173.3 ], to: [ 6.177.1 ] }
+          - id: mssql
+            name: SQL Server (pymssql)
+            versions: { from: [ 2.4.7 ], to: [ 2.4.8 ] }
+          - id: mypy
+            name: mypy
+            versions: { from: [ 2.4.1 ], to: [ 2.5.0 ] }
+          - id: pact
+            name: Pact (pact-python)
+            versions: { from: [ 4.2.0 ], to: [ 4.3.0 ] }
+          - id: playwright-request
+            name: Playwright APIRequestContext
+            versions: { from: [ 1.66.0 ], to: [ 1.66.1 ] }
+          - id: playwright-web
+            name: Playwright browser tests
+            versions: { from: [ 1.66.0 ], to: [ 1.66.1 ] }
+          - id: protobuf
+            name: Protobuf payloads (protobuf)
+            versions: { from: [ 7.37.0 ], to: [ 7.37.1 ] }
+          - id: pypdf
+            name: pypdf
+            versions: { from: [ 7.4.0 ], to: [ 7.4.1 ] }
+          - id: rabbitmq
+            name: RabbitMQ (pika)
+            versions: { from: [ 1.5.1 ], to: [ 1.5.2 ] }
+          - id: redis
+            name: Redis (redis-py)
+            versions: { from: [ 8.2.0 ], to: [ 8.2.1 ] }
+          - id: ruff
+            name: Ruff
+            versions: { from: [ 0.17.7 ], to: [ 0.17.8 ] }
+          - id: schemathesis
+            name: Schemathesis (property-based API tests)
+            versions: { from: [ 4.36.1 ], to: [ 4.36.3 ] }
+          - id: seleniumbase
+            name: SeleniumBase browser tests
+            versions: { from: [ 4.60.2 ], to: [ 4.60.3 ] }
+          - id: snmp
+            name: SNMP (pysnmp)
+            versions: { from: [ 7.1.36 ], to: [ 7.1.38 ] }
+          - id: sqlmodel
+            name: SQLModel
+            versions: { from: [ 0.0.50 ], to: [ 0.0.51 ] }
   - catalogVersion: 2026.12.10
     date: 2026-12-20
     source: plan 9i

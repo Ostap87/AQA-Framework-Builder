@@ -78,7 +78,7 @@ versions:
       # Avro brings jackson-core 2.22.1; keeps every Jackson module on the 2.21.9 line of the jackson2 option (as minio).
       - groupId: com.fasterxml.jackson
         artifactId: jackson-bom
-        version: 2.21.9
+        version: 2.21.10
         versionLine: "2.21"
         scope: import
         type: pom
@@ -101,7 +101,7 @@ versions:
         managedOnly: true
 templates:
   - protocols-avro
-verifiedAt: "2026-12-09"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/apache/avro/avro/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/apache/avro/avro/1.12.2/avro-1.12.2.pom

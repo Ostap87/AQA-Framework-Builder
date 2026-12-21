@@ -41,14 +41,14 @@ depth: wired
 module: db
 versions:
   - label: current
-    version: 5.16.0
+    version: 5.17.0
     artifacts:
       - groupId: org.mongodb
         artifactId: mongodb-driver-sync
         scope: compile
 templates:
   - db-mongodb
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/mongodb/mongodb-driver-sync/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/mongodb/mongodb-driver-sync/5.16.0/mongodb-driver-sync-5.16.0.pom

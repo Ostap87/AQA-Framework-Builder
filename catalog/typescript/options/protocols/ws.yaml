@@ -32,16 +32,16 @@ depth: full
 module: protocols
 versions:
   - label: current
-    version: 8.23.2
+    version: 8.23.4
     artifacts: []
     packages:
       - name: ws
-        version: 8.23.2
+        version: 8.23.4
       - name: "@types/ws"
         version: 8.18.2
         dev: true
 templates: [ws]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/ws
   - https://www.npmjs.com/package/@types/ws

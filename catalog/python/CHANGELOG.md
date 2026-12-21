@@ -12,6 +12,62 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.11 - 2026-12-21
+
+Freshness bot: 29 version bump(s) from PyPI. _(freshness bot)_
+
+- `authlib` 1.9.11 → 1.9.12 (options: auth-client).
+- `boto3-stubs` 1.44.23 → 1.45.4 (options: aws-sdk, aws-secrets-manager).
+- `faker` 40.69.0 → 40.83.0 (options: faker).
+- `google-cloud-storage` 3.18.1 → 3.18.2 (options: google-cloud).
+- `hypothesis` 6.173.3 → 6.177.1 (options: hypothesis).
+- `mypy` 2.4.1 → 2.5.0 (options: mypy).
+- `pact-python` 4.2.0 → 4.3.0 (options: pact).
+- `pact-python-ffi` 0.5.13.0 → 0.5.14.0 (options: pact).
+- `pika` 1.5.1 → 1.5.2 (options: rabbitmq).
+- `playwright` 1.66.0 → 1.66.1 (options: playwright-request, playwright-web).
+- `protobuf` 7.37.0 → 7.37.1 (options: grpc, protobuf).
+- `pymssql` 2.4.7 → 2.4.8 (options: mssql).
+- `pypdf` 7.4.0 → 7.4.1 (options: pypdf).
+- `pysnmp` 7.1.36 → 7.1.38 (options: snmp).
+- `pyyaml` 6.0.4 → 6.0.5 (options: data-yaml).
+- `redis` 8.2.0 → 8.2.1 (options: redis).
+- `ruff` 0.17.7 → 0.17.8 (options: openapi, ruff).
+- `schemathesis` 4.36.1 → 4.36.3 (options: schemathesis).
+- `seleniumbase` 4.60.2 → 4.60.3 (options: seleniumbase).
+- `sqlmodel` 0.0.50 → 0.0.51 (options: sqlmodel).
+- `types-authlib` 1.9.10.20261123 → 1.9.12.20261218 (options: auth-client).
+- `types-grpcio` 1.85.0.20261122 → 1.86.1.20261217 (options: grpc, protobuf).
+- `types-openpyxl` 3.1.5.20261204 → 3.1.5.20261216 (options: data-excel).
+- `types-peewee` 4.5.3.20261126 → 4.5.3.20261217 (options: peewee).
+- `types-protobuf` 7.35.1.20261122 → 7.37.0.20261218 (options: grpc, protobuf).
+- `types-pymysql` 1.2.4.20261204 → 1.2.4.20261216 (options: mariadb, mysql).
+- `types-pyserial` 3.5.0.20261206 → 3.5.0.20261216 (options: serial).
+- `types-pyyaml` 6.0.12.20261206 → 6.0.12.20261217 (options: data-yaml).
+- `uv` 0.13.15 → 0.13.17 (options: python-312, python-313, python-314, python-315).
+
+### Changed
+
+- **OIDC token client** (`auth-client`): 1.9.11 → 1.9.12.
+- **YAML test data (PyYAML)** (`data-yaml`): 6.0.4 → 6.0.5.
+- **Faker** (`faker`): 40.69.0 → 40.83.0.
+- **Google Cloud Storage (google-cloud-storage)** (`google-cloud`): 3.18.1 → 3.18.2.
+- **Hypothesis (property-based tests)** (`hypothesis`): 6.173.3 → 6.177.1.
+- **SQL Server (pymssql)** (`mssql`): 2.4.7 → 2.4.8.
+- **mypy** (`mypy`): 2.4.1 → 2.5.0.
+- **Pact (pact-python)** (`pact`): 4.2.0 → 4.3.0.
+- **Playwright APIRequestContext** (`playwright-request`): 1.66.0 → 1.66.1.
+- **Playwright browser tests** (`playwright-web`): 1.66.0 → 1.66.1.
+- **Protobuf payloads (protobuf)** (`protobuf`): 7.37.0 → 7.37.1.
+- **pypdf** (`pypdf`): 7.4.0 → 7.4.1.
+- **RabbitMQ (pika)** (`rabbitmq`): 1.5.1 → 1.5.2.
+- **Redis (redis-py)** (`redis`): 8.2.0 → 8.2.1.
+- **Ruff** (`ruff`): 0.17.7 → 0.17.8.
+- **Schemathesis (property-based API tests)** (`schemathesis`): 4.36.1 → 4.36.3.
+- **SeleniumBase browser tests** (`seleniumbase`): 4.60.2 → 4.60.3.
+- **SNMP (pysnmp)** (`snmp`): 7.1.36 → 7.1.38.
+- **SQLModel** (`sqlmodel`): 0.0.50 → 0.0.51.
+
 ## 2026.12.10 - 2026-12-20
 
 Python gains the fourteen domain presets and eight starters of Java and TypeScript; fb freshness, status and metrics check PyPI; fb upgrade upgrades Python projects; the wizard shows build-time estimates per package manager; the SNMP device works while Playwright's sync API runs an event loop. _(plan 9i)_

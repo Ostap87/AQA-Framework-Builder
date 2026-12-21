@@ -33,15 +33,15 @@ depth: wired
 module: core
 versions:
   - label: current
-    version: 2.15.1
+    version: 2.15.2
     artifacts: []
     packages:
       - name: monocart-reporter
-        version: 2.15.1
+        version: 2.15.2
         dev: true
 # No template folder of its own: the reporter is wired in templates/typescript/core/playwright.config.ts.hbs
 # (has.monocartReporter).
-verifiedAt: "2026-12-12"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/monocart-reporter
   - https://github.com/cenfun/monocart-reporter

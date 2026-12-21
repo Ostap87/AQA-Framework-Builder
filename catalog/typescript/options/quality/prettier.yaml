@@ -35,17 +35,17 @@ depth: wired
 module: root
 versions:
   - label: current
-    version: 3.10.2
+    version: 3.10.3
     artifacts: []
     packages:
       - name: prettier
-        version: 3.10.2
+        version: 3.10.3
         dev: true
     scripts:
       format: prettier --write .
       "format:check": prettier --check .
 templates: [prettier]
-verifiedAt: "2026-12-12"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/prettier
   - https://prettier.io/docs/

@@ -33,20 +33,20 @@ depth: dependency
 module: core
 versions:
   - label: current
-    version: 5.0.2
+    version: 5.0.3
     requiresAnyOf: [java-17, java-21]
     artifacts:
       - groupId: io.github.classgraph
         artifactId: classgraph
         scope: compile
   - label: current
-    version: 6.0.2
+    version: 6.0.3
     requiresAnyOf: [java-25]
     artifacts:
       - groupId: io.github.classgraph
         artifactId: classgraph
         scope: compile
-verifiedAt: "2026-12-06"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/github/classgraph/classgraph/maven-metadata.xml
   - https://github.com/classgraph/classgraph

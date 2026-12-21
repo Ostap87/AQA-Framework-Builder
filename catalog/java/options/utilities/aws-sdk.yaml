@@ -53,7 +53,7 @@ depth: dependency
 module: core
 versions:
   - label: current
-    version: 2.59.16
+    version: 2.61.4
     artifacts:
       - groupId: software.amazon.awssdk
         artifactId: bom
@@ -84,7 +84,7 @@ versions:
         version: 2.0.20
         scope: compile
         managedOnly: true
-verifiedAt: "2026-12-06"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/software/amazon/awssdk/bom/maven-metadata.xml
   - https://repo1.maven.org/maven2/software/amazon/awssdk/s3/maven-metadata.xml

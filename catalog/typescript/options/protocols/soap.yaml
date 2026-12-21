@@ -33,13 +33,13 @@ depth: full
 module: protocols
 versions:
   - label: current
-    version: 1.14.2
+    version: 1.15.0
     artifacts: []
     packages:
       - name: soap
-        version: 1.14.2
+        version: 1.15.0
 templates: [protocols-http, soap]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/soap
   - https://github.com/vpulim/node-soap

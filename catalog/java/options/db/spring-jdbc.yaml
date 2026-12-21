@@ -25,7 +25,7 @@ autoInclude:
     unlessSelected: [mysql, mariadb, oracle, mssql, sqlite, h2]
 versions:
   - label: current
-    version: 7.1.0
+    version: 7.1.1
     artifacts:
       - groupId: org.springframework
         artifactId: spring-jdbc
@@ -40,7 +40,7 @@ versions:
 templates:
   - db-common
   - db-spring-jdbc
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/springframework/spring-jdbc/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/springframework/spring-framework-bom/7.1.0/spring-framework-bom-7.1.0.pom

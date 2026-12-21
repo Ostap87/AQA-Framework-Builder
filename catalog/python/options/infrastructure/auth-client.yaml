@@ -38,20 +38,20 @@ depth: dependency
 module: core
 versions:
   - label: current
-    version: 1.9.11
+    version: 1.9.12
     artifacts: []
     packages:
       - name: authlib
-        version: 1.9.11
+        version: 1.9.12
         dev: true
       - name: types-authlib
-        version: 1.9.10.20261123
+        version: 1.9.12.20261218
         dev: true
       - name: requests
         version: 2.34.2
         dev: true
 templates: [infra-base, infra-auth]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://pypi.org/project/Authlib/
   - https://pypi.org/project/types-Authlib/

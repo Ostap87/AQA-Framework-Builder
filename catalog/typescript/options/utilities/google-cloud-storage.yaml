@@ -44,27 +44,27 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 9.0.0
+    version: 9.1.0
     artifacts: []
     packages:
       - name: "@google-cloud/storage"
-        version: 9.0.0
+        version: 9.1.0
         # The example passes a google-auth-library client to Storage: one copy of the library keeps their types the same
         # (pnpm and Yarn may otherwise resolve another version for @google-cloud/storage).
         pinDependencies: [google-auth-library]
       - name: google-auth-library
-        version: 11.4.0
+        version: 11.4.1
       - name: testcontainers
-        version: 12.2.2
+        version: 12.2.3
         dev: true
       - name: "@testcontainers/gcloud"
-        version: 12.2.2
+        version: 12.2.3
         dev: true
     # The install scripts of the Testcontainers dependencies (SSH tunnels, a CPU feature probe, protobufjs) are not needed.
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [util-gcs, docker-tests]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@google-cloud/storage
   - https://github.com/googleapis/nodejs-storage

@@ -12,6 +12,109 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.31 - 2026-12-21
+
+Freshness bot: 50 version bump(s) from Maven Central. _(freshness bot)_
+
+- `ca.uhn.hapi.fhir:hapi-fhir-base`, `ca.uhn.hapi.fhir:hapi-fhir-structures-r4` 9.0.0 → 9.0.1 (options: hapi-fhir).
+- `ch.qos.logback:logback-classic` 1.6.8 → 1.6.10 (options: slf4j-logback).
+- `com.fasterxml.jackson.core:jackson-databind` 2.21.9 → 2.21.10 (options: jackson2).
+- `com.fasterxml.jackson.dataformat:jackson-dataformat-yaml` 2.21.9 → 2.21.10 (options: jackson2-yaml).
+- `com.fasterxml.jackson:jackson-bom` 2.21.9 → 2.21.10 (options: avro, axe-playwright, axe-selenium, azure-sdk, cucumber, google-cloud, minio, serenity).
+- `com.google.cloud:libraries-bom` 26.94.0 → 26.97.0 (options: google-cloud).
+- `com.google.protobuf:protobuf-java`, `com.google.protobuf:protobuf-java-util`, `com.google.protobuf:protoc` 4.36.2 → 4.37.1 (options: protobuf-java).
+- `com.icegreen:greenmail` 2.1.16 → 2.1.18 (options: greenmail).
+- `com.microsoft.playwright:playwright` 1.66.0 → 1.66.1 (options: playwright, playwright-api).
+- `com.nimbusds:nimbus-jose-jwt` 10.11 → 10.11.1 (options: nimbus-jose-jwt).
+- `com.rabbitmq:amqp-client` 5.38.0 → 5.39.0 (options: rabbitmq).
+- `com.squareup.okhttp3:okhttp` 4.12.0 → 4.12.1 (options: okhttp, websocket-okhttp).
+- `io.gatling.gradle:io.gatling.gradle.gradle.plugin` 3.16.1 → 3.17.0 (options: gatling).
+- `io.gatling.highcharts:gatling-charts-highcharts` 3.16.1 → 3.17.0 (options: gatling).
+- `io.gatling:gatling-maven-plugin` 4.22.4 → 4.23.0 (options: gatling).
+- `io.github.bonigarcia:selenium-jupiter` 6.3.2 → 6.4.0 (options: selenium-jupiter).
+- `io.github.cdimascio:dotenv-java` 3.2.0 → 3.3.0 (options: dotenv).
+- `io.github.classgraph:classgraph` 5.0.2 → 5.0.3 (options: classgraph).
+- `io.github.classgraph:classgraph` 6.0.2 → 6.0.3 (options: classgraph).
+- `io.karatelabs:karate-junit6` 2.1.4 → 2.1.5 (options: karate).
+- `io.netty:netty-bom` 4.2.19.Final → 4.2.22.Final (options: azure-sdk, mqtt-hivemq, opcua-milo).
+- `io.opentelemetry:opentelemetry-bom` 1.68.0 → 1.69.1 (options: google-cloud).
+- `io.qameta.allure:allure-bom`, `io.qameta.allure:allure-jupiter`, `io.qameta.allure:allure-testng` 3.1.1 → 3.2.0 (options: allure, allure-cucumber).
+- `io.qase:qase-junit5-reporter` 4.1.67 → 4.1.71 (options: qase).
+- `io.qase:qase-testng-reporter` 4.1.67 → 4.1.71 (options: qase).
+- `io.rest-assured:json-path-gpath`, `io.rest-assured:rest-assured`, `io.rest-assured:rest-assured-bom`, `io.rest-assured:xml-path-gpath` 7.0.0 → 7.0.1 (options: rest-assured).
+- `io.smallrye.config:smallrye-config` 4.3.0 → 4.3.1 (options: smallrye-config).
+- `net.serenity-bdd:serenity-screenplay`, `net.serenity-bdd:serenity-screenplay-webdriver` 5.4.2 → 5.4.3 (options: screenplay).
+- `org.apache.groovy:groovy-bom` 5.1.3 → 5.1.4 (options: rest-assured).
+- `org.apache.poi:poi-ooxml` 6.0.0 → 6.0.1 (options: data-excel).
+- `org.awaitility:awaitility` 4.4.0 → 4.4.1 (options: awaitility).
+- `org.eclipse.milo:milo-sdk-client`, `org.eclipse.milo:milo-sdk-server` 1.1.8 → 1.2.0 (options: opcua-milo).
+- `org.flywaydb:flyway-core` 13.13.0 → 13.15.0 (options: flyway).
+- `org.flywaydb:flyway-database-oracle` 13.13.0 → 13.15.0 (options: flyway-oracle).
+- `org.flywaydb:flyway-database-postgresql` 13.13.0 → 13.15.0 (options: flyway-postgresql).
+- `org.flywaydb:flyway-mysql` 13.13.0 → 13.15.0 (options: flyway-mysql).
+- `org.flywaydb:flyway-sqlserver` 13.13.0 → 13.15.0 (options: flyway-sqlserver).
+- `org.hibernate.orm:hibernate-core` 7.4.17.Final → 7.4.18.Final (options: hibernate).
+- `org.liquibase:liquibase-core` 5.0.4 → 5.0.5 (options: liquibase).
+- `org.mongodb:mongodb-driver-sync` 5.16.0 → 5.17.0 (options: mongodb).
+- `org.owasp.dependencycheck:org.owasp.dependencycheck.gradle.plugin` 13.0.0 → 13.1.0 (options: dependency-check).
+- `org.owasp:dependency-check-maven` 13.0.0 → 13.1.0 (options: dependency-check).
+- `org.seleniumhq.selenium:selenium-bom`, `org.seleniumhq.selenium:selenium-java` 4.54.0 → 4.55.0 (options: appium-android, appium-ios, selenide, selenium).
+- `org.springframework:spring-context`, `org.springframework:spring-test` 7.1.0 → 7.1.1 (options: spring-di).
+- `org.springframework:spring-jdbc` 7.1.0 → 7.1.1 (options: spring-jdbc).
+- `org.wiremock:wiremock-standalone` 3.13.2 → 3.13.3 (options: java-httpclient, karate, okhttp, playwright-api, rest-assured, retrofit).
+- `org.xerial:sqlite-jdbc` 3.54.1.0 → 3.55.0.0 (options: sqlite).
+- `software.amazon.awssdk:bom` 2.59.16 → 2.61.4 (options: aws-sdk, aws-secrets-manager).
+- `tools.jackson.core:jackson-databind`, `tools.jackson.dataformat:jackson-dataformat-yaml` 3.1.9 → 3.1.10 (options: data-json, hapi-fhir, jackson3, jackson3-yaml).
+- `tools.jackson.core:jackson-databind`, `tools.jackson.dataformat:jackson-dataformat-yaml` 3.3.0 → 3.3.1 (options: jackson3, jackson3-yaml).
+
+### Changed
+
+- **Allure Report 2** (`allure`): 3.1.1, 2.35.6 → 3.2.0, 2.35.6.
+- **Allure adapter for Cucumber** (`allure-cucumber`): 3.1.1, 2.35.6 → 3.2.0, 2.35.6.
+- **Awaitility** (`awaitility`): 4.4.0 → 4.4.1.
+- **AWS SDK for Java 2 (S3)** (`aws-sdk`): 2.59.16 → 2.61.4.
+- **AWS Secrets Manager** (`aws-secrets-manager`): 2.59.16 → 2.61.4.
+- **ClassGraph** (`classgraph`): 6.0.2, 5.0.2 → 6.0.3, 5.0.3.
+- **Excel test data** (`data-excel`): 6.0.0, 5.5.1 → 6.0.1, 5.5.1.
+- **JSON test data** (`data-json`): 3.1.9, 2.21.9, 2.15.0 → 3.1.10, 2.21.9, 2.15.0.
+- **OWASP Dependency-Check** (`dependency-check`): 13.0.0 → 13.1.0.
+- **dotenv-java** (`dotenv`): 3.2.0 → 3.3.0.
+- **Flyway** (`flyway`): 13.13.0, 12.11.0 → 13.15.0, 12.11.0.
+- **Flyway MySQL and MariaDB support** (`flyway-mysql`): 13.13.0, 12.11.0 → 13.15.0, 12.11.0.
+- **Flyway Oracle support** (`flyway-oracle`): 13.13.0, 12.11.0 → 13.15.0, 12.11.0.
+- **Flyway PostgreSQL support** (`flyway-postgresql`): 13.13.0, 12.11.0 → 13.15.0, 12.11.0.
+- **Flyway SQL Server support** (`flyway-sqlserver`): 13.13.0, 12.11.0 → 13.15.0, 12.11.0.
+- **Gatling** (`gatling`): 3.16.1 → 3.17.0.
+- **Google Cloud Storage** (`google-cloud`): 26.94.0 → 26.97.0.
+- **GreenMail** (`greenmail`): 2.1.16 → 2.1.18.
+- **HAPI FHIR (FHIR R4)** (`hapi-fhir`): 9.0.0 → 9.0.1.
+- **Hibernate ORM** (`hibernate`): 7.4.17.Final, 6.6.59.Final → 7.4.18.Final, 6.6.59.Final.
+- **Jackson 2** (`jackson2`): 2.21.9 → 2.21.10.
+- **Jackson 2 YAML** (`jackson2-yaml`): 2.21.9 → 2.21.10.
+- **Jackson 3** (`jackson3`): 3.3.0, 3.1.9 → 3.3.1, 3.1.10.
+- **Jackson 3 YAML** (`jackson3-yaml`): 3.3.0, 3.1.9 → 3.3.1, 3.1.10.
+- **Karate** (`karate`): 2.1.4 → 2.1.5.
+- **Liquibase** (`liquibase`): 5.0.4, 4.33.0 → 5.0.5, 4.33.0.
+- **MongoDB** (`mongodb`): 5.16.0 → 5.17.0.
+- **Nimbus JOSE + JWT** (`nimbus-jose-jwt`): 10.11 → 10.11.1.
+- **OkHttp** (`okhttp`): 4.12.0 → 4.12.1.
+- **OPC UA (Eclipse Milo)** (`opcua-milo`): 1.1.8 → 1.2.0.
+- **Playwright for Java** (`playwright`): 1.66.0 → 1.66.1.
+- **Playwright API (APIRequestContext)** (`playwright-api`): 1.66.0 → 1.66.1.
+- **Protocol Buffers (protobuf-java)** (`protobuf-java`): 4.36.2 → 4.37.1.
+- **Qase** (`qase`): 4.1.67 → 4.1.71.
+- **RabbitMQ (Java client)** (`rabbitmq`): 5.38.0 → 5.39.0.
+- **REST Assured** (`rest-assured`): 7.0.0, 6.3.0, 5.5.7 → 7.0.1, 6.3.0, 5.5.7.
+- **Screenplay (Serenity BDD)** (`screenplay`): 5.4.2 → 5.4.3.
+- **Selenium WebDriver 4** (`selenium`): 4.54.0 → 4.55.0.
+- **Selenium-Jupiter** (`selenium-jupiter`): 6.3.2 → 6.4.0.
+- **SLF4J + Logback** (`slf4j-logback`): 1.6.8 → 1.6.10.
+- **SmallRye Config** (`smallrye-config`): 4.3.0, 3.18.3 → 4.3.1, 3.18.3.
+- **Spring (dependency injection)** (`spring-di`): 7.1.0 → 7.1.1.
+- **Spring JdbcTemplate** (`spring-jdbc`): 7.1.0 → 7.1.1.
+- **SQLite** (`sqlite`): 3.54.1.0 → 3.55.0.0.
+- **WebSocket (OkHttp)** (`websocket-okhttp`): 4.12.0 → 4.12.1.
+
 ## 2026.12.30 - 2026-12-20
 
 Hardening: Docker Compose publishes every service port on 127.0.0.1 only; AuthClient accepts https only (http to localhost, 127.0.0.1 and ::1, or anywhere with AUTH_ALLOW_HTTP=true), checks the issuer of the discovery document, follows no redirects and refuses URLs with user info without echoing them; Selenium Grid in SeleniumGridContainerTest is published on 127.0.0.1 and RemoteBrowser masks hub credentials; Playwright 1.66.0 for Playwright for Java, the Playwright API and the Playwright server in Docker (image mcr.microsoft.com/playwright:v1.66.0-noble); the GitHub Actions workflow no longer keeps the git token after checkout (persist-credentials: false) and keeps uploaded artifacts 7 days instead of 90, and the Jenkinsfile deletes archived artifacts after 7 days. _(Пункти 30–32: hardening (Java hardening, Playwright 1.66.0, GitHub Actions))_

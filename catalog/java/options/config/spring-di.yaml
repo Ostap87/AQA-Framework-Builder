@@ -83,7 +83,7 @@ depth: wired
 module: core
 versions:
   - label: current
-    version: 7.1.0
+    version: 7.1.1
     requiresAnyOf: [junit6, testng]
     artifacts:
       - groupId: org.springframework
@@ -102,7 +102,7 @@ versions:
         managedOnly: true
 templates:
   - di-spring
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/springframework/spring-context/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/springframework/spring-test/maven-metadata.xml

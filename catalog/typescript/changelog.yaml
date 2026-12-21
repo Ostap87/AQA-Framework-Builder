@@ -4,6 +4,230 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.31
+    date: 2026-12-21
+    source: freshness bot
+    summary:
+      en: "Freshness bot: 50 version bump(s) from the npm registry."
+      uk: "Бот свіжості: оновлено версій із реєстру npm: 50."
+    notes:
+      - en: "`@aws-sdk/client-s3` 3.1189.0 → 3.1194.0 (options: aws-sdk-s3)."
+        uk: "`@aws-sdk/client-s3` 3.1189.0 → 3.1194.0 (опції: aws-sdk-s3)."
+      - en: "`@aws-sdk/client-secrets-manager` 3.1189.0 → 3.1194.0 (options: aws-secrets-manager)."
+        uk: "`@aws-sdk/client-secrets-manager` 3.1189.0 → 3.1194.0 (опції: aws-secrets-manager)."
+      - en: "`@gatling.io/cli`, `@gatling.io/core`, `@gatling.io/http` 3.16.102 → 3.17.0 (options: gatling-js)."
+        uk: "`@gatling.io/cli`, `@gatling.io/core`, `@gatling.io/http` 3.16.102 → 3.17.0 (опції: gatling-js)."
+      - en: "`@google-cloud/storage` 9.0.0 → 9.1.0 (options: google-cloud-storage)."
+        uk: "`@google-cloud/storage` 9.0.0 → 9.1.0 (опції: google-cloud-storage)."
+      - en: "`@pact-foundation/pact` 17.1.4 → 17.1.5 (options: pact)."
+        uk: "`@pact-foundation/pact` 17.1.4 → 17.1.5 (опції: pact)."
+      - en: "`@playwright/test` 1.66.0 → 1.66.1 (options: playwright-test)."
+        uk: "`@playwright/test` 1.66.0 → 1.66.1 (опції: playwright-test)."
+      - en: "`@reportportal/agent-js-playwright` 5.5.0 → 5.5.1 (options: reportportal)."
+        uk: "`@reportportal/agent-js-playwright` 5.5.0 → 5.5.1 (опції: reportportal)."
+      - en: "`@testcontainers/azurite` 12.2.2 → 12.2.3 (options: azure-storage-blob)."
+        uk: "`@testcontainers/azurite` 12.2.2 → 12.2.3 (опції: azure-storage-blob)."
+      - en: "`@testcontainers/gcloud` 12.2.2 → 12.2.3 (options: google-cloud-storage)."
+        uk: "`@testcontainers/gcloud` 12.2.2 → 12.2.3 (опції: google-cloud-storage)."
+      - en: "`@testcontainers/kafka` 12.2.2 → 12.2.3 (options: kafka)."
+        uk: "`@testcontainers/kafka` 12.2.2 → 12.2.3 (опції: kafka)."
+      - en: "`@testcontainers/localstack` 12.2.2 → 12.2.3 (options: aws-secrets-manager)."
+        uk: "`@testcontainers/localstack` 12.2.2 → 12.2.3 (опції: aws-secrets-manager)."
+      - en: "`@testcontainers/mariadb` 12.2.2 → 12.2.3 (options: testcontainers-mariadb)."
+        uk: "`@testcontainers/mariadb` 12.2.2 → 12.2.3 (опції: testcontainers-mariadb)."
+      - en: "`@testcontainers/mongodb` 12.2.2 → 12.2.3 (options: testcontainers-mongodb)."
+        uk: "`@testcontainers/mongodb` 12.2.2 → 12.2.3 (опції: testcontainers-mongodb)."
+      - en: "`@testcontainers/mssqlserver` 12.2.2 → 12.2.3 (options: testcontainers-mssql)."
+        uk: "`@testcontainers/mssqlserver` 12.2.2 → 12.2.3 (опції: testcontainers-mssql)."
+      - en: "`@testcontainers/mysql` 12.2.2 → 12.2.3 (options: testcontainers-mysql)."
+        uk: "`@testcontainers/mysql` 12.2.2 → 12.2.3 (опції: testcontainers-mysql)."
+      - en: "`@testcontainers/oraclefree` 12.2.2 → 12.2.3 (options: testcontainers-oracle)."
+        uk: "`@testcontainers/oraclefree` 12.2.2 → 12.2.3 (опції: testcontainers-oracle)."
+      - en: "`@testcontainers/postgresql` 12.2.2 → 12.2.3 (options: testcontainers-postgresql)."
+        uk: "`@testcontainers/postgresql` 12.2.2 → 12.2.3 (опції: testcontainers-postgresql)."
+      - en: "`@testcontainers/rabbitmq` 12.2.2 → 12.2.3 (options: rabbitmq)."
+        uk: "`@testcontainers/rabbitmq` 12.2.2 → 12.2.3 (опції: rabbitmq)."
+      - en: "`@testcontainers/redis` 12.2.2 → 12.2.3 (options: testcontainers-redis)."
+        uk: "`@testcontainers/redis` 12.2.2 → 12.2.3 (опції: testcontainers-redis)."
+      - en: "`@testcontainers/toxiproxy` 12.2.2 → 12.2.3 (options: toxiproxy)."
+        uk: "`@testcontainers/toxiproxy` 12.2.2 → 12.2.3 (опції: toxiproxy)."
+      - en: "`@testcontainers/vault` 12.2.2 → 12.2.3 (options: hashicorp-vault)."
+        uk: "`@testcontainers/vault` 12.2.2 → 12.2.3 (опції: hashicorp-vault)."
+      - en: "`@types/oracledb` 26.0.1 → 26.1.0 (options: oracle)."
+        uk: "`@types/oracledb` 26.0.1 → 26.1.0 (опції: oracle)."
+      - en: "`browserstack-node-sdk` 1.81.8 → 1.81.10 (options: browserstack-web)."
+        uk: "`browserstack-node-sdk` 1.81.8 → 1.81.10 (опції: browserstack-web)."
+      - en: "`eslint` 10.16.0 → 10.17.0 (options: eslint)."
+        uk: "`eslint` 10.16.0 → 10.17.0 (опції: eslint)."
+      - en: "`eslint-plugin-playwright` 2.12.2 → 2.12.3 (options: eslint)."
+        uk: "`eslint-plugin-playwright` 2.12.2 → 2.12.3 (опції: eslint)."
+      - en: "`google-auth-library` 11.4.0 → 11.4.1 (options: google-cloud-storage)."
+        uk: "`google-auth-library` 11.4.0 → 11.4.1 (опції: google-cloud-storage)."
+      - en: "`ioredis` 6.1.1 → 6.2.0 (options: ioredis)."
+        uk: "`ioredis` 6.1.1 → 6.2.0 (опції: ioredis)."
+      - en: "`knip` 6.55.0 → 6.56.2 (options: knip)."
+        uk: "`knip` 6.55.0 → 6.56.2 (опції: knip)."
+      - en: "`kysely` 0.29.9 → 0.29.10 (options: kysely)."
+        uk: "`kysely` 0.29.9 → 0.29.10 (опції: kysely)."
+      - en: "`lighthouse` 13.8.0 → 13.9.0 (options: lighthouse)."
+        uk: "`lighthouse` 13.8.0 → 13.9.0 (опції: lighthouse)."
+      - en: "`mariadb` 3.5.5 → 3.5.6 (options: mariadb)."
+        uk: "`mariadb` 3.5.5 → 3.5.6 (опції: mariadb)."
+      - en: "`mongodb` 7.10.0 → 7.10.1 (options: mongodb)."
+        uk: "`mongodb` 7.10.0 → 7.10.1 (опції: mongodb)."
+      - en: "`monocart-reporter` 2.15.1 → 2.15.2 (options: monocart-reporter)."
+        uk: "`monocart-reporter` 2.15.1 → 2.15.2 (опції: monocart-reporter)."
+      - en: "`mqtt` 5.17.0 → 5.18.0 (options: mqtt)."
+        uk: "`mqtt` 5.17.0 → 5.18.0 (опції: mqtt)."
+      - en: "`mssql` 12.8.4 → 12.8.9 (options: mssql)."
+        uk: "`mssql` 12.8.4 → 12.8.9 (опції: mssql)."
+      - en: "`msw` 3.0.10 → 3.0.11 (options: msw)."
+        uk: "`msw` 3.0.10 → 3.0.11 (опції: msw)."
+      - en: "`mysql2` 3.26.6 → 3.27.0 (options: mariadb-mysql2, mysql)."
+        uk: "`mysql2` 3.26.6 → 3.27.0 (опції: mariadb-mysql2, mysql)."
+      - en: "`node-opcua` 2.193.0 → 2.196.0 (options: node-opcua)."
+        uk: "`node-opcua` 2.193.0 → 2.196.0 (опції: node-opcua)."
+      - en: "`nodemailer` 10.6.6 → 10.6.7 (options: nodemailer)."
+        uk: "`nodemailer` 10.6.6 → 10.6.7 (опції: nodemailer)."
+      - en: "`playwright-core` 1.66.0 → 1.66.1 (options: axe-playwright)."
+        uk: "`playwright-core` 1.66.0 → 1.66.1 (опції: axe-playwright)."
+      - en: "`playwright-qase-reporter` 2.10.0 → 2.11.0 (options: qase)."
+        uk: "`playwright-qase-reporter` 2.10.0 → 2.11.0 (опції: qase)."
+      - en: "`pnpm` 12.29.0 → 12.30.1 (options: pnpm)."
+        uk: "`pnpm` 12.29.0 → 12.30.1 (опції: pnpm)."
+      - en: "`prettier` 3.10.2 → 3.10.3 (options: prettier)."
+        uk: "`prettier` 3.10.2 → 3.10.3 (опції: prettier)."
+      - en: "`read-excel-file` 9.3.26 → 9.3.29 (options: data-excel)."
+        uk: "`read-excel-file` 9.3.26 → 9.3.29 (опції: data-excel)."
+      - en: "`soap` 1.14.2 → 1.15.0 (options: soap)."
+        uk: "`soap` 1.14.2 → 1.15.0 (опції: soap)."
+      - en: "`tedious` 20.4.4 → 20.6.0 (options: tedious)."
+        uk: "`tedious` 20.4.4 → 20.6.0 (опції: tedious)."
+      - en: "`testcontainers` 12.2.2 → 12.2.3 (options: aws-sdk-s3, aws-secrets-manager, azure-storage-blob, google-cloud-storage, hashicorp-vault, kafka, keycloak, mailpit, minio, playwright-server, rabbitmq, testcontainers, toxiproxy)."
+        uk: "`testcontainers` 12.2.2 → 12.2.3 (опції: aws-sdk-s3, aws-secrets-manager, azure-storage-blob, google-cloud-storage, hashicorp-vault, kafka, keycloak, mailpit, minio, playwright-server, rabbitmq, testcontainers, toxiproxy)."
+      - en: "`typescript-eslint` 8.75.0 → 8.76.0 (options: eslint)."
+        uk: "`typescript-eslint` 8.75.0 → 8.76.0 (опції: eslint)."
+      - en: "`vite` 8.4.2 → 8.4.4 (options: vitest)."
+        uk: "`vite` 8.4.2 → 8.4.4 (опції: vitest)."
+      - en: "`ws` 8.23.2 → 8.23.4 (options: ws)."
+        uk: "`ws` 8.23.2 → 8.23.4 (опції: ws)."
+    changes:
+      options:
+        changed:
+          - id: aws-sdk-s3
+            name: AWS SDK for JavaScript v3 (Amazon S3)
+            versions: { from: [ 3.1189.0 ], to: [ 3.1194.0 ] }
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            versions: { from: [ 3.1189.0 ], to: [ 3.1194.0 ] }
+          - id: browserstack-web
+            name: BrowserStack Automate
+            versions: { from: [ 1.81.8 ], to: [ 1.81.10 ] }
+          - id: data-excel
+            name: Excel test data (read-excel-file)
+            versions: { from: [ 9.3.26 ], to: [ 9.3.29 ] }
+          - id: eslint
+            name: ESLint + typescript-eslint
+            versions: { from: [ 10.16.0 ], to: [ 10.17.0 ] }
+          - id: gatling-js
+            name: Gatling JS
+            versions: { from: [ 3.16.102 ], to: [ 3.17.0 ] }
+          - id: google-cloud-storage
+            name: Google Cloud Storage
+            versions: { from: [ 9.0.0 ], to: [ 9.1.0 ] }
+          - id: ioredis
+            name: Redis (ioredis)
+            versions: { from: [ 6.1.1 ], to: [ 6.2.0 ] }
+          - id: knip
+            name: Knip
+            versions: { from: [ 6.55.0 ], to: [ 6.56.2 ] }
+          - id: kysely
+            name: Kysely
+            versions: { from: [ 0.29.9 ], to: [ 0.29.10 ] }
+          - id: lighthouse
+            name: Lighthouse
+            versions: { from: [ 13.8.0 ], to: [ 13.9.0 ] }
+          - id: mariadb
+            name: MariaDB (MariaDB Connector/Node.js)
+            versions: { from: [ 3.5.5 ], to: [ 3.5.6 ] }
+          - id: mariadb-mysql2
+            name: mysql2 for MariaDB
+            versions: { from: [ 3.26.6 ], to: [ 3.27.0 ] }
+          - id: mongodb
+            name: MongoDB (Node.js driver)
+            versions: { from: [ 7.10.0 ], to: [ 7.10.1 ] }
+          - id: monocart-reporter
+            name: Monocart Reporter
+            versions: { from: [ 2.15.1 ], to: [ 2.15.2 ] }
+          - id: mqtt
+            name: MQTT (MQTT.js)
+            versions: { from: [ 5.17.0 ], to: [ 5.18.0 ] }
+          - id: mssql
+            name: SQL Server (node-mssql)
+            versions: { from: [ 12.8.4 ], to: [ 12.8.9 ] }
+          - id: msw
+            name: Mock Service Worker (MSW)
+            versions: { from: [ 3.0.10 ], to: [ 3.0.11 ] }
+          - id: mysql
+            name: MySQL (mysql2)
+            versions: { from: [ 3.26.6 ], to: [ 3.27.0 ] }
+          - id: node-opcua
+            name: OPC UA (node-opcua)
+            versions: { from: [ 2.193.0 ], to: [ 2.196.0 ] }
+          - id: nodemailer
+            name: Nodemailer
+            versions: { from: [ 10.6.6 ], to: [ 10.6.7 ] }
+          - id: pact
+            name: Pact JS
+            versions: { from: [ 17.1.4 ], to: [ 17.1.5 ] }
+          - id: playwright-test
+            name: Playwright Test
+            versions: { from: [ 1.66.0 ], to: [ 1.66.1 ] }
+          - id: pnpm
+            name: pnpm
+            versions: { from: [ 12.29.0 ], to: [ 12.30.1 ] }
+          - id: prettier
+            name: Prettier
+            versions: { from: [ 3.10.2 ], to: [ 3.10.3 ] }
+          - id: qase
+            name: Qase
+            versions: { from: [ 2.10.0 ], to: [ 2.11.0 ] }
+          - id: reportportal
+            name: ReportPortal
+            versions: { from: [ 5.5.0 ], to: [ 5.5.1 ] }
+          - id: soap
+            name: SOAP (soap)
+            versions: { from: [ 1.14.2 ], to: [ 1.15.0 ] }
+          - id: tedious
+            name: tedious
+            versions: { from: [ 20.4.4 ], to: [ 20.6.0 ] }
+          - id: testcontainers
+            name: Testcontainers
+            versions: { from: [ 12.2.2 ], to: [ 12.2.3 ] }
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            versions: { from: [ 12.2.2 ], to: [ 12.2.3 ] }
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            versions: { from: [ 12.2.2 ], to: [ 12.2.3 ] }
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            versions: { from: [ 12.2.2 ], to: [ 12.2.3 ] }
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            versions: { from: [ 12.2.2 ], to: [ 12.2.3 ] }
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database Free module
+            versions: { from: [ 12.2.2 ], to: [ 12.2.3 ] }
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            versions: { from: [ 12.2.2 ], to: [ 12.2.3 ] }
+          - id: testcontainers-redis
+            name: Testcontainers Redis module
+            versions: { from: [ 12.2.2 ], to: [ 12.2.3 ] }
+          - id: ws
+            name: WebSocket (ws)
+            versions: { from: [ 8.23.2 ], to: [ 8.23.4 ] }
   - catalogVersion: 2026.12.30
     date: 2026-12-20
     source: "Пункти 31–32: hardening (Playwright 1.66.0, GitHub Actions)"

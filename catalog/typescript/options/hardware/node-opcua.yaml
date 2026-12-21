@@ -55,13 +55,13 @@ depth: full
 module: hardware
 versions:
   - label: current
-    version: 2.193.0
+    version: 2.196.0
     artifacts: []
     packages:
       - name: node-opcua
-        version: 2.193.0
+        version: 2.196.0
 templates: [qat-core, qat-opcua]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/node-opcua
   - https://github.com/node-opcua/node-opcua

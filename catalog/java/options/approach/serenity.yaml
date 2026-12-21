@@ -82,7 +82,7 @@ versions:
       # Serenity brings jackson-core; the BOM keeps it on the Jackson line of the jackson2 option (keep both in step).
       - groupId: com.fasterxml.jackson
         artifactId: jackson-bom
-        version: 2.21.9
+        version: 2.21.10
         versionLine: "2.21"
         scope: import
         type: pom
@@ -109,7 +109,7 @@ templates:
   # Feature files and the config / users steps are shared with Cucumber.
   - bdd-scenarios
   - bdd-serenity
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://plugins.gradle.org/m2/net/serenity-bdd/serenity-gradle-plugin/net.serenity-bdd.serenity-gradle-plugin.gradle.plugin/maven-metadata.xml
   - https://github.com/serenity-bdd/serenity-gradle-plugin

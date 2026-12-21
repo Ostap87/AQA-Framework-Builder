@@ -92,7 +92,7 @@ versions:
       # keep them converged with the other options (identical coordinates are written once).
       - groupId: com.fasterxml.jackson
         artifactId: jackson-bom
-        version: 2.21.9
+        version: 2.21.10
         versionLine: "2.21"
         scope: import
         type: pom
@@ -110,7 +110,7 @@ templates:
   - nonfunctional
   - nf-a11y
   - nf-ui-evidence
-verifiedAt: "2026-12-09"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/deque/html/axe-core/selenium/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/deque/html/axe-core/selenium/4.14.1/selenium-4.14.1.pom

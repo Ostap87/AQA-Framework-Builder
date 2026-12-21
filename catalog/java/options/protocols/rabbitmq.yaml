@@ -39,7 +39,7 @@ autoInclude:
   - awaitility
 versions:
   - label: current
-    version: 5.38.0
+    version: 5.39.0
     artifacts:
       # The client's optional Netty IO layer is excluded (ruling R-P7): the default blocking socket IO needs no Netty.
       - groupId: com.rabbitmq
@@ -66,7 +66,7 @@ versions:
 templates:
   - docker-tests
   - protocols-rabbitmq
-verifiedAt: "2026-12-09"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/rabbitmq/amqp-client/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/rabbitmq/amqp-client/5.38.0/amqp-client-5.38.0.pom

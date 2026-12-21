@@ -12,6 +12,102 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.31 - 2026-12-21
+
+Freshness bot: 50 version bump(s) from the npm registry. _(freshness bot)_
+
+- `@aws-sdk/client-s3` 3.1189.0 → 3.1194.0 (options: aws-sdk-s3).
+- `@aws-sdk/client-secrets-manager` 3.1189.0 → 3.1194.0 (options: aws-secrets-manager).
+- `@gatling.io/cli`, `@gatling.io/core`, `@gatling.io/http` 3.16.102 → 3.17.0 (options: gatling-js).
+- `@google-cloud/storage` 9.0.0 → 9.1.0 (options: google-cloud-storage).
+- `@pact-foundation/pact` 17.1.4 → 17.1.5 (options: pact).
+- `@playwright/test` 1.66.0 → 1.66.1 (options: playwright-test).
+- `@reportportal/agent-js-playwright` 5.5.0 → 5.5.1 (options: reportportal).
+- `@testcontainers/azurite` 12.2.2 → 12.2.3 (options: azure-storage-blob).
+- `@testcontainers/gcloud` 12.2.2 → 12.2.3 (options: google-cloud-storage).
+- `@testcontainers/kafka` 12.2.2 → 12.2.3 (options: kafka).
+- `@testcontainers/localstack` 12.2.2 → 12.2.3 (options: aws-secrets-manager).
+- `@testcontainers/mariadb` 12.2.2 → 12.2.3 (options: testcontainers-mariadb).
+- `@testcontainers/mongodb` 12.2.2 → 12.2.3 (options: testcontainers-mongodb).
+- `@testcontainers/mssqlserver` 12.2.2 → 12.2.3 (options: testcontainers-mssql).
+- `@testcontainers/mysql` 12.2.2 → 12.2.3 (options: testcontainers-mysql).
+- `@testcontainers/oraclefree` 12.2.2 → 12.2.3 (options: testcontainers-oracle).
+- `@testcontainers/postgresql` 12.2.2 → 12.2.3 (options: testcontainers-postgresql).
+- `@testcontainers/rabbitmq` 12.2.2 → 12.2.3 (options: rabbitmq).
+- `@testcontainers/redis` 12.2.2 → 12.2.3 (options: testcontainers-redis).
+- `@testcontainers/toxiproxy` 12.2.2 → 12.2.3 (options: toxiproxy).
+- `@testcontainers/vault` 12.2.2 → 12.2.3 (options: hashicorp-vault).
+- `@types/oracledb` 26.0.1 → 26.1.0 (options: oracle).
+- `browserstack-node-sdk` 1.81.8 → 1.81.10 (options: browserstack-web).
+- `eslint` 10.16.0 → 10.17.0 (options: eslint).
+- `eslint-plugin-playwright` 2.12.2 → 2.12.3 (options: eslint).
+- `google-auth-library` 11.4.0 → 11.4.1 (options: google-cloud-storage).
+- `ioredis` 6.1.1 → 6.2.0 (options: ioredis).
+- `knip` 6.55.0 → 6.56.2 (options: knip).
+- `kysely` 0.29.9 → 0.29.10 (options: kysely).
+- `lighthouse` 13.8.0 → 13.9.0 (options: lighthouse).
+- `mariadb` 3.5.5 → 3.5.6 (options: mariadb).
+- `mongodb` 7.10.0 → 7.10.1 (options: mongodb).
+- `monocart-reporter` 2.15.1 → 2.15.2 (options: monocart-reporter).
+- `mqtt` 5.17.0 → 5.18.0 (options: mqtt).
+- `mssql` 12.8.4 → 12.8.9 (options: mssql).
+- `msw` 3.0.10 → 3.0.11 (options: msw).
+- `mysql2` 3.26.6 → 3.27.0 (options: mariadb-mysql2, mysql).
+- `node-opcua` 2.193.0 → 2.196.0 (options: node-opcua).
+- `nodemailer` 10.6.6 → 10.6.7 (options: nodemailer).
+- `playwright-core` 1.66.0 → 1.66.1 (options: axe-playwright).
+- `playwright-qase-reporter` 2.10.0 → 2.11.0 (options: qase).
+- `pnpm` 12.29.0 → 12.30.1 (options: pnpm).
+- `prettier` 3.10.2 → 3.10.3 (options: prettier).
+- `read-excel-file` 9.3.26 → 9.3.29 (options: data-excel).
+- `soap` 1.14.2 → 1.15.0 (options: soap).
+- `tedious` 20.4.4 → 20.6.0 (options: tedious).
+- `testcontainers` 12.2.2 → 12.2.3 (options: aws-sdk-s3, aws-secrets-manager, azure-storage-blob, google-cloud-storage, hashicorp-vault, kafka, keycloak, mailpit, minio, playwright-server, rabbitmq, testcontainers, toxiproxy).
+- `typescript-eslint` 8.75.0 → 8.76.0 (options: eslint).
+- `vite` 8.4.2 → 8.4.4 (options: vitest).
+- `ws` 8.23.2 → 8.23.4 (options: ws).
+
+### Changed
+
+- **AWS SDK for JavaScript v3 (Amazon S3)** (`aws-sdk-s3`): 3.1189.0 → 3.1194.0.
+- **AWS Secrets Manager** (`aws-secrets-manager`): 3.1189.0 → 3.1194.0.
+- **BrowserStack Automate** (`browserstack-web`): 1.81.8 → 1.81.10.
+- **Excel test data (read-excel-file)** (`data-excel`): 9.3.26 → 9.3.29.
+- **ESLint + typescript-eslint** (`eslint`): 10.16.0 → 10.17.0.
+- **Gatling JS** (`gatling-js`): 3.16.102 → 3.17.0.
+- **Google Cloud Storage** (`google-cloud-storage`): 9.0.0 → 9.1.0.
+- **Redis (ioredis)** (`ioredis`): 6.1.1 → 6.2.0.
+- **Knip** (`knip`): 6.55.0 → 6.56.2.
+- **Kysely** (`kysely`): 0.29.9 → 0.29.10.
+- **Lighthouse** (`lighthouse`): 13.8.0 → 13.9.0.
+- **MariaDB (MariaDB Connector/Node.js)** (`mariadb`): 3.5.5 → 3.5.6.
+- **mysql2 for MariaDB** (`mariadb-mysql2`): 3.26.6 → 3.27.0.
+- **MongoDB (Node.js driver)** (`mongodb`): 7.10.0 → 7.10.1.
+- **Monocart Reporter** (`monocart-reporter`): 2.15.1 → 2.15.2.
+- **MQTT (MQTT.js)** (`mqtt`): 5.17.0 → 5.18.0.
+- **SQL Server (node-mssql)** (`mssql`): 12.8.4 → 12.8.9.
+- **Mock Service Worker (MSW)** (`msw`): 3.0.10 → 3.0.11.
+- **MySQL (mysql2)** (`mysql`): 3.26.6 → 3.27.0.
+- **OPC UA (node-opcua)** (`node-opcua`): 2.193.0 → 2.196.0.
+- **Nodemailer** (`nodemailer`): 10.6.6 → 10.6.7.
+- **Pact JS** (`pact`): 17.1.4 → 17.1.5.
+- **Playwright Test** (`playwright-test`): 1.66.0 → 1.66.1.
+- **pnpm** (`pnpm`): 12.29.0 → 12.30.1.
+- **Prettier** (`prettier`): 3.10.2 → 3.10.3.
+- **Qase** (`qase`): 2.10.0 → 2.11.0.
+- **ReportPortal** (`reportportal`): 5.5.0 → 5.5.1.
+- **SOAP (soap)** (`soap`): 1.14.2 → 1.15.0.
+- **tedious** (`tedious`): 20.4.4 → 20.6.0.
+- **Testcontainers** (`testcontainers`): 12.2.2 → 12.2.3.
+- **Testcontainers MariaDB module** (`testcontainers-mariadb`): 12.2.2 → 12.2.3.
+- **Testcontainers MongoDB module** (`testcontainers-mongodb`): 12.2.2 → 12.2.3.
+- **Testcontainers SQL Server module** (`testcontainers-mssql`): 12.2.2 → 12.2.3.
+- **Testcontainers MySQL module** (`testcontainers-mysql`): 12.2.2 → 12.2.3.
+- **Testcontainers Oracle Database Free module** (`testcontainers-oracle`): 12.2.2 → 12.2.3.
+- **Testcontainers PostgreSQL module** (`testcontainers-postgresql`): 12.2.2 → 12.2.3.
+- **Testcontainers Redis module** (`testcontainers-redis`): 12.2.2 → 12.2.3.
+- **WebSocket (ws)** (`ws`): 8.23.2 → 8.23.4.
+
 ## 2026.12.30 - 2026-12-20
 
 Hardening: Playwright 1.66.0 for @playwright/test (Playwright Test, browser tests, APIRequestContext, screenshot comparison with the CI image mcr.microsoft.com/playwright:v1.66.0-noble) and the Playwright server in Docker, and axe-core for Playwright pins playwright-core 1.66.0 (the hold on 1.66.0, R-T10, is lifted); the GitHub Actions workflow no longer keeps the git token after checkout in any job (persist-credentials: false) and keeps uploaded reports 7 days instead of 90, and the Jenkinsfile deletes archived artifacts after 7 days. _(Пункти 31–32: hardening (Playwright 1.66.0, GitHub Actions))_

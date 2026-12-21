@@ -4,6 +4,251 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.31
+    date: 2026-12-21
+    source: freshness bot
+    summary:
+      en: "Freshness bot: 50 version bump(s) from Maven Central."
+      uk: "Бот свіжості: оновлено версій із Maven Central: 50."
+    notes:
+      - en: "`ca.uhn.hapi.fhir:hapi-fhir-base`, `ca.uhn.hapi.fhir:hapi-fhir-structures-r4` 9.0.0 → 9.0.1 (options: hapi-fhir)."
+        uk: "`ca.uhn.hapi.fhir:hapi-fhir-base`, `ca.uhn.hapi.fhir:hapi-fhir-structures-r4` 9.0.0 → 9.0.1 (опції: hapi-fhir)."
+      - en: "`ch.qos.logback:logback-classic` 1.6.8 → 1.6.10 (options: slf4j-logback)."
+        uk: "`ch.qos.logback:logback-classic` 1.6.8 → 1.6.10 (опції: slf4j-logback)."
+      - en: "`com.fasterxml.jackson.core:jackson-databind` 2.21.9 → 2.21.10 (options: jackson2)."
+        uk: "`com.fasterxml.jackson.core:jackson-databind` 2.21.9 → 2.21.10 (опції: jackson2)."
+      - en: "`com.fasterxml.jackson.dataformat:jackson-dataformat-yaml` 2.21.9 → 2.21.10 (options: jackson2-yaml)."
+        uk: "`com.fasterxml.jackson.dataformat:jackson-dataformat-yaml` 2.21.9 → 2.21.10 (опції: jackson2-yaml)."
+      - en: "`com.fasterxml.jackson:jackson-bom` 2.21.9 → 2.21.10 (options: avro, axe-playwright, axe-selenium, azure-sdk, cucumber, google-cloud, minio, serenity)."
+        uk: "`com.fasterxml.jackson:jackson-bom` 2.21.9 → 2.21.10 (опції: avro, axe-playwright, axe-selenium, azure-sdk, cucumber, google-cloud, minio, serenity)."
+      - en: "`com.google.cloud:libraries-bom` 26.94.0 → 26.97.0 (options: google-cloud)."
+        uk: "`com.google.cloud:libraries-bom` 26.94.0 → 26.97.0 (опції: google-cloud)."
+      - en: "`com.google.protobuf:protobuf-java`, `com.google.protobuf:protobuf-java-util`, `com.google.protobuf:protoc` 4.36.2 → 4.37.1 (options: protobuf-java)."
+        uk: "`com.google.protobuf:protobuf-java`, `com.google.protobuf:protobuf-java-util`, `com.google.protobuf:protoc` 4.36.2 → 4.37.1 (опції: protobuf-java)."
+      - en: "`com.icegreen:greenmail` 2.1.16 → 2.1.18 (options: greenmail)."
+        uk: "`com.icegreen:greenmail` 2.1.16 → 2.1.18 (опції: greenmail)."
+      - en: "`com.microsoft.playwright:playwright` 1.66.0 → 1.66.1 (options: playwright, playwright-api)."
+        uk: "`com.microsoft.playwright:playwright` 1.66.0 → 1.66.1 (опції: playwright, playwright-api)."
+      - en: "`com.nimbusds:nimbus-jose-jwt` 10.11 → 10.11.1 (options: nimbus-jose-jwt)."
+        uk: "`com.nimbusds:nimbus-jose-jwt` 10.11 → 10.11.1 (опції: nimbus-jose-jwt)."
+      - en: "`com.rabbitmq:amqp-client` 5.38.0 → 5.39.0 (options: rabbitmq)."
+        uk: "`com.rabbitmq:amqp-client` 5.38.0 → 5.39.0 (опції: rabbitmq)."
+      - en: "`com.squareup.okhttp3:okhttp` 4.12.0 → 4.12.1 (options: okhttp, websocket-okhttp)."
+        uk: "`com.squareup.okhttp3:okhttp` 4.12.0 → 4.12.1 (опції: okhttp, websocket-okhttp)."
+      - en: "`io.gatling.gradle:io.gatling.gradle.gradle.plugin` 3.16.1 → 3.17.0 (options: gatling)."
+        uk: "`io.gatling.gradle:io.gatling.gradle.gradle.plugin` 3.16.1 → 3.17.0 (опції: gatling)."
+      - en: "`io.gatling.highcharts:gatling-charts-highcharts` 3.16.1 → 3.17.0 (options: gatling)."
+        uk: "`io.gatling.highcharts:gatling-charts-highcharts` 3.16.1 → 3.17.0 (опції: gatling)."
+      - en: "`io.gatling:gatling-maven-plugin` 4.22.4 → 4.23.0 (options: gatling)."
+        uk: "`io.gatling:gatling-maven-plugin` 4.22.4 → 4.23.0 (опції: gatling)."
+      - en: "`io.github.bonigarcia:selenium-jupiter` 6.3.2 → 6.4.0 (options: selenium-jupiter)."
+        uk: "`io.github.bonigarcia:selenium-jupiter` 6.3.2 → 6.4.0 (опції: selenium-jupiter)."
+      - en: "`io.github.cdimascio:dotenv-java` 3.2.0 → 3.3.0 (options: dotenv)."
+        uk: "`io.github.cdimascio:dotenv-java` 3.2.0 → 3.3.0 (опції: dotenv)."
+      - en: "`io.github.classgraph:classgraph` 5.0.2 → 5.0.3 (options: classgraph)."
+        uk: "`io.github.classgraph:classgraph` 5.0.2 → 5.0.3 (опції: classgraph)."
+      - en: "`io.github.classgraph:classgraph` 6.0.2 → 6.0.3 (options: classgraph)."
+        uk: "`io.github.classgraph:classgraph` 6.0.2 → 6.0.3 (опції: classgraph)."
+      - en: "`io.karatelabs:karate-junit6` 2.1.4 → 2.1.5 (options: karate)."
+        uk: "`io.karatelabs:karate-junit6` 2.1.4 → 2.1.5 (опції: karate)."
+      - en: "`io.netty:netty-bom` 4.2.19.Final → 4.2.22.Final (options: azure-sdk, mqtt-hivemq, opcua-milo)."
+        uk: "`io.netty:netty-bom` 4.2.19.Final → 4.2.22.Final (опції: azure-sdk, mqtt-hivemq, opcua-milo)."
+      - en: "`io.opentelemetry:opentelemetry-bom` 1.68.0 → 1.69.1 (options: google-cloud)."
+        uk: "`io.opentelemetry:opentelemetry-bom` 1.68.0 → 1.69.1 (опції: google-cloud)."
+      - en: "`io.qameta.allure:allure-bom`, `io.qameta.allure:allure-jupiter`, `io.qameta.allure:allure-testng` 3.1.1 → 3.2.0 (options: allure, allure-cucumber)."
+        uk: "`io.qameta.allure:allure-bom`, `io.qameta.allure:allure-jupiter`, `io.qameta.allure:allure-testng` 3.1.1 → 3.2.0 (опції: allure, allure-cucumber)."
+      - en: "`io.qase:qase-junit5-reporter` 4.1.67 → 4.1.71 (options: qase)."
+        uk: "`io.qase:qase-junit5-reporter` 4.1.67 → 4.1.71 (опції: qase)."
+      - en: "`io.qase:qase-testng-reporter` 4.1.67 → 4.1.71 (options: qase)."
+        uk: "`io.qase:qase-testng-reporter` 4.1.67 → 4.1.71 (опції: qase)."
+      - en: "`io.rest-assured:json-path-gpath`, `io.rest-assured:rest-assured`, `io.rest-assured:rest-assured-bom`, `io.rest-assured:xml-path-gpath` 7.0.0 → 7.0.1 (options: rest-assured)."
+        uk: "`io.rest-assured:json-path-gpath`, `io.rest-assured:rest-assured`, `io.rest-assured:rest-assured-bom`, `io.rest-assured:xml-path-gpath` 7.0.0 → 7.0.1 (опції: rest-assured)."
+      - en: "`io.smallrye.config:smallrye-config` 4.3.0 → 4.3.1 (options: smallrye-config)."
+        uk: "`io.smallrye.config:smallrye-config` 4.3.0 → 4.3.1 (опції: smallrye-config)."
+      - en: "`net.serenity-bdd:serenity-screenplay`, `net.serenity-bdd:serenity-screenplay-webdriver` 5.4.2 → 5.4.3 (options: screenplay)."
+        uk: "`net.serenity-bdd:serenity-screenplay`, `net.serenity-bdd:serenity-screenplay-webdriver` 5.4.2 → 5.4.3 (опції: screenplay)."
+      - en: "`org.apache.groovy:groovy-bom` 5.1.3 → 5.1.4 (options: rest-assured)."
+        uk: "`org.apache.groovy:groovy-bom` 5.1.3 → 5.1.4 (опції: rest-assured)."
+      - en: "`org.apache.poi:poi-ooxml` 6.0.0 → 6.0.1 (options: data-excel)."
+        uk: "`org.apache.poi:poi-ooxml` 6.0.0 → 6.0.1 (опції: data-excel)."
+      - en: "`org.awaitility:awaitility` 4.4.0 → 4.4.1 (options: awaitility)."
+        uk: "`org.awaitility:awaitility` 4.4.0 → 4.4.1 (опції: awaitility)."
+      - en: "`org.eclipse.milo:milo-sdk-client`, `org.eclipse.milo:milo-sdk-server` 1.1.8 → 1.2.0 (options: opcua-milo)."
+        uk: "`org.eclipse.milo:milo-sdk-client`, `org.eclipse.milo:milo-sdk-server` 1.1.8 → 1.2.0 (опції: opcua-milo)."
+      - en: "`org.flywaydb:flyway-core` 13.13.0 → 13.15.0 (options: flyway)."
+        uk: "`org.flywaydb:flyway-core` 13.13.0 → 13.15.0 (опції: flyway)."
+      - en: "`org.flywaydb:flyway-database-oracle` 13.13.0 → 13.15.0 (options: flyway-oracle)."
+        uk: "`org.flywaydb:flyway-database-oracle` 13.13.0 → 13.15.0 (опції: flyway-oracle)."
+      - en: "`org.flywaydb:flyway-database-postgresql` 13.13.0 → 13.15.0 (options: flyway-postgresql)."
+        uk: "`org.flywaydb:flyway-database-postgresql` 13.13.0 → 13.15.0 (опції: flyway-postgresql)."
+      - en: "`org.flywaydb:flyway-mysql` 13.13.0 → 13.15.0 (options: flyway-mysql)."
+        uk: "`org.flywaydb:flyway-mysql` 13.13.0 → 13.15.0 (опції: flyway-mysql)."
+      - en: "`org.flywaydb:flyway-sqlserver` 13.13.0 → 13.15.0 (options: flyway-sqlserver)."
+        uk: "`org.flywaydb:flyway-sqlserver` 13.13.0 → 13.15.0 (опції: flyway-sqlserver)."
+      - en: "`org.hibernate.orm:hibernate-core` 7.4.17.Final → 7.4.18.Final (options: hibernate)."
+        uk: "`org.hibernate.orm:hibernate-core` 7.4.17.Final → 7.4.18.Final (опції: hibernate)."
+      - en: "`org.liquibase:liquibase-core` 5.0.4 → 5.0.5 (options: liquibase)."
+        uk: "`org.liquibase:liquibase-core` 5.0.4 → 5.0.5 (опції: liquibase)."
+      - en: "`org.mongodb:mongodb-driver-sync` 5.16.0 → 5.17.0 (options: mongodb)."
+        uk: "`org.mongodb:mongodb-driver-sync` 5.16.0 → 5.17.0 (опції: mongodb)."
+      - en: "`org.owasp.dependencycheck:org.owasp.dependencycheck.gradle.plugin` 13.0.0 → 13.1.0 (options: dependency-check)."
+        uk: "`org.owasp.dependencycheck:org.owasp.dependencycheck.gradle.plugin` 13.0.0 → 13.1.0 (опції: dependency-check)."
+      - en: "`org.owasp:dependency-check-maven` 13.0.0 → 13.1.0 (options: dependency-check)."
+        uk: "`org.owasp:dependency-check-maven` 13.0.0 → 13.1.0 (опції: dependency-check)."
+      - en: "`org.seleniumhq.selenium:selenium-bom`, `org.seleniumhq.selenium:selenium-java` 4.54.0 → 4.55.0 (options: appium-android, appium-ios, selenide, selenium)."
+        uk: "`org.seleniumhq.selenium:selenium-bom`, `org.seleniumhq.selenium:selenium-java` 4.54.0 → 4.55.0 (опції: appium-android, appium-ios, selenide, selenium)."
+      - en: "`org.springframework:spring-context`, `org.springframework:spring-test` 7.1.0 → 7.1.1 (options: spring-di)."
+        uk: "`org.springframework:spring-context`, `org.springframework:spring-test` 7.1.0 → 7.1.1 (опції: spring-di)."
+      - en: "`org.springframework:spring-jdbc` 7.1.0 → 7.1.1 (options: spring-jdbc)."
+        uk: "`org.springframework:spring-jdbc` 7.1.0 → 7.1.1 (опції: spring-jdbc)."
+      - en: "`org.wiremock:wiremock-standalone` 3.13.2 → 3.13.3 (options: java-httpclient, karate, okhttp, playwright-api, rest-assured, retrofit)."
+        uk: "`org.wiremock:wiremock-standalone` 3.13.2 → 3.13.3 (опції: java-httpclient, karate, okhttp, playwright-api, rest-assured, retrofit)."
+      - en: "`org.xerial:sqlite-jdbc` 3.54.1.0 → 3.55.0.0 (options: sqlite)."
+        uk: "`org.xerial:sqlite-jdbc` 3.54.1.0 → 3.55.0.0 (опції: sqlite)."
+      - en: "`software.amazon.awssdk:bom` 2.59.16 → 2.61.4 (options: aws-sdk, aws-secrets-manager)."
+        uk: "`software.amazon.awssdk:bom` 2.59.16 → 2.61.4 (опції: aws-sdk, aws-secrets-manager)."
+      - en: "`tools.jackson.core:jackson-databind`, `tools.jackson.dataformat:jackson-dataformat-yaml` 3.1.9 → 3.1.10 (options: data-json, hapi-fhir, jackson3, jackson3-yaml)."
+        uk: "`tools.jackson.core:jackson-databind`, `tools.jackson.dataformat:jackson-dataformat-yaml` 3.1.9 → 3.1.10 (опції: data-json, hapi-fhir, jackson3, jackson3-yaml)."
+      - en: "`tools.jackson.core:jackson-databind`, `tools.jackson.dataformat:jackson-dataformat-yaml` 3.3.0 → 3.3.1 (options: jackson3, jackson3-yaml)."
+        uk: "`tools.jackson.core:jackson-databind`, `tools.jackson.dataformat:jackson-dataformat-yaml` 3.3.0 → 3.3.1 (опції: jackson3, jackson3-yaml)."
+    changes:
+      options:
+        changed:
+          - id: allure
+            name: Allure Report 2
+            versions: { from: [ 3.1.1, 2.35.6 ], to: [ 3.2.0, 2.35.6 ] }
+          - id: allure-cucumber
+            name: Allure adapter for Cucumber
+            versions: { from: [ 3.1.1, 2.35.6 ], to: [ 3.2.0, 2.35.6 ] }
+          - id: awaitility
+            name: Awaitility
+            versions: { from: [ 4.4.0 ], to: [ 4.4.1 ] }
+          - id: aws-sdk
+            name: AWS SDK for Java 2 (S3)
+            versions: { from: [ 2.59.16 ], to: [ 2.61.4 ] }
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            versions: { from: [ 2.59.16 ], to: [ 2.61.4 ] }
+          - id: classgraph
+            name: ClassGraph
+            versions: { from: [ 6.0.2, 5.0.2 ], to: [ 6.0.3, 5.0.3 ] }
+          - id: data-excel
+            name: Excel test data
+            versions: { from: [ 6.0.0, 5.5.1 ], to: [ 6.0.1, 5.5.1 ] }
+          - id: data-json
+            name: JSON test data
+            versions: { from: [ 3.1.9, 2.21.9, 2.15.0 ], to: [ 3.1.10, 2.21.9, 2.15.0 ] }
+          - id: dependency-check
+            name: OWASP Dependency-Check
+            versions: { from: [ 13.0.0 ], to: [ 13.1.0 ] }
+          - id: dotenv
+            name: dotenv-java
+            versions: { from: [ 3.2.0 ], to: [ 3.3.0 ] }
+          - id: flyway
+            name: Flyway
+            versions: { from: [ 13.13.0, 12.11.0 ], to: [ 13.15.0, 12.11.0 ] }
+          - id: flyway-mysql
+            name: Flyway MySQL and MariaDB support
+            versions: { from: [ 13.13.0, 12.11.0 ], to: [ 13.15.0, 12.11.0 ] }
+          - id: flyway-oracle
+            name: Flyway Oracle support
+            versions: { from: [ 13.13.0, 12.11.0 ], to: [ 13.15.0, 12.11.0 ] }
+          - id: flyway-postgresql
+            name: Flyway PostgreSQL support
+            versions: { from: [ 13.13.0, 12.11.0 ], to: [ 13.15.0, 12.11.0 ] }
+          - id: flyway-sqlserver
+            name: Flyway SQL Server support
+            versions: { from: [ 13.13.0, 12.11.0 ], to: [ 13.15.0, 12.11.0 ] }
+          - id: gatling
+            name: Gatling
+            versions: { from: [ 3.16.1 ], to: [ 3.17.0 ] }
+          - id: google-cloud
+            name: Google Cloud Storage
+            versions: { from: [ 26.94.0 ], to: [ 26.97.0 ] }
+          - id: greenmail
+            name: GreenMail
+            versions: { from: [ 2.1.16 ], to: [ 2.1.18 ] }
+          - id: hapi-fhir
+            name: HAPI FHIR (FHIR R4)
+            versions: { from: [ 9.0.0 ], to: [ 9.0.1 ] }
+          - id: hibernate
+            name: Hibernate ORM
+            versions: { from: [ 7.4.17.Final, 6.6.59.Final ], to: [ 7.4.18.Final, 6.6.59.Final ] }
+          - id: jackson2
+            name: Jackson 2
+            versions: { from: [ 2.21.9 ], to: [ 2.21.10 ] }
+          - id: jackson2-yaml
+            name: Jackson 2 YAML
+            versions: { from: [ 2.21.9 ], to: [ 2.21.10 ] }
+          - id: jackson3
+            name: Jackson 3
+            versions: { from: [ 3.3.0, 3.1.9 ], to: [ 3.3.1, 3.1.10 ] }
+          - id: jackson3-yaml
+            name: Jackson 3 YAML
+            versions: { from: [ 3.3.0, 3.1.9 ], to: [ 3.3.1, 3.1.10 ] }
+          - id: karate
+            name: Karate
+            versions: { from: [ 2.1.4 ], to: [ 2.1.5 ] }
+          - id: liquibase
+            name: Liquibase
+            versions: { from: [ 5.0.4, 4.33.0 ], to: [ 5.0.5, 4.33.0 ] }
+          - id: mongodb
+            name: MongoDB
+            versions: { from: [ 5.16.0 ], to: [ 5.17.0 ] }
+          - id: nimbus-jose-jwt
+            name: Nimbus JOSE + JWT
+            versions: { from: [ "10.11" ], to: [ 10.11.1 ] }
+          - id: okhttp
+            name: OkHttp
+            versions: { from: [ 4.12.0 ], to: [ 4.12.1 ] }
+          - id: opcua-milo
+            name: OPC UA (Eclipse Milo)
+            versions: { from: [ 1.1.8 ], to: [ 1.2.0 ] }
+          - id: playwright
+            name: Playwright for Java
+            versions: { from: [ 1.66.0 ], to: [ 1.66.1 ] }
+          - id: playwright-api
+            name: Playwright API (APIRequestContext)
+            versions: { from: [ 1.66.0 ], to: [ 1.66.1 ] }
+          - id: protobuf-java
+            name: Protocol Buffers (protobuf-java)
+            versions: { from: [ 4.36.2 ], to: [ 4.37.1 ] }
+          - id: qase
+            name: Qase
+            versions: { from: [ 4.1.67 ], to: [ 4.1.71 ] }
+          - id: rabbitmq
+            name: RabbitMQ (Java client)
+            versions: { from: [ 5.38.0 ], to: [ 5.39.0 ] }
+          - id: rest-assured
+            name: REST Assured
+            versions: { from: [ 7.0.0, 6.3.0, 5.5.7 ], to: [ 7.0.1, 6.3.0, 5.5.7 ] }
+          - id: screenplay
+            name: Screenplay (Serenity BDD)
+            versions: { from: [ 5.4.2 ], to: [ 5.4.3 ] }
+          - id: selenium
+            name: Selenium WebDriver 4
+            versions: { from: [ 4.54.0 ], to: [ 4.55.0 ] }
+          - id: selenium-jupiter
+            name: Selenium-Jupiter
+            versions: { from: [ 6.3.2 ], to: [ 6.4.0 ] }
+          - id: slf4j-logback
+            name: SLF4J + Logback
+            versions: { from: [ 1.6.8 ], to: [ 1.6.10 ] }
+          - id: smallrye-config
+            name: SmallRye Config
+            versions: { from: [ 4.3.0, 3.18.3 ], to: [ 4.3.1, 3.18.3 ] }
+          - id: spring-di
+            name: Spring (dependency injection)
+            versions: { from: [ 7.1.0 ], to: [ 7.1.1 ] }
+          - id: spring-jdbc
+            name: Spring JdbcTemplate
+            versions: { from: [ 7.1.0 ], to: [ 7.1.1 ] }
+          - id: sqlite
+            name: SQLite
+            versions: { from: [ 3.54.1.0 ], to: [ 3.55.0.0 ] }
+          - id: websocket-okhttp
+            name: WebSocket (OkHttp)
+            versions: { from: [ 4.12.0 ], to: [ 4.12.1 ] }
   - catalogVersion: 2026.12.30
     date: 2026-12-20
     source: "Пункти 30–32: hardening (Java hardening, Playwright 1.66.0, GitHub Actions)"

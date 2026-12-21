@@ -54,16 +54,16 @@ depth: wired
 module: root
 versions:
   - label: current
-    version: 1.81.8
+    version: 1.81.10
     artifacts: []
     packages:
       - name: browserstack-node-sdk
-        version: 1.81.8
+        version: 1.81.10
         dev: true
     scripts:
       test:browserstack: browserstack-node-sdk playwright test
 templates: [infra-browserstack]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/browserstack-node-sdk
   - https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/integrate-your-tests

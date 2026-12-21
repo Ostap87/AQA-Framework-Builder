@@ -30,17 +30,17 @@ depth: wired
 module: core
 versions:
   - label: current
-    version: 6.0.4
+    version: 6.0.5
     artifacts: []
     packages:
       - name: pyyaml
-        version: 6.0.4
+        version: 6.0.5
         dev: true
       - name: types-pyyaml
-        version: 6.0.12.20261206
+        version: 6.0.12.20261217
         dev: true
 templates: [data-package, data-files]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://pypi.org/project/PyYAML/
   - https://pypi.org/project/types-PyYAML/

@@ -50,10 +50,10 @@ versions:
         version: 3.5.0
         dev: true
       - name: types-pyserial
-        version: 3.5.0.20261206
+        version: 3.5.0.20261216
         dev: true
 templates: [qat-core, qat-serial]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://pypi.org/project/pyserial/
   - https://pypi.org/project/types-pyserial/

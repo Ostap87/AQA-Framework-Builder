@@ -35,16 +35,16 @@ depth: wired
 module: root
 versions:
   - label: current
-    version: 6.55.0
+    version: 6.56.2
     artifacts: []
     packages:
       - name: knip
-        version: 6.55.0
+        version: 6.56.2
         dev: true
     scripts:
       knip: knip --no-config-hints
 templates: []
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/knip
   - https://knip.dev/reference/configuration

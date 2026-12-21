@@ -37,41 +37,41 @@ module: root
 versions:
   # eslint.config.mjs imports the Playwright plugin only with Playwright Test, so the package comes only with it.
   - label: current
-    version: 10.16.0
+    version: 10.17.0
     requiresAnyOf: [playwright-test]
     artifacts: []
     packages:
       - name: eslint
-        version: 10.16.0
+        version: 10.17.0
         dev: true
       - name: "@eslint/js"
         version: 10.0.1
         dev: true
       - name: typescript-eslint
-        version: 8.75.0
+        version: 8.76.0
         dev: true
       - name: eslint-plugin-playwright
-        version: 2.12.2
+        version: 2.12.3
         dev: true
     scripts:
       lint: eslint .
   - label: current
-    version: 10.16.0
+    version: 10.17.0
     artifacts: []
     packages:
       - name: eslint
-        version: 10.16.0
+        version: 10.17.0
         dev: true
       - name: "@eslint/js"
         version: 10.0.1
         dev: true
       - name: typescript-eslint
-        version: 8.75.0
+        version: 8.76.0
         dev: true
     scripts:
       lint: eslint .
 templates: [eslint]
-verifiedAt: "2026-12-12"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/eslint
   - https://www.npmjs.com/package/@eslint/js

@@ -69,12 +69,12 @@ versions:
     artifacts: []
     packages:
       - name: testcontainers
-        version: 12.2.2
+        version: 12.2.3
         dev: true
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [docker-tests, infra-keycloak]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/testcontainers
   - https://github.com/keycloak/keycloak/releases

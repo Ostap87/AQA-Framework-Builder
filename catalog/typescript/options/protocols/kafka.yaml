@@ -56,10 +56,10 @@ versions:
       - name: "@confluentinc/kafka-javascript"
         version: 1.11.1
       - name: testcontainers
-        version: 12.2.2
+        version: 12.2.3
         dev: true
       - name: "@testcontainers/kafka"
-        version: 12.2.2
+        version: 12.2.3
         dev: true
     # The client's install script fetches the prebuilt librdkafka; those of the Testcontainers dependencies (SSH
     # tunnels, a CPU feature probe, protobufjs) are not needed.
@@ -67,7 +67,7 @@ versions:
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [kafka, docker-tests]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@confluentinc/kafka-javascript
   - https://github.com/confluentinc/confluent-kafka-javascript

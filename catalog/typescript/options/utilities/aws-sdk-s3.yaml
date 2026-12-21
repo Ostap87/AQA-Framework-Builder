@@ -48,19 +48,19 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 3.1189.0
+    version: 3.1194.0
     artifacts: []
     packages:
       - name: "@aws-sdk/client-s3"
-        version: 3.1189.0
+        version: 3.1194.0
       - name: testcontainers
-        version: 12.2.2
+        version: 12.2.3
         dev: true
     # The install scripts of the Testcontainers dependencies (SSH tunnels, a CPU feature probe, protobufjs) are not needed.
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [util-aws-s3, util-s3-server, docker-tests]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@aws-sdk/client-s3
   - https://github.com/aws/aws-sdk-js-v3

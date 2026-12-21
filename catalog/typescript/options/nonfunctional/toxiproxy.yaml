@@ -55,10 +55,10 @@ versions:
     artifacts: []
     packages:
       - name: testcontainers
-        version: 12.2.2
+        version: 12.2.3
         dev: true
       - name: "@testcontainers/toxiproxy"
-        version: 12.2.2
+        version: 12.2.3
         dev: true
       - name: toxiproxy-node-client
         version: 4.1.0
@@ -67,7 +67,7 @@ versions:
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [docker-tests, nf-toxiproxy]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@testcontainers/toxiproxy
   - https://www.npmjs.com/package/toxiproxy-node-client

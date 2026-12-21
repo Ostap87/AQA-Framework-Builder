@@ -78,12 +78,12 @@ depth: full
 module: hardware
 versions:
   - label: current
-    version: 1.1.8
+    version: 1.2.0
     artifacts:
       # Milo is built on Netty 4.1.138; it runs on the 4.2.19 line the Azure SDK option imports (one Netty line per project).
       - groupId: io.netty
         artifactId: netty-bom
-        version: 4.2.19.Final
+        version: 4.2.22.Final
         scope: import
         type: pom
       - groupId: org.eclipse.milo
@@ -122,7 +122,7 @@ versions:
 templates:
   - qat-core
   - qat-opcua
-verifiedAt: "2026-12-08"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/eclipse/milo/milo-sdk-client/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/eclipse/milo/milo/1.1.8/milo-1.1.8.pom

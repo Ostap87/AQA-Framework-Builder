@@ -31,11 +31,11 @@ depth: full
 module: root
 versions:
   - label: current
-    version: 1.66.0
+    version: 1.66.1
     artifacts: []
     packages:
       - name: "@playwright/test"
-        version: 1.66.0
+        version: 1.66.1
         dev: true
       - name: typescript
         version: 6.0.3
@@ -47,7 +47,7 @@ versions:
       passWithNoTests: --pass-with-no-tests
       configFile: playwright.config.ts
 # No template folder of its own: playwright.config.ts and the base specs are part of templates/typescript/core.
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@playwright/test
   - https://www.npmjs.com/package/typescript

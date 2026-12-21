@@ -41,12 +41,12 @@ constraints:
     fixStep: web
 versions:
   - label: current
-    version: 6.3.2
+    version: 6.4.0
     artifacts:
       - groupId: io.github.bonigarcia
         artifactId: selenium-jupiter
         scope: test
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/github/bonigarcia/selenium-jupiter/maven-metadata.xml
   - https://bonigarcia.dev/selenium-jupiter/

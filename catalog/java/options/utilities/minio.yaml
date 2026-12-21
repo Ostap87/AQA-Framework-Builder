@@ -63,7 +63,7 @@ versions:
       # Keeps every Jackson module on the 2.21.9 line of the jackson2 option and of jackson-bom in Cucumber and Serenity.
       - groupId: com.fasterxml.jackson
         artifactId: jackson-bom
-        version: 2.21.9
+        version: 2.21.10
         versionLine: "2.21"
         scope: import
         type: pom
@@ -120,7 +120,7 @@ versions:
         version: "1.87"
         scope: compile
         managedOnly: true
-verifiedAt: "2026-12-06"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/minio/minio/maven-metadata.xml
   - https://github.com/minio/minio-java

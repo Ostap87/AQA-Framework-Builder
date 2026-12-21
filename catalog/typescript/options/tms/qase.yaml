@@ -57,16 +57,16 @@ depth: wired
 module: core
 versions:
   - label: current
-    version: 2.10.0
+    version: 2.11.0
     artifacts: []
     packages:
       # playwright.config.ts names the reporter in its reporter list.
       - name: playwright-qase-reporter
-        version: 2.10.0
+        version: 2.11.0
         dev: true
         loadedByName: true
 templates: [tms-qase]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/playwright-qase-reporter
   - https://www.npmjs.com/package/qase-javascript-commons

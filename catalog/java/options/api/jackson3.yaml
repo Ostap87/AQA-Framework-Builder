@@ -39,18 +39,18 @@ depth: dependency
 module: api
 versions:
   - label: current
-    version: 3.1.9
+    version: 3.1.10
     artifacts:
       - groupId: tools.jackson.core
         artifactId: jackson-databind
         scope: compile
   - label: newer
-    version: 3.3.0
+    version: 3.3.1
     artifacts:
       - groupId: tools.jackson.core
         artifactId: jackson-databind
         scope: compile
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/tools/jackson/core/jackson-databind/maven-metadata.xml
   - https://github.com/FasterXML/jackson/blob/main/README.md

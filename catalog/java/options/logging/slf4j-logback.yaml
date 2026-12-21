@@ -34,7 +34,7 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 1.6.8
+    version: 1.6.10
     artifacts:
       - groupId: org.slf4j
         artifactId: slf4j-api
@@ -46,7 +46,7 @@ versions:
 templates:
   - logging-logback
   - logging-common
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/slf4j/slf4j-api/maven-metadata.xml
   - https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/maven-metadata.xml

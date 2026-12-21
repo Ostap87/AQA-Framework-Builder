@@ -44,7 +44,7 @@ versions:
   # The variants only carry the JSON library into the core module (jackson3 and gson belong to the api module, jackson2
   # to core). The version is the version of that library; the artifact has no version of its own, so it always equals it.
   - label: current
-    version: 3.1.9
+    version: 3.1.10
     requiresAnyOf: [jackson3]
     artifacts:
       - groupId: tools.jackson.core
@@ -62,7 +62,7 @@ versions:
     artifacts: []
 templates:
   - data-sources
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/maven-metadata.xml
   - https://repo1.maven.org/maven2/tools/jackson/core/jackson-databind/maven-metadata.xml

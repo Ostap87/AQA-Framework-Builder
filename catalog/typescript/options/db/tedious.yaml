@@ -24,12 +24,12 @@ depth: dependency
 module: db
 versions:
   - label: current
-    version: 20.4.4
+    version: 20.6.0
     artifacts: []
     packages:
       - name: tedious
-        version: 20.4.4
-verifiedAt: "2026-12-14"
+        version: 20.6.0
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/tedious
   - https://github.com/tediousjs/tedious

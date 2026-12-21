@@ -58,18 +58,18 @@ depth: full
 module: tests-nonfunctional
 versions:
   - label: current
-    version: 3.16.102
+    version: 3.17.0
     artifacts: []
     packages:
       - name: "@gatling.io/core"
-        version: 3.16.102
+        version: 3.17.0
         dev: true
       - name: "@gatling.io/http"
-        version: 3.16.102
+        version: 3.17.0
         dev: true
       # Run by tests/nonfunctional/gatling/run.ts through its gatling binary, which Knip does not see.
       - name: "@gatling.io/cli"
-        version: 3.16.102
+        version: 3.17.0
         dev: true
         loadedByName: true
     # esbuild ships its binary as an optional platform package; its postinstall only checks it.
@@ -77,7 +77,7 @@ versions:
     scripts:
       "perf:gatling": node {{path:tests/nonfunctional/gatling/run.ts}}
 templates: [nf-support, nf-gatling]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@gatling.io/core
   - https://www.npmjs.com/package/@gatling.io/http

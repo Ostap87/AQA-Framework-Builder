@@ -64,7 +64,7 @@ depth: wired
 module: core
 versions:
   - label: current
-    version: 4.1.67
+    version: 4.1.71
     requiresAnyOf: [junit5, junit6]
     artifacts:
       - groupId: io.qase
@@ -84,7 +84,7 @@ versions:
         scope: compile
         managedOnly: true
   - label: current
-    version: 4.1.67
+    version: 4.1.71
     requiresAnyOf: [testng]
     artifacts:
       - groupId: io.qase
@@ -102,7 +102,7 @@ versions:
         managedOnly: true
 templates:
   - tms-qase
-verifiedAt: "2026-12-06"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/qase/qase-junit5-reporter/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/qase/qase-testng-reporter/maven-metadata.xml

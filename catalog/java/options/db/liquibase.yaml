@@ -41,7 +41,7 @@ depth: wired
 module: db
 versions:
   - label: current
-    version: 5.0.4
+    version: 5.0.5
     artifacts:
       - groupId: org.liquibase
         artifactId: liquibase-core
@@ -93,7 +93,7 @@ versions:
 templates:
   - db-common
   - db-liquibase
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/liquibase/liquibase-core/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/liquibase/liquibase-core/5.0.4/liquibase-core-5.0.4.pom

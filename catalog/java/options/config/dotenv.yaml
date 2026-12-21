@@ -84,12 +84,12 @@ templates:
   - config-dotenv
 versions:
   - label: current
-    version: 3.2.0
+    version: 3.3.0
     artifacts:
       - groupId: io.github.cdimascio
         artifactId: dotenv-java
         scope: compile
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/github/cdimascio/dotenv-java/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/github/cdimascio/dotenv-java/3.2.0/dotenv-java-3.2.0.pom

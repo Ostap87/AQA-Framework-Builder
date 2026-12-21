@@ -64,11 +64,11 @@ versions:
       # The peer dependency of @axe-core/playwright, pinned to the Playwright of the catalog: otherwise the package
       # manager installs the latest playwright-core next to Playwright's own, and their Page types do not match.
       - name: playwright-core
-        version: 1.66.0
+        version: 1.66.1
         dev: true
     taggedRuns: [a11y]
 templates: [nf-axe]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@axe-core/playwright
   - https://www.npmjs.com/package/playwright-core

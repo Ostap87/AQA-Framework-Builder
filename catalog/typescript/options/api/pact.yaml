@@ -34,15 +34,15 @@ depth: full
 module: api
 versions:
   - label: current
-    version: 17.1.4
+    version: 17.1.5
     artifacts: []
     packages:
       - name: "@pact-foundation/pact"
-        version: 17.1.4
+        version: 17.1.5
         dev: true
     blockedScripts: ["@scarf/scarf"]
 templates: [pact]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/@pact-foundation/pact
   - https://docs.pact.io/implementation_guides/javascript/

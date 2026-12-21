@@ -54,17 +54,17 @@ versions:
       - name: amqplib
         version: 2.4.4
       - name: testcontainers
-        version: 12.2.2
+        version: 12.2.3
         dev: true
       - name: "@testcontainers/rabbitmq"
-        version: 12.2.2
+        version: 12.2.3
         dev: true
     # The install scripts of the Testcontainers dependencies (SSH tunnels, a CPU feature probe, protobufjs) are not
     # needed.
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [rabbitmq, docker-tests]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/amqplib
   - https://github.com/amqp-node/amqplib

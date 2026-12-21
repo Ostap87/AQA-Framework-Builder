@@ -44,10 +44,10 @@ versions:
       - name: oracledb
         version: 26.1.0
       - name: "@types/oracledb"
-        version: 26.0.1
+        version: 26.1.0
         dev: true
 templates: [db-sql, db-oracle]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/oracledb
   - https://www.npmjs.com/package/@types/oracledb

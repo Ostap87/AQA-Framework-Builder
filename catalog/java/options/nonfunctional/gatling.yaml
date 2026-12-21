@@ -91,10 +91,10 @@ depth: full
 module: tests-nonfunctional
 versions:
   - label: current
-    version: 3.16.1
+    version: 3.17.0
     gradlePlugins:
       - id: io.gatling.gradle
-        version: 3.16.1
+        version: 3.17.0
         applyTo: tests
     artifacts:
       - groupId: io.gatling.highcharts
@@ -108,7 +108,7 @@ versions:
       # The Maven plugin that runs the simulations in `mvnw verify -Pperf` (plugin: true is a version property only).
       - groupId: io.gatling
         artifactId: gatling-maven-plugin
-        version: 4.22.4
+        version: 4.23.0
         plugin: true
       # Caffeine brings error_prone_annotations 2.50.0 while Guava and others bring newer ones: the catalog's pin.
       - groupId: com.google.errorprone
@@ -125,7 +125,7 @@ versions:
 templates:
   - nonfunctional
   - nf-gatling
-verifiedAt: "2026-12-09"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://plugins.gradle.org/m2/io/gatling/gradle/io.gatling.gradle.gradle.plugin/maven-metadata.xml
   - https://docs.gatling.io/reference/integrations/build-tools/gradle-plugin/

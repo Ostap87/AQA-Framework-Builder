@@ -36,13 +36,13 @@ depth: full
 module: db
 versions:
   - label: current
-    version: 7.10.0
+    version: 7.10.1
     artifacts: []
     packages:
       - name: mongodb
-        version: 7.10.0
+        version: 7.10.1
 templates: [db-mongodb]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/mongodb
   - https://github.com/mongodb/node-mongodb-native

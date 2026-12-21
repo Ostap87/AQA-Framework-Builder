@@ -31,7 +31,7 @@ autoInclude:
     unlessSelected: [mysql, mariadb, oracle, mssql, sqlite, h2]
 versions:
   - label: current
-    version: 7.4.17.Final
+    version: 7.4.18.Final
     artifacts:
       - groupId: org.hibernate.orm
         artifactId: hibernate-core
@@ -76,7 +76,7 @@ versions:
 templates:
   - db-common
   - db-hibernate
-verifiedAt: "2026-12-06"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/hibernate/orm/hibernate-core/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/hibernate/orm/hibernate-core/7.4.17.Final/hibernate-core-7.4.17.Final.pom

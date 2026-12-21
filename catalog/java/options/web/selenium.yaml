@@ -29,7 +29,7 @@ depth: full
 module: ui
 versions:
   - label: current
-    version: 4.54.0
+    version: 4.55.0
     artifacts:
       # Keeps every Selenium module on this version, also those another library brings (e.g. Serenity BDD).
       - groupId: org.seleniumhq.selenium
@@ -42,7 +42,7 @@ versions:
 templates:
   - web-selenium
   - web-shared
-verifiedAt: "2026-12-03"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-java/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-bom/maven-metadata.xml

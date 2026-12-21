@@ -81,7 +81,7 @@ depth: full
 module: protocols
 versions:
   - label: current
-    version: 4.36.2
+    version: 4.37.1
     gradlePlugins:
       - id: com.google.protobuf
         version: 0.10.1
@@ -121,7 +121,7 @@ versions:
 templates:
   - proto-build
   - protocols-protobuf
-verifiedAt: "2026-12-09"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://plugins.gradle.org/m2/com/google/protobuf/com.google.protobuf.gradle.plugin/maven-metadata.xml
   - https://github.com/google/protobuf-gradle-plugin

@@ -27,12 +27,12 @@ depth: wired
 module: db
 versions:
   - label: current
-    version: 3.54.1.0
+    version: 3.55.0.0
     artifacts:
       - groupId: org.xerial
         artifactId: sqlite-jdbc
         scope: runtime
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/maven-metadata.xml
 docsUrl: https://github.com/xerial/sqlite-jdbc

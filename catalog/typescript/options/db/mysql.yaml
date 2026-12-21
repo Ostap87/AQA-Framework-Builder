@@ -34,13 +34,13 @@ depth: full
 module: db
 versions:
   - label: current
-    version: 3.26.6
+    version: 3.27.0
     artifacts: []
     packages:
       - name: mysql2
-        version: 3.26.6
+        version: 3.27.0
 templates: [db-sql, db-mysql]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/mysql2
   - https://github.com/sidorares/node-mysql2

@@ -39,16 +39,16 @@ depth: full
 module: db
 versions:
   - label: current
-    version: 12.8.4
+    version: 12.8.9
     artifacts: []
     packages:
       - name: mssql
-        version: 12.8.4
+        version: 12.8.9
       - name: "@types/mssql"
         version: 12.3.2
         dev: true
 templates: [db-sql, db-mssql]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/mssql
   - https://www.npmjs.com/package/@types/mssql

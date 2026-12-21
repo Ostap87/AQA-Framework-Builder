@@ -60,16 +60,16 @@ depth: full
 module: tests-nonfunctional
 versions:
   - label: current
-    version: 13.8.0
+    version: 13.9.0
     artifacts: []
     packages:
       - name: lighthouse
-        version: 13.8.0
+        version: 13.9.0
         dev: true
     scripts:
       lighthouse: node {{path:tests/nonfunctional/lighthouse/run.ts}}
 templates: [nf-support, nf-lighthouse]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/lighthouse
   - https://www.npmjs.com/package/chrome-launcher

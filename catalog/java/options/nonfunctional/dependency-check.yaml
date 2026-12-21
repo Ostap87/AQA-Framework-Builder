@@ -76,10 +76,10 @@ depth: wired
 module: root
 versions:
   - label: current
-    version: 13.0.0
+    version: 13.1.0
     gradlePlugins:
       - id: org.owasp.dependencycheck
-        version: 13.0.0
+        version: 13.1.0
         applyTo: root
     artifacts:
       # A build plugin only (plugin: true is a version property only); its classpath is separate from the project's.
@@ -88,7 +88,7 @@ versions:
         plugin: true
 templates:
   - nonfunctional
-verifiedAt: "2026-12-09"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://plugins.gradle.org/m2/org/owasp/dependencycheck/org.owasp.dependencycheck.gradle.plugin/maven-metadata.xml
   - https://dependency-check.github.io/DependencyCheck/dependency-check-gradle/

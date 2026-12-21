@@ -36,13 +36,13 @@ depth: full
 module: db
 versions:
   - label: current
-    version: 3.5.5
+    version: 3.5.6
     artifacts: []
     packages:
       - name: mariadb
-        version: 3.5.5
+        version: 3.5.6
 templates: [db-sql, db-mariadb]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/mariadb
   - https://github.com/mariadb-corporation/mariadb-connector-nodejs

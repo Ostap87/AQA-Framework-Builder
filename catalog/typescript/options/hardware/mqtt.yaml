@@ -53,15 +53,15 @@ depth: full
 module: hardware
 versions:
   - label: current
-    version: 5.17.0
+    version: 5.18.0
     artifacts: []
     packages:
       - name: mqtt
-        version: 5.17.0
+        version: 5.18.0
       - name: aedes
         version: 2.1.0
 templates: [qat-core, qat-mqtt]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.npmjs.com/package/mqtt
   - https://www.npmjs.com/package/aedes

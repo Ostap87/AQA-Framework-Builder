@@ -40,12 +40,12 @@ versions:
     artifacts:
       - groupId: org.wiremock
         artifactId: wiremock-standalone
-        version: 3.13.2
+        version: 3.13.3
         scope: compile
 templates:
   - api-common
   - api-httpclient
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.html
   - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml

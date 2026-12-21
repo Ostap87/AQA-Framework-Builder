@@ -34,13 +34,13 @@ depth: dependency
 module: core
 versions:
   - label: current
-    version: 2.21.9
+    version: 2.21.10
     versionLine: "2.21"
     artifacts:
       - groupId: com.fasterxml.jackson.core
         artifactId: jackson-databind
         scope: compile
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/maven-metadata.xml
   - https://github.com/FasterXML/jackson/wiki/Jackson-Releases

@@ -34,18 +34,18 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 3.18.1
+    version: 3.18.2
     artifacts: []
     packages:
       - name: google-cloud-storage
-        version: 3.18.1
+        version: 3.18.2
         dev: true
       - name: testcontainers
         version: 4.15.0
         dev: true
     taggedRuns: [docker]
 templates: [util-core, util-gcs]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://pypi.org/project/google-cloud-storage/
   - https://github.com/googleapis/google-cloud-python/tree/main/packages/google-cloud-storage

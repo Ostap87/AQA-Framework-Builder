@@ -35,7 +35,7 @@ depth: full
 module: ui
 versions:
   - label: current
-    version: 1.66.0
+    version: 1.66.1
     artifacts:
       - groupId: com.microsoft.playwright
         artifactId: playwright
@@ -51,7 +51,7 @@ versions:
 templates:
   - web-playwright
   - web-shared
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-21"
 sourceUrls:
   - https://playwright.dev/java/docs/intro
   - https://playwright.dev/java/docs/junit
