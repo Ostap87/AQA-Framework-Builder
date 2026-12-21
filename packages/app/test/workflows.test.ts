@@ -40,7 +40,7 @@ describe('ci workflow', () => {
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
   });
 
-  it('runs the harness in two shards on ubuntu and on windows, each with its own name, limits and logs (plan 9i R-P642, R-P671)', () => {
+  it('runs the harness in three shards on ubuntu and on windows, each with its own name, limits and logs (plan 9i R-P642, R-P671; plan 10a)', () => {
     const job = workflow('ci.yml').jobs['harness'] as unknown as {
       name: string;
       'timeout-minutes': string;
@@ -49,10 +49,12 @@ describe('ci workflow', () => {
     };
     const include = job.strategy.matrix.include;
     expect(include.map((m) => `${m.os} ${m.shard} ${m['shard-id']}`)).toEqual([
-      'ubuntu-latest 1/2 1-of-2',
-      'ubuntu-latest 2/2 2-of-2',
-      'windows-latest 1/2 1-of-2',
-      'windows-latest 2/2 2-of-2',
+      'ubuntu-latest 1/3 1-of-3',
+      'ubuntu-latest 2/3 2-of-3',
+      'ubuntu-latest 3/3 3-of-3',
+      'windows-latest 1/3 1-of-3',
+      'windows-latest 2/3 2-of-3',
+      'windows-latest 3/3 3-of-3',
     ]);
     for (const m of include) expect(m['shard-id']).toBe(m.shard.replace('/', '-of-'));
     expect(job.strategy['fail-fast']).toBe(false);
@@ -69,6 +71,32 @@ describe('ci workflow', () => {
     const names = include.map((m) => `harness-logs-${m.os}-${m['shard-id']}`);
     expect(new Set(names).size).toBe(include.length);
     for (const name of names) expect(name).not.toMatch(/[/\\:*?"<>|]/);
+  });
+
+  it('gives the cs-* combos a .NET 10 SDK and restores one NuGet and one browsers cache per OS, saved by one shard (plan 10a, 8.4)', () => {
+    const job = workflow('ci.yml').jobs['harness'] as unknown as {
+      steps: { id?: string; if?: string; uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, string>; 'continue-on-error'?: boolean }[];
+    };
+    const steps = job.steps;
+    const index = (predicate: (s: (typeof steps)[number]) => boolean): number => steps.findIndex(predicate);
+    const dotnet = steps.find((s) => s.uses?.startsWith('actions/setup-dotnet@'))!;
+    expect(dotnet.uses).toMatch(/^actions\/setup-dotnet@[0-9a-f]{40}$/);
+    expect(dotnet.with?.['dotnet-version']).toBe('10.0.x');
+    expect(dotnet['continue-on-error']).toBe(true);
+    const nuget = steps.find((s) => s.id === 'cs-nuget-cache')!;
+    expect(nuget.uses).toMatch(/^actions\/cache\/restore@/);
+    expect(nuget.with?.['path']).toBe('~/.nuget/packages');
+    expect(String(nuget.with?.['key'])).toContain("catalog/csharp/**/*.yaml");
+    const browsers = steps.find((s) => s.id === 'cs-browsers-cache')!;
+    expect(browsers.with?.['key']).toBe('cs-pw-${{ runner.os }}-${{ steps.cs-playwright.outputs.version }}');
+    const harness = index(runsHarness);
+    expect(index((s) => s.id === 'cs-nuget-cache')).toBeLessThan(harness);
+    expect(index((s) => s.id === 'cs-browsers-cache')).toBeLessThan(harness);
+    expect(steps[harness]!.env?.['HARNESS_PLAYWRIGHT_BROWSERS']).toBe(browsers.with?.['path']);
+    const saves = steps.filter((s) => s.uses?.startsWith('actions/cache/save@'));
+    expect(saves.map((s) => s.with?.['path'])).toEqual(['~/.nuget/packages', browsers.with?.['path']]);
+    for (const save of saves) expect(index((s) => s === save)).toBeGreaterThan(harness);
+    expect(saves[0]!.if).toContain("matrix.shard == '1/3'");
   });
 
   it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness the uv of the catalog and Pythons 3.12 to 3.15 for the py-* combos (plans 9a, 9b, 9i)', (name) => {
