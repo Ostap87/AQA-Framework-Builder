@@ -588,6 +588,8 @@ jobs:
             **/*-snapshots/
             !**/node_modules/**
           if-no-files-found: error
+          # Commit the baselines from this artifact; like the reports, it is kept a week, not the default 90 days.
+          retention-days: 7
 
       - name: Upload the reports
         if: always() && (steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true')
