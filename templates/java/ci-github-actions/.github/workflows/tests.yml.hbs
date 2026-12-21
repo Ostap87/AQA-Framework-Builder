@@ -3,6 +3,9 @@
 # - pull requests: smoke suite
 # - nightly at 02:00 UTC: regression suite
 # - manually (Actions tab, "Run workflow"): chosen suite against the chosen environment
+{{#if (or has.containers has.dockerTests)}}
+# - nightly and manually (job docker): {{#if has.containers}}docker compose config, docker build{{#if has.dockerTests}}; {{/if}}{{/if}}{{#if has.dockerTests}}the docker tests if RUN_DOCKER_TESTS=true{{/if}}
+{{/if}}
 name: tests
 
 on:
@@ -371,5 +374,94 @@ jobs:
           if-no-files-found: ignore
           # A week, like the test reports, not the default 90 days.
           retention-days: 7
+{{/if}}
+{{#if (or has.containers has.dockerTests)}}
+
+  # The Docker checks run nightly and on manual runs, not on pull requests.{{#if has.containers}} docker compose config validates
+  # docker-compose.yml and docker build builds the image of the Dockerfile under a local tag (never pushed){{#if has.podman}}; the
+  # runner has Docker, not Podman, and both read the same files{{/if}}.{{/if}}
+{{#if has.dockerTests}}
+  # The tests tagged docker start their own containers (Testcontainers), so they run only when the repository variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; any case): Settings > Secrets and variables > Actions > Variables.
+{{/if}}
+  docker:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+{{#if has.containers}}
+
+      - name: Validate docker-compose.yml
+        run: docker compose config -q
+
+      - name: Build the image of the Dockerfile
+        run: docker build -t {{project.artifactId}}:ci .
+{{/if}}
+{{#if has.dockerTests}}
+
+      - name: Decide whether the docker tests run
+        id: gate
+        env:
+          RUN_DOCKER_TESTS: $\{{ vars.RUN_DOCKER_TESTS }}
+        run: |
+          run=false
+          case "$(printf '%s' "$RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+            true | 1 | yes) run=true ;;
+            '' | false | 0 | no) ;;
+            *) echo "::warning title=RUN_DOCKER_TESTS::The repository variable RUN_DOCKER_TESTS is" \
+                 "'$RUN_DOCKER_TESTS', neither true, 1, yes nor false, 0, no: it is taken as false." ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ "$run" = false ]; then
+            message='The docker tests are skipped. To run them in this job, set the repository variable RUN_DOCKER_TESTS'
+            message="$message to true (Settings > Secrets and variables > Actions > Variables)."
+            echo "::notice title=docker tests skipped::$message"
+            printf '### docker tests skipped\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/setup-java@v6
+        if: steps.gate.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: '{{javaVersion}}'
+          cache: maven
+
+      - name: Make the Maven Wrapper executable
+        if: steps.gate.outputs.run == 'true'
+        run: chmod +x mvnw
+{{#if has.playwright}}
+
+      - name: Install the OS libraries for the Playwright browser
+        if: steps.gate.outputs.run == 'true'
+        run: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+
+      - name: Run the docker tests
+        if: steps.gate.outputs.run == 'true'
+        run: ./mvnw -B test -Pdocker -Denv={{defaultEnv}}
+
+      - name: Upload logs and test reports
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-test-logs
+          path: |
+            **/target/logs/
+            **/target/surefire-reports/
+{{#if has.playwright}}
+            **/target/traces/
+{{/if}}
+          if-no-files-found: ignore
+{{#if has.playwright}}
+          # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
+          # not the default 90 days.
+{{else}}
+          # Logs and test reports can hold the values the tests typed (passwords) and the request headers (bearer tokens):
+          # keep them a week, not the default 90 days.
+{{/if}}
+          retention-days: 7
+{{/if}}
 {{/if}}
 {{/cmd}}

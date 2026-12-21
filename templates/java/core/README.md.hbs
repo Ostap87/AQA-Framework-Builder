@@ -2090,6 +2090,9 @@ The `sonar` job runs the Sonar analysis on pull requests and manual runs (see "S
 {{#if has.gitleaks}}
 The `secrets` job scans the git history for secrets on pull requests and manual runs (see "Secret scanning").
 {{/if}}
+{{#if (or has.containers has.dockerTests)}}
+The `docker` job runs nightly and on manual runs, not on pull requests.{{#if has.containers}} It checks `docker-compose.yml` with `docker compose config -q` and builds the `Dockerfile` with `docker build` under a local tag, never pushed{{#if has.podman}} (the runner has Docker, not Podman; both read the same files){{/if}}.{{/if}}{{#if has.dockerTests}} It runs the tests tagged `docker` (`./mvnw test -Pdocker -Denv={{defaultEnv}}`) only when the repository variable `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case; Settings > Secrets and variables > Actions > Variables), because they start their own containers and pull their images; otherwise the job says in its summary how to enable them.{{/if}}
+{{/if}}
 {{/if}}
 {{#if has.jenkins}}
 

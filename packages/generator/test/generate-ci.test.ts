@@ -180,17 +180,49 @@ describe('CI systems (plan 3e2)', () => {
 
 describe('CI hardening: checkout token and report retention', () => {
   it('GitHub Actions checks out without persisting the token and keeps artifacts 7 days in every job; Jenkins drops archived files after 7 days', () => {
-    const tree = treeOf({ ci: ['github-actions', 'jenkins'], quality: ['checkstyle', 'sonar', 'gitleaks'], reports: ['allure'], nonfunctional: ['gatling'] });
+    const tree = treeOf({ ci: ['github-actions', 'jenkins'], quality: ['checkstyle', 'sonar', 'gitleaks'], reports: ['allure'], nonfunctional: ['gatling'], infrastructure: ['docker', 'hashicorp-vault'] });
     const jobs = yamlOf(tree, CI_FILES['github-actions']!)['jobs'] as Record<string, Yaml>;
-    expect(Object.keys(jobs)).toEqual(['tests', 'quality', 'sonar', 'secrets', 'nonfunctional']);
+    expect(Object.keys(jobs)).toEqual(['tests', 'quality', 'sonar', 'secrets', 'nonfunctional', 'docker']);
     const steps: Yaml[] = Object.values(jobs).flatMap((job) => job['steps']);
     const checkouts = steps.filter((s) => String(s['uses']).startsWith('actions/checkout@'));
     const uploads = steps.filter((s) => String(s['uses']).startsWith('actions/upload-artifact@'));
-    expect(checkouts).toHaveLength(5);
-    expect(uploads.map((s) => s['with']['name'])).toEqual(['allure-results', 'test-logs', 'nonfunctional-reports']);
+    expect(checkouts).toHaveLength(6);
+    expect(uploads.map((s) => s['with']['name'])).toEqual(['allure-results', 'test-logs', 'nonfunctional-reports', 'docker-test-logs']);
     for (const step of checkouts) expect(step['with']['persist-credentials']).toBe(false);
     for (const step of uploads) expect(step['with']['retention-days']).toBe(7);
     expect(text(tree, 'Jenkinsfile')).toContain("buildDiscarder(logRotator(numToKeepStr: '30', artifactDaysToKeepStr: '7'))");
+  });
+});
+
+describe('the docker job of GitHub Actions (F2)', () => {
+  const dockerJob = (choices: Record<string, string[]>) => {
+    const tree = treeOf({ ci: ['github-actions'], ...choices });
+    return { job: (yamlOf(tree, CI_FILES['github-actions']!)['jobs'] as Record<string, Yaml>)['docker'] as Yaml, readme: text(tree, 'README.md') };
+  };
+  const runs = (job: Yaml): string[] => job['steps'].map((s: Yaml) => s['run']).filter(Boolean);
+
+  it('exists only with Docker features: nightly and manual, compose and image checks, the docker tests behind RUN_DOCKER_TESTS', () => {
+    const none = dockerJob({ infrastructure: [] });
+    expect(none.job).toBeUndefined();
+    expect(none.readme).not.toContain('RUN_DOCKER_TESTS');
+
+    const both = dockerJob({ infrastructure: ['docker', 'hashicorp-vault'] });
+    expect(both.job['if']).toBe("github.event_name != 'pull_request'");
+    expect(runs(both.job)).toEqual(
+      expect.arrayContaining(['docker compose config -q', 'docker build -t demo-tests:ci .', './mvnw -B test -Pdocker -Denv=dev']),
+    );
+    expect(both.job['steps'].find((s: Yaml) => s['id'] === 'gate')['env']).toEqual({ RUN_DOCKER_TESTS: '${{ vars.RUN_DOCKER_TESTS }}' });
+    expect(both.job['steps'].find((s: Yaml) => s['run'] === './mvnw -B test -Pdocker -Denv=dev')['if']).toBe("steps.gate.outputs.run == 'true'");
+    expect(both.readme).toContain('The `docker` job runs nightly and on manual runs, not on pull requests.');
+
+    expect(runs(dockerJob({ infrastructure: ['docker'] }).job)).toEqual(['docker compose config -q', 'docker build -t demo-tests:ci .']);
+    const testsOnly = runs(dockerJob({ infrastructure: ['hashicorp-vault'] }).job);
+    expect(testsOnly).not.toContain('docker compose config -q');
+    expect(testsOnly).toContain('./mvnw -B test -Pdocker -Denv=dev');
+    expect(runs(dockerJob({ buildtool: ['gradle'], infrastructure: ['hashicorp-vault'] }).job)).toContain('./gradlew test -Pdocker -Denv=dev');
+
+    const jenkins = treeOf({ ci: ['jenkins'], infrastructure: ['docker', 'hashicorp-vault'] });
+    expect(text(jenkins, 'Jenkinsfile')).not.toContain('RUN_DOCKER_TESTS');
   });
 });
 
