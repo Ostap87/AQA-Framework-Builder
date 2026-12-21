@@ -20,19 +20,23 @@ details:
     src/infra/testmuAi.ts (testmuConnectOptions: browserName, browserVersion latest and the LT:Options block),
     src/infra/cloudBrowser.ts (CLOUD_BROWSER selects the cloud), the connectOptions line of playwright.config.ts, the
     TESTMU_* and LT_* keys in .env.example and tests/infra/testmuAi.spec.ts (smoke: the endpoint; @cloud: a real
-    session, run with test:cloud). For a local application start the TestMu AI tunnel and set TESTMU_TUNNEL=true.
-    Commercial service with a free plan. Not checked against the real service by this builder. When not: you run the
-    browsers yourself, or your company uses another cloud.
+    session, run with test:cloud). For a local application start the TestMu AI tunnel and set TESTMU_TUNNEL=true. TestMu
+    AI publishes no list of the Playwright client versions it supports (its bundled-browser tables end at 1.50 when the
+    catalog was checked); the project's newer version may not run there until TestMu AI supports it. Commercial service
+    with a free plan. Not checked against the real service by this builder. When not: you run the browsers yourself, or
+    your company uses another cloud.
   uk: >-
     Чому обирають: хмара десктопних браузерів, до якої Playwright Test під'єднується через задокументований CDP
     endpoint, тож проєкту не потрібен SDK: wss://cdp.lambdatest.com/playwright?capabilities=<URL-кодований JSON>
     (компанію перейменовано з LambdaTest у січні 2026 року; endpoint і змінні LT_* лишилися). Що генерується:
     src/infra/testmuAi.ts (testmuConnectOptions: browserName, browserVersion latest і блок LT:Options),
     src/infra/cloudBrowser.ts (CLOUD_BROWSER обирає хмару), рядок connectOptions у playwright.config.ts, ключі TESTMU_*
-    і LT_* у .env.example і tests/infra/testmuAi.spec.ts (smoke: endpoint; @cloud: справжня сесія, запуск —
-    test:cloud). Для локального застосунку запустіть тунель TestMu AI і задайте TESTMU_TUNNEL=true. Комерційний сервіс
-    із безкоштовним тарифом. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: ви
-    запускаєте браузери самі або компанія користується іншою хмарою.
+    і LT_* у .env.example і tests/infra/testmuAi.spec.ts (smoke: endpoint; @cloud: справжня сесія, запуск — test:cloud).
+    Для локального застосунку запустіть тунель TestMu AI і задайте TESTMU_TUNNEL=true. TestMu AI не публікує переліку
+    підтримуваних версій клієнта Playwright (на момент перевірки каталогу його таблиці вбудованих браузерів закінчуються
+    на 1.50); новіша версія проєкту там може не запуститися, доки TestMu AI її не підтримає. Комерційний сервіс із
+    безкоштовним тарифом. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: ви запускаєте
+    браузери самі або компанія користується іншою хмарою.
 status: active
 pricing:
   model: freemium
@@ -56,9 +60,10 @@ versions:
     artifacts: []
     taggedRuns: [cloud]
 templates: [infra-testmu]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://www.testmuai.com/support/docs/javascript-with-playwright/
+  - https://www.testmuai.com/support/docs/playwright-bundled-browser-support/
   - https://www.testmuai.com/agents.md
   - https://www.testmuai.com/pricing
 docsUrl: https://www.testmuai.com/support/docs/javascript-with-playwright/

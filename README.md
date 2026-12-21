@@ -273,9 +273,10 @@ What the app offers:
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
   project details; the notice offers your previous selection back. Each starter is a harness combo. TypeScript has
-  six of them (plan 7i1a): Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols. Python
-  has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API; Web with
-  containers and infrastructure uses Playwright.
+  eight of them: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols (plan 7i1a), and
+  Web with non-functional checks and Web with containers and infrastructure (TS starters parity, catalog 2026.12.28).
+  Python has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API;
+  Web with containers and infrastructure uses Playwright.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,
@@ -507,7 +508,7 @@ What the generated project can use:
   default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned, Selenium images amd64 only),
   `.dockerignore` and a `docker-compose.yml` with the `tests` service and, behind compose profiles, the services the
   selection needs (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Remote browsers:
-  Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.65.2 server, switched on by `browser.remote.url`
+  Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.66.0 server, switched on by `browser.remote.url`
   (`BROWSER_REMOTE_URL`; empty = local browsers). Cloud browser farms for Selenium / Selenide: BrowserStack, Sauce Labs or
   TestMu AI (`browser.cloud`, credentials from environment variables). Auth: a generated OIDC `AuthClient` (discovery,
   client credentials or password grant, token cache) with Keycloak 26.8.2 (recommended; realm file, compose service,

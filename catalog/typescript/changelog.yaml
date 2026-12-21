@@ -4,6 +4,37 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.30
+    date: 2026-12-20
+    source: "Пункти 31–32: hardening (Playwright 1.66.0, GitHub Actions)"
+    summary:
+      en: "Hardening: Playwright 1.66.0 for @playwright/test (Playwright Test, browser tests, APIRequestContext, screenshot comparison with the CI image mcr.microsoft.com/playwright:v1.66.0-noble) and the Playwright server in Docker, and axe-core for Playwright pins playwright-core 1.66.0 (the hold on 1.66.0, R-T10, is lifted); the GitHub Actions workflow no longer keeps the git token after checkout in any job (persist-credentials: false) and keeps uploaded reports 7 days instead of 90, and the Jenkinsfile deletes archived artifacts after 7 days."
+      uk: "Посилення безпеки: Playwright 1.66.0 для @playwright/test (Playwright Test, браузерні тести, APIRequestContext, порівняння знімків екрана з образом CI mcr.microsoft.com/playwright:v1.66.0-noble) і сервера Playwright у Docker, а axe-core для Playwright закріплює playwright-core 1.66.0 (утримання 1.66.0, R-T10, знято); workflow GitHub Actions більше не зберігає git-токен після checkout у жодному job (persist-credentials: false) і зберігає вивантажені звіти 7 днів замість 90, а Jenkinsfile видаляє заархівовані артефакти через 7 днів."
+    notes:
+      - en: Node.js 20 or newer is still enough (engines.node >=20, unchanged). The Playwright 1.66 breaking changes (locator.waitForFunction, aria snapshots, the default cookie path) do not touch generated code; screenshot baselines recorded in the v1.65.2 image may need to be re-recorded once (Chromium 160).
+        uk: Як і раніше, достатньо Node.js 20 або новішого (engines.node >=20 не змінився). Несумісні зміни Playwright 1.66 (locator.waitForFunction, aria-знімки, типовий шлях cookie) не зачіпають згенерований код; еталонні знімки, записані в образі v1.65.2, можливо, доведеться один раз перезаписати (Chromium 160).
+      - en: "BrowserStack lists Playwright up to 1.65, TestMu AI publishes no list of supported Playwright versions and Azure Playwright Workspaces documents only a minimum (1.50): cloud runs there may not start until the service supports 1.66."
+        uk: "BrowserStack перелічує Playwright до 1.65, TestMu AI не публікує переліку підтримуваних версій Playwright, а Azure Playwright Workspaces вказує лише мінімальну (1.50): хмарні прогони там можуть не запуститися, доки сервіс не підтримає 1.66."
+      - en: GitHub Actions artifacts of earlier runs keep their 90-day retention; delete them by hand if they may hold tokens. Jenkins keeps the artifacts of the last successful and last stable build, and JUnit results (with test output) live as long as the build (up to 30 builds), not 7 days.
+        uk: Артефакти GitHub Actions попередніх запусків зберігають 90-денний термін; видаліть їх вручну, якщо вони можуть містити токени. Jenkins зберігає артефакти останнього успішного й останнього стабільного білду, а результати JUnit (з виводом тестів) живуть, доки живе білд (до 30 білдів), а не 7 днів.
+    changes:
+      options:
+        changed:
+          - id: playwright-request
+            name: Playwright APIRequestContext
+            versions: { from: [ 1.65.2 ], to: [ 1.66.0 ] }
+          - id: playwright-server
+            name: Playwright server (Docker)
+            versions: { from: [ 1.65.2 ], to: [ 1.66.0 ] }
+          - id: playwright-test
+            name: Playwright Test
+            versions: { from: [ 1.65.2 ], to: [ 1.66.0 ] }
+          - id: playwright-visual
+            name: Playwright screenshot comparison
+            versions: { from: [ 1.65.2 ], to: [ 1.66.0 ] }
+          - id: playwright-web
+            name: Playwright browser tests
+            versions: { from: [ 1.65.2 ], to: [ 1.66.0 ] }
   - catalogVersion: 2026.12.29
     date: 2026-12-20
     source: "fix: preset wording, githubRepo renames"
@@ -14,6 +45,18 @@ entries:
       - en: Only the README.md of projects generated with the Media preset changes (Domain notes and the WebKit reason), plus the catalogVersion string. The repository rename affects only the GitHub metrics shown in the wizard.
         uk: Змінюється лише README.md проєктів, згенерованих із пресетом «Медіа / стримінг» (Domain notes і причина WebKit), та рядок catalogVersion. Перейменування репозиторію зачіпає лише метрики GitHub у майстрі.
     changes: {}
+  - catalogVersion: 2026.12.28
+    date: 2026-12-20
+    source: TS starters parity
+    summary:
+      en: "Two more starters for TypeScript, as in the Java catalog: Web with non-functional checks (axe-core, Playwright screenshot comparison and Gatling JS) and Web with containers and infrastructure (Docker, a Playwright server, Keycloak and HashiCorp Vault), each one a harness combo that builds and tests exactly that selection."
+      uk: "Ще два готові набори для TypeScript, як у Java-каталозі: «Веб із нефункціональними перевірками» (axe-core, порівняння скриншотів Playwright і Gatling JS) та «Веб із контейнерами та інфраструктурою» (Docker, сервер Playwright, Keycloak і HashiCorp Vault); кожен із них — комбінація harness, що збирає й тестує саме цей вибір."
+    notes:
+      - en: Gatling JS stands in for the Gatling of the Java starter (the same engine and HTML report); its first perf:gatling run downloads the Gatling bundle with its own GraalVM (about 400 MB); the licence terms of that Oracle GraalVM runtime are NOT VERIFIED, so check them before you run it, also in CI. The infrastructure starter has no API client and runs the web tests in the default browser (Chromium); the Playwright request client or more browsers are one click away. HashiCorp Vault is BUSL-1.1; OpenBao is its MPL-2.0 fork.
+        uk: Gatling JS заміняє Gatling із Java-набору (той самий рушій і HTML-звіт); перший запуск perf:gatling завантажує бандл Gatling із власною GraalVM (близько 400 МБ); умови ліцензії цього середовища Oracle GraalVM НЕ ПЕРЕВІРЕНО, тож перевірте їх перед запуском, зокрема в CI. Набір з інфраструктурою не має API-клієнта й запускає вебтести в типовому браузері (Chromium); клієнт запитів Playwright чи інші браузери додаються одним кліком. HashiCorp Vault поширюється під BUSL-1.1; OpenBao — його форк під MPL-2.0.
+    changes:
+      starters:
+        added: [ web-infrastructure, web-nonfunctional ]
   - catalogVersion: 2026.12.27
     date: 2026-12-15
     source: plan 7i1b

@@ -67,7 +67,7 @@ versions:
     artifacts: []
 templates:
   - infra-containers
-verifiedAt: "2026-12-10"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://hub.docker.com/_/eclipse-temurin/tags
   - https://mcr.microsoft.com/en-us/artifact/mar/playwright/tags
