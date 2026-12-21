@@ -430,6 +430,12 @@ describe('the secret stores', () => {
     expect(vaultReadme).toContain('does not request\n  `id-token: write`');
     expect(vaultReadme).toContain('        - uses: hashicorp/vault-action@v4\n          with:\n            url: ${{ env.VAULT_ADDR }}\n            method: jwt\n');
     expect(vaultReadme).toContain('            exportToken: true\n');
+    expect(vaultReadme).toContain('      environment: ci\n      permissions:\n');
+    expect(vaultReadme).toContain('            role: aqa-tests\n            jwtGithubAudience: https://vault.example.com\n');
+    expect(vaultReadme).toContain("`bound_audiences` must be exactly the step's `jwtGithubAudience`");
+    expect(vaultReadme).toContain('`sigstore`');
+    expect(vaultReadme).toContain('repo:<owner>/<repo>:environment:ci');
+    expect(vaultReadme).toContain('`token_ttl` (10 to 15 minutes)');
     // The GitHub OIDC login is about GitHub Actions: with another CI the README says nothing of a generated workflow.
     const jenkinsReadme = text(gen({ ci: ['jenkins'], infrastructure: ['hashicorp-vault'] }), 'README.md');
     expect(jenkinsReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
@@ -524,7 +530,7 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(text(tree, `src/${PKG}/secrets/aws_secret_store.py`)).toContain('logging.getLogger("botocore").setLevel(logging.INFO)');
     expect(text(tree, 'README.md')).toContain('Business Source License 1.1 (BUSL-1.1)');
     expect(text(tree, '.gitignore')).not.toContain('.auth/');
-    expect(text(tree, '.env.example')).toContain('only when the repository variable RUN_DOCKER_TESTS is true, 1 or yes; otherwise the CI runs');
+    expect(text(tree, '.env.example')).toContain('only when the repository or organisation variable RUN_DOCKER_TESTS is true, 1 or yes;\n# otherwise the CI runs');
   });
 
   it('multi: the README maps auth/ and secrets/ to the core module and .env.example names the core paths', () => {

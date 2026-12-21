@@ -159,10 +159,35 @@ describe('Python CI templates (plan 9a)', () => {
 
     const envExample = (ci: string): string => text(real(ci, { infrastructure: ['hashicorp-vault'] }), '.env.example');
     expect(envExample('github-actions')).toContain(
-      '# ones (pytest -m docker) only when the repository variable RUN_DOCKER_TESTS is true, 1 or yes; otherwise the CI runs\n# none of them.',
+      '# ones (pytest -m docker) only when the repository or organisation variable RUN_DOCKER_TESTS is true, 1 or yes;\n# otherwise the CI runs none of them.',
     );
     expect(envExample('github-actions')).not.toContain('runs neither');
     expect(envExample('gitlab-ci')).toContain('# The generated CI runs neither the cloud checks (pytest -m cloud) nor the Docker ones');
+
+    const variants: Record<string, string[]>[] = [
+      { infrastructure: ['docker', 'hashicorp-vault'] },
+      { infrastructure: ['docker', 'hashicorp-vault'], reports: ['pytest-html', 'allure-pytest'], nonfunctional: ['toxiproxy'] },
+    ];
+    for (const extra of variants) {
+      const source = text(real('github-actions', extra), '.github/workflows/tests.yml');
+      const parsed = parse(source) as Record<string, any>;
+      expect(parsed['permissions']).toEqual({ contents: 'read' });
+      expect(parsed['jobs']['docker']['permissions']).toEqual({ contents: 'read' });
+      for (const [name, job] of Object.entries(parsed['jobs'] as Record<string, any>)) {
+        expect([undefined, {}, { contents: 'read' }], name).toContainEqual(job['permissions']);
+      }
+      expect(source).not.toMatch(/id-token/);
+      expect(JSON.stringify(parsed['jobs']['docker'])).not.toMatch(/secrets\./);
+    }
+
+    // Only Playwright writes traces; without it the reports of the docker job hold logs.
+    const retention = (extra: Record<string, string[]>) => {
+      const source = text(real('github-actions', { infrastructure: ['hashicorp-vault'], ...extra }), '.github/workflows/tests.yml');
+      return source.slice(source.indexOf('name: docker-reports'));
+    };
+    expect(retention({ web: [] })).toContain('# Logs and test reports can hold');
+    expect(retention({ web: [] })).not.toContain('Traces');
+    expect(retention({ web: ['playwright-web'] })).toContain('# Traces can hold');
   });
 
   describe('GitHub Actions: the gate of the docker job', () => {

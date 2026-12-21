@@ -304,7 +304,7 @@ jobs:
   # one failed.
 {{#if has.toxiproxy}}
   # The Toxiproxy tests (the docker marker) are local fault-injection checks: the docker job runs them, only when the
-  # repository variable RUN_DOCKER_TESTS is true.
+  # repository or organisation variable RUN_DOCKER_TESTS is true.
 {{/if}}
 {{#if has.visualComparator}}
   # The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
@@ -430,15 +430,18 @@ jobs:
 
   # The Docker checks run nightly and on manual runs, not on pull requests.{{#if (or has.docker has.podman)}} docker compose config validates
   # compose.yaml and docker build builds the image of the Dockerfile under a local tag (never pushed){{#if has.podman}}; the
-  # runner has Docker, not Podman, and both read the same files{{/if}}.{{/if}}
+  # job checks them with Docker (Podman reads the same files){{/if}}.{{/if}}
 {{#if dockerTagged}}
-  # The docker tests start their own containers (Testcontainers), so they run only when the repository variable
-  # RUN_DOCKER_TESTS is true (or 1, yes; any case): Settings > Secrets and variables > Actions > Variables.
+  # The docker tests start their own containers (Testcontainers), so they run only when the repository or
+  # organisation variable RUN_DOCKER_TESTS is true (or 1, yes; any case): Settings > Secrets and variables > Actions >
+  # Variables.
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
 {{#if dockerTagged}}
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
@@ -466,13 +469,16 @@ jobs:
           case "$(printf '%s' "$RUN_DOCKER_TESTS" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')" in
             true | 1 | yes) run=true ;;
             '' | false | 0 | no) ;;
-            *) echo "::warning title=RUN_DOCKER_TESTS::The repository variable RUN_DOCKER_TESTS is" \
-                 "'$RUN_DOCKER_TESTS', neither true, 1, yes nor false, 0, no: it is taken as false." ;;
+            *) shown=$(printf '%s' "$RUN_DOCKER_TESTS" | tr -cd '[:alnum:] ._-' | cut -c1-40)
+               echo "::warning title=RUN_DOCKER_TESTS::The variable RUN_DOCKER_TESTS is '$shown', neither true, 1, yes" \
+                 "nor false, 0, no: it is taken as false." ;;
           esac
           echo "run=$run" >> "$GITHUB_OUTPUT"
-          if [ "$run" = false ]; then
-            message='The docker tests are skipped. To run them in this job, set the repository variable RUN_DOCKER_TESTS'
-            message="$message to true (Settings > Secrets and variables > Actions > Variables)."
+          if [ "$run" = true ]; then
+            echo 'The docker tests run: the variable RUN_DOCKER_TESTS is true.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            message='The docker tests are skipped. To run them in this job, set the repository or organisation variable'
+            message="$message RUN_DOCKER_TESTS to true (Settings > Secrets and variables > Actions > Variables)."
             echo "::notice title=docker tests skipped::$message"
             printf '### docker tests skipped\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -504,8 +510,13 @@ jobs:
             reports/
 {{/if}}
           if-no-files-found: ignore
+{{#if has.playwrightWeb}}
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.
+{{else}}
+          # Logs and test reports can hold the values the tests typed (passwords) and the request headers (bearer tokens):
+          # keep them a week, not the default 90 days.
+{{/if}}
           retention-days: 7
 {{/if}}
 {{/if}}

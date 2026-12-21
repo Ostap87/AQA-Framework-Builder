@@ -34,6 +34,7 @@ export interface GateRun {
   run: string;
   warned: boolean;
   summary: string;
+  stdout: string;
 }
 
 /** Runs the gate's script as GitHub Actions does (`bash --noprofile --norc -eo pipefail`) with RUN_DOCKER_TESTS = `value`. */
@@ -54,6 +55,7 @@ export function runGate(script: string, value: string): GateRun {
       run: readFileSync(output, 'utf8').trim(),
       warned: result.stdout.includes('::warning title=RUN_DOCKER_TESTS::'),
       summary: readFileSync(summary, 'utf8'),
+      stdout: result.stdout,
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -72,6 +74,8 @@ export const GATE_CASES: Array<[value: string, run: boolean, warned: boolean]> =
   ['No', false, false],
   ['t r u e', false, true],
   ['maybe', false, true],
+  // A value that tries to inject a workflow command of its own: the warning shows a sanitised copy, on one line.
+  ['true\n::error::injected', false, true],
 ];
 
 /** Checks the gate's script of a docker job against `GATE_CASES`; the mismatches, empty when it maps them all. */
@@ -79,7 +83,11 @@ export function gateMismatches(steps: Step[]): string[] {
   const script = String(steps.find((step) => step['id'] === 'gate')?.['run']);
   return GATE_CASES.flatMap(([value, run, warned]) => {
     const got = runGate(script, value);
-    const ok = got.run === `run=${run}` && got.warned === warned && (run ? got.summary === '' : got.summary.includes('RUN_DOCKER_TESTS'));
+    const ok =
+      got.run === `run=${run}` &&
+      got.warned === warned &&
+      !got.stdout.includes('::error') &&
+      (run ? got.summary.includes('RUN_DOCKER_TESTS is true') : got.summary.includes('variable RUN_DOCKER_TESTS to true'));
     return ok ? [] : [`${JSON.stringify(value)}: ${JSON.stringify(got)}`];
   });
 }

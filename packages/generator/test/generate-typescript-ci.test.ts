@@ -175,6 +175,23 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
     }
   });
 
+  it('GitHub Actions: the token stays read-only: contents read at the top and in the docker job, no id-token, no secrets in the docker job', () => {
+    const variants: Record<string, string[]>[] = [
+      { infrastructure: ['docker', 'hashicorp-vault'] },
+      { nonfunctional: ['axe-playwright', 'playwright-visual'], infrastructure: ['docker', 'hashicorp-vault'], reports: ['allure-playwright'] },
+    ];
+    for (const extra of variants) {
+      const source = text(ciProject('github-actions', extra), '.github/workflows/tests.yml');
+      const workflow = parse(source) as Record<string, any>;
+      const jobs = workflow['jobs'] as Record<string, any>;
+      expect(workflow['permissions']).toEqual({ contents: 'read' });
+      expect(jobs['docker']['permissions']).toEqual({ contents: 'read' });
+      for (const [name, job] of Object.entries(jobs)) expect([undefined, {}, { contents: 'read' }], name).toContainEqual(job['permissions']);
+      expect(source).not.toMatch(/id-token/);
+      expect(JSON.stringify(jobs['docker'])).not.toMatch(/secrets\./);
+    }
+  });
+
   it.skipIf(BASH === null)('GitHub Actions: the gate maps RUN_DOCKER_TESTS: true, 1, yes in any case, trimmed at the ends', () => {
     expect(gateMismatches(dockerJobOf({ infrastructure: ['hashicorp-vault'] })['steps'])).toEqual([]);
   });

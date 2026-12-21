@@ -228,7 +228,7 @@ describe('the docker job of GitHub Actions (F2)', () => {
 
     const toxiproxy = 'the CI configuration runs the profiles in a separate nightly job, except `docker`';
     expect(dockerJob({ nonfunctional: ['toxiproxy'] }).readme).toContain(
-      `${toxiproxy}: the scheduled and manual \`docker\` job of GitHub Actions runs it only when the repository variable \`RUN_DOCKER_TESTS\` is true, 1 or yes, and otherwise the CI runs none of the \`docker\` tests.`,
+      `${toxiproxy}: the scheduled and manual \`docker\` job of GitHub Actions runs it only when the repository or organisation variable \`RUN_DOCKER_TESTS\` is true, 1 or yes, and otherwise the CI runs none of the \`docker\` tests.`,
     );
     expect(text(treeOf({ ci: ['jenkins'], nonfunctional: ['toxiproxy'] }), 'README.md')).toContain(`${toxiproxy}, which the CI does not run.`);
   });
@@ -239,6 +239,24 @@ describe('the docker job of GitHub Actions (F2)', () => {
       const job = dockerJob(choices).job;
       expect(job['timeout-minutes']).toBe(30);
       expect(ungatedAfterGate(job['steps'])).toEqual([]);
+    }
+  });
+
+  it('keeps the token read-only: contents read at the top and in the docker job, no id-token, no secrets in the docker job', () => {
+    const variants: Record<string, string[]>[] = [
+      { infrastructure: ['docker', 'hashicorp-vault'] },
+      { web: ['playwright'], nonfunctional: ['toxiproxy'], reports: ['allure'] },
+    ];
+    for (const choices of variants) {
+      const tree = treeOf({ ci: ['github-actions'], ...choices });
+      const source = text(tree, CI_FILES['github-actions']!);
+      const workflow = yamlOf(tree, CI_FILES['github-actions']!);
+      const jobs = workflow['jobs'] as Record<string, Yaml>;
+      expect(workflow['permissions']).toEqual({ contents: 'read' });
+      expect(jobs['docker']!['permissions']).toEqual({ contents: 'read' });
+      for (const [name, job] of Object.entries(jobs)) expect([undefined, {}, { contents: 'read' }], name).toContainEqual(job['permissions']);
+      expect(source).not.toMatch(/id-token/);
+      expect(JSON.stringify(jobs['docker'])).not.toMatch(/secrets\./);
     }
   });
 
