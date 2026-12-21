@@ -1,0 +1,59 @@
+{
+  "id": "web-infrastructure",
+  "order": 7,
+  "title": {
+    "en": "Web with containers and infrastructure",
+    "uk": "Веб із контейнерами та інфраструктурою"
+  },
+  "summary": {
+    "en": "Playwright browser tests in Chromium and Firefox on pytest, plus a Dockerfile and compose.yaml, a Playwright server in Docker, a Keycloak token client and HashiCorp Vault secrets (Vault is BUSL-1.1; OpenBao is its MPL-2.0 fork). The smoke run stays local (local browsers, in-process OIDC and Vault stubs); the Playwright server, Keycloak and Vault are checked in Docker with pytest -m docker.",
+    "uk": "Браузерні тести Playwright у Chromium і Firefox на pytest, а також Dockerfile і compose.yaml, сервер Playwright у Docker, клієнт токенів Keycloak і секрети HashiCorp Vault (Vault поширюється під BUSL-1.1; OpenBao — його форк під MPL-2.0). Smoke-прогін лишається локальним (локальні браузери, заглушки OIDC і Vault у тому ж процесі); сервер Playwright, Keycloak і Vault перевіряються в Docker з pytest -m docker."
+  },
+  "harnessCombo": "py-starter-web-infrastructure-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "keycloak",
+      "hashicorp-vault"
+    ],
+    "learning": []
+  }
+}

@@ -34,7 +34,7 @@
 | `java-httpclient` | JDK 11+ | артефакту немає |
 | `okhttp` | 4.12.0 | 5.x у Maven потребує `okhttp-jvm`; Retrofit 3.0.0 залежить від `okhttp` 4.12.0 |
 | `retrofit` | 3.0.0, 2.12.0 | `converter-jackson` (Jackson 2) або `converter-gson`; конвертера для Jackson 3 немає |
-| `playwright-api` | 1.65.2 (з опції `playwright`) | `APIRequestContext`, окремого артефакту немає |
+| `playwright-api` | 1.66.0 (з опції `playwright`) (1.66.0 — пункт 31, перевірка 2026-12-17) | `APIRequestContext`, окремого артефакту немає |
 | `karate` | 2.1.4 | `io.karatelabs:karate-junit6`; Java 21+; JUnit `provided`; MIT, платні плагіни → freemium |
 | `json-schema-validator` | за версією REST Assured | `rest-assured-bom`; 7.0.0 приносить Jackson 3 (networknt 3.0.9) |
 | `jsonunit` | 6.4.1 | `json-unit-assertj`; Java 17; потрібна одна JSON-бібліотека |
@@ -282,7 +282,7 @@ java-client 10.x більше не пропонується (R-P3 плану 3g)
 | `avro` | `org.apache.avro:avro`, `avro-maven-plugin` 1.12.2 | Maven Central; commons-io 2.22.0, commons-codec 1.23.0, commons-lang3 3.22.0 закріплено; Apache-2.0 |
 | `websocket-okhttp` | `com.squareup.okhttp3:okhttp` 4.12.0 | те саме закріплення, що в опції API `okhttp`; Apache-2.0 |
 | `websocket-tyrus` | `org.glassfish.tyrus.bundles:tyrus-standalone-client` 2.2.2 | Maven Central; 2.3.0 — лише milestone (G11); EPL-2.0 OR GPL-2.0-with-classpath-exception |
-| `playwright-websocket` | n/a | Playwright 1.65.2 кроку Web (`routeWebSocket` з 1.48); потребує `playwright` |
+| `playwright-websocket` | n/a | Playwright 1.66.0 кроку Web (`routeWebSocket` з 1.48); потребує `playwright` (1.66.0 — пункт 31, перевірка 2026-12-17) |
 | `kafka-clients` | `org.apache.kafka:kafka-clients` 4.4.0; `org.testcontainers:testcontainers-kafka` 2.0.5 (test) | Maven Central; Apache-2.0 (Testcontainers — MIT) |
 | `rabbitmq` | `com.rabbitmq:amqp-client` 5.38.0; `org.testcontainers:testcontainers-rabbitmq` 2.0.5 (test) | Maven Central; Netty виключено (блокувальний IO); Apache-2.0 OR GPL-2.0 OR MPL-2.0 |
 
@@ -310,10 +310,10 @@ A11y, візуальне порівняння й Gatling працюють про
 
 | Опція | Версія в каталозі | Перевірено |
 |---|---|---|
-| `docker` | n/a; образи `eclipse-temurin:{17.0.21.1_2,21.0.13.1_2,25.0.5.1_2}-jdk-noble`, `mcr.microsoft.com/playwright:v1.65.2-noble`, `selenium/standalone-{chrome,firefox,edge}` (грід 4.54.0-20261124) | Docker Hub, MCR; позначено в новому майстрі; конфліктує з `podman`; Apache-2.0 (Docker Engine), Temurin — GPL-2.0 with Classpath Exception |
+| `docker` | n/a; образи `eclipse-temurin:{17.0.21.1_2,21.0.13.1_2,25.0.5.1_2}-jdk-noble`, `mcr.microsoft.com/playwright:v1.66.0-noble` (1.66.0 — пункт 31, перевірка 2026-12-17), `selenium/standalone-{chrome,firefox,edge}` (грід 4.54.0-20261124) | Docker Hub, MCR; позначено в новому майстрі; конфліктує з `podman`; Apache-2.0 (Docker Engine), Temurin — GPL-2.0 with Classpath Exception |
 | `podman` | n/a; ті самі образи | ті самі файли; лише Docker'ом (R-P10); Apache-2.0 |
 | `selenium-grid` | `org.testcontainers:testcontainers` 2.0.5 (test); образи `selenium/hub:4.54.0-20261124`, `selenium/node-{chrome,firefox,edge}` | Maven Central, Docker Hub; `jackson-annotations` 2.21 і `slf4j-api` 2.0.20 закріплено; потребує `selenium` або `selenide`, конфліктує з `serenity`; Apache-2.0 |
-| `playwright-server` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `mcr.microsoft.com/playwright:v1.65.2-noble` (`run-server`) | Maven Central, MCR; ті самі закріплення; потребує `playwright`; Apache-2.0 |
+| `playwright-server` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `mcr.microsoft.com/playwright:v1.66.0-noble` (`run-server`) (1.66.0 — пункт 31, перевірка 2026-12-17) | Maven Central, MCR; ті самі закріплення; потребує `playwright`; Apache-2.0 |
 | `browserstack-web`, `sauce-labs-web`, `testmu-ai-web` | n/a (можливості постачальника W3C) | документація постачальників; потребує `selenium` або `selenide`, конфліктує з `serenity` і між собою; пропрієтарні служби 💲 |
 | `keycloak` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `quay.io/keycloak/keycloak:26.8.2` | Maven Central, quay.io; ті самі закріплення; Apache-2.0 |
 | `entra-id`, `okta`, `auth0`, `generic-oidc` | n/a (згенерований `AuthClient` на JDK `HttpClient`) | документація OIDC постачальників; один провайдер на проєкт; пропрієтарні служби / згенерований код |
@@ -360,3 +360,13 @@ Smoke опції працює офлайн на JDK 17, 21 і 25 з Maven і Gra
 ## План 9c: Python, API та протоколи — межа G11 для транзитивних залежностей (2026-12-17)
 
 G11 (релізи віком 0–2 дні UTC притримано) перевіряє лише версії, закріплені в каталозі. Згенерований Python-проєкт не має закоміченого lock-файла (`uv.lock`, `poetry.lock` чи pip-констрейнтів), тож транзитивні залежності резолвер вибирає під час встановлення — і може взяти реліз, якому кілька годин. Нативні бінарні транзитивні пакети тому закріплюються в опції явно, як `pact-python-ffi` 0.5.13.0 в опції `pact` (PyPI, 2026-11-20; найновіший 0.5.14.0 від 2026-12-16 притримано G11; `pact-python` 4.2.0 вимагає `~=0.5.12`). Решта транзитивних залежностей G11 не охоплює, доки проєкт не закомітить свій lock-файл.
+
+## План 9i: Python — доменні пресети, стартери, PyPI у боті свіжості (перевірка 2026-12-19)
+
+Нових версій пакетів немає; `catalogVersion` Python — `2026.12.10` (Java і TypeScript не змінено).
+
+- **Доменні пресети (N1).** Чотирнадцять пресетів `catalog/python/presets/*.yaml` з `verifiedAt` і `sourceUrls`; джерела, перевірені 2026-12-19 (HTTP 200): https://github.com/globocom/m3u8, https://github.com/sangwonl/python-mpegdash, https://grpc.io/docs/languages/python/, https://docs.locust.io/, https://playwright.dev/python/docs/clock, https://docs.python.org/3/library/decimal.html (решта — як у TypeScript 7i1b). Кожен пресет — комбінація `py-preset-<id>-single`.
+- **Стартери (N2).** Вісім стартерів, кожен — комбінація harness, усі PASS на Windows (smoke / повний прогін): `py-starter-api-db-multi` 8/44, `py-starter-api-only-multi` 2/4, `py-starter-hardware-qat-multi` 10/17 (16 до тесту SNMP плану 9i N1), `py-starter-minimal-single` 1/2, `py-starter-protocols-multi` 9/25, `py-starter-web-api-multi` 4/9, `py-starter-web-infrastructure-single` 113/116, `py-starter-web-nonfunctional-single` 7/12.
+- **PyPI і метрики (N3).** Перший `catalog/python/metrics.json` (118 репозиторіїв GitHub, 119 проєктів PyPI, pypistats.org). `githubRepo` у Python оновлено: containers/podman → podman-container-tools/podman, gurock/trcli → sembi-oss/trcli, seperman/deepdiff → qlustered/deepdiff, заархівований googleapis/python-storage → googleapis/google-cloud-python (монорепозиторій google-cloud-storage). У Java ще старі назви podman і trcli, у TypeScript — trcli.
+- **Оцінка часу збирання (N4).** Перший `catalog/python/build-time.json`, виміряний 2026-12-20 на Windows (спільна машина під навантаженням, теплий кеш після розігрівального запуску): uv — на 65 комбінаціях harness; Poetry — час uv + 35 с, pip — час uv × 7,18 (з 5 парних комбінацій кожен; блок `estimates`, майстер пише «Оцінка на основі вимірів uv»). 22 нові комбінації `py-preset-*`/`py-starter-*` ще не виміряно — окремий запуск (див. «Відкладені відомі обмеження (план 9i)» у `docs/decisions.md`).
+- **`fb upgrade` для Python (N5).** Випадки `py-*` у `harness/upgrade-check.mjs` перевіряють, що `uv.lock` і `poetry.lock` лишаються байт-тотожними, а нотатка `- Lockfile:` в UPGRADE.md називає команду оновлення lock-файла; smoke — lock → install → `pytest -m smoke`. Запис журналу змін Python 2026.12.10 позначає `snmp` як «змінено згенерований код», тож UPGRADE.md перелічує її в «Your options changed».

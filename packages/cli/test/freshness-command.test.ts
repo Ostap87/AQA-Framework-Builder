@@ -5,7 +5,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { validateCatalog } from '@fb/engine';
 import type { MavenClient } from '../src/freshness/maven.ts';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
+import { collectTargets } from '../src/freshness/targets.ts';
+import { loadOptionFiles } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
+import type { GithubClient } from '../src/metrics/github.ts';
+import { fakeNpm } from './npm-fake.ts';
+import { fakePypi } from './pypi-fake.ts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
 const GUAVA = 'com.google.guava:guava';
@@ -55,7 +60,7 @@ describe('fb freshness', { timeout: 30_000 }, () => {
     expect(out.stdout).toContain('Dry run: nothing was written.');
     expect(out.stdout).toMatch(/\| `com\.google\.guava:guava` \| 33\.8\.0-jre \| 33\.8\.1-jre \| 2026-11-01 \|/);
     const report = JSON.parse(readFileSync(json, 'utf8'));
-    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.28', nextCatalogVersion: '2026.12.29' });
+    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.30', nextCatalogVersion: '2026.12.31' });
     expect(report.changedFiles[0]).toBe('catalog.json');
     expect(report.changedFiles.slice(-2)).toEqual(['changelog.yaml', 'CHANGELOG.md']);
   });
@@ -65,8 +70,8 @@ describe('fb freshness', { timeout: 30_000 }, () => {
     const before = snapshot(dir);
     const { out, io } = capture();
     const md = join(dir, '..', 'report.md');
-    expect(await run(['freshness', '--apply', '--catalog', dir, '--markdown', md], io, { mavenClient: client, now: () => new Date('2026-12-19T10:00:00Z') })).toBe(0);
-    expect(out.stdout).toMatch(/^freshness 2026-12-19: 1 bump\(s\) applied/);
+    expect(await run(['freshness', '--apply', '--catalog', dir, '--markdown', md], io, { mavenClient: client, now: () => new Date('2026-12-20T10:00:00Z') })).toBe(0);
+    expect(out.stdout).toMatch(/^freshness 2026-12-20: 1 bump\(s\) applied/);
     expect(readFileSync(md, 'utf8')).toContain('## Applied bumps');
 
     const after = snapshot(dir);
@@ -79,10 +84,10 @@ describe('fb freshness', { timeout: 30_000 }, () => {
       const newLines = after.get(path)!.split('\n');
       expect(newLines).toHaveLength(oldLines.length);
       const diff = newLines.filter((line, i) => line !== oldLines[i]);
-      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-19|"catalogVersion": "2026\.12\.29"/);
+      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-20|"catalogVersion": "2026\.12\.31"/);
     }
     const catalog = await loadCatalogFromDir(dir);
-    expect(catalog.catalogVersion).toBe('2026.12.29');
+    expect(catalog.catalogVersion).toBe('2026.12.31');
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     const guavaVersions = catalog.options.flatMap((o) =>
       o.versions.flatMap((v) => v.artifacts.filter((a) => `${a.groupId}:${a.artifactId}` === GUAVA).map((a) => a.version ?? v.version)),
@@ -91,11 +96,11 @@ describe('fb freshness', { timeout: 30_000 }, () => {
     expect(new Set(guavaVersions)).toEqual(new Set(['33.8.1-jre']));
     // R-C6 (plan 5b): the release is recorded in the changelog, with the bump as a note and the version change computed.
     const entry = catalog.changelog!.entries[0]!;
-    expect(entry).toMatchObject({ catalogVersion: '2026.12.29', date: '2026-12-19', source: 'freshness bot' });
+    expect(entry).toMatchObject({ catalogVersion: '2026.12.31', date: '2026-12-20', source: 'freshness bot' });
     expect(entry.summary.en).toBe('Freshness bot: 1 version bump(s) from Maven Central.');
     expect(entry.notes?.map((n) => n.en)).toEqual([expect.stringMatching(/^`com\.google\.guava:guava` 33\.8\.0-jre → 33\.8\.1-jre \(options: .*guava.*\)\.$/)]);
     expect(entry.changes.options?.changed?.map((c) => c.id)).toContain('guava');
-    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain('## 2026.12.29 - 2026-12-19');
+    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain('## 2026.12.31 - 2026-12-20');
     // Copies, rewrites and validates the whole catalog: close to the 5 s default under a parallel `npm test`.
   }, 30_000);
 
@@ -107,14 +112,44 @@ describe('fb freshness', { timeout: 30_000 }, () => {
     }
   });
 
-  it('rejects the Python catalog before any request (R-P14)', async () => {
+  it('checks the Python catalog on PyPI, never on Maven Central or npm, and reports the CI actions and Python minors (plan 9i, N3)', async () => {
     const fail = async (): Promise<never> => {
-      throw new Error('no request expected');
+      throw new Error('no Maven Central or npm request expected');
     };
     const python = join(CATALOG, '..', 'python');
+    const releases: Record<string, Record<string, string>> = {};
+    for (const t of collectTargets(await loadOptionFiles(python), 'pypi').targets) {
+      if (t.registry === 'pypi') (releases[t.coordinates[0]!] ??= {})[t.version] = '2026-11-01';
+    }
+    const pypi = fakePypi(Object.fromEntries(Object.entries(releases).map(([name, r]) => [name, { releases: r }])));
+    const github: GithubClient = {
+      async repository() {
+        throw new Error('not used');
+      },
+      async latestRelease() {
+        return { tag: 'v99.0.0', publishedAt: '2026-12-01' };
+      },
+    };
+    const endoflife = { pythonCycles: async () => [{ name: '3.14', releaseDate: '2025-10-07', eolFrom: '2030-10-31' }] };
+    const npm = fakeNpm({});
+    const dir = mkdtempSync(join(tmpdir(), 'fb-freshness-py-'));
+    dirs.push(dir);
     const { out, io } = capture();
-    expect(await run(['freshness', '--catalog', python, '--today', '2026-12-06'], io, { mavenClient: { versions: fail, releasedAt: fail } })).toBe(1);
-    expect(out.stderr).toContain('fb freshness does not support Python catalogs yet (plan 9a, R-P14)');
-    expect(out.stdout).toBe('');
+    const code = await run(['freshness', '--catalog', python, '--today', '2026-12-17', '--markdown', join(dir, 'report.md')], io, {
+      mavenClient: { versions: fail, releasedAt: fail },
+      npmClient: npm,
+      pypiClient: pypi,
+      githubClient: github,
+      endoflifeClient: endoflife,
+      env: {},
+    });
+    expect(code, out.stderr).toBe(0);
+    expect(out.stdout).toMatch(/^freshness 2026-12-17: 0 bump\(s\)/);
+    expect(pypi.calls.length).toBeGreaterThan(0);
+    expect(npm.calls).toEqual([]);
+    const markdown = readFileSync(join(dir, 'report.md'), 'utf8');
+    expect(markdown).toContain('## Python CI actions (report-only, edit by hand)');
+    expect(markdown).toContain('`astral-sh/setup-uv`');
+    expect(markdown).toContain('| 3.14 | yes | 2025-10-07 | 2030-10-31 |  | supported |');
   });
 });

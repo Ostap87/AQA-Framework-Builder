@@ -11,12 +11,12 @@ summary:
 details:
   en: >-
     Why chosen: the LTS line that CI images and developer machines most commonly run, supported by every package of
-    this catalog (Playwright 1.65.2 needs Node.js 20 or newer), with security fixes for longer than Node.js 22. When
+    this catalog (Playwright 1.66.0 needs Node.js 20 or newer), with security fixes for longer than Node.js 22. When
     not: your machines are fixed to Node.js 22, or you want the newest LTS line; pick Node.js 22 or Node.js 26 then.
     Free and open source (MIT).
   uk: >-
     Чому обирають: LTS-лінія, яка найчастіше стоїть на CI-образах і машинах розробників; її підтримують усі пакети
-    цього каталогу (Playwright 1.65.2 потребує Node.js 20 або новішого), а безпекові виправлення для неї виходитимуть
+    цього каталогу (Playwright 1.66.0 потребує Node.js 20 або новішого), а безпекові виправлення для неї виходитимуть
     довше, ніж для Node.js 22. Коли не підходить: машини закріплені на Node.js 22 або потрібна найновіша LTS-лінія;
     тоді оберіть Node.js 22 чи Node.js 26. Безкоштовний і відкритий (MIT).
 status: active

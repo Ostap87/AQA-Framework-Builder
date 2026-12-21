@@ -59,7 +59,7 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 1.65.2
+    version: 1.66.0
     artifacts: []
     packages:
       - name: testcontainers
@@ -68,7 +68,7 @@ versions:
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [docker-tests, infra-remote-playwright]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://www.npmjs.com/package/testcontainers
   - https://mcr.microsoft.com/en-us/artifact/mar/playwright/tags

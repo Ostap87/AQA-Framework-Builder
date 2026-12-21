@@ -1,8 +1,8 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Document, isScalar, visit } from 'yaml';
-import { compareCatalogVersions, groupChanges, pendingChanges } from '@fb/engine';
-import type { Catalog, CatalogChangelog, CatalogChanges, ChangelogEntry, ChangelogIdChanges, I18n } from '@fb/engine';
+import { catalogSnapshot, compareCatalogVersions, groupChanges, pendingChanges } from '@fb/engine';
+import type { Catalog, CatalogChangelog, CatalogChanges, ChangelogEntry, ChangelogIdChanges, I18n, OptionId } from '@fb/engine';
 
 export const CHANGELOG_YAML = 'changelog.yaml';
 export const CHANGELOG_MD = 'CHANGELOG.md';
@@ -52,6 +52,7 @@ function canonicalChanges(c: CatalogChanges): CatalogChanges {
               ...(x.status ? { status: { from: x.status.from, to: x.status.to } } : {}),
               ...(x.note ? { note: i18n(x.note) } : {}),
               ...(x.step ? { step: { from: x.step.from, to: x.step.to } } : {}),
+              ...(x.output ? { output: true as const } : {}),
             })),
           }
         : {}),
@@ -120,6 +121,7 @@ function entryMarkdown(entry: ChangelogEntry): string {
         : `${optionRef(c.name, c.id)}: ${c.from} → ${c.to}.`,
     ),
     ...g.changed.steps.map((c) => `${optionRef(c.name, c.id)} moved from step ${code(c.from)} to ${code(c.to)}.`),
+    ...g.changed.output.map((c) => `${optionRef(c.name, c.id)}: generated output changed (see the notes).`),
   ]);
   section('Deprecated', g.deprecated.map((d) => `${optionRef(d.name, d.id)}${d.note ? `: ${d.note.en}` : '.'}`));
   section('Removed', [
@@ -169,6 +171,24 @@ export interface EntryInput {
   notes?: I18n[];
   /** Recompute the newest entry (same catalogVersion) instead of adding one. */
   amend?: boolean;
+  /** Options whose generated output the release changed (`--output-changed`, R-P644); `amend` keeps the earlier ones. */
+  outputChanged?: OptionId[];
+}
+
+/** `changes` with `output: true` on the options `ids` (an entry under `options.changed` is added where needed). */
+function withOutputChanged(catalog: Catalog, changes: CatalogChanges, ids: readonly OptionId[]): CatalogChanges {
+  if (ids.length === 0) return changes;
+  const options = catalogSnapshot(catalog).options;
+  const changed = [...(changes.options?.changed ?? [])];
+  for (const id of new Set(ids)) {
+    const option = options.get(id);
+    if (option === undefined) throw new Error(`--output-changed: option '${id}' is not in the catalog.`);
+    const i = changed.findIndex((c) => c.id === id);
+    if (i >= 0) changed[i] = { ...changed[i]!, output: true };
+    else changed.push({ id, name: option.name, output: true });
+  }
+  changed.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { ...changes, options: { ...changes.options, changed } };
 }
 
 /**
@@ -191,7 +211,10 @@ export function addEntry(catalog: Catalog, input: EntryInput): CatalogChangelog 
       source: input.source ?? newest.source,
       summary: input.summary ?? newest.summary,
       ...(notes && notes.length > 0 ? { notes } : {}),
-      changes: pendingChanges(catalog, rest),
+      changes: withOutputChanged(catalog, pendingChanges(catalog, rest), [
+        ...(newest.changes.options?.changed ?? []).filter((c) => c.output).map((c) => c.id),
+        ...(input.outputChanged ?? []),
+      ]),
     };
     return { entries: [entry, ...rest] };
   }
@@ -210,7 +233,7 @@ export function addEntry(catalog: Catalog, input: EntryInput): CatalogChangelog 
     source: input.source,
     summary: input.summary,
     ...(input.notes && input.notes.length > 0 ? { notes: input.notes } : {}),
-    changes: pendingChanges(catalog, entries),
+    changes: withOutputChanged(catalog, pendingChanges(catalog, entries), input.outputChanged ?? []),
   };
   return { entries: [entry, ...entries] };
 }

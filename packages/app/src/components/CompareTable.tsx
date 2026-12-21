@@ -33,7 +33,13 @@ function artifacts(option: Option): string[] {
   return (variant?.artifacts ?? []).filter((a) => a.managedOnly !== true && a.plugin !== true).map((a) => `${a.groupId}:${a.artifactId}`);
 }
 
-/** npm packages of the default variant that have metrics (plan 7i2), in catalog order. */
+/** The title of the metrics column: GitHub, plus npm (plan 7i2) or PyPI (plan 9i) when packages have downloads. */
+function metricsTitle(metrics: CatalogMetrics): 'compare.github' | 'compare.githubNpm' | 'compare.githubPypi' {
+  if (metrics.packages === undefined) return 'compare.github';
+  return metrics.downloadsSource?.startsWith('https://pypistats.org/') === true ? 'compare.githubPypi' : 'compare.githubNpm';
+}
+
+/** npm packages (plan 7i2) or PyPI projects (plan 9i) of the default variant that have metrics, in catalog order. */
 function measuredPackages(option: Option, metrics: CatalogMetrics): string[] {
   const variant = option.versions.find((v) => v.label === 'current' && v.requiresAnyOf === undefined) ?? option.versions[0];
   return (variant?.packages ?? []).map((p) => p.name).filter((name) => metrics.packages?.[name] !== undefined);
@@ -154,7 +160,7 @@ export function CompareTable({ stepTitle, options, optionName, criteria = [], me
                   </th>
                 ))}
                 {metrics !== undefined && (
-                  <th scope="col">{t(metrics.packages === undefined ? 'compare.github' : 'compare.githubNpm', { date: metrics.collectedAt })}</th>
+                  <th scope="col">{t(metricsTitle(metrics), { date: metrics.collectedAt })}</th>
                 )}
                 <th scope="col">{t('compare.verified')}</th>
                 <th scope="col">{t('compare.docs')}</th>

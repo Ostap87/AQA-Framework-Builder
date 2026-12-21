@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
@@ -16,7 +16,7 @@ const workflow = (name: string): Workflow =>
   parse(readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), 'utf8')) as Workflow;
 
 // The harness step of ci.yml is `npm run harness`; catalog-freshness.yml's is a script that runs every combo or only the
-// ts-* ones (plan 7i2).
+// ts-* (plan 7i2) and py-* (plan 9i) ones.
 const runsHarness = (step: object): boolean => (step as { run?: string }).run?.includes('npm run harness') === true;
 
 describe('pages workflow', () => {
@@ -40,7 +40,32 @@ describe('ci workflow', () => {
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
   });
 
-  it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness uv 0.13.15 and Pythons 3.12 to 3.15 for the py-* combos (plans 9a, 9b)', (name) => {
+  it('runs the harness whole on ubuntu and in two shards on windows, each with its own name, limit and logs (plan 9i R-P642)', () => {
+    const job = workflow('ci.yml').jobs['harness'] as unknown as {
+      name: string;
+      'timeout-minutes': string;
+      strategy: { 'fail-fast': boolean; matrix: { include: { os: string; shard: string; 'shard-id': string }[] } };
+      steps: { run?: string; env?: Record<string, string>; uses?: string; with?: Record<string, unknown> }[];
+    };
+    const include = job.strategy.matrix.include;
+    expect(include.map((m) => `${m.os} ${m.shard} ${m['shard-id']}`)).toEqual([
+      'ubuntu-latest 1/1 1-of-1',
+      'windows-latest 1/2 1-of-2',
+      'windows-latest 2/2 2-of-2',
+    ]);
+    for (const m of include) expect(m['shard-id']).toBe(m.shard.replace('/', '-of-'));
+    expect(job.strategy['fail-fast']).toBe(false);
+    expect(job.name).toBe('harness (${{ matrix.os }}, ${{ matrix.shard }})');
+    expect(job['timeout-minutes']).toBe("${{ matrix.os == 'windows-latest' && 240 || 320 }}");
+    expect(job.steps.find(runsHarness)?.env?.['HARNESS_SHARD']).toBe('${{ matrix.shard }}');
+    const logs = job.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'))!;
+    expect(logs.with?.['name']).toBe('harness-logs-${{ matrix.os }}-${{ matrix.shard-id }}');
+    const names = include.map((m) => `harness-logs-${m.os}-${m['shard-id']}`);
+    expect(new Set(names).size).toBe(include.length);
+    for (const name of names) expect(name).not.toMatch(/[/\\:*?"<>|]/);
+  });
+
+  it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness the uv of the catalog and Pythons 3.12 to 3.15 for the py-* combos (plans 9a, 9b, 9i)', (name) => {
     const job = Object.values(workflow(name).jobs).find((j) => j.steps.some(runsHarness))!;
     const steps = job.steps as {
       id?: string;
@@ -54,7 +79,26 @@ describe('ci workflow', () => {
     const uv = steps.findIndex((s) => s.uses?.startsWith('astral-sh/setup-uv@'));
     // setup-uv publishes no major-version tag: it is pinned by commit (v10.4.2).
     expect(steps[uv]?.uses).toBe('astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951');
-    expect(String(steps[uv]?.with?.['version'])).toBe('0.13.15');
+    // The version is read from the catalog's build options (R-P4), so a uv bump by the freshness bot runs with its own
+    // uv (plan 9i, R-P601); the step's pattern finds exactly one uv@x.y.z there.
+    const read = steps.findIndex((s) => s.id === 'uv-version');
+    expect(read).toBeGreaterThanOrEqual(0);
+    expect(read).toBeLessThan(uv);
+    expect(steps[uv]?.with?.['version']).toBe('${{ steps.uv-version.outputs.version }}');
+    const script = steps[read]!.run!;
+    expect(script).toContain("grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml");
+    expect(script).toContain('echo "version=$versions" >> "$GITHUB_OUTPUT"');
+    // Only an x.y.z reaches GITHUB_OUTPUT, and setup-uv is skipped without it: never the latest uv (security review RN3-4).
+    expect(script).toContain("grep -Eqx '[0-9]+\\.[0-9]+\\.[0-9]+'");
+    expect(script.indexOf('grep -Eqx')).toBeLessThan(script.indexOf('>> "$GITHUB_OUTPUT"'));
+    expect(steps[read]?.['continue-on-error']).toBe(true);
+    const buildDir = new URL('../../../catalog/python/options/build/', import.meta.url);
+    const pinned = new Set(
+      readdirSync(buildDir)
+        .filter((f) => f.endsWith('.yaml'))
+        .flatMap((f) => [...readFileSync(new URL(f, buildDir), 'utf8').matchAll(/packageManager: uv@([0-9][0-9.]*)/g)].map((m) => m[1])),
+    );
+    expect(pinned.size).toBe(1);
     const install = steps.findIndex((s) => s.run === 'uv python install 3.12 3.13 3.14 3.15');
     const harness = steps.findIndex(runsHarness);
     expect(uv).toBeGreaterThanOrEqual(0);
@@ -64,11 +108,53 @@ describe('ci workflow', () => {
     // A uv or Python download failure blocks only the Python combos, which then FAIL in the harness.
     expect(steps[uv]?.['continue-on-error']).toBe(true);
     expect(steps[install]?.['continue-on-error']).toBe(true);
-    // catalog-freshness.yml runs the py-* combos only with every combo, after a Java bump (plan 7i2): uv and the
-    // Pythons are set up only then, as the JDKs are.
+    // catalog-freshness.yml runs the py-* combos with every combo, after a Java bump (plan 7i2), and after a Python
+    // bump (plan 9i): uv and the Pythons are set up only then.
     if (name === 'catalog-freshness.yml') {
-      for (const step of [steps[uv], steps[install]]) expect(step?.if).toBe("steps.diff.outputs.java == 'true'");
+      for (const step of [steps[read], steps[install]]) {
+        expect(step?.if).toBe("steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'");
+      }
+      expect(steps[uv]?.if).toBe("(steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true') && steps.uv-version.outcome == 'success'");
+      // The bot job runs freshly bumped packages: it never saves a uv cache CI would restore (RN3-1).
+      expect(steps[uv]?.with?.['save-cache']).toBe(false);
+    } else {
+      expect(steps[uv]?.if).toBe("steps.uv-version.outcome == 'success'");
+      expect(steps[uv]?.with?.['save-cache']).toBeUndefined();
     }
+  });
+
+  it('upgrade.yml sets up the uv of the catalog for the py-* upgrade cases and fails without it (plan 9i)', () => {
+    const steps = workflow('upgrade.yml').jobs['upgrade']!.steps as {
+      id?: string;
+      if?: string;
+      uses?: string;
+      with?: Record<string, unknown>;
+      run?: string;
+      env?: Record<string, string>;
+      'continue-on-error'?: boolean;
+    }[];
+    const read = steps.findIndex((s) => s.id === 'uv-version');
+    const uv = steps.findIndex((s) => s.uses?.startsWith('astral-sh/setup-uv@'));
+    const check = steps.findIndex((s) => s.run === 'npm run harness:upgrade');
+    expect(read).toBeGreaterThanOrEqual(0);
+    expect(uv).toBeGreaterThan(read);
+    expect(check).toBeGreaterThan(uv);
+    // The same pinned action and the same catalog-reading script as ci.yml.
+    const ci = workflow('ci.yml').jobs['harness']!.steps as typeof steps;
+    expect(steps[uv]?.uses).toBe(ci.find((s) => s.uses?.startsWith('astral-sh/setup-uv@'))?.uses);
+    expect(steps[read]?.run).toBe(ci.find((s) => s.id === 'uv-version')?.run);
+    expect(steps[uv]?.with?.['version']).toBe('${{ steps.uv-version.outputs.version }}');
+    expect(steps[uv]?.if).toBe("steps.uv-version.outcome == 'success'");
+    // Fail closed: the upgrade check has no Java/TypeScript-only fallback to protect.
+    expect(steps.filter((s) => s['continue-on-error'] !== undefined)).toEqual([]);
+    expect(steps[check]?.env?.['HARNESS_UV']).toBe('${{ steps.uv.outputs.uv-path }}');
+  });
+
+  it('bounds the PyPI steps of the freshness bot, so a stalled request cannot cost the Java and TypeScript bumps (plan 9i, RN3-2)', () => {
+    const steps = workflow('catalog-freshness.yml').jobs['freshness']!.steps as { id?: string; 'timeout-minutes'?: number; 'continue-on-error'?: boolean }[];
+    const minutes = Object.fromEntries(['freshness_py', 'metrics_py', 'status_py'].map((id) => [id, steps.find((s) => s.id === id)?.['timeout-minutes']]));
+    expect(minutes).toEqual({ freshness_py: 20, metrics_py: 30, status_py: 15 });
+    expect(steps.filter((s) => s.id?.endsWith('_py')).every((s) => s['continue-on-error'] === true)).toBe(true);
   });
 
   it('uploads the Playwright report and the traces of the app job on failure', () => {
@@ -76,6 +162,123 @@ describe('ci workflow', () => {
     expect(upload?.if).toBe('failure()');
     const paths = String(upload?.with?.['path']).trim().split('\n');
     expect(paths).toEqual(['packages/app/playwright-report', 'packages/app/test-results']);
+  });
+});
+
+describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
+  type Step = { id?: string; name?: string; if?: string; uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, string> };
+  interface BotJob extends Omit<Job, 'steps'> {
+    needs?: string;
+    outputs?: Record<string, string>;
+    steps: Step[];
+  }
+  const bot = workflow('catalog-freshness.yml') as unknown as { permissions?: Record<string, string>; jobs: Record<string, BotJob> };
+  const check = bot.jobs['freshness']!;
+  const publish = bot.jobs['publish']!;
+  const issue = bot.jobs['status-issue']!;
+  const index = (steps: Step[], match: (s: Step) => boolean | undefined): number => steps.findIndex((s) => match(s) === true);
+
+  it('runs every fetch, bump and gate in a read-only job without stored credentials, and writes in jobs of their own', () => {
+    expect(bot.permissions).toEqual({});
+    expect(Object.keys(bot.jobs)).toEqual(['freshness', 'publish', 'status-issue']);
+    expect(check.permissions).toEqual({ contents: 'read' });
+    expect(check.steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['persist-credentials']).toBe(false);
+    expect(publish.needs).toBe('freshness');
+    expect(publish.if).toBe("needs.freshness.outputs.changed == 'true'");
+    expect(publish.permissions).toEqual({ contents: 'write', 'pull-requests': 'write' });
+    expect(issue.needs).toBe('freshness');
+    expect(issue.permissions).toEqual({ issues: 'write' });
+  });
+
+  it('runs no repository script, package manager or setup action in the jobs that can write', () => {
+    for (const job of [publish, issue]) {
+      const uses = job.steps.map((s) => s.uses?.replace(/@.*/, '')).filter(Boolean);
+      expect(uses.every((u) => ['actions/checkout', 'actions/download-artifact', 'peter-evans/create-pull-request'].includes(u!))).toBe(true);
+      for (const s of job.steps.filter((s) => s.run)) {
+        expect(s.run).not.toMatch(/^\s*(?:npm|npx|node|uvx?|pip3?|python3?|mvn|gradlew?|\.\/\S+|bash\s+\S+\.sh)(?:\s|$)/m);
+      }
+    }
+  });
+
+  it('uploads the catalog patch with its hash before any gate runs the bumped packages, kept for a day', () => {
+    const patch = index(check.steps, (s) => s.id === 'patch');
+    const upload = index(check.steps, (s) => s.with?.['name'] === 'catalog-freshness-patch');
+    const report = index(check.steps, (s) => s.with?.['name'] === 'catalog-freshness-report');
+    const gate = index(check.steps, (s) => s.name?.startsWith('Gate:'));
+    expect(check.steps[patch]?.run).toContain('git diff --cached --binary');
+    expect(check.steps[patch]?.run).toContain('echo "sha256=');
+    // The patch's index is read from HEAD, not copied from the checkout's: no stat data, so no racy-git miss (review I9).
+    expect(check.steps[patch]?.run).toContain('GIT_INDEX_FILE="$index" git read-tree HEAD');
+    expect(check.steps[patch]?.run).not.toMatch(/^\s*cp\s/m);
+    expect(check.steps[upload]?.with?.['retention-days']).toBe(1);
+    expect(Math.max(patch, upload, report)).toBeLessThan(gate);
+    expect(check.outputs?.['patch-sha256']).toBe('${{ steps.patch.outputs.sha256 }}');
+  });
+
+  it('saves no cache from the bot: Gradle is restore-only, Maven, npm and uv are not cached', () => {
+    expect(check.steps.some((s) => s.uses?.startsWith('actions/cache@'))).toBe(false);
+    expect(check.steps.find((s) => s.uses?.startsWith('actions/setup-java@'))?.with?.['cache']).toBeUndefined();
+    for (const s of check.steps.filter((s) => s.uses?.startsWith('actions/setup-node@'))) {
+      expect(s.with?.['cache']).toBeUndefined();
+      expect(s.with?.['package-manager-cache']).toBe(false);
+    }
+  });
+
+  it('checks the hash and the paths of the patch before applying it, and opens the pull request only after', () => {
+    const apply = index(publish.steps, (s) => s.run?.includes('git apply "$patch"'));
+    const script = publish.steps[apply]!.run!;
+    expect(publish.steps[apply]?.env?.['PATCH_SHA256']).toBe('${{ needs.freshness.outputs.patch-sha256 }}');
+    // Regular .yaml, .json and .md files only, no segment starting with a dot (security review L2).
+    expect(script).toContain(
+      "allowed='^catalog/(java|typescript|python)/([A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_.-]*\\.(yaml|json|md)$'",
+    );
+    expect(script).toContain('*/./* | */../* | */.git/*)');
+    for (const needle of ['sha256sum', 'git apply --numstat -z', 'git apply --summary', 'git apply --check', 'git status --porcelain']) {
+      expect(script.indexOf(needle), needle).toBeGreaterThanOrEqual(0);
+    }
+    expect(script.indexOf('sha256sum')).toBeLessThan(script.indexOf('git apply "$patch"'));
+    expect(script.indexOf('git apply --summary')).toBeLessThan(script.indexOf('git apply "$patch"'));
+    expect(index(publish.steps, (s) => s.uses?.startsWith('peter-evans/create-pull-request@'))).toBeGreaterThan(apply);
+    // Outputs of the freshness job reach the write jobs' scripts through env only.
+    for (const s of [...publish.steps, ...issue.steps]) expect(s.run ?? '').not.toContain('${{');
+  });
+
+  it('keeps no credentials in the publish checkout and gives create-pull-request the job token (security review L1)', () => {
+    expect(publish.steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['persist-credentials']).toBe(false);
+    expect(publish.steps.find((s) => s.uses?.startsWith('peter-evans/create-pull-request@'))?.with?.['token']).toBe('${{ github.token }}');
+  });
+
+  it('seals the reports before the gates and checks the seal before the pull request body and the issue use them (security review M2)', () => {
+    const upload = index(check.steps, (s) => s.with?.['name'] === 'catalog-freshness-report');
+    const seal = index(check.steps, (s) => s.id === 'reports');
+    const gate = index(check.steps, (s) => s.name?.startsWith('Gate:'));
+    expect(seal).toBe(upload + 1);
+    expect(seal).toBeLessThan(gate);
+    expect(check.steps[seal]?.if).toBe('always()');
+    expect(check.outputs?.['reports-sha256']).toBe('${{ steps.reports.outputs.sha256 }}');
+    // The seal and the checks hash the files the upload lists, in its order.
+    const uploaded = String(check.steps[upload]?.with?.['path'])
+      .trim()
+      .split('\n')
+      .map((p) => p.trim().replace('${{ runner.temp }}/', ''));
+    const listed = (script: string | undefined): string[] => script?.match(/^\s*reports=\(([^)]*)\)$/m)?.[1]?.split(' ') ?? [];
+    expect(listed(check.steps[seal]?.run)).toEqual(uploaded);
+    const checks = [
+      [publish, 'id', 'body'],
+      [issue, 'name', 'Open, update or close the status issue'],
+    ] as const;
+    for (const [job, key, value] of checks) {
+      const at = index(job.steps, (s) => s.name === 'Check the reports');
+      const download = index(job.steps, (s) => s.with?.['name'] === 'catalog-freshness-report');
+      expect(at).toBeGreaterThan(download);
+      expect(at).toBeLessThan(index(job.steps, (s) => s[key] === value));
+      expect(job.steps[at]?.env?.['REPORTS_SHA256']).toBe('${{ needs.freshness.outputs.reports-sha256 }}');
+      expect(listed(job.steps[at]?.run)).toEqual(uploaded);
+      expect(job.steps[at]?.run).toContain('[ "$sum" = "$REPORTS_SHA256" ]');
+      expect(job.steps[at]?.run).toContain('unexpected file');
+    }
+    // One check, word for word, in both jobs.
+    expect(issue.steps.find((s) => s.name === 'Check the reports')).toEqual(publish.steps.find((s) => s.name === 'Check the reports'));
   });
 });
 

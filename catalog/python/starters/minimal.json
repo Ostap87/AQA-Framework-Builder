@@ -1,0 +1,47 @@
+{
+  "id": "minimal",
+  "order": 2,
+  "title": {
+    "en": "Minimal",
+    "uk": "Мінімальний"
+  },
+  "summary": {
+    "en": "The smallest project: Python 3.14, uv and pytest with the ADRs of its choices, as one project, with no browser, API client or CI.",
+    "uk": "Найменший проєкт: Python 3.14, uv і pytest з ADR щодо його виборів, одним проєктом, без браузера, API-клієнта й CI."
+  },
+  "harnessCombo": "py-starter-minimal-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

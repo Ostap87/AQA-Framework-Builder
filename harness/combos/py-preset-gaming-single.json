@@ -1,0 +1,70 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Preset Gaming Single",
+    "artifactId": "py-preset-gaming-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypresetgamingsingle",
+    "version": "0.1.0",
+    "description": "The Gaming domain preset applied to the default Python selection on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "websockets",
+      "grpc",
+      "protobuf",
+      "kafka"
+    ],
+    "assertions": [],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [
+      "joserfc",
+      "tenacity"
+    ],
+    "nonfunctional": [
+      "locust"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "preset": "gaming",
+  "expect": {
+    "smokeTestsMin": 12,
+    "smokeTestsMax": 12,
+    "fullTestsMin": 28,
+    "fullTestsMax": 28,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

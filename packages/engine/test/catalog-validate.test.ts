@@ -449,6 +449,31 @@ describe('validateCatalog', () => {
       const bad = { ...preset(), recommends: [{ option: 'java-21' }], extra: true } as unknown as Preset;
       expect(messages(catalog({ presets: [bad] }))).toMatch(/preset medical .*(reason|additional)/);
     });
+
+    it('accepts unlessSelected in the Python schema and reports an unknown option in it', () => {
+      const pythonSchemaDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'python', 'schema');
+      const pythonSchemas = {
+        ...schemas,
+        preset: JSON.parse(readFileSync(join(pythonSchemaDir, 'preset.schema.json'), 'utf8')) as object,
+      };
+      const recommends = (ids: string[]) => [{ option: 'java-21', reason: i18n('LTS'), unlessSelected: ids }];
+      expect(validateCatalog(catalog({ presets: [preset({ recommends: recommends(['java-21']) })] }), pythonSchemas)).toEqual([]);
+
+      const issues = validateCatalog(catalog({ presets: [preset({ recommends: recommends(['ghost']) })] }), pythonSchemas);
+      expect(issues).toEqual([
+        expect.objectContaining({
+          message: "preset medical: unknown option 'ghost' in unlessSelected",
+          entity: 'preset',
+          entityId: 'medical',
+          pointer: '/recommends/0/unlessSelected/0',
+        }),
+      ]);
+
+      const scalar = [{ option: 'java-21', reason: i18n('LTS'), unlessSelected: 'requests' }] as unknown as Preset['recommends'];
+      const scalarIssues = validateCatalog(catalog({ presets: [preset({ recommends: scalar })] }), pythonSchemas);
+      expect(scalarIssues).toEqual([expect.objectContaining({ entity: 'preset', entityId: 'medical' })]);
+      expect(scalarIssues[0]?.message).toMatch(/unlessSelected.*array|array.*unlessSelected/);
+    });
   });
 
   describe('comparison criteria (plan 3f2)', () => {
@@ -530,6 +555,26 @@ describe('validateCatalog', () => {
       const level = { combos: 3, minSeconds: 20, medianSeconds: 25, maxSeconds: 40 };
       expect(validateCatalog(catalog({ buildTime: buildTime({ lean: level }) }), schemas)).toEqual([]);
       expect(messages(catalog({ buildTime: buildTime({ huge: level }) }))).toMatch(/build-time \/levels/);
+    });
+
+    it('requires estimates of measured package managers that have levels (plan 9i, R-P645)', () => {
+      const level = { combos: 3, minSeconds: 20, medianSeconds: 25, maxSeconds: 40 };
+      const withEstimates = (packageManagers: string[], estimates: object) =>
+        catalog({
+          buildTime: { ...buildTime({ lean: level })!, packageManagers: Object.fromEntries(packageManagers.map((pm) => [pm, { lean: level }])), estimates },
+        } as Partial<Catalog>);
+      // The Java build-time schema has no `estimates`: this checks the cross-reference rule only.
+      const issues = (c: Catalog) => validateCatalog(c, { ...schemas, buildTime: undefined }).map((i) => i.message);
+      const offset = (from: string) => ({ from, model: 'offset', seconds: 35, pairs: 5 });
+      expect(issues(withEstimates(['uv', 'poetry', 'pip'], { poetry: offset('uv'), pip: { from: 'uv', model: 'factor', factor: 7, pairs: 5 } }))).toEqual([]);
+      expect(issues(withEstimates(['uv'], { poetry: offset('uv') }))).toEqual(['build-time estimates: poetry has no packageManagers levels']);
+      expect(issues(withEstimates(['poetry'], { poetry: offset('uv') }))).toEqual([
+        'build-time estimates: poetry is estimated from uv, which has no packageManagers levels',
+      ]);
+      expect(issues(withEstimates(['uv'], { uv: offset('uv') }))).toEqual(['build-time estimates: uv is estimated from itself']);
+      expect(issues(withEstimates(['uv', 'poetry', 'pip'], { poetry: offset('uv'), pip: offset('poetry') }))).toEqual([
+        'build-time estimates: pip is estimated from poetry, which is itself estimated, not measured',
+      ]);
     });
   });
 

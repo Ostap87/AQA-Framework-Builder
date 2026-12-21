@@ -301,7 +301,7 @@ describe('real java catalog slice', () => {
       ['infrastructure', 'multi', false],
       ['learning', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.28');
+    expect(catalog.catalogVersion).toBe('2026.12.30');
     expect(catalog.language).toBe('java');
   });
 

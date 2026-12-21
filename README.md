@@ -99,8 +99,13 @@ with `develop = true` (after editing a module's `pyproject.toml`, run `poetry lo
 then `pip install --no-deps -e <module> …` for every module (always install them all with that one command); the module
 names and renames are the same as Java and TypeScript. An option's `taggedRuns` (as in TypeScript) turns its tests
 into a pytest marker left out of the default run (one `addopts -m "not …"`); `pytest -m docker` runs the Docker
-ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has no presets or starters yet, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
-Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
+ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has the fourteen domain presets of
+Java and TypeScript and eight starters (plan 9i, see [Web app](#web-app)). `fb freshness`, `fb status` and `fb metrics`
+(and the weekly freshness bot) check the Python catalog on PyPI (plan 9i): `Requires-Python` keeps the catalog's
+Python minors, weekly downloads come from pypistats.org (kept from the previous `metrics.json` when it is
+rate-limited), and the report lists the setup-uv/setup-python pins and the Python minors on endoflife.date.
+`fb upgrade` upgrades Python projects too (plan 9i), see
+[Upgrading a generated project](#upgrading-a-generated-project). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
 **Python plan 9b fixes.** Settings leaves APP_PASSWORD out of repr() and out of pytest's comparison of Settings objects,
@@ -256,17 +261,22 @@ What the app offers:
   Media / Streaming, Gaming, Travel / Hospitality). A domain pre-selects the
   options recommended for it, marks each recommendation with a 💡 badge and its reason, and adds "Domain notes" to the
   generated README (standards, tools that are not options, caveats). It only adds: it never overrides an option you
-  chose, never pre-selects a paid or restrictive-license tool and never makes the selection invalid. Switching the
+  chose, never pre-selects a paid or restrictive-license tool and never makes the selection invalid. A recommendation
+  can name the options that already fill its role: with one of them chosen it stays a 💡 recommendation only (a Python
+  domain does not pre-select Playwright's request client next to Requests or HTTPX). Switching the
   domain withdraws what the previous one added and you have not touched; a starter keeps the domain. The CLI applies a
   preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain. TypeScript has the
   same fourteen domains (plan 7i1b), recommending its own options (for example FHIR through fhir-kit-client, Faker,
-  Kafka, gRPC, SOAP) with notes rewritten for Node.js.
+  Kafka, gRPC, SOAP) with notes rewritten for Node.js. Python has them too (plan 9i), recommending its own options (for
+  example FHIR through fhir.resources, Faker, Kafka, gRPC, SNMP, Locust); mobile and SWIFT stay notes only.
 - **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
   project details; the notice offers your previous selection back. Each starter is a harness combo. TypeScript has
   eight of them: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols (plan 7i1a), and
   Web with non-functional checks and Web with containers and infrastructure (TS starters parity, catalog 2026.12.28).
+  Python has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API;
+  Web with containers and infrastructure uses Playwright.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,
@@ -278,7 +288,9 @@ What the app offers:
   choices, and shows the catalog version with the verification dates. An option verified more than 90
   days ago gets a "Check freshness" badge. It also shows an approximate build time for the level: the
   smoke-run times of the harness combos of that level on one machine with a warm Maven cache (downloads
-  excluded). None of this blocks the build.
+  excluded); for TypeScript and Python, install plus the first smoke run of the selected package manager
+  (Python's Poetry and pip times are estimated from uv measurements).
+  None of this blocks the build.
 - **Build.** The button stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
   (`npm run fb -- generate --selection <file> --out <dir> --zip`).
@@ -496,7 +508,7 @@ What the generated project can use:
   default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned, Selenium images amd64 only),
   `.dockerignore` and a `docker-compose.yml` with the `tests` service and, behind compose profiles, the services the
   selection needs (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Remote browsers:
-  Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.65.2 server, switched on by `browser.remote.url`
+  Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.66.0 server, switched on by `browser.remote.url`
   (`BROWSER_REMOTE_URL`; empty = local browsers). Cloud browser farms for Selenium / Selenide: BrowserStack, Sauce Labs or
   TestMu AI (`browser.cloud`, credentials from environment variables). Auth: a generated OIDC `AuthClient` (discovery,
   client credentials or password grant, token cache) with Keycloak 26.8.2 (recommended; realm file, compose service,
@@ -678,6 +690,16 @@ and printing which run holds the lock, until the first run ends. A lock is stale
 its process is gone, when it was created before the last boot, or when it is older than `HARNESS_LOCK_MAX_HOURS`
 (default 12). `HARNESS_LOCK=<path>` moves the lock file, and `HARNESS_LOCK=off` turns the lock off.
 
+Every combo has a time limit, `HARNESS_COMBO_TIMEOUT_MINUTES` (default 30; `0` or `off` turns it off). The longest
+combo in CI takes about 5 minutes. When a combo is still running at the limit, the harness kills the process tree of the
+command it runs (a hung browser teardown, for example), marks the combo FAIL with "timeout" and goes on with the next
+combo.
+
+`HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, or every
+combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. CI runs the harness whole on
+ubuntu-latest and in two shards (`1/2`, `2/2`) on windows-latest, as the jobs `harness (windows-latest, 1/2)` and
+`harness (windows-latest, 2/2)`, so each Windows job stays well below the 360-minute limit of GitHub-hosted runners.
+
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
 generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
 would (a new test class, a changed property, a README paragraph, a deleted example test), upgrades them with the current
@@ -709,6 +731,13 @@ templates, new selection) and the file on disk.
   of `mvnw`/`gradlew` are kept.
 - `framework-builder.json` gets the new selection and catalog version.
 - `UPGRADE.md` lists every file by status, the option changes and the catalog changelog since your version.
+- Python: `fb upgrade` never runs or edits `uv.lock` / `poetry.lock`. When a `pyproject.toml` changes, `UPGRADE.md`
+  names the command that refreshes the lockfile (`uv lock` or `poetry lock`, then `uv sync` / `poetry install`): run
+  it and commit the lockfile with the upgrade. After a package-manager change, delete the old lockfile. pip has none.
+- Python projects generated before the Python catalog reached main (catalogVersion below 2026.12.8, from the
+  `plan/python-main` branch) have no generating commit on main's first-parent history, so the upgrade falls back to
+  two-way mode; pass `--base-ref <commit>` with the `plan/python-main` commit that generated the project to get the
+  three-way merge.
 
 The original generation is rebuilt from this repository: with the current generator when the project's
 `catalogVersion` is the current one, otherwise from the git commit that has that `catalogVersion` (the CLI must run
@@ -742,7 +771,11 @@ validates the catalog before writing and lists prose that still names an old ver
 
 `.github/workflows/catalog-freshness.yml` runs it every Monday (and by hand) with `--apply`. When the catalog
 changes, it runs typecheck, unit tests and the full harness on Linux, then opens or updates one pull request
-from `bot/catalog-freshness`. A failed check makes the pull request a draft. The bot covers the "current
+from `bot/catalog-freshness`. A failed check makes the pull request a draft. The checks, bumps and gates run in a
+read-only job without stored credentials; it uploads the catalog changes as a patch and seals the patch and the
+reports with their hashes before the gates. A second job checks the hashes, and that the patch touches only
+`.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, then opens the pull
+request. It runs no repository script or package (plan 9i, security review RN3-1). The bot covers the "current
 versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
 pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
 requests" in the repository settings.
@@ -779,7 +812,9 @@ against the target branch's catalog. The JSON Schemas in `catalog/java/schema/` 
 en/uk summary and notes, and the changes computed from the catalog (steps, starters and domain presets added or
 removed; options added, removed, deprecated or changed in their headline versions, status or step).
 `catalog/java/CHANGELOG.md` is generated from it. Tests fail when the catalog changes, or `catalogVersion` is
-bumped, without a matching entry, or when `CHANGELOG.md` is out of date.
+bumped, without a matching entry, or when `CHANGELOG.md` is out of date. A change to an option's generated
+output (its templates) does not show in the catalog data: record it with `--output-changed <option id>` (kept by
+`--amend`), so `fb upgrade` lists the option under "Your options changed" in `UPGRADE.md`.
 
 ```sh
 node packages/cli/src/main.ts changelog draft                 # what changed since the newest entry
@@ -844,7 +879,15 @@ run, `node harness/build-times.mjs --date <YYYY-MM-DD>` turns it into `catalog/j
 median and max seconds per complexity level, with the command, the host and the basis the wizard shows.
 For TypeScript (plan 7i2) the harness also records the dependency install of every passed `ts-*` combo, and
 `node harness/build-times.mjs --language typescript` writes `catalog/typescript/build-time.json`: install plus the
-first smoke run, per level and per package manager (npm, pnpm, Yarn).
+first smoke run, per level and per package manager (npm, pnpm, Yarn). For Python (plan 9i) the harness records the
+dependency install of every passed `py-*` combo with the package manager `HARNESS_PYTHON_PACKAGE_MANAGER` names
+(`uv`, `poetry` or `pip`), and `node harness/build-times.mjs --language python --timings <file> [--timings <file> …]`
+(one timings file per harness run) writes `catalog/python/build-time.json`: uv measured on every combo, Poetry as uv
+plus the median difference to uv (whole seconds) and pip as uv times the median ratio to uv, both over the combos
+measured with uv and with them; the `estimates` block records each model and the wizard labels these times "Estimated
+from uv measurements." It fails unless Poetry and pip each have such a pair (`--allow-unpaired` writes the file anyway;
+the wizard then shows the uv time for them). Run every (combo, package manager) once as a warm-up before the measured
+run.
 
 ### Publishing to GitHub Pages
 

@@ -18,17 +18,19 @@ details:
     BrowserStack's legacy way). What is generated: browserstack.yml (framework playwright, Chrome on Windows 11,
     browserstackLocal true, Test Observability off, no credentials in the file), the test:browserstack script
     (browserstack-node-sdk playwright test) and tests/infra/browserstack.spec.ts (smoke: the settings file, no network).
-    Playwright 1.65 is on BrowserStack's list of supported versions. The SDK is proprietary (BrowserStack licence) and
-    the service is commercial with a free trial. Not checked against the real service by this builder. When not: you run
-    the browsers yourself (a Playwright server), or your company uses another cloud.
+    BrowserStack lists Playwright versions up to 1.65 when the catalog was checked; the project's newer version may not
+    run there until BrowserStack supports it. The SDK is proprietary (BrowserStack licence) and the service is
+    commercial with a free trial. Not checked against the real service by this builder. When not: you run the browsers
+    yourself (a Playwright server), or your company uses another cloud.
   uk: >-
     Чому обирають: тисячі реальних версій десктопних браузерів і ОС без власної лабораторії; SDK запускає наявний набір
     Playwright Test без змін і сам відкриває тунель BrowserStack Local (CDP endpoint без SDK BrowserStack називає
     застарілим способом). Що генерується: browserstack.yml (framework playwright, Chrome на Windows 11, browserstackLocal
     true, Test Observability вимкнено, без облікових даних у файлі), скрипт test:browserstack (browserstack-node-sdk
-    playwright test) і tests/infra/browserstack.spec.ts (smoke: файл налаштувань, без мережі). Playwright 1.65 є в списку
-    версій, які підтримує BrowserStack. SDK пропрієтарний (ліцензія BrowserStack), сервіс комерційний із пробним
-    періодом. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: ви запускаєте браузери самі
+    playwright test) і tests/infra/browserstack.spec.ts (smoke: файл налаштувань, без мережі). На момент перевірки
+    каталогу BrowserStack перелічує версії Playwright до 1.65; новіша версія проєкту там може не запуститися, доки
+    BrowserStack її не підтримає. SDK пропрієтарний (ліцензія BrowserStack), сервіс комерційний із пробним періодом. Цей
+    конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: ви запускаєте браузери самі
     (Playwright-сервер), або компанія користується іншою хмарою.
 status: active
 pricing:
@@ -61,7 +63,7 @@ versions:
     scripts:
       test:browserstack: browserstack-node-sdk playwright test
 templates: [infra-browserstack]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://www.npmjs.com/package/browserstack-node-sdk
   - https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/integrate-your-tests

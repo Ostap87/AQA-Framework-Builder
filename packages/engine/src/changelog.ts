@@ -17,7 +17,7 @@ export interface ChangelogOptionRemoved {
   step: string;
 }
 
-/** What a release changed in an existing option; at least one of `versions`, `status` and `step` is present. */
+/** What a release changed in an existing option; at least one of `versions`, `status`, `step` and `output` is present. */
 export interface ChangelogOptionChanged {
   id: OptionId;
   /** The option's name after the release (read only, not compared). */
@@ -27,6 +27,11 @@ export interface ChangelogOptionChanged {
   /** The option's `deprecatedNote` when the release deprecated it (read only, not compared). */
   note?: I18n;
   step?: { from: string; to: string };
+  /**
+   * The release changed the option's generated output (its templates), not its catalog data (plan 9i, R-P644). The
+   * catalog cannot show this, so `fb changelog add --output-changed <id>` records it; `--amend` keeps it.
+   */
+  output?: true;
 }
 
 export interface ChangelogIdChanges {
@@ -204,7 +209,9 @@ export function describeChanges(changes: CatalogChanges): string[] {
   for (const o of changes.options?.added ?? []) out.push(`option ${o.id} added`);
   for (const o of changes.options?.removed ?? []) out.push(`option ${o.id} removed`);
   for (const o of changes.options?.changed ?? []) {
-    const what = [o.versions ? 'versions' : '', o.status ? 'status' : '', o.step ? 'step' : ''].filter(Boolean).join(', ');
+    const what = [o.versions ? 'versions' : '', o.status ? 'status' : '', o.step ? 'step' : '', o.output ? 'output' : '']
+      .filter(Boolean)
+      .join(', ');
     out.push(`option ${o.id}: ${what}`);
   }
   return out;
@@ -374,7 +381,7 @@ export interface ValueChange {
 /** An entry's changes in Keep a Changelog groups (Added, Changed, Deprecated, Removed), for the renderers. */
 export interface GroupedChanges {
   added: { steps: string[]; starters: string[]; presets: string[]; options: ChangelogOptionAdded[] };
-  changed: { versions: VersionChange[]; status: ValueChange[]; steps: ValueChange[] };
+  changed: { versions: VersionChange[]; status: ValueChange[]; steps: ValueChange[]; output: { id: OptionId; name: string }[] };
   deprecated: { id: OptionId; name: string; note?: I18n }[];
   removed: { steps: string[]; starters: string[]; presets: string[]; options: ChangelogOptionRemoved[] };
 }
@@ -387,7 +394,7 @@ export function groupChanges(changes: CatalogChanges): GroupedChanges {
       presets: changes.presets?.added ?? [],
       options: changes.options?.added ?? [],
     },
-    changed: { versions: [], status: [], steps: [] },
+    changed: { versions: [], status: [], steps: [], output: [] },
     deprecated: [],
     removed: {
       steps: changes.steps?.removed ?? [],
@@ -401,6 +408,7 @@ export function groupChanges(changes: CatalogChanges): GroupedChanges {
     if (o.status?.to === 'deprecated') grouped.deprecated.push({ id: o.id, name: o.name, ...(o.note ? { note: o.note } : {}) });
     else if (o.status) grouped.changed.status.push({ id: o.id, name: o.name, from: o.status.from, to: o.status.to });
     if (o.step) grouped.changed.steps.push({ id: o.id, name: o.name, from: o.step.from, to: o.step.to });
+    if (o.output) grouped.changed.output.push({ id: o.id, name: o.name });
   }
   return grouped;
 }

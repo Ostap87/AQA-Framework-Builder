@@ -14,6 +14,10 @@
 // - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on). Gradle
 //   does not read it; GRADLE_OPTS / the Gradle user home's gradle.properties configure a Gradle run instead.
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
+// - Time limit per combo (plan 9i, R-P642): HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: none). A combo still
+//   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs.
+// - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given, or
+//   every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in two this way.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
 //       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
@@ -163,8 +167,12 @@
 //   be set exactly when docker is one of the tags; with HARNESS_DOCKER=1 a third run `pytest -m docker` (`-n 0` with
 //   pytest-xdist) must then execute at least one test (none without examples). `a11y` (plan 9h, L1) likewise must be set
 //   exactly when a11y is one of the tags; a run `pytest -m a11y` must then execute at least one test (none without
-//   examples): axe-core against the demo pages, in the browser of the other runs. Python combos are not written to
-//   timings.json.
+//   examples): axe-core against the demo pages, in the browser of the other runs. Plan 9i (N4): a passed Python combo is
+//   written to timings.json under `python` (package manager, seconds of the install commands, from `uv sync` /
+//   `poetry env use` / `python -m venv` to the last install, and of the first smoke run), which
+//   `node harness/build-times.mjs --language python` turns into catalog/python/build-time.json. With
+//   HARNESS_PYTHON_PACKAGE_MANAGER=uv|poetry|pip every Python combo runs with that package manager instead of its own
+//   (uv: no buildtool option; Poetry, pip: the buildtool option that pins it), so one combo can be timed with each.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -184,7 +192,10 @@ import {
   pythonExpectProblems, pythonTaggedRunArgs, pythonTaggedRunsOf, taggedCollectionProblem, taggedLeakProblem, taggedRunCountProblem,
   modulesInPlaceProblem, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonModulesOf, pythonPackagesProbe, pythonReportOutputs,
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
+  withPythonPackageManager,
 } from './python-combo.mjs';
+import { parseShard, shardCombos } from './shard.mjs';
+import { comboTimeoutMinutes, createComboGuard, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
@@ -218,6 +229,12 @@ const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
 const RUN_NONFUNCTIONAL = process.env.HARNESS_NONFUNCTIONAL === '1';
 const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_GITLEAKS) : undefined;
+// Plan 9i (N4): uv, poetry or pip instead of every Python combo's own package manager (build-time measurement).
+const FORCED_PYTHON_PACKAGE_MANAGER = process.env.HARNESS_PYTHON_PACKAGE_MANAGER || undefined;
+// Plan 9i (integration review I-3, R-P642): minutes per combo before its processes are killed and it FAILs (0: no limit).
+const COMBO_TIMEOUT_MINUTES = comboTimeoutMinutes();
+// The guard of the running combo: tracks its child processes and, after its time limit, refuses new ones.
+let comboGuard;
 // Built at run time so that a secret scan of this repository does not report the harness itself.
 const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
 
@@ -251,9 +268,11 @@ function javaEnvFor(needed) {
 
 /** Runs a command with stdout and stderr appended to `logPath`; resolves to the exit code. */
 function runLogged(command, args, options, logPath) {
+  if (comboGuard?.expired) return Promise.resolve({ code: 1, error: new Error('the combo ran out of time') });
   const fd = openSync(logPath, 'a');
   return new Promise((resolve) => {
     const child = spawn(command, args, { ...options, stdio: ['ignore', fd, fd] });
+    comboGuard?.track(child);
     // The child holds its own copy of the descriptor.
     closeSync(fd);
     // 'close' may follow 'error'; the first settles the promise.
@@ -1110,7 +1129,9 @@ function samePath(a, b) {
 
 /** Runs a Python combo (plan 9a R-P16; see the header). */
 async function runPythonCombo(name) {
-  const { selection, expect } = readCombo(join(COMBOS_DIR, `${name}.json`));
+  const combo = readCombo(join(COMBOS_DIR, `${name}.json`));
+  const { expect } = combo;
+  let { selection } = combo;
   const problems = pythonExpectProblems(expect);
   if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
   if (selection.project?.artifactId !== name) {
@@ -1130,6 +1151,11 @@ async function runPythonCombo(name) {
   let pm;
   try {
     const catalog = await loadCatalogFromDir(join(REPO_ROOT, 'catalog', 'python'));
+    if (FORCED_PYTHON_PACKAGE_MANAGER) {
+      const forced = withPythonPackageManager(catalog, selection.choices, FORCED_PYTHON_PACKAGE_MANAGER);
+      if (forced.problem) return { result: 'FAIL', note: forced.problem };
+      selection = { ...selection, choices: forced.choices };
+    }
     catalogUv = catalogUvVersion(catalog, selection.choices, pickVariant);
     pm = catalogPackageManager(catalog, selection.choices, pickVariant);
   } catch (error) {
@@ -1206,10 +1232,12 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   const a11yProblem = pythonTagExpectProblem(expect, tags, 'a11y');
   if (a11yProblem) return fail(a11yProblem);
   const counts = [`Python ${needed}`, uvSetup.version];
+  const installStarted = performance.now();
   for (const install of pythonInstallCommands(pm.tool, tools)) {
     const failed = await exec(install, install.run);
     if (failed) return failed;
   }
+  const installSeconds = Number(((performance.now() - installStarted) / 1000).toFixed(1));
   const versionCommand = packageManagerVersionCommand(pm.tool, tools);
   if (versionCommand) {
     const shown = spawnSync(versionCommand.command, versionCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
@@ -1330,7 +1358,12 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
     const runProblem = taggedRunCountProblem('a11y', a11y.executed, examples);
     if (runProblem) return fail(runProblem);
   }
-  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
+  // Plan 9i (N4): the install and the first smoke run feed catalog/python/build-time.json (harness/build-times.mjs).
+  return {
+    result: 'PASS',
+    note: `${channel}, ${counts.join(', ')}`,
+    pythonTiming: { packageManager: pm.tool, installSeconds, smokeSeconds },
+  };
 }
 
 function allCombos() {
@@ -1348,7 +1381,16 @@ async function main() {
     console.error(`Unknown combo(s): ${unknown.join(', ')}. Available: ${available.join(', ')}`);
     return 1;
   }
-  const names = requested.length > 0 ? requested : available;
+  const listed = requested.length > 0 ? requested : available;
+  let shard;
+  try {
+    shard = parseShard(process.env.HARNESS_SHARD);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
+  const names = shardCombos(listed, shard);
+  if (shard) console.log(`shard ${shard.index}/${shard.count}: ${names.length} of ${listed.length} combos (HARNESS_SHARD)`);
   const lock = lockPath();
   if (lock) {
     await acquireLock(lock, { combos: names.length });
@@ -1358,6 +1400,11 @@ async function main() {
   }
   if (process.env.MAVEN_ARGS) console.log(`MAVEN_ARGS: ${process.env.MAVEN_ARGS}`);
   console.log(GITLEAKS ? `Secret scan: ${GITLEAKS}` : 'Secret scan skipped: HARNESS_GITLEAKS not set (not a SKIP; the combos still run)');
+  console.log(
+    COMBO_TIMEOUT_MINUTES > 0
+      ? `Time limit per combo: ${COMBO_TIMEOUT_MINUTES} min (HARNESS_COMBO_TIMEOUT_MINUTES)`
+      : 'Time limit per combo off (HARNESS_COMBO_TIMEOUT_MINUTES)',
+  );
 
   const rows = [];
   for (const name of names) {
@@ -1366,10 +1413,23 @@ async function main() {
     let outcome;
     try {
       const language = comboLanguage(name);
-      outcome =
-        language === 'typescript' ? await runNodeCombo(name) : language === 'python' ? await runPythonCombo(name) : await runCombo(name);
+      const run = language === 'typescript' ? runNodeCombo : language === 'python' ? runPythonCombo : runCombo;
+      comboGuard = createComboGuard();
+      const limited = await withTimeLimit(() => run(name), { ms: COMBO_TIMEOUT_MINUTES * 60_000, guard: comboGuard });
+      if (limited.timedOut) {
+        const logPath = join(OUT_DIR, `${name}.log`);
+        outcome = {
+          result: 'FAIL',
+          note: `timeout: still running after ${COMBO_TIMEOUT_MINUTES} min (HARNESS_COMBO_TIMEOUT_MINUTES), its processes were killed`,
+          ...(existsSync(logPath) ? { logPath } : {}),
+        };
+      } else {
+        outcome = limited.outcome;
+      }
     } catch (error) {
       outcome = { result: 'FAIL', note: error instanceof Error ? error.message : String(error) };
+    } finally {
+      comboGuard = undefined;
     }
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     rows.push({ name, ...outcome, seconds });
@@ -1401,8 +1461,14 @@ function writeTimings(rows) {
   // Plan 7i2: TypeScript combos under their own key (install and smoke seconds, package manager); Java stays in `combos`.
   const node = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.nodeTiming !== undefined).map((r) => [r.name, r.nodeTiming]));
   const typescript = Object.keys(node).length === 0 ? {} : { typescript: node };
+  // Plan 9i (N4): Python combos likewise under `python`.
+  const py = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.pythonTiming !== undefined).map((r) => [r.name, r.pythonTiming]));
+  const python = Object.keys(py).length === 0 ? {} : { python: py };
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(join(OUT_DIR, 'timings.json'), `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos, ...typescript }, null, 2)}\n`);
+  writeFileSync(
+    join(OUT_DIR, 'timings.json'),
+    `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos, ...typescript, ...python }, null, 2)}\n`,
+  );
 }
 
 process.exitCode = await main();

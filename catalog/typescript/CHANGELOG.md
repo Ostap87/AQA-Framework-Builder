@@ -12,6 +12,28 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.30 - 2026-12-20
+
+Hardening: Playwright 1.66.0 for @playwright/test (Playwright Test, browser tests, APIRequestContext, screenshot comparison with the CI image mcr.microsoft.com/playwright:v1.66.0-noble) and the Playwright server in Docker, and axe-core for Playwright pins playwright-core 1.66.0 (the hold on 1.66.0, R-T10, is lifted); the GitHub Actions workflow no longer keeps the git token after checkout in any job (persist-credentials: false) and keeps uploaded reports 7 days instead of 90, and the Jenkinsfile deletes archived artifacts after 7 days. _(Пункти 31–32: hardening (Playwright 1.66.0, GitHub Actions))_
+
+- Node.js 20 or newer is still enough (engines.node >=20, unchanged). The Playwright 1.66 breaking changes (locator.waitForFunction, aria snapshots, the default cookie path) do not touch generated code; screenshot baselines recorded in the v1.65.2 image may need to be re-recorded once (Chromium 160).
+- BrowserStack lists Playwright up to 1.65, TestMu AI publishes no list of supported Playwright versions and Azure Playwright Workspaces documents only a minimum (1.50): cloud runs there may not start until the service supports 1.66.
+- GitHub Actions artifacts of earlier runs keep their 90-day retention; delete them by hand if they may hold tokens. Jenkins keeps the artifacts of the last successful and last stable build, and JUnit results (with test output) live as long as the build (up to 30 builds), not 7 days.
+
+### Changed
+
+- **Playwright APIRequestContext** (`playwright-request`): 1.65.2 → 1.66.0.
+- **Playwright server (Docker)** (`playwright-server`): 1.65.2 → 1.66.0.
+- **Playwright Test** (`playwright-test`): 1.65.2 → 1.66.0.
+- **Playwright screenshot comparison** (`playwright-visual`): 1.65.2 → 1.66.0.
+- **Playwright browser tests** (`playwright-web`): 1.65.2 → 1.66.0.
+
+## 2026.12.29 - 2026-12-20
+
+Fixed: the DRM note of the Media preset named only Playwright's bundled Chromium as a limit. It now maps Widevine, PlayReady and FairPlay to the browsers and devices that play them and says that Playwright's WebKit build cannot replace Safari for DRM; the WebKit recommendation says so too. The GitHub metrics of TestRail (trcli) now use its renamed repository. _(fix: preset wording, githubRepo renames)_
+
+- Only the README.md of projects generated with the Media preset changes (Domain notes and the WebKit reason), plus the catalogVersion string. The repository rename affects only the GitHub metrics shown in the wizard.
+
 ## 2026.12.28 - 2026-12-20
 
 Two more starters for TypeScript, as in the Java catalog: Web with non-functional checks (axe-core, Playwright screenshot comparison and Gatling JS) and Web with containers and infrastructure (Docker, a Playwright server, Keycloak and HashiCorp Vault), each one a harness combo that builds and tests exactly that selection. _(TS starters parity)_

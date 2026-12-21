@@ -4,6 +4,35 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.10
+    date: 2026-12-20
+    source: plan 9i
+    summary:
+      en: Python gains the fourteen domain presets and eight starters of Java and TypeScript; fb freshness, status and metrics check PyPI; fb upgrade upgrades Python projects; the wizard shows build-time estimates per package manager; the SNMP device works while Playwright's sync API runs an event loop.
+      uk: Python отримує чотирнадцять доменних пресетів і вісім стартерів, як у Java і TypeScript; fb freshness, status і metrics перевіряють PyPI; fb upgrade оновлює Python-проєкти; майстер показує оцінку часу збирання для кожного менеджера пакетів; пристрій SNMP працює й тоді, коли sync API Playwright тримає цикл подій.
+    notes:
+      - en: "Domain presets for Python: the fourteen domains of the Java and TypeScript catalogs pre-select their Python options (FHIR, Faker, axe, ZAP, pip-audit, Kafka, MQTT, gRPC, SNMP, SOAP, pypdf, Mailpit, joserfc, cryptography, tenacity, Locust, …) and write Domain notes into the README, each one a harness combo. A recommendation whose role a chosen option already fills (Playwright's request client next to Requests or HTTPX) stays a recommendation only."
+        uk: "Доменні пресети для Python: чотирнадцять доменів каталогів Java і TypeScript попередньо вибирають свої опції Python (FHIR, Faker, axe, ZAP, pip-audit, Kafka, MQTT, gRPC, SNMP, SOAP, pypdf, Mailpit, joserfc, cryptography, tenacity, Locust, …) і пишуть Domain notes у README; кожен — комбінація harness. Рекомендація, роль якої вже заповнює вибрана опція (клієнт запитів Playwright поруч із Requests чи HTTPX), лишається тільки рекомендацією."
+      - en: "Python gains eight starters: web-api, api-only, minimal, api-db, hardware-qat, protocols, web-nonfunctional and web-infrastructure (Playwright variant; Vault under BUSL-1.1), each one a harness combo."
+        uk: "Python отримує вісім стартерів: web-api, api-only, minimal, api-db, hardware-qat, protocols, web-nonfunctional і web-infrastructure (варіант Playwright; Vault під BUSL-1.1); кожен — комбінація harness."
+      - en: "Generated output change with `snmp`: `snmp/device.py` sends its asyncio SNMP request from a worker thread when the calling thread already runs an event loop (Playwright's sync API keeps one), which refused asyncio.run before; `tests/hardware/test_snmp.py` gains a test for it, so SNMP projects run one more test."
+        uk: "Зміна згенерованого коду з `snmp`: `snmp/device.py` надсилає asyncio-запит SNMP з робочого потоку, коли потік виклику вже має цикл подій (його тримає sync API Playwright), а раніше asyncio.run у такому потоці падав; у `tests/hardware/test_snmp.py` додано тест на це, тож проєкти з SNMP запускають на один тест більше."
+      - en: "fb freshness, status and metrics (and the weekly freshness bot) check the Python catalog on PyPI: PEP 440 final releases, no yanked releases, no release whose Requires-Python drops a Python minor of the build options; weekly downloads from pypistats.org (kept from the previous metrics.json when rate-limited); the setup-uv and setup-python pins and the Python minors on endoflife.date are reported. New catalog/python/metrics.json."
+        uk: "fb freshness, status і metrics (і щотижневий бот свіжості) перевіряють каталог Python на PyPI: фінальні релізи за PEP 440, без yanked-релізів, без релізу, чий Requires-Python відкидає мінорну версію Python з опцій build; щотижневі завантаження з pypistats.org (з попереднього metrics.json, коли ліміт запитів вичерпано); звіт називає закріплені setup-uv і setup-python та мінорні версії Python на endoflife.date. Новий catalog/python/metrics.json."
+      - en: "`fb upgrade` now upgrades Python projects. When a pyproject.toml changes, UPGRADE.md names the command that refreshes the lockfile (uv lock / poetry lock, then uv sync / poetry install). fb upgrade never runs or edits a lockfile. pip projects get no note."
+        uk: "`fb upgrade` тепер оновлює Python-проєкти. Коли змінюється pyproject.toml, UPGRADE.md називає команду, що оновлює lock-файл (uv lock / poetry lock, потім uv sync / poetry install). fb upgrade ніколи не запускає й не змінює lock-файл. Проєкти pip такої примітки не отримують."
+      - en: "Build-time estimates per package manager: the wizard shows the approximate install plus first smoke run of a Python project for uv, Poetry or pip (uv measured on 65 harness combos; Poetry estimated as uv + 35 s and pip as uv × 7.18, the median difference and ratio on 5 paired combos each). New catalog/python/build-time.json."
+        uk: "Оцінка часу збирання для кожного менеджера пакетів: майстер показує приблизний час встановлення й першого smoke-запуску Python-проєкту для uv, Poetry чи pip (uv виміряно на 65 комбінаціях harness; Poetry оцінено як uv + 35 с, а pip — як uv × 7.18: медіана різниці й відношення на 5 парних комбінаціях для кожного). Новий catalog/python/build-time.json."
+    changes:
+      starters:
+        added: [ api-db, api-only, hardware-qat, minimal, protocols, web-api, web-infrastructure, web-nonfunctional ]
+      presets:
+        added: [ automotive, ecommerce, edtech, finance, gaming, government, health-fitness, insurance, logistics, media, medical, sport-betting, telecom, travel ]
+      options:
+        changed:
+          - id: snmp
+            name: SNMP (pysnmp)
+            output: true
   - catalogVersion: 2026.12.9
     date: 2026-12-19
     source: plan 9h

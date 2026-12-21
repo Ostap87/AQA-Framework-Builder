@@ -4,10 +4,13 @@
 On the bench, point SnmpDevice at the device (`SnmpDevice("192.168.0.30")`); the procedure stays the same.
 """
 
+import asyncio
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from {{py.packages.hardware}}.hardware.qat.device import DeviceError
 from {{py.packages.hardware}}.hardware.qat.evidence import finish_and_assert
 from {{py.packages.hardware}}.hardware.qat.limits import Limits
 from {{py.packages.hardware}}.hardware.qat.record import TestRecord
@@ -16,6 +19,7 @@ from {{py.packages.hardware}}.hardware.snmp.simulator import SnmpSimulator
 
 BATTERY_CHARGE = "1.3.6.1.2.1.33.1.2.4.0"  # UPS-MIB upsEstimatedChargeRemaining, percent
 OUTPUT_ERRORS = "1.3.6.1.2.1.33.1.2.5.0"
+UNKNOWN = "1.3.6.1.2.1.33.1.2.99.0"
 
 
 @pytest.fixture
@@ -38,4 +42,19 @@ def test_reads_the_health_of_a_ups(agent: SnmpSimulator) -> None:
 
         finish_and_assert(record)
         assert dut.get_next(SnmpSimulator.SYS_DESCR) == SnmpValue(SnmpSimulator.SYS_NAME, "dut-1")
+
+
+def test_answers_while_an_event_loop_runs(agent: SnmpSimulator) -> None:
+    """SnmpDevice answers inside a running event loop, as in a test thread where Playwright's sync API keeps one."""
+    agent.put(BATTERY_CHARGE, 97)
+
+    async def read_in_the_loop() -> int:
+        with SnmpDevice("127.0.0.1", agent.port, SnmpSimulator.COMMUNITY) as dut:
+            with pytest.raises(DeviceError, match=f"has no {UNKNOWN}"):
+                dut.get(UNKNOWN)
+            return dut.get_long(BATTERY_CHARGE)
+
+    # A thread of its own: the test thread may already run Playwright's loop, which refuses asyncio.run.
+    with ThreadPoolExecutor(max_workers=1) as thread:
+        assert thread.submit(asyncio.run, read_in_the_loop()).result() == 97
 {{/if}}
