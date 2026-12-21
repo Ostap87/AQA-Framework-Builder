@@ -1,0 +1,26 @@
+{{#if has.playwrightWeb}}
+{{#if project.includeExamples}}
+"""The login form of the demo app (a page component)."""
+
+from playwright.sync_api import Locator
+
+
+class LoginForm:
+    """The login form, a part of a page with its own locators.
+
+    Every locator is searched inside the component's root, so the same form could sit on several pages without
+    clashing with their other fields.
+    """
+
+    def __init__(self, root: Locator) -> None:
+        self.username = root.get_by_label("Username")
+        self.password = root.get_by_label("Password")
+        self.submit = root.get_by_role("button", name="Log in")
+
+    def log_in(self, username: str, password: str) -> None:
+        """Fills in the user name and the password and submits the form."""
+        self.username.fill(username)
+        self.password.fill(password)
+        self.submit.click()
+{{/if}}
+{{/if}}

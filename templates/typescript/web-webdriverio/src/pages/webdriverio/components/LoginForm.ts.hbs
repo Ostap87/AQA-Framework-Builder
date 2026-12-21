@@ -1,0 +1,20 @@
+{{#if project.includeExamples}}
+/**
+ * Page Component: the login form, a part of a page with its own selectors. Every element is searched inside the
+ * component's root element, so the same form could sit on several pages without clashing with their other fields.
+ */
+export class LoginForm {
+  private readonly root: WebdriverIO.Element;
+
+  constructor(root: WebdriverIO.Element) {
+    this.root = root;
+  }
+
+  /** Fills in the user name and the password and submits the form. */
+  async logIn(username: string, password: string): Promise<void> {
+    await this.root.$('#username').setValue(username);
+    await this.root.$('#password').setValue(password);
+    await this.root.$('button=Log in').click();
+  }
+}
+{{/if}}
