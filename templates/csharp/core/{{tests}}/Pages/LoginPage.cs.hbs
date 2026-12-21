@@ -1,0 +1,17 @@
+{{#if (and has.web project.includeExamples)}}
+using {{cs.name}}.Pages.Components;
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>The login page of the demo application (Page Object) with its form as a page component.</summary>
+public sealed class LoginPage(IPage page) : BasePage(page)
+{
+    protected override string RelativeUrl => "/login.html";
+
+    public LoginForm Form => new(Page.Locator("#login-form"));
+
+    /// <summary>The result of the last submit: a welcome or an error message.</summary>
+    public ILocator Message => Page.GetByRole(AriaRole.Status);
+}
+{{/if}}

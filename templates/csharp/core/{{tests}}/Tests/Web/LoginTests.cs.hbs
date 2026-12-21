@@ -1,0 +1,47 @@
+{{#if (and has.web project.includeExamples)}}
+using {{cs.name}}.Data;
+using {{cs.name}}.Pages;
+using {{cs.name}}.Steps;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Web;
+
+/// <summary>Browser tests of the login of the demo application (pages, a page component and a steps facade).</summary>
+{{cs.attrs.parallel}}
+public sealed class LoginTests : BaseTest
+{
+    [Test]
+    [Category("Smoke")]
+    public async Task HomePageLinksToTheLoginPage()
+    {
+        var home = new HomePage(Page);
+        await home.OpenAsync();
+
+        var login = await home.OpenLoginAsync();
+
+        await Expect(Page).ToHaveURLAsync($"{TestRun.BaseUrl}/login.html");
+        await Expect(login.Form.Submit).ToBeVisibleAsync();
+    }
+
+    [Test]
+    [Category("Smoke")]
+    public async Task ValidUserIsWelcomed()
+    {
+        var user = new UserBuilder().Build();
+
+        var login = await new LoginSteps(Page).LogInAsync(user);
+
+        await Expect(login.Message).ToHaveTextAsync($"Welcome, {user.Username}!");
+    }
+
+    [Test]
+    public async Task EmptyPasswordIsRejected()
+    {
+        var user = new UserBuilder().WithPassword("").Build();
+
+        var login = await new LoginSteps(Page).LogInAsync(user);
+
+        await Expect(login.Message).ToHaveTextAsync("Username and password are required.");
+    }
+}
+{{/if}}

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings of dotnet test (RunSettingsFilePath in the project file); name=value pairs after the double dash of dotnet test override them. -->
+<RunSettings>
+  <NUnit>
+    <!-- Test classes run in parallel ([Parallelizable(ParallelScope.Self)]), at most this many at a time. -->
+    <NumberOfTestWorkers>4</NumberOfTestWorkers>
+  </NUnit>
+  <LoggerRunSettings>
+    <Loggers>
+      <!-- Results in TestResults/: a TRX file (Visual Studio, Azure DevOps) and a JUnit XML file (CI servers). -->
+      <Logger friendlyName="trx" />
+      <Logger friendlyName="junit">
+        <Configuration>
+          <LogFileName>{assembly}.junit.xml</LogFileName>
+        </Configuration>
+      </Logger>
+    </Loggers>
+  </LoggerRunSettings>
+{{#if cs.playwright}}
+  <Playwright>
+    <!-- chromium, firefox or webkit; PW_CHANNEL=msedge or chrome selects an installed browser (Directory.Build.props). -->
+    <BrowserName>{{cs.browsers.first.browserName}}</BrowserName>
+    <ExpectTimeout>5000</ExpectTimeout>
+    <LaunchOptions>
+      <Headless>true</Headless>
+    </LaunchOptions>
+  </Playwright>
+{{/if}}
+</RunSettings>

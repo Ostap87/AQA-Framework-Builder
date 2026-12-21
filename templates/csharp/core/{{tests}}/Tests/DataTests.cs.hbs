@@ -1,0 +1,67 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>Checks the test data of the framework: the builder{{#if has.dataJson}} and the JSON files of TestData/{{/if}}.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class DataTests
+{
+{{#if has.dataJson}}
+    private static IEnumerable<TestCaseData> UsersFromJson() =>
+        TestDataLoader.Load<User[]>("users.json").Select(user => new TestCaseData(user).SetArgDisplayNames(user.Username));
+
+{{/if}}
+    [Test]
+    public void BuilderMakesUniqueValidUsers()
+    {
+        var first = new UserBuilder().Build();
+        var second = new UserBuilder().WithUsername("second").Build();
+
+{{#if has.awesomeAssertions}}
+        first.Username.Should().NotBeNullOrWhiteSpace();
+        first.Email.Should().Contain("@");
+        first.Password.Should().NotBeEmpty();
+        second.Username.Should().Be("second");
+        second.Email.Should().NotBe(first.Email);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Username, Is.Not.Empty);
+            Assert.That(first.Email, Does.Contain("@"));
+            Assert.That(first.Password, Is.Not.Empty);
+            Assert.That(second.Username, Is.EqualTo("second"));
+            Assert.That(second.Email, Is.Not.EqualTo(first.Email));
+        }
+{{/if}}
+    }
+{{#if has.dataJson}}
+
+    [TestCaseSource(nameof(UsersFromJson))]
+    public void JsonUsersAreComplete(User user)
+    {
+{{#if has.awesomeAssertions}}
+        user.Username.Should().NotBeNullOrWhiteSpace();
+        user.Email.Should().EndWith("@example.com");
+        user.Password.Should().NotBeEmpty();
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(user.Username, Is.Not.Empty);
+            Assert.That(user.Email, Does.EndWith("@example.com"));
+            Assert.That(user.Password, Is.Not.Empty);
+        }
+{{/if}}
+    }
+{{/if}}
+}
+{{/if}}

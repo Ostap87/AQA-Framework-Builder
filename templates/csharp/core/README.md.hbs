@@ -1,0 +1,250 @@
+# {{project.name}}
+
+{{project.description}}
+
+Test automation framework on .NET {{runtimeVersion}} (C#) with {{#each options}}{{#if (eq id "nunit")}}{{name}} {{version}}{{/if}}{{/each}}{{#if cs.playwright}} and Playwright for .NET {{cs.playwrightVersion}}{{/if}}: one test project
+`{{cs.testsDir}}` in the solution `{{cs.solution}}`, with every NuGet version pinned in `Directory.Packages.props`.
+{{#if has.learning}}
+
+New to test automation or to this stack? [TUTORIAL.md](TUTORIAL.md) walks you through this project step by step: how to
+run it, where everything is, what each chosen tool does, and exercises to write your first tests.
+{{/if}}
+
+## Prerequisites
+
+- **The .NET {{runtimeVersion}} SDK** ({{cs.sdkVersion}} or a later feature band, see `global.json`): `dotnet --version`.
+- An IDE that opens `.slnx` solutions, if you use one: Visual Studio 2022 17.13+ or Visual Studio 2026, JetBrains Rider
+  2024.3+, or VS Code with C# Dev Kit. `dotnet` alone builds and runs everything.
+{{#if cs.playwright}}
+- **PowerShell 7** (`pwsh`) for Playwright's install script (`playwright.ps1`; on Linux and macOS install it once).
+{{#if has.web}}
+- **The browser{{#if cs.browsers.matrix}}s{{/if}} of the web tests: {{cs.browsers.title}}.** After the first build:
+  `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}` (once per machine and Playwright
+  version). An installed Microsoft Edge or Google Chrome works without a download: set `PW_CHANNEL=msedge` or
+  `PW_CHANNEL=chrome`.
+{{/if}}
+{{/if}}
+- Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
+
+## Quick start
+
+```bash
+dotnet build
+{{#if has.web}}
+pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}   # or: export PW_CHANNEL=msedge
+{{/if}}
+dotnet test --filter Category=Smoke
+dotnet test
+```
+
+{{#if project.includeExamples}}
+{{#if cs.demoSut}}
+The example tests run against a small demo application (`{{cs.testsDir}}/DemoSut/`) that the run starts on a free local
+port when no `BaseUrl` is configured; point `BaseUrl` (or `TEST_BASEURL`) at your application to test it instead.
+{{else}}
+The example tests check the settings and the test data of the framework; add your tests next to them.
+{{/if}}
+{{else}}
+The project has no example tests yet: add test classes under `{{cs.testsDir}}/Tests/` (an empty run passes).
+{{/if}}
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `dotnet build` | restores the packages and builds the solution |
+| `dotnet test` | runs every test |
+| `dotnet test --filter Category=Smoke` | runs the smoke tests (`[Category("Smoke")]`) |
+| `dotnet test --filter "FullyQualifiedName~Login"` | runs the tests whose name contains `Login` |
+{{#if has.web}}
+| `dotnet test -- Playwright.BrowserName=firefox` | runs the web tests in another browser (`chromium`, `firefox`, `webkit`) |
+| `PW_CHANNEL=msedge dotnet test` | runs the Chromium tests in the installed Microsoft Edge (`chrome` for Google Chrome) |
+| `HEADED=1 dotnet test` | shows the browser (Playwright's `HEADED`; `PWDEBUG=1` opens the inspector) |
+{{/if}}
+{{#if has.dotnetFormat}}
+| `dotnet format` | formats the code and applies the analyzer fixes (`.editorconfig`); CI runs `dotnet format --verify-no-changes` |
+{{/if}}
+| `dotnet list package --outdated` | lists the packages with newer versions (update them in `Directory.Packages.props`) |
+
+The test settings of the run are in `{{cs.testsDir}}/.runsettings` (NUnit workers{{#if cs.playwright}}, the browser, headless and the
+`Expect` timeout{{/if}}); the command line after `--` overrides them.
+{{#if has.web}}
+{{#if cs.browsers.matrix}}
+
+The project targets {{cs.browsers.title}}. A run uses one browser, `{{cs.browsers.first.browserName}}` by default; CI runs the tests
+once per browser:
+
+| Browser | Run settings |
+| --- | --- |
+{{#each cs.browsers.targets}}
+| {{title}} | `dotnet test -- {{runSettings}}` |
+{{/each}}
+{{/if}}
+{{/if}}
+
+## Architecture and patterns
+
+### Built-in patterns
+
+{{#each cs.patterns}}
+- **{{title.en}}**: {{summary.en}}
+{{/each}}
+
+{{#if (or has.adr has.agentsMd)}}
+### Optional patterns
+
+{{#if has.adr}}
+- **Architecture decision records** (`docs/adr/`): one record per step of the selection, with the chosen tools, the
+  alternatives and why, and the record "Patterns in this framework"; add a numbered record for each new decision.
+{{/if}}
+{{#if has.agentsMd}}
+- **AGENTS.md**: the commands, the layout and the conventions of this project for coding agents (`CLAUDE.md` imports
+  it for Claude Code); keep it up to date with the project.
+{{/if}}
+
+{{/if}}
+### What is deliberately not here
+
+- **A shared (singleton) browser or driver**: every test gets a new browser context, so tests do not leak state.
+- **Page Factory** (`[FindsBy]`): moved out of Selenium into DotNetSeleniumExtras, which has no maintainer; locators
+  live in the page objects.
+- **Screenplay**: its .NET library (Boa.Constrictor) has not been released since 2023.
+- **Fluent page methods** (`page.Fill().Submit()`): `async Task` methods make chains awkward, so steps are awaited one
+  by one.
+
+## Project structure
+
+```text
+{{cs.solution}}                   the solution (XML .slnx)
+global.json                     the SDK version (latest feature band of .NET {{runtimeVersion}})
+Directory.Build.props           the settings of every project (target framework, nullable, analyzers)
+Directory.Packages.props        every NuGet version, in one place (Central Package Management)
+.editorconfig                   formatting and analyzer rules (dotnet format)
+{{cs.testsDir}}/
+  {{cs.testsProject}}.csproj         the test project (package references without versions)
+  .runsettings                  NUnit{{#if cs.playwright}} and Playwright{{/if}} settings of a run
+  appsettings*.json             the settings per environment
+  Config/                       TestSettings: the settings, loaded once
+{{#if cs.testRun}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if has.web}}, BaseTest{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.serilog}}, logging{{/if}}
+{{else}}
+{{#if has.serilog}}
+  Support/                      logging
+{{/if}}
+{{/if}}
+{{#if has.web}}
+  Pages/                        page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}
+{{#if project.includeExamples}}
+  Steps/                        business steps over the pages
+{{/if}}
+{{/if}}
+{{#if has.api}}
+  Api/                          API clients (service objects)
+{{/if}}
+{{#if (or project.includeExamples has.dataJson)}}
+  Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
+{{/if}}
+{{#if has.dataJson}}
+  TestData/                     JSON test data, copied next to the tests
+{{/if}}
+{{#if cs.demoSut}}
+  DemoSut/                      the demo application of the examples
+{{/if}}
+{{#if project.includeExamples}}
+  Tests/                        the test classes
+{{/if}}
+```
+
+Namespaces follow the folders (`{{cs.name}}.Pages`, `{{cs.name}}.Tests.Web`); a new test class derives from {{#if has.web}}`BaseTest`
+for browser tests{{#if has.playwrightApi}}, `ApiBaseTest` for Playwright API tests{{/if}} or {{/if}}nothing, and carries
+`{{cs.attrs.parallel}}`: test classes run in parallel, the tests of one class one after another.
+
+## Environments and configuration
+
+`ENV` selects the environment: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}} (default `{{defaultEnv}}`).
+`Config/TestSettings.cs` reads, each source overriding the previous one:
+
+1. `appsettings.json`;
+2. `appsettings.<ENV>.json`;
+{{#if has.msConfiguration}}
+3. the user secrets of the project (`dotnet user-secrets set BaseUrl https://... --project {{cs.testsDir}}`), kept outside the
+   repository;
+{{/if}}
+{{#if has.dotnetenv}}
+{{#if has.msConfiguration}}4{{else}}3{{/if}}. the `.env` file of the repository (copy `.env.example`; a variable that is already set wins), not committed;
+{{/if}}
+{{#if has.msConfiguration}}{{#if has.dotnetenv}}5{{else}}4{{/if}}{{else}}{{#if has.dotnetenv}}4{{else}}3{{/if}}{{/if}}. environment variables with the `TEST_` prefix: `TEST_BASEURL`{{#if has.web}}, `TEST_LOCALE`, `TEST_VIEWPORTWIDTH`{{/if}}.
+
+Add an environment by adding `appsettings.<name>.json`; add a setting as a property of `TestSettings` and a key of
+`appsettings.json`. Keep secrets out of the JSON files.
+
+## Reports
+
+`dotnet test` writes a TRX file and a JUnit XML file per run to `{{cs.testsDir}}/TestResults/` (the loggers of
+`.runsettings`); CI uploads them.
+{{#if has.web}}
+A failed web test keeps a screenshot and a Playwright trace in `playwright-traces/` of the test output and attaches them to
+its result; open the trace with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip`.
+{{/if}}
+{{#if has.allure}}
+
+Allure (Allure.NUnit): the test classes carry `[AllureNUnit]`, and every run writes `allure-results/` next to the
+test assembly (`allureConfig.json`). Show the report with the Allure command line (a separate install, Java 8+):
+`allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`.
+{{/if}}
+{{#if has.serilog}}
+
+## Logging
+
+`Support/Logging.cs` gives Microsoft.Extensions.Logging loggers written by Serilog to the console and to
+`logs/tests-<date>.log` next to the test assembly: `private static readonly ILogger Log = Logging.For<MyClass>();`.
+{{#if project.includeExamples}}
+The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, generated at compile time).
+{{/if}}
+{{/if}}
+{{#if has.dotnetFormat}}
+
+## Code quality
+
+`.editorconfig` holds the formatting and the analyzer rules (.NET analyzers at `latest-recommended`, NUnit analyzers).
+`dotnet format --verify-no-changes` fails on unformatted code and CI builds with `-warnaserror`, so a new warning fails
+the build; `dotnet format` fixes most of them.
+{{/if}}
+{{#if has.docker}}
+
+## Containers
+
+`Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `docker compose run --rm tests` runs the
+smoke tests in it (the reports land in `./TestResults`). The demo application runs inside the container.
+{{/if}}
+{{#if has.githubActions}}
+
+## Continuous integration
+
+`.github/workflows/tests.yml` runs on every pull request, nightly and on demand: it installs the SDK from `global.json`,
+caches the NuGet packages{{#if has.web}} and the browsers{{/if}}, builds{{#if has.dotnetFormat}} with `-warnaserror`, checks the formatting{{/if}} and runs the smoke tests
+(the full run nightly and on demand){{#if cs.browsers.matrix}}, once per browser{{/if}}, then uploads the reports.
+{{/if}}
+
+## Technology stack
+
+| Component | What it does | Version |
+| --- | --- | --- |
+{{#each stack}}
+| {{name}} | {{summary}} | {{version}} |
+{{/each}}
+
+All NuGet packages are pinned to exact versions in `Directory.Packages.props`.
+{{#if caveats.length}}
+
+## Known caveats
+
+{{#each caveats}}
+- {{name}}: {{reason}}
+{{/each}}
+{{/if}}
+
+---
+
+Generated by AQA Framework Builder {{generatorVersion}}, catalog {{catalogVersion}}. The complete selection is
+recorded in `framework-builder.json`.

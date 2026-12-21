@@ -1,0 +1,55 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Config;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>Checks the settings of the run: the selected environment is loaded{{#if cs.testRun}} and the base URL is usable{{/if}}.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class ConfigTests
+{
+    [Test]
+    [Category("Smoke")]
+    public void LoadsTheSelectedEnvironment()
+    {
+        var settings = TestSettings.Current;
+
+{{#if has.awesomeAssertions}}
+        settings.EnvironmentName.Should().Be(TestSettings.SelectedEnvironment);
+{{#if cs.testRun}}
+        Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute).Should().BeTrue("the base URL must be absolute");
+{{/if}}
+{{else}}
+{{#if cs.testRun}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(settings.EnvironmentName, Is.EqualTo(TestSettings.SelectedEnvironment));
+            Assert.That(Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute), Is.True, "the base URL must be absolute");
+        }
+{{else}}
+        Assert.That(settings.EnvironmentName, Is.EqualTo(TestSettings.SelectedEnvironment));
+{{/if}}
+{{/if}}
+    }
+
+    [Test]
+    public async Task LoadsTheSettingsOnlyOnce()
+    {
+        var fromAnotherThread = await Task.Run(() => TestSettings.Current);
+
+{{#if has.awesomeAssertions}}
+        fromAnotherThread.Should().BeSameAs(TestSettings.Current);
+{{else}}
+        Assert.That(fromAnotherThread, Is.SameAs(TestSettings.Current));
+{{/if}}
+    }
+}
+{{/if}}

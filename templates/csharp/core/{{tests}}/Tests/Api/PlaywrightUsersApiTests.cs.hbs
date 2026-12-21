@@ -1,0 +1,70 @@
+{{#if (and has.playwrightApi project.includeExamples)}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>API tests of the users endpoints through the Playwright request API (no browser).</summary>
+{{cs.attrs.parallel}}
+public sealed class PlaywrightUsersApiTests : ApiBaseTest
+{
+    [Test]
+    [Category("Smoke")]
+    public async Task GetsAnExistingUser()
+    {
+        var response = await new PlaywrightUsersClient(Request).GetUserAsync(1);
+        var user = await PlaywrightUsersClient.ReadUserAsync(response);
+
+{{#if has.awesomeAssertions}}
+        response.Status.Should().Be(200);
+        user.Should().NotBeNull();
+        user!.Username.Should().Be("demo-user");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Status, Is.EqualTo(200));
+            Assert.That(user?.Username, Is.EqualTo("demo-user"));
+        }
+{{/if}}
+    }
+
+    [Test]
+    public async Task CreatesAUser()
+    {
+        var user = new UserBuilder().Build();
+
+        var response = await new PlaywrightUsersClient(Request).CreateUserAsync(user);
+        var created = await PlaywrightUsersClient.ReadUserAsync(response);
+
+{{#if has.awesomeAssertions}}
+        response.Status.Should().Be(201);
+        created.Should().NotBeNull();
+        created!.Id.Should().BePositive();
+        created.Username.Should().Be(user.Username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Status, Is.EqualTo(201));
+            Assert.That(created?.Id, Is.Positive);
+            Assert.That(created?.Username, Is.EqualTo(user.Username));
+        }
+{{/if}}
+    }
+
+    [Test]
+    public async Task UnknownUserIsNotFound()
+    {
+        var response = await new PlaywrightUsersClient(Request).GetUserAsync(404);
+
+{{#if has.awesomeAssertions}}
+        response.Status.Should().Be(404);
+{{else}}
+        Assert.That(response.Status, Is.EqualTo(404));
+{{/if}}
+    }
+}
+{{/if}}

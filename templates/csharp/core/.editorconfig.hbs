@@ -1,0 +1,20 @@
+# Editor and formatting settings (dotnet format and the IDEs read them). https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = true
+
+[*.cs]
+indent_size = 4
+# The namespaces follow the folders under the root namespace of the test project.
+dotnet_diagnostic.IDE0130.severity = silent
+
+[tests/**.cs]
+# Test method names may use underscores (CA1707); NUnit needs public test classes (CA1515).
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1515.severity = none

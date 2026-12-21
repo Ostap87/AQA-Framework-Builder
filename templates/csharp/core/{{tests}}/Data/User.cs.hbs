@@ -1,0 +1,15 @@
+{{#if project.includeExamples}}
+namespace {{cs.name}}.Data;
+
+/// <summary>A user of the application under test (an immutable record: change it with <c>with</c>).</summary>
+public sealed record User
+{
+    public int Id { get; init; }
+
+    public string Username { get; init; } = "";
+
+    public string Email { get; init; } = "";
+
+    public string Password { get; init; } = "";
+}
+{{/if}}

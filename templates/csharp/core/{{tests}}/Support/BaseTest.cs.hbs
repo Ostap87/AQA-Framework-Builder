@@ -1,0 +1,67 @@
+{{#if has.web}}
+{{#if has.allure}}
+using Allure.Net.Commons;
+using Allure.NUnit;
+{{/if}}
+using {{cs.name}}.Config;
+using Microsoft.Playwright;
+using Microsoft.Playwright.NUnit;
+using NUnit.Framework.Interfaces;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// The base class of browser tests: Playwright gives each test its own browser context and page (PageTest); this class
+/// sets the context from the settings and records a trace. On a failure it keeps a screenshot and the trace
+/// (playwright-traces/*.zip, open with "pwsh bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace &lt;file&gt;") and
+/// attaches both to the test result{{#if has.allure}} and the Allure report{{/if}}.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+public abstract class BaseTest : PageTest
+{
+    public override BrowserNewContextOptions ContextOptions() => new()
+    {
+        BaseURL = TestRun.BaseUrl,
+        Locale = TestSettings.Current.Locale,
+        ViewportSize = new ViewportSize
+        {
+            Width = TestSettings.Current.ViewportWidth,
+            Height = TestSettings.Current.ViewportHeight,
+        },
+    };
+
+    [SetUp]
+    public Task StartTracingAsync() => Context.Tracing.StartAsync(new()
+    {
+        Title = TestContext.CurrentContext.Test.FullName,
+        Screenshots = true,
+        Snapshots = true,
+        Sources = true,
+    });
+
+    [TearDown]
+    public async Task KeepEvidenceOnFailureAsync()
+    {
+        if (TestContext.CurrentContext.Result.Outcome.Status != TestStatus.Failed)
+        {
+            await Context.Tracing.StopAsync();
+            return;
+        }
+        var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "playwright-traces");
+        Directory.CreateDirectory(folder);
+        var name = string.Concat(TestContext.CurrentContext.Test.FullName.Split(Path.GetInvalidFileNameChars()));
+        var screenshot = Path.Combine(folder, $"{name}.png");
+        var trace = Path.Combine(folder, $"{name}.zip");
+        await Page.ScreenshotAsync(new() { Path = screenshot, FullPage = true });
+        await Context.Tracing.StopAsync(new() { Path = trace });
+        TestContext.AddTestAttachment(screenshot, "Screenshot at the failure");
+        TestContext.AddTestAttachment(trace, "Playwright trace");
+{{#if has.allure}}
+        AllureApi.AddAttachment("Screenshot at the failure", "image/png", screenshot);
+        AllureApi.AddAttachment("Playwright trace", "application/zip", trace);
+{{/if}}
+    }
+}
+{{/if}}

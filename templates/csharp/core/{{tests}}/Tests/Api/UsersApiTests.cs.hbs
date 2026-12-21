@@ -1,0 +1,79 @@
+{{#if (and has.restsharp project.includeExamples)}}
+using System.Net;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>API tests of the users endpoints through RestSharp and the <see cref="UsersClient"/> service object.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class UsersApiTests
+{
+    [Test]
+    [Category("Smoke")]
+    public async Task GetsAnExistingUser()
+    {
+        using var client = RestClientFactory.Create();
+
+        var response = await new UsersClient(client).GetUserAsync(1);
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Data.Should().NotBeNull();
+        response.Data!.Username.Should().Be("demo-user");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(response.Data?.Username, Is.EqualTo("demo-user"));
+        }
+{{/if}}
+    }
+
+    [Test]
+    public async Task CreatesAUser()
+    {
+        using var client = RestClientFactory.Create();
+        var user = new UserBuilder().Build();
+
+        var response = await new UsersClient(client).CreateUserAsync(user);
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Data.Should().NotBeNull();
+        response.Data!.Id.Should().BePositive();
+        response.Data.Username.Should().Be(user.Username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(response.Data?.Id, Is.Positive);
+            Assert.That(response.Data?.Username, Is.EqualTo(user.Username));
+        }
+{{/if}}
+    }
+
+    [Test]
+    public async Task UnknownUserIsNotFound()
+    {
+        using var client = RestClientFactory.Create();
+
+        var response = await new UsersClient(client).GetUserAsync(404);
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+{{else}}
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+{{/if}}
+    }
+}
+{{/if}}

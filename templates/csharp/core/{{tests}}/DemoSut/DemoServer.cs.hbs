@@ -1,0 +1,126 @@
+{{#if cs.demoSut}}
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace {{cs.name}}.DemoSut;
+
+/// <summary>
+/// The offline demo application the example tests run against: the HTML pages of this folder and a small users API
+/// on a free port of 127.0.0.1 (HttpListener of .NET, no dependency). <see cref="TestRun"/> starts it when no base URL
+/// is configured. Routes: GET / and the pages, GET /health, GET /api/users/{id} (user 1 exists) and POST /api/users
+/// (echoes the user with a new id and status 201).
+/// </summary>
+public sealed class DemoServer : IDisposable
+{
+    private const string Host = "127.0.0.1";
+    private const string UsersPath = "/api/users";
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly Dictionary<string, string> Pages = new(StringComparer.Ordinal)
+    {
+        ["/"] = "index.html",
+        ["/index.html"] = "index.html",
+        ["/login.html"] = "login.html",
+    };
+
+    private readonly HttpListener listener = new();
+    private int lastUserId = 100;
+
+    public DemoServer()
+    {
+        Url = $"http://{Host}:{FreePort()}";
+        listener.Prefixes.Add($"{Url}/");
+        listener.Start();
+        _ = Task.Run(ServeAsync);
+    }
+
+    /// <summary>The base URL of the demo application, without a trailing slash.</summary>
+    public string Url { get; }
+
+    public void Dispose() => listener.Close();
+
+    private static int FreePort()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        return ((IPEndPoint)probe.LocalEndpoint).Port;
+    }
+
+    private async Task ServeAsync()
+    {
+        while (listener.IsListening)
+        {
+            HttpListenerContext context;
+            try
+            {
+                context = await listener.GetContextAsync().ConfigureAwait(false);
+            }
+            catch (Exception error) when (error is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+            {
+                return;
+            }
+            _ = Task.Run(() => Handle(context));
+        }
+    }
+
+    private void Handle(HttpListenerContext context)
+    {
+        using var response = context.Response;
+        response.Headers["Cache-Control"] = "no-store";
+        var method = context.Request.HttpMethod;
+        var path = context.Request.Url?.AbsolutePath ?? "/";
+        try
+        {
+            if (method == "GET" && Pages.TryGetValue(path, out var page))
+            {
+                var html = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DemoSut", page));
+                Send(response, HttpStatusCode.OK, html, "text/html; charset=utf-8");
+            }
+            else if (method == "GET" && path == "/health")
+            {
+                SendJson(response, HttpStatusCode.OK, new { status = "UP" });
+            }
+            else if (method == "GET" && path == $"{UsersPath}/1")
+            {
+                SendJson(response, HttpStatusCode.OK, new { id = 1, username = "demo-user", email = "demo-user@example.com" });
+            }
+            else if (method == "GET" && path.StartsWith($"{UsersPath}/", StringComparison.Ordinal))
+            {
+                SendJson(response, HttpStatusCode.NotFound, new { error = $"User {path[(UsersPath.Length + 1)..]} not found" });
+            }
+            else if (method == "POST" && path == UsersPath)
+            {
+                var user = JsonNode.Parse(context.Request.InputStream) as JsonObject
+                    ?? throw new JsonException("The request body must be a JSON object.");
+                user["id"] = Interlocked.Increment(ref lastUserId);
+                response.Headers["Location"] = $"{UsersPath}/{user["id"]}";
+                SendJson(response, HttpStatusCode.Created, user);
+            }
+            else
+            {
+                SendJson(response, HttpStatusCode.NotFound, new { error = $"No route for {method} {path}" });
+            }
+        }
+        catch (JsonException error)
+        {
+            SendJson(response, HttpStatusCode.BadRequest, new { error = error.Message });
+        }
+        catch (HttpListenerException)
+        {
+            // The client closed the connection: nothing left to answer.
+        }
+    }
+
+    private static void SendJson(HttpListenerResponse response, HttpStatusCode status, object body) =>
+        Send(response, status, JsonSerializer.SerializeToUtf8Bytes(body, JsonOptions), "application/json; charset=utf-8");
+
+    private static void Send(HttpListenerResponse response, HttpStatusCode status, byte[] body, string contentType)
+    {
+        response.StatusCode = (int)status;
+        response.ContentType = contentType;
+        response.ContentLength64 = body.Length;
+        response.OutputStream.Write(body);
+    }
+}
+{{/if}}

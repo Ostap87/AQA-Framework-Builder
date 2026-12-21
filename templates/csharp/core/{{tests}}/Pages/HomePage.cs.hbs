@@ -1,0 +1,21 @@
+{{#if (and has.web project.includeExamples)}}
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>The home page of the demo application (Page Object).</summary>
+public sealed class HomePage(IPage page) : BasePage(page)
+{
+    protected override string RelativeUrl => "/";
+
+    public ILocator Title => Page.Locator("#title");
+
+    public ILocator LoginLink => Page.Locator("#login-link");
+
+    public async Task<LoginPage> OpenLoginAsync()
+    {
+        await LoginLink.ClickAsync();
+        return new LoginPage(Page);
+    }
+}
+{{/if}}

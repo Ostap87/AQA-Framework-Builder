@@ -1,0 +1,24 @@
+{{#if (and has.serilog project.includeExamples cs.testRun)}}
+using Microsoft.Extensions.Logging;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// The log messages of the framework, generated at compile time ([LoggerMessage]): no boxing and no message parsing
+/// when a level is off. Add a method here for every new message.
+/// </summary>
+internal static partial class LogMessages
+{
+{{#if has.web}}
+    [LoggerMessage(Level = LogLevel.Information, Message = "Logging in as {Username}")]
+    public static partial void LoggingIn(this ILogger logger, string username);
+{{/if}}
+{{#if (and has.web has.api)}}
+
+{{/if}}
+{{#if has.api}}
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Method} {Resource}")]
+    public static partial void SendingRequest(this ILogger logger, string method, string resource);
+{{/if}}
+}
+{{/if}}

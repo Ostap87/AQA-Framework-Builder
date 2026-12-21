@@ -1,0 +1,28 @@
+{{#if cs.playwright}}
+<!-- TreatAsLocalProperty: the run settings after the double dash of dotnet test keep the PW_CHANNEL channel below. -->
+<Project TreatAsLocalProperty="VSTestCLIRunSettings">
+{{else}}
+<Project>
+{{/if}}
+  <!-- The properties every project of the solution shares; the package versions are in Directory.Packages.props. -->
+  <PropertyGroup>
+    <TargetFramework>{{cs.tfm}}</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- The recommended .NET code analysis rules as warnings; a build with -warnaserror (the CI) turns them into errors. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Reqnroll (Gherkin features) writes its generated *.feature.cs under obj/, never next to the features. -->
+    <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
+  </PropertyGroup>
+{{#if cs.playwright}}
+  <!--
+    PW_CHANNEL=msedge (or chrome) runs the tests in the installed Microsoft Edge (or Google Chrome) instead of Playwright's
+    own Chromium: run settings files do not expand environment variables, so the channel is passed to dotnet test here.
+  -->
+  <PropertyGroup Condition="'$(PW_CHANNEL)' != ''">
+    <VSTestCLIRunSettings>$(VSTestCLIRunSettings);Playwright.LaunchOptions.Channel=$(PW_CHANNEL)</VSTestCLIRunSettings>
+  </PropertyGroup>
+{{/if}}
+</Project>

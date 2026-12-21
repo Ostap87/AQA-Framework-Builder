@@ -1,0 +1,26 @@
+{{#if (and has.web project.includeExamples)}}
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Pages.Components;
+
+/// <summary>
+/// The login form (Page Component): a reusable part of a page whose locators are searched inside its root element, so
+/// the same component works on every page that shows the form.
+/// </summary>
+public sealed class LoginForm(ILocator root)
+{
+    public ILocator Username => root.GetByLabel("Username");
+
+    public ILocator Password => root.GetByLabel("Password");
+
+    public ILocator Submit => root.GetByRole(AriaRole.Button, new() { Name = "Log in" });
+
+    public async Task FillAsync(string username, string password)
+    {
+        await Username.FillAsync(username);
+        await Password.FillAsync(password);
+    }
+
+    public Task SubmitAsync() => Submit.ClickAsync();
+}
+{{/if}}

@@ -1,0 +1,77 @@
+# AGENTS.md
+
+Instructions for AI coding agents working on **{{project.name}}**, a test automation framework on .NET {{runtimeVersion}} (C#) and
+NUnit{{#if has.web}} with Playwright for .NET (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}. People read `README.md`; it explains every part in detail.
+
+## Commands
+
+- Build: `dotnet build`{{#if has.dotnetFormat}} (CI adds `-warnaserror`: a new analyzer warning fails the build){{/if}}.
+- Smoke suite, run it before you finish a change: `dotnet test --filter Category=Smoke`.
+- All tests: `dotnet test`; one class or test: `dotnet test --filter "FullyQualifiedName~<name>"`.
+- Environments: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with the `ENV` variable (`ENV={{defaultEnv}} dotnet test --filter Category=Smoke`).
+{{#if has.web}}
+- Browsers: after the first build `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}`, or use an installed
+  Edge with `PW_CHANNEL=msedge`. Never change the Playwright version without reinstalling the browsers.
+{{/if}}
+{{#if has.dotnetFormat}}
+- Formatting and analyzers, run before you finish a change: `dotnet format --verify-no-changes`; `dotnet format` fixes
+  what it can.
+{{/if}}
+{{#if cs.demoSut}}
+- The example tests need no external system: `Support/TestRun.cs` starts the offline demo application (`DemoSut/`).
+{{/if}}
+
+## Layout
+
+- `{{cs.solution}}`, `{{cs.testsDir}}/{{cs.testsProject}}.csproj`: one test project; `Directory.Build.props` holds the shared
+  settings and `Directory.Packages.props` every package version.
+- `{{cs.testsDir}}/Config/TestSettings.cs`: the settings of the selected environment (`TestSettings.Current`).
+{{#if cs.testRun}}
+- `{{cs.testsDir}}/Support/`: `TestRun` (the base URL){{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}{{#if has.serilog}}, `Logging`{{/if}}.
+{{/if}}
+{{#if has.web}}
+- `{{cs.testsDir}}/Pages/`: page objects (locators and async actions){{#if project.includeExamples}}, `Pages/Components/` page components; `Steps/` business steps{{/if}}.
+{{/if}}
+{{#if has.api}}
+- `{{cs.testsDir}}/Api/`: API clients (service objects).
+{{/if}}
+{{#if project.includeExamples}}
+- `{{cs.testsDir}}/Data/`: test data (`User`, `UserBuilder`){{#if has.dataJson}}; `TestData/` JSON files read by `TestDataLoader`{{/if}}.
+{{/if}}
+- `{{cs.testsDir}}/Tests/`: the test classes, one folder per area; the namespace follows the folder.
+{{#if has.adr}}
+- `docs/adr/`: why each library was chosen and the patterns of the framework.
+{{/if}}
+
+## Conventions
+
+{{#if has.web}}
+- Layers: a test calls steps, page objects and API clients; browser and HTTP calls live in those classes, never in
+  tests. Assertions stay in tests; page objects and clients return values and assert nothing.
+- Locators: prefer `GetByRole`, `GetByLabel` and `GetByTestId` over CSS or XPath.
+- Waits: no `Thread.Sleep`, `Task.Delay` or `WaitForTimeoutAsync`. Use `Expect(locator).ToBeVisibleAsync()` and the
+  other web-first assertions, which retry until they pass.
+{{else}}
+- Layers: a test calls clients and builders; HTTP calls live in those classes, never in tests. Assertions stay in tests.
+- Waits: no fixed sleeps. Poll a condition that settles later until a deadline.
+{{/if}}
+- Async: `async Task` all the way; never `.Result` or `.Wait()`.
+- Test classes: `sealed`, `{{cs.attrs.parallel}}` (classes run in parallel), no static mutable state; every test creates
+  its own data{{#if project.includeExamples}} (`new UserBuilder().Build()`){{/if}}.
+- Suites: mark fast checks with `[Category("Smoke")]`; every test runs in the full suite.
+- Configuration: read values through `TestSettings.Current`; never read environment variables elsewhere or hard-code
+  URLs. Secrets come from {{#if has.msConfiguration}}user secrets or {{/if}}environment variables{{#if has.dotnetenv}} (or the git-ignored `.env`){{/if}}, never from files in the repository.
+- Dependencies: add a package with its exact version to `Directory.Packages.props` and a `PackageReference` without a
+  version to the project file. Nullable reference types are on; do not silence warnings with `!` or `#pragma` without a
+  reason in a comment.
+{{#if has.adr}}
+- Decisions: `docs/adr/` records why each library was chosen; read it before you replace one, and add a record when you do.
+{{/if}}
+
+## Do not
+
+- Do not commit secrets, `.env` files, `bin/`, `obj/`, `TestResults/` or reports.
+- Do not skip or weaken a failing test to make the build pass (no `[Ignore]`, `Assert.Ignore` or a looser assertion);
+  find the cause.
+- Do not edit `framework-builder.json`: it records how the project was generated.
+- Do not add a second library for a job the project already does (another assertion, logging or HTTP library).

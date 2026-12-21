@@ -1,0 +1,40 @@
+{{#if (and has.restsharp project.includeExamples)}}
+using System.Globalization;
+using {{cs.name}}.Data;
+{{#if has.serilog}}
+using {{cs.name}}.Support;
+using Microsoft.Extensions.Logging;
+{{/if}}
+using RestSharp;
+
+namespace {{cs.name}}.Api;
+
+/// <summary>
+/// The users endpoints of the application under test (Service Object): tests call methods instead of building
+/// requests. RestSharp serializes with System.Text.Json (camelCase names).
+/// </summary>
+public sealed class UsersClient(RestClient client)
+{
+{{#if has.serilog}}
+    private static readonly ILogger Log = Logging.For<UsersClient>();
+
+{{/if}}
+    public Task<RestResponse<User>> GetUserAsync(int id)
+    {
+        var resource = "api/users/" + id.ToString(CultureInfo.InvariantCulture);
+{{#if has.serilog}}
+        Log.SendingRequest("GET", resource);
+{{/if}}
+        return client.ExecuteGetAsync<User>(new RestRequest(resource));
+    }
+
+    public Task<RestResponse<User>> CreateUserAsync(User user)
+    {
+        var request = new RestRequest("api/users").AddJsonBody(user);
+{{#if has.serilog}}
+        Log.SendingRequest("POST", "api/users");
+{{/if}}
+        return client.ExecutePostAsync<User>(request);
+    }
+}
+{{/if}}

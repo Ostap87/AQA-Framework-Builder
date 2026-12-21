@@ -1,0 +1,19 @@
+# What the image does not need: build output, reports, secrets and the files of this machine.
+**/bin/
+**/obj/
+**/TestResults/
+**/allure-results/
+**/allure-report/
+**/logs/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.git/
+.vs/
+.idea/
+.vscode/

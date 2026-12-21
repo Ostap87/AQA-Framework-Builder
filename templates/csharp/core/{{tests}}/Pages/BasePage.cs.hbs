@@ -1,0 +1,19 @@
+{{#if has.web}}
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>
+/// What every page object shares (Base Page): the Playwright page and opening the page by its URL relative to the base
+/// URL of the browser context (Support/BaseTest.cs).
+/// </summary>
+public abstract class BasePage(IPage page)
+{
+    protected IPage Page { get; } = page;
+
+    /// <summary>The URL of the page relative to the base URL, for example "/login.html".</summary>
+    protected abstract string RelativeUrl { get; }
+
+    public Task OpenAsync() => Page.GotoAsync(RelativeUrl);
+}
+{{/if}}

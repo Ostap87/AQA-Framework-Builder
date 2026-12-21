@@ -1,0 +1,47 @@
+{{#if cs.testRun}}
+using {{cs.name}}.Config;
+{{#if cs.demoSut}}
+using {{cs.name}}.DemoSut;
+{{/if}}
+
+namespace {{cs.name}};
+
+/// <summary>
+/// Runs once around all tests of the project (a set-up fixture in the root namespace): it fixes the base URL of the
+/// application under test{{#if cs.demoSut}} and, when none is configured, starts the offline demo application for the run{{/if}}.
+/// </summary>
+[SetUpFixture]
+public sealed class TestRun
+{
+{{#if cs.demoSut}}
+    private static DemoServer? demo;
+
+{{/if}}
+    /// <summary>The base URL of the application under test, without a trailing slash.</summary>
+    public static string BaseUrl { get; private set; } = "";
+
+    [OneTimeSetUp]
+    public static void Start()
+    {
+        var configured = TestSettings.Current.BaseUrl.TrimEnd('/');
+{{#if cs.demoSut}}
+        if (configured.Length == 0)
+        {
+            demo = new DemoServer();
+            configured = demo.Url;
+        }
+{{else}}
+        if (configured.Length == 0)
+        {
+            throw new InvalidOperationException("Set BaseUrl in appsettings.json or the TEST_BASEURL variable.");
+        }
+{{/if}}
+        BaseUrl = configured;
+    }
+{{#if cs.demoSut}}
+
+    [OneTimeTearDown]
+    public static void Stop() => demo?.Dispose();
+{{/if}}
+}
+{{/if}}
