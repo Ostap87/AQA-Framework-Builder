@@ -1,0 +1,56 @@
+id: docker
+step: infrastructure
+group: containers
+name: Docker (Dockerfile + Compose)
+summary:
+  en: >-
+    A Dockerfile whose image runs the smoke tests on the official .NET 10 SDK image with Playwright's Chromium and its
+    system dependencies installed into it, and a compose.yaml with the tests service.
+  uk: >-
+    Dockerfile, образ якого запускає smoke-тести на офіційному образі .NET 10 SDK зі встановленими в нього Chromium від
+    Playwright і його системними залежностями, і compose.yaml із сервісом tests.
+details:
+  en: >-
+    Why chosen: the same image runs the tests on a laptop and in any CI. What is generated: Dockerfile (FROM
+    mcr.microsoft.com/dotnet/sdk:10.0, the restore layer cached by Directory.Packages.props, dotnet build, then pwsh
+    playwright.ps1 install --with-deps chromium, the smoke run by default), .dockerignore (no bin, obj, results or .env
+    files in the image), compose.yaml (docker compose run --rm tests) and a README section. Docker Engine is
+    Apache-2.0; Docker Desktop needs a paid subscription in larger companies. When not: the tests run only on build
+    agents that already have the SDK and the browsers, or containers are not allowed.
+  uk: >-
+    Чому обирають: той самий образ запускає тести на ноутбуці й у будь-якому CI. Що генерується: Dockerfile (FROM
+    mcr.microsoft.com/dotnet/sdk:10.0, шар restore, кешований за Directory.Packages.props, dotnet build, далі pwsh
+    playwright.ps1 install --with-deps chromium, за замовчуванням — smoke-запуск), .dockerignore (без bin, obj,
+    результатів і файлів .env в образі), compose.yaml (docker compose run --rm tests) і розділ README. Docker Engine —
+    Apache-2.0; Docker Desktop у великих компаніях потребує платної підписки. Коли не підходить: тести запускаються лише
+    на агентах збирання, де вже є SDK і браузери, або контейнери заборонені.
+status: active
+pricing:
+  model: free
+  note:
+    en: Docker Engine is free; Docker Desktop is paid for companies with more than 250 employees or $10M revenue.
+    uk: Docker Engine безкоштовний; Docker Desktop платний для компаній з понад 250 працівниками або $10 млн доходу.
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: The image installs Playwright's Chromium through the playwright.ps1 script of the project; choose Playwright in the Web UI step.
+      uk: Образ встановлює Chromium від Playwright через скрипт playwright.ps1 проєкту; оберіть Playwright на кроці Web UI.
+    fixStep: web
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [infra-containers]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://mcr.microsoft.com/en-us/artifact/mar/dotnet/sdk/tags
+  - https://playwright.dev/dotnet/docs/docker
+  - https://docs.docker.com/reference/compose-file/
+  - https://www.docker.com/pricing/
+docsUrl: https://playwright.dev/dotnet/docs/docker
+githubRepo: moby/moby

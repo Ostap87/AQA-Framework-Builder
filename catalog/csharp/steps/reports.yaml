@@ -1,0 +1,28 @@
+id: reports
+order: 16
+title:
+  en: Reports
+  uk: Звіти
+learn:
+  en: >-
+    A report turns a test run into pages people can read: which tests passed, which failed, with output, stack traces
+    and attachments. dotnet test always prints the results and writes TRX and JUnit XML files; the options here add a
+    richer report.
+  uk: >-
+    Звіт перетворює запуск тестів на сторінки, які зручно читати: які тести пройшли, які впали, з виводом, трасуваннями
+    стеку й вкладеннями. dotnet test завжди друкує результати й пише файли TRX і JUnit XML; опції цього кроку додають
+    докладніший звіт.
+select: multi
+required: false
+defaults:
+  - id: trx-junit
+    title:
+      en: TRX and JUnit XML results
+      uk: Результати TRX і JUnit XML
+    summary:
+      en: >-
+        Every run writes a TRX file (the format of Visual Studio and Azure DevOps) and JUnit XML (JunitXml.TestLogger)
+        to TestResults/, which most CI servers show as a test view.
+      uk: >-
+        Кожен запуск пише файл TRX (формат Visual Studio і Azure DevOps) і JUnit XML (JunitXml.TestLogger) у
+        TestResults/, які більшість CI-серверів показує як перегляд тестів.

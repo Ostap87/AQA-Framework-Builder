@@ -1,0 +1,61 @@
+id: ms-configuration
+step: config
+name: Microsoft.Extensions.Configuration
+summary:
+  en: >-
+    Microsoft.Extensions.Configuration 11.0.1 builds the settings: appsettings.json, then appsettings.<ENV>.json, then
+    user secrets, then the TEST_ environment variables, bound to the typed Config/TestSettings.cs.
+  uk: >-
+    Microsoft.Extensions.Configuration 11.0.1 збирає налаштування: appsettings.json, потім appsettings.<ENV>.json, потім
+    user secrets, потім змінні середовища TEST_, прив'язані до типізованого Config/TestSettings.cs.
+details:
+  en: >-
+    Why chosen: the configuration library of .NET itself (ASP.NET Core uses it), with JSON files, environment
+    variables and user secrets as layered sources and binding to a typed class. What is generated: appsettings.json and
+    one appsettings.<env>.json per environment (copied to the build output), Config/TestSettings.cs loaded once per run
+    (a static Lazy) with ConfigurationBuilder and Bind, and the order of the sources in the README. The packages are
+    Microsoft.Extensions.Configuration, .Json, .EnvironmentVariables, .UserSecrets and .Binder with
+    Microsoft.Extensions.Options.ConfigurationExtensions, all 11.0.1, which also run on net10.0. MIT. When not: you want
+    no package for configuration; without this option TestSettings.cs merges the JSON files and the environment
+    variables itself with System.Text.Json.
+  uk: >-
+    Чому обирають: бібліотека конфігурації самого .NET (її використовує ASP.NET Core) з JSON-файлами, змінними
+    середовища й user secrets як шарами джерел і прив'язкою до типізованого класу. Що генерується: appsettings.json і
+    по одному appsettings.<env>.json на середовище (копіюються у вихідну теку збірки), Config/TestSettings.cs, що
+    завантажується один раз на запуск (статичний Lazy) через ConfigurationBuilder і Bind, і порядок джерел у README.
+    Пакети — Microsoft.Extensions.Configuration, .Json, .EnvironmentVariables, .UserSecrets і .Binder з
+    Microsoft.Extensions.Options.ConfigurationExtensions, усі 11.0.1, які працюють і на net10.0. MIT. Коли не
+    підходить: вам не потрібен пакет для конфігурації; без цієї опції TestSettings.cs сам об'єднує JSON-файли й змінні
+    середовища через System.Text.Json.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 11.0.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Extensions.Configuration
+        version: 11.0.1
+      - id: Microsoft.Extensions.Configuration.Binder
+        version: 11.0.1
+      - id: Microsoft.Extensions.Configuration.EnvironmentVariables
+        version: 11.0.1
+      - id: Microsoft.Extensions.Configuration.Json
+        version: 11.0.1
+      - id: Microsoft.Extensions.Configuration.UserSecrets
+        version: 11.0.1
+      - id: Microsoft.Extensions.Options.ConfigurationExtensions
+        version: 11.0.1
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.Extensions.Configuration/11.0.1
+  - https://learn.microsoft.com/en-us/dotnet/core/extensions/configuration
+docsUrl: https://learn.microsoft.com/en-us/dotnet/core/extensions/configuration
+githubRepo: dotnet/runtime

@@ -1,0 +1,48 @@
+id: firefox
+step: browsers
+name: Firefox (Playwright)
+summary:
+  en: >-
+    The web tests run in Playwright's Firefox build. With another browser chosen too, the CI runs the web tests once per
+    browser.
+  uk: >-
+    Вебтести працюють у збірці Firefox від Playwright. Якщо обрано ще один браузер, CI запускає вебтести окремо для
+    кожного браузера.
+details:
+  en: >-
+    Why chosen: Firefox has its own engine (Gecko), so it finds bugs that Chromium hides. Playwright downloads its own
+    Firefox build (pwsh playwright.ps1 install firefox). What is generated: firefox as the BrowserName of .runsettings
+    when it is the first chosen browser, a firefox entry in the browser matrix of the CI file and the command that runs
+    the tests in Firefox (dotnet test -- Playwright.BrowserName=firefox) in the README and the tutorial. When not: your
+    users do not use Firefox.
+  uk: >-
+    Чому обирають: Firefox має власний рушій (Gecko), тож знаходить помилки, які Chromium приховує. Playwright завантажує
+    власну збірку Firefox (pwsh playwright.ps1 install firefox). Що генерується: firefox як BrowserName у .runsettings,
+    коли це перший обраний браузер, запис firefox у матриці браузерів файлу CI і команда запуску тестів у Firefox
+    (dotnet test -- Playwright.BrowserName=firefox) у README і туторіалі. Коли не підходить: ваші користувачі не
+    працюють у Firefox.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: A browser runs the web tests; choose Playwright for .NET in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright for .NET на кроці Web UI.
+    fixStep: web
+default: false
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://playwright.dev/dotnet/docs/browsers#firefox
+  - https://playwright.dev/dotnet/docs/test-runners
+docsUrl: https://playwright.dev/dotnet/docs/browsers#firefox

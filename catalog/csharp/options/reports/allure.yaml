@@ -1,0 +1,48 @@
+id: allure
+step: reports
+name: Allure Report (Allure.NUnit)
+summary:
+  en: >-
+    Allure.NUnit 2.15.0 writes allure-results for every test: the [AllureNUnit] attribute sits on the base test, so
+    every test class gets it, and a failed web test attaches its screenshot and Playwright trace.
+  uk: >-
+    Allure.NUnit 2.15.0 пише allure-results для кожного тесту: атрибут [AllureNUnit] стоїть на базовому тесті, тож його
+    отримує кожен тестовий клас, а упалий вебтест додає свій скриншот і трасу Playwright.
+details:
+  en: >-
+    Why chosen: Allure is the report most QA teams know across languages, with steps, attachments and history. What is
+    generated: [AllureNUnit] on Support/BaseTest.cs (and on the API base test), allureConfig.json with the results
+    folder, the screenshot and trace attachments on failure and the allure commands in the README. The HTML report is
+    built by the Allure command-line tool (allure serve allure-results), installed separately. Apache-2.0. When not:
+    the TRX and JUnit XML results in your CI are enough.
+  uk: >-
+    Чому обирають: Allure — звіт, який знає більшість QA-команд у різних мовах, з кроками, вкладеннями й історією. Що
+    генерується: [AllureNUnit] на Support/BaseTest.cs (і на базовому API-тесті), allureConfig.json з текою результатів,
+    вкладення скриншота й траси при падінні та команди allure у README. HTML-звіт будує інструмент командного рядка
+    Allure (allure serve allure-results), який встановлюється окремо. Apache-2.0. Коли не підходить: вам достатньо
+    результатів TRX і JUnit XML у CI.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: The NuGet package declares its licence as a file (Apache-2.0), not as an SPDX expression.
+    uk: Пакет NuGet оголошує ліцензію файлом (Apache-2.0), а не SPDX-виразом.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.15.0
+    artifacts: []
+    nuget:
+      - id: Allure.NUnit
+        version: 2.15.0
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/Allure.NUnit/2.15.0
+  - https://allurereport.org/docs/nunit/
+docsUrl: https://allurereport.org/docs/nunit/
+githubRepo: allure-framework/allure-csharp

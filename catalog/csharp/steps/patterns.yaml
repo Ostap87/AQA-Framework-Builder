@@ -1,0 +1,96 @@
+id: patterns
+order: 20
+title:
+  en: Patterns & architecture
+  uk: Патерни та архітектура
+learn:
+  en: >-
+    Design patterns are proven ways to organise test code so it stays readable as it grows. Every project already
+    uses the patterns listed here (Page Object, Builder and others); the options add documents such as decision
+    records and instructions for AI coding agents.
+  uk: >-
+    Патерни проєктування — перевірені способи впорядкувати тестовий код, щоб він лишався зрозумілим, коли росте. Кожен
+    проєкт уже використовує перелічені тут патерни (Page Object, Builder та інші); опції додають документи, як-от
+    записи рішень та інструкції для агентів ШІ.
+select: multi
+required: false
+# Plan 10a (3.18, R-C19): the patterns every generated C# project uses. They are not options; the wizard lists them
+# read-only and the README of the project names the classes ("Architecture and patterns").
+defaults:
+  - id: page-object
+    title:
+      en: Page Object
+      uk: Page Object
+    summary:
+      en: "With Playwright, one class per page (Pages/LoginPage.cs) keeps its locators and async actions; tests never touch the browser API directly."
+      uk: "З Playwright один клас на сторінку (Pages/LoginPage.cs) тримає її локатори й асинхронні дії; тести не звертаються до API браузера напряму."
+  - id: base-page
+    title:
+      en: Base Page
+      uk: Base Page
+    summary:
+      en: "Pages/BasePage.cs holds what every page shares: the IPage and OpenAsync(path) against the configured base URL."
+      uk: "Pages/BasePage.cs містить те, що спільне для всіх сторінок: IPage і OpenAsync(path) відносно налаштованої базової URL-адреси."
+  - id: page-component
+    title:
+      en: Page Component
+      uk: Page Component
+    summary:
+      en: "A reusable part of a page (Pages/Components/LoginForm.cs) with its own locators, searched inside its root ILocator."
+      uk: "Повторно використовувана частина сторінки (Pages/Components/LoginForm.cs) з власними локаторами, які шукаються всередині її кореневого ILocator."
+  - id: driver-factory
+    title:
+      en: Browser factory
+      uk: Фабрика браузера
+    summary:
+      en: "Support/BaseTest.cs derives from Playwright's PageTest and overrides ContextOptions() from the settings (base URL, viewport, locale); the browser comes from the run settings."
+      uk: "Support/BaseTest.cs успадковує PageTest від Playwright і перевизначає ContextOptions() з налаштувань (базова URL-адреса, viewport, локаль); браузер задають параметри запуску."
+  - id: test-isolation
+    title:
+      en: Isolation per test
+      uk: Ізоляція на тест
+    summary:
+      en: "Every test gets a new browser context (and API request context), so test classes run in parallel without shared state."
+      uk: "Кожен тест отримує новий контекст браузера (і контекст API-запитів), тож тестові класи йдуть паралельно без спільного стану."
+  - id: singleton-config
+    title:
+      en: Singleton (configuration only)
+      uk: Singleton (лише конфігурація)
+    summary:
+      en: "Config/TestSettings.cs is loaded once per run (a static Lazy, thread-safe for parallel classes) and shared; no other class is a singleton."
+      uk: "Config/TestSettings.cs завантажується один раз на запуск (статичний Lazy, потокобезпечний для паралельних класів) і спільний для всіх; інших singleton-класів немає."
+  - id: builder
+    title:
+      en: Test data Builder
+      uk: Builder тестових даних
+    summary:
+      en: "Data/UserBuilder.cs on a record with with-expressions: a test sets only the fields it cares about."
+      uk: "Data/UserBuilder.cs на record із with-виразами: тест задає лише ті поля, які йому важливі."
+  - id: service-object
+    title:
+      en: Service Object
+      uk: Service Object
+    summary:
+      en: "With an API client, Api/UsersClient.cs wraps the endpoints, so tests call methods instead of building requests."
+      uk: "З API-клієнтом Api/UsersClient.cs обгортає ендпойнти, тож тести викликають методи, а не будують запити."
+  - id: facade-steps
+    title:
+      en: Facade (steps layer)
+      uk: Facade (шар кроків)
+    summary:
+      en: "Steps/LoginSteps.cs combines page actions into one business step that the tests call."
+      uk: "Steps/LoginSteps.cs поєднує дії сторінок в один бізнес-крок, який викликають тести."
+  - id: template-method
+    title:
+      en: Template Method
+      uk: Template Method
+    summary:
+      en: "The base test class prepares and cleans up around every test ([SetUp], [TearDown]); the tests only add their steps."
+      uk: "Базовий тестовий клас готує й прибирає середовище довкола кожного тесту ([SetUp], [TearDown]); тести додають лише свої кроки."
+  - id: reporters
+    title:
+      en: Observer (trace and screenshot on failure)
+      uk: Observer (трейс і знімок екрана при падінні)
+    summary:
+      en: "The base test records a Playwright trace and keeps it, with a screenshot, only when a test fails, attached to the test results (and to Allure with Allure)."
+      uk: "Базовий тест записує трейс Playwright і зберігає його разом зі знімком екрана лише тоді, коли тест падає, як вкладення до результатів (і до Allure з Allure)."

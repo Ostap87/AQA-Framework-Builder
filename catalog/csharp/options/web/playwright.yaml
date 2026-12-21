@@ -1,0 +1,54 @@
+id: playwright
+step: web
+name: Playwright for .NET
+summary:
+  en: >-
+    Browser tests with Microsoft.Playwright.NUnit 1.66.1: a base test on Playwright's PageTest, page objects and a page
+    component for the demo pages, a login test in the Smoke category and a trace with a screenshot when a test fails.
+  uk: >-
+    Браузерні тести з Microsoft.Playwright.NUnit 1.66.1: базовий тест на PageTest від Playwright, page object і
+    компонент сторінки для демосторінок, тест входу в категорії Smoke і трейс зі знімком екрана, коли тест падає.
+details:
+  en: >-
+    Why chosen: Playwright waits for elements automatically, drives Chromium, Firefox and WebKit through one API and
+    gives every test a new browser context, so test classes run in parallel. What is generated: Support/BaseTest.cs
+    (ContextOptions from the settings, tracing on failure), Pages/BasePage.cs, Pages/HomePage.cs, Pages/LoginPage.cs,
+    Pages/Components/LoginForm.cs, Steps/LoginSteps.cs and the web tests; .runsettings sets the browser, headless mode
+    and the Expect timeout, and the PW_CHANNEL variable (msedge, chrome) selects an installed Edge or Chrome through
+    Directory.Build.props. The browsers are installed with the playwright.ps1 script of the build output (pwsh
+    bin/Debug/net10.0/playwright.ps1 install chromium). MIT. When not: the project tests APIs only; clear this option:
+    no pages or web tests are generated.
+  uk: >-
+    Чому обирають: Playwright автоматично чекає на елементи, керує Chromium, Firefox і WebKit через один API і дає
+    кожному тесту новий контекст браузера, тож тестові класи йдуть паралельно. Що генерується: Support/BaseTest.cs
+    (ContextOptions з налаштувань, трасування при падінні), Pages/BasePage.cs, Pages/HomePage.cs, Pages/LoginPage.cs,
+    Pages/Components/LoginForm.cs, Steps/LoginSteps.cs і вебтести; .runsettings задає браузер, режим headless і
+    тайм-аут Expect, а змінна PW_CHANNEL (msedge, chrome) обирає встановлений Edge чи Chrome через
+    Directory.Build.props. Браузери встановлює скрипт playwright.ps1 зі збірки (pwsh bin/Debug/net10.0/playwright.ps1
+    install chromium). MIT. Коли не підходить: проєкт тестує лише API; зніміть цю опцію: сторінки й вебтести не
+    генеруються.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: true
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 1.66.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Playwright.NUnit
+        version: 1.66.1
+# No template folder of its own: the pages, steps and web tests are part of templates/csharp/core (has.web).
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.Playwright.NUnit/1.66.1
+  - https://playwright.dev/dotnet/docs/test-runners
+  - https://playwright.dev/dotnet/docs/pom
+  - https://playwright.dev/dotnet/docs/browsers
+docsUrl: https://playwright.dev/dotnet/docs/intro
+githubRepo: microsoft/playwright-dotnet

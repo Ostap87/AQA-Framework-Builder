@@ -1,0 +1,19 @@
+id: quality
+order: 23
+title:
+  en: Code quality
+  uk: Якість коду
+learn:
+  en: >-
+    Test code is code too. The .NET analyzers of the SDK report likely bugs while the project builds, and a formatter
+    keeps every file in the style of .editorconfig, so reviews discuss logic instead of spacing.
+  uk: >-
+    Тестовий код — теж код. Аналізатори .NET із SDK повідомляють про ймовірні помилки під час збирання, а форматер
+    тримає всі файли в стилі .editorconfig, тож на рев'ю обговорюють логіку, а не відступи.
+select: multi
+required: false
+groups:
+  - id: checks
+    title:
+      en: "Code checks (formatters, analyzers)"
+      uk: "Перевірки коду (форматери, аналізатори)"

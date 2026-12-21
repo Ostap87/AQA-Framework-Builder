@@ -1,0 +1,18 @@
+id: browsers
+order: 6
+title:
+  en: Browsers
+  uk: Браузери
+learn:
+  en: >-
+    This step decides which browsers the web tests run in. Playwright for .NET reads the browser from the
+    Playwright.BrowserName run setting (chromium, firefox or webkit) and an installed Chrome or Edge from the PW_CHANNEL
+    variable; the CI runs the web tests once per chosen browser. More browsers find browser-specific bugs, but every
+    extra browser makes the run longer. With none chosen, the tests run in Chromium.
+  uk: >-
+    Цей крок визначає, у яких браузерах ідуть вебтести. Playwright для .NET бере браузер із параметра запуску
+    Playwright.BrowserName (chromium, firefox або webkit), а встановлений Chrome чи Edge — зі змінної PW_CHANNEL; CI
+    запускає вебтести окремо для кожного обраного браузера. Більше браузерів знаходить помилки конкретного браузера, але
+    кожен додатковий браузер подовжує запуск. Якщо не обрано жодного, тести йдуть у Chromium.
+select: multi
+required: false

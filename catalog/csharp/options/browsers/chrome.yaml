@@ -1,0 +1,51 @@
+id: chrome
+step: browsers
+name: Chromium / Chrome
+summary:
+  en: >-
+    The web tests run in Chromium, the engine of Chrome and Edge: Playwright's own Chromium build, or the installed
+    Chrome when PW_CHANNEL=chrome. With another browser chosen too, the CI runs the web tests once per browser.
+  uk: >-
+    Вебтести працюють у Chromium, рушії Chrome і Edge: у власній збірці Chromium від Playwright або у встановленому
+    Chrome, якщо PW_CHANNEL=chrome. Якщо обрано ще один браузер, CI запускає вебтести окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: most users browse with a Chromium-based browser, and Playwright's Chromium needs nothing beyond pwsh
+    playwright.ps1 install chromium. What is generated: chromium as the BrowserName of .runsettings when it is the first
+    chosen browser, a chromium entry in the browser matrix of the CI file, and chromium in the playwright.ps1 install
+    lines of the README and the tutorial. When not: you only need Firefox or WebKit; with no browser chosen the project
+    uses Chromium anyway.
+  uk: >-
+    Чому обирають: більшість користувачів працює в браузерах на Chromium, а Chromium від Playwright не потребує нічого,
+    крім pwsh playwright.ps1 install chromium. Що генерується: chromium як BrowserName у .runsettings, коли це перший
+    обраний браузер, запис chromium у матриці браузерів файлу CI і chromium у рядках встановлення playwright.ps1 у README
+    і туторіалі. Коли не підходить: вам потрібні лише Firefox чи WebKit; якщо не обрано жодного браузера, проєкт
+    однаково використовує Chromium.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+  note:
+    en: Playwright's Chromium is BSD-3-Clause; Google Chrome (PW_CHANNEL) is proprietary freeware.
+    uk: Chromium від Playwright — BSD-3-Clause; Google Chrome (PW_CHANNEL) — пропрієтарне безкоштовне ПЗ.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: A browser runs the web tests; choose Playwright for .NET in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright for .NET на кроці Web UI.
+    fixStep: web
+default: false
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://playwright.dev/dotnet/docs/browsers
+  - https://playwright.dev/dotnet/docs/test-runners
+docsUrl: https://playwright.dev/dotnet/docs/browsers#chromium

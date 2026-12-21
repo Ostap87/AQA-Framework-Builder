@@ -1,0 +1,39 @@
+id: classic
+step: approach
+name: Classic tests
+summary:
+  en: >-
+    Tests are C# methods in NUnit test classes that call page objects, API clients and steps; no feature files.
+  uk: >-
+    Тести — це C#-методи в тестових класах NUnit, які викликають page object, API-клієнти й кроки; без feature-файлів.
+details:
+  en: >-
+    Why chosen: the simplest structure; developers and testers read and debug one language, and the IDE navigates from a
+    test to every class it uses. What is generated: the test classes under Tests/ (Web, Api, E2e) on top of the shared
+    steps layer. When not: business people write or review the scenarios; Given/When/Then with Reqnroll comes in a later
+    release of this catalog.
+  uk: >-
+    Чому обирають: найпростіша структура; розробники й тестувальники читають і налагоджують одну мову, а IDE переходить
+    від тесту до кожного класу, який він використовує. Що генерується: тестові класи в Tests/ (Web, Api, E2e) поверх
+    спільного шару кроків. Коли не підходить: сценарії пишуть чи переглядають бізнес-користувачі; Given/When/Then з
+    Reqnroll з'явиться в наступному випуску цього каталогу.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No package is added; the approach decides how the generated tests are written.
+    uk: Жоден пакет не додається; підхід визначає, як написано згенеровані тести.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://docs.nunit.org/articles/nunit/writing-tests/attributes.html
+docsUrl: https://docs.nunit.org/articles/nunit/writing-tests/attributes.html
