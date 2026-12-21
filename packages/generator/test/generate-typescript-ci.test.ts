@@ -105,9 +105,13 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
   });
 
   it('GitHub Actions checks out without persisting the token and keeps artifacts 7 days in every job; Jenkins drops archived files after 7 days', () => {
-    const tree = ciProject('github-actions', { quality: ['sonar', 'gitleaks'], nonfunctional: ['axe-playwright', 'playwright-visual'] });
+    const tree = ciProject('github-actions', {
+      quality: ['sonar', 'gitleaks'],
+      nonfunctional: ['axe-playwright', 'playwright-visual'],
+      infrastructure: ['docker', 'hashicorp-vault'],
+    });
     const jobs = parse(text(tree, '.github/workflows/tests.yml'))['jobs'] as Record<string, any>;
-    expect(Object.keys(jobs)).toEqual(['tests', 'sonar', 'secrets', 'nonfunctional', 'visual']);
+    expect(Object.keys(jobs)).toEqual(['tests', 'sonar', 'secrets', 'nonfunctional', 'visual', 'docker']);
     for (const [name, job] of Object.entries(jobs)) {
       const uses = (prefix: string) => job['steps'].filter((s: any) => String(s['uses']).startsWith(prefix));
       expect(uses('actions/checkout@').map((s: any) => s['with']['persist-credentials']), name).toEqual([false]);
@@ -116,6 +120,43 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
       );
     }
     expect(text(ciProject('jenkins'), 'Jenkinsfile')).toContain("buildDiscarder(logRotator(numToKeepStr: '30', artifactDaysToKeepStr: '7'))");
+  });
+
+  it('GitHub Actions has a docker job (nightly and manual) only with Docker features: compose and image checks, the @docker tests behind RUN_DOCKER_TESTS', () => {
+    const dockerJob = (extra: Record<string, string[]>) => {
+      const tree = ciProject('github-actions', extra);
+      const jobs = parse(text(tree, '.github/workflows/tests.yml'))['jobs'] as Record<string, any>;
+      return { job: jobs['docker'], readme: text(tree, 'README.md') };
+    };
+    const runs = (job: any) => job['steps'].map((s: any) => s['run']).filter(Boolean) as string[];
+    const artifactId = defaults.project.artifactId;
+
+    const none = dockerJob({});
+    expect(none.job).toBeUndefined();
+    expect(none.readme).not.toContain('RUN_DOCKER_TESTS');
+
+    const both = dockerJob({ infrastructure: ['docker', 'hashicorp-vault'] });
+    expect(both.job['if']).toBe("github.event_name != 'pull_request'");
+    expect(both.job['runs-on']).toBe('ubuntu-latest');
+    expect(runs(both.job)).toEqual(expect.arrayContaining(['docker compose config -q', `docker build -t ${artifactId}:ci .`, 'npm run test:docker']));
+    const gate = both.job['steps'].find((s: any) => s['id'] === 'gate');
+    expect(gate['env']).toEqual({ RUN_DOCKER_TESTS: '${{ vars.RUN_DOCKER_TESTS }}' });
+    expect(both.job['steps'].find((s: any) => s['run'] === 'npm run test:docker')['if']).toBe("steps.gate.outputs.run == 'true'");
+    expect(both.readme).toContain('The `docker` job of the GitHub Actions workflow runs nightly and on manual runs');
+    expect(both.readme).toContain('`RUN_DOCKER_TESTS`');
+
+    const imageOnly = dockerJob({ infrastructure: ['docker'] }).job;
+    expect(runs(imageOnly)).toEqual(['docker compose config -q', `docker build -t ${artifactId}:ci .`]);
+
+    const testsOnly = dockerJob({ infrastructure: ['hashicorp-vault'] }).job;
+    expect(runs(testsOnly)).not.toContain('docker compose config -q');
+    expect(runs(testsOnly)).toContain('npm run test:docker');
+
+    for (const [ci, { file }] of Object.entries(CI_FILES)) {
+      if (ci !== 'github-actions') {
+        expect(text(ciProject(ci, { infrastructure: ['docker', 'hashicorp-vault'] }), file), ci).not.toContain('RUN_DOCKER_TESTS');
+      }
+    }
   });
 
   it('Jenkinsfile and TeamCity settings (snapshot)', () => {

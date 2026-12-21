@@ -7,6 +7,9 @@
 {{/if}}
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
 # - nightly and manually: the non-functional checks ({{#if (or has.axePlaywright stepScripts.nonfunctional.length)}}job nonfunctional{{#if has.playwrightVisual}}; {{/if}}{{/if}}{{#if has.playwrightVisual}}the screenshot comparison in job visual{{/if}}), never on pull requests
+{{/if}}
+{{#if (or has.docker has.podman (includes taggedRuns "docker"))}}
+# - nightly and manually (job docker): {{#if (or has.docker has.podman)}}docker compose config, docker build{{#if (includes taggedRuns "docker")}}; {{/if}}{{/if}}{{#if (includes taggedRuns "docker")}}the @docker tests if RUN_DOCKER_TESTS=true{{/if}}
 {{/if}}name: tests
 
 on:
@@ -451,4 +454,103 @@ jobs:
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.
           retention-days: 7
+{{/if}}
+{{#if (or has.docker has.podman (includes taggedRuns "docker"))}}
+
+  # The Docker checks run nightly and on manual runs, not on pull requests.{{#if (or has.docker has.podman)}} docker compose config validates
+  # compose.yaml and docker build builds the image of the Dockerfile under a local tag (never pushed){{#if has.podman}}; the
+  # runner has Docker, not Podman, and both read the same files{{/if}}.{{/if}}
+{{#if (includes taggedRuns "docker")}}
+  # The @docker tests start their own containers (Testcontainers), so they run only when the repository variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; any case): Settings > Secrets and variables > Actions > Variables.
+{{/if}}
+  docker:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+{{#if (includes taggedRuns "docker")}}
+    env:
+      ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
+{{/if}}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+{{#if (or has.docker has.podman)}}
+
+      - name: Validate compose.yaml
+        run: docker compose config -q
+
+      - name: Build the image of the Dockerfile
+        run: docker build -t {{project.artifactId}}:ci .
+{{/if}}
+{{#if (includes taggedRuns "docker")}}
+
+      - name: Decide whether the @docker tests run
+        id: gate
+        env:
+          RUN_DOCKER_TESTS: $\{{ vars.RUN_DOCKER_TESTS }}
+        run: |
+          run=false
+          case "$(printf '%s' "$RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+            true | 1 | yes) run=true ;;
+            '' | false | 0 | no) ;;
+            *) echo "::warning title=RUN_DOCKER_TESTS::The repository variable RUN_DOCKER_TESTS is" \
+                 "'$RUN_DOCKER_TESTS', neither true, 1, yes nor false, 0, no: it is taken as false." ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ "$run" = false ]; then
+            message='The @docker tests are skipped. To run them in this job, set the repository variable RUN_DOCKER_TESTS'
+            message="$message to true (Settings > Secrets and variables > Actions > Variables)."
+            echo "::notice title=@docker tests skipped::$message"
+            printf '### @docker tests skipped\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+{{#if (eq pm.name "npm")}}
+      - uses: actions/setup-node@v7
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package.json
+{{else}}
+      - uses: actions/setup-node@v7
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+{{/if}}
+
+      - name: Install the dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: {{@root.pm.installCi}}
+{{#if has.playwrightTest}}
+
+      - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+        if: steps.gate.outputs.run == 'true'
+        run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
+
+      - name: Run {{@root.pm.run}} test:docker
+        if: steps.gate.outputs.run == 'true'
+        run: {{@root.pm.run}} test:docker
+
+      - name: Upload the reports
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-reports
+          path: |
+{{#if has.playwrightTest}}
+            playwright-report/
+{{/if}}
+            test-results/
+          if-no-files-found: ignore
+{{#if has.playwrightTest}}
+          # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
+          # not the default 90 days.
+{{else}}
+          # Logs and test reports can hold the values the tests typed (passwords) and the request headers (bearer tokens):
+          # keep them a week, not the default 90 days.
+{{/if}}
+          retention-days: 7
+{{/if}}
 {{/if}}

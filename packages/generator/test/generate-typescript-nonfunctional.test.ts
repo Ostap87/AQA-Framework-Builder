@@ -167,7 +167,9 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
         for (const run of ['perf:k6', 'security:zap']) {
           expect(content.includes(`npm run ${run}`), `${ci}: ${run}`).toBe(docker);
         }
-        expect(content, ci).not.toContain('npm run test:docker');
+        // Only the docker job of GitHub Actions runs test:docker (behind RUN_DOCKER_TESTS), never the non-functional job.
+        const beforeDockerJob = ci === 'github-actions' ? content.split('\n  docker:\n')[0]! : content;
+        expect(beforeDockerJob, ci).not.toContain('npm run test:docker');
         expect(content, ci).toContain('nonfunctional-reports');
         expect(content, ci).toMatch(/osv-scanner(-action)?:v2\.7\.1|osv-scanner-action@v2\.7\.1/);
         expect(content, ci).toContain('--lockfile=package-lock.json');

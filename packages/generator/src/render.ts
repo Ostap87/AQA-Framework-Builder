@@ -188,6 +188,8 @@ hbs.registerHelper('listOf', (...args: unknown[]) => {
 });
 // `{{#if (eq env "dev")}}`: strict equality of two values (used to branch on the environment name).
 hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
+// `{{#if (includes taggedRuns "docker")}}`: whether a list holds a value.
+hbs.registerHelper('includes', (list: unknown, item: unknown) => Array.isArray(list) && list.includes(item));
 // `{{minorVersion "1.65.2"}}` -> `1.65`.
 hbs.registerHelper('minorVersion', (value: unknown) => String(value).split('.').slice(0, 2).join('.'));
 // `{{majorVersion "2.0.5"}}` -> `2`; with `lookup`: `{{#if (eq (majorVersion (lookup versions "testcontainers.version")) "2")}}`.

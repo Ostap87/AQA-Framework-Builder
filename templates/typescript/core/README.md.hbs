@@ -139,7 +139,8 @@ commit already pins the dependency tree.
 {{#each taggedRuns}}
 Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
 their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), {{#if @root.has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}
-when Docker is not running, and the CI does not run them{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
+when Docker is not running, and {{#if @root.has.githubActions}}the GitHub Actions workflow runs them only in its `docker` job, when the repository variable
+`RUN_DOCKER_TESTS` is true (see "Continuous integration"){{else}}the CI does not run them{{/if}}{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
 (cloud browsers, identity providers, AWS), skip themselves without the credentials of `.env.example`, and the CI does not
 run them{{/if}}{{#if (eq this "ai")}}. An LLM performs their steps
 (Stagehand `act`): set `STAGEHAND_API_KEY` (and `STAGEHAND_MODEL`, default `openai/gpt-4.1-mini`) first; every run costs
@@ -1626,6 +1627,21 @@ otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the brow
 results (`test-results/junit.xml`) go to the CI's test view, and {{#if has.playwrightTest}}`playwright-report/`, {{/if}}`test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
 Chosen CI: {{stepOptions.ci}}.
+{{#if has.githubActions}}
+{{#if (or has.docker has.podman (includes taggedRuns "docker"))}}
+
+The `docker` job of the GitHub Actions workflow runs nightly and on manual runs, not on pull requests.
+{{#if (or has.docker has.podman)}}
+It checks `compose.yaml` with `docker compose config -q` and builds the `Dockerfile` with `docker build` under a local
+tag, never pushed{{#if has.podman}} (the runner has Docker, not Podman; both read the same files){{/if}}.
+{{/if}}
+{{#if (includes taggedRuns "docker")}}
+It runs the `@docker` tests (`{{@root.pm.run}} test:docker`) only when the repository variable `RUN_DOCKER_TESTS` is
+`true` (or `1`, `yes`, in any case; Settings > Secrets and variables > Actions > Variables), because they start their
+own containers and pull their images; otherwise the job says in its summary how to enable them.
+{{/if}}
+{{/if}}
+{{/if}}
 
 {{/if}}
 ## Technology stack
