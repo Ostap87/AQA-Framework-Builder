@@ -38,6 +38,11 @@ export interface AdrRecord {
   chosen: AdrChoice[];
   /** Every visible option of the step (of the chosen options' groups when the step has groups), in catalog order. */
   considered: AdrOption[];
+  /**
+   * The patterns every project of the selection uses anyway (the patterns step's `defaults` that apply to the chosen
+   * options, English); empty for the other steps.
+   */
+  builtIn: { title: string; summary: string }[];
 }
 
 const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
@@ -68,6 +73,9 @@ function adrOption(option: Option, chosen: boolean): AdrOption {
  */
 export const LEARNING_STEP = 'learning';
 
+/** The step whose record also lists the built-in patterns (its `defaults`), so the record shows Built-in + Optional. */
+export const PATTERNS_STEP = 'patterns';
+
 /**
  * The ADRs of a resolved project: one per step (catalog order) with at least one explicitly chosen option, except the
  * learning step.
@@ -75,6 +83,7 @@ export const LEARNING_STEP = 'learning';
 export function adrRecords(resolved: ResolvedProject): AdrRecord[] {
   const records: AdrRecord[] = [];
   const auto = resolved.options.filter((o) => o.auto);
+  const selected = new Set(resolved.options.map((o) => o.option.id));
   const steps = [...resolved.catalog.steps].sort((a, b) => a.order - b.order);
   for (const step of steps) {
     if (step.id === LEARNING_STEP) continue;
@@ -109,6 +118,12 @@ export function adrRecords(resolved: ResolvedProject): AdrRecord[] {
         };
       }),
       considered: considered.map((o) => adrOption(o, chosenIds.has(o.id))),
+      builtIn:
+        step.id === PATTERNS_STEP
+          ? (step.defaults ?? [])
+              .filter((d) => d.appliesWhen === undefined || d.appliesWhen.anyOf.some((id) => selected.has(id)))
+              .map((d) => ({ title: d.title.en, summary: collapse(d.summary.en) }))
+          : [],
     });
   }
   return records;

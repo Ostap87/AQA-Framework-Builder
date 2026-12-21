@@ -1717,13 +1717,17 @@ int violations = validator.validate(new Customer()).size(); // 1: name is null
 
 ## Architecture and patterns
 
-### Default patterns
+### Built-in patterns
 
 Every project uses these patterns; they are not options.
 
 {{#if (or has.playwright has.selenium has.selenide)}}
 {{#if project.includeExamples}}
 - **Page Object** with **Fluent** actions: `LoginPage` opens the page and returns itself, so calls chain.
+{{/if}}
+- **Base Page**: the `BasePage` of each web engine holds the browser or the driver, the explicit waits and the
+  navigation that every page object shares.
+{{#if project.includeExamples}}
 - **Page Component**: `pages.components.LoginForm` wraps one part of a page (the login form) and is reused by any page
   that shows it.
 {{#unless has.bdd}}
@@ -1782,6 +1786,21 @@ Inside a page component (`LoginForm`) the fields are looked up under the compone
 The Selenium documentation lists Page Factory under its legacy (Selenium 2 and 3) pages and recommends `By` locators;
 keep one style per project.
 {{/if}}
+{{#if has.loadableComponent}}
+
+### Loadable Component
+
+`ui.selenium.pages.LoginPageLoadable` extends Selenium's `LoadableComponent`: `get()` calls `isLoaded()` and, only when
+the page is not loaded yet, `load()` and then `isLoaded()` again, so a test gets a page that is ready or a clear failure:
+
+```java
+LoginPageLoadable login = new LoginPageLoadable(driver).get();
+login.loginAs(user, password);
+```
+
+Use it for pages a test reaches by URL; the other page objects stay plain.{{#unless has.bdd}}
+`tests.ui.selenium.LoadableComponentTest` (smoke) shows both cases.{{/unless}}
+{{/if}}
 {{#if has.objectMother}}
 
 ### Object Mother
@@ -1826,7 +1845,17 @@ a coding agent.
 catalog offered, the one chosen, why, and when another would fit better. `docs/adr/README.md` lists them. To change a
 decision, add a record with the next number and mark the old one `superseded`.
 {{/if}}
-{{#if has.tms}}
+{{#if (or has.playwright has.selenium has.selenide)}}
+
+### Deliberately not used
+
+- **Singleton WebDriver**: one browser shared by all tests leaks state between them and blocks parallel runs; Selenium
+  recommends a fresh browser per test, and every test here gets its own{{#if has.playwright}} (with Playwright, its own browser context){{/if}}.
+{{#unless has.selenium}}
+- **Page Factory** and **Loadable Component**: they are Selenium API; with Selenium WebDriver they are options of this
+  step.
+{{/unless}}
+{{/if}}{{#if has.tms}}
 
 ## Test management
 {{#if has.qase}}

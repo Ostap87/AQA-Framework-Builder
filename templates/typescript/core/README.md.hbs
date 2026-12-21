@@ -1475,17 +1475,39 @@ Point the application under test at Mailpit's SMTP host and port to check the e-
 {{/if}}
 
 {{/if}}
-{{#if has.patterns}}
 ## Architecture and patterns
+
+### Built-in patterns
 
 Every project uses these patterns; they are not options.
 
-{{#if has.playwrightWeb}}
+{{#if (or has.playwrightWeb has.seleniumWebdriver has.webdriverio has.stagehand)}}
 - **Page Object**: one class per page in `{{pathOf "src/pages/"}}` holds its locators and actions; the specs make the
   assertions, so a changed page is fixed in one class.
 {{/if}}
+{{#if has.playwrightWeb}}
+- **Base Page**: `BasePage` (`{{pathOf "src/pages/BasePage.ts"}}`) keeps what every Playwright page object shares: the
+  page, `open()` of the page's path and the waits.
+{{/if}}
+{{#if project.includeExamples}}
+{{#if (or has.seleniumWebdriver has.webdriverio)}}
+- **Base Page**: {{#if has.seleniumWebdriver}}`{{pathOf "src/pages/selenium/BasePage.ts"}}`{{/if}}{{#if (and has.seleniumWebdriver has.webdriverio)}} and {{/if}}{{#if has.webdriverio}}`{{pathOf "src/pages/webdriverio/BasePage.ts"}}`{{/if}} keep{{#unless (and has.seleniumWebdriver has.webdriverio)}}s{{/unless}} what the
+  page objects of {{#if has.seleniumWebdriver}}Selenium WebDriver{{/if}}{{#if (and has.seleniumWebdriver has.webdriverio)}} and {{/if}}{{#if has.webdriverio}}WebdriverIO{{/if}} share: `open()` of the page's path and the waits for
+  visible elements.
+{{/if}}
+{{#if (or has.playwrightWeb has.seleniumWebdriver has.webdriverio)}}
+- **Page Component**: `LoginForm` (the `components/` folder next to the page objects) is one reusable part of a page
+  with its own locators, searched inside its root element; `LoginPage` uses it, and any page that shows the form can.
+{{/if}}
+{{#if (or has.seleniumWebdriver has.webdriverio)}}
+- **Driver factory (Factory Method)**: {{#if has.seleniumWebdriver}}`startDriver()` (`{{pathOf "src/pages/selenium/driver.ts"}}`){{/if}}{{#if (and has.seleniumWebdriver has.webdriverio)}} and {{/if}}{{#if has.webdriverio}}`startBrowser()` (`{{pathOf "src/pages/webdriverio/browser.ts"}}`){{/if}} build{{#unless (and has.seleniumWebdriver has.webdriverio)}}s{{/unless}}
+  the browser that `BROWSER` names, so the specs never construct a driver themselves.
+{{/if}}
+{{/if}}
+{{#if has.playwrightTest}}
 - **Fixtures (dependency injection)**: a test names what it needs (`page`{{#if has.playwrightRequest}}, `apiRequest`{{/if}}{{#if has.logging}}, `log`{{/if}}) and Playwright Test
   sets it up before the test and tears it down after it{{#if (or has.playwrightRequest has.logging)}}; the project's fixtures are in `{{pathOf "src/fixtures.ts"}}`{{/if}}.
+{{/if}}
 {{#if has.playwrightRequest}}
 {{#if project.includeExamples}}
 - **Service Object**: `UsersApi` (`{{pathOf "src/api/"}}`) wraps the endpoints, so tests call methods instead of building
@@ -1495,12 +1517,37 @@ Every project uses these patterns; they are not options.
   methods instead of building requests.
 {{/if}}
 {{/if}}
-- **Test isolation**: every test gets {{#if has.playwrightWeb}}a fresh browser context{{else}}its own fixtures{{/if}}, and the test files run in parallel worker processes;
-  tests share no state.
-- **One configuration module**: `{{pathOf "src/config/env.ts"}}` reads the settings once per process into one typed
-  `env` object; nothing else reads `process.env`.
+- **Test isolation**: {{#if has.playwrightWeb}}every Playwright test gets a fresh browser context{{/if}}{{#if (and has.playwrightWeb (or has.seleniumWebdriver has.webdriverio))}}, {{/if}}{{#if (or has.seleniumWebdriver has.webdriverio)}}every spec file of {{#if has.seleniumWebdriver}}Selenium WebDriver{{/if}}{{#if (and has.seleniumWebdriver has.webdriverio)}} and {{/if}}{{#if has.webdriverio}}WebdriverIO{{/if}} starts its own browser session{{/if}}{{#unless (or has.playwrightWeb has.seleniumWebdriver has.webdriverio)}}every test gets its own fixtures{{/unless}},
+  and the test files run in parallel worker processes; the files share no state.
+- **One configuration module (Singleton)**: `{{pathOf "src/config/env.ts"}}` reads the settings once per process into
+  one typed `env` object; nothing else reads `process.env`.
+{{#if has.playwrightTest}}
 - **Reporters (Observer)**: the reporters of `playwright.config.ts` receive every test event; traces and screenshots
   are kept for failed tests.
+{{else}}
+- **Reporters (Observer)**: the reporters of `{{runnerConfigFile}}` receive every test event.
+{{/if}}
+{{#if has.pageFixtures}}
+
+### Page fixtures
+
+`{{pathOf "src/pages/pageFixtures.ts"}}` extends the project's `test` with page fixtures (`test.extend`): a spec names
+the page objects it needs and Playwright Test builds them on the test's `page`. `pages.get(LoginPage)` builds any page
+object and `pages.open(LoginPage)` also opens it{{#if project.includeExamples}}; `homePage` and `loginPage` are ready-made fixtures:
+
+```typescript
+import { expect, test } from '{{importOf "src/pages/pageFixtures.ts"}}';
+
+test('logs in', async ({ loginPage }) => {
+  await loginPage.logIn('demo-user', 'demo-password'); // the fixture has opened the page
+  await expect(loginPage.message).toHaveText('Welcome, demo-user!');
+});
+```
+
+`{{pathOf "tests/web/page-fixtures.spec.ts"}}` shows both styles{{/if}}. The specs of these pages import `test` and
+`expect` from `{{pathOf "src/pages/pageFixtures.ts"}}` instead of `{{#if (or has.playwrightRequest has.logging)}}{{pathOf "src/fixtures.ts"}}{{else}}@playwright/test{{/if}}`; the other specs keep
+building their pages with `new LoginPage(page)`.
+{{/if}}
 {{#if has.objectMother}}
 
 ### Object Mother
@@ -1529,7 +1576,19 @@ catalog offered, the one chosen, why, and when another would fit better. `docs/a
 decision, add a record with the next number and mark the old one `superseded`.
 {{/if}}
 
+### Deliberately not used
+
+{{#if (or has.playwrightWeb has.seleniumWebdriver has.webdriverio has.stagehand)}}
+- **Singleton WebDriver**: one browser shared by all tests leaks state between them and blocks parallel runs; Selenium
+  recommends a fresh browser per test, and {{#if has.playwrightWeb}}Playwright gives every test a fresh context{{else}}every spec file here starts its own session{{/if}}.
+- **Page Factory** (`@FindBy` fields): Selenium lists it as legacy, and only its Java binding has it; the page objects
+  here build their locators on demand.
+- **Loadable Component**: only Selenium's Java binding has the class; the page objects here wait for the elements they
+  use{{#if (and has.playwrightWeb has.webdriverio)}} (Playwright and WebdriverIO wait on every action){{else if has.playwrightWeb}} (Playwright waits on every action){{else if has.webdriverio}} (WebdriverIO waits on every action){{/if}} instead of a separate load check.
 {{/if}}
+- **Builder classes** for test data: {{#if has.fishery}}Fishery's `build(overrides)`{{else}}an object literal with spread overrides{{/if}} sets only the fields a test cares
+  about.
+
 {{#if (or has.eslint has.prettier has.biome has.knip has.husky has.sonar)}}
 ## Code quality
 
