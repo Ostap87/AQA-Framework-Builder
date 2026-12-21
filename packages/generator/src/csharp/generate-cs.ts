@@ -142,9 +142,10 @@ export function csPatternApplies(id: string, facts: { web: boolean; api: boolean
     case 'base-page':
     case 'driver-factory':
     case 'test-isolation':
+      return web;
+    // Always (3.18): NUnit's [SetUp]/[TearDown] and the loggers of .runsettings; BaseTest adds to both with web tests.
     case 'template-method':
     case 'reporters':
-      return web;
     case 'singleton-config':
       return true;
     case 'builder':

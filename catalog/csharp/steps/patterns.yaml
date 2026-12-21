@@ -85,12 +85,12 @@ defaults:
       en: Template Method
       uk: Template Method
     summary:
-      en: "The base test class prepares and cleans up around every test ([SetUp], [TearDown]); the tests only add their steps."
-      uk: "Базовий тестовий клас готує й прибирає середовище довкола кожного тесту ([SetUp], [TearDown]); тести додають лише свої кроки."
+      en: "NUnit runs every test as one template: [SetUp], the test, [TearDown]. With browser tests the base class BaseTest (on Playwright's PageTest) prepares and cleans up the browser context around every test, so the tests only add their steps."
+      uk: "NUnit виконує кожен тест за одним шаблоном: [SetUp], тест, [TearDown]. З браузерними тестами базовий клас BaseTest (на PageTest з Playwright) готує й прибирає контекст браузера довкола кожного тесту, тож тести додають лише свої кроки."
   - id: reporters
     title:
-      en: Observer (trace and screenshot on failure)
-      uk: Observer (трейс і знімок екрана при падінні)
+      en: Observer (test loggers; trace and screenshot on failure)
+      uk: Observer (логери тестів; трейс і знімок екрана при падінні)
     summary:
-      en: "The base test records a Playwright trace and keeps it, with a screenshot, only when a test fails, attached to the test results (and to Allure with Allure)."
-      uk: "Базовий тест записує трейс Playwright і зберігає його разом зі знімком екрана лише тоді, коли тест падає, як вкладення до результатів (і до Allure з Allure)."
+      en: "The test loggers of .runsettings (TRX and JUnit XML) receive every test event. With browser tests the base test records a Playwright trace and keeps it, with a screenshot, only when a test fails, attached to the test results (and to Allure with Allure)."
+      uk: "Логери тестів із .runsettings (TRX і JUnit XML) отримують кожну подію тестів. З браузерними тестами базовий тест записує трейс Playwright і зберігає його разом зі знімком екрана лише тоді, коли тест падає, як вкладення до результатів (і до Allure з Allure)."

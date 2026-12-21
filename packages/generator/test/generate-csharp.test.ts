@@ -224,6 +224,9 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
     expect(csPatternApplies('service-object', { ...all, api: false })).toBe(false);
     expect(csPatternApplies('builder', { web: false, api: false, examples: true })).toBe(true);
     expect(csPatternApplies('singleton-config', { web: false, api: false, examples: false })).toBe(true);
+    for (const id of ['template-method', 'reporters']) {
+      expect(csPatternApplies(id, { web: false, api: false, examples: false }), id).toBe(true);
+    }
     expect(csPatternApplies('repository', all)).toBe(false);
   });
 
