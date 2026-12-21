@@ -169,6 +169,16 @@ describe('Central Package Management (plan 10a)', () => {
     }
   });
 
+  it('stays on VSTest: no Microsoft.Testing.Platform package or runner switch in any project file (R-C25)', () => {
+    const mtp = /Microsoft\.Testing\.Platform|EnableNUnitRunner|EnableMSTestRunner|UseMicrosoftTestingPlatformRunner|TestingPlatformDotnetTestSupport/i;
+    for (const [name, selection] of combos) {
+      const tree = gen(selection);
+      const projectFiles = textFiles(tree).filter(([path]) => /(^|\/)(Directory\.(Packages|Build)\.props|global\.json)$|\.csproj$/.test(path));
+      expect(projectFiles.length, name).toBeGreaterThanOrEqual(3);
+      for (const [path, content] of projectFiles) expect(content, `${name}: ${path}`).not.toMatch(mtp);
+    }
+  });
+
   it('never references a package of the shared framework (R-C29), and fails an option that adds one', () => {
     const shared = new Set(SHARED_FRAMEWORK_PACKAGES.map((id) => id.toLowerCase()));
     expect(shared.has('microsoft.extensions.options')).toBe(true);
