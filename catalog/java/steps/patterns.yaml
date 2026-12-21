@@ -69,15 +69,24 @@ defaults:
       en: Factory
       uk: Factory
     summary:
-      en: TestDataFactory creates unique, run-scoped data; the driver factory creates the browser.
-      uk: TestDataFactory створює унікальні дані з ідентифікатором запуску; фабрика драйвера створює браузер.
+      en: TestDataFactory creates unique, run-scoped data, so tests never collide on names or ids.
+      uk: TestDataFactory створює унікальні дані з ідентифікатором запуску, тож тести не конфліктують через імена чи ідентифікатори.
+  - id: driver-factory
+    title:
+      en: Driver factory (Factory Method)
+      uk: Фабрика драйвера (Factory Method)
+    summary:
+      en: The factory of the UI engine creates the browser or the device session from the configuration, so tests never construct a driver; the web engines keep one browser per test thread (ThreadLocal), so tests can run in parallel.
+      uk: Фабрика UI-рушія створює браузер або сесію пристрою з конфігурації, тож тести не створюють драйвер самі; веб-рушії тримають один браузер на потік тестів (ThreadLocal), тож тести можуть іти паралельно.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium, appium-android, appium-ios]
   - id: thread-local
     title:
       en: ThreadLocal
       uk: ThreadLocal
     summary:
-      en: One browser and one cleanup list per test thread, so tests can run in parallel.
-      uk: Один браузер і один список очищення на потік тестів, тож тести можуть іти паралельно.
+      en: Each test thread keeps its own cleanup list (TeardownRegistry), so tests can run in parallel.
+      uk: Кожен потік тестів має власний список очищення (TeardownRegistry), тож тести можуть іти паралельно.
   - id: strategy
     title:
       en: Strategy
@@ -124,5 +133,5 @@ defaults:
       en: Decorator / Listener
       uk: Decorator / Listener
     summary:
-      en: Listeners and extensions of the test runner add behaviour around tests (screenshot on failure, log context).
-      uk: Слухачі й розширення раннера додають поведінку довкола тестів (знімок екрана при падінні, контекст логів).
+      en: Listeners and extensions of the test runner add behaviour around tests (logging, reporting) without changing them.
+      uk: Слухачі й розширення раннера додають поведінку довкола тестів (логування, звіти), не змінюючи їх.

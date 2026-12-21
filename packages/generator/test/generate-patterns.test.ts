@@ -259,6 +259,11 @@ describe('Architecture decision records (plan 3f, R-P2/R-P3)', () => {
     expect(web.builtIn.map((b) => b.title)).toContain('Page Component');
     expect(recordOf({ web: [] }).builtIn.map((b) => b.title)).not.toContain('Page Component');
     expect(adrRecords(resolve(catalog, selectionOf({}))).find((r) => r.file.endsWith('-api'))?.builtIn).toEqual([]);
+    expect(web.builtIn.map((b) => b.title)).toContain('Driver factory (Factory Method)');
+    const apiOnly = recordOf({ web: [], api: ['rest-assured'] }).builtIn;
+    expect(apiOnly.map((b) => b.title)).toContain('Service Object');
+    expect(apiOnly.map((b) => b.title)).not.toContain('Driver factory (Factory Method)');
+    for (const b of apiOnly) expect(b.summary, b.title).not.toMatch(/browser|driver|screenshot|page/i);
     const tree = treeOf({ web: ['selenium'] });
     expect(text(tree, `docs/adr/${web.file}.md`)).toContain('* Page Component: ');
   });
@@ -351,6 +356,19 @@ describe('Default patterns (plan 3d4, R-P3/R-P5/R-P6/R-P7)', () => {
     expect(bareReadme).toContain('### Built-in patterns');
     expect(bareReadme).not.toContain('**Page Component**');
     expect(bareReadme).not.toContain('**Service Object**');
+  });
+
+  it('without examples the Page Factory and Loadable Component sections name no example class', () => {
+    const base = defaultSelection(catalog, { ...project, includeExamples: false });
+    const selection = { ...base, choices: { ...base.choices, web: ['selenium'], patterns: ['page-factory', 'loadable-component'] } };
+    const readme = text(generate(resolve(catalog, selection), templates, META), 'README.md');
+    const section = (md: string, heading: string): string => md.slice(md.indexOf(heading)).split(/\n#{2,3} /)[0]!;
+    expect(readme).toContain('### Loadable Component');
+    expect(readme).toContain('With this option, Selenium page objects declare');
+    for (const heading of ['### Page Factory', '### Loadable Component'])
+      expect(section(readme, heading), heading).not.toMatch(/LoginPageLoadable|LoadableComponentTest|LoginForm/);
+    const examples = text(treeOf({ web: ['selenium'], patterns: ['page-factory', 'loadable-component'] }), 'README.md');
+    expect(examples).toContain('`ui.selenium.pages.LoginPageLoadable` extends');
   });
 });
 

@@ -1769,7 +1769,7 @@ Every project uses these patterns; they are not options.
 
 ### Page Factory
 
-The Selenium page objects declare their elements as `@FindBy` fields, and the constructor fills them in with
+{{#if project.includeExamples}}The Selenium page objects declare{{else}}With this option, Selenium page objects declare{{/if}} their elements as `@FindBy` fields, and the constructor fills them in with
 `PageFactory.initElements(driver, this)`. Each field is a proxy that looks the element up again on every call, and
 `BasePage.visible(WebElement)` waits for it as `visible(By)` does for a locator:
 
@@ -1779,9 +1779,11 @@ private WebElement username;
 
 username.sendKeys(user);
 ```
+{{#if project.includeExamples}}
 
 Inside a page component (`LoginForm`) the fields are looked up under the component root
 (`new DefaultElementLocatorFactory(root)`), not in the whole page.
+{{/if}}
 
 The Selenium documentation lists Page Factory under its legacy (Selenium 2 and 3) pages and recommends `By` locators;
 keep one style per project.
@@ -1790,6 +1792,7 @@ keep one style per project.
 
 ### Loadable Component
 
+{{#if project.includeExamples}}
 `ui.selenium.pages.LoginPageLoadable` extends Selenium's `LoadableComponent`: `get()` calls `isLoaded()` and, only when
 the page is not loaded yet, `load()` and then `isLoaded()` again, so a test gets a page that is ready or a clear failure:
 
@@ -1800,6 +1803,12 @@ login.loginAs(user, password);
 
 Use it for pages a test reaches by URL; the other page objects stay plain.{{#unless has.bdd}}
 `tests.ui.selenium.LoadableComponentTest` (smoke) shows both cases.{{/unless}}
+{{else}}
+Selenium's `LoadableComponent` (`org.openqa.selenium.support.ui`, part of Selenium) is the base class for page objects
+that load themselves: a page implements `load()` (open the page) and `isLoaded()` (throw an `Error` when it is not
+there), and `get()` calls `load()` only when `isLoaded()` fails, then checks again. Extend it in the page objects a test
+reaches by URL; the other page objects stay plain. The project was generated without examples, so it has no such page yet.
+{{/if}}
 {{/if}}
 {{#if has.objectMother}}
 
