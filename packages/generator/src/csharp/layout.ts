@@ -43,7 +43,7 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'OneTimeTearDown', 'Order', 'Page', 'PageTest', 'Pages', 'Parallelizable', 'Password', 'Path', 'Playwright',
   'PlaywrightException', 'PlaywrightTest', 'PlaywrightUsersClient', 'Prefix', 'Random', 'Request', 'RestClient', 'RestClientFactory',
   'RestClientOptions', 'RestRequest', 'RestResponse', 'RestSharp', 'Retry', 'RollingInterval', 'SHA256', 'Screenshots', 'Serilog',
-  'SerilogLoggerFactory', 'SetUp', 'SetUpFixture', 'Snapshots', 'Sources', 'Stream', 'StreamReader', 'StreamWriter',
+  'SerilogLoggerFactory', 'SetUp', 'SetUpFixture', 'SharedClient', 'Snapshots', 'Sources', 'Stream', 'StreamReader', 'StreamWriter',
   'String', 'StringComparer', 'StringComparison', 'Submit', 'System', 'T', 'Task', 'TcpListener', 'TearDown', 'Test',
   'TestCase', 'TestCaseData', 'TestCaseSource', 'TestContext', 'TestDataLoader', 'TestFixture', 'TestRun',
   'TestSettings', 'TestStatus', 'Thread', 'Throws', 'TimeSpan', 'Timeout', 'TimeoutException', 'Type', 'UnsafeFileNameChars', 'Uri', 'UriKind', 'User',

@@ -13,6 +13,8 @@
     <!-- The recommended .NET code analysis rules as warnings; a build with -warnaserror (the CI) turns them into errors. -->
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The code style of .editorconfig is checked by the build too, not only by dotnet format and the IDEs. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- Reqnroll (Gherkin features) writes its generated *.feature.cs under obj/, never next to the features. -->
     <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
   </PropertyGroup>

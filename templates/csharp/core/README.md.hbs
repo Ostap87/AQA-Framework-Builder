@@ -214,7 +214,9 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 
 ## Code quality
 
-`.editorconfig` holds the formatting and the analyzer rules (.NET analyzers at `latest-recommended`, NUnit analyzers).
+`.editorconfig` holds the formatting, the analyzer rules (.NET analyzers at `latest-recommended`, NUnit analyzers) and the
+code style: file-scoped namespaces, no `this.`, private constants and static readonly fields in PascalCase, other private
+fields in camelCase (no `_` prefix).
 `dotnet format --verify-no-changes` fails on unformatted code and CI builds with `-warnaserror`, so a new warning fails
 the build; `dotnet format` fixes most of them.
 {{/if}}

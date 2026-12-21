@@ -6,13 +6,13 @@ namespace {{cs.name}}.Api;
 /// <summary>The RestSharp clients of the tests, all pointed at the application under test.</summary>
 public static class RestClientFactory
 {
-    private static readonly Lazy<RestClient> shared = new(Create);
+    private static readonly Lazy<RestClient> SharedClient = new(Create);
 
     /// <summary>
     /// The one client of the test run, created on first use: RestSharp recommends reusing a client (it keeps its
     /// connections and is safe to share between parallel tests). <see cref="TestRun"/> disposes it after all tests.
     /// </summary>
-    public static RestClient Shared => shared.Value;
+    public static RestClient Shared => SharedClient.Value;
 
     /// <summary>A new client, for a test that needs its own options; dispose it with <c>using</c>.</summary>
     public static RestClient Create() => new(new RestClientOptions(TestRun.BaseUrl)
@@ -22,9 +22,9 @@ public static class RestClientFactory
 
     internal static void DisposeShared()
     {
-        if (shared.IsValueCreated)
+        if (SharedClient.IsValueCreated)
         {
-            shared.Value.Dispose();
+            SharedClient.Value.Dispose();
         }
     }
 }
