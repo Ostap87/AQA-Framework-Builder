@@ -16,13 +16,23 @@ namespace {{cs.name}}.Support;
 {{/if}}
 public abstract class ApiBaseTest : PlaywrightTest
 {
-    protected IAPIRequestContext Request { get; private set; } = null!;
+    private IAPIRequestContext? request;
+
+    protected IAPIRequestContext Request =>
+        request ?? throw new InvalidOperationException("The request context exists only while a test runs ([SetUp] creates it).");
 
     [SetUp]
     public async Task CreateRequestContextAsync() =>
-        Request = await Playwright.APIRequest.NewContextAsync(new() { BaseURL = $"{TestRun.BaseUrl}/" });
+        request = await Playwright.APIRequest.NewContextAsync(new() { BaseURL = $"{TestRun.BaseUrl}/" });
 
     [TearDown]
-    public async Task DisposeRequestContextAsync() => await Request.DisposeAsync();
+    public async Task DisposeRequestContextAsync()
+    {
+        if (request is not null)
+        {
+            await request.DisposeAsync();
+            request = null;
+        }
+    }
 }
 {{/if}}
