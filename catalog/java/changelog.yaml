@@ -4,6 +4,53 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.32
+    date: 2026-12-21
+    source: Design patterns parity across Java, TypeScript and Python
+    summary:
+      en: 'New option Loadable Component (Selenium only): LoginPageLoadable with load() and isLoaded() and a smoke test. The README gets an "Architecture and patterns" section: the built-in patterns of the project (Page Object, Base Page, Page Component, Facade, Template Method, the factories, Builder, Service Object, Strategy, Singleton configuration, listeners, and the Appium Screen Object, Base Screen and MobileDriverFactory), the chosen ones and the ones deliberately not used, with the reason. Page Factory is marked as legacy in the Selenium documentation.'
+      uk: "Нова опція Loadable Component (лише Selenium): LoginPageLoadable з load() і isLoaded() та smoke-тест. README отримує розділ «Architecture and patterns»: вбудовані патерни проєкту (Page Object, Base Page, Page Component, Facade, Template Method, фабрики, Builder, Service Object, Strategy, Singleton конфігурації, слухачі, а з Appium — Screen Object, Base Screen і MobileDriverFactory), обрані й свідомо не використані, з причиною. Page Factory позначено як застарілий підхід документації Selenium."
+    notes:
+      - en: Loadable Component needs Selenium WebDriver and is disabled with Serenity BDD, like Page Factory. Without examples it adds no class, and the README describes the pattern without naming example classes.
+        uk: Loadable Component потребує Selenium WebDriver і недоступний із Serenity BDD, як і Page Factory. Без прикладів він не додає класів, а README описує патерн без назв прикладів.
+      - en: '"Deliberately not used" names a Singleton WebDriver, assertions in page objects, and Thread.sleep or implicit waits, each with the reason.'
+        uk: «Deliberately not used» називає Singleton WebDriver, асерти в page object і Thread.sleep чи неявні очікування, кожне з причиною.
+      - en: "The patterns decision record (adr) lists the built-in patterns that apply to the selection, the same ones as the README and the wizard: UI patterns only with a UI engine, example-only patterns only with the examples, Strategy only with two or more web engines, Facade not with BDD."
+        uk: "Запис рішення про патерни (adr) перелічує вбудовані патерни, що стосуються вибору, ті самі, що README і майстер: UI-патерни лише з UI-рушієм, патерни прикладів лише з прикладами, Strategy лише з двома й більше веб-рушіями, Facade не з BDD."
+      - en: The wizard shows the "Always included" patterns above the option cards, as a collapsible list with a count (open in learning mode), and lists only the patterns that apply to the selection; a neutral hint explains that the options of a step with a default replace it rather than add to it.
+        uk: Майстер показує патерни «Завжди включено» над картками опцій як згортаний список із лічильником (розгорнутий у режимі навчання) і лише ті, що стосуються вибору; нейтральна підказка пояснює, що на кроці зі значенням за замовчуванням опції замінюють його, а не додають.
+      - en: Only generated files change (README.md, the patterns ADR; new files with Loadable Component); no versions change.
+        uk: Змінюються лише згенеровані файли (README.md, ADR про патерни; нові файли з Loadable Component); версії не змінилися.
+    changes:
+      options:
+        added:
+          - id: loadable-component
+            name: Loadable Component
+            step: patterns
+            status: active
+            versions: [ n/a ]
+        changed:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            output: true
+          - id: appium-android
+            name: Appium — Android (UiAutomator2)
+            output: true
+          - id: appium-ios
+            name: Appium — iOS (XCUITest)
+            output: true
+          - id: page-factory
+            name: Page Factory
+            output: true
+          - id: playwright
+            name: Playwright for Java
+            output: true
+          - id: selenide
+            name: Selenide
+            output: true
+          - id: selenium
+            name: Selenium WebDriver 4
+            output: true
   - catalogVersion: 2026.12.31
     date: 2026-12-21
     source: Docker job in GitHub Actions and the Vault README (F2, F6, F7)
