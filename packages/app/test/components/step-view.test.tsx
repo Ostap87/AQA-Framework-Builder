@@ -34,7 +34,7 @@ const states = Object.fromEntries(
   options.map((o) => [o.id, { state: "enabled" as const, warnings: [] }]),
 );
 
-function view(s: Step, selected?: string[]) {
+function view(s: Step, selected?: string[], extra: { includeExamples?: boolean; learning?: boolean } = {}) {
   return render(
     <LangContext.Provider value="en">
       <StepView
@@ -47,6 +47,7 @@ function view(s: Step, selected?: string[]) {
         onGoToStep={() => {}}
         stepTitle={(id) => id}
         {...(selected ? { selected } : {})}
+        {...extra}
       />
     </LangContext.Provider>,
   );
@@ -101,7 +102,8 @@ describe("StepView defaults (plan 3d4, R-P4)", () => {
         { id: "pom", title: { en: "Page Object", uk: "Page Object" }, summary: { en: "One class per page.", uk: "Клас на сторінку." } },
       ],
     });
-    const section = screen.getByRole("region", { name: "Always included" });
+    const section = screen.getByRole("region", { name: "Always included (1)" });
+    expect(within(section).getByText("Included without choosing anything. The options below add to these or replace them.")).toBeTruthy();
     expect(within(section).getByRole("listitem").textContent).toBe("Page Object: One class per page.");
     expect(within(section).queryByRole("checkbox")).toBeNull();
   });
@@ -132,8 +134,47 @@ describe("StepView defaults (plan 3d4, R-P4)", () => {
     expect(items()).toEqual(["Isolation: x", "Base Page: x"]);
   });
 
+  it("applies min and examples: an item counts its options only with enough of them, and examples-only ones with examples", () => {
+    const x = { en: "x", uk: "x" };
+    const s: Step = {
+      ...step,
+      defaults: [
+        { id: "strategy", title: { en: "Strategy", uk: "Strategy" }, summary: x, appliesWhen: { anyOf: ["web-a", "web-b"], min: 2 } },
+        { id: "component", title: { en: "Component", uk: "Component" }, summary: x, appliesWhen: { anyOf: ["web-a", "web-b"], examples: true } },
+        { id: "base", title: { en: "Base", uk: "Base" }, summary: x, appliesWhen: { anyOf: ["web-a", "web-b"], examples: ["web-b"] } },
+      ],
+    };
+    const items = () => screen.queryAllByRole("listitem").map((li) => li.textContent?.split(":")[0]);
+    view(s, ["web-a"]);
+    expect(items()).toEqual(["Component", "Base"]);
+    cleanup();
+    view(s, ["web-a", "web-b"], { includeExamples: false });
+    expect(items()).toEqual(["Strategy", "Base"]);
+    cleanup();
+    view(s, ["web-b"], { includeExamples: false });
+    expect(items()).toEqual([]);
+  });
+
+  it("collapses a list of four or more items outside learning mode, with the count in the summary", () => {
+    const x = { en: "x", uk: "x" };
+    const s: Step = {
+      ...step,
+      defaults: ["a", "b", "c", "d"].map((id) => ({ id, title: { en: id, uk: id }, summary: x })),
+    };
+    const { container } = view(s);
+    const details = container.querySelector(".step-defaults details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText("Always included (4)").closest("summary")).not.toBeNull();
+    cleanup();
+    const learning = view(s, undefined, { learning: true });
+    expect((learning.container.querySelector(".step-defaults details") as HTMLDetailsElement).open).toBe(true);
+    cleanup();
+    const short = view({ ...s, defaults: s.defaults!.slice(0, 3) });
+    expect((short.container.querySelector(".step-defaults details") as HTMLDetailsElement).open).toBe(true);
+  });
+
   it("renders nothing extra when the step has no defaults", () => {
     view(step);
-    expect(screen.queryByText("Always included")).toBeNull();
+    expect(screen.queryByRole("region", { name: /Always included/ })).toBeNull();
   });
 });

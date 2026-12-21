@@ -52,6 +52,19 @@ test('the Utilities step shows its group headings (en and uk) and has no axe vio
   expect(await violations(page)).toEqual([]);
 });
 
+test('the expanded "Always included" list of the patterns step (en and uk) has no axe violations', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Patterns & architecture').click();
+  const summary = page.locator('.step-defaults summary');
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.step-defaults details')).toHaveAttribute('open', '');
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: /Українська/ }).click();
+  await expect(page.getByRole('region', { name: /^Завжди включено \(\d+\)$/ })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
 test('the starters (uk) and an open option comparison have no axe violations', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: /Українська/ }).click();

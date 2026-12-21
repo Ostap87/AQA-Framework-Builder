@@ -376,6 +376,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
               recommendation={recommendation}
               learning={learning}
               selected={Object.values(selection.choices).flat()}
+              includeExamples={selection.project.includeExamples}
             />
           ) : (
             <ProjectStep
