@@ -1,66 +1,90 @@
 {
-  "measuredAt": "2026-12-20",
+  "measuredAt": "2026-12-21",
   "command": "uv sync | poetry sync | pip install + pytest -m smoke",
   "host": "win32-x64, 22 CPUs, Node.js v24.24.0",
   "basis": {
-    "en": "Duration of the dependency install and the first smoke run (uv sync | poetry sync | pip install + pytest -m smoke) of 65 Python harness combos with uv, grouped by complexity level, on one shared developer machine under background load, with a warm package cache (uv cache, after a warm-up run): a single run for 55 combos, the median of 3 runs for 10 combos. Expect roughly ±15–30 % run-to-run noise. Estimated from the uv times, not measured on every combo: pip = uv time × 7.18 (median ratio over 5 paired combos); poetry = uv time + 35 s (median difference over 5 paired combos). Excludes the static checks, Docker images and browsers; a first install on a new machine takes longer.",
-    "uk": "Тривалість встановлення залежностей і першого smoke-запуску (uv sync | poetry sync | pip install + pytest -m smoke) 65 Python-комбінацій harness з uv, згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем пакетів (кеш uv, після прогрівального запуску): один запуск для 55 комбінацій, медіана 3 запусків для 10 комбінацій. Розкид між запусками — приблизно ±15–30 %. Оцінено з часу uv, а не виміряно на кожній комбінації: pip = час uv × 7.18 (медіана відношення на 5 парних комбінаціях); poetry = час uv + 35 с (медіана різниці на 5 парних комбінаціях). Не враховує статичні перевірки, Docker-образи й браузери; перше встановлення на новій машині триває довше."
+    "en": "Duration of the dependency install and the first smoke run (uv sync | poetry sync | pip install + pytest -m smoke) of 19 Python harness combos with uv, grouped by complexity level, on one shared developer machine under background load, with a warm package cache (uv cache, after a warm-up run): a single run for 19 combos. Expect roughly ±15–30 % run-to-run noise. Estimated from the uv times, not measured on every combo: pip = uv time × 5.92 (median ratio over 4 paired combos); poetry = uv time + 39 s (median difference over 4 paired combos). Excludes the static checks, Docker images and browsers; a first install on a new machine takes longer.",
+    "uk": "Тривалість встановлення залежностей і першого smoke-запуску (uv sync | poetry sync | pip install + pytest -m smoke) 19 Python-комбінацій harness з uv, згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем пакетів (кеш uv, після прогрівального запуску): один запуск для 19 комбінацій. Розкид між запусками — приблизно ±15–30 %. Оцінено з часу uv, а не виміряно на кожній комбінації: pip = час uv × 5.92 (медіана відношення на 4 парних комбінаціях); poetry = час uv + 39 с (медіана різниці на 4 парних комбінаціях). Не враховує статичні перевірки, Docker-образи й браузери; перше встановлення на новій машині триває довше."
   },
   "levels": {
     "lean": {
-      "combos": 60,
-      "minSeconds": 7,
-      "medianSeconds": 19,
-      "maxSeconds": 53
+      "combos": 2,
+      "minSeconds": 9,
+      "medianSeconds": 11,
+      "maxSeconds": 13
     },
     "moderate": {
-      "combos": 5,
-      "minSeconds": 19,
-      "medianSeconds": 39,
-      "maxSeconds": 42
+      "combos": 8,
+      "minSeconds": 10,
+      "medianSeconds": 16,
+      "maxSeconds": 25
+    },
+    "heavy": {
+      "combos": 9,
+      "minSeconds": 18,
+      "medianSeconds": 26,
+      "maxSeconds": 51
     }
   },
   "packageManagers": {
     "uv": {
       "lean": {
-        "combos": 60,
-        "minSeconds": 7,
-        "medianSeconds": 19,
-        "maxSeconds": 53
+        "combos": 2,
+        "minSeconds": 9,
+        "medianSeconds": 11,
+        "maxSeconds": 13
       },
       "moderate": {
-        "combos": 5,
-        "minSeconds": 19,
-        "medianSeconds": 39,
-        "maxSeconds": 42
+        "combos": 8,
+        "minSeconds": 10,
+        "medianSeconds": 16,
+        "maxSeconds": 25
+      },
+      "heavy": {
+        "combos": 9,
+        "minSeconds": 18,
+        "medianSeconds": 26,
+        "maxSeconds": 51
       }
     },
     "pip": {
       "lean": {
-        "combos": 60,
-        "minSeconds": 51,
-        "medianSeconds": 140,
-        "maxSeconds": 381
+        "combos": 2,
+        "minSeconds": 53,
+        "medianSeconds": 65,
+        "maxSeconds": 76
       },
       "moderate": {
-        "combos": 5,
-        "minSeconds": 136,
-        "medianSeconds": 282,
-        "maxSeconds": 303
+        "combos": 8,
+        "minSeconds": 59,
+        "medianSeconds": 94,
+        "maxSeconds": 147
+      },
+      "heavy": {
+        "combos": 9,
+        "minSeconds": 108,
+        "medianSeconds": 151,
+        "maxSeconds": 301
       }
     },
     "poetry": {
       "lean": {
-        "combos": 60,
-        "minSeconds": 42,
-        "medianSeconds": 54,
-        "maxSeconds": 88
+        "combos": 2,
+        "minSeconds": 48,
+        "medianSeconds": 50,
+        "maxSeconds": 52
       },
       "moderate": {
-        "combos": 5,
-        "minSeconds": 54,
-        "medianSeconds": 74,
-        "maxSeconds": 77
+        "combos": 8,
+        "minSeconds": 49,
+        "medianSeconds": 55,
+        "maxSeconds": 64
+      },
+      "heavy": {
+        "combos": 9,
+        "minSeconds": 57,
+        "medianSeconds": 65,
+        "maxSeconds": 90
       }
     }
   },
@@ -68,14 +92,14 @@
     "pip": {
       "from": "uv",
       "model": "factor",
-      "factor": 7.18,
-      "pairs": 5
+      "factor": 5.92,
+      "pairs": 4
     },
     "poetry": {
       "from": "uv",
       "model": "offset",
-      "seconds": 35,
-      "pairs": 5
+      "seconds": 39,
+      "pairs": 4
     }
   }
 }
