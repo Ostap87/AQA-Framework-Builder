@@ -248,7 +248,9 @@ npm run fb -- generate --language csharp --selection my-selection.json --out out
 
 **What a C# project contains.** The generated project needs the .NET 10 SDK (`global.json` pins the 10.0.100 feature band
 with `rollForward: latestFeature`) and PowerShell 7 (`pwsh`) for Playwright's `playwright.ps1`. It is one solution
-(`<Name>.slnx`) with one test project `tests/<Name>.Tests` (single structure only in 10a); every NuGet version is
+(`<Name>.slnx`) with one test project `tests/<Name>.Tests` (single structure only in 10a; `<Name>`, also the root
+namespace, is the PascalCase of the artifact id, and an id that would shadow a type or namespace the code uses, such
+as `task`, `path` or `serilog`, gets the suffix `Framework`: `TaskFramework`); every NuGet version is
 pinned once in `Directory.Packages.props` (Central Package Management), the shared build settings are in
 `Directory.Build.props` (nullable, analyzers, warnings as errors in CI) and `.editorconfig`. NUnit 4 runs the tests
 (`dotnet test`; smoke tests carry `[Category("Smoke")]`, `dotnet test --filter Category=Smoke`), Playwright for .NET

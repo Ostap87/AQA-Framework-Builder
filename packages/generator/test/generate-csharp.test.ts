@@ -6,7 +6,7 @@ import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { csPatternApplies, generateCsharp } from '../src/csharp/generate-cs.ts';
-import { csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
+import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
 import { generate } from '../src/generate.ts';
@@ -49,6 +49,32 @@ const packageVersions = (props: string): { id: string; version: string }[] =>
   [...props.matchAll(/<PackageVersion Include="([^"]+)" Version="([^"]+)" \/>/g)].map((m) => ({ id: m[1]!, version: m[2]! }));
 const packageReferences = (csproj: string): string[] => [...csproj.matchAll(/<PackageReference Include="([^"]+)"([^>]*)\/>/g)].map((m) => m[1]!);
 
+/** The C# templates (`*.cs.hbs`) by their path under `templates/csharp`. */
+function csTemplateSources(dir: string, prefix = ''): [string, string][] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry): [string, string][] => {
+    const path = `${prefix}${entry.name}`;
+    if (entry.isDirectory()) return csTemplateSources(join(dir, entry.name), `${path}/`);
+    return entry.name.endsWith('.cs.hbs') ? [[path, readFileSync(join(dir, entry.name), 'utf8')]] : [];
+  });
+}
+
+/**
+ * Where C# code names a type or a namespace by its simple name: a qualifier (`Path.Combine`), `new`, an attribute, a
+ * declaration (`Task RunAsync(`, `ILocator root;`), a base type, a type argument, `typeof`/`nameof`/`is`/`as`/`cref`
+ * and the root of a `using`.
+ */
+const SIMPLE_NAME_USES: RegExp[] = [
+  /(?<![.\w])([A-Z]\w*)\.(?=[A-Za-z])/g,
+  /\bnew\s+([A-Z]\w*)/g,
+  /\[([A-Z]\w*)/g,
+  /(?<![.\w])([A-Z]\w*)(?:<[^<>;]*(?:<[^<>;]*>)?[^<>;]*>)?\??\[?\]?\s+[A-Za-z_]\w*\s*(?=[=;,)({])/g,
+  /:\s*([A-Z]\w*)/g,
+  /[<,]\s*([A-Z]\w*)/g,
+  /\b(?:typeof|nameof|is|as|cref=")\s*\(?([A-Z]\w*)/g,
+  /\busing\s+(?:static\s+)?([A-Z]\w*)/g,
+  /\b([A-Z]\w*)\s*\?\s+[A-Za-z_]/g,
+];
+
 describe('generateCsharp (plan 10a)', () => {
   it('writes every text file of every C# combo as UTF-8 without a BOM and with LF line ends only', () => {
     expect(combos.size).toBeGreaterThanOrEqual(11);
@@ -85,6 +111,31 @@ describe('generateCsharp (plan 10a)', () => {
       testsDir: 'tests/CsDefaultsSingle.Tests',
       testsCsproj: 'tests/CsDefaultsSingle.Tests/CsDefaultsSingle.Tests.csproj',
     });
+  });
+
+  it('never names the root namespace after a type or namespace the code uses by its simple name (QA 10a M-1/M-2)', () => {
+    for (const id of ['task', 'serilog', 'logging', 'environment', 'path', 'file', 'console', 'uri', 'user', 'test-context']) {
+      const name = csNameOf(id);
+      expect(CS_RESERVED_NAMES.has(name), id).toBe(false);
+      expect(name, id).toMatch(/Framework$/);
+    }
+    expect(csNameOf('task')).toBe('TaskFramework');
+    expect(csNameOf('nunit')).toBe('Nunit');
+    expect(csNameOf('my-tasks')).toBe('MyTasks');
+  });
+
+  it('reserves every simple name the C# templates use as a type, a qualifier or a namespace root', () => {
+    const used = new Set<string>();
+    for (const [path, source] of csTemplateSources(join(ROOT, 'templates', 'csharp'))) {
+      const code = source
+        .replace(/\{\{[^}]*\}\}/g, ' ')
+        .replace(/@?\$?"(?:[^"\\]|\\.)*"/g, '""')
+        .replace(/\/\/(?!\/)[^\n]*/g, '');
+      for (const re of SIMPLE_NAME_USES) for (const m of code.matchAll(re)) used.add(`${m[1]!} (${path})`);
+    }
+    expect(used.size).toBeGreaterThan(50);
+    const missing = [...used].filter((use) => !CS_RESERVED_NAMES.has(use.split(' ')[0]!));
+    expect(missing).toEqual([]);
   });
 
   it('refuses the multi structure, which comes in plan 10b', () => {
