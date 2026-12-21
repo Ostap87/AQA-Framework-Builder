@@ -519,7 +519,7 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(text(tree, `src/${PKG}/secrets/aws_secret_store.py`)).toContain('logging.getLogger("botocore").setLevel(logging.INFO)');
     expect(text(tree, 'README.md')).toContain('Business Source License 1.1 (BUSL-1.1)');
     expect(text(tree, '.gitignore')).not.toContain('.auth/');
-    expect(text(tree, '.env.example')).toContain('# The generated CI runs neither the cloud checks (pytest -m cloud) nor');
+    expect(text(tree, '.env.example')).toContain('only when the repository variable RUN_DOCKER_TESTS is true, 1 or yes; otherwise the CI runs');
   });
 
   it('multi: the README maps auth/ and secrets/ to the core module and .env.example names the core paths', () => {

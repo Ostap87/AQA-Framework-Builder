@@ -155,6 +155,13 @@ describe('Python CI templates (plan 9a)', () => {
     expect(testsOnly).not.toContain('docker compose config -q');
     expect(testsOnly).toContain('uv run pytest -m docker --junitxml=test-results/junit-docker.xml');
     expect(text(real('gitlab-ci', { infrastructure: ['docker', 'hashicorp-vault'] }), '.gitlab-ci.yml')).not.toContain('RUN_DOCKER_TESTS');
+
+    const envExample = (ci: string): string => text(real(ci, { infrastructure: ['hashicorp-vault'] }), '.env.example');
+    expect(envExample('github-actions')).toContain(
+      '# ones (pytest -m docker) only when the repository variable RUN_DOCKER_TESTS is true, 1 or yes; otherwise the CI runs\n# none of them.',
+    );
+    expect(envExample('github-actions')).not.toContain('runs neither');
+    expect(envExample('gitlab-ci')).toContain('# The generated CI runs neither the cloud checks (pytest -m cloud) nor the Docker ones');
   });
 
   it('Jenkinsfile and TeamCity settings (snapshot)', () => {
