@@ -1207,6 +1207,16 @@ describe('patterns, ADRs, AGENTS.md and Object Mother (plan 7f1a)', () => {
     for (const optional of ['### Page fixtures', '### Object Mother', '### Instructions for coding agents', '### Architecture decision records']) expect(readme).not.toContain(optional);
   });
 
+  it('the README describes page objects and per-file sessions only when the examples generate them', () => {
+    const architecture = (md: string): string => md.slice(md.indexOf('## Architecture and patterns')).split(/\n## /)[0]!;
+    const bare = architecture(text(tree({ web: ['selenium-webdriver'], runner: ['vitest'], api: ['fetch'] }, { includeExamples: false }), 'README.md'));
+    expect(bare).not.toMatch(/src\/pages\/|\*\*Page Object\*\*|Singleton WebDriver|spec file starts/);
+    expect(bare).toContain('- **Test isolation**: the test files run in parallel worker processes and share no state.');
+    const examples = architecture(text(tree({ web: ['selenium-webdriver'], runner: ['vitest'], api: ['fetch'] }), 'README.md'));
+    expect(examples).toContain('**Page Object**');
+    expect(examples).toMatch(/Selenium WebDriver spec file starts its own browser session in `beforeAll`/);
+  });
+
   it('ADRs: one MADR record per step with a choice, listed in docs/adr/README.md; versions pinned in package.json', () => {
     const files = tree({ patterns: ['adr'] });
     const records = [...files.keys()].filter((p) => p.startsWith('docs/adr/')).sort();

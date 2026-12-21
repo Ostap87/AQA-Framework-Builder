@@ -1481,7 +1481,7 @@ Point the application under test at Mailpit's SMTP host and port to check the e-
 
 Every project uses these patterns; they are not options.
 
-{{#if (or has.playwrightWeb has.seleniumWebdriver has.webdriverio has.stagehand)}}
+{{#if (or has.playwrightWeb (and project.includeExamples (or has.seleniumWebdriver has.webdriverio has.stagehand)))}}
 - **Page Object**: one class per page in `{{pathOf "src/pages/"}}` holds its locators and actions; the specs make the
   assertions, so a changed page is fixed in one class.
 {{/if}}
@@ -1517,8 +1517,9 @@ Every project uses these patterns; they are not options.
   methods instead of building requests.
 {{/if}}
 {{/if}}
-- **Test isolation**: {{#if has.playwrightWeb}}every Playwright test gets a fresh browser context{{/if}}{{#if (and has.playwrightWeb (or has.seleniumWebdriver has.webdriverio))}}, {{/if}}{{#if (or has.seleniumWebdriver has.webdriverio)}}every spec file of {{#if has.seleniumWebdriver}}Selenium WebDriver{{/if}}{{#if (and has.seleniumWebdriver has.webdriverio)}} and {{/if}}{{#if has.webdriverio}}WebdriverIO{{/if}} starts its own browser session{{/if}}{{#unless (or has.playwrightWeb has.seleniumWebdriver has.webdriverio)}}every test gets its own fixtures{{/unless}},
-  and the test files run in parallel worker processes; the files share no state.
+- **Test isolation**: {{#if has.playwrightWeb}}every Playwright test gets a fresh browser context{{/if}}{{#if (and has.playwrightWeb project.includeExamples (or has.seleniumWebdriver has.webdriverio has.stagehand))}}; {{/if}}{{#if (and project.includeExamples (or has.seleniumWebdriver has.webdriverio has.stagehand))}}every
+  {{listOf has.seleniumWebdriver "Selenium WebDriver" has.webdriverio "WebdriverIO" has.stagehand "Stagehand"}} spec file starts its own browser session in `beforeAll`, which the
+  tests of that file share{{/if}}{{#if (or has.playwrightWeb (and project.includeExamples (or has.seleniumWebdriver has.webdriverio has.stagehand)))}}; {{/if}}the test files run in parallel worker processes and share no state.
 - **One configuration module (Singleton)**: `{{pathOf "src/config/env.ts"}}` reads the settings once per process into
   one typed `env` object; nothing else reads `process.env`.
 {{#if has.playwrightTest}}
@@ -1578,9 +1579,9 @@ decision, add a record with the next number and mark the old one `superseded`.
 
 ### Deliberately not used
 
-{{#if (or has.playwrightWeb has.seleniumWebdriver has.webdriverio has.stagehand)}}
-- **Singleton WebDriver**: one browser shared by all tests leaks state between them and blocks parallel runs; Selenium
-  recommends a fresh browser per test, and {{#if has.playwrightWeb}}Playwright gives every test a fresh context{{else}}every spec file here starts its own session{{/if}}.
+{{#if (or has.playwrightWeb (and project.includeExamples (or has.seleniumWebdriver has.webdriverio has.stagehand)))}}
+- **Singleton WebDriver**: one browser shared by the whole run leaks state between the test files and blocks parallel
+  runs; {{#if has.playwrightWeb}}every Playwright test gets a fresh context{{/if}}{{#if (and has.playwrightWeb project.includeExamples (or has.seleniumWebdriver has.webdriverio has.stagehand))}} and {{/if}}{{#if (and project.includeExamples (or has.seleniumWebdriver has.webdriverio has.stagehand))}}every {{listOf has.seleniumWebdriver "Selenium WebDriver" has.webdriverio "WebdriverIO" has.stagehand "Stagehand"}} spec file starts its own session{{/if}}.
 - **Page Factory** (`@FindBy` fields): Selenium lists it as legacy, and only its Java binding has it; the page objects
   here build their locators on demand.
 - **Loadable Component**: only Selenium's Java binding has the class; the page objects here wait for the elements they

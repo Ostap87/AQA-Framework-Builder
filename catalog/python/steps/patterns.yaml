@@ -91,7 +91,7 @@ defaults:
     summary:
       en: >-
         Every web test gets a fresh browser context from pytest-playwright or its own Selenium browser session (the
-        driver fixture), and every API test its own request context; tests share no state.
+        driver fixture), and every API test gets its own request context; tests share no state.
       uk: >-
         Кожен вебтест отримує новий контекст браузера від pytest-playwright або власну сесію браузера Selenium (фікстура
         driver), а кожен API-тест — власний контекст запитів; спільного стану немає.

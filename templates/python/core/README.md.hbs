@@ -602,8 +602,8 @@ Every project uses these patterns; they are not options.
   call methods instead of building requests.
 {{/if}}
 {{/if}}
-- **Test isolation**: {{#if has.playwrightWeb}}every Playwright test gets a fresh browser context, {{/if}}{{#if has.selenium}}every Selenium test its own browser session (the `driver` fixture), {{/if}}every test its own
-  fixtures; tests share no state.
+- **Test isolation**: every test gets its own fixtures{{#if (or has.playwrightWeb has.selenium has.seleniumbase has.stagehand)}}, including its own browser ({{listOf has.playwrightWeb "a fresh Playwright browser context" has.selenium "a Selenium session from the `driver` fixture" has.seleniumbase "SeleniumBase's `sb` fixture" has.stagehand "a Stagehand session"}}){{/if}}; tests share
+  no state.
 - **One configuration module (Singleton)**: `{{py.packages.core}}.config.env` reads the settings once per process into
   one typed `settings` object; nothing else reads `os.environ`.
 - **Plugins and hooks (Observer)**: pytest plugins and the hooks of `conftest.py` receive every test event{{#if has.playwrightWeb}}; the
