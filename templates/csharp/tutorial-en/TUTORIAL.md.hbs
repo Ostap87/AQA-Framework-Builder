@@ -188,5 +188,7 @@ the repository to see the runs and download the reports.
 ## {{#if has.githubActions}}8{{else}}7{{/if}}. Next steps
 
 - Read `README.md` for every command and setting.
-- Replace the demo application with yours: set `BaseUrl` in `appsettings.<ENV>.json` (or `TEST_BASEURL`).
-- Write one test per user story; keep locators in page objects and checks in tests.
+{{#if cs.testRun}}
+- {{#if cs.demoSut}}Replace the demo application with yours{{else}}Point the tests at your application{{/if}}: set `BaseUrl` in `appsettings.<ENV>.json` (or `TEST_BASEURL`).
+{{/if}}
+- Write one test per user story; {{#if has.web}}keep locators in page objects and checks in tests{{else}}keep the setup in helpers and the checks in tests{{/if}}.

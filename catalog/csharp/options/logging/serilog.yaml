@@ -3,10 +3,10 @@ step: logging
 name: Serilog
 summary:
   en: >-
-    Serilog 4.4.2 writes structured logs to the console and to logs/test-<date>.log, behind the ILogger of
+    Serilog 4.4.2 writes structured logs to the console and to logs/tests-<date>.log, behind the ILogger of
     Microsoft.Extensions.Logging (Serilog.Extensions.Logging) with source-generated log messages.
   uk: >-
-    Serilog 4.4.2 пише структуровані логи в консоль і в logs/test-<дата>.log через ILogger з
+    Serilog 4.4.2 пише структуровані логи в консоль і в logs/tests-<дата>.log через ILogger з
     Microsoft.Extensions.Logging (Serilog.Extensions.Logging) зі згенерованими під час компіляції повідомленнями.
 details:
   en: >-

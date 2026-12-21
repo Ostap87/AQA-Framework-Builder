@@ -155,9 +155,17 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{/if}}
 ```
 
-Namespaces follow the folders (`{{cs.name}}.Pages`, `{{cs.name}}.Tests.Web`); a new test class derives from {{#if has.web}}`BaseTest`
-for browser tests{{#if has.playwrightApi}}, `ApiBaseTest` for Playwright API tests{{/if}} or {{/if}}nothing, and carries
-`{{cs.attrs.parallel}}`: test classes run in parallel, the tests of one class one after another.
+Namespaces follow the folders ({{#if has.web}}`{{cs.name}}.Pages`, `{{cs.name}}.Tests.Web`{{else}}`{{cs.name}}.Config`, `{{cs.name}}.Tests`{{/if}}).
+{{#if has.web}}
+A new browser test class derives from `BaseTest`{{#if has.playwrightApi}}, a Playwright API test class from `ApiBaseTest`{{/if}};
+other test classes need no base class.
+{{else if has.playwrightApi}}
+A new Playwright API test class derives from `ApiBaseTest`; other test classes need no base class.
+{{else}}
+A new test class needs no base class.
+{{/if}}
+Every test class carries `{{cs.attrs.parallel}}`: test classes run in parallel, the tests of one class one
+after another.
 
 ## Environments and configuration
 
