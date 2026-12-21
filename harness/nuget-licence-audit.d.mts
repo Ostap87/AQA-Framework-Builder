@@ -9,6 +9,8 @@ export function normaliseLicenceText(text: string): string;
 export function licenceTextSha256(text: string): string;
 /** Why the SPDX expression is not allowed, or undefined. */
 export function spdxExpressionProblem(expression: string): string | undefined;
+/** Why a nuspec licence file path is unsafe (empty, absolute or leaving the package folder), or undefined. */
+export function licenceFilePathProblem(path: string): string | undefined;
 /** The licence of a nuspec, or undefined. */
 export function nuspecLicence(nuspec: string): { type: 'expression' | 'file' | 'url'; value: string } | undefined;
 /** The packages of the resolved target of `tfm` in a project.assets.json, sorted by id. */
