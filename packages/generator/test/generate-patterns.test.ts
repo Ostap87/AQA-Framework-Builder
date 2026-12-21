@@ -267,6 +267,21 @@ describe('Architecture decision records (plan 3f, R-P2/R-P3)', () => {
     const tree = treeOf({ web: ['selenium'] });
     expect(text(tree, `docs/adr/${web.file}.md`)).toContain('* Page Component: ');
   });
+
+  it('the built-in list follows the README: example-only patterns need the examples, Strategy needs two web engines', () => {
+    const titlesOf = (choices: Record<string, string[]>, includeExamples = true) => {
+      const base = defaultSelection(catalog, { ...project, includeExamples });
+      const resolved = resolve(catalog, { ...base, choices: { ...base.choices, ...choices } });
+      return adrRecords(resolved).find((r) => r.file.endsWith('-patterns'))!.builtIn.map((b) => b.title);
+    };
+    const one = titlesOf({ web: ['selenium'], api: ['rest-assured'] });
+    expect(one).toEqual(expect.arrayContaining(['Page Object', 'Page Component', 'Fluent interface', 'Service Object']));
+    expect(one).not.toContain('Strategy');
+    expect(titlesOf({ web: ['selenium', 'playwright'] })).toContain('Strategy');
+    const bare = titlesOf({ web: ['selenium'], api: ['rest-assured'] }, false);
+    expect(bare).toContain('Base Page');
+    for (const title of ['Page Object', 'Page Component', 'Fluent interface', 'Facade (steps layer)', 'Service Object']) expect(bare).not.toContain(title);
+  });
   it('without the adr option there is no docs/adr and no README section', () => {
     const tree = treeOf({ patterns: ['agents-md'] });
     expect(adrPaths(tree)).toEqual([]);

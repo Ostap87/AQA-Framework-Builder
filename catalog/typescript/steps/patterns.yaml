@@ -26,6 +26,7 @@ defaults:
       uk: З вебтестами один клас на сторінку (src/pages) тримає її локатори й дії; перевірки роблять специфікації.
     appliesWhen:
       anyOf: [playwright-web, selenium-webdriver, webdriverio, stagehand]
+      examples: [selenium-webdriver, webdriverio, stagehand]
   - id: base-page
     title:
       en: Base Page
@@ -39,6 +40,7 @@ defaults:
         очікування: src/pages/BasePage.ts із Playwright і, з прикладами, BasePage для Selenium WebDriver і WebdriverIO.
     appliesWhen:
       anyOf: [playwright-web, selenium-webdriver, webdriverio]
+      examples: [selenium-webdriver, webdriverio]
   - id: page-component
     title:
       en: Page Component
@@ -52,6 +54,7 @@ defaults:
         сторінки з власними локаторами, які шукаються всередині її кореня; LoginPage її використовує.
     appliesWhen:
       anyOf: [playwright-web, selenium-webdriver, webdriverio]
+      examples: true
   - id: driver-factory
     title:
       en: Driver factory (Factory Method)
@@ -65,6 +68,7 @@ defaults:
         BROWSER; із Playwright браузер дає фікстура.
     appliesWhen:
       anyOf: [selenium-webdriver, webdriverio]
+      examples: true
   - id: fixtures
     title:
       en: Fixtures (dependency injection)

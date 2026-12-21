@@ -1,4 +1,4 @@
-import { autoIncludeRefs } from '@fb/engine';
+import { autoIncludeRefs, defaultApplies } from '@fb/engine';
 import type { Option, ResolvedOption, ResolvedProject } from '@fb/engine';
 
 /** One option of an ADR (chosen or considered); texts are English, whitespace-collapsed, safe for Markdown lists. */
@@ -121,7 +121,7 @@ export function adrRecords(resolved: ResolvedProject): AdrRecord[] {
       builtIn:
         step.id === PATTERNS_STEP
           ? (step.defaults ?? [])
-              .filter((d) => d.appliesWhen === undefined || d.appliesWhen.anyOf.some((id) => selected.has(id)))
+              .filter((d) => defaultApplies(d, selected, resolved.project.includeExamples))
               .map((d) => ({ title: d.title.en, summary: collapse(d.summary.en) }))
           : [],
     });

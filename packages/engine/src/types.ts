@@ -360,6 +360,15 @@ export type PackageManagerEstimate =
 /** The package managers `build-time.json` may measure: npm, pnpm, Yarn (plan 7i2) and uv, Poetry, pip (plan 9i). */
 export type BuildTimePackageManager = 'npm' | 'pnpm' | 'yarn' | 'uv' | 'poetry' | 'pip';
 
+/** When an always-included item of a step (`Step.defaults`) applies to a selection. */
+export interface AppliesWhen {
+  /** Option ids; one of them chosen is enough (or `min` of them). */
+  anyOf: OptionId[];
+  /** How many of `anyOf` must be chosen (default 1), for example 2 for a pattern that only exists with several engines. */
+  min?: number;
+  /** `true`: only in a project with example tests. A list: these `anyOf` options count only in a project with examples. */
+  examples?: true | OptionId[];
+}
 export interface Step {
   id: StepId;
   order: number;
@@ -377,9 +386,9 @@ export interface Step {
   overloadAt?: number;
   /**
    * What every generated project includes for this step anyway; the wizard lists it read-only (not options). An item
-   * with `appliesWhen` is listed only while one of its options is chosen (for example a web library).
+   * with `appliesWhen` is listed only while it applies (see `defaultApplies`), for example while a web library is chosen.
    */
-  defaults?: { id: string; title: I18n; summary: I18n; appliesWhen?: { anyOf: OptionId[] } }[];
+  defaults?: { id: string; title: I18n; summary: I18n; appliesWhen?: AppliesWhen }[];
   /** Comparison criteria (plan 3f2, A3 tier 3) the options of the step fill in `Option.criteria`, in display order. */
   criteria?: Criterion[];
   /** Plan 6c: the learn text and group titles shown instead while the key option is selected (see `Option.textsWith`). */

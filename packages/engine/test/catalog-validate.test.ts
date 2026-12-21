@@ -426,6 +426,20 @@ describe('validateCatalog', () => {
       ]);
     });
 
+    it('reports a min above the anyOf options and an examples option outside anyOf', () => {
+      const bad = { ...item(['java-21']), appliesWhen: { anyOf: ['java-21'], min: 2, examples: ['java-17'] } };
+      expect(validateCatalog(catalog({ steps: [step({ defaults: [bad] })] }), schemas)).toEqual([
+        expect.objectContaining({
+          message: "always-included item 'base-page': appliesWhen min 2 exceeds its 1 anyOf options",
+          pointer: '/defaults/0/appliesWhen/min',
+        }),
+        expect.objectContaining({
+          message: "always-included item 'base-page': examples option 'java-17' is not in its appliesWhen anyOf",
+          pointer: '/defaults/0/appliesWhen/examples/0',
+        }),
+      ]);
+    });
+
     it('checks the appliesWhen schema', () => {
       const bad = { id: 'base-page', title: i18n('Base Page'), summary: i18n('x'), appliesWhen: { allOf: ['java-21'] } };
       expect(messages(catalog({ steps: [step({ defaults: [bad as never] })] }))).toMatch(/appliesWhen|additional/);
