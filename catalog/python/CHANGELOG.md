@@ -12,6 +12,34 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.11 - 2026-12-21
+
+GitHub Actions: projects with Docker or Podman files or `docker`-marked tests get a nightly and manual `docker` job (30-minute timeout, read-only token) that validates `compose.yaml`, builds the image under a local tag (never pushed) and, only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, sets up uv, Poetry or pip and runs `pytest -m docker`; without it the job installs nothing and says in its summary how to enable the tests. README (HashiCorp Vault): the BUSL-1.1 licence of the Vault server (hvac stays Apache-2.0), switching to OpenBao, and, with GitHub Actions, logging in to Vault through GitHub OIDC with a dedicated audience and claims pinned to an environment or branch. _(Docker job in GitHub Actions and the Vault README (F2, F6, F7))_
+
+- The job runs only on the schedule and on manual runs, never on pushes or pull requests. It has `permissions: contents: read` and a 30-minute timeout. It is generated with GitHub Actions when the project has Docker or Podman (`compose.yaml` and the Dockerfile) or `docker`-marked tests (Testcontainers, Kafka, RabbitMQ, Toxiproxy, Selenium Grid, Playwright Server, Keycloak, HashiCorp Vault, AWS Secrets Manager, the cloud SDKs, MinIO, Mailpit). Without examples the project has no `docker`-marked tests, except the Toxiproxy test, which is always generated; the job then only checks the compose file and builds the image. Set `RUN_DOCKER_TESTS` to `true`, `1` or `yes` (any case) to run `pytest -m docker`. `false`, `0`, `no` or no value skips the tests with a notice; any other value skips them with a warning that shows a cleaned copy of the value.
+- With GitHub Actions and `docker`-marked tests, `.env.example` names the `docker` job and `RUN_DOCKER_TESTS` instead of saying that the CI never runs the Docker tests.
+- With HashiCorp Vault, the README says that the `hashicorp/vault` server image is under BUSL-1.1, while the hvac client stays Apache-2.0. It also says how to use OpenBao instead: the same KV v2 API through `VAULT_ADDR`, the image `openbao/openbao:2.7.4`, and the dev root token in `BAO_DEV_ROOT_TOKEN_ID`. With GitHub Actions, it shows how to replace a long-lived `VAULT_TOKEN` secret with a GitHub OIDC login: `hashicorp/vault-action@v4` with `method: jwt` and a dedicated `jwtGithubAudience`, `id-token: write` on that job only, a role whose claims pin a protected environment or a branch, and a short `token_ttl`. The generated workflow itself does not change and requests no `id-token`.
+- Only generated files change (`.github/workflows/tests.yml`, README.md, `.env.example`), plus the catalogVersion string; no versions change. The other CI systems (GitLab CI, CircleCI, Bitbucket Pipelines, Jenkins, Azure Pipelines, TeamCity) are not changed: they still skip the `docker`-marked tests.
+
+### Changed
+
+- **AWS SDK for Python (boto3, S3)** (`aws-sdk`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Azure Storage Blob (azure-storage-blob)** (`azure-sdk`): generated output changed (see the notes).
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Google Cloud Storage (google-cloud-storage)** (`google-cloud`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Apache Kafka (confluent-kafka)** (`kafka`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Mailpit (SMTP and API)** (`mailpit`): generated output changed (see the notes).
+- **MinIO client** (`minio`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **RabbitMQ (pika)** (`rabbitmq`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **Testcontainers** (`testcontainers`): generated output changed (see the notes).
+- **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
 ## 2026.12.10 - 2026-12-20
 
 Python gains the fourteen domain presets and eight starters of Java and TypeScript; fb freshness, status and metrics check PyPI; fb upgrade upgrades Python projects; the wizard shows build-time estimates per package manager; the SNMP device works while Playwright's sync API runs an event loop. _(plan 9i)_

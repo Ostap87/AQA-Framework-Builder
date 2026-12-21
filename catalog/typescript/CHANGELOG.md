@@ -12,6 +12,32 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.32 - 2026-12-21
+
+GitHub Actions: projects with Docker or Podman files or `@docker` tests get a nightly and manual `docker` job (30-minute timeout, read-only token) that validates `compose.yaml`, builds the Dockerfile under a local tag (never pushed) and, only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, runs `test:docker`; without it the job installs nothing and says in its summary how to enable the tests. README (HashiCorp Vault): the BUSL-1.1 licence, switching to OpenBao (compose and Testcontainers), and, with GitHub Actions, logging in to Vault through GitHub OIDC with a dedicated audience and claims pinned to an environment or branch. _(Docker job in GitHub Actions and the Vault README (F2, F6, F7))_
+
+- The job runs only on the schedule and on manual runs, never on pushes or pull requests. It has `permissions: contents: read` and a 30-minute timeout. It is generated with GitHub Actions when the project has Docker or Podman (`compose.yaml` and the Dockerfile) or `@docker` tests (Testcontainers, Kafka, RabbitMQ, Toxiproxy, Playwright Server, Keycloak, HashiCorp Vault, AWS Secrets Manager, the cloud storage SDKs, MinIO, Mailpit). Without examples the project has no `@docker` tests, so the job only checks the compose file and builds the image. Set `RUN_DOCKER_TESTS` to `true`, `1` or `yes` (any case) to run `test:docker`. `false`, `0`, `no` or no value skips the tests with a notice; any other value skips them with a warning that shows a cleaned copy of the value. Node.js and the package manager are set up only when the tests run.
+- With HashiCorp Vault, the README says that the `hashicorp/vault` server image is under BUSL-1.1. It also says how to use OpenBao instead: the same KV v2 API through `VAULT_ADDR`, the image `openbao/openbao:2.7.4` in `compose.yaml` and in the Testcontainers test, and the dev root token in `BAO_DEV_ROOT_TOKEN_ID`. With GitHub Actions, it shows how to replace a long-lived `VAULT_TOKEN` secret with a GitHub OIDC login: `hashicorp/vault-action@v4` with `method: jwt` and a dedicated `jwtGithubAudience`, `id-token: write` on that job only, a role whose claims pin a protected environment or a branch, and a short `token_ttl`. The generated workflow itself does not change and requests no `id-token`.
+- Only generated files change (`.github/workflows/tests.yml`, README.md), plus the catalogVersion string; no versions change. The other CI systems (GitLab CI, CircleCI, Bitbucket Pipelines, Jenkins, Azure Pipelines, TeamCity) are not changed: they still skip the `@docker` tests.
+
+### Changed
+
+- **AWS SDK for JavaScript v3 (Amazon S3)** (`aws-sdk-s3`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Azure Blob Storage** (`azure-storage-blob`): generated output changed (see the notes).
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Google Cloud Storage** (`google-cloud-storage`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Apache Kafka (Confluent client)** (`kafka`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Mailpit** (`mailpit`): generated output changed (see the notes).
+- **MinIO client** (`minio`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **RabbitMQ (amqplib)** (`rabbitmq`): generated output changed (see the notes).
+- **Testcontainers** (`testcontainers`): generated output changed (see the notes).
+- **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
 ## 2026.12.31 - 2026-12-21
 
 Safer non-functional nightly runs on GitHub Actions: job nonfunctional installs the Gatling JS bundle itself (the zip is downloaded once per version into the Actions cache) and checks its SHA-256 on every run before perf:gatling uses it, and job visual warns in the run summary instead of failing while no screenshot baselines are committed; a manual run with "Record the visual baselines" records them in the Playwright image for you to commit. The README and compose.yaml now name only what the project has. _(TS starters follow-ups (review F1, F3–F5, F8))_

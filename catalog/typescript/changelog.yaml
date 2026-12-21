@@ -4,6 +4,67 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.32
+    date: 2026-12-21
+    source: Docker job in GitHub Actions and the Vault README (F2, F6, F7)
+    summary:
+      en: "GitHub Actions: projects with Docker or Podman files or `@docker` tests get a nightly and manual `docker` job (30-minute timeout, read-only token) that validates `compose.yaml`, builds the Dockerfile under a local tag (never pushed) and, only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, runs `test:docker`; without it the job installs nothing and says in its summary how to enable the tests. README (HashiCorp Vault): the BUSL-1.1 licence, switching to OpenBao (compose and Testcontainers), and, with GitHub Actions, logging in to Vault through GitHub OIDC with a dedicated audience and claims pinned to an environment or branch."
+      uk: "GitHub Actions: проєкти з файлами Docker чи Podman або тестами `@docker` отримують нічну й ручну задачу `docker` (тайм-аут 30 хвилин, токен лише на читання), що перевіряє `compose.yaml`, збирає Dockerfile з локальним тегом (без push) і лише коли змінна репозиторію чи організації `RUN_DOCKER_TESTS` має значення true, 1 або yes, запускає `test:docker`; без неї задача нічого не встановлює й пише в підсумку, як увімкнути тести. README (HashiCorp Vault): ліцензія BUSL-1.1, перехід на OpenBao (compose і Testcontainers) і, з GitHub Actions, вхід до Vault через GitHub OIDC з власною аудиторією та claims, прив'язаними до середовища чи гілки."
+    notes:
+      - en: "The job runs only on the schedule and on manual runs, never on pushes or pull requests. It has `permissions: contents: read` and a 30-minute timeout. It is generated with GitHub Actions when the project has Docker or Podman (`compose.yaml` and the Dockerfile) or `@docker` tests (Testcontainers, Kafka, RabbitMQ, Toxiproxy, Playwright Server, Keycloak, HashiCorp Vault, AWS Secrets Manager, the cloud storage SDKs, MinIO, Mailpit). Without examples the project has no `@docker` tests, so the job only checks the compose file and builds the image. Set `RUN_DOCKER_TESTS` to `true`, `1` or `yes` (any case) to run `test:docker`. `false`, `0`, `no` or no value skips the tests with a notice; any other value skips them with a warning that shows a cleaned copy of the value. Node.js and the package manager are set up only when the tests run."
+        uk: "Задача запускається лише за розкладом і вручну, ніколи на push чи pull request, з `permissions: contents: read` і тайм-аутом 30 хвилин. Вона генерується з GitHub Actions, коли проєкт має Docker чи Podman (`compose.yaml` і Dockerfile) або тести `@docker` (Testcontainers, Kafka, RabbitMQ, Toxiproxy, Playwright Server, Keycloak, HashiCorp Vault, AWS Secrets Manager, SDK хмарних сховищ, MinIO, Mailpit); без прикладів тестів `@docker` немає, і задача лише перевіряє compose-файл і збирає образ. Задайте `RUN_DOCKER_TESTS` як `true`, `1` чи `yes` (у будь-якому регістрі), щоб запустити `test:docker`; `false`, `0`, `no` чи порожнє значення пропускають тести з повідомленням, а будь-яке інше — з попередженням, що показує очищену копію значення. Node.js і менеджер пакетів налаштовуються лише тоді, коли тести запускаються."
+      - en: "With HashiCorp Vault, the README says that the `hashicorp/vault` server image is under BUSL-1.1. It also says how to use OpenBao instead: the same KV v2 API through `VAULT_ADDR`, the image `openbao/openbao:2.7.4` in `compose.yaml` and in the Testcontainers test, and the dev root token in `BAO_DEV_ROOT_TOKEN_ID`. With GitHub Actions, it shows how to replace a long-lived `VAULT_TOKEN` secret with a GitHub OIDC login: `hashicorp/vault-action@v4` with `method: jwt` and a dedicated `jwtGithubAudience`, `id-token: write` on that job only, a role whose claims pin a protected environment or a branch, and a short `token_ttl`. The generated workflow itself does not change and requests no `id-token`."
+        uk: "З HashiCorp Vault README пояснює, що образ сервера `hashicorp/vault` має ліцензію BUSL-1.1, і як замість нього використати OpenBao (той самий API KV v2 через `VAULT_ADDR`, образ `openbao/openbao:2.7.4` у `compose.yaml` і в тесті Testcontainers, dev root token у `BAO_DEV_ROOT_TOKEN_ID`); з GitHub Actions — як замінити довгоживучий секрет `VAULT_TOKEN` входом через GitHub OIDC (`hashicorp/vault-action@v4`, `method: jwt`, власна `jwtGithubAudience`, `id-token: write` лише в тій задачі, роль, чиї claims фіксують захищене середовище чи гілку, короткий `token_ttl`). Сам згенерований workflow не змінюється й не просить `id-token`."
+      - en: "Only generated files change (`.github/workflows/tests.yml`, README.md), plus the catalogVersion string; no versions change. The other CI systems (GitLab CI, CircleCI, Bitbucket Pipelines, Jenkins, Azure Pipelines, TeamCity) are not changed: they still skip the `@docker` tests."
+        uk: "Змінюються лише згенеровані файли (`.github/workflows/tests.yml`, README.md) та рядок catalogVersion; версії не змінилися. Інші CI (GitLab CI, CircleCI, Bitbucket Pipelines, Jenkins, Azure Pipelines, TeamCity) не змінено: вони, як і раніше, пропускають тести `@docker`."
+    changes:
+      options:
+        changed:
+          - id: aws-sdk-s3
+            name: AWS SDK for JavaScript v3 (Amazon S3)
+            output: true
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            output: true
+          - id: azure-storage-blob
+            name: Azure Blob Storage
+            output: true
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: google-cloud-storage
+            name: Google Cloud Storage
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
+          - id: kafka
+            name: Apache Kafka (Confluent client)
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: mailpit
+            name: Mailpit
+            output: true
+          - id: minio
+            name: MinIO client
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: podman
+            name: Podman
+            output: true
+          - id: rabbitmq
+            name: RabbitMQ (amqplib)
+            output: true
+          - id: testcontainers
+            name: Testcontainers
+            output: true
+          - id: toxiproxy
+            name: Toxiproxy (Testcontainers)
+            output: true
   - catalogVersion: 2026.12.31
     date: 2026-12-21
     source: TS starters follow-ups (review F1, F3–F5, F8)

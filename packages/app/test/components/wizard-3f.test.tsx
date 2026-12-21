@@ -144,10 +144,10 @@ describe("what's new in the catalog (plan 5b)", () => {
     await user.click(summary);
     expect(details.open).toBe(true);
     expect(details.textContent).toContain(latest.summary.en);
-    // The newest release (plans 30–32) moved Playwright for Java to 1.66.0.
-    expect(within(details).getByText('New versions').nextElementSibling?.textContent).toContain(
-      'Playwright for Java 1.65.2 → 1.66.0',
-    );
+    // The newest release (the GitHub Actions docker job, F2) changed the generated output of Docker and Vault.
+    const output = within(details).getByText('Generated output changed (see the notes)').nextElementSibling?.textContent;
+    expect(output).toContain('Docker (Dockerfile + Compose)');
+    expect(output).toContain('HashiCorp Vault');
     expect(details.textContent).not.toContain('No options, steps or presets changed in this release.');
   });
 
