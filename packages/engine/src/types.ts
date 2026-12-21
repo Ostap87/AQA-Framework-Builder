@@ -5,9 +5,9 @@ export type Lang = 'en' | 'uk';
  * The programming language of a catalog and of the frameworks generated from it (plan 7a): one catalog and one
  * template tree per language (`catalog/<language>/`, `templates/<language>/`).
  */
-export type Language = 'java' | 'typescript' | 'python';
+export type Language = 'java' | 'typescript' | 'python' | 'csharp';
 /** Every `Language`, Java (the default) first. */
-export const LANGUAGES: readonly Language[] = ['java', 'typescript', 'python'];
+export const LANGUAGES: readonly Language[] = ['java', 'typescript', 'python', 'csharp'];
 export type I18n = Record<Lang, string>;
 export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
@@ -91,6 +91,12 @@ export interface NpmPackage {
   loadedByName?: boolean;
 }
 
+/** A NuGet package a version variant adds to the generated C# test project (plan 10a); exact version, no prerelease. */
+export interface NuGetPackage {
+  id: string;
+  version: string;
+}
+
 /**
  * How the generated `test`, `test:smoke` and `test:<tag>` scripts run a test runner (plan 7g). The tag syntax is a
  * property of the runner's command line, not of a catalog option:
@@ -128,6 +134,11 @@ export interface VersionVariant {
   artifacts: MavenArtifact[];
   /** npm packages (TypeScript catalog, plan 7a); absent for Java options. */
   packages?: NpmPackage[];
+  /**
+   * NuGet packages (C# catalog, plan 10a): `<PackageReference>` entries of the test project, with their exact versions
+   * in `Directory.Packages.props` (central package management). Absent for the options of other languages.
+   */
+  nuget?: NuGetPackage[];
   /**
    * npm packages, direct or transitive dependencies of `packages`, whose install scripts never run (TypeScript catalog,
    * plan 7c), e.g. an install analytics `postinstall`. npm: `allowScripts` `<name>: false` in `package.json`; pnpm:

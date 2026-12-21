@@ -286,6 +286,19 @@
               }
             }
           },
+          "nuget": {
+            "description": "NuGet packages the variant adds to the generated C# test project (C# catalog, plan 10a): a PackageReference without a version in the .csproj and a PackageVersion in Directory.Packages.props (central package management). One package id (case-insensitive) has one version across every option; fb validate rejects a prerelease and the denied ids of the licence policy.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "version"],
+              "properties": {
+                "id": { "description": "NuGet package id, e.g. Microsoft.Playwright.NUnit.", "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$" },
+                "version": { "description": "Exact stable version from nuget.org (no range, no prerelease), e.g. 1.66.1.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?$" }
+              }
+            }
+          },
           "blockedScripts": {
             "description": "npm packages, direct or transitive dependencies of the variant's packages, whose install scripts never run (plan 7c), e.g. an install analytics postinstall. npm: allowScripts <name>: false in package.json; pnpm: allowBuilds <name>: false in pnpm-workspace.yaml; Yarn runs no dependency build scripts here.",
             "type": "array",
