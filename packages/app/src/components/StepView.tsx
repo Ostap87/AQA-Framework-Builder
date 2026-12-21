@@ -18,11 +18,13 @@ export interface StepViewProps {
   recommendation?: (optionId: OptionId) => { domain: string; reason: I18n } | undefined;
   /** Learning mode (plan 5d): show the step's `learn` text and open the details of every option. */
   learning?: boolean;
+  /** The options chosen on every step: an always-included item with `appliesWhen` is listed only when one of them is chosen. */
+  selected?: OptionId[];
 }
 
-/** A catalog step: heading, selection hint, the comparison disclosure, then one card per visible option. */
+/** A catalog step: heading, selection hint, what every project already includes, the comparison disclosure, then one card per visible option. */
 export function StepView(props: StepViewProps) {
-  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false } = props;
+  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false, selected } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -57,7 +59,9 @@ export function StepView(props: StepViewProps) {
     );
   };
   const groups = step.groups ?? [];
-  const defaults = step.defaults ?? [];
+  const defaults = (step.defaults ?? []).filter(
+    (d) => d.appliesWhen === undefined || selected === undefined || d.appliesWhen.anyOf.some((o) => selected.includes(o)),
+  );
   const sections = groups.flatMap((g) => {
     const members = visible.filter((o) => o.group === g.id);
     if (members.length === 0) return [];
@@ -109,6 +113,19 @@ export function StepView(props: StepViewProps) {
       <p className="step-hint" id={hintId}>
         {hint}
       </p>
+      {defaults.length > 0 && (
+        <section className="step-defaults" aria-labelledby={`${id}-defaults`}>
+          <h3 id={`${id}-defaults`}>{t('step.defaults')}</h3>
+          <p className="step-hint">{t('step.defaultsHint')}</p>
+          <ul>
+            {defaults.map((d) => (
+              <li key={d.id}>
+                <strong>{d.title[lang]}</strong>: {d.summary[lang]}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <CompareTable stepTitle={step.title[lang]} options={visible} optionName={optionName} criteria={step.criteria} metrics={catalog.metrics} />
       <div
         className={groups.length > 0 ? 'card-groups' : 'cards'}
@@ -127,19 +144,6 @@ export function StepView(props: StepViewProps) {
         )}
         {none}
       </div>
-      {defaults.length > 0 && (
-        <section className="step-defaults" aria-labelledby={`${id}-defaults`}>
-          <h3 id={`${id}-defaults`}>{t('step.defaults')}</h3>
-          <p className="step-hint">{t('step.defaultsHint')}</p>
-          <ul>
-            {defaults.map((d) => (
-              <li key={d.id}>
-                <strong>{d.title[lang]}</strong>: {d.summary[lang]}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </section>
   );
 }

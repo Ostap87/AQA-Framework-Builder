@@ -6,12 +6,12 @@ title:
 learn:
   en: >-
     Design patterns are proven ways to organise test code so it stays readable as it grows. Every project already
-    uses the patterns listed here (Page Object, Builder and others); the options add alternatives such as Screenplay
-    or PageFactory, and documents such as decision records.
+    uses the patterns listed here (Page Object, Builder and others); the options add alternatives such as Screenplay,
+    PageFactory or Loadable Component, and documents such as decision records.
   uk: >-
     Патерни проєктування — перевірені способи впорядкувати тестовий код, щоб він лишався зрозумілим, коли росте. Кожен
     проєкт уже використовує перелічені тут патерни (Page Object, Builder та інші); опції додають альтернативи на
-    кшталт Screenplay чи PageFactory і документи, як-от записи рішень.
+    кшталт Screenplay, PageFactory чи Loadable Component і документи, як-от записи рішень.
 select: multi
 required: false
 # Spec step 16, plan 3d4 (R-P3, R-P4): patterns every generated project uses. They are not options; the wizard lists them
@@ -24,20 +24,39 @@ defaults:
     summary:
       en: One class per page keeps its locators and actions; tests never touch the browser API directly.
       uk: Один клас на сторінку тримає її локатори й дії; тести не звертаються до API браузера напряму.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium, appium-android, appium-ios]
+  - id: base-page
+    title:
+      en: Base Page
+      uk: Base Page
+    summary:
+      en: >-
+        BasePage of each web engine (BaseScreen with Appium) holds the browser or the driver, the explicit waits and the
+        navigation that every page object shares.
+      uk: >-
+        BasePage кожного вебрушія (BaseScreen з Appium) тримає браузер чи драйвер, явні очікування й навігацію, спільні
+        для всіх сторінкових об'єктів.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium, appium-android, appium-ios]
   - id: page-component
     title:
       en: Page Component
       uk: Page Component
     summary:
-      en: A reusable part of a page (the login form) with its own locators, searched inside its root element.
-      uk: Повторно використовувана частина сторінки (форма входу) з власними локаторами, які шукаються всередині її кореня.
+      en: In the examples, a reusable part of a page (the login form) with its own locators, searched inside its root element.
+      uk: У прикладах — повторно використовувана частина сторінки (форма входу) з власними локаторами, які шукаються всередині її кореня.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium]
   - id: fluent
     title:
       en: Fluent interface
       uk: Fluent-інтерфейс
     summary:
-      en: Page actions return a page object, so the calls of a test chain.
-      uk: Дії сторінки повертають page object, тож виклики в тесті йдуть ланцюжком.
+      en: In the examples, page actions return a page object, so the calls of a test chain.
+      uk: У прикладах дії сторінки повертають page object, тож виклики в тесті йдуть ланцюжком.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium]
   - id: builder
     title:
       en: Test data Builder
@@ -66,6 +85,8 @@ defaults:
     summary:
       en: With two or more web engines, the shared UI layer picks the engine implementation at run time (ui.engine).
       uk: Якщо вибрано два чи більше вебрушії, спільний UI-шар обирає реалізацію рушія під час запуску (ui.engine).
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium]
   - id: service-object
     title:
       en: Service Object
@@ -73,13 +94,17 @@ defaults:
     summary:
       en: With an API client, a service class wraps the endpoints, so tests call methods instead of building requests.
       uk: З API-клієнтом сервісний клас обгортає ендпойнти, тож тести викликають методи, а не будують запити.
+    appliesWhen:
+      anyOf: [rest-assured, retrofit, okhttp, java-httpclient, playwright-api]
   - id: facade-steps
     title:
       en: Facade (steps layer)
       uk: Facade (шар кроків)
     summary:
-      en: In classic tests, LoginSteps combines page actions into one business step; BDD uses its step definitions instead.
-      uk: У класичних тестах LoginSteps поєднує дії сторінок в один бізнес-крок; у BDD цю роль виконують step definitions.
+      en: In the classic examples, LoginSteps combines page actions into one business step; BDD uses its step definitions instead.
+      uk: У класичних прикладах LoginSteps поєднує дії сторінок в один бізнес-крок; у BDD цю роль виконують step definitions.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium]
   - id: template-method
     title:
       en: Template Method

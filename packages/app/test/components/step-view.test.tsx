@@ -34,7 +34,7 @@ const states = Object.fromEntries(
   options.map((o) => [o.id, { state: "enabled" as const, warnings: [] }]),
 );
 
-function view(s: Step) {
+function view(s: Step, selected?: string[]) {
   return render(
     <LangContext.Provider value="en">
       <StepView
@@ -46,6 +46,7 @@ function view(s: Step) {
         onToggle={() => {}}
         onGoToStep={() => {}}
         stepTitle={(id) => id}
+        {...(selected ? { selected } : {})}
       />
     </LangContext.Provider>,
   );
@@ -103,6 +104,32 @@ describe("StepView defaults (plan 3d4, R-P4)", () => {
     const section = screen.getByRole("region", { name: "Always included" });
     expect(within(section).getByRole("listitem").textContent).toBe("Page Object: One class per page.");
     expect(within(section).queryByRole("checkbox")).toBeNull();
+  });
+
+  it("lists the defaults above the option cards", () => {
+    const { container } = view({
+      ...step,
+      defaults: [{ id: "pom", title: { en: "Page Object", uk: "Page Object" }, summary: { en: "x", uk: "x" } }],
+    });
+    const defaults = container.querySelector(".step-defaults") as Element;
+    const firstCard = container.querySelector(".card") as Element;
+    expect(defaults.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("lists an item with appliesWhen only while one of its options is chosen", () => {
+    const s: Step = {
+      ...step,
+      defaults: [
+        { id: "isolation", title: { en: "Isolation", uk: "Ізоляція" }, summary: { en: "x", uk: "x" } },
+        { id: "base", title: { en: "Base Page", uk: "Base Page" }, summary: { en: "x", uk: "x" }, appliesWhen: { anyOf: ["web-a", "web-b"] } },
+      ],
+    };
+    const items = () => screen.getAllByRole("listitem").map((li) => li.textContent);
+    view(s, ["api"]);
+    expect(items()).toEqual(["Isolation: x"]);
+    cleanup();
+    view(s, ["api", "web-b"]);
+    expect(items()).toEqual(["Isolation: x", "Base Page: x"]);
   });
 
   it("renders nothing extra when the step has no defaults", () => {

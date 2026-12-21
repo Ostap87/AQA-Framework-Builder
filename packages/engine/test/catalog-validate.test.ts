@@ -410,6 +410,28 @@ describe('validateCatalog', () => {
     });
   });
 
+  describe('always-included items (appliesWhen)', () => {
+    const item = (anyOf: string[]) => ({ id: 'base-page', title: i18n('Base Page'), summary: i18n('x'), appliesWhen: { anyOf } });
+
+    it('accepts appliesWhen options of the catalog and reports an unknown one', () => {
+      expect(validateCatalog(catalog({ steps: [step({ defaults: [item(['java-21'])] })] }), schemas)).toEqual([]);
+
+      expect(validateCatalog(catalog({ steps: [step({ defaults: [item(['ghost'])] })] }), schemas)).toEqual([
+        expect.objectContaining({
+          message: "always-included item 'base-page': unknown option 'ghost' in appliesWhen",
+          entity: 'step',
+          entityId: 'build',
+          pointer: '/defaults/0/appliesWhen/anyOf/0',
+        }),
+      ]);
+    });
+
+    it('checks the appliesWhen schema', () => {
+      const bad = { id: 'base-page', title: i18n('Base Page'), summary: i18n('x'), appliesWhen: { allOf: ['java-21'] } };
+      expect(messages(catalog({ steps: [step({ defaults: [bad as never] })] }))).toMatch(/appliesWhen|additional/);
+    });
+  });
+
   describe('domain presets (plan 3l)', () => {
     const preset = (over: Partial<Preset> = {}): Preset => ({
       id: 'medical',

@@ -375,8 +375,11 @@ export interface Step {
    * that requires another option of the same step (an add-on) does not count. Absent: no warning.
    */
   overloadAt?: number;
-  /** What every generated project includes for this step anyway; the wizard lists it read-only (not options). */
-  defaults?: { id: string; title: I18n; summary: I18n }[];
+  /**
+   * What every generated project includes for this step anyway; the wizard lists it read-only (not options). An item
+   * with `appliesWhen` is listed only while one of its options is chosen (for example a web library).
+   */
+  defaults?: { id: string; title: I18n; summary: I18n; appliesWhen?: { anyOf: OptionId[] } }[];
   /** Comparison criteria (plan 3f2, A3 tier 3) the options of the step fill in `Option.criteria`, in display order. */
   criteria?: Criterion[];
   /** Plan 6c: the learn text and group titles shown instead while the key option is selected (see `Option.textsWith`). */

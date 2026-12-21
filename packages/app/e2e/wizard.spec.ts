@@ -314,8 +314,9 @@ test('Test management is off by default; Patterns ticks AGENTS.md, and Page Fact
   await expect(page.getByRole('checkbox', { name: /Object Mother/ })).not.toBeChecked();
   // Plan 3d4 (R-P4): the patterns every project gets are listed read-only, with no inputs.
   const defaults = page.getByRole('region', { name: 'Always included' });
-  await expect(defaults.getByRole('listitem')).toHaveCount(12);
+  await expect(defaults.getByRole('listitem')).toHaveCount(13);
   await expect(defaults).toContainText('Page Component');
+  await expect(defaults).toContainText('Base Page');
   await expect(defaults.getByRole('checkbox')).toHaveCount(0);
   // Playwright is the default engine: Page Factory says why it is unavailable.
   await expect(page.getByRole('checkbox', { name: /Page Factory/ })).toBeDisabled();

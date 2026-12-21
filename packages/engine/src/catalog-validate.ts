@@ -601,6 +601,20 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         ...at('step', step.id, '/required'),
       });
     }
+    // An always-included item is listed only while one of its appliesWhen options is chosen, so they must exist.
+    (step.defaults ?? []).forEach((item, di) => {
+      const anyOf = item.appliesWhen?.anyOf;
+      if (!Array.isArray(anyOf)) return;
+      anyOf.forEach((id, k) => {
+        if (!optionIds.has(id)) {
+          issues.push({
+            stepId: step.id,
+            message: `always-included item '${item.id}': unknown option '${id}' in appliesWhen`,
+            ...at('step', step.id, jsonPointer('defaults', di, 'appliesWhen', 'anyOf', k)),
+          });
+        }
+      });
+    });
   }
 
   // 4. Starters: unique ids, every choice an option of its step.
