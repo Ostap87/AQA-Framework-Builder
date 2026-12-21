@@ -11,8 +11,8 @@
 {{#if has.gitleaks}}
 # - pull requests and manually: the secret scan of the git history with gitleaks (the secrets job)
 {{/if}}
-{{#if (or has.docker has.podman (includes collectedTaggedRuns "docker"))}}
-# - nightly and manually: {{#if (or has.docker has.podman)}}docker compose config, docker build{{#if (includes collectedTaggedRuns "docker")}}; {{/if}}{{/if}}{{#if (includes collectedTaggedRuns "docker")}}the docker tests if RUN_DOCKER_TESTS=true{{/if}} (the docker job)
+{{#if (or has.docker has.podman dockerTagged)}}
+# - nightly and manually: {{#if (or has.docker has.podman)}}docker compose config, docker build{{#if dockerTagged}}; {{/if}}{{/if}}{{#if dockerTagged}}the docker tests if RUN_DOCKER_TESTS=true{{/if}} (the docker job)
 {{/if}}
 name: tests
 
@@ -426,19 +426,20 @@ jobs:
           tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
           "$dir/gitleaks" git --redact --verbose --no-banner .
 {{/if}}
-{{#if (or has.docker has.podman (includes collectedTaggedRuns "docker"))}}
+{{#if (or has.docker has.podman dockerTagged)}}
 
   # The Docker checks run nightly and on manual runs, not on pull requests.{{#if (or has.docker has.podman)}} docker compose config validates
   # compose.yaml and docker build builds the image of the Dockerfile under a local tag (never pushed){{#if has.podman}}; the
   # runner has Docker, not Podman, and both read the same files{{/if}}.{{/if}}
-{{#if (includes collectedTaggedRuns "docker")}}
+{{#if dockerTagged}}
   # The docker tests start their own containers (Testcontainers), so they run only when the repository variable
   # RUN_DOCKER_TESTS is true (or 1, yes; any case): Settings > Secrets and variables > Actions > Variables.
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-{{#if (includes collectedTaggedRuns "docker")}}
+    timeout-minutes: 30
+{{#if dockerTagged}}
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
 {{/if}}
@@ -454,7 +455,7 @@ jobs:
       - name: Build the image of the Dockerfile
         run: docker build -t {{py.imageName}}:ci .
 {{/if}}
-{{#if (includes collectedTaggedRuns "docker")}}
+{{#if dockerTagged}}
 
       - name: Decide whether the docker tests run
         id: gate
@@ -462,7 +463,7 @@ jobs:
           RUN_DOCKER_TESTS: $\{{ vars.RUN_DOCKER_TESTS }}
         run: |
           run=false
-          case "$(printf '%s' "$RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+          case "$(printf '%s' "$RUN_DOCKER_TESTS" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')" in
             true | 1 | yes) run=true ;;
             '' | false | 0 | no) ;;
             *) echo "::warning title=RUN_DOCKER_TESTS::The repository variable RUN_DOCKER_TESTS is" \
@@ -476,7 +477,7 @@ jobs:
             printf '### docker tests skipped\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-{{py.pm.ci.githubSetup}}
+{{ghaStepsIf py.pm.ci.githubSetup "steps.gate.outputs.run == 'true'"}}
 
       - name: Install the dependencies
         if: steps.gate.outputs.run == 'true'

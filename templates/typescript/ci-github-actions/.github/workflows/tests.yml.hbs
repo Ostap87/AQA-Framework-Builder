@@ -8,8 +8,8 @@
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
 # - nightly and manually: the non-functional checks ({{#if (or has.axePlaywright stepScripts.nonfunctional.length)}}job nonfunctional{{#if has.playwrightVisual}}; {{/if}}{{/if}}{{#if has.playwrightVisual}}the screenshot comparison in job visual{{/if}}), never on pull requests
 {{/if}}
-{{#if (or has.docker has.podman (includes taggedRuns "docker"))}}
-# - nightly and manually (job docker): {{#if (or has.docker has.podman)}}docker compose config, docker build{{#if (includes taggedRuns "docker")}}; {{/if}}{{/if}}{{#if (includes taggedRuns "docker")}}the @docker tests if RUN_DOCKER_TESTS=true{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+# - nightly and manually (job docker): {{#if (or has.docker has.podman)}}docker compose config, docker build{{#if dockerTagged}}; {{/if}}{{/if}}{{#if dockerTagged}}the @docker tests if RUN_DOCKER_TESTS=true{{/if}}
 {{/if}}name: tests
 
 on:
@@ -455,19 +455,20 @@ jobs:
           # not the default 90 days.
           retention-days: 7
 {{/if}}
-{{#if (or has.docker has.podman (includes taggedRuns "docker"))}}
+{{#if (or has.docker has.podman dockerTagged)}}
 
   # The Docker checks run nightly and on manual runs, not on pull requests.{{#if (or has.docker has.podman)}} docker compose config validates
   # compose.yaml and docker build builds the image of the Dockerfile under a local tag (never pushed){{#if has.podman}}; the
   # runner has Docker, not Podman, and both read the same files{{/if}}.{{/if}}
-{{#if (includes taggedRuns "docker")}}
+{{#if dockerTagged}}
   # The @docker tests start their own containers (Testcontainers), so they run only when the repository variable
   # RUN_DOCKER_TESTS is true (or 1, yes; any case): Settings > Secrets and variables > Actions > Variables.
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-{{#if (includes taggedRuns "docker")}}
+    timeout-minutes: 30
+{{#if dockerTagged}}
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
 {{/if}}
@@ -483,7 +484,7 @@ jobs:
       - name: Build the image of the Dockerfile
         run: docker build -t {{project.artifactId}}:ci .
 {{/if}}
-{{#if (includes taggedRuns "docker")}}
+{{#if dockerTagged}}
 
       - name: Decide whether the @docker tests run
         id: gate
@@ -491,7 +492,7 @@ jobs:
           RUN_DOCKER_TESTS: $\{{ vars.RUN_DOCKER_TESTS }}
         run: |
           run=false
-          case "$(printf '%s' "$RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+          case "$(printf '%s' "$RUN_DOCKER_TESTS" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')" in
             true | 1 | yes) run=true ;;
             '' | false | 0 | no) ;;
             *) echo "::warning title=RUN_DOCKER_TESTS::The repository variable RUN_DOCKER_TESTS is" \

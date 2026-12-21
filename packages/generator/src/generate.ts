@@ -405,6 +405,9 @@ function generateJava(resolved: ResolvedProject, templates: TemplateSource, meta
   if (has['authClient'] || has['secretStore']) has['infraJson'] = true;
   if (has['browserCloud'] || (has['authClient'] && !has['keycloak']) || has['awsSecretsManager']) has['cloudTests'] = true;
   if (has['selenium-grid'] || has['playwright-server'] || has['keycloak'] || has['hashicorp-vault']) has['dockerTests'] = true;
+  // The docker-tagged tests are examples and plain tests: none without examples or with Cucumber or Serenity BDD, though
+  // the docker profile is still generated (`has.dockerTests`).
+  if (has['dockerTests'] && resolved.project.includeExamples && !has['bdd']) has['dockerTagged'] = true;
 
   // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
   if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;

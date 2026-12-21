@@ -8,6 +8,7 @@ import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import type { TemplateSource } from '../src/template-source.ts';
+import { BASH, gateMismatches, ungatedAfterGate } from './fixtures/docker-gate.ts';
 
 const TEMPLATES = join(import.meta.dirname, '../../../templates/java');
 const META = { generatorVersion: '0.1.0' };
@@ -200,6 +201,7 @@ describe('the docker job of GitHub Actions (F2)', () => {
     return { job: (yamlOf(tree, CI_FILES['github-actions']!)['jobs'] as Record<string, Yaml>)['docker'] as Yaml, readme: text(tree, 'README.md') };
   };
   const runs = (job: Yaml): string[] => job['steps'].map((s: Yaml) => s['run']).filter(Boolean);
+  const MAVEN_DOCKER = "./mvnw -B test -Pdocker -Denv=${{ inputs.env || 'dev' }}";
 
   it('exists only with Docker features: nightly and manual, compose and image checks, the docker tests behind RUN_DOCKER_TESTS', () => {
     const none = dockerJob({ infrastructure: [] });
@@ -209,17 +211,17 @@ describe('the docker job of GitHub Actions (F2)', () => {
     const both = dockerJob({ infrastructure: ['docker', 'hashicorp-vault'] });
     expect(both.job['if']).toBe("github.event_name != 'pull_request'");
     expect(runs(both.job)).toEqual(
-      expect.arrayContaining(['docker compose config -q', 'docker build -t demo-tests:ci .', './mvnw -B test -Pdocker -Denv=dev']),
+      expect.arrayContaining(['docker compose config -q', 'docker build -t demo-tests:ci .', MAVEN_DOCKER]),
     );
     expect(both.job['steps'].find((s: Yaml) => s['id'] === 'gate')['env']).toEqual({ RUN_DOCKER_TESTS: '${{ vars.RUN_DOCKER_TESTS }}' });
-    expect(both.job['steps'].find((s: Yaml) => s['run'] === './mvnw -B test -Pdocker -Denv=dev')['if']).toBe("steps.gate.outputs.run == 'true'");
+    expect(both.job['steps'].find((s: Yaml) => s['run'] === MAVEN_DOCKER)['if']).toBe("steps.gate.outputs.run == 'true'");
     expect(both.readme).toContain('The `docker` job runs nightly and on manual runs, not on pull requests.');
 
     expect(runs(dockerJob({ infrastructure: ['docker'] }).job)).toEqual(['docker compose config -q', 'docker build -t demo-tests:ci .']);
     const testsOnly = runs(dockerJob({ infrastructure: ['hashicorp-vault'] }).job);
     expect(testsOnly).not.toContain('docker compose config -q');
-    expect(testsOnly).toContain('./mvnw -B test -Pdocker -Denv=dev');
-    expect(runs(dockerJob({ buildtool: ['gradle'], infrastructure: ['hashicorp-vault'] }).job)).toContain('./gradlew test -Pdocker -Denv=dev');
+    expect(testsOnly).toContain(MAVEN_DOCKER);
+    expect(runs(dockerJob({ buildtool: ['gradle'], infrastructure: ['hashicorp-vault'] }).job)).toContain("./gradlew test -Pdocker -Denv=${{ inputs.env || 'dev' }}");
 
     const jenkins = treeOf({ ci: ['jenkins'], infrastructure: ['docker', 'hashicorp-vault'] });
     expect(text(jenkins, 'Jenkinsfile')).not.toContain('RUN_DOCKER_TESTS');
@@ -229,6 +231,36 @@ describe('the docker job of GitHub Actions (F2)', () => {
       `${toxiproxy}: the scheduled and manual \`docker\` job of GitHub Actions runs it only when the repository variable \`RUN_DOCKER_TESTS\` is true, 1 or yes, and otherwise the CI runs none of the \`docker\` tests.`,
     );
     expect(text(treeOf({ ci: ['jenkins'], nonfunctional: ['toxiproxy'] }), 'README.md')).toContain(`${toxiproxy}, which the CI does not run.`);
+  });
+
+  it('runs no step after the gate unless the gate says so, within 30 minutes', () => {
+    const variants: Record<string, string[]>[] = [{ infrastructure: ['docker', 'hashicorp-vault'] }, { web: ['playwright'], nonfunctional: ['toxiproxy'] }];
+    for (const choices of variants) {
+      const job = dockerJob(choices).job;
+      expect(job['timeout-minutes']).toBe(30);
+      expect(ungatedAfterGate(job['steps'])).toEqual([]);
+    }
+  });
+
+  it.skipIf(BASH === null)('maps RUN_DOCKER_TESTS like the visual baselines variable: true, 1, yes in any case, trimmed at the ends', () => {
+    expect(gateMismatches(dockerJob({ infrastructure: ['hashicorp-vault'] }).job['steps'])).toEqual([]);
+  });
+
+  it('has no gate and no test step without docker-tagged tests (no examples, Cucumber): only the compose and image checks', () => {
+    const withoutExamples = (choices: Record<string, string[]>) => {
+      const selection = selectionOf({ ci: ['github-actions'], ...choices });
+      const tree = generate(resolve(catalog, { ...selection, project: { ...project, includeExamples: false } }), templates, META);
+      return { job: (yamlOf(tree, CI_FILES['github-actions']!)['jobs'] as Record<string, Yaml>)['docker'] as Yaml, readme: text(tree, 'README.md') };
+    };
+    const noExamples = withoutExamples({ infrastructure: ['docker', 'hashicorp-vault'] });
+    expect(runs(noExamples.job)).toEqual(['docker compose config -q', 'docker build -t demo-tests:ci .']);
+    expect(noExamples.readme).not.toContain('RUN_DOCKER_TESTS');
+    expect(JSON.stringify(noExamples.job)).not.toContain('RUN_DOCKER_TESTS');
+    expect(withoutExamples({ infrastructure: ['hashicorp-vault'] }).job).toBeUndefined();
+
+    const cucumber = dockerJob({ approach: ['cucumber'], infrastructure: ['docker', 'hashicorp-vault'] });
+    expect(runs(cucumber.job)).toEqual(['docker compose config -q', 'docker build -t demo-tests:ci .']);
+    expect(dockerJob({ approach: ['cucumber'], infrastructure: ['hashicorp-vault'] }).job).toBeUndefined();
   });
 });
 

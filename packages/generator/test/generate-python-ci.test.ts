@@ -7,6 +7,7 @@ import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
+import { BASH, gateMismatches, ungatedAfterGate } from './fixtures/docker-gate.ts';
 import { PYTHON_CATALOG, PYTHON_DEFAULTS } from './fixtures/python-catalog.ts';
 
 // Plan 9a, stream C: the seven Python CI templates.
@@ -162,6 +163,42 @@ describe('Python CI templates (plan 9a)', () => {
     );
     expect(envExample('github-actions')).not.toContain('runs neither');
     expect(envExample('gitlab-ci')).toContain('# The generated CI runs neither the cloud checks (pytest -m cloud) nor the Docker ones');
+  });
+
+  describe('GitHub Actions: the gate of the docker job', () => {
+    const real = async (extra: Record<string, string[]>, includeExamples = true): Promise<Record<string, any> | undefined> => {
+      const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
+      const selection = {
+        ...PYTHON_DEFAULTS,
+        project: { ...PYTHON_DEFAULTS.project, includeExamples },
+        choices: { ...PYTHON_DEFAULTS.choices, vcs: ['github'], ci: ['github-actions'], ...extra },
+      };
+      const tree = generate(resolve(catalog, selection), TEMPLATES, META);
+      return (parse(text(tree, '.github/workflows/tests.yml')) as Record<string, any>).jobs.docker;
+    };
+
+    it('runs no step after it (uv, Poetry, pip setup included) unless it says so; the job stops after 30 minutes', async () => {
+      for (const buildtool of [[], ['poetry'], ['pip']]) {
+        const job = (await real({ buildtool, infrastructure: ['docker', 'hashicorp-vault'] }))!;
+        expect(job['timeout-minutes'], buildtool.join()).toBe(30);
+        expect(ungatedAfterGate(job.steps), buildtool.join()).toEqual([]);
+      }
+    });
+
+    it.skipIf(BASH === null)('maps RUN_DOCKER_TESTS: true, 1, yes in any case, trimmed at the ends', async () => {
+      expect(gateMismatches((await real({ infrastructure: ['hashicorp-vault'] }))!.steps)).toEqual([]);
+    });
+
+    it('is not there without docker tests (no examples), but Toxiproxy always has them', async () => {
+      const noExamples = (await real({ infrastructure: ['docker', 'hashicorp-vault'] }, false))!;
+      expect(noExamples.steps.map((s: Record<string, any>) => s.run).filter(Boolean)).toEqual([
+        'docker compose config -q',
+        expect.stringMatching(/^docker build -t \S+:ci \.$/),
+      ]);
+      expect(await real({ infrastructure: ['hashicorp-vault'] }, false)).toBeUndefined();
+      const toxiproxy = (await real({ nonfunctional: ['toxiproxy'] }, false))!;
+      expect(toxiproxy.steps.some((s: Record<string, any>) => s.id === 'gate')).toBe(true);
+    });
   });
 
   it('Jenkinsfile and TeamCity settings (snapshot)', () => {

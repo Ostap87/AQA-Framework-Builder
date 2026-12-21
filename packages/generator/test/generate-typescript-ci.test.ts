@@ -8,6 +8,7 @@ import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
+import { BASH, gateMismatches, ungatedAfterGate } from './fixtures/docker-gate.ts';
 
 // Plan 7a, Task 5: the seven TypeScript CI templates.
 
@@ -157,6 +158,31 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
         expect(text(ciProject(ci, { infrastructure: ['docker', 'hashicorp-vault'] }), file), ci).not.toContain('RUN_DOCKER_TESTS');
       }
     }
+  });
+
+  const dockerJobOf = (extra: Record<string, string[]>, includeExamples = true): any => {
+    const selection = withChoices({ vcs: ['github'], ci: ['github-actions'], ...extra });
+    const tree = gen({ ...selection, project: { ...selection.project, includeExamples } });
+    return parse(text(tree, '.github/workflows/tests.yml'))['jobs']['docker'];
+  };
+
+  it('GitHub Actions: no step after the gate of the docker job runs unless the gate says so; the job stops after 30 minutes', () => {
+    const variants: Record<string, string[]>[] = [{ infrastructure: ['docker', 'hashicorp-vault'] }, { buildtool: ['pnpm'], infrastructure: ['hashicorp-vault'] }];
+    for (const extra of variants) {
+      const job = dockerJobOf(extra);
+      expect(job['timeout-minutes']).toBe(30);
+      expect(ungatedAfterGate(job['steps'])).toEqual([]);
+    }
+  });
+
+  it.skipIf(BASH === null)('GitHub Actions: the gate maps RUN_DOCKER_TESTS: true, 1, yes in any case, trimmed at the ends', () => {
+    expect(gateMismatches(dockerJobOf({ infrastructure: ['hashicorp-vault'] })['steps'])).toEqual([]);
+  });
+
+  it('GitHub Actions: without examples there are no @docker tests, so the docker job has no gate and no test step', () => {
+    const noExamples = dockerJobOf({ infrastructure: ['docker', 'hashicorp-vault'] }, false);
+    expect(noExamples['steps'].map((s: any) => s['run']).filter(Boolean)).toEqual(['docker compose config -q', `docker build -t ${defaults.project.artifactId}:ci .`]);
+    expect(dockerJobOf({ infrastructure: ['hashicorp-vault'] }, false)).toBeUndefined();
   });
 
   it('Jenkinsfile and TeamCity settings (snapshot)', () => {
