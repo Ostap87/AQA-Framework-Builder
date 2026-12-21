@@ -318,6 +318,12 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(vaultReadme).toContain('does not request `id-token: write`');
     expect(vaultReadme).toContain('      - uses: hashicorp/vault-action@v4\n        with:\n          url: ${{ env.VAULT_ADDR }}\n          method: jwt\n');
     expect(vaultReadme).toContain('          exportToken: true\n');
+    expect(vaultReadme).toContain('    environment: ci\n    permissions:\n');
+    expect(vaultReadme).toContain('          role: aqa-tests\n          jwtGithubAudience: https://vault.example.com\n');
+    expect(vaultReadme).toContain("`bound_audiences` must be exactly the step's `jwtGithubAudience`");
+    expect(vaultReadme).toContain('`sigstore`');
+    expect(vaultReadme).toContain('repo:<owner>/<repo>:environment:ci');
+    expect(vaultReadme).toContain('`token_ttl` (10 to 15 minutes)');
     // The GitHub OIDC login is about GitHub Actions: with another CI the README says nothing of a generated workflow.
     const jenkinsReadme = text(treeOf('single', { ci: ['jenkins'], infrastructure: ['hashicorp-vault'] }), 'README.md');
     expect(jenkinsReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
