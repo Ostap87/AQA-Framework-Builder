@@ -165,6 +165,12 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   const states = useMemo(() => evaluate(shown, selection), [shown, selection]);
   const issues = useMemo(() => validateSelection(shown, selection), [shown, selection]);
   const resolved = useMemo(() => resolution(catalog, selection, issues), [catalog, selection, issues]);
+  // The options the project would get, with the ones added automatically, decide which always-included items apply;
+  // while the selection does not resolve, the chosen options do.
+  const selectedIds = useMemo(
+    () => resolved.resolved?.options.map(({ option }) => option.id) ?? Object.values(selection.choices).flat(),
+    [resolved.resolved, selection.choices],
+  );
   // A resolve problem without issues (e.g. module names) still marks the Project step in the nav.
   const navIssues = useMemo<SelectionIssue[]>(
     () => (resolved.problem !== null ? [...issues, { code: 'PROJECT_INVALID', stepId: 'project' }] : issues),
@@ -375,7 +381,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
               stepTitle={stepTitle}
               recommendation={recommendation}
               learning={learning}
-              selected={Object.values(selection.choices).flat()}
+              selected={selectedIds}
               includeExamples={selection.project.includeExamples}
             />
           ) : (
