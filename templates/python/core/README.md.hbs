@@ -1235,6 +1235,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   the OpenBao server and set `VAULT_TOKEN` to an OpenBao token. For the docker run, set `VAULT_IMAGE` in
   `src/{{py.package}}/secrets/vault_server.py` to `openbao/openbao:2.7.4` and rename its variables to
   `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`: the OpenBao image reads only the `BAO_` names.
+{{#if has.githubActions}}
 
   Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request
   `id-token: write`, and this project does not change it. In a GitHub Actions job of your own, GitHub's OIDC token can
@@ -1262,6 +1263,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   `bound_claims` that name your repository (and branch or environment) and `bound_audiences` that hold the audience of
   the token (the action's `jwtGithubAudience`), with a policy that only reads the secrets of the tests. The action's
   README (https://github.com/hashicorp/vault-action) gives the details.
+{{/if}}
 {{/if}}
 {{#if has.awsSecretsManager}}
 - **boto3** (`src/{{py.package}}/secrets/aws_secret_store.py`): `aws_secret_store().get("aqa/app", "password")` reads a key

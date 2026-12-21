@@ -312,12 +312,17 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(vault.has(`${TEST}/tests/infra/VaultSecretStoreSmokeTest.java`)).toBe(true);
     expect(text(vault, `${TEST}/tests/infra/VaultContainerTest.java`)).toContain('hashicorp/vault:2.2.2');
     expect(text(vault, 'pom.xml')).not.toContain('awssdk');
-    const vaultReadme = text(vault, 'README.md');
+    const vaultReadme = text(treeOf('single', { ci: ['github-actions'], infrastructure: ['hashicorp-vault'] }), 'README.md');
     expect(vaultReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
     expect(vaultReadme).toContain('`openbao/openbao:2.7.4` and the variables `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`');
     expect(vaultReadme).toContain('does not request `id-token: write`');
     expect(vaultReadme).toContain('      - uses: hashicorp/vault-action@v4\n        with:\n          url: ${{ env.VAULT_ADDR }}\n          method: jwt\n');
     expect(vaultReadme).toContain('          exportToken: true\n');
+    // The GitHub OIDC login is about GitHub Actions: with another CI the README says nothing of a generated workflow.
+    const jenkinsReadme = text(treeOf('single', { ci: ['jenkins'], infrastructure: ['hashicorp-vault'] }), 'README.md');
+    expect(jenkinsReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(jenkinsReadme).not.toContain('Vault from a CI job');
+    expect(jenkinsReadme).not.toContain('vault-action');
 
     const aws = treeOf('single', { infrastructure: ['aws-secrets-manager'] });
     const pom = text(aws, 'pom.xml');

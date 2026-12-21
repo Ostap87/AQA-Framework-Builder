@@ -251,6 +251,11 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(readme).toContain('      - uses: hashicorp/vault-action@v4\n');
     expect(readme).toContain('          url: ${{ env.VAULT_ADDR }}\n          method: jwt\n');
     expect(readme).toContain('          exportToken: true\n');
+    // The GitHub OIDC login is about GitHub Actions: with another CI the README says nothing of a generated workflow.
+    const jenkins = text(gen(withChoices('ts-infra-secrets-single', { ci: ['jenkins'] })), 'README.md');
+    expect(jenkins).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(jenkins).not.toContain('Vault from a CI job');
+    expect(jenkins).not.toContain('vault-action');
     const aws = text(gen(withChoices('ts-infra-secrets-single', { infrastructure: ['aws-secrets-manager'] })), 'README.md');
     expect(aws).not.toContain('OpenBao');
     expect(aws).not.toContain('vault-action');

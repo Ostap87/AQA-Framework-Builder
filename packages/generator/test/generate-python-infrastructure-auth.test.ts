@@ -430,6 +430,11 @@ describe('the secret stores', () => {
     expect(vaultReadme).toContain('does not request\n  `id-token: write`');
     expect(vaultReadme).toContain('        - uses: hashicorp/vault-action@v4\n          with:\n            url: ${{ env.VAULT_ADDR }}\n            method: jwt\n');
     expect(vaultReadme).toContain('            exportToken: true\n');
+    // The GitHub OIDC login is about GitHub Actions: with another CI the README says nothing of a generated workflow.
+    const jenkinsReadme = text(gen({ ci: ['jenkins'], infrastructure: ['hashicorp-vault'] }), 'README.md');
+    expect(jenkinsReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(jenkinsReadme).not.toContain('Vault from a CI job');
+    expect(jenkinsReadme).not.toContain('vault-action');
     const aws = gen({ infrastructure: ['aws-secrets-manager'] });
     expect(text(aws, `src/${PKG}/secrets/secret_store.py`)).toContain('`AwsSecretStore` (AWS Secrets Manager) implements it');
     expect(devGroup(text(aws, 'pyproject.toml')).some((d) => d.startsWith('hvac'))).toBe(false);
