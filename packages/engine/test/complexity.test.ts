@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Catalog, ProjectInfo, Selection } from '../src/types.ts';
 import { defaultSelection } from '../src/evaluate.ts';
 import { resolve } from '../src/resolve.ts';
-import { COMPLEXITY_LIMITS, complexity } from '../src/complexity.ts';
+import { COMPLEXITY_LIMITS, COMPLEXITY_LIMITS_BY_LANGUAGE, complexity } from '../src/complexity.ts';
 import { STALE_AFTER_DAYS, staleness, verifiedRange } from '../src/staleness.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 
@@ -65,6 +66,38 @@ describe('complexity (plan 3f, R-P8)', () => {
   });
 });
 
+describe('complexity of npm and PyPI selections (audit P1-3)', () => {
+  const load = (language: string) => loadCatalogFromDir(join(import.meta.dirname, '../../../catalog', language));
+  const resolveIn = (c: Catalog, choices?: Record<string, string[]>) => {
+    const base = defaultSelection(c, project);
+    return resolve(c, { ...base, language: c.language, choices: choices ?? base.choices });
+  };
+  const combo = (name: string): Record<string, string[]> =>
+    JSON.parse(readFileSync(join(import.meta.dirname, '../../../harness/combos', `${name}.json`), 'utf8')).choices;
+
+  it.each(['typescript', 'python'])('%s: counts the distinct packages, dev packages included', async (language) => {
+    const c = await load(language);
+    const resolved = resolveIn(c);
+    const names = new Set(resolved.options.flatMap(({ variant }) => (variant.packages ?? []).map((p) => p.name)));
+    const result = complexity(resolved);
+    expect(result.dependencies).toBe(names.size);
+    expect(result.dependencies).toBeGreaterThan(0);
+    expect(result.score).toBe(result.chosen + result.auto + result.dependencies);
+  });
+
+  it.each([
+    ['typescript', 'ts'],
+    ['python', 'py'],
+  ])('%s: the minimal starter is lean, the defaults moderate, the gaming preset heavy', async (language, prefix) => {
+    const c = await load(language);
+    const minimal = complexity(resolveIn(c, c.starters!.find((s) => s.id === 'minimal')!.choices));
+    const defaults = complexity(resolveIn(c));
+    const gaming = complexity(resolveIn(c, combo(`${prefix}-preset-gaming-single`)));
+    expect([minimal.level, defaults.level, gaming.level]).toEqual(['lean', 'moderate', 'heavy']);
+    // The Java limits would call the gaming preset moderate.
+    expect(gaming.score).toBeLessThanOrEqual(COMPLEXITY_LIMITS.moderate);
+  });
+});
 describe('staleness (plan 3f, R-P9)', () => {
   it('counts whole calendar days and is stale only after the limit', () => {
     expect(staleness('2026-12-06', '2026-12-06')).toEqual({ ageDays: 0, stale: false });

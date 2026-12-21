@@ -27,10 +27,14 @@ function versionText(option: Option, optionName: (id: OptionId) => string, t: Re
   return lines;
 }
 
-/** Direct artifacts of the default variant (`groupId:artifactId`); version pins and plugins are not dependencies. */
-function artifacts(option: Option): string[] {
+/**
+ * Direct dependencies of the default variant: Maven artifacts (`groupId:artifactId`; version pins and plugins are not
+ * dependencies) or npm / PyPI packages (by name, dev packages included).
+ */
+function dependencies(option: Option): string[] {
   const variant = option.versions.find((v) => v.label === 'current' && v.requiresAnyOf === undefined) ?? option.versions[0];
-  return (variant?.artifacts ?? []).filter((a) => a.managedOnly !== true && a.plugin !== true).map((a) => `${a.groupId}:${a.artifactId}`);
+  const artifacts = (variant?.artifacts ?? []).filter((a) => a.managedOnly !== true && a.plugin !== true).map((a) => `${a.groupId}:${a.artifactId}`);
+  return [...artifacts, ...(variant?.packages ?? []).map((p) => p.name)];
 }
 
 /** The title of the metrics column: GitHub, plus npm (plan 7i2) or PyPI (plan 9i) when packages have downloads. */
@@ -152,7 +156,7 @@ export function CompareTable({ stepTitle, options, optionName, criteria = [], me
                 <th scope="col">{t('compare.pricing')}</th>
                 <th scope="col">{t('compare.status')}</th>
                 <th scope="col">{t('compare.version')}</th>
-                <th scope="col">{t('compare.artifacts')}</th>
+                <th scope="col">{t('compare.dependencies')}</th>
                 <th scope="col">{t('compare.constraints')}</th>
                 {criteria.map((c) => (
                   <th scope="col" key={c.id}>
@@ -175,7 +179,7 @@ export function CompareTable({ stepTitle, options, optionName, criteria = [], me
                   <td>{t(`pricing.${option.pricing.model}`)}</td>
                   <td>{t(`status.${option.status}`)}</td>
                   <td>{list(versionText(option, optionName, t))}</td>
-                  <td>{list(artifacts(option))}</td>
+                  <td>{list(dependencies(option))}</td>
                   <td>{list(constraintLines(option, optionName, t))}</td>
                   {criteria.map((c) => {
                     const entry = option.criteria?.[c.id];

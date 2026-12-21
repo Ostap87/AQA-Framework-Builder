@@ -10,7 +10,7 @@ import { LangContext } from '../../src/i18n/useT.ts';
 const show = (r: ResolvedProject, lang: 'en' | 'uk' = 'en') =>
   render(
     <LangContext.Provider value={lang}>
-      <Summary options={r.options} />
+      <Summary options={r.options} language={r.language} />
     </LangContext.Provider>,
   );
 
@@ -84,5 +84,43 @@ describe('Summary: build plugin artifacts', () => {
     cleanup();
     show(r, 'uk');
     expect(screen.getByText(/spotless-maven-plugin/).closest('code')!.textContent).toContain('(плагін збірки)');
+  });
+});
+describe('Summary: npm and PyPI packages (audit P1-3)', () => {
+  const project = {
+    name: 'Demo', artifactId: 'demo', groupId: 'com.example', basePackage: 'com.example.demo',
+    version: '0.1.0', description: 'd', environments: ['dev'], includeExamples: true,
+  };
+  const resolvedIn = async (language: string, choices: Record<string, string[]>) => {
+    const c = await loadCatalogFromDir(join(import.meta.dirname, '../../../../catalog', language));
+    const base = defaultSelection(c, project);
+    return resolve(c, { ...base, language: c.language, choices: { ...base.choices, ...choices } });
+  };
+  const row = (name: string) => screen.getByRole('rowheader', { name }).closest('tr')!;
+  /** The `<code>` of a row whose text starts with the prefix (a package name is split by `<wbr>` after '/'). */
+  const code = (name: string, prefix: string) =>
+    within(row(name)).getByText((_, el) => el?.tagName === 'CODE' && el.textContent!.startsWith(prefix)).textContent;
+
+  it('TypeScript: name@version, the dev packages noted, the version shown instead of a dash', async () => {
+    const r = await resolvedIn('typescript', { data: ['faker'], quality: ['eslint'] });
+    show(r);
+    const faker = r.options.find((o) => o.option.id === 'faker')!;
+    expect(code(faker.option.name, '@faker-js/faker@')).toBe(`@faker-js/faker@${faker.variant.packages![0]!.version}`);
+    const eslint = r.options.find((o) => o.option.id === 'eslint')!;
+    const dev = eslint.variant.packages!.find((p) => p.dev === true)!;
+    expect(code(eslint.option.name, `${dev.name}@`)).toBe(`${dev.name}@${dev.version} (dev dependency)`);
+    expect(within(row(faker.option.name)).getAllByRole('cell')[0]!.textContent).not.toBe('—');
+    cleanup();
+    show(r, 'uk');
+    expect(within(row(eslint.option.name)).getAllByText(/залежність для розробки/).length).toBeGreaterThan(0);
+  });
+
+  it('Python: name[extras]==version without a dev note (every PyPI package is in the dev group)', async () => {
+    const r = await resolvedIn('python', { db: ['mysql'] });
+    show(r);
+    const mysql = r.options.find((o) => o.option.id === 'mysql')!;
+    const pkg = mysql.variant.packages!.find((p) => (p.extras ?? []).length > 0)!;
+    expect(code(mysql.option.name, `${pkg.name}[`)).toBe(`${pkg.name}[${pkg.extras!.join(',')}]==${pkg.version}`);
+    expect(screen.queryByText(/dev dependency/)).toBeNull();
   });
 });

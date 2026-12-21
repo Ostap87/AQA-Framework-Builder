@@ -107,7 +107,7 @@ describe('complexity', () => {
     const level = { lean: 'Lean', moderate: 'Moderate', heavy: 'Heavy' }[expected.level];
     expect(section.textContent).toContain(`Complexity: ${level} (score ${expected.score}:`);
     expect(within(section).getByText('Chosen options').nextElementSibling?.textContent).toBe(String(expected.chosen));
-    expect(within(section).getByText('Direct Maven dependencies').nextElementSibling?.textContent).toBe(
+    expect(within(section).getByText('Direct dependencies').nextElementSibling?.textContent).toBe(
       String(expected.dependencies),
     );
     expect(section.textContent).toContain('Paid or freemium: ');
