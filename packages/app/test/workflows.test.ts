@@ -73,7 +73,7 @@ describe('ci workflow', () => {
     for (const name of names) expect(name).not.toMatch(/[/\\:*?"<>|]/);
   });
 
-  it('gives the cs-* combos a .NET 10 SDK and restores one NuGet and one browsers cache per OS, saved by one shard (plan 10a, 8.4)', () => {
+  it('gives the cs-* combos a .NET 10 SDK and restores the NuGet cache per OS and the browsers per OS and shard, saved only on the default branch (plan 10a, 8.4)', () => {
     const job = workflow('ci.yml').jobs['harness'] as unknown as {
       steps: { id?: string; if?: string; uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, string>; 'continue-on-error'?: boolean }[];
     };
@@ -83,12 +83,15 @@ describe('ci workflow', () => {
     expect(dotnet.uses).toMatch(/^actions\/setup-dotnet@[0-9a-f]{40}$/);
     expect(dotnet.with?.['dotnet-version']).toBe('10.0.x');
     expect(dotnet['continue-on-error']).toBe(true);
+    const sdk = steps[index((s) => s === dotnet) + 1]!;
+    expect(sdk.run).toContain('dotnet --version');
+    expect(sdk.run).toContain('GITHUB_STEP_SUMMARY');
     const nuget = steps.find((s) => s.id === 'cs-nuget-cache')!;
     expect(nuget.uses).toMatch(/^actions\/cache\/restore@/);
     expect(nuget.with?.['path']).toBe('~/.nuget/packages');
-    expect(String(nuget.with?.['key'])).toContain("catalog/csharp/**/*.yaml");
+    expect(nuget.with?.['key']).toBe("cs-nuget-${{ runner.os }}-${{ hashFiles('catalog/csharp/**/*.yaml') }}");
     const browsers = steps.find((s) => s.id === 'cs-browsers-cache')!;
-    expect(browsers.with?.['key']).toBe('cs-pw-${{ runner.os }}-${{ steps.cs-playwright.outputs.version }}');
+    expect(browsers.with?.['key']).toBe('cs-pw-${{ runner.os }}-${{ steps.cs-playwright.outputs.version }}-${{ matrix.shard-id }}');
     const harness = index(runsHarness);
     expect(index((s) => s.id === 'cs-nuget-cache')).toBeLessThan(harness);
     expect(index((s) => s.id === 'cs-browsers-cache')).toBeLessThan(harness);
@@ -97,6 +100,9 @@ describe('ci workflow', () => {
     expect(saves.map((s) => s.with?.['path'])).toEqual(['~/.nuget/packages', browsers.with?.['path']]);
     for (const save of saves) expect(index((s) => s === save)).toBeGreaterThan(harness);
     expect(saves[0]!.if).toContain("matrix.shard == '1/3'");
+    for (const save of saves) {
+      expect(save.if).toContain("github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)");
+    }
   });
 
   it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness the uv of the catalog and Pythons 3.12 to 3.15 for the py-* combos (plans 9a, 9b, 9i)', (name) => {

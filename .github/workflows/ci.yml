@@ -181,14 +181,19 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      # QA 10a L-7: with setup-dotnet failed (continue-on-error) the image's SDK runs the C# combos; the summary names it.
+      - name: Show the .NET SDK of the C# combos
+        shell: bash
+        run: |
+          echo "dotnet --version: $(dotnet --version 2>&1 || echo 'no .NET SDK')" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - run: npm ci
 
-      # One NuGet packages folder and one Playwright browsers folder per OS (plan 10a section 8.4, D-18), not per combo:
-      # about 1.2 GB of packages per combo, most of them shared. The NuGet key hashes what decides the generated
-      # Directory.Packages.props and global.json (there is none in the repository); the browsers key is the
-      # Microsoft.Playwright version of the catalog (a browser of another version is not found). Every shard restores;
-      # the saves after the harness run are below.
+      # One NuGet packages folder per OS and one Playwright browsers folder per OS and shard (plan 10a section 8.4, D-18),
+      # not per combo: about 1.2 GB of packages per combo, most of them shared. The NuGet key hashes the C# catalog, the
+      # only source of the package versions of the generated Directory.Packages.props; the browsers key is the
+      # Microsoft.Playwright version of the catalog (a browser of another version is not found) and the shard, whose combos
+      # decide which browsers it downloads. Every shard restores; the saves after the harness run are below.
       - name: Read the Microsoft.Playwright version of the C# catalog
         id: cs-playwright
         shell: bash
@@ -200,14 +205,14 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.nuget/packages
-          key: cs-nuget-${{ runner.os }}-${{ hashFiles('catalog/csharp/**/*.yaml', 'templates/csharp/**', 'packages/generator/src/csharp/**') }}
+          key: cs-nuget-${{ runner.os }}-${{ hashFiles('catalog/csharp/**/*.yaml') }}
           restore-keys: cs-nuget-${{ runner.os }}-
       - name: Restore the Playwright browsers of the C# combos
         id: cs-browsers-cache
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/cs-ms-playwright
-          key: cs-pw-${{ runner.os }}-${{ steps.cs-playwright.outputs.version }}
+          key: cs-pw-${{ runner.os }}-${{ steps.cs-playwright.outputs.version }}-${{ matrix.shard-id }}
 
       - name: Check that the ZIP keeps mvnw and gradlew executable and mvnw.cmd and gradlew.bat in CRLF
         if: runner.os == 'Linux'
@@ -272,11 +277,12 @@ jobs:
           # for a cold Maven, Gradle or uv cache; a hang then costs 20 min of the job, not 30.
           HARNESS_COMBO_TIMEOUT_MINUTES: '20'
 
-      # The shards only restore the C# caches; one saves them (plan 10a section 8.4), also after a failed combo, as long as
-      # the key was missed. NuGet: shard 1, with the packages of its C# combos (the other shards download the rest,
-      # about a minute). Browsers: the shard whose C# combos downloaded Firefox or WebKit (the folder exists only then).
+      # The C# caches are saved only by a push to the default branch (expert 10a S-1): a pull request restores them and never
+      # writes a cache that later runs would trust. The save runs also after a failed combo, as long as the key was missed.
+      # NuGet: shard 1, with the packages of its C# combos (the other shards download the rest, about a minute). Browsers:
+      # every shard whose C# combos downloaded Firefox or WebKit (the folder exists only then), under its own key.
       - name: Save the NuGet packages of the C# combos
-        if: ${{ !cancelled() && matrix.shard == '1/3' && steps.cs-nuget-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && matrix.shard == '1/3' && steps.cs-nuget-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
@@ -288,7 +294,7 @@ jobs:
         shell: bash
         run: if [ -d "$RUNNER_TEMP/cs-ms-playwright" ]; then echo "downloaded=true" >> "$GITHUB_OUTPUT"; fi
       - name: Save the Playwright browsers of the C# combos
-        if: ${{ !cancelled() && steps.cs-browsers.outputs.downloaded == 'true' }}
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.cs-browsers.outputs.downloaded == 'true' }}
         continue-on-error: true
         uses: actions/cache/save@v6
         with:

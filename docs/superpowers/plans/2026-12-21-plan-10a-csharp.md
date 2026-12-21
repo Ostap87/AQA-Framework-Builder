@@ -56,5 +56,7 @@ Management), the `.csproj` and the `.slnx` in code; the rest comes from Handleba
   runs use `PW_CHANNEL=msedge`.
 - `cs-no-examples-single` expects 0 tests (the empty `<testsuites />` report counts 0); the Allure check runs only
   when tests ran.
-- CI installs the SDK with `dotnet-version: 10.0.x` (the repository has no `global.json`); shard 1 saves the NuGet
-  cache, the shard that downloaded the browsers saves them.
+- CI installs the SDK with `dotnet-version: 10.0.x` (the repository has no `global.json`) and writes
+  `dotnet --version` to the job summary; the harness logs the SDK of every C# combo. The NuGet cache key hashes
+  `catalog/csharp/**/*.yaml`; the browsers key adds the shard. Only a push to the default branch saves the caches
+  (shard 1 the NuGet one, every shard that downloaded browsers its own); pull requests only restore them.
