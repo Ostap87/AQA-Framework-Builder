@@ -112,6 +112,7 @@ const SLICE_IDS = [
   'keycloak',
   'lettuce',
   'liquibase',
+  'loadable-component',
   'log4j2',
   'lombok',
   'manifold',

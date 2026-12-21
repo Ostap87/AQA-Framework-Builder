@@ -1,0 +1,62 @@
+id: loadable-component
+step: patterns
+name: Loadable Component
+summary:
+  en: >-
+    Selenium's LoadableComponent: a page knows how to load itself and how to check that it is loaded, and get() opens
+    it only when it is not open yet. Adds LoginPageLoadable and its smoke test to the Selenium examples.
+  uk: >-
+    LoadableComponent із Selenium: сторінка вміє себе завантажити й перевірити, що завантажена, а get() відкриває її,
+    лише коли вона ще не відкрита. Додає LoginPageLoadable і його smoke-тест до прикладів Selenium.
+details:
+  en: >-
+    Why chosen: a page object that extends LoadableComponent implements load() (open the page) and isLoaded() (check
+    the URL and a key element); get() calls load() only when isLoaded() fails and checks again afterwards, so a test
+    never acts on a page that is not there yet and never reloads a page that is. The class is part of selenium-support,
+    which comes with Selenium, so nothing is added to the build; it works with or without Page Factory. When not: plain
+    page objects with explicit waits (the generated BasePage) already cover most suites, and the extra base class
+    takes the place of BasePage in Java's single inheritance (LoginPageLoadable wraps LoginPage instead). It is Selenium
+    API, so it is not available for Selenide, Playwright or Serenity BDD; the JavaScript and Python bindings of Selenium
+    have no such class, and Playwright waits for elements on every action, which is why only the Java catalog offers it.
+    Free, no paid plan.
+  uk: >-
+    Чому обирають: сторінковий об'єкт, що розширює LoadableComponent, реалізує load() (відкрити сторінку) та
+    isLoaded() (перевірити URL і ключовий елемент); get() викликає load() лише тоді, коли isLoaded() не проходить, і
+    перевіряє ще раз, тож тест ніколи не діє на сторінці, якої ще немає, і не перезавантажує вже відкриту. Клас входить
+    до selenium-support, що постачається разом із Selenium, тож до збірки нічого не додається; працює з Page Factory і
+    без неї. Коли не підходить: звичайних сторінкових об'єктів із явними очікуваннями (згенерований BasePage) вистачає
+    більшості наборів тестів, а додатковий базовий клас займає місце BasePage в одиничному успадкуванні Java
+    (LoginPageLoadable обгортає LoginPage). Це API Selenium, тому він недоступний для Selenide, Playwright і Serenity
+    BDD; прив'язки Selenium для JavaScript і Python такого класу не мають, а Playwright чекає на елементи під час кожної
+    дії, тож його пропонує лише каталог Java. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [selenium]
+    reason:
+      en: LoadableComponent is part of the Selenium API; select Selenium WebDriver on the Web UI step.
+      uk: LoadableComponent — частина API Selenium; оберіть Selenium WebDriver на кроці «Web UI».
+    fixStep: web
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD manages its own page objects and opens the pages itself; use the classic approach or Cucumber.
+      uk: Serenity BDD керує власними сторінковими об'єктами й сам відкриває сторінки; оберіть класичний підхід або Cucumber.
+    fixStep: approach
+depth: full
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - patterns-loadable-component
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.selenium.dev/documentation/test_practices/design_strategies/
+  - https://www.selenium.dev/selenium/docs/api/java/org/openqa/selenium/support/ui/LoadableComponent.html
+docsUrl: https://www.selenium.dev/documentation/test_practices/design_strategies/

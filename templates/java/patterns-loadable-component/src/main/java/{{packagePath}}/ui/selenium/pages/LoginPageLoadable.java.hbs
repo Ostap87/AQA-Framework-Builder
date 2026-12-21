@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.ui.selenium.pages;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.support.ui.LoadableComponent;
+
+/**
+ * The login page as a Selenium {@link LoadableComponent}: {@link #get()} opens the page only when it is not open yet
+ * and then checks that it has loaded, so a test never acts on a page that is still loading. The actions are those of
+ * {@link LoginPage}, which this class wraps.
+ */
+public final class LoginPageLoadable extends LoadableComponent<LoginPageLoadable> {
+
+    private static final String PATH = "/login.html";
+    private static final By LOGIN_FORM = By.id("login-form");
+
+    private final WebDriver driver;
+    private final LoginPage page;
+
+    public LoginPageLoadable(WebDriver driver) {
+        this.driver = driver;
+        this.page = new LoginPage(driver);
+    }
+
+    @Override
+    protected void load() {
+        page.open();
+    }
+
+    @Override
+    protected void isLoaded() {
+        String url = driver.getCurrentUrl();
+        if (url == null || !url.endsWith(PATH)) {
+            throw new AssertionError("The login page is not open: " + url);
+        }
+        if (driver.findElements(LOGIN_FORM).isEmpty()) {
+            throw new AssertionError("The login page has no login form yet.");
+        }
+    }
+
+    /** Logs in with the login form of the loaded page. */
+    public LoginPageLoadable loginAs(String user, String secret) {
+        page.loginAs(user, secret);
+        return this;
+    }
+
+    /** Waits for the status message shown after a login attempt and returns its text. */
+    public String message() {
+        return page.message();
+    }
+}
+{{/if}}

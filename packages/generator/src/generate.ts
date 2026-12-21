@@ -444,6 +444,7 @@ function generateJava(resolved: ResolvedProject, templates: TemplateSource, meta
   if (has['allure-testops']) has['allureTestops'] = true;
   if (has['azure-test-plans']) has['azureTestPlans'] = true;
   if (has['page-factory']) has['pageFactory'] = true;
+  if (has['loadable-component']) has['loadableComponent'] = true;
   if (has['object-mother']) has['objectMother'] = true;
   if (has['agents-md']) has['agentsMd'] = true;
   // `has.adr` needs no alias. The ADR records are built from step membership (never from option id lists).
