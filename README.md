@@ -690,15 +690,27 @@ and printing which run holds the lock, until the first run ends. A lock is stale
 its process is gone, when it was created before the last boot, or when it is older than `HARNESS_LOCK_MAX_HOURS`
 (default 12). `HARNESS_LOCK=<path>` moves the lock file, and `HARNESS_LOCK=off` turns the lock off.
 
-Every combo has a time limit, `HARNESS_COMBO_TIMEOUT_MINUTES` (default 30; `0` or `off` turns it off). The longest
-combo in CI takes about 5 minutes. When a combo is still running at the limit, the harness kills the process tree of the
-command it runs (a hung browser teardown, for example), marks the combo FAIL with "timeout" and goes on with the next
-combo.
+Every combo has a time limit, `HARNESS_COMBO_TIMEOUT_MINUTES` (default 30, 20 in CI; `0` or `off` turns it off). The
+longest combo in CI took about 5 minutes on windows-latest and under 4 minutes on ubuntu-latest (the `main` run of
+2026-12-20).
+When a combo is still running at the limit, the harness kills the process tree of the command it runs (a hung browser
+teardown, for example), marks the combo FAIL with "timeout" and goes on with the next combo. It still removes the
+container and image of a Docker smoke run that the limit stopped, and waits for that removal before the next combo. A
+short synchronous check (a tool version probe, a `git` call or a test collection) cannot be stopped this way, so each
+has a limit of its own: after 5 minutes it is killed, with any process it started, and the combo FAILs. A combo that
+ran out of time starts no further check. The check's command line and its output so far go to the combo log.
+The harness exits at the latest 30 s after its summary, even if a process it started survived the kill.
 
-`HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, or every
-combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. CI runs the harness whole on
-ubuntu-latest and in two shards (`1/2`, `2/2`) on windows-latest, as the jobs `harness (windows-latest, 1/2)` and
-`harness (windows-latest, 2/2)`, so each Windows job stays well below the 360-minute limit of GitHub-hosted runners.
+`HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, without
+duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
+with no combo (more shards than combos) prints `Nothing to run` and exits 0, but with `HARNESS_REQUIRE_ALL=1` (as in
+CI) it fails with exit code 1, because there it means a wrong matrix. An empty combo list always fails with exit code 1.
+CI runs the harness in two shards (`1/2`, `2/2`) on both ubuntu-latest and windows-latest, as the jobs
+`harness (ubuntu-latest, 1/2)`, `harness (ubuntu-latest, 2/2)`, `harness (windows-latest, 1/2)` and
+`harness (windows-latest, 2/2)`, each with a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
+The harness step stops 15 minutes before that, so a hung job still fails and uploads its logs.
+An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness before it runs anything, with a
+one-line error and exit code 2 (a failed combo gives exit code 1).
 
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
 generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user

@@ -53,3 +53,7 @@ export function nodeReportArguments(
 export function jestFormatExecutedTests(report: unknown): number;
 /** Executed tests of a Jest-format report with `tag` (Vitest tags, or `@tag` in the full title). */
 export function jestFormatTaggedExecuted(report: unknown, tag: string): number;
+/** `produce` run once and shared, except that a failure (undefined) is retried once by the next call. */
+export function retryingOnce<A extends unknown[], T>(
+  produce: (...args: A) => Promise<T | undefined>,
+): (...args: A) => Promise<T | undefined>;
