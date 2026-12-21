@@ -4,23 +4,25 @@ name: Playwright Test
 summary:
   en: >-
     Playwright Test 1.66.0 with TypeScript 6.0.3: playwright.config.ts, @smoke tags (the test:smoke script), parallel
-    workers, retries on CI, and an offline demo app that Playwright starts before the tests. The default and only runner
-    of this catalog.
+    workers, retries on CI, and an offline demo app that Playwright starts before the tests. The default runner of this
+    catalog; Vitest and Jest are the alternatives for projects without Playwright's browser fixtures.
   uk: >-
     Playwright Test 1.66.0 з TypeScript 6.0.3: playwright.config.ts, теги @smoke (скрипт test:smoke), паралельні
-    workers, повтори в CI та офлайн демо-застосунок, який Playwright запускає перед тестами. Раннер за замовчуванням і
-    єдиний у цьому каталозі.
+    workers, повтори в CI та офлайн демо-застосунок, який Playwright запускає перед тестами. Раннер за замовчуванням у
+    цьому каталозі; Vitest і Jest — альтернативи для проєктів без браузерних фікстур Playwright.
 details:
   en: >-
     Why chosen: one runner covers web and API tests, fixtures, tags, parallel runs, traces and reporters, and it runs
     TypeScript specs without a separate build step; typescript is added for npm run typecheck (tsc --noEmit).
     TypeScript 7 is held back because typescript-eslint 8.75.0 supports TypeScript below 6.1 only. Apache-2.0. When not:
-    your team needs Jest, Vitest, Cypress or WebdriverIO; they are planned for later catalog releases.
+    the project has no browser tests or drives the browser with WebdriverIO, Selenium or Stagehand and your team prefers
+    Vitest or Jest (both are in this step); Cypress is not offered by this catalog.
   uk: >-
     Чому обирають: один раннер покриває вебтести й API-тести, фікстури, теги, паралельний запуск, траси й репортери та
     виконує TypeScript-спеки без окремого кроку збирання; typescript додано для npm run typecheck (tsc --noEmit).
     TypeScript 7 відкладено, бо typescript-eslint 8.75.0 підтримує TypeScript лише нижче 6.1. Apache-2.0. Коли не
-    підходить: команді потрібні Jest, Vitest, Cypress чи WebdriverIO; вони заплановані в наступних випусках каталогу.
+    підходить: проєкт не має браузерних тестів або керує браузером через WebdriverIO, Selenium чи Stagehand, а команда
+    віддає перевагу Vitest чи Jest (обидва є на цьому кроці); Cypress цей каталог не пропонує.
 status: active
 pricing:
   model: free

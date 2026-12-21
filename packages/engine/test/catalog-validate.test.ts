@@ -88,6 +88,21 @@ describe('validateCatalog', () => {
     for (const spec of ['uv@0.13', 'pnpm@12.29', 'pip@27', 'pip@27.0.1.2']) expect(messages(named(spec)), spec).toMatch(/packageManager|pattern/);
   });
 
+  it('reports roadmap promises in option and step texts (audit P1-6)', () => {
+    const issues = validateCatalog(
+      catalog({
+        steps: [step({ learn: { en: 'Build tools', uk: 'Інші інструменти заплановано на потім.' } })],
+        options: [option({ details: { en: 'When not: Gradle is planned for later releases.', uk: 'details' } })],
+      }),
+      schemas,
+    );
+    expect(issues.map((i) => [i.optionId ?? i.stepId, i.pointer])).toEqual([
+      ['java-21', '/details/en'],
+      ['build', '/learn/uk'],
+    ]);
+    expect(issues[0]?.message).toContain('roadmap promise');
+  });
+
   it('reports an option missing summary.uk', () => {
     const o = option();
     delete (o.summary as Partial<Record<string, string>>).uk;

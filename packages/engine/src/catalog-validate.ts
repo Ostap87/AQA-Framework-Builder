@@ -42,6 +42,7 @@ export interface CatalogSchemas {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const STALE_PHRASES = [/planned for (?:a )?later/i, /заплановано на потім/i, /заплановані в наступних випусках/i];
 
 /** A JSON pointer from path segments (RFC 6901 escaping). */
 export function jsonPointer(...segments: (string | number)[]): string {
@@ -706,6 +707,20 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
 
   // 7. Changelog (plan 5b, C4): when the catalog has one, it records every release up to catalogVersion.
   for (const message of validateChangelog(catalog)) issues.push({ message: `changelog: ${message}`, ...at('changelog', undefined) });
+
+  // 8. Roadmap promises (audit P1-6): option, step, preset and starter texts describe the catalog as it is; a promise
+  // such as "planned for later" goes stale the day the feature ships. The changelog is history and is not checked.
+  const stalePhrase = (text: string) => STALE_PHRASES.find((p) => p.test(text));
+  const checkStale = (entity: CatalogEntity, id: string | undefined, value: unknown, ids: { optionId?: string; stepId?: string }) => {
+    for (const [text, path] of strings(value)) {
+      const phrase = stalePhrase(text);
+      if (phrase !== undefined) issues.push({ ...ids, message: `roadmap promise in a catalog text (${phrase.source}): describe what exists today`, ...at(entity, id, jsonPointer(...path)) });
+    }
+  };
+  for (const option of catalog.options) checkStale('option', option.id, option, { optionId: option.id });
+  for (const step of catalog.steps) checkStale('step', step.id, step, { stepId: step.id });
+  for (const preset of catalog.presets ?? []) checkStale('preset', preset?.id, preset, {});
+  for (const starter of catalog.starters ?? []) checkStale('starter', starter?.id, starter, {});
 
   return issues;
 }
