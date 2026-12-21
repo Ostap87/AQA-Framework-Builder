@@ -149,7 +149,7 @@ describe('Secret scanning (plan 5a, B4)', () => {
   it('the CI jobs fetch the full history, skip the nightly run and fit each CI file format', () => {
     const github = yamlOf(withGitleaks('github-actions'), CI_FILES['github-actions']!);
     expect(github['jobs']['secrets']['if']).toBe("github.event_name != 'schedule'");
-    expect(github['jobs']['secrets']['steps'][0]).toEqual({ uses: 'actions/checkout@v7', with: { 'fetch-depth': 0 } });
+    expect(github['jobs']['secrets']['steps'][0]).toEqual({ uses: 'actions/checkout@v7', with: { 'fetch-depth': 0, 'persist-credentials': false } });
 
     const gitlab = yamlOf(withGitleaks('gitlab-ci'), CI_FILES['gitlab-ci']!);
     expect(gitlab['secrets']).toMatchObject({ stage: 'test', variables: { GIT_DEPTH: '0' }, rules: [{ if: '$CI_PIPELINE_SOURCE != "schedule"' }] });

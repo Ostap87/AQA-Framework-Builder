@@ -508,7 +508,7 @@ What the generated project can use:
   default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned, Selenium images amd64 only),
   `.dockerignore` and a `docker-compose.yml` with the `tests` service and, behind compose profiles, the services the
   selection needs (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Remote browsers:
-  Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.65.2 server, switched on by `browser.remote.url`
+  Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.66.0 server, switched on by `browser.remote.url`
   (`BROWSER_REMOTE_URL`; empty = local browsers). Cloud browser farms for Selenium / Selenide: BrowserStack, Sauce Labs or
   TestMu AI (`browser.cloud`, credentials from environment variables). Auth: a generated OIDC `AuthClient` (discovery,
   client credentials or password grant, token cache) with Keycloak 26.8.2 (recommended; realm file, compose service,

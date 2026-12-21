@@ -193,7 +193,7 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       const content = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), CI['github-actions']!.file);
       const workflow = parse(content) as { jobs: Record<string, { container?: { image: string } }> };
       expect(Object.keys(workflow.jobs)).toEqual(['tests', 'visual']);
-      expect(workflow.jobs['visual']!.container!.image).toBe('mcr.microsoft.com/playwright:v1.65.2-noble');
+      expect(workflow.jobs['visual']!.container!.image).toBe('mcr.microsoft.com/playwright:v1.66.0-noble');
     });
 
     it('adds only OSV-Scanner and the audit with the dependency audit alone', () => {

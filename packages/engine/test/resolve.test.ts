@@ -216,12 +216,12 @@ describe('resolve', () => {
       expect(states['playwright-api']?.state).toBe('enabled');
       const r = resolve(catalog, sel('junit6', { web: ['playwright'], api: ['playwright-api'] }, 'multi'));
       const api = find(r, 'playwright-api')!;
-      expect(api.variant.version).toBe('1.65.2');
+      expect(api.variant.version).toBe('1.66.0');
       expect(api.variant.artifacts.find((a) => a.artifactId === 'playwright')).toMatchObject({
         groupId: 'com.microsoft.playwright',
         bomManaged: true,
       });
-      expect(find(r, 'playwright')?.variant.version).toBe('1.65.2');
+      expect(find(r, 'playwright')?.variant.version).toBe('1.66.0');
     });
 
     it('auto-includes Jackson 2 unless Jackson 3 or Gson is chosen, and ships WireMock', () => {
