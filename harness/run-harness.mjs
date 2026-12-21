@@ -13,11 +13,19 @@
 //   on PATH) is used when it matches; otherwise JAVA_HOME_<N>_X64 (set by actions/setup-java); otherwise SKIP.
 // - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on). Gradle
 //   does not read it; GRADLE_OPTS / the Gradle user home's gradle.properties configure a Gradle run instead.
-// - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
+// - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead. The
+//   harness exits at the latest 30 s after the summary, even if a process it started is still running (R-P669).
 // - Time limit per combo (plan 9i, R-P642): HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: none). A combo still
-//   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs.
-// - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given, or
-//   every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Windows job in two this way.
+//   running then has the process tree of its commands killed and FAILs with "timeout"; the next combo runs. Its container
+//   and image are still removed (R-P660). A synchronous probe (version checks, git, test collection) cannot be
+//   interrupted, so each has a limit of its own (5 min, then killed: the combo FAILs) and none starts once the combo is
+//   out of time (R-P667).
+// - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given,
+//   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Ubuntu and the
+//   Windows job in two this way (R-P671). A shard with no combo prints a note and exits 0, or FAILs (exit code 1)
+//   with HARNESS_REQUIRE_ALL=1; an empty combo list always FAILs (R-P668).
+// - An invalid HARNESS_COMBO_TIMEOUT_MINUTES or HARNESS_SHARD stops the harness before it runs anything, with a one-line
+//   error and exit code 2 (R-P662).
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
 //       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
@@ -112,7 +120,7 @@
 //   every command of the combo. Without it the combo SKIPs (FAILs with HARNESS_REQUIRE_ALL=1). The package manager comes
 //   from the generated package.json: npm as above; pnpm (`install --no-frozen-lockfile`) and Yarn (`install --no-immutable`)
 //   through Corepack, which the harness installs once per run (corepack@latest into <out>/.corepack, because Node.js 25+
-//   no longer bundles it) and runs with the combo's Node.js. With Firefox or WebKit chosen in the browsers step, the
+//   no longer bundles it; a failed install is tried once more by the next combo, R-P670) and runs with the combo's Node.js. With Firefox or WebKit chosen in the browsers step, the
 //   harness downloads those Playwright browsers after the install (`playwright install firefox webkit`, without
 //   --with-deps: CI installs the system libraries); Chrome and Edge use the installed channels.
 //   Plan 7g: the runner comes from the generated test script (harness/node-combo.mjs `nodeTestRunner`): Playwright Test
@@ -173,7 +181,7 @@
 //   `node harness/build-times.mjs --language python` turns into catalog/python/build-time.json. With
 //   HARNESS_PYTHON_PACKAGE_MANAGER=uv|poetry|pip every Python combo runs with that package manager instead of its own
 //   (uv: no buildtool option; Poetry, pip: the buildtool option that pins it), so one combo can be timed with each.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
@@ -185,6 +193,7 @@ import {
   defaultBrowserChannel, demoSutPort, GATLING_DRY_BUILD, gatlingSourcesFolder, harnessBrowserDownloads, harnessPackageManager, jestFormatExecutedTests,
   jestFormatTaggedExecuted, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, nodeHomeVar, nodeMajorOf,
   nodeReportArguments, nodeRunsProblem, nodeTaggedRuns, nodeTestRunner, playwrightExecutedTests, playwrightTaggedTests,
+  retryingOnce,
 } from './node-combo.mjs';
 import {
   catalogPackageManager, catalogUvVersion, collectedNodeIds, junitCounts, junitExecutedTests, packageManagerEnvironment,
@@ -194,8 +203,8 @@ import {
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
   withPythonPackageManager,
 } from './python-combo.mjs';
-import { parseShard, shardCombos } from './shard.mjs';
-import { comboTimeoutMinutes, createComboGuard, withTimeLimit } from './time-limit.mjs';
+import { nothingToRun, parseShard, shardCombos } from './shard.mjs';
+import { comboTimeoutMinutes, createComboGuard, currentGuard, probeSync, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
@@ -231,16 +240,14 @@ const RUN_NONFUNCTIONAL = process.env.HARNESS_NONFUNCTIONAL === '1';
 const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_GITLEAKS) : undefined;
 // Plan 9i (N4): uv, poetry or pip instead of every Python combo's own package manager (build-time measurement).
 const FORCED_PYTHON_PACKAGE_MANAGER = process.env.HARNESS_PYTHON_PACKAGE_MANAGER || undefined;
-// Plan 9i (integration review I-3, R-P642): minutes per combo before its processes are killed and it FAILs (0: no limit).
-const COMBO_TIMEOUT_MINUTES = comboTimeoutMinutes();
-// The guard of the running combo: tracks its child processes and, after its time limit, refuses new ones.
-let comboGuard;
+// A cleanup command (docker rm -f) that hangs this long is killed, so that cleanup cannot hang the harness.
+const CLEANUP_TIMEOUT_MS = 120_000;
 // Built at run time so that a secret scan of this repository does not report the harness itself.
 const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
 
 /** Major version printed by `<javaBin> -version`, or undefined if it cannot run. */
 function javaMajor(javaBin) {
-  const result = spawnSync(javaBin, ['-version'], { encoding: 'utf8' });
+  const result = probeSync(javaBin, ['-version'], { encoding: 'utf8' });
   if (result.error || result.status !== 0) return undefined;
   const match = /version "(\d+)(?:\.(\d+))?/.exec(`${result.stderr}${result.stdout}`);
   if (!match) return undefined;
@@ -266,19 +273,50 @@ function javaEnvFor(needed) {
   return { skip: `JDK ${needed} not found (current JDK: ${current ?? 'none'}; ${varName} ${home ? 'has no bin/java' : 'not set'})` };
 }
 
-/** Runs a command with stdout and stderr appended to `logPath`; resolves to the exit code. */
-function runLogged(command, args, options, logPath) {
-  if (comboGuard?.expired) return Promise.resolve({ code: 1, error: new Error('the combo ran out of time') });
+/**
+ * Runs a command with stdout and stderr appended to `logPath`; resolves to the exit code. The guard of the calling
+ * combo (R-P642) tracks it, and refuses it once the combo is out of time; a `cleanup` command (R-P660) runs even then,
+ * untracked and with a time limit of its own.
+ */
+function runLogged(command, args, options, logPath, { cleanup = false } = {}) {
+  const guard = currentGuard();
+  if (guard?.expired && !cleanup) return Promise.resolve({ code: 1, error: new Error('the combo ran out of time') });
   const fd = openSync(logPath, 'a');
   return new Promise((resolve) => {
-    const child = spawn(command, args, { ...options, stdio: ['ignore', fd, fd] });
-    comboGuard?.track(child);
+    const child = spawn(command, args, { ...options, stdio: ['ignore', fd, fd], ...(cleanup ? { timeout: CLEANUP_TIMEOUT_MS, killSignal: 'SIGKILL' } : {}) });
+    if (!cleanup) guard?.track(child);
     // The child holds its own copy of the descriptor.
     closeSync(fd);
     // 'close' may follow 'error'; the first settles the promise.
     child.on('error', (error) => resolve({ code: 1, error }));
     child.on('close', (code) => resolve({ code: code ?? 1 }));
   });
+}
+
+/**
+ * The container check after `docker compose config`: `docker build` of the project as `image`, then `docker run --rm`
+ * of it (options `runOptions`); resolves to the problem, or undefined when the smoke run inside passed. The image and
+ * the container (named after the image) are removed in every case. Killing the docker CLI on a time-out stops neither a
+ * running container nor a finished build, so this removal is deferred cleanup of the combo's guard (R-P660): it runs
+ * even after a time-out. A container left by an aborted run is removed before the run.
+ */
+async function containerSmoke(image, runOptions, projectDir, logPath) {
+  const docker = (args, extra) => runLogged('docker', args, { cwd: projectDir }, logPath, extra);
+  const removeAll = async () => {
+    await docker(['rm', '-f', image], { cleanup: true });
+    await docker(['image', 'rm', '-f', image], { cleanup: true });
+  };
+  const remove = currentGuard()?.defer(removeAll) ?? removeAll;
+  try {
+    const build = await docker(['build', '-q', '-t', image, '.']);
+    if (build.code !== 0) return `docker build failed (exit code ${build.code})`;
+    await docker(['rm', '-f', image]);
+    const run = await docker(['run', '--rm', '--name', image, ...runOptions, image]);
+    if (run.code !== 0) return `the smoke run inside the container failed (exit code ${run.code})`;
+    return undefined;
+  } finally {
+    await remove();
+  }
 }
 
 function logTail(logPath) {
@@ -480,11 +518,8 @@ async function runCombo(name) {
       const image = `fb-harness-${name}`;
       const config = await docker(['compose', 'config', '-q']);
       if (config.code !== 0) return fail(`docker compose config -q failed (exit code ${config.code})`);
-      const build = await docker(['build', '-q', '-t', image, '.']);
-      if (build.code !== 0) return fail(`docker build failed (exit code ${build.code})`);
-      const run = await docker(['run', '--rm', '--shm-size=2g', image]);
-      await docker(['image', 'rm', '-f', image]);
-      if (run.code !== 0) return fail(`the smoke run inside the container failed (exit code ${run.code})`);
+      const problem = await containerSmoke(image, ['--shm-size=2g'], projectDir, logPath);
+      if (problem) return fail(problem);
       counts.push('container: compose valid, image built, smoke passed inside');
     } else {
       console.log('  container check skipped (HARNESS_DOCKER not set)');
@@ -573,7 +608,7 @@ async function checkGitHook(projectDir, logPath, baseEnv = process.env) {
     : ['sh', ['init-git.sh']];
   const init = await runLogged(command, args, { cwd: projectDir, env }, logPath);
   if (init.code !== 0) return { problem: init.error ? `init-git did not run: ${init.error}` : `init-git failed (exit code ${init.code})` };
-  const git = (gitArgs) => spawnSync('git', gitArgs, { cwd: projectDir, env, encoding: 'utf8' });
+  const git = (gitArgs) => probeSync('git', gitArgs, { cwd: projectDir, env, encoding: 'utf8' });
   let head = git(['rev-parse', 'HEAD']);
   if (head.status !== 0) return { problem: 'init-git created no commit' };
   const hooksPath = git(['config', '--get', 'core.hooksPath']).stdout.trim();
@@ -730,7 +765,7 @@ function nodeCombos() {
 
 /** The major and the binary path of the Node.js `bin` runs (a path, or `node` on PATH); undefined when it does not run. */
 function nodeAt(bin) {
-  const result = spawnSync(bin, ['-p', 'process.versions.node + " " + process.execPath'], { encoding: 'utf8' });
+  const result = probeSync(bin, ['-p', 'process.versions.node + " " + process.execPath'], { encoding: 'utf8' });
   if (result.error || result.status !== 0) return undefined;
   const match = /^(\d+)\.\S* (.+)$/.exec(result.stdout.trim());
   return match ? { major: Number(match[1]), execPath: match[2] } : undefined;
@@ -750,7 +785,7 @@ function nodeEnvFor(needed) {
     const nodeExe = IS_WINDOWS ? 'node.exe' : 'node';
     const home = process.env[varName];
     const fromVar = home ? nodeAt(join(home, nodeExe)) : undefined;
-    const fnm = fromVar?.major === needed ? undefined : spawnSync('fnm', ['exec', `--using=${needed}`, 'node', '-p', 'process.execPath'], { encoding: 'utf8' });
+    const fnm = fromVar?.major === needed ? undefined : probeSync('fnm', ['exec', `--using=${needed}`, 'node', '-p', 'process.execPath'], { encoding: 'utf8' });
     const fromFnm = fnm && !fnm.error && fnm.status === 0 ? nodeAt(fnm.stdout.trim()) : undefined;
     const found = [fromVar, fromFnm].find((n) => n?.major === needed);
     if (found === undefined) {
@@ -764,28 +799,26 @@ function nodeEnvFor(needed) {
     env = { ...process.env, [pathKey]: `${dirname(node)}${delimiter}${process.env[pathKey] ?? ''}` };
   }
   const [command, args] = npmCommand(['--version']);
-  const npm = spawnSync(command, args, { encoding: 'utf8', env });
+  const npm = probeSync(command, args, { encoding: 'utf8', env });
   if (npm.error || npm.status !== 0) return { skip: `npm of Node.js ${needed} does not run` };
   return { env, node };
 }
 
-let corepack;
 /**
  * The script of Corepack, which runs the pnpm or Yarn version a project pins (plan 7b). Node.js 25 and newer no longer
  * bundle it, so the harness installs corepack@latest once per run into <out>/.corepack with npm and runs the script with
- * the combo's Node.js; undefined when that install fails (its output goes to `logPath`).
+ * the combo's Node.js; undefined when that install fails (its output goes to the log of the combo that installs). A
+ * failed install (a registry stall, a combo time-out) is not kept: the next combo that needs Corepack tries once more
+ * (review R-7, R-P670).
  */
-function corepackScript(logPath) {
-  corepack ??= (async () => {
-    const prefix = join(OUT_DIR, '.corepack');
-    mkdirSync(prefix, { recursive: true });
-    const [command, args] = npmCommand(['install', '--prefix', prefix, '--no-audit', '--no-fund', 'corepack@latest']);
-    const outcome = await runLogged(command, args, { cwd: prefix }, logPath);
-    const script = join(prefix, 'node_modules', 'corepack', 'dist', 'corepack.js');
-    return outcome.code === 0 && existsSync(script) ? script : undefined;
-  })();
-  return corepack;
-}
+const corepackScript = retryingOnce(async (logPath) => {
+  const prefix = join(OUT_DIR, '.corepack');
+  mkdirSync(prefix, { recursive: true });
+  const [command, args] = npmCommand(['install', '--prefix', prefix, '--no-audit', '--no-fund', 'corepack@latest']);
+  const outcome = await runLogged(command, args, { cwd: prefix }, logPath);
+  const script = join(prefix, 'node_modules', 'corepack', 'dist', 'corepack.js');
+  return outcome.code === 0 && existsSync(script) ? script : undefined;
+});
 
 /** npm with `args`: through cmd on Windows (npm.cmd is a batch file, which Node no longer spawns without a shell). */
 function npmCommand(args) {
@@ -1032,11 +1065,8 @@ async function runNodeCombo(name) {
         const config = await docker(['compose', 'config', '-q']);
         if (config.code !== 0) return fail(`docker compose config -q failed (exit code ${config.code})`);
       }
-      const build = await docker(['build', '-q', '-t', image, '.']);
-      if (build.code !== 0) return fail(`docker build failed (exit code ${build.code})`);
-      const run = await docker(['run', '--rm', '--init', '--ipc=host', image]);
-      await docker(['image', 'rm', '-f', image]);
-      if (run.code !== 0) return fail(`the smoke run inside the container failed (exit code ${run.code})`);
+      const problem = await containerSmoke(image, ['--init', '--ipc=host'], projectDir, logPath);
+      if (problem) return fail(problem);
       counts.push('container: compose valid, image built, smoke passed inside');
     } else {
       console.log('  container check skipped (HARNESS_DOCKER not set)');
@@ -1063,12 +1093,12 @@ function uvFor(needed) {
     const text = (result.error?.message ?? result.stderr ?? '').trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' | ');
     return text ? `: ${text}` : '';
   };
-  const version = spawnSync(uv, ['--version'], { encoding: 'utf8', env });
+  const version = probeSync(uv, ['--version'], { encoding: 'utf8', env });
   if (version.error || version.status !== 0) {
     const where = process.env.HARNESS_UV ? `HARNESS_UV=${process.env.HARNESS_UV} does not run` : 'HARNESS_UV not set, no uv on PATH';
     return { skip: `uv not found (${where}${detail(version)})` };
   }
-  const find = spawnSync(uv, ['python', 'find', '--no-project', needed], { encoding: 'utf8', env });
+  const find = probeSync(uv, ['python', 'find', '--no-project', needed], { encoding: 'utf8', env });
   if (find.error || find.status !== 0) {
     const installDir = process.env.UV_PYTHON_INSTALL_DIR ?? 'not set';
     return { skip: `no uv-managed Python ${needed} (uv python install ${needed}; UV_PYTHON_INSTALL_DIR ${installDir}${detail(find)})` };
@@ -1240,7 +1270,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   const installSeconds = Number(((performance.now() - installStarted) / 1000).toFixed(1));
   const versionCommand = packageManagerVersionCommand(pm.tool, tools);
   if (versionCommand) {
-    const shown = spawnSync(versionCommand.command, versionCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
+    const shown = probeSync(versionCommand.command, versionCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
     appendLog(logPath, `> ${versionCommand.command} ${versionCommand.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
     const versionProblem = packageManagerVersionProblem(pm.tool, shown.stdout, pm.version);
     if (versionProblem) return fail(versionProblem);
@@ -1250,7 +1280,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   const modules = ['pytest', ...new Set(checks.map(([module]) => module))];
   const venvDir = join(projectDir, '.venv');
   const probeCommand = pythonVenvProbe(pm.tool, tools, modules);
-  const probe = spawnSync(probeCommand.command, probeCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
+  const probe = probeSync(probeCommand.command, probeCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
   appendLog(logPath, `> ${probeCommand.command} ${probeCommand.args.join(' ')}\n${probe.stdout ?? ''}${probe.stderr ?? ''}`);
   if (probe.error || probe.status !== 0) {
     return fail(`the virtual environment probe failed (${probe.error?.message ?? `exit code ${probe.status}`})`);
@@ -1259,7 +1289,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   if (probeProblem) return fail(probeProblem);
   if (projectModules.length > 0) {
     const modulesProbe = pythonPackagesProbe(pm.tool, tools, projectModules.map((m) => m.package));
-    const shown = spawnSync(modulesProbe.command, modulesProbe.args, { cwd: projectDir, env, encoding: 'utf8' });
+    const shown = probeSync(modulesProbe.command, modulesProbe.args, { cwd: projectDir, env, encoding: 'utf8' });
     appendLog(logPath, `> ${modulesProbe.command} ${modulesProbe.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
     if (shown.error || shown.status !== 0) return fail(`the module probe failed (${shown.error?.message ?? `exit code ${shown.status}`})`);
     const inPlaceProblem = modulesInPlaceProblem(shown.stdout, projectDir, projectModules, insidePath);
@@ -1322,7 +1352,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   if (tags.length > 0) {
     // RI-9d-5: no tagged test may run (or skip) in the smoke and full runs; their node ids map to JUnit test cases.
     const collect = pythonModuleCommand(pm.tool, tools, 'pytest', ['--collect-only', '-q', ...pythonTaggedRunArgs(tags, pyproject)]);
-    const shown = spawnSync(collect.command, collect.args, { cwd: projectDir, env, encoding: 'utf8' });
+    const shown = probeSync(collect.command, collect.args, { cwd: projectDir, env, encoding: 'utf8' });
     appendLog(logPath, `> ${collect.command} ${collect.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
     // Exit status 5: no test collected (a project without examples).
     if (shown.error || (shown.status !== 0 && shown.status !== 5)) {
@@ -1373,7 +1403,34 @@ function allCombos() {
     .sort();
 }
 
+/**
+ * QA QF-6 (R-P672): writes the probes of a failed combo that timed out or were refused to its log, and returns the log
+ * path for the tail when the log belongs to this run (written since `startedAt`). A log left by an earlier run, when the
+ * combo failed before resetting it, is replaced, not appended to.
+ */
+function writeProbeNotes(name, notes, startedAt) {
+  const logPath = join(OUT_DIR, `${name}.log`);
+  const current = existsSync(logPath) && statSync(logPath).mtimeMs >= startedAt;
+  if (notes.length > 0) {
+    mkdirSync(OUT_DIR, { recursive: true });
+    (current ? appendFileSync : writeFileSync)(logPath, notes.map((note) => `--- ${note}`).join(''));
+    return logPath;
+  }
+  return current ? logPath : undefined;
+}
+
 async function main() {
+  // Plan 9i (R-P642): minutes per combo before its processes are killed and it FAILs (0: no limit); the shard to run.
+  let timeoutMinutes;
+  let shard;
+  try {
+    timeoutMinutes = comboTimeoutMinutes();
+    shard = parseShard(process.env.HARNESS_SHARD);
+  } catch (error) {
+    // QA 9i follow-ups (R-P662): a settings error, not a combo failure: one line, no stack trace, exit code 2.
+    console.error(`run-harness: ${error instanceof Error ? error.message : String(error)}`);
+    return 2;
+  }
   const available = allCombos();
   const requested = process.argv.slice(2);
   const unknown = requested.filter((n) => !available.includes(n));
@@ -1381,16 +1438,19 @@ async function main() {
     console.error(`Unknown combo(s): ${unknown.join(', ')}. Available: ${available.join(', ')}`);
     return 1;
   }
-  const listed = requested.length > 0 ? requested : available;
-  let shard;
-  try {
-    shard = parseShard(process.env.HARNESS_SHARD);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    return 1;
-  }
+  const listed = [...new Set(requested.length > 0 ? requested : available)];
   const names = shardCombos(listed, shard);
   if (shard) console.log(`shard ${shard.index}/${shard.count}: ${names.length} of ${listed.length} combos (HARNESS_SHARD)`);
+  // QA 9i follow-ups (R-P663, R-P668): an empty list FAILs; an empty shard is a note, or an error in CI.
+  const empty = nothingToRun(listed, names, shard, REQUIRE_ALL);
+  if (empty?.error) {
+    console.error(`run-harness: ${empty.error}`);
+    return 1;
+  }
+  if (empty) {
+    console.log(empty.note);
+    return 0;
+  }
   const lock = lockPath();
   if (lock) {
     await acquireLock(lock, { combos: names.length });
@@ -1401,8 +1461,8 @@ async function main() {
   if (process.env.MAVEN_ARGS) console.log(`MAVEN_ARGS: ${process.env.MAVEN_ARGS}`);
   console.log(GITLEAKS ? `Secret scan: ${GITLEAKS}` : 'Secret scan skipped: HARNESS_GITLEAKS not set (not a SKIP; the combos still run)');
   console.log(
-    COMBO_TIMEOUT_MINUTES > 0
-      ? `Time limit per combo: ${COMBO_TIMEOUT_MINUTES} min (HARNESS_COMBO_TIMEOUT_MINUTES)`
+    timeoutMinutes > 0
+      ? `Time limit per combo: ${timeoutMinutes} min (HARNESS_COMBO_TIMEOUT_MINUTES)`
       : 'Time limit per combo off (HARNESS_COMBO_TIMEOUT_MINUTES)',
   );
 
@@ -1410,26 +1470,27 @@ async function main() {
   for (const name of names) {
     console.log(`> ${name} ...`);
     const started = performance.now();
+    const startedAt = Date.now();
+    const guard = createComboGuard();
     let outcome;
     try {
       const language = comboLanguage(name);
       const run = language === 'typescript' ? runNodeCombo : language === 'python' ? runPythonCombo : runCombo;
-      comboGuard = createComboGuard();
-      const limited = await withTimeLimit(() => run(name), { ms: COMBO_TIMEOUT_MINUTES * 60_000, guard: comboGuard });
+      const limited = await withTimeLimit(() => run(name), { ms: timeoutMinutes * 60_000, guard });
       if (limited.timedOut) {
-        const logPath = join(OUT_DIR, `${name}.log`);
         outcome = {
           result: 'FAIL',
-          note: `timeout: still running after ${COMBO_TIMEOUT_MINUTES} min (HARNESS_COMBO_TIMEOUT_MINUTES), its processes were killed`,
-          ...(existsSync(logPath) ? { logPath } : {}),
+          note: `timeout: still running after ${timeoutMinutes} min (HARNESS_COMBO_TIMEOUT_MINUTES), its processes were killed`,
         };
       } else {
         outcome = limited.outcome;
       }
     } catch (error) {
       outcome = { result: 'FAIL', note: error instanceof Error ? error.message : String(error) };
-    } finally {
-      comboGuard = undefined;
+    }
+    if (outcome.result === 'FAIL' && !outcome.logPath) {
+      const logPath = writeProbeNotes(name, guard.notes, startedAt);
+      if (logPath) outcome = { ...outcome, logPath };
     }
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     rows.push({ name, ...outcome, seconds });
@@ -1471,4 +1532,11 @@ function writeTimings(rows) {
   );
 }
 
-process.exitCode = await main();
+const exitCode = await main();
+process.exitCode = exitCode;
+// Review R-5 (R-P669): a process of a timed-out combo that survived its kill would keep Node running after the summary,
+// until the CI job times out (cancelled, not failed). The timer is unref'd, so it never delays a clean exit.
+setTimeout(() => {
+  console.error(`run-harness: processes the harness started are still running 30 s after the summary; exiting with code ${exitCode}`);
+  process.exit(exitCode);
+}, 30_000).unref();

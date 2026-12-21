@@ -57,3 +57,7 @@ export function jestFormatTaggedExecuted(report: unknown, tag: string): number;
 export function gatlingSourcesFolder(packageJson: unknown): string | undefined;
 /** The `node -e` program of the Gatling dry build (review F3): arguments `<sources folder> <output folder>`. */
 export const GATLING_DRY_BUILD: string;
+/** `produce` run once and shared, except that a failure (undefined) is retried once by the next call. */
+export function retryingOnce<A extends unknown[], T>(
+  produce: (...args: A) => Promise<T | undefined>,
+): (...args: A) => Promise<T | undefined>;

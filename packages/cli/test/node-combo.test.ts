@@ -11,6 +11,7 @@ import {
   nodeCheckScripts,
   nodeCountProblem,
   nodeExpectProblems,
+  retryingOnce,
   nodeHomeVar,
   nodeMajorOf,
   nodeReportArguments,
@@ -255,5 +256,29 @@ describe('harness/node-combo.mjs runners (plan 7g)', () => {
     expect(jestFormatTaggedExecuted(report, '@smoke')).toBe(2);
     expect(jestFormatTaggedExecuted(report, 'ai')).toBe(0);
     expect(() => jestFormatTaggedExecuted({}, 'docker')).toThrow(/testResults/);
+  });
+
+  it('shares one Corepack install, but retries a failed one once (R-P670)', async () => {
+    const results = [undefined, undefined, 'never'];
+    let calls = 0;
+    const install = retryingOnce(async (log: string) => {
+      calls += 1;
+      expect(log).toMatch(/^combo-/);
+      return results[calls - 1];
+    });
+    await expect(install('combo-1')).resolves.toBeUndefined();
+    await expect(install('combo-2')).resolves.toBeUndefined();
+    await expect(install('combo-3')).resolves.toBeUndefined();
+    expect(calls).toBe(2);
+    let made = 0;
+    const once = retryingOnce(async () => {
+      made += 1;
+      if (made === 1) throw new Error('registry stall');
+      return 'corepack.js';
+    });
+    await expect(once()).rejects.toThrow('registry stall');
+    const [a, b] = await Promise.all([once(), once()]);
+    expect([a, b, await once()]).toEqual(['corepack.js', 'corepack.js', 'corepack.js']);
+    expect(made).toBe(2);
   });
 });

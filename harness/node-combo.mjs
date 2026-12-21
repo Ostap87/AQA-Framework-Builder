@@ -325,3 +325,32 @@ export function harnessPackageManager(packageJson) {
 export function harnessBrowserDownloads(choices) {
   return (choices?.browsers ?? []).filter((id) => id === 'firefox' || id === 'webkit');
 }
+
+/**
+ * Review R-7 (R-P670): `produce` run once and its result shared by every caller (one Corepack install per harness
+ * run), except that a failure (undefined, or an error) is not kept: the next call runs `produce` once more, and only a second
+ * failure stays for the rest of the run.
+ */
+export function retryingOnce(produce) {
+  let pending;
+  let failures = 0;
+  return (...args) => {
+    if (pending === undefined && failures < 2) {
+      const attempt = Promise.resolve().then(() => produce(...args));
+      const failed = () => {
+        if (++failures < 2) pending = undefined;
+      };
+      pending = attempt.then(
+        (value) => {
+          if (value === undefined) failed();
+          return value;
+        },
+        (error) => {
+          failed();
+          throw error;
+        },
+      );
+    }
+    return pending;
+  };
+}

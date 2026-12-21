@@ -52,9 +52,11 @@ jobs:
   # for the py-* combos, plan 9a).
   # Plan 9i (R-P642): main runs of Dec 2026 took 151-231 min on Ubuntu and 277-298 min on Windows, before the 22 new
   # py-preset-*/py-starter-* combos (about 35 min more on a workstation), too close to the 360-min ceiling of
-  # GitHub-hosted runners on Windows. Windows therefore runs in two shards (HARNESS_SHARD=k/n: every second combo of the
-  # sorted list), each with 240 min (about half the run plus a wide margin); Ubuntu runs whole with 320 min (measured
-  # plus a margin). The harness also limits every combo (HARNESS_COMBO_TIMEOUT_MINUTES, 30 min).
+  # GitHub-hosted runners on Windows. Both platforms therefore run in two shards (HARNESS_SHARD=k/n: every second combo
+  # of the sorted list), each with 240 min (about half the run plus a wide margin; Ubuntu since the 9i follow-ups,
+  # R-P671, after a whole Ubuntu run took 221 min against its 320). The harness step stops 15 min before the job limit,
+  # so a hung run still FAILs and uploads its logs, and the harness limits every combo to 20 min
+  # (HARNESS_COMBO_TIMEOUT_MINUTES; the longest combo takes about 5 min).
   harness:
     name: harness (${{ matrix.os }}, ${{ matrix.shard }})
     strategy:
@@ -62,8 +64,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            shard: 1/1
-            shard-id: 1-of-1
+            shard: 1/2
+            shard-id: 1-of-2
+          - os: ubuntu-latest
+            shard: 2/2
+            shard-id: 2-of-2
           - os: windows-latest
             shard: 1/2
             shard-id: 1-of-2
@@ -71,7 +76,7 @@ jobs:
             shard: 2/2
             shard-id: 2-of-2
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 240 || 320 }}
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
 
@@ -202,7 +207,10 @@ jobs:
           "./$bin" version
           echo "HARNESS_GITLEAKS=$RUNNER_TEMP/gitleaks/$bin" >> "$GITHUB_ENV"
 
-      - run: npm run harness
+      - name: Run the harness
+        run: npm run harness
+        # 15 min below the job limit: a step time-out FAILs the step, so the logs below are still uploaded (R-P671).
+        timeout-minutes: 225
         env:
           # A combo whose JDK (Node.js, uv or Python) is missing fails instead of being skipped.
           HARNESS_REQUIRE_ALL: '1'
@@ -214,11 +222,15 @@ jobs:
           # with an installed browser instead of downloading Playwright's Chromium: Google Chrome on ubuntu-latest,
           # Microsoft Edge on windows-latest (both preinstalled in the runner images).
           PW_CHANNEL: ${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}
-          # The part of the combos this job runs (R-P642): 1/1 on Ubuntu, 1/2 and 2/2 on Windows.
+          # The part of the combos this job runs (R-P642, R-P671): 1/2 and 2/2 on Ubuntu and on Windows.
           HARNESS_SHARD: ${{ matrix.shard }}
+          # Minutes per combo before its processes are killed and it FAILs (R-P671): 4x the longest combo, with headroom
+          # for a cold Maven, Gradle or uv cache; a hang then costs 20 min of the job, not 30.
+          HARNESS_COMBO_TIMEOUT_MINUTES: '20'
 
       - name: Upload the harness Maven logs
-        if: failure()
+        # Also when the job is cancelled (R-P671), e.g. at its time limit.
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
           name: harness-logs-${{ matrix.os }}-${{ matrix.shard-id }}

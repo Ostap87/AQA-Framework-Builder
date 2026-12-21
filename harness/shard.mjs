@@ -20,3 +20,15 @@ export function shardCombos(names, shard) {
   if (!shard) return names;
   return [...names].sort().filter((_, i) => i % shard.count === shard.index - 1);
 }
+
+/**
+ * Review R-4 (R-P668): what to do when there is nothing to run. An empty combo list is an error (a moved combo
+ * directory or a broken checkout must not pass CI); an empty shard (more shards than combos) is a note locally, but an
+ * error with HARNESS_REQUIRE_ALL=1 (CI), where it means a wrong matrix. Undefined when there is something to run.
+ */
+export function nothingToRun(listed, names, shard, requireAll) {
+  if (listed.length === 0) return { error: 'no combo to run: harness/combos has no combo file' };
+  if (names.length > 0 || !shard) return undefined;
+  const what = `shard ${shard.index}/${shard.count} has no combo (more shards than combos)`;
+  return requireAll ? { error: `${what}; HARNESS_REQUIRE_ALL=1 makes this an error` } : { note: `Nothing to run: ${what}` };
+}
