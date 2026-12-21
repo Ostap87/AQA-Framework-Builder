@@ -117,6 +117,27 @@ describe('Dependabot and Renovate (plan 7f1d1)', () => {
     expect(gen({ vcs: ['github'], ci: ['github-actions'] }).has('.github/dependabot.yml')).toBe(false);
   });
 
+  it('Dependabot sends the Gatling packages in a pull request of their own (review M-3, R-T458)', () => {
+    const file = '.github/dependabot.yml';
+    const actions = gen({ vcs: ['github'], ci: ['github-actions'], quality: ['dependabot'], nonfunctional: ['gatling-js'] });
+    const groups = yamlOf(actions, file)['updates'][0]['groups'] as Yaml;
+    // A dependency goes to the first group it matches, so gatling comes before test-stack.
+    expect(Object.keys(groups)).toEqual(['gatling', 'test-stack']);
+    expect(groups['gatling']).toEqual({ patterns: ['@gatling.io/*'] });
+    expect(text(actions, file)).toContain('so that pull\n# request fails until the Gatling steps of that job follow the new version.\n');
+    expect(text(actions, file)).not.toContain('"');
+    // Review R2-5: the group has no update-types, so Gatling majors come in it too, not on their own.
+    expect(text(actions, file)).toContain('of their own, with all their updates, major ones\n# included: a dependency goes');
+    expect(text(actions, 'README.md')).toContain('of their own, with all their updates, major ones\nincluded: it fails');
+    const jenkins = gen({ vcs: ['github'], ci: ['jenkins'], quality: ['dependabot'], nonfunctional: ['gatling-js'] });
+    expect(Object.keys(yamlOf(jenkins, file)['updates'][0]['groups'])).toEqual(['gatling', 'test-stack']);
+    expect(text(jenkins, file)).not.toContain('Job nonfunctional');
+    expect(text(jenkins, 'README.md')).toContain('come in a pull request of their own, with all their updates, major ones\nincluded.\n');
+    const plain = gen({ vcs: ['github'], ci: ['github-actions'], quality: ['dependabot'] });
+    expect(Object.keys(yamlOf(plain, file)['updates'][0]['groups'])).toEqual(['test-stack']);
+    expect(text(plain, file)).not.toContain('Gatling');
+  });
+
   it('Renovate gets the recommended preset and one weekly group of minor and patch updates', () => {
     const tree = gen({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: ['renovate'] });
     const config = JSON.parse(text(tree, 'renovate.json')) as Record<string, any>;
@@ -125,6 +146,23 @@ describe('Dependabot and Renovate (plan 7f1d1)', () => {
     expect(gen({ vcs: ['gitlab'], ci: ['gitlab-ci'] }).has('renovate.json')).toBe(false);
   });
 
+  it('Renovate sends the Gatling packages in a pull request of their own (review R2-6)', () => {
+    const actions = gen({ vcs: ['github'], ci: ['github-actions'], quality: ['renovate'], nonfunctional: ['gatling-js'] });
+    const rules = (JSON.parse(text(actions, 'renovate.json')) as Record<string, any>)['packageRules'] as Record<string, unknown>[];
+    // A later rule wins, so the gatling group comes after the weekly one and replaces its group name.
+    expect(rules).toHaveLength(2);
+    expect(rules[1]).toMatchObject({ matchPackageNames: ['@gatling.io/*'], groupName: 'gatling' });
+    expect(rules[1]).not.toHaveProperty('matchUpdateTypes');
+    expect(rules[1]!['description']).toContain('Job nonfunctional of .github/workflows/tests.yml');
+    expect(text(actions, 'README.md')).toContain('The Gatling packages (`@gatling.io/*`) come in pull requests of their own, apart from the weekly group: they\n');
+    const gitlab = gen({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: ['renovate'], nonfunctional: ['gatling-js'] });
+    const gitlabRules = (JSON.parse(text(gitlab, 'renovate.json')) as Record<string, any>)['packageRules'] as Record<string, unknown>[];
+    expect(gitlabRules[1]!['description']).not.toContain('Job nonfunctional');
+    expect(text(gitlab, 'README.md')).toContain('come in pull requests of their own, apart from the weekly group.\n');
+    const plain = text(gen({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: ['renovate'] }), 'renovate.json');
+    expect((JSON.parse(plain) as Record<string, any>)['packageRules']).toHaveLength(1);
+    expect(plain).not.toContain('atling');
+  });
   it('neither adds a package, a script or a CI job', () => {
     for (const quality of [['dependabot'], ['renovate']]) {
       const tree = gen({ vcs: ['github'], ci: ['github-actions'], quality });
@@ -232,7 +270,7 @@ describe('Gitleaks (plan 7f1d1)', () => {
         expect(tag, path).toBe(version);
         expect(file, path).toBe(version);
       }
-      for (const [, sum] of content.matchAll(/([0-9a-f]{64}) {2}/g)) sums.add(sum!);
+      for (const [, sum] of content.matchAll(/([0-9a-f]{64}) {2}\S*gitleaks\.tar\.gz/g)) sums.add(sum!);
     }
     expect(files).toBe(Object.keys(CI_FILES).length);
     expect(urls.size).toBe(1);

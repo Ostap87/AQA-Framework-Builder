@@ -4,6 +4,36 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.31
+    date: 2026-12-21
+    source: TS starters follow-ups (review F1, F3–F5, F8)
+    summary:
+      en: 'Safer non-functional nightly runs on GitHub Actions: job nonfunctional installs the Gatling JS bundle itself (the zip is downloaded once per version into the Actions cache) and checks its SHA-256 on every run before perf:gatling uses it, and job visual warns in the run summary instead of failing while no screenshot baselines are committed; a manual run with "Record the visual baselines" records them in the Playwright image for you to commit. The README and compose.yaml now name only what the project has.'
+      uk: "Надійніші нічні нефункціональні запуски в GitHub Actions: задача nonfunctional сама ставить бандл Gatling JS (zip завантажується один раз на версію в кеш Actions) і на кожному запуску перевіряє його SHA-256, перш ніж perf:gatling його використає, а задача visual, доки еталони знімків не закомічено, попереджає в підсумку запуску замість падати; ручний запуск «Record the visual baselines» записує їх в образі Playwright, щоб ви їх закомітили. README і compose.yaml тепер називають лише те, що в проєкті є."
+    notes:
+      - en: "With Gatling JS and GitHub Actions: a zip whose SHA-256 does not match, from the cache too, is never installed and fails the job (for a cache entry, with the `gh cache delete` command); the cache key holds the start of the SHA-256. The job fails when `@gatling.io/cli` is no longer the version of the bundle in the workflow (3.16.102), until the version and the SHA-256 in its Gatling steps follow it; job tests checks the same on pull requests, after the tests, so a Dependabot or Renovate bump fails before it is merged. It also fails when `GATLING_HOME` is set to anything other than `~/.gatling`. Dependabot and Renovate send the `@gatling.io/*` updates in a pull request of their own (group `gatling`), with any CI."
+        uk: "З Gatling JS і GitHub Actions: zip із невідповідним SHA-256, зокрема з кешу, не встановлюється, а задача падає (для запису кешу — з командою `gh cache delete`); ключ кешу містить початок SHA-256. Задача падає, коли `@gatling.io/cli` має іншу версію, ніж бандл у workflow (3.16.102), доки версію й SHA-256 у її кроках Gatling не оновлено; задача tests перевіряє те саме на pull request, після тестів, тож оновлення від Dependabot чи Renovate падає ще до злиття. Вона також падає, якщо `GATLING_HOME` задано не як `~/.gatling`. Dependabot і Renovate надсилають оновлення `@gatling.io/*` окремим pull request (група `gatling`), з будь-яким CI."
+      - en: "With the screenshot comparison and GitHub Actions: once the baselines are committed, set the repository variable `VISUAL_REQUIRE_BASELINES` to `true` (or `1`, `yes`, in any case), so that a run that finds no `*-snapshots/` folder fails instead of warning; any value other than these and `false`, `0`, `no` is taken as `false`, with a warning. The job looks for Playwright's default `<spec>-snapshots/` folders: with `snapshotPathTemplate` or `snapshotDir` in `playwright.config.ts`, change the search in its \"Look for committed baselines\" step. The `visual-baselines` artifact is kept 7 days, like the reports. The README and the visual spec re-record the baselines through the test:visual script (`npm run test:visual -- --update-snapshots=all`)."
+        uk: "З порівнянням знімків екрана й GitHub Actions: щойно еталони закомічено, задайте змінну репозиторію `VISUAL_REQUIRE_BASELINES` зі значенням `true` (або `1`, `yes`, у будь-якому регістрі), і запуск, що не знаходить жодної теки `*-snapshots/`, падатиме замість попереджати; будь-яке інше значення, крім цих і `false`, `0`, `no`, вважається `false` з попередженням. Задача шукає типові теки Playwright `<spec>-snapshots/`: якщо в `playwright.config.ts` задано `snapshotPathTemplate` чи `snapshotDir`, змініть пошук у її кроці «Look for committed baselines». Артефакт `visual-baselines` зберігається 7 днів, як і звіти. README і візуальний spec перезаписують еталони через скрипт test:visual (`npm run test:visual -- --update-snapshots=all`)."
+      - en: The README lists, under "Added by the chosen options", the files of the non-functional, accessibility and infrastructure options and points only to the sections it has; the Quick start, the project tree and the "Put …" hint name only the web or API code the project contains, and the screenshot comparison names the CI artifact with the actual and expected images (`visual-reports` on GitHub Actions, `nonfunctional-reports` on Azure Pipelines). The `compose.yaml` header lists only the fixed image versions of its own services and takes its tag example from the chosen database.
+        uk: README у розділі «Added by the chosen options» перелічує файли опцій нефункціональних перевірок, доступності й інфраструктури та вказує лише на наявні розділи; Quick start, дерево проєкту й підказка «Put …» згадують лише наявний веб- чи API-код, а опис порівняння знімків називає артефакт CI з фактичними й очікуваними зображеннями (`visual-reports` у GitHub Actions, `nonfunctional-reports` в Azure Pipelines). Заголовок `compose.yaml` перелічує фіксовані версії лише власних сервісів, а приклад тегу бере з обраної бази даних.
+      - en: "Only generated files change (`.github/workflows/tests.yml`, README.md, compose.yaml, `.github/dependabot.yml`, renovate.json and the visual spec), plus the catalogVersion string; no version changes. The other CI systems (GitLab CI, CircleCI, Bitbucket Pipelines, Jenkins, Azure Pipelines, TeamCity) are not changed yet: their first perf:gatling run still downloads the bundle without a checksum, and their screenshot comparison fails until baselines are committed."
+        uk: "Змінюються лише згенеровані файли (`.github/workflows/tests.yml`, README.md, compose.yaml, `.github/dependabot.yml`, renovate.json і візуальний spec) та рядок catalogVersion; версії не змінилися. Інші CI (GitLab CI, CircleCI, Bitbucket Pipelines, Jenkins, Azure Pipelines, TeamCity) поки не змінено: їхній перший запуск perf:gatling, як і раніше, завантажує бандл без перевірки контрольної суми, а їхнє порівняння знімків падає, доки еталони не закомічено."
+    changes:
+      options:
+        changed:
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: gatling-js
+            name: Gatling JS
+            output: true
+          - id: playwright-visual
+            name: Playwright screenshot comparison
+            output: true
+          - id: podman
+            name: Podman
+            output: true
   - catalogVersion: 2026.12.30
     date: 2026-12-20
     source: "Пункти 31–32: hardening (Playwright 1.66.0, GitHub Actions)"

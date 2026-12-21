@@ -164,6 +164,86 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(testsService).not.toMatch(/^ {6}- [A-Z_]+=/m);
   });
 
+  it('the header of compose.yaml names the image tags of its own services only (review F5)', () => {
+    const header = (tree: FileTree): string => text(tree, 'compose.yaml').split('services:')[0]!;
+    expect(header(gen(combo('ts-infra-docker-single')))).toContain(
+      '# The image tags are the ones of the @docker tests. Fixed versions: Playwright.\n' +
+        '# The database tags follow a version line (postgres:17-alpine, for example).\n',
+    );
+    expect(header(gen(withChoices('ts-infra-docker-single', { db: [], infrastructure: ['docker'] })))).not.toContain(
+      'image tags',
+    );
+    const starter = header(gen(combo('ts-starter-web-infrastructure-single')));
+    expect(starter).toContain('Fixed versions: Playwright, Keycloak, and Vault.\n');
+    expect(starter).not.toMatch(/LocalStack|database|broker/);
+    const many = gen(
+      withChoices('ts-infra-docker-single', {
+        db: ['mysql', 'mongodb'],
+        protocols: ['kafka', 'rabbitmq'],
+        infrastructure: ['docker', 'hashicorp-vault', 'aws-secrets-manager'],
+      }),
+    );
+    expect(header(many)).toContain('Fixed versions: Vault, LocalStack, Kafka, and RabbitMQ.\n');
+    expect(header(many)).toContain('version line (mysql:8.4, for example)');
+  });
+
+  it('the README names the files of the chosen options and the sections it points to exist (review F5)', () => {
+    const NAMED =
+      /^(Dockerfile|compose\.yaml|infra\/keycloak\/|(?:.*\/)?src\/(?:auth|secrets|infra|docker)\/|(?:.*\/)?tests\/(?:infra|nonfunctional)\/)/;
+    const combos = [
+      'ts-infra-auth-multi',
+      'ts-infra-cloud-single',
+      'ts-infra-docker-single',
+      'ts-infra-no-examples-single',
+      'ts-infra-secrets-single',
+      'ts-nf-a11y-visual-single',
+      'ts-nf-load-multi',
+      'ts-nf-no-examples-single',
+      'ts-starter-minimal-single',
+      'ts-starter-web-api-multi',
+      'ts-starter-web-infrastructure-single',
+      'ts-starter-web-nonfunctional-single',
+    ];
+    for (const name of combos) {
+      const tree = gen(combo(name));
+      const all = paths(tree);
+      const readme = text(tree, 'README.md');
+      // Every pointer of the form (see "A" and "B") names a section of the README.
+      for (const [, section] of readme.matchAll(/\(see ((?:"[^"]+"(?:,? and |, )?)+)\)/g)) {
+        for (const [, title] of section!.matchAll(/"([^"]+)"/g)) {
+          expect(readme, `${name}: ${title}`).toContain(`\n## ${title}\n`);
+        }
+      }
+      const start = readme.indexOf('Added by the chosen options');
+      const added =
+        start < 0
+          ? []
+          : readme
+              .slice(start, readme.indexOf('\n\n', readme.indexOf('\n- ', start)))
+              .split('\n')
+              .filter((line) => line.startsWith('- `'));
+      const named = added.flatMap((line) =>
+        [...line.slice(0, line.indexOf('`:') + 1).matchAll(/`([^`]+)`/g)].map((m) => m[1]!),
+      );
+      for (const path of named) {
+        expect(all.some((p) => p === path || p.startsWith(path)), `${name}: ${path}`).toBe(true);
+      }
+      const folders = new Set(all.map((p) => NAMED.exec(p)?.[1]).filter((p): p is string => p !== undefined));
+      for (const folder of folders) expect(named, `${name}: ${folder}`).toContain(folder);
+      const specs = /^└── tests\/ +specs \(\*\.spec\.ts\): (.+)$/m.exec(readme)?.[1];
+      for (const entry of specs?.split(', ') ?? []) {
+        expect(all, `${name}: tests/${entry}`).toContainEqual(expect.stringMatching(new RegExp(`^tests/${entry}`)));
+      }
+    }
+    const starter = text(gen(combo('ts-starter-web-infrastructure-single')), 'README.md');
+    expect(starter).toContain('and the web examples run against it.');
+    expect(starter).toContain('specs (*.spec.ts): web/, config.spec.ts\n');
+    expect(starter).toContain('Put page objects in `src/pages` and specs in `tests/`.');
+    expect(starter).toContain(
+      '`VAULT_NAMESPACE`). `docker compose --profile secrets up -d` starts a dev server.\n\nThe smoke tests use',
+    );
+  });
+
   it('no file carries a secret: credentials come from the environment, the local containers have marked passwords', () => {
     const tree = gen(combo('ts-infra-no-examples-single'));
     const example = text(tree, '.env.example');

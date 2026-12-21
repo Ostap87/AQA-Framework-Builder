@@ -106,8 +106,10 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       expect(scripts(tree).audit, pm).toBe(audit);
       const readme = text(tree, 'README.md');
       expect(readme, pm).toContain(audit);
-      const exec = { npm: 'npx', pnpm: 'pnpm exec', yarn: 'yarn' }[pm];
-      expect(readme, pm).toContain(`${exec} playwright test --grep @visual --update-snapshots=all`);
+      // Review L-9: re-recorded through the script, like the GitHub Actions recording (npm needs `--`).
+      const record = `${pm} run test:visual${pm === 'npm' ? ' --' : ''} --update-snapshots=all`;
+      expect(readme, pm).toContain(`After an intended change, \`${record}\` rewrites them.`);
+      expect(text(tree, 'tests/web/visual.spec.ts'), pm).toContain(`re-record them all with \`${record}\`.`);
       for (const command of Object.values(scripts(tree))) expect(command, pm).not.toMatch(/\bnpx\b/);
       // npx is npm's pm.exec; with pnpm and Yarn no generated file of the step may name it.
       if (pm === 'npm') continue;
@@ -196,6 +198,150 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       const workflow = parse(content) as { jobs: Record<string, { container?: { image: string } }> };
       expect(Object.keys(workflow.jobs)).toEqual(['tests', 'visual']);
       expect(workflow.jobs['visual']!.container!.image).toBe('mcr.microsoft.com/playwright:v1.66.0-noble');
+    });
+
+    type Step = { id?: string; name?: string; if?: string; uses?: string; run?: string; with?: Record<string, string>; env?: Record<string, string> };
+    const jobSteps = (content: string, job: string): Step[] =>
+      (parse(content) as { jobs: Record<string, { steps: Step[] }> }).jobs[job]!.steps;
+
+    it('installs the Gatling bundle on GitHub Actions from a cached or downloaded zip whose SHA-256 is checked on every run (R-T450, R-T456)', () => {
+      const version = catalog.options.find((o) => o.id === 'gatling-js')!.versions[0]!.version;
+      const content = text(gen(select({ nonfunctional: ALL, ci: ['github-actions'] })), CI['github-actions']!.file);
+      const steps = jobSteps(content, 'nonfunctional');
+      const index = (predicate: (s: Step) => boolean): number => steps.findIndex(predicate);
+      const zip = `~/.cache/gatling/gatling-js-bundle-${version}-Linux-x64.zip`;
+      const restore = steps[index((s) => s.id === 'gatling-cache')]!;
+      const download = steps[index((s) => s.name === `Download the Gatling bundle (${version})`)]!;
+      const install = steps[index((s) => s.id === 'gatling-bundle')]!;
+      const save = steps[index((s) => s.uses === 'actions/cache/save@v6')]!;
+      const perf = steps[index((s) => s.run === 'npm run perf:gatling')]!;
+      // The zip is cached, not the installed tree, and its key changes with the SHA-256 (review M-1, L-4).
+      expect(restore).toMatchObject({ uses: 'actions/cache/restore@v6', with: { path: zip, key: `gatling-js-bundle-${version}-Linux-x64-cdb22ecddadb` } });
+      expect(save.with).toEqual({ path: zip, key: '${{ steps.gatling-cache.outputs.cache-primary-key }}' });
+      expect(download.if).toBe("steps.gatling-cache.outputs.cache-hit != 'true'");
+      expect(download.run).toBe(`curl -sSfL --retry 3 --create-dirs -o ${zip} https://github.com/gatling/gatling-js/releases/download/v${version}/gatling-js-bundle-${version}-Linux-x64.zip`);
+      // The check and the install run on a hit too: a cached zip is trusted no more than a downloaded one.
+      expect(install.if).toBeUndefined();
+      expect(install.run).toContain(`zip="$HOME/.cache/gatling/gatling-js-bundle-${version}-Linux-x64.zip"`);
+      expect(install.run).toMatch(/if ! echo "[0-9a-f]{64} {2}\$zip" \| sha256sum -c -; then\n/);
+      expect(install.run).toContain('gh cache delete $CACHE_KEY');
+      expect(install.run).toMatch(/\n {2}exit 1\nfi\nnpx gatling install "\$zip"\n$/);
+      expect(save.if).toBe("steps.gatling-cache.outputs.cache-hit != 'true' && steps.gatling-bundle.outcome == 'success'");
+      // Without the checked bundle the Gatling CLI would download one itself, unchecked: the run is skipped instead.
+      expect(perf.if).toBe("!cancelled() && steps.gatling-bundle.outcome == 'success'");
+      expect(index((s) => s.id === 'gatling-cache')).toBeLessThan(index((s) => s.run === 'npm run test:a11y'));
+      expect(index((s) => s.run === 'npm run perf:k6')).toBeGreaterThan(0);
+      expect(steps[index((s) => s.run === 'npm run perf:k6')]!.if).toBe('!cancelled()');
+      // QA QT-1 (R-T455): a bumped @gatling.io/cli (Dependabot) would find the old bundle in the cache and download its own
+      // one unchecked, so the job fails first; the check comes after the install and before the cache. Review L-8: so does
+      // a GATLING_HOME that sends the CLI to another folder.
+      const check = steps[index((s) => s.name?.startsWith('Check that the Gatling bundle') === true)]!;
+      expect(check.if).toBeUndefined();
+      expect(check.run).toContain(`cli="$(node -p "require('@gatling.io/cli/package.json').version")"`);
+      expect(check.run).toContain(`if [ "$cli" != '${version}' ]; then`);
+      expect(check.run).toMatch(/::error title=Gatling bundle::@gatling.*\n\s+exit 1\n/);
+      expect(check.run).toContain('if [ -n "${GATLING_HOME:-}" ] && [ "$GATLING_HOME" != "$HOME/.gatling" ]; then');
+      expect(check.run).toMatch(/::error title=Gatling bundle::GATLING_HOME.*\n\s+exit 1\n/);
+      expect(steps.indexOf(check)).toBeGreaterThan(index((s) => s.name === 'Install the dependencies'));
+      expect(steps.indexOf(check)).toBeLessThan(index((s) => s.id === 'gatling-cache'));
+      // One version everywhere, the one of @gatling.io/cli in package.json (single and multi); a bump of gatling-js
+      // fails here until its SHA-256 is added to BUNDLE_SHA256 and the template.
+      const BUNDLE_SHA256: Record<string, string> = { '3.16.102': 'cdb22ecddadb60489296a74f980d9fb67e277720a909e26d4bfb6cf1e4f7e236' };
+      for (const structure of ['single', 'multi'] as const) {
+        const tree = gen(select({ nonfunctional: ALL, ci: ['github-actions'] }, { structure }));
+        const workflow = text(tree, CI['github-actions']!.file);
+        const cli = (JSON.parse(text(tree, 'package.json')) as { devDependencies: Record<string, string> }).devDependencies['@gatling.io/cli'];
+        expect(cli, structure).toBe(version);
+        const pinned = [...workflow.matchAll(/gatling-js-bundle[-/](\d+\.\d+\.\d+)|Gatling bundle \((\d+\.\d+\.\d+)|!= '(\d+\.\d+\.\d+)'/g)];
+        expect(pinned.length, structure).toBe(15);
+        expect([...new Set(pinned.map((m) => m[1] ?? m[2] ?? m[3]))], structure).toEqual([cli]);
+        const sha = BUNDLE_SHA256[cli!];
+        expect(workflow.match(/[0-9a-f]{64}/g), structure).toEqual([sha]);
+        expect(workflow.match(/Linux-x64-([0-9a-f]+)$/m)?.[1], structure).toBe(sha?.slice(0, 12));
+      }
+      const without = text(gen(select({ nonfunctional: ALL.filter((id) => id !== 'gatling-js'), ci: ['github-actions'] })), CI['github-actions']!.file);
+      expect(without).not.toMatch(/gatling|actions\/cache/);
+    });
+
+    it('checks the Gatling bundle version on pull requests too, at the end of job tests (R-T458)', () => {
+      const version = catalog.options.find((o) => o.id === 'gatling-js')!.versions[0]!.version;
+      const content = text(gen(select({ nonfunctional: ALL, ci: ['github-actions'] })), CI['github-actions']!.file);
+      const steps = jobSteps(content, 'tests');
+      const guard = steps.find((s) => s.name === `Check that the Gatling bundle (${version}) of job nonfunctional matches the installed Gatling CLI`)!;
+      // Review M-3: the nightly check alone would let a Dependabot bump of @gatling.io/cli merge green. Review R2-1: last,
+      // after a failed step too, so the suite still runs and reports on such a pull request.
+      expect(guard.if).toBe("!cancelled() && github.event_name == 'pull_request'");
+      expect(steps.indexOf(guard)).toBe(steps.length - 1);
+      expect(steps.indexOf(guard)).toBeGreaterThan(steps.findIndex((s) => s.name === 'Upload the reports'));
+      const nightly = jobSteps(content, 'nonfunctional').find((s) => s.name === `Check that the Gatling bundle (${version}) matches the installed Gatling CLI`)!;
+      const versionCheck = (run: string): string => run.split('\nfi\n')[0]!.replace(/::error.*/, '');
+      expect(versionCheck(guard.run!)).toBe(versionCheck(nightly.run!));
+      expect(guard.run).toMatch(/::error title=Gatling bundle::@gatling\.io\/cli is \$cli, but job nonfunctional installs the Gatling bundle .*\n\s+exit 1\nfi\n$/);
+      const without = jobSteps(text(gen(select({ nonfunctional: ['k6'], ci: ['github-actions'] })), CI['github-actions']!.file), 'tests');
+      expect(without.some((s) => s.name?.includes('Gatling'))).toBe(false);
+    });
+
+    it('compares screenshots on GitHub Actions only once baselines are committed, and records them on a manual run (R-T452)', () => {
+      const content = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), CI['github-actions']!.file);
+      const workflow = parse(content) as {
+        on: { workflow_dispatch: { inputs: Record<string, { type: string; default: unknown }> } };
+        jobs: { visual: { env: Record<string, string> } };
+      };
+      expect(workflow.on.workflow_dispatch.inputs['record-visual-baselines']).toMatchObject({ type: 'boolean', default: false });
+      expect(workflow.jobs.visual.env['RECORD_BASELINES']).toBe('${{ inputs.record-visual-baselines == true }}');
+      const steps = jobSteps(content, 'visual');
+      const baselines = steps.find((s) => s.id === 'baselines')!;
+      expect(baselines.run).toContain("-type f -path '*-snapshots/*'");
+      // Review M-2: no baselines warns in the annotations and in the run summary, and fails once the repository says
+      // that baselines must exist; the comment names the Playwright settings that move them.
+      expect(baselines.env).toEqual({ VISUAL_REQUIRE_BASELINES: '${{ vars.VISUAL_REQUIRE_BASELINES }}' });
+      expect(baselines.run).not.toContain('::notice');
+      expect(baselines.run).toContain('echo "::warning title=No visual baselines yet::$message $record"');
+      expect(baselines.run).toContain("printf '### No visual baselines yet\\n\\n%s %s %s\\n' \"$message\" \"$record\" \"$hint\" >> \"$GITHUB_STEP_SUMMARY\"");
+      expect(baselines.run).toMatch(
+        /if \[ "\$require" = true \]; then\n.*\n {6}echo "::error title=Visual baselines missing::\$message"\n {6}printf .*>> "\$GITHUB_STEP_SUMMARY"\n {6}exit 1\n {4}fi\n/,
+      );
+      // Review R2-2: the variable is read without regard to case and blanks, and an unknown value warns.
+      expect(baselines.run).toContain(
+        `case "$(printf '%s' "$VISUAL_REQUIRE_BASELINES" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in\n` +
+          '  true | 1 | yes) require=true ;;\n' +
+          "  '' | false | 0 | no) ;;\n" +
+          '  *) echo "::warning title=VISUAL_REQUIRE_BASELINES::',
+      );
+      expect(content).toMatch(/# snapshotPathTemplate or snapshotDir in playwright\.config\.ts, change the -path pattern[^\n]*\n[^\n]*\n {6}- name: Look for committed baselines\n/);
+      const active = "steps.baselines.outputs.found == 'true' || env.RECORD_BASELINES == 'true'";
+      // Nothing is installed or run without baselines, so a project without them passes with the warning.
+      for (const step of steps.slice(steps.indexOf(baselines) + 1)) expect(step.if, step.name ?? step.uses).toMatch(/baselines|RECORD_BASELINES/);
+      expect(steps.find((s) => s.name === 'Install the dependencies')!.if).toBe(active);
+      expect(steps.find((s) => s.run === 'npm run test:visual')!.if).toBe("steps.baselines.outputs.found == 'true' && env.RECORD_BASELINES != 'true'");
+      // Never recorded on the schedule: that would accept any change as the new baseline. QA QT-6: through the script, so
+      // the recording runs exactly the tests and options of test:visual (npm needs `--` before the extra argument).
+      expect(steps.find((s) => s.name === 'Record the visual baselines')).toMatchObject({
+        if: "env.RECORD_BASELINES == 'true'",
+        run: 'npm run test:visual -- --update-snapshots=all',
+      });
+      for (const buildtool of ['pnpm', 'yarn']) {
+        const other = jobSteps(text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'], buildtool: [buildtool] })), CI['github-actions']!.file), 'visual');
+        expect(other.find((s) => s.name === 'Record the visual baselines')!.run, buildtool).toBe(`${buildtool} run test:visual --update-snapshots=all`);
+      }
+      expect(steps.find((s) => s.name === 'Upload the recorded baselines')!.with).toMatchObject({ name: 'visual-baselines', 'if-no-files-found': 'error' });
+      expect(content).toContain('# - manually with "Record the visual baselines"');
+      const readme = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), 'README.md');
+      expect(readme).toContain('"Record the visual baselines"');
+      expect(readme).toContain('run summary, that there is nothing to compare');
+      expect(readme).toContain('Then set the repository variable `VISUAL_REQUIRE_BASELINES` to `true`');
+      expect(readme).toContain('The variable also takes `1` or `yes`, in any case;');
+      expect(readme).toContain('`snapshotPathTemplate` or `snapshotDir` in `playwright.config.ts`');
+      // QA QT-4: the README names the artifact of each CI that has its own name for it.
+      expect(readme).toContain('images (`test-results/`) as an artifact\n  (`visual-reports` on GitHub Actions).');
+      const azure = text(gen(select({ nonfunctional: ['playwright-visual'], vcs: ['azure-repos'], ci: ['azure-pipelines'] })), 'README.md');
+      expect(azure).toContain('as an artifact\n  (in `nonfunctional-reports` on Azure Pipelines).');
+      const gitlabReadme = text(gen(select({ nonfunctional: ['playwright-visual'], vcs: ['gitlab'], ci: ['gitlab-ci'] })), 'README.md');
+      expect(gitlabReadme).toContain('images (`test-results/`) as an artifact.\n');
+      // Without the screenshot comparison, or on another CI, neither the input nor the text.
+      const without = text(gen(select({ nonfunctional: ['axe-playwright'], ci: ['github-actions'] })), CI['github-actions']!.file);
+      expect(without).not.toMatch(/record-visual-baselines|RECORD_BASELINES|Record the visual baselines/);
+      expect(text(gen(select({ nonfunctional: ['playwright-visual'], vcs: ['gitlab'], ci: ['gitlab-ci'] })), 'README.md')).not.toContain('Record the visual baselines');
     });
 
     it('adds only OSV-Scanner and the audit with the dependency audit alone', () => {

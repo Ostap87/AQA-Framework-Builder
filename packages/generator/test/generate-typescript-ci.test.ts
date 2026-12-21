@@ -117,7 +117,7 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
       const uses = (prefix: string) => job['steps'].filter((s: any) => String(s['uses']).startsWith(prefix));
       expect(uses('actions/checkout@').map((s: any) => s['with']['persist-credentials']), name).toEqual([false]);
       expect(uses('actions/upload-artifact@').map((s: any) => s['with']['retention-days']), name).toEqual(
-        ['sonar', 'secrets'].includes(name) ? [] : [7],
+        ['sonar', 'secrets'].includes(name) ? [] : name === 'visual' ? [7, 7] : [7],
       );
     }
     expect(text(ciProject('jenkins'), 'Jenkinsfile')).toContain("buildDiscarder(logRotator(numToKeepStr: '30', artifactDaysToKeepStr: '7'))");

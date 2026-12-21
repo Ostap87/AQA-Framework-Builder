@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { applyPreset, applyRequiredDefaults, defaultSelection, resolve, validateCatalog, validateSelection } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
+import { generate } from '@fb/generator';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
+import { fsTemplateSource } from '../src/fs-templates.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
@@ -177,6 +179,40 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
         expect(starter.summary.uk, `${starter.id} ${option.id}`).toContain(option.license.spdx);
       }
     }
+  });
+
+  it('starters name only scripts their project has and warn of every licence the catalog has not verified (review F8)', () => {
+    // A whole script name, more than one colon included (QA QT-2), without the punctuation after it.
+    const SCRIPT_NAME = /(?<![\w@./-])(?:test|perf|security):[a-z0-9:-]*[a-z0-9]/g;
+    expect('test:visual:ci, perf:gatling: and (security:zap).'.match(SCRIPT_NAME)).toEqual(['test:visual:ci', 'perf:gatling', 'security:zap']);
+    const templates = fsTemplateSource(join(REPO, 'templates', 'typescript'));
+    const named = new Set<string>();
+    for (const starter of ts.starters ?? []) {
+      const combo = JSON.parse(readFileSync(join(COMBOS, `${starter.harnessCombo}.json`), 'utf8'));
+      const resolved = resolve(ts, { language: 'typescript', project: combo.project, structure: starter.structure, choices: starter.choices });
+      const tree = generate(resolved, templates, { generatorVersion: '0.1.0' });
+      // Every package.json: the root one and, in a multi-package project, those of the packages.
+      const scripts = [...tree]
+        .filter(([path]) => path === 'package.json' || path.endsWith('/package.json'))
+        .flatMap(([, file]) => {
+          const content = typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
+          return Object.keys((JSON.parse(content) as { scripts?: Record<string, string> }).scripts ?? {});
+        });
+      expect(scripts.length, starter.id).toBeGreaterThan(0);
+      for (const summary of [starter.summary.en, starter.summary.uk]) {
+        for (const [script] of summary.matchAll(SCRIPT_NAME)) {
+          named.add(script);
+          expect(scripts, `${starter.id} names ${script}`).toContain(script);
+        }
+      }
+      for (const { option } of resolved.options) {
+        if (!option.details?.en.includes('NOT VERIFIED')) continue;
+        expect(starter.summary.en, `${starter.id} ${option.id}`).toContain('NOT VERIFIED');
+        expect(starter.summary.uk, `${starter.id} ${option.id}`).toContain('НЕ ПЕРЕВІРЕНО');
+      }
+    }
+    // The pattern still finds the runs the web starters name.
+    expect([...named].sort()).toEqual(expect.arrayContaining(['perf:gatling', 'test:a11y', 'test:docker', 'test:visual']));
   });
 
   it('has the fourteen domain presets of plan 7i1b in the Java order, each equal to its harness combo and valid', () => {
