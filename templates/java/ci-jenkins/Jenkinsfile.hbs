@@ -27,7 +27,8 @@ pipeline {
   options {
     timestamps()
     timeout(time: 60, unit: 'MINUTES')
-    buildDiscarder(logRotator(numToKeepStr: '30'))
+    // The archived reports can hold traces (typed values, request headers): their files go after 7 days.
+    buildDiscarder(logRotator(numToKeepStr: '30', artifactDaysToKeepStr: '7'))
     disableConcurrentBuilds()
   }
 

@@ -817,7 +817,9 @@ test("the Catalog panel tells what's new, and importing an older export says how
   const whatsNew = catalog.getByText(/^What's new in catalog \d+(\.\d+)+ \(\d{4}-\d{2}-\d{2}\)$/);
   await whatsNew.click();
   await expect(catalog.locator('details')).toHaveAttribute('open', '');
-  await expect(catalog.locator('details')).toContainText(/New options|Changed options|No options, steps or presets changed in this release\./);
+  await expect(catalog.locator('details')).toContainText(
+    /New (options|steps|starters|domain presets|versions)|Status changed|Moved to another step|Generated output changed|Deprecated|Removed (options|steps|starters|domain presets)|No options, steps or presets changed in this release\./,
+  );
 
   const older = { ...(JSON.parse(exported.bytes.toString('utf8')) as object), catalogVersion: '2026.12.19' };
   await page.locator('input[type="file"]').setInputFiles({
