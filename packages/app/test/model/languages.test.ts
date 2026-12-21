@@ -63,8 +63,8 @@ function changedJavaState(): AppState {
 }
 
 describe('bundled languages', () => {
-  it('offers Java first, then TypeScript, then Python (plan 9a)', () => {
-    expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript', 'python']);
+  it('offers Java first, then TypeScript, Python and C# (plans 9a, 10a)', () => {
+    expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript', 'python', 'csharp']);
     expect(ts.structures).toEqual(['single', 'multi']);
     expect(supportedStructures(java)).toEqual(['single', 'multi']);
     expect(supportedStructures(ts)).toEqual(['single', 'multi']);

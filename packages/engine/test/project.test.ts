@@ -107,7 +107,7 @@ describe('validateProject', () => {
   it('flags a non-boolean includeExamples for every language', () => {
     for (const value of [['x'], 'yes', 1, null, undefined]) {
       const p = { ...valid, includeExamples: value } as unknown as ProjectInfo;
-      for (const language of ['java', 'typescript', 'python'] as const) {
+      for (const language of ['java', 'typescript', 'python', 'csharp'] as const) {
         expect(validateProject(p, language).map((e) => e.field)).toEqual(['includeExamples']);
       }
     }

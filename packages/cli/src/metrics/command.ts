@@ -12,7 +12,7 @@ import { compareNpmVersions } from '../freshness/semver.ts';
 import { packageRegistryOf } from '../freshness/targets.ts';
 import type { PackageRegistry } from '../freshness/targets.ts';
 import { loadCatalogFromDir, loadSchemas } from '../fs-catalog.ts';
-import { catalogLanguageOf } from '../language-support.ts';
+import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { GithubNotFoundError, httpGithubClient } from './github.ts';
 import type { GithubClient } from './github.ts';
@@ -110,7 +110,9 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   }
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
-  const registry = packageRegistryOf(await catalogLanguageOf(dir));
+  const language = await catalogLanguageOf(dir);
+  rejectUnsupportedLanguage('metrics', language, 'catalogs', `the wizard shows no GitHub metrics for ${dir}.`);
+  const registry = packageRegistryOf(language);
   const catalog = await loadCatalogFromDir(dir);
   const optionRepos = [...new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])))].sort();
   const packageVersions = catalogPackages(catalog, registry);

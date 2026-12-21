@@ -16,7 +16,7 @@ const LANGUAGES = readdirSync(join(ROOT, 'catalog'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name as Language)
   .sort();
-const EXPECTED_LANGUAGES: Language[] = ['java', 'typescript', 'python'];
+const EXPECTED_LANGUAGES: Language[] = ['java', 'typescript', 'python', 'csharp'];
 
 describe('bundled catalog', () => {
   it('deep-equals the catalog loaded from disk', async () => {
