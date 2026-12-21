@@ -1380,13 +1380,25 @@ Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
 
 Nightly and on manual runs, never on {{#if has.gitlabCi}}merge{{else}}pull{{/if}} requests, a separate non-functional job runs{{#each ciTaggedRuns}} `{{@root.py.pm.ciRun}}pytest -m {{this}}`{{#unless @last}},{{/unless}}{{/each}}{{#if has.pipAudit}}{{#if ciTaggedRuns.length}} and{{/if}} `{{py.pm.ciRun}}pip-audit --skip-editable`{{/if}},
-each after a failed one too{{#if ciTaggedRuns.length}} (a tagged run writes its JUnit results to `test-results/junit-<tag>.xml`){{/if}}, and keeps `nonfunctional-reports/`.{{#if (or has.toxiproxy has.visualComparator)}} The{{#if has.toxiproxy}} `docker`{{/if}}{{#if has.toxiproxy}}{{#if has.visualComparator}} and{{/if}}{{/if}}{{#if has.visualComparator}} `visual`{{/if}} tests run only
-locally{{#if has.visualComparator}} (screenshots differ between machines){{/if}}.{{/if}}{{#if ciWithoutDocker}}{{#each ciDockerOnlyRuns}} The `{{this}}` tests
+each after a failed one too{{#if ciTaggedRuns.length}} (a tagged run writes its JUnit results to `test-results/junit-<tag>.xml`){{/if}}, and keeps `nonfunctional-reports/`.{{#if has.githubActions}}{{#if has.visualComparator}} The `visual` tests run only
+locally (screenshots differ between machines).{{/if}}{{else}}{{#if (or has.toxiproxy has.visualComparator)}} The{{#if has.toxiproxy}} `docker`{{/if}}{{#if has.toxiproxy}}{{#if has.visualComparator}} and{{/if}}{{/if}}{{#if has.visualComparator}} `visual`{{/if}} tests run only
+locally{{#if has.visualComparator}} (screenshots differ between machines){{/if}}.{{/if}}{{/if}}{{#if ciWithoutDocker}}{{#each ciDockerOnlyRuns}} The `{{this}}` tests
 need the docker CLI, so they run only on the CIs whose job has Docker (GitHub Actions, Azure Pipelines, Jenkins,
 TeamCity), not on {{@root.ciWithoutDocker}}{{#unless @root.ciTaggedRunsNoDocker.length}}{{#unless @root.has.pipAudit}}, which
 therefore have no non-functional job{{/unless}}{{/unless}}.{{/each}}{{/if}}{{#if has.circleci}}{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}} On CircleCI the
 non-functional job runs only in the nightly pipeline (`nightly = true`, which also runs the full suite): trigger the
 pipeline with that parameter to run it by hand.{{/if}}{{/if}}
+{{/if}}
+{{#if has.githubActions}}
+{{#if (or has.docker has.podman (includes collectedTaggedRuns "docker"))}}
+
+Nightly and on manual runs, never on pull requests, the `docker` job of GitHub Actions{{#if (or has.docker has.podman)}} checks `compose.yaml` with
+`docker compose config -q` and builds the `Dockerfile` with `docker build` under a local tag, never pushed{{#if has.podman}} (the
+runner has Docker, not Podman; both read the same files){{/if}}{{#if (includes collectedTaggedRuns "docker")}}. It{{/if}}{{/if}}{{#if (includes collectedTaggedRuns "docker")}} runs the `docker` tests
+(`{{py.pm.ciRun}}pytest -m docker`) only when the repository variable `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any
+case; Settings > Secrets and variables > Actions > Variables), because they start their own containers and pull their
+images; otherwise the job says in its summary how to enable them{{/if}}.
+{{/if}}
 {{/if}}
 {{#if has.sonar}}
 

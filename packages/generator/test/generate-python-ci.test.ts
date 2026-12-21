@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { resolve } from '@fb/engine';
 import type { Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
@@ -33,6 +34,8 @@ const CI_FILES: Record<string, { file: string; yaml: boolean; vcs: string }> = {
   'bitbucket-pipelines': { file: 'bitbucket-pipelines.yml', yaml: true, vcs: 'bitbucket' },
 };
 const CI_PATHS = new Set(Object.values(CI_FILES).map((c) => c.file));
+const uploadsOf = (job: Record<string, any>): Record<string, any>[] =>
+  job.steps.filter((s: Record<string, any>) => typeof s.uses === 'string' && s.uses.startsWith('actions/upload-artifact@'));
 
 describe('Python CI templates (plan 9a)', () => {
   const ciProject = (ci: string, extra: Record<string, string[]> = {}): FileTree => gen({ vcs: [CI_FILES[ci]!.vcs], ci: [ci], ...extra });
@@ -123,6 +126,35 @@ describe('Python CI templates (plan 9a)', () => {
       expect(uploads.length).toBeGreaterThan(0);
       for (const upload of uploads) expect(upload.with['retention-days']).toBe(7);
     }
+  });
+
+  it('GitHub Actions: the docker job exists only with Docker features and runs the docker tests only behind RUN_DOCKER_TESTS', async () => {
+    // The Docker options live in the real catalog, not in the fixture.
+    const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
+    const real = (ci: string, extra: Record<string, string[]> = {}): FileTree =>
+      generate(resolve(catalog, { ...PYTHON_DEFAULTS, choices: { ...PYTHON_DEFAULTS.choices, vcs: [CI_FILES[ci]!.vcs], ci: [ci], ...extra } }), TEMPLATES, META);
+    const workflow = (extra: Record<string, string[]>) => parse(text(real('github-actions', extra), '.github/workflows/tests.yml')) as Record<string, any>;
+    const runs = (job: Record<string, any>): string[] => job.steps.map((s: Record<string, any>) => s.run).filter(Boolean);
+    expect(workflow({}).jobs.docker).toBeUndefined();
+    expect(text(real('github-actions'), 'README.md')).not.toContain('RUN_DOCKER_TESTS');
+
+    const both = workflow({ infrastructure: ['docker', 'hashicorp-vault'] }).jobs.docker;
+    expect(both.if).toBe("github.event_name != 'pull_request'");
+    expect(runs(both)).toEqual(expect.arrayContaining(['docker compose config -q', 'uv run pytest -m docker --junitxml=test-results/junit-docker.xml']));
+    expect(runs(both).some((r) => /^docker build -t \S+:ci \.$/.test(r))).toBe(true);
+    const gate = both.steps.find((s: Record<string, any>) => s.id === 'gate');
+    expect(gate.env).toEqual({ RUN_DOCKER_TESTS: '${{ vars.RUN_DOCKER_TESTS }}' });
+    expect(both.steps.find((s: Record<string, any>) => s.name === 'Run the docker tests').if).toBe("steps.gate.outputs.run == 'true'");
+    expect(uploadsOf(both).map((s) => s.with)).toEqual([expect.objectContaining({ name: 'docker-reports', 'retention-days': 7 })]);
+    expect(both.steps.find((s: Record<string, any>) => String(s.uses).startsWith('actions/checkout@')).with).toEqual({ 'persist-credentials': false });
+
+    const imageOnly = runs(workflow({ infrastructure: ['docker'] }).jobs.docker);
+    expect(imageOnly).toHaveLength(2);
+    expect(imageOnly[0]).toBe('docker compose config -q');
+    const testsOnly = runs(workflow({ infrastructure: ['hashicorp-vault'] }).jobs.docker);
+    expect(testsOnly).not.toContain('docker compose config -q');
+    expect(testsOnly).toContain('uv run pytest -m docker --junitxml=test-results/junit-docker.xml');
+    expect(text(real('gitlab-ci', { infrastructure: ['docker', 'hashicorp-vault'] }), '.gitlab-ci.yml')).not.toContain('RUN_DOCKER_TESTS');
   });
 
   it('Jenkinsfile and TeamCity settings (snapshot)', () => {
