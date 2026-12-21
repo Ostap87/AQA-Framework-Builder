@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LICENCE_FILES,
   auditPackage,
+  licenceFilePathProblem,
   licenceTextSha256,
   normaliseLicenceText,
   nuspecLicence,
@@ -66,6 +67,24 @@ describe('harness/nuget-licence-audit.mjs', () => {
     expect(auditPackage(pkg, changed).problem).toMatch(/licence file LICENSE \(SHA-256 [0-9a-f]{64}\) is not in the allow-list/);
     const missing = files({ 'bogus.nuspec': nuspec('<license type="file">LICENSE</license>') });
     expect(auditPackage(pkg, missing).problem).toMatch(/licence file LICENSE is missing/);
+  });
+
+  it('reads a licence file only inside the package folder (QA 10a L-5)', () => {
+    for (const path of ['LICENSE', 'docs/LICENSE.txt', 'docs\\LICENSE.md', 'my..licence']) expect(licenceFilePathProblem(path), path).toBeUndefined();
+    for (const path of ['/etc/passwd', '\\\\server\\share\\LICENSE', 'C:\\Windows\\win.ini', 'c:LICENSE']) {
+      expect(licenceFilePathProblem(path), path).toMatch(/is absolute/);
+    }
+    for (const path of ['../LICENSE', 'docs/../../x', '..\\..\\LICENSE']) expect(licenceFilePathProblem(path), path).toMatch(/leaves the package folder/);
+    expect(licenceFilePathProblem(' ')).toBe('an empty licence file path');
+    let read = false;
+    const reader = (path: string) => {
+      if (path !== 'bogus.nuspec') read = true;
+      return path === 'bogus.nuspec' ? nuspec('<license type="file">../other/LICENSE</license>') : 'MIT';
+    };
+    expect(auditPackage({ id: 'Bogus', version: '35.6.5' }, reader).problem).toBe(
+      'Bogus 35.6.5: the licence file path ../other/LICENSE leaves the package folder',
+    );
+    expect(read).toBe(false);
   });
 
   it('hashes the normalised text: line ends, trailing spaces and outer blank lines do not count', () => {

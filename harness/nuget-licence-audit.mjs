@@ -15,7 +15,7 @@
 // Exit code 1 when a package is not allowed.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { deniedNuGetPackage } from '../packages/engine/src/nuget.ts';
 
 /** The SPDX ids of the OSI licences the policy allows (section 2.1). */
@@ -143,6 +143,17 @@ export function resolvedPackages(assets, tfm) {
 }
 
 /**
+ * Why a <license type="file"> path may not be read, or undefined: it must be a relative path inside the package folder
+ * (no drive, no root, no ".." segment), so a nuspec can never make the audit read another file.
+ */
+export function licenceFilePathProblem(path) {
+  if (path.trim() === '') return 'an empty licence file path';
+  if (isAbsolute(path) || /^[a-z]:/i.test(path) || /^[\\/]/.test(path)) return `the licence file path ${path} is absolute`;
+  if (path.split(/[\\/]/).includes('..')) return `the licence file path ${path} leaves the package folder`;
+  return undefined;
+}
+
+/**
  * The licence verdict of one package: { id, version, licence, problem? }. `readFile(relativePath)` reads a file of the
  * package folder (undefined when missing).
  */
@@ -158,6 +169,8 @@ export function auditPackage({ id, version }, readFile) {
     return { id, version, licence: licence.value, ...(problem ? { problem: `${id} ${version}: ${problem}` } : {}) };
   }
   if (licence.type === 'file') {
+    const pathProblem = licenceFilePathProblem(licence.value);
+    if (pathProblem) return { id, version, licence: 'file', problem: `${id} ${version}: ${pathProblem}` };
     const text = readFile(licence.value);
     if (text === undefined) return { id, version, licence: 'file', problem: `${id} ${version}: licence file ${licence.value} is missing` };
     const sha256 = licenceTextSha256(text);
@@ -175,8 +188,11 @@ export function auditPackage({ id, version }, readFile) {
 /** Audits every package of the resolved graph; returns { packages, problems }. */
 export function auditAssets(assets, packagesFolder, tfm) {
   const packages = resolvedPackages(assets, tfm).map((pkg) =>
-    auditPackage(pkg, (relative) => {
-      const path = join(packagesFolder, pkg.id.toLowerCase(), pkg.version.toLowerCase(), relative);
+    auditPackage(pkg, (file) => {
+      const folder = resolve(packagesFolder, pkg.id.toLowerCase(), pkg.version.toLowerCase());
+      const path = resolve(folder, file);
+      const inside = relative(folder, path);
+      if (inside === '' || inside.split(/[\\/]/)[0] === '..' || isAbsolute(inside)) return undefined;
       return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
     }),
   );
