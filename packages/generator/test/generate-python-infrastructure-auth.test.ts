@@ -423,11 +423,16 @@ describe('the secret stores', () => {
     expect(text(vault, `src/${PKG}/secrets/secret_store.py`)).toContain('`VaultSecretStore` (HashiCorp Vault) implements it');
     expect(devGroup(text(vault, 'pyproject.toml')).some((d) => d.startsWith('boto3'))).toBe(false);
     expect(text(vault, 'pyproject.toml')).toContain('    "not docker",\n');
+    const vaultReadme = text(vault, 'README.md');
+    expect(vaultReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(vaultReadme).toContain(`\`src/${PKG}/secrets/vault_server.py\` to \`openbao/openbao:2.7.4\``);
+    expect(vaultReadme).toContain('`BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`');
     const aws = gen({ infrastructure: ['aws-secrets-manager'] });
     expect(text(aws, `src/${PKG}/secrets/secret_store.py`)).toContain('`AwsSecretStore` (AWS Secrets Manager) implements it');
     expect(devGroup(text(aws, 'pyproject.toml')).some((d) => d.startsWith('hvac'))).toBe(false);
     expect(text(aws, 'tests/conftest.py')).not.toContain('pytest_plugins');
     expect([...aws.keys()].some((p) => p.endsWith('/secrets/assertions.py'))).toBe(false);
+    expect(text(aws, 'README.md')).not.toContain('OpenBao');
   });
 });
 

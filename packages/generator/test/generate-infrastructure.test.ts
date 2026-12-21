@@ -312,6 +312,9 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(vault.has(`${TEST}/tests/infra/VaultSecretStoreSmokeTest.java`)).toBe(true);
     expect(text(vault, `${TEST}/tests/infra/VaultContainerTest.java`)).toContain('hashicorp/vault:2.2.2');
     expect(text(vault, 'pom.xml')).not.toContain('awssdk');
+    const vaultReadme = text(vault, 'README.md');
+    expect(vaultReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(vaultReadme).toContain('`openbao/openbao:2.7.4` and the variables `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`');
 
     const aws = treeOf('single', { infrastructure: ['aws-secrets-manager'] });
     const pom = text(aws, 'pom.xml');
@@ -320,6 +323,7 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(text(aws, `${MAIN}/core/secrets/AwsSecretStore.java`)).toContain('GetSecretValueRequest');
     expect(aws.has(`${TEST}/tests/infra/AwsSecretStoreSmokeTest.java`)).toBe(true);
     expect(aws.has(`${TEST}/tests/infra/AwsSecretsManagerCloudTest.java`)).toBe(true);
+    expect(text(aws, 'README.md')).not.toContain('OpenBao');
   });
 
   it('no credential value in any generated file: the keys are blank or read from the environment', () => {

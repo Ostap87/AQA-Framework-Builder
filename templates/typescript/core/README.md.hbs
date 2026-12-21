@@ -1092,6 +1092,22 @@ The hosted providers need a tenant and an application of your own (the `AUTH_*` 
 {{#if project.includeExamples}}
 The smoke tests use an in-process stub; the `@docker` tests start {{#if has.hashicorpVault}}Vault{{/if}}{{#if has.hashicorpVault}}{{#if has.awsSecretsManager}} and {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack{{/if}} with Testcontainers.
 {{/if}}
+{{#if has.hashicorpVault}}
+
+Licence: the `hashicorp/vault` image is under the Business Source License 1.1 (BUSL-1.1), a source-available licence,
+not an open-source one. It allows non-production use, and its Additional Use Grant allows production use except in a
+product offered to third parties that competes with HashiCorp's paid versions; hosting or using Vault for internal
+purposes within an organization is not a competitive offering. Testing your own systems with it is such a use. For any
+other use read the licence and HashiCorp's licensing FAQ (https://www.hashicorp.com/license-faq).
+
+OpenBao (https://openbao.org), the MPL-2.0 fork of Vault, serves the same KV version 2 HTTP API (`/v1/<mount>/data/<path>`
+with the header `X-Vault-Token`), so the store works with it unchanged: point `VAULT_ADDR` at the OpenBao server and set
+`VAULT_TOKEN` to an OpenBao token. For a dev server use the image `openbao/openbao:2.7.4` and the variables
+`BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS` instead of `VAULT_DEV_ROOT_TOKEN_ID` and `VAULT_DEV_LISTEN_ADDRESS`:
+the OpenBao image reads only the `BAO_` names{{#if (or has.docker has.podman)}} (the `vault` service of `compose.yaml`){{/if}}.{{#if project.includeExamples}} In `{{pathOf "tests/infra/vaultSecretStore.spec.ts"}}`,
+start `new VaultContainer('openbao/openbao:2.7.4')` and add `.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next
+to `.withVaultToken(ROOT_TOKEN)`, which sets only the `VAULT_` names.{{/if}}
+{{/if}}
 
 {{/if}}
 {{/if}}

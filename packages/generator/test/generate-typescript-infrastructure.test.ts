@@ -241,4 +241,14 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(devDependency(tree, 'saucectl')).toBeUndefined();
     expect(text(tree, 'README.md')).toContain('npm install --global saucectl');
   });
+
+  it('the README of a Vault project explains the licence and OpenBao', () => {
+    const readme = text(gen(combo('ts-infra-secrets-single')), 'README.md');
+    expect(readme).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(readme).toContain('`openbao/openbao:2.7.4`');
+    expect(readme).toContain('.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })');
+    expect(readme).toContain('          url: ${{ env.VAULT_ADDR }}\n          method: jwt\n');
+    const aws = text(gen(withChoices('ts-infra-secrets-single', { infrastructure: ['aws-secrets-manager'] })), 'README.md');
+    expect(aws).not.toContain('OpenBao');
+  });
 });

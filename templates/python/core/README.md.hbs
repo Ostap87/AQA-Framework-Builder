@@ -1224,8 +1224,17 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   container, at any depth; only the first 1000 items of a container and 10 000 values in total) with their types and
   sizes.{{/unless}}
   Licence: hvac is Apache-2.0, but the Vault server (also the `hashicorp/vault` image of the docker run) is under the
-  Business Source License 1.1 (BUSL-1.1): using it to test your own systems is allowed, offering Vault as a competing
-  service is not.
+  Business Source License 1.1 (BUSL-1.1), a source-available licence, not an open-source one. It allows non-production
+  use, and its Additional Use Grant allows production use except in a product offered to third parties that competes
+  with HashiCorp's paid versions; hosting or using Vault for internal purposes within an organization is not a
+  competitive offering. Testing your own systems with it is such a use. For any other use read the licence and
+  HashiCorp's licensing FAQ (https://www.hashicorp.com/license-faq).
+
+  OpenBao (https://openbao.org), the MPL-2.0 fork of Vault, serves the same KV version 2 HTTP API
+  (`/v1/<mount>/data/<path>` with the header `X-Vault-Token`), so the store works with it unchanged: point `VAULT_ADDR` at
+  the OpenBao server and set `VAULT_TOKEN` to an OpenBao token. For the docker run, set `VAULT_IMAGE` in
+  `src/{{py.package}}/secrets/vault_server.py` to `openbao/openbao:2.7.4` and rename its variables to
+  `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`: the OpenBao image reads only the `BAO_` names.
 {{/if}}
 {{#if has.awsSecretsManager}}
 - **boto3** (`src/{{py.package}}/secrets/aws_secret_store.py`): `aws_secret_store().get("aqa/app", "password")` reads a key
