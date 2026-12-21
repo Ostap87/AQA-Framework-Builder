@@ -7,6 +7,7 @@ export type PresetSkipReason =
   | 'hidden'
   | 'selected'
   | 'not-preselected'
+  | 'role-filled'
   | 'paid'
   | 'restrictive'
   | 'step-taken'
@@ -33,15 +34,21 @@ function withChoice(selection: Selection, stepId: string, choice: OptionId[]): S
   return { ...selection, choices };
 }
 
+/** Every option id `selection` chooses, in any step. */
+function selectedIds(selection: Selection): Set<OptionId> {
+  return new Set(Object.values(selection.choices).flat());
+}
+
 /**
  * Applies the domain preset `presetId` (plan 3l) to `selection`, or Generic when `presetId` is null.
  *
  * First the options of `withdraw` (what an earlier preset added and the user has not touched since) are removed, last
  * added first, unless the removal would make the selection less valid (another selected option needs it). Then the
  * preset's recommendations are added in order. A recommendation is skipped when its option is unknown or hidden,
- * already selected, marked `preselect: false`, paid, under a restrictive licence, disabled by the current choices, in a
- * single-select step that already has a choice, or when adding it would make the selection less valid. Nothing the user
- * chose is ever removed or replaced. The result carries `preset` (absent for Generic).
+ * already selected, marked `preselect: false`, has an `unlessSelected` option selected (its role is filled), paid,
+ * under a restrictive licence, disabled by the current choices, in a single-select step that already has a choice, or
+ * when adding it would make the selection less valid. Nothing the user chose is ever removed or replaced. The result
+ * carries `preset` (absent for Generic).
  */
 export function applyPreset(
   catalog: Catalog,
@@ -81,6 +88,7 @@ export function applyPreset(
     if (option.status === 'hidden' || state?.state === 'hidden') skip('hidden');
     else if (chosen.includes(id)) skip('selected');
     else if (recommendation.preselect === false) skip('not-preselected');
+    else if (recommendation.unlessSelected?.some((other) => selectedIds(current).has(other))) skip('role-filled');
     else if (option.pricing.model === 'paid') skip('paid');
     else if (option.license.restrictive === true) skip('restrictive');
     else if (steps.get(option.step)?.select === 'single' && chosen.length > 0) skip('step-taken');

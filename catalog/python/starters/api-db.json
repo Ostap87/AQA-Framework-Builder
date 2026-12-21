@@ -1,0 +1,59 @@
+{
+  "id": "api-db",
+  "order": 3,
+  "title": {
+    "en": "API + database",
+    "uk": "API + база даних"
+  },
+  "summary": {
+    "en": "The Playwright APIRequestContext client with JSON Schema validation (jsonschema) and SQLAlchemy against PostgreSQL in Testcontainers, on pytest with python-dotenv and Loguru. The database tests need Docker.",
+    "uk": "Клієнт APIRequestContext Playwright із перевіркою JSON Schema (jsonschema) і SQLAlchemy до PostgreSQL у Testcontainers, на pytest з python-dotenv і Loguru. Тестам бази даних потрібен Docker."
+  },
+  "harnessCombo": "py-starter-api-db-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "sqlalchemy",
+      "testcontainers"
+    ],
+    "hardware": [],
+    "assertions": [
+      "jsonschema"
+    ],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

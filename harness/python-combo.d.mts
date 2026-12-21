@@ -76,6 +76,12 @@ export function catalogPackageManager(
   choices: Record<string, string[]>,
   pickVariant: (option: never, selected: Set<string>) => { label: string; packageManager?: string },
 ): { tool: PythonTool; version?: string; problem?: undefined } | { problem: string; tool?: undefined; version?: undefined };
+/** The combo's `choices` with its package manager replaced by `tool` (plan 9i, HARNESS_PYTHON_PACKAGE_MANAGER). */
+export function withPythonPackageManager(
+  catalog: { options: { id: string; step: string; versions: { packageManager?: string }[] }[] } | undefined,
+  choices: Record<string, string[]>,
+  tool: string,
+): { choices: Record<string, string[]>; problem?: undefined } | { problem: string; choices?: undefined };
 /** The `.venv` interpreter of `projectDir` on `platform`. */
 export function venvPython(projectDir: string, platform: string): string;
 /** The prefix of the Poetry variables that move its virtual environment; dropped for Poetry. */

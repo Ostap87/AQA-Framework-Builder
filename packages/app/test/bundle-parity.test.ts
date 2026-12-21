@@ -1,10 +1,14 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Language } from '@fb/engine';
 import { fsTemplateSource, loadCatalogFromDir } from '@fb/cli';
 import { bundledCatalog, bundledCatalogFor, bundledCatalogs } from '../src/data/catalog-bundle.ts';
 import { bundledLanguages, bundledTemplates, bundledTemplatesFor } from '../src/data/template-bundle.ts';
+
+// Plan 9i (integration review I-4, R-P643): loading every catalog and template tree from disk took longer than the
+// 5 s default under a full parallel run.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 /** Every language folder under catalog/ (plan 7a: java, typescript; plan 9a: python). */

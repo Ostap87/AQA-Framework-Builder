@@ -1,0 +1,59 @@
+{
+  "id": "api-only",
+  "order": 1,
+  "title": {
+    "en": "API only",
+    "uk": "Лише API"
+  },
+  "summary": {
+    "en": "Requests with Pydantic response models, python-dotenv settings, Loguru logs and an Allure report (allure-pytest) on pytest, with ADRs and GitHub Actions. No browser.",
+    "uk": "Requests із моделями відповідей Pydantic, налаштуваннями python-dotenv, журналами Loguru і звітом Allure (allure-pytest) на pytest, з ADR і GitHub Actions. Без браузера."
+  },
+  "harnessCombo": "py-starter-api-only-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "requests"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "pydantic"
+    ],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "allure-pytest"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  }
+}

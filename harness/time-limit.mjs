@@ -1,0 +1,99 @@
+// Plan 9i (integration review I-3, R-P642): a time limit per combo. A hung test run (the py-preset-telecom-single
+// browser teardown hang) used to burn the whole CI job budget. When a combo runs longer than
+// HARNESS_COMBO_TIMEOUT_MINUTES (default 30; 0 or off: no limit), the harness kills the process tree of every command
+// the combo is running, refuses to start new ones, marks the combo FAIL and goes on with the next combo.
+// The limit cannot interrupt a synchronous probe (spawnSync); those are short version and collection checks.
+import { spawnSync } from 'node:child_process';
+
+export const DEFAULT_COMBO_TIMEOUT_MINUTES = 30;
+const TIMED_OUT = Symbol('timed out');
+
+/** The time limit per combo in minutes from HARNESS_COMBO_TIMEOUT_MINUTES; 0 means no limit. */
+export function comboTimeoutMinutes(env = process.env) {
+  const value = env.HARNESS_COMBO_TIMEOUT_MINUTES?.trim();
+  if (!value) return DEFAULT_COMBO_TIMEOUT_MINUTES;
+  if (value === 'off') return 0;
+  const minutes = Number(value);
+  if (!Number.isFinite(minutes) || minutes < 0) {
+    throw new Error(`HARNESS_COMBO_TIMEOUT_MINUTES must be a number of minutes (0 or off: no limit), got "${value}"`);
+  }
+  return minutes;
+}
+
+/** Kills the process `pid` and all its descendants. */
+export function killTree(pid, platform = process.platform) {
+  if (platform === 'win32') {
+    spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    return;
+  }
+  const ps = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' });
+  const children = new Map();
+  for (const line of (ps.stdout ?? '').split('\n')) {
+    const [child, parent] = line.trim().split(/\s+/).map(Number);
+    if (!child || !parent) continue;
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(child);
+  }
+  const tree = [];
+  const pending = [pid];
+  while (pending.length > 0) {
+    const next = pending.pop();
+    tree.push(next);
+    pending.push(...(children.get(next) ?? []));
+  }
+  for (const member of tree) {
+    try {
+      process.kill(member, 'SIGKILL');
+    } catch {
+      // Already gone.
+    }
+  }
+}
+
+/** The child processes one combo is running; once expired, they are killed and no new one may start. */
+export function createComboGuard() {
+  const children = new Set();
+  let expired = false;
+  return {
+    get expired() {
+      return expired;
+    },
+    track(child) {
+      children.add(child);
+      child.once('close', () => children.delete(child));
+    },
+    expire(kill = killTree) {
+      expired = true;
+      for (const child of children) if (child.pid) kill(child.pid);
+    },
+  };
+}
+
+/**
+ * Runs `run()` with a time limit of `ms` (0: none). On time-out the guard kills the combo's processes, then the combo
+ * gets up to `graceMs` to unwind (its next commands return at once) so that it never overlaps the next combo.
+ */
+export async function withTimeLimit(run, { ms, guard, kill = killTree, graceMs = 60_000 }) {
+  const work = run();
+  if (!ms) return { timedOut: false, outcome: await work };
+  let timer;
+  const limit = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(TIMED_OUT), ms);
+  });
+  try {
+    const first = await Promise.race([work.then((outcome) => ({ outcome })), limit]);
+    if (first !== TIMED_OUT) return { timedOut: false, outcome: first.outcome };
+  } finally {
+    clearTimeout(timer);
+  }
+  guard.expire(kill);
+  let grace;
+  await Promise.race([
+    work.catch(() => undefined),
+    new Promise((resolve) => {
+      grace = setTimeout(resolve, graceMs);
+    }),
+  ]);
+  clearTimeout(grace);
+  return { timedOut: true };
+}

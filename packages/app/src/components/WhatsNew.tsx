@@ -31,6 +31,7 @@ export function WhatsNew({ catalog }: { catalog: Catalog }) {
     ['catalog.changes.versions', g.changed.versions.map((c) => `${c.name} ${c.from.join(', ')} → ${c.to.join(', ')}`)],
     ['catalog.changes.status', g.changed.status.map((c) => `${c.name}: ${c.from} → ${c.to}`)],
     ['catalog.changes.moved', g.changed.steps.map((c) => `${c.name}: ${c.from} → ${c.to}`)],
+    ['catalog.changes.output', g.changed.output.map((c) => c.name)],
     ['catalog.changes.deprecated', g.deprecated.map((c) => c.name)],
     ['catalog.changes.removedOptions', g.removed.options.map((o) => o.name)],
     ['catalog.changes.removedSteps', g.removed.steps],

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { validateCatalog } from '@fb/engine';
+import { optionsChangedSince, validateCatalog } from '@fb/engine';
 import type { CatalogChangelog } from '@fb/engine';
 import { checkChangelogFiles } from '../src/changelog/command.ts';
 import { renderChangelogMarkdown, serializeChangelog } from '../src/changelog/files.ts';
@@ -113,6 +113,27 @@ describe('fb changelog', { timeout: 30_000 }, () => {
       expect.arrayContaining([...own, expect.objectContaining({ id: 'gitleaks', status: { from: 'active', to: 'deprecated' } })]),
     );
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
+  });
+
+  it('--output-changed marks an option whose generated output changed; --amend keeps the mark (R-P644)', async () => {
+    const dir = copyCatalog();
+    release(dir);
+    expect(await run(['changelog', 'add', '--catalog', dir, ...ADD, '--output-changed', 'zap', '--output-changed', 'gitleaks'], capture().io)).toBe(0);
+    const marked = (await loadCatalogFromDir(dir)).changelog!.entries[0]!.changes.options?.changed;
+    expect(marked).toEqual([
+      { id: 'gitleaks', name: 'Gitleaks', status: { from: 'active', to: 'deprecated' }, note: { en: 'Test note.', uk: 'Тестова примітка.' }, output: true },
+      { id: 'zap', name: 'ZAP (dynamic security scan)', output: true },
+    ]);
+    expect(await run(['changelog', 'add', '--amend', '--catalog', dir], capture().io)).toBe(0);
+    const catalog = await loadCatalogFromDir(dir);
+    expect(catalog.changelog!.entries[0]!.changes.options?.changed).toEqual(marked);
+    expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
+    expect(optionsChangedSince(catalog.changelog, '2026.12.28', ['zap'])).toEqual([{ id: 'zap', name: 'ZAP (dynamic security scan)', removed: false }]);
+    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain('- **ZAP (dynamic security scan)** (`zap`): generated output changed (see the notes).');
+
+    const unknown = capture();
+    expect(await run(['changelog', 'add', '--amend', '--catalog', dir, '--output-changed', 'nope'], unknown.io)).toBe(1);
+    expect(unknown.out.stderr).toContain("--output-changed: option 'nope' is not in the catalog.");
   });
 
   it('render normalises a hand-edited changelog.yaml and regenerates CHANGELOG.md', async () => {

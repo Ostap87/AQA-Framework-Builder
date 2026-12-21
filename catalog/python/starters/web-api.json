@@ -1,0 +1,53 @@
+{
+  "id": "web-api",
+  "order": 0,
+  "title": {
+    "en": "Web UI + API",
+    "uk": "Web UI + API"
+  },
+  "summary": {
+    "en": "The catalog defaults: Playwright browser tests and the Playwright APIRequestContext client on pytest, with python-dotenv settings and a GitHub Actions workflow, as a uv workspace on Python 3.14.",
+    "uk": "Типові вибори каталогу: браузерні тести Playwright і клієнт APIRequestContext Playwright на pytest, з налаштуваннями python-dotenv і workflow GitHub Actions, як робочий простір uv на Python 3.14."
+  },
+  "harnessCombo": "py-starter-web-api-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [],
+    "learning": []
+  }
+}

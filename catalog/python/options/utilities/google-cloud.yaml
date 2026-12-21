@@ -48,8 +48,8 @@ templates: [util-core, util-gcs]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/google-cloud-storage/
-  - https://github.com/googleapis/python-storage
+  - https://github.com/googleapis/google-cloud-python/tree/main/packages/google-cloud-storage
   - https://github.com/fsouza/fake-gcs-server
   - https://pypi.org/project/testcontainers/
 docsUrl: https://cloud.google.com/python/docs/reference/storage/latest
-githubRepo: googleapis/python-storage
+githubRepo: googleapis/google-cloud-python

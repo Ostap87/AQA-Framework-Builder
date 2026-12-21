@@ -345,6 +345,24 @@ describe('httpNpmClient (plan 7i2)', () => {
     expect(githubRepoOf('github:pnpm/pnpm')).toBe('pnpm/pnpm');
     expect(githubRepoOf('https://github.com/yarnpkg/berry/tree/master/packages/yarnpkg-cli')).toBe('yarnpkg/berry');
     expect(githubRepoOf({ url: 'https://gitlab.com/a/b.git' })).toBeUndefined();
+    expect(githubRepoOf('git@github.com:o/r.git')).toBe('o/r');
+    expect(githubRepoOf('git+ssh://git@github.com/o/r.git')).toBe('o/r');
+    expect(githubRepoOf('https://www.github.com/o/r.js#readme')).toBe('o/r.js');
+    // Anchored host, valid owner and name only: the result goes into GitHub API paths (plan 9i, security review RN3-8).
+    for (const bad of [
+      'https://api.github.com/repos/o/r',
+      'https://docs.github.com/en/actions',
+      'https://evil.com/github.com/o/r',
+      'https://github.com.evil.com/o/r',
+      'https://github.com/o/..',
+      'https://github.com/o/.',
+      'https://github.com/o_x/r',
+      'https://github.com/o.x/r',
+      'https://github.com/%2e%2e/r',
+      '../r',
+    ]) {
+      expect(githubRepoOf(bad), bad).toBeUndefined();
+    }
     expect(encodePackageName('@types/node')).toBe('@types%2Fnode');
     expect(retryAfterMs('2')).toBe(2000);
     expect(retryAfterMs(null)).toBeUndefined();

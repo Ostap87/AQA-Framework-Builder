@@ -61,6 +61,8 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
     'API + database',
     'Hardware QAT',
     'API and protocols',
+    'Web with non-functional checks',
+    'Web with containers and infrastructure',
   ]);
 
   const choose: Record<string, RegExp> = {
@@ -255,8 +257,17 @@ test('Python (plan 9a): pick the language, step through, and the ZIP has pyproje
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expectSteps(page, PY_STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(PY_STEP_TITLES[0]!);
-  // No starters or domain presets in the Python catalog (R-P13).
-  await expect(page.getByRole('heading', { name: 'Start from a preset' })).toHaveCount(0);
+  // Plan 9i (N2): the Python starters, not the Java ones.
+  await expect(page.getByRole('region', { name: 'Start from a preset' }).getByRole('button')).toHaveText([
+    'Web UI + API',
+    'API only',
+    'Minimal',
+    'API + database',
+    'Hardware QAT',
+    'API and protocols',
+    'Web with non-functional checks',
+    'Web with containers and infrastructure',
+  ]);
   for (const title of PY_STEP_TITLES.slice(1)) {
     await nextButton(page).click();
     await expect(stepHeading(page)).toHaveText(title);
@@ -283,6 +294,44 @@ test('Python (plan 9a): pick the language, step through, and the ZIP has pyproje
 
   const exported = await exportSelection(page);
   expect((exported.selection as { language?: string }).language).toBe('python');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('Python (plan 9i): a starter sets every step, stays Python, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('Python', { exact: true }).click();
+  const starters = page.getByRole('region', { name: 'Start from a preset' });
+  await starters.getByRole('button', { name: 'Use API only' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
+  await expect(starters.locator('.starter.is-current')).toContainText('API only');
+  await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
+
+  await navButton(page, 'Web UI').click();
+  await expect(page.getByRole('checkbox', { name: /^Playwright browser tests/ })).not.toBeChecked();
+  await navButton(page, 'API client').click();
+  await expect(page.getByRole('checkbox', { name: /^Requests/ })).toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toBeChecked();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  expect(zipTexts(uiBytes, '/pyproject.toml')).toContain('requests');
+  const exported = await exportSelection(page);
+  const choices = (exported.selection as { choices: Record<string, string[]> }).choices;
+  expect([choices['api'], choices['assertions'], choices['web']]).toEqual([['requests'], ['pydantic'], []]);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('Python (plan 9i): a domain preset pre-selects its options, the README gets Domain notes, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('Python', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir.resources), Faker');
+  await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
+  await navButton(page, 'Project').click();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  expect(zipTexts(uiBytes, '/README.md')).toContain('## Domain notes: Medical / Healthcare');
+  expect(zipTexts(uiBytes, '/pyproject.toml')).toMatch(/"fhir\.resources==/i);
+  const exported = await exportSelection(page);
+  expect((exported.selection as { preset?: string }).preset).toBe('medical');
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 

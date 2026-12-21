@@ -56,4 +56,4 @@ sourceUrls:
   - https://docs.pytest.org/en/stable/how-to/output.html#record-property
   - https://www.testrail.com/pricing/
 docsUrl: https://github.com/gurock/trcli
-githubRepo: gurock/trcli
+githubRepo: sembi-oss/trcli
