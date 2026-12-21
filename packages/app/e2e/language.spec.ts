@@ -61,6 +61,8 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
     'API + database',
     'Hardware QAT',
     'API and protocols',
+    'Web with non-functional checks',
+    'Web with containers and infrastructure',
   ]);
 
   const choose: Record<string, RegExp> = {
@@ -96,7 +98,7 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
     devDependencies: Record<string, string>;
   };
   expect(pkg.name).toBe('my-test-framework');
-  expect(pkg.devDependencies['@playwright/test']).toBe('1.65.2');
+  expect(pkg.devDependencies['@playwright/test']).toBe('1.66.0');
   expect(pkg.devDependencies['allure-playwright']).toBeDefined();
   expect(pkg.devDependencies['eslint']).toBeDefined();
   expect(Object.keys(pkg.scripts)).toEqual(expect.arrayContaining(['lint', 'test:smoke']));

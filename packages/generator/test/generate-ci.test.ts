@@ -178,6 +178,22 @@ describe('CI systems (plan 3e2)', () => {
   });
 });
 
+describe('CI hardening: checkout token and report retention', () => {
+  it('GitHub Actions checks out without persisting the token and keeps artifacts 7 days in every job; Jenkins drops archived files after 7 days', () => {
+    const tree = treeOf({ ci: ['github-actions', 'jenkins'], quality: ['checkstyle', 'sonar', 'gitleaks'], reports: ['allure'], nonfunctional: ['gatling'] });
+    const jobs = yamlOf(tree, CI_FILES['github-actions']!)['jobs'] as Record<string, Yaml>;
+    expect(Object.keys(jobs)).toEqual(['tests', 'quality', 'sonar', 'secrets', 'nonfunctional']);
+    const steps: Yaml[] = Object.values(jobs).flatMap((job) => job['steps']);
+    const checkouts = steps.filter((s) => String(s['uses']).startsWith('actions/checkout@'));
+    const uploads = steps.filter((s) => String(s['uses']).startsWith('actions/upload-artifact@'));
+    expect(checkouts).toHaveLength(5);
+    expect(uploads.map((s) => s['with']['name'])).toEqual(['allure-results', 'test-logs', 'nonfunctional-reports']);
+    for (const step of checkouts) expect(step['with']['persist-credentials']).toBe(false);
+    for (const step of uploads) expect(step['with']['retention-days']).toBe(7);
+    expect(text(tree, 'Jenkinsfile')).toContain("buildDiscarder(logRotator(numToKeepStr: '30', artifactDaysToKeepStr: '7'))");
+  });
+});
+
 describe('Sonar (plan 3e2)', () => {
   it('declares the scanner in the root build without executions', () => {
     const pom = text(treeOf({ quality: ['sonar'] }), 'pom.xml');

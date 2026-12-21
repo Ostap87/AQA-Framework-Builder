@@ -1,0 +1,70 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Starter Web Infrastructure Single",
+    "artifactId": "ts-starter-web-infrastructure-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsstarterwebinfrastructuresingle",
+    "version": "0.1.0",
+    "description": "Starter web-infrastructure: Docker image and compose file, a Playwright server, Keycloak and HashiCorp Vault with Playwright web on npm and Node.js 24, dotenv, ADRs and GitHub Actions; the @docker tests start the server, Keycloak and Vault with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "keycloak",
+      "hashicorp-vault"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 13,
+    "smokeTestsMax": 13,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "container": true
+  }
+}

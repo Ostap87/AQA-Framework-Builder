@@ -1,5 +1,6 @@
 package {{project.basePackage}}.core.json;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.Map;
 /**
  * A minimal JSON reader for the small responses of the infrastructure clients (tokens, discovery documents, secrets),
  * so that they need no JSON library. Objects become {@link Map}s, arrays {@link List}s, numbers {@link Double}s or
- * {@link Long}s. For your own payloads use the JSON library of the project.
+ * {@link Long}s ({@link BigInteger}s beyond the range of a long). For your own payloads use the JSON library of the project.
  */
 public final class SimpleJson {
 
@@ -193,7 +194,11 @@ public final class SimpleJson {
             if (token.contains(".") || token.contains("e") || token.contains("E")) {
                 return Double.valueOf(token);
             }
-            return Long.valueOf(token);
+            try {
+                return Long.valueOf(token);
+            } catch (NumberFormatException tooLong) {
+                return new BigInteger(token);
+            }
         } catch (NumberFormatException e) {
             throw error("Bad number " + token);
         }

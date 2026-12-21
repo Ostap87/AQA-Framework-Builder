@@ -96,6 +96,7 @@ auth.client.id = ""
 # Identity provider (OpenID Connect). The client secret comes only from AUTH_CLIENT_SECRET; never write it into this file.
 {{#if has.entraId}}
 # Microsoft Entra ID: auth.issuer=https://login.microsoftonline.com/<tenant-id>/v2.0, auth.scope=api://<application-id>/.default
+# The tenant id is the GUID, not a domain name or common: the issuer must equal the one of the discovery document.
 {{/if}}
 {{#if has.okta}}
 # Okta: auth.issuer=https://<your-okta-domain>/oauth2/default, auth.scope=<a custom scope of that authorization server>

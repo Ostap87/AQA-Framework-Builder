@@ -144,8 +144,11 @@ describe("what's new in the catalog (plan 5b)", () => {
     await user.click(summary);
     expect(details.open).toBe(true);
     expect(details.textContent).toContain(latest.summary.en);
-    // The newest release (plan 7a) changed no tracked option, step or preset.
-    expect(details.textContent).toContain('No options, steps or presets changed in this release.');
+    // The newest release (plans 30–32) moved Playwright for Java to 1.66.0.
+    expect(within(details).getByText('New versions').nextElementSibling?.textContent).toContain(
+      'Playwright for Java 1.65.2 → 1.66.0',
+    );
+    expect(details.textContent).not.toContain('No options, steps or presets changed in this release.');
   });
 
   it('groups changes, skips "n/a" versions and says when a release changed nothing tracked', async () => {

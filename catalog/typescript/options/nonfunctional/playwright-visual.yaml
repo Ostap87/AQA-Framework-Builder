@@ -49,11 +49,11 @@ depth: full
 module: ui
 versions:
   - label: current
-    version: 1.65.2
+    version: 1.66.0
     artifacts: []
     taggedRuns: [visual]
 templates: [nf-visual]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://www.npmjs.com/package/@playwright/test
   - https://playwright.dev/docs/test-snapshots

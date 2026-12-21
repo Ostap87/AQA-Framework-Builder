@@ -14,25 +14,29 @@ summary:
 details:
   en: >-
     Why chosen: Microsoft's own cloud browsers for Playwright Test (formerly Microsoft Playwright Testing, whose package
-    is deprecated): up to 50 parallel workers without a browser lab, the same test code, sign-in
-    with Microsoft Entra ID. What is generated: playwright.service.config.ts (createAzurePlaywrightConfig, Linux
-    browsers, exposeNetwork <loopback> so the cloud browsers reach the demo app, DefaultAzureCredential), the test:azure
-    script (playwright test --config=playwright.service.config.ts --workers=20), src/infra/azurePlaywright.ts (checks
-    PLAYWRIGHT_SERVICE_URL first: without it the package stops the run with a bare message) and
-    tests/infra/azurePlaywright.spec.ts (smoke: the endpoint and the options, a fake credential, no network). Sign in
-    with az login before test:azure. The packages are MIT; the service is a paid Azure service. Not checked against
-    the real service by this builder. When not: your company has no Azure subscription, or your browsers run elsewhere.
+    is deprecated): up to 50 parallel workers without a browser lab, the same test code, sign-in with Microsoft Entra
+    ID. What is generated: playwright.service.config.ts (createAzurePlaywrightConfig, Linux browsers, exposeNetwork
+    <loopback> so the cloud browsers reach the demo app, DefaultAzureCredential), the test:azure script (playwright test
+    --config=playwright.service.config.ts --workers=20), src/infra/azurePlaywright.ts (checks PLAYWRIGHT_SERVICE_URL
+    first: without it the package stops the run with a bare message) and tests/infra/azurePlaywright.spec.ts (smoke: the
+    endpoint and the options, a fake credential, no network). Sign in with az login before test:azure. When the catalog
+    was checked, Microsoft documented only a minimum (Playwright 1.50 or higher) and named no newest supported version;
+    a new Playwright release may not run on the cloud browsers until the service supports it. The packages are MIT; the
+    service is a paid Azure service. Not checked against the real service by this builder. When not: your company has no
+    Azure subscription, or your browsers run elsewhere.
   uk: >-
-    Чому обирають: власні хмарні браузери Microsoft для Playwright Test (колишній Microsoft Playwright Testing, пакет якого
-    позначено як застарілий): до 50 паралельних воркерів без власної лабораторії браузерів, той
-    самий код тестів, вхід через Microsoft Entra ID. Що генерується: playwright.service.config.ts
-    (createAzurePlaywrightConfig, браузери Linux, exposeNetwork <loopback>, щоб хмарні браузери бачили
-    демо-застосунок, DefaultAzureCredential), скрипт test:azure (playwright test --config=playwright.service.config.ts
-    --workers=20), src/infra/azurePlaywright.ts (спершу перевіряє PLAYWRIGHT_SERVICE_URL: без неї пакет зупиняє запуск
-    з малозрозумілим повідомленням) і tests/infra/azurePlaywright.spec.ts (smoke: endpoint і параметри, фіктивні
-    облікові дані, без мережі). Перед test:azure увійдіть через az login. Пакети мають ліцензію MIT; сервіс — платний
-    сервіс Azure. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: у компанії немає
-    підписки Azure, або браузери запускаються деінде.
+    Чому обирають: власні хмарні браузери Microsoft для Playwright Test (колишній Microsoft Playwright Testing, пакет
+    якого позначено як застарілий): до 50 паралельних воркерів без власної лабораторії браузерів, той самий код тестів,
+    вхід через Microsoft Entra ID. Що генерується: playwright.service.config.ts (createAzurePlaywrightConfig, браузери
+    Linux, exposeNetwork <loopback>, щоб хмарні браузери бачили демо-застосунок, DefaultAzureCredential), скрипт
+    test:azure (playwright test --config=playwright.service.config.ts --workers=20), src/infra/azurePlaywright.ts
+    (спершу перевіряє PLAYWRIGHT_SERVICE_URL: без неї пакет зупиняє запуск з малозрозумілим повідомленням) і
+    tests/infra/azurePlaywright.spec.ts (smoke: endpoint і параметри, фіктивні облікові дані, без мережі). Перед
+    test:azure увійдіть через az login. На момент перевірки каталогу Microsoft вказує лише мінімальну версію (Playwright
+    1.50 або новіша) і не називає найновішої підтримуваної; нова версія Playwright може не запуститися на хмарних
+    браузерах, доки сервіс її не підтримає. Пакети мають ліцензію MIT; сервіс — платний сервіс Azure. Цей конструктор не
+    перевіряв роботу зі справжнім сервісом. Коли не підходить: у компанії немає підписки Azure, або браузери
+    запускаються деінде.
 status: active
 pricing:
   model: paid
@@ -67,12 +71,13 @@ versions:
     scripts:
       test:azure: playwright test --config=playwright.service.config.ts --workers=20
 templates: [infra-azure-playwright]
-verifiedAt: "2026-12-14"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://www.npmjs.com/package/@azure/playwright
   - https://www.npmjs.com/package/@azure/identity
   - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-use-service-config-file
   - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-test-local-applications
   - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-manage-authentication
+  - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/resource-limits-quotas-capacity
 docsUrl: https://learn.microsoft.com/azure/app-testing/playwright-workspaces/
 githubRepo: Azure/azure-sdk-for-js
