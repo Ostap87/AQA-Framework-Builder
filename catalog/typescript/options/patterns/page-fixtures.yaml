@@ -1,0 +1,66 @@
+id: page-fixtures
+step: patterns
+name: Page fixtures
+summary:
+  en: >-
+    Page objects handed to tests as Playwright fixtures (test.extend), so a spec names the pages it needs: a Pages helper
+    opens any page object for the page of the test, and the fixtures homePage and loginPage hand a test the opened demo
+    pages. Page Object itself is in every web project already (see "Always included").
+  uk: >-
+    Сторінкові об'єкти, які Playwright передає тестам як фікстури (test.extend): специфікація називає потрібні
+    сторінки. Помічник Pages відкриває будь-який сторінковий об'єкт для сторінки тесту, а фікстури homePage і loginPage
+    дають тесту відкриті демосторінки. Сам Page Object уже є в кожному вебпроєкті (див. «Завжди включено»).
+details:
+  en: >-
+    Why chosen: every web project already has one page object per page (the Page Object of "Always included" on this
+    step); fixtures are how Playwright Test shares setup, and the Playwright documentation shows page objects as
+    fixtures, so a spec asks for loginPage instead of writing new LoginPage(page) and open() in every test. It is the
+    counterpart of the page-object option of the Python catalog (page objects as pytest fixtures). What is generated:
+    src/pages/pageFixtures.ts (the Pages helper and a test function extended with the fixtures pages and, with the
+    examples, homePage and loginPage; it builds on src/fixtures.ts when the project has one) and, with the examples,
+    tests/web/page-fixtures.spec.ts, which uses them. Plain TypeScript: nothing is added to package.json. When not: the
+    tests build their page objects in the test body on purpose (a test that opens a page with special state first), or
+    the team prefers explicit construction over fixtures. Free, no paid plan.
+  uk: >-
+    Чому обирають: кожен вебпроєкт уже має один сторінковий об'єкт на сторінку (Page Object із «Завжди включено» цього
+    кроку); фікстури — це спосіб, яким Playwright Test ділиться підготовкою, і документація Playwright показує
+    сторінкові об'єкти як фікстури, тож специфікація просить loginPage замість new LoginPage(page) і open() у кожному
+    тесті. Це відповідник опції page-object каталогу Python (сторінкові об'єкти як фікстури pytest). Що генерується:
+    src/pages/pageFixtures.ts (помічник Pages і функція test, розширена фікстурою pages і, з прикладами, homePage та
+    loginPage; вона будується на src/fixtures.ts, коли такий файл є в проєкті) і, з прикладами,
+    tests/web/page-fixtures.spec.ts, що їх використовує. Звичайний TypeScript: до package.json нічого не додається.
+    Коли не підходить: тести навмисно створюють сторінкові об'єкти в тілі тесту (тест, що спершу відкриває сторінку в
+    особливому стані), або команда віддає перевагу явному створенню, а не фікстурам. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the module and the fixtures are generated into your project.
+    uk: Жодна бібліотека не додається; модуль і фікстури генеруються у ваш проєкт.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: >-
+        The page fixtures are Playwright Test fixtures that hand out Playwright page objects; choose Playwright in the
+        Web UI step.
+      uk: >-
+        Фікстури сторінок — це фікстури Playwright Test, що видають сторінкові об'єкти Playwright; оберіть Playwright у
+        кроці Web UI.
+    fixStep: web
+    alternatives: [playwright-web]
+depth: full
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [patterns-page-fixtures]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://playwright.dev/docs/test-fixtures
+  - https://playwright.dev/docs/pom
+  - https://martinfowler.com/bliki/PageObject.html
+docsUrl: https://playwright.dev/docs/test-fixtures

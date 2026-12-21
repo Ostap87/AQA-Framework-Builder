@@ -207,6 +207,7 @@ describe('generateTypeScript (plan 7a)', () => {
       'src/pages/BasePage.ts',
       'src/pages/HomePage.ts',
       'src/pages/LoginPage.ts',
+      'src/pages/components/LoginForm.ts',
       'tests/api/users.spec.ts',
       'tests/config.spec.ts',
       'tests/web/login.spec.ts',
@@ -1183,20 +1184,27 @@ describe('patterns, ADRs, AGENTS.md and Object Mother (plan 7f1a)', () => {
   it('the patterns step lists the built-in patterns and chooses ADRs and AGENTS.md by default', () => {
     const step = catalog.steps.find((s) => s.id === 'patterns')!;
     expect(step.select).toBe('multi');
-    expect(step.defaults?.map((d) => d.id)).toEqual(['page-object', 'fixtures', 'service-object', 'test-isolation', 'config-module', 'reporters']);
+    expect(step.defaults?.map((d) => d.id)).toEqual([
+      'page-object', 'base-page', 'page-component', 'driver-factory', 'fixtures', 'service-object', 'test-isolation', 'config-module', 'reporters',
+    ]);
     const options = catalog.options.filter((o) => o.step === 'patterns');
     expect(options.map((o) => [o.id, o.default === true])).toEqual([
       ['adr', true],
       ['agents-md', true],
       ['object-mother', false],
+      ['page-fixtures', false],
     ]);
     expect(defaultSelection(catalog, defaults.project).choices['patterns']).toEqual(['adr', 'agents-md']);
   });
 
-  it('nothing of the step is written when no option of it is chosen', () => {
+  it('nothing of the step is written when no option of it is chosen; the README still lists the built-in patterns', () => {
     const files = tree({});
-    expect([...files.keys()].filter((p) => /^docs\/adr\/|AGENTS\.md|CLAUDE\.md|userMother/.test(p))).toEqual([]);
-    expect(text(files, 'README.md')).not.toContain('## Architecture and patterns');
+    expect([...files.keys()].filter((p) => /^docs\/adr\/|AGENTS\.md|CLAUDE\.md|userMother|pageFixtures/.test(p))).toEqual([]);
+    const readme = text(files, 'README.md');
+    expect(readme).toContain('## Architecture and patterns');
+    expect(readme).toContain('### Built-in patterns');
+    expect(readme).toContain('### Deliberately not used');
+    for (const optional of ['### Page fixtures', '### Object Mother', '### Instructions for coding agents', '### Architecture decision records']) expect(readme).not.toContain(optional);
   });
 
   it('ADRs: one MADR record per step with a choice, listed in docs/adr/README.md; versions pinned in package.json', () => {

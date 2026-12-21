@@ -1,0 +1,65 @@
+{{#if has.playwrightWeb}}
+{{#if (or has.playwrightRequest has.logging)}}
+import { test as base } from '{{importOf "src/fixtures.ts"}}';
+{{else}}
+import { test as base } from '@playwright/test';
+{{/if}}
+import type { Page } from '@playwright/test';
+import type { BasePage } from './BasePage.ts';
+{{#if project.includeExamples}}
+import { HomePage } from './HomePage.ts';
+import { LoginPage } from './LoginPage.ts';
+{{/if}}
+
+/** Creates the page objects of one browser page and opens them: `pages.open(LoginPage)`. */
+export class Pages {
+  private readonly page: Page;
+
+  constructor(page: Page) {
+    this.page = page;
+  }
+
+  /** The page object of `PageClass` on the browser page, without navigating. */
+  get<P extends BasePage>(PageClass: new (page: Page) => P): P {
+    return new PageClass(this.page);
+  }
+
+  /** The page object of `PageClass`, opened (navigated to its path). */
+  async open<P extends BasePage>(PageClass: new (page: Page) => P): Promise<P> {
+    const pageObject = new PageClass(this.page);
+    await pageObject.open();
+    return pageObject;
+  }
+}
+
+interface PageFixtures {
+  pages: Pages;
+{{#if project.includeExamples}}
+  homePage: HomePage;
+  loginPage: LoginPage;
+{{/if}}
+}
+
+/**
+ * The test function with the page fixtures (Page Object + Playwright fixtures): a spec names the pages it needs,
+ * `async ({ loginPage }) => ...`, instead of creating and opening them itself.
+ */
+export const test = base.extend<PageFixtures>({
+  /** Creates and opens page objects for the page of the test. */
+  pages: async ({ page }, use) => {
+    await use(new Pages(page));
+  },
+{{#if project.includeExamples}}
+  /** The home page, opened. */
+  homePage: async ({ pages }, use) => {
+    await use(await pages.open(HomePage));
+  },
+  /** The login page, opened. */
+  loginPage: async ({ pages }, use) => {
+    await use(await pages.open(LoginPage));
+  },
+{{/if}}
+});
+
+export { expect } from '@playwright/test';
+{{/if}}
