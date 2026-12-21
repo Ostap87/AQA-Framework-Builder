@@ -11,6 +11,9 @@
 {{#if has.gitleaks}}
 # - pull requests and manually: the secret scan of the git history with gitleaks (the secrets job)
 {{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+# - nightly and manually: {{#if (or has.docker has.podman)}}docker compose config, docker build{{#if dockerTagged}}; {{/if}}{{/if}}{{#if dockerTagged}}the docker tests if RUN_DOCKER_TESTS=true{{/if}} (the docker job)
+{{/if}}
 name: tests
 
 on:
@@ -300,7 +303,8 @@ jobs:
   # The non-functional checks run nightly and on manual runs, not on pull requests; each one runs even when an earlier
   # one failed.
 {{#if has.toxiproxy}}
-  # The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+  # The Toxiproxy tests (the docker marker) are local fault-injection checks: the docker job runs them, only when the
+  # repository or organisation variable RUN_DOCKER_TESTS is true.
 {{/if}}
 {{#if has.visualComparator}}
   # The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
@@ -421,4 +425,98 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
           "$dir/gitleaks" git --redact --verbose --no-banner .
+{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+  # The Docker checks run nightly and on manual runs, not on pull requests.{{#if (or has.docker has.podman)}} docker compose config validates
+  # compose.yaml and docker build builds the image of the Dockerfile under a local tag (never pushed){{#if has.podman}}; the
+  # job checks them with Docker (Podman reads the same files){{/if}}.{{/if}}
+{{#if dockerTagged}}
+  # The docker tests start their own containers (Testcontainers), so they run only when the repository or
+  # organisation variable RUN_DOCKER_TESTS is true (or 1, yes; any case): Settings > Secrets and variables > Actions >
+  # Variables.
+{{/if}}
+  docker:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+{{#if dockerTagged}}
+    env:
+      ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
+{{/if}}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+{{#if (or has.docker has.podman)}}
+
+      - name: Validate compose.yaml
+        run: docker compose config -q
+
+      - name: Build the image of the Dockerfile
+        run: docker build -t {{py.imageName}}:ci .
+{{/if}}
+{{#if dockerTagged}}
+
+      - name: Decide whether the docker tests run
+        id: gate
+        env:
+          RUN_DOCKER_TESTS: $\{{ vars.RUN_DOCKER_TESTS }}
+        run: |
+          run=false
+          case "$(printf '%s' "$RUN_DOCKER_TESTS" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')" in
+            true | 1 | yes) run=true ;;
+            '' | false | 0 | no) ;;
+            *) shown=$(printf '%s' "$RUN_DOCKER_TESTS" | tr -cd '[:alnum:] ._-' | cut -c1-40)
+               echo "::warning title=RUN_DOCKER_TESTS::The variable RUN_DOCKER_TESTS is '$shown', neither true, 1, yes" \
+                 "nor false, 0, no: it is taken as false." ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ "$run" = true ]; then
+            echo 'The docker tests run: the variable RUN_DOCKER_TESTS is true.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            message='The docker tests are skipped. To run them in this job, set the repository or organisation variable'
+            message="$message RUN_DOCKER_TESTS to true (Settings > Secrets and variables > Actions > Variables)."
+            echo "::notice title=docker tests skipped::$message"
+            printf '### docker tests skipped\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+{{ghaStepsIf py.pm.ci.githubSetup "steps.gate.outputs.run == 'true'"}}
+
+      - name: Install the dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: {{py.pm.ciInstall}}
+{{#if has.playwrightWeb}}
+
+      - name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+        if: steps.gate.outputs.run == 'true'
+        run: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+{{/if}}
+
+      - name: Run the docker tests
+        if: steps.gate.outputs.run == 'true'
+        run: {{py.pm.ciRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml
+
+      - name: Upload the reports
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-reports
+          path: |
+            test-results/
+{{#if has.pytestHtml}}
+            reports/
+{{/if}}
+          if-no-files-found: ignore
+{{#if has.playwrightWeb}}
+          # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
+          # not the default 90 days.
+{{else}}
+          # Logs and test reports can hold the values the tests typed (passwords) and the request headers (bearer tokens):
+          # keep them a week, not the default 90 days.
+{{/if}}
+          retention-days: 7
+{{/if}}
 {{/if}}

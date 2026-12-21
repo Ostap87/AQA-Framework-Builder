@@ -240,7 +240,11 @@ describe('Python non-functional tests, patterns and quality (plan 9f, K2)', () =
         const renovate = JSON.parse(text(tree, 'renovate.json')) as Record<string, unknown>;
         expect(renovate['pre-commit'], ci).toEqual({ enabled: true });
       }
-      expect(content, ci).not.toMatch(/pytest -m (docker|visual)/);
+      // Only the docker job of GitHub Actions runs the docker tests (behind RUN_DOCKER_TESTS); no CI runs the visual ones.
+      const beforeDockerJob = ci === 'github-actions' ? content.split('\n  docker:\n')[0]! : content;
+      expect(beforeDockerJob, ci).not.toMatch(/pytest -m (docker|visual)/);
+      expect(content, ci).not.toMatch(/pytest -m visual/);
+      if (ci === 'github-actions') expect(content, ci).toContain("\n  docker:\n    if: github.event_name != 'pull_request'\n");
       if (path.endsWith('.yml')) expect(() => parse(content), ci).not.toThrow();
       const plain = text(generatePy(single({ vcs: [vcs], ci: [ci] })), path);
       expect(plain, ci).not.toMatch(/pyright|nonfunctional|gitleaks|sonar/i);

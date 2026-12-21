@@ -133,6 +133,8 @@ export interface TsTemplateContext {
    * Those tests skip themselves when what they need is missing, so the lint configuration allows a conditional skip.
    */
   taggedRuns: string[];
+  /** Whether the project has tests tagged @docker: a `docker` tagged run and the examples (F2). */
+  dockerTagged: boolean;
   /** Resolved options for the README stack table; `summary` is safe inside a Markdown table cell. */
   stack: StackEntry[];
   /** Warnings of the selected options (`warnWith`); empty when there are none. */
@@ -325,6 +327,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     ormDialect: ormDialectOf(has),
     stepScripts: stepScriptNames(resolved),
     taggedRuns: taggedRunsOf(resolved),
+    dockerTagged: resolved.project.includeExamples && taggedRunsOf(resolved).includes('docker'),
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,
       name: option.name,

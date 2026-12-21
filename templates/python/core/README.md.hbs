@@ -1224,8 +1224,54 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   container, at any depth; only the first 1000 items of a container and 10 000 values in total) with their types and
   sizes.{{/unless}}
   Licence: hvac is Apache-2.0, but the Vault server (also the `hashicorp/vault` image of the docker run) is under the
-  Business Source License 1.1 (BUSL-1.1): using it to test your own systems is allowed, offering Vault as a competing
-  service is not.
+  Business Source License 1.1 (BUSL-1.1), a source-available licence, not an open-source one. It allows non-production
+  use, and its Additional Use Grant allows production use except in a product offered to third parties that competes
+  with HashiCorp's paid versions; hosting or using Vault for internal purposes within an organization is not a
+  competitive offering. Testing your own systems with it is such a use. For any other use read the licence and
+  HashiCorp's licensing FAQ (https://www.hashicorp.com/license-faq).
+
+  OpenBao (https://openbao.org), the MPL-2.0 fork of Vault, serves the same KV version 2 HTTP API
+  (`/v1/<mount>/data/<path>` with the header `X-Vault-Token`), so the store works with it unchanged: point `VAULT_ADDR` at
+  the OpenBao server and set `VAULT_TOKEN` to an OpenBao token. For the docker run, set `VAULT_IMAGE` in
+  `src/{{py.package}}/secrets/vault_server.py` to `openbao/openbao:2.7.4` and rename its variables to
+  `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`: the OpenBao image reads only the `BAO_` names.
+{{#if has.githubActions}}
+
+  Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request
+  `id-token: write`, and this project does not change it. In a GitHub Actions job of your own, GitHub's OIDC token can
+  log in to Vault's JWT auth method and give the tests a short-lived `VAULT_TOKEN` instead of a `VAULT_TOKEN` secret:
+
+  ```yaml
+      environment: ci
+      permissions:
+        contents: read
+        id-token: write
+      env:
+        VAULT_ADDR: https://vault.example.com:8200
+      steps:
+        # ... checkout and the install steps
+        - uses: hashicorp/vault-action@v4
+          with:
+            url: $\{{ env.VAULT_ADDR }}
+            method: jwt
+            role: aqa-tests
+            jwtGithubAudience: https://vault.example.com
+            exportToken: true
+        # ... the test steps read VAULT_TOKEN from the environment
+  ```
+
+  On the Vault side this needs the JWT auth method with `oidc_discovery_url` and `bound_issuer` set to
+  `https://token.actions.githubusercontent.com`, and a role (`aqa-tests` above) with `role_type=jwt` and
+  `user_claim=sub`. Its `bound_audiences` must be exactly the step's `jwtGithubAudience` (`https://vault.example.com`
+  above): without that input the token carries GitHub's default audience, the URL of the repository owner, and an
+  audience that other tools also request, such as `sigstore` for Sigstore signing, must never be used. Its
+  `bound_claims` must pin an environment with protection rules or a branch, not only the repository, for example
+  `{"sub": "repo:<owner>/<repo>:environment:ci", "repository_id": "<id>"}` for the job above (a job without
+  `environment:` gets the `sub` `repo:<owner>/<repo>:ref:refs/heads/main` instead); the numeric `repository_id` is not
+  shared by a repository recreated under the same name. Give the role a short `token_ttl` (10 to 15 minutes) and a
+  policy that only reads the secrets of the tests, and never run that job on `pull_request`. The action's README
+  (https://github.com/hashicorp/vault-action) gives the details.
+{{/if}}
 {{/if}}
 {{#if has.awsSecretsManager}}
 - **boto3** (`src/{{py.package}}/secrets/aws_secret_store.py`): `aws_secret_store().get("aqa/app", "password")` reads a key
@@ -1380,13 +1426,25 @@ Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
 
 Nightly and on manual runs, never on {{#if has.gitlabCi}}merge{{else}}pull{{/if}} requests, a separate non-functional job runs{{#each ciTaggedRuns}} `{{@root.py.pm.ciRun}}pytest -m {{this}}`{{#unless @last}},{{/unless}}{{/each}}{{#if has.pipAudit}}{{#if ciTaggedRuns.length}} and{{/if}} `{{py.pm.ciRun}}pip-audit --skip-editable`{{/if}},
-each after a failed one too{{#if ciTaggedRuns.length}} (a tagged run writes its JUnit results to `test-results/junit-<tag>.xml`){{/if}}, and keeps `nonfunctional-reports/`.{{#if (or has.toxiproxy has.visualComparator)}} The{{#if has.toxiproxy}} `docker`{{/if}}{{#if has.toxiproxy}}{{#if has.visualComparator}} and{{/if}}{{/if}}{{#if has.visualComparator}} `visual`{{/if}} tests run only
-locally{{#if has.visualComparator}} (screenshots differ between machines){{/if}}.{{/if}}{{#if ciWithoutDocker}}{{#each ciDockerOnlyRuns}} The `{{this}}` tests
+each after a failed one too{{#if ciTaggedRuns.length}} (a tagged run writes its JUnit results to `test-results/junit-<tag>.xml`){{/if}}, and keeps `nonfunctional-reports/`.{{#if has.githubActions}}{{#if has.visualComparator}} The `visual` tests run only
+locally (screenshots differ between machines).{{/if}}{{else}}{{#if (or has.toxiproxy has.visualComparator)}} The{{#if has.toxiproxy}} `docker`{{/if}}{{#if has.toxiproxy}}{{#if has.visualComparator}} and{{/if}}{{/if}}{{#if has.visualComparator}} `visual`{{/if}} tests run only
+locally{{#if has.visualComparator}} (screenshots differ between machines){{/if}}.{{/if}}{{/if}}{{#if ciWithoutDocker}}{{#each ciDockerOnlyRuns}} The `{{this}}` tests
 need the docker CLI, so they run only on the CIs whose job has Docker (GitHub Actions, Azure Pipelines, Jenkins,
 TeamCity), not on {{@root.ciWithoutDocker}}{{#unless @root.ciTaggedRunsNoDocker.length}}{{#unless @root.has.pipAudit}}, which
 therefore have no non-functional job{{/unless}}{{/unless}}.{{/each}}{{/if}}{{#if has.circleci}}{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}} On CircleCI the
 non-functional job runs only in the nightly pipeline (`nightly = true`, which also runs the full suite): trigger the
 pipeline with that parameter to run it by hand.{{/if}}{{/if}}
+{{/if}}
+{{#if has.githubActions}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+Nightly and on manual runs, never on pull requests, the `docker` job of GitHub Actions{{#if (or has.docker has.podman)}} checks `compose.yaml` with
+`docker compose config -q` and builds the `Dockerfile` with `docker build` under a local tag, never pushed{{#if has.podman}} (the
+job checks them with Docker; Podman reads the same files){{/if}}{{#if dockerTagged}}. It{{/if}}{{/if}}{{#if dockerTagged}} runs the `docker` tests
+(`{{py.pm.ciRun}}pytest -m docker`) only when the repository or organisation variable `RUN_DOCKER_TESTS` is `true` (or
+`1`, `yes`, in any case; Settings > Secrets and variables > Actions > Variables), because they start their own
+containers and pull their images; otherwise the job says in its summary how to enable them{{/if}}.
+{{/if}}
 {{/if}}
 {{#if has.sonar}}
 

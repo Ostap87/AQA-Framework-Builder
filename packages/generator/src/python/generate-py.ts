@@ -201,6 +201,11 @@ export interface PyTemplateContext {
   adr: AdrRecord | null;
   /** The tagged runs that collect tests: `taggedRuns` without `a11y` and `visual` in a project without examples. */
   collectedTaggedRuns: string[];
+  /**
+   * Whether the project has tests marked docker (F2): a `docker` tagged run and the examples, or Toxiproxy (whose
+   * resilience tests are always generated).
+   */
+  dockerTagged: boolean;
   /** The collected tagged runs of the non-functional tests: without `property` (Schemathesis, plan 9c). */
   nonfunctionalTaggedRuns: string[];
   /**
@@ -564,6 +569,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     has,
     adrs: pythonAdrRecords(resolved, py.pm),
     collectedTaggedRuns,
+    dockerTagged: collectedTaggedRuns.includes(DOCKER_TAG) && (project.includeExamples || has['toxiproxy'] === true),
     nonfunctionalTaggedRuns: nonfunctionalTaggedRunsOf(collectedTaggedRuns),
     ciTaggedRuns: ciTaggedRunsOf(collectedTaggedRuns, true),
     ciTaggedRunsNoDocker: ciTaggedRunsOf(collectedTaggedRuns, false),

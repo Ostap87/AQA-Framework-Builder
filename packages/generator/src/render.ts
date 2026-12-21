@@ -188,6 +188,11 @@ hbs.registerHelper('listOf', (...args: unknown[]) => {
 });
 // `{{#if (eq env "dev")}}`: strict equality of two values (used to branch on the environment name).
 hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
+// `{{ghaStepsIf steps "steps.gate.outputs.run == 'true'"}}`: GitHub Actions steps (`- uses:` / `- name:` lines that
+// start a step) with `if: <condition>` added to each, so a shared setup block runs only when the condition holds.
+hbs.registerHelper('ghaStepsIf', (steps: unknown, condition: unknown) =>
+  String(steps).replace(/^( *)- (?:uses|name): .*$/gm, (line, indent: string) => `${line}\n${indent}  if: ${String(condition)}`),
+);
 // `{{minorVersion "1.65.2"}}` -> `1.65`.
 hbs.registerHelper('minorVersion', (value: unknown) => String(value).split('.').slice(0, 2).join('.'));
 // `{{majorVersion "2.0.5"}}` -> `2`; with `lookup`: `{{#if (eq (majorVersion (lookup versions "testcontainers.version")) "2")}}`.

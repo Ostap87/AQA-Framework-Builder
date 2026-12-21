@@ -12,6 +12,28 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.31 - 2026-12-21
+
+GitHub Actions: projects with containers or Docker-tagged tests get a nightly and manual `docker` job (30-minute timeout, read-only token) that validates `docker-compose.yml`, builds the Dockerfile under a local tag (never pushed) and, only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, runs the `docker` profile on the environment of the run; without it the job installs nothing and says in its summary how to enable the tests. README (HashiCorp Vault): the BUSL-1.1 licence, switching to OpenBao, and, with GitHub Actions, logging in to Vault through GitHub OIDC with a dedicated audience and claims pinned to an environment or branch instead of a long-lived token. _(Docker job in GitHub Actions and the Vault README (F2, F6, F7))_
+
+- The job runs only on the schedule and on manual runs, never on pushes or pull requests. It has `permissions: contents: read` and a 30-minute timeout. It is generated with GitHub Actions when the project has Docker or Podman (`docker-compose.yml` and the Dockerfile) or tests tagged `docker` (Testcontainers, Kafka, RabbitMQ, Toxiproxy, Selenium Grid, Playwright Server, Keycloak, HashiCorp Vault). Without examples, or with Cucumber or Serenity, the project has no docker-tagged tests, so the job only checks the compose file and builds the image. Set `RUN_DOCKER_TESTS` to `true`, `1` or `yes` (any case) to run `-Pdocker`. `false`, `0`, `no` or no value skips the tests with a notice; any other value skips them with a warning that shows a cleaned copy of the value. The JDK and Maven or Gradle are set up only when the tests run.
+- The README's non-functional section says that only the GitHub Actions `docker` job runs the Toxiproxy `docker` profile; with another CI it says that the CI does not run it.
+- With HashiCorp Vault, the README says that the `hashicorp/vault` server image is under BUSL-1.1. It also says how to use OpenBao instead: the same KV v2 API through `VAULT_ADDR`, the image `openbao/openbao:2.7.4`, and the dev root token in `BAO_DEV_ROOT_TOKEN_ID`. With GitHub Actions, it shows how to replace a long-lived `VAULT_TOKEN` secret with a GitHub OIDC login: `hashicorp/vault-action@v4` with `method: jwt` and a dedicated `jwtGithubAudience`, `id-token: write` on that job only, a role whose claims pin a protected environment or a branch, and a short `token_ttl`. The generated workflow itself does not change and requests no `id-token`.
+- Only generated files change (`.github/workflows/tests.yml`, README.md), plus the catalogVersion string; no versions change. The other CI systems (GitLab CI, CircleCI, Bitbucket Pipelines, Jenkins, Azure Pipelines, TeamCity) are not changed: they still skip the Docker tests.
+
+### Changed
+
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Apache Kafka (kafka-clients)** (`kafka-clients`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **RabbitMQ (Java client)** (`rabbitmq`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **Testcontainers** (`testcontainers`): generated output changed (see the notes).
+- **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
 ## 2026.12.30 - 2026-12-20
 
 Hardening: Docker Compose publishes every service port on 127.0.0.1 only; AuthClient accepts https only (http to localhost, 127.0.0.1 and ::1, or anywhere with AUTH_ALLOW_HTTP=true), checks the issuer of the discovery document, follows no redirects and refuses URLs with user info without echoing them; Selenium Grid in SeleniumGridContainerTest is published on 127.0.0.1 and RemoteBrowser masks hub credentials; Playwright 1.66.0 for Playwright for Java, the Playwright API and the Playwright server in Docker (image mcr.microsoft.com/playwright:v1.66.0-noble); the GitHub Actions workflow no longer keeps the git token after checkout (persist-credentials: false) and keeps uploaded artifacts 7 days instead of 90, and the Jenkinsfile deletes archived artifacts after 7 days. _(Пункти 30–32: hardening (Java hardening, Playwright 1.66.0, GitHub Actions))_

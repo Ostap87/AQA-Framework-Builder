@@ -423,11 +423,30 @@ describe('the secret stores', () => {
     expect(text(vault, `src/${PKG}/secrets/secret_store.py`)).toContain('`VaultSecretStore` (HashiCorp Vault) implements it');
     expect(devGroup(text(vault, 'pyproject.toml')).some((d) => d.startsWith('boto3'))).toBe(false);
     expect(text(vault, 'pyproject.toml')).toContain('    "not docker",\n');
+    const vaultReadme = text(vault, 'README.md');
+    expect(vaultReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(vaultReadme).toContain(`\`src/${PKG}/secrets/vault_server.py\` to \`openbao/openbao:2.7.4\``);
+    expect(vaultReadme).toContain('`BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS`');
+    expect(vaultReadme).toContain('does not request\n  `id-token: write`');
+    expect(vaultReadme).toContain('        - uses: hashicorp/vault-action@v4\n          with:\n            url: ${{ env.VAULT_ADDR }}\n            method: jwt\n');
+    expect(vaultReadme).toContain('            exportToken: true\n');
+    expect(vaultReadme).toContain('      environment: ci\n      permissions:\n');
+    expect(vaultReadme).toContain('            role: aqa-tests\n            jwtGithubAudience: https://vault.example.com\n');
+    expect(vaultReadme).toContain("`bound_audiences` must be exactly the step's `jwtGithubAudience`");
+    expect(vaultReadme).toContain('`sigstore`');
+    expect(vaultReadme).toContain('repo:<owner>/<repo>:environment:ci');
+    expect(vaultReadme).toContain('`token_ttl` (10 to 15 minutes)');
+    // The GitHub OIDC login is about GitHub Actions: with another CI the README says nothing of a generated workflow.
+    const jenkinsReadme = text(gen({ ci: ['jenkins'], infrastructure: ['hashicorp-vault'] }), 'README.md');
+    expect(jenkinsReadme).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(jenkinsReadme).not.toContain('Vault from a CI job');
+    expect(jenkinsReadme).not.toContain('vault-action');
     const aws = gen({ infrastructure: ['aws-secrets-manager'] });
     expect(text(aws, `src/${PKG}/secrets/secret_store.py`)).toContain('`AwsSecretStore` (AWS Secrets Manager) implements it');
     expect(devGroup(text(aws, 'pyproject.toml')).some((d) => d.startsWith('hvac'))).toBe(false);
     expect(text(aws, 'tests/conftest.py')).not.toContain('pytest_plugins');
     expect([...aws.keys()].some((p) => p.endsWith('/secrets/assertions.py'))).toBe(false);
+    expect(text(aws, 'README.md')).not.toContain('OpenBao');
   });
 });
 
@@ -511,7 +530,7 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(text(tree, `src/${PKG}/secrets/aws_secret_store.py`)).toContain('logging.getLogger("botocore").setLevel(logging.INFO)');
     expect(text(tree, 'README.md')).toContain('Business Source License 1.1 (BUSL-1.1)');
     expect(text(tree, '.gitignore')).not.toContain('.auth/');
-    expect(text(tree, '.env.example')).toContain('# The generated CI runs neither the cloud checks (pytest -m cloud) nor');
+    expect(text(tree, '.env.example')).toContain('only when the repository or organisation variable RUN_DOCKER_TESTS is true, 1 or yes;\n# otherwise the CI runs');
   });
 
   it('multi: the README maps auth/ and secrets/ to the core module and .env.example names the core paths', () => {

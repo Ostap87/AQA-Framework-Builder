@@ -321,4 +321,29 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(devDependency(tree, 'saucectl')).toBeUndefined();
     expect(text(tree, 'README.md')).toContain('npm install --global saucectl');
   });
+
+  it('the README of a Vault project explains the licence, OpenBao and a CI login with GitHub OIDC', () => {
+    const readme = text(gen(combo('ts-infra-secrets-single')), 'README.md');
+    expect(readme).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(readme).toContain('`openbao/openbao:2.7.4`');
+    expect(readme).toContain('.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })');
+    expect(readme).toContain('does not request\n`id-token: write`');
+    expect(readme).toContain('      - uses: hashicorp/vault-action@v4\n');
+    expect(readme).toContain('          url: ${{ env.VAULT_ADDR }}\n          method: jwt\n');
+    expect(readme).toContain('          exportToken: true\n');
+    expect(readme).toContain('    environment: ci\n    permissions:\n');
+    expect(readme).toContain('          role: aqa-tests\n          jwtGithubAudience: https://vault.example.com\n');
+    expect(readme).toContain("`bound_audiences` must be exactly the step's `jwtGithubAudience`");
+    expect(readme).toContain('`sigstore`');
+    expect(readme).toContain('repo:<owner>/<repo>:environment:ci');
+    expect(readme).toContain('`token_ttl` (10 to 15 minutes)');
+    // The GitHub OIDC login is about GitHub Actions: with another CI the README says nothing of a generated workflow.
+    const jenkins = text(gen(withChoices('ts-infra-secrets-single', { ci: ['jenkins'] })), 'README.md');
+    expect(jenkins).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(jenkins).not.toContain('Vault from a CI job');
+    expect(jenkins).not.toContain('vault-action');
+    const aws = text(gen(withChoices('ts-infra-secrets-single', { infrastructure: ['aws-secrets-manager'] })), 'README.md');
+    expect(aws).not.toContain('OpenBao');
+    expect(aws).not.toContain('vault-action');
+  });
 });

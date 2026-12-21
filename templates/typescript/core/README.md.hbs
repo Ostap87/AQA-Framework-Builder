@@ -139,7 +139,8 @@ commit already pins the dependency tree.
 {{#each taggedRuns}}
 Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
 their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), {{#if @root.has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}
-when Docker is not running, and the CI does not run them{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
+when Docker is not running, and {{#if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
+organisation variable `RUN_DOCKER_TESTS` is true (see "Continuous integration"){{else}}the CI does not run them{{/if}}{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
 (cloud browsers, identity providers, AWS), skip themselves without the credentials of `.env.example`, and the CI does not
 run them{{/if}}{{#if (eq this "ai")}}. An LLM performs their steps
 (Stagehand `act`): set `STAGEHAND_API_KEY` (and `STAGEHAND_MODEL`, default `openai/gpt-4.1-mini`) first; every run costs
@@ -1133,6 +1134,59 @@ The hosted providers need a tenant and an application of your own (the `AUTH_*` 
 
 The smoke tests use an in-process stub; the `@docker` tests start {{#if has.hashicorpVault}}Vault{{/if}}{{#if has.hashicorpVault}}{{#if has.awsSecretsManager}} and {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack{{/if}} with Testcontainers.
 {{/if}}
+{{#if has.hashicorpVault}}
+
+Licence: the `hashicorp/vault` image is under the Business Source License 1.1 (BUSL-1.1), a source-available licence,
+not an open-source one. It allows non-production use, and its Additional Use Grant allows production use except in a
+product offered to third parties that competes with HashiCorp's paid versions; hosting or using Vault for internal
+purposes within an organization is not a competitive offering. Testing your own systems with it is such a use. For any
+other use read the licence and HashiCorp's licensing FAQ (https://www.hashicorp.com/license-faq).
+
+OpenBao (https://openbao.org), the MPL-2.0 fork of Vault, serves the same KV version 2 HTTP API (`/v1/<mount>/data/<path>`
+with the header `X-Vault-Token`), so the store works with it unchanged: point `VAULT_ADDR` at the OpenBao server and set
+`VAULT_TOKEN` to an OpenBao token. For a dev server use the image `openbao/openbao:2.7.4` and the variables
+`BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS` instead of `VAULT_DEV_ROOT_TOKEN_ID` and `VAULT_DEV_LISTEN_ADDRESS`:
+the OpenBao image reads only the `BAO_` names{{#if (or has.docker has.podman)}} (the `vault` service of `compose.yaml`){{/if}}.{{#if project.includeExamples}} In `{{pathOf "tests/infra/vaultSecretStore.spec.ts"}}`,
+start `new VaultContainer('openbao/openbao:2.7.4')` and add `.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next
+to `.withVaultToken(ROOT_TOKEN)`, which sets only the `VAULT_` names.{{/if}}
+{{#if has.githubActions}}
+
+Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request
+`id-token: write`, and this project does not change it. In a GitHub Actions job of your own, GitHub's OIDC token can log
+in to Vault's JWT auth method and give the tests a short-lived `VAULT_TOKEN` instead of a `VAULT_TOKEN` secret:
+
+```yaml
+    environment: ci
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VAULT_ADDR: https://vault.example.com:8200
+    steps:
+      # ... checkout and the install steps
+      - uses: hashicorp/vault-action@v4
+        with:
+          url: $\{{ env.VAULT_ADDR }}
+          method: jwt
+          role: aqa-tests
+          jwtGithubAudience: https://vault.example.com
+          exportToken: true
+      # ... the test steps read VAULT_TOKEN from the environment
+```
+
+On the Vault side this needs the JWT auth method with `oidc_discovery_url` and `bound_issuer` set to
+`https://token.actions.githubusercontent.com`, and a role (`aqa-tests` above) with `role_type=jwt` and `user_claim=sub`.
+Its `bound_audiences` must be exactly the step's `jwtGithubAudience` (`https://vault.example.com` above): without that
+input the token carries GitHub's default audience, the URL of the repository owner, and an audience that other tools
+also request, such as `sigstore` for Sigstore signing, must never be used. Its `bound_claims` must pin an environment
+with protection rules or a branch, not only the repository, for example
+`{"sub": "repo:<owner>/<repo>:environment:ci", "repository_id": "<id>"}` for the job above (a job without
+`environment:` gets the `sub` `repo:<owner>/<repo>:ref:refs/heads/main` instead); the numeric `repository_id` is not
+shared by a repository recreated under the same name. Give the role a short `token_ttl` (10 to 15 minutes) and a policy
+that only reads the secrets of the tests, and never run that job on `pull_request`. The action's README
+(https://github.com/hashicorp/vault-action) gives the details.
+{{/if}}
+{{/if}}
 
 {{/if}}
 {{/if}}
@@ -1678,6 +1732,22 @@ otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the brow
 results (`test-results/junit.xml`) go to the CI's test view, and {{#if has.playwrightTest}}`playwright-report/`, {{/if}}`test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
 Chosen CI: {{stepOptions.ci}}.
+{{#if has.githubActions}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+The `docker` job of the GitHub Actions workflow runs nightly and on manual runs, not on pull requests.
+{{#if (or has.docker has.podman)}}
+It checks `compose.yaml` with `docker compose config -q` and builds the `Dockerfile` with `docker build` under a local
+tag, never pushed{{#if has.podman}} (the job checks them with Docker; Podman reads the same files){{/if}}.
+{{/if}}
+{{#if dockerTagged}}
+It runs the `@docker` tests (`{{@root.pm.run}} test:docker`) only when the repository or organisation variable
+`RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case; Settings > Secrets and variables > Actions > Variables),
+because they start their own containers and pull their images; otherwise the job says in its summary how to enable
+them.
+{{/if}}
+{{/if}}
+{{/if}}
 
 {{/if}}
 ## Technology stack
