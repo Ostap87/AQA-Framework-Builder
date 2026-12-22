@@ -7,7 +7,8 @@ namespace {{cs.name}}.Support;
 /// <summary>
 /// Waits for something that happens asynchronously (Polly): the probe runs again after a short pause while the
 /// condition is false, and a timeout around the whole wait ends it with a <see cref="TimeoutException"/>. Use it instead
-/// of <c>Thread.Sleep</c> or <c>Task.Delay</c> with a guessed time.
+/// of <c>Thread.Sleep</c> or <c>Task.Delay</c> with a guessed time. Pass the test's cancellation token, so a cancelled or
+/// timed-out test stops waiting too.
 /// </summary>
 public static class Eventually
 {
@@ -20,7 +21,8 @@ public static class Eventually
         Func<T, bool> condition,
         string description,
         TimeSpan? timeout = null,
-        TimeSpan? pollInterval = null)
+        TimeSpan? pollInterval = null,
+        CancellationToken cancellationToken = default)
     {
         var limit = timeout ?? DefaultTimeout;
         var pipeline = new ResiliencePipelineBuilder<T>()
@@ -35,7 +37,7 @@ public static class Eventually
             .Build();
         try
         {
-            return await pipeline.ExecuteAsync(probe, CancellationToken.None);
+            return await pipeline.ExecuteAsync(probe, cancellationToken);
         }
         catch (TimeoutRejectedException error)
         {
@@ -44,6 +46,11 @@ public static class Eventually
     }
 
     /// <summary>Probes until the condition is true.</summary>
-    public static Task UntilAsync(Func<bool> condition, string description, TimeSpan? timeout = null, TimeSpan? pollInterval = null) =>
-        UntilAsync(_ => ValueTask.FromResult(condition()), met => met, description, timeout, pollInterval);
+    public static Task UntilAsync(
+        Func<bool> condition,
+        string description,
+        TimeSpan? timeout = null,
+        TimeSpan? pollInterval = null,
+        CancellationToken cancellationToken = default) =>
+        UntilAsync(_ => ValueTask.FromResult(condition()), met => met, description, timeout, pollInterval, cancellationToken);
 }

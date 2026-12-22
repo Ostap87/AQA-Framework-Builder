@@ -15,8 +15,8 @@ using WireMock.Server;
 namespace {{cs.name}}.Tests.Api;
 
 /// <summary>
-/// A third-party service replaced by WireMock.Net: each test starts a stub server on a free port, stubs the responses
-/// it needs (a JSON body, a failure) and checks the requests the stub received.
+/// A third-party service replaced by WireMock.Net: each test starts a stub server on a free loopback port, stubs the
+/// responses it needs (a JSON body, a failure) and checks the requests the stub received.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
@@ -24,6 +24,9 @@ namespace {{cs.name}}.Tests.Api;
 {{cs.attrs.parallel}}
 public sealed class WireMockStubTests
 {
+    // Loopback only: WireMockServer.Start() without a URL listens on every network interface.
+    private const string LoopbackUrl = "http://127.0.0.1:0";
+
     [Test]
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
@@ -31,7 +34,7 @@ public sealed class WireMockStubTests
     [Category("Smoke")]
     public async Task AStubbedEndpointAnswersWithJson()
     {
-        using var server = WireMockServer.Start();
+        using var server = WireMockServer.Start(LoopbackUrl);
         server.Given(Request.Create().WithPath("/api/users/7").UsingGet())
             .RespondWith(Response.Create()
                 .WithStatusCode(HttpStatusCode.OK)
@@ -54,7 +57,7 @@ public sealed class WireMockStubTests
 {{/if}}
     public async Task AStubbedFailureReachesTheCaller()
     {
-        using var server = WireMockServer.Start();
+        using var server = WireMockServer.Start(LoopbackUrl);
         server.Given(Request.Create().WithPath("/api/payments").UsingPost())
             .RespondWith(Response.Create()
                 .WithStatusCode(HttpStatusCode.ServiceUnavailable)
@@ -82,7 +85,7 @@ public sealed class WireMockStubTests
 {{/if}}
     public async Task TheStubRecordsTheRequests()
     {
-        using var server = WireMockServer.Start();
+        using var server = WireMockServer.Start(LoopbackUrl);
         server.Given(Request.Create().WithPath("/api/events").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(HttpStatusCode.Accepted));
         using var http = new HttpClient { BaseAddress = new Uri(server.Url!) };

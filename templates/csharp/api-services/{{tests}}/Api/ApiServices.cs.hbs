@@ -56,6 +56,8 @@ public static class ApiServices
 {{#if has.polly}}
 
     // Only idempotent requests (GET, HEAD, PUT, DELETE, OPTIONS) are retried: a retried POST or PATCH could apply twice.
+    // HTTP calls PUT and DELETE idempotent, but a real API may not keep to it (a repeated DELETE may answer 404, a PUT may
+    // bump a version); for such an API retry only the safe methods with options.Retry.DisableForUnsafeHttpMethods().
     private static void RetryIdempotentOnly(HttpStandardResilienceOptions options) =>
         options.Retry.DisableFor(HttpMethod.Post, HttpMethod.Patch, HttpMethod.Connect);
 {{/if}}

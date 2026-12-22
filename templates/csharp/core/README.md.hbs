@@ -229,7 +229,9 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 {{#if (or has.httpclient has.refit)}}
 - `Api/ApiServices.cs` builds the HTTP clients from one `IHttpClientFactory`, pointed at the application under test{{#if has.polly}}
   and with the standard resilience handler (retries, timeouts, circuit breaker; only the idempotent GET, HEAD, PUT,
-  DELETE and OPTIONS requests are retried, never POST or PATCH, which could apply twice){{/if}}:
+  DELETE and OPTIONS requests are retried, never POST or PATCH, which could apply twice; a real API may still treat a
+  repeated PUT or DELETE differently, such as a 404 for the second DELETE, so for such an API keep the retries to the
+  safe methods with `options.Retry.DisableForUnsafeHttpMethods()`){{/if}}:
   `ApiServices.CreateClient()`{{#if project.includeExamples}}{{#if has.httpclient}},
   the typed client `ApiServices.Get<HttpUsersClient>()`{{/if}}{{#if has.refit}}, the Refit interface `ApiServices.Get<IUsersApi>()`{{/if}}{{/if}}.{{#if (and has.refit project.includeExamples)}}
   Refit's generated client reads and writes JSON through `Api/UsersJsonContext.cs` (System.Text.Json source generator):
@@ -241,6 +243,8 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 {{/if}}
 {{#if has.njsonschema}}
 - `Api/SchemaValidator.cs` (NJsonSchema) validates a JSON document against a schema of `Schemas/` and returns the errors.
+  Keep the schemas local: a `$ref` to a remote URL makes NJsonSchema download it while the tests run, so resolve it
+  only from a source you trust and only when you need it.
 {{/if}}
 {{#if has.pact}}
 - Pact (PactNet): {{#if project.includeExamples}}`Api/UsersContract.cs` is the consumer-driven contract of the users API; the
@@ -248,16 +252,18 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
   and verify the provider with `PactVerifier`; the pact files are the contract.{{/if}}
 {{/if}}
 {{#if has.wiremock}}
-- WireMock.Net replaces a third-party service: `WireMockServer.Start()` listens on a free port; stub the responses and
-  check `server.LogEntries`.
+- WireMock.Net replaces a third-party service: `WireMockServer.Start("http://127.0.0.1:0")` listens on a free loopback
+  port (without a URL it listens on every network interface); stub the responses and check `server.LogEntries`.
 {{/if}}
 {{#if has.polly}}
 - `Support/Eventually.cs` (Polly) waits for an asynchronous outcome: `await Eventually.UntilAsync(() => condition, "what")`
-  probes until it holds and throws `TimeoutException` after the timeout (10 s by default). Never `Thread.Sleep`.
+  probes until it holds and throws `TimeoutException` after the timeout (10 s by default); pass the test's cancellation
+  token as the last argument. Never `Thread.Sleep`.
 {{/if}}
 {{#if has.grpc}}
 - gRPC: `Protos/*.proto` is compiled by Grpc.Tools into the messages and the client (`UserService.UserServiceClient`);
-  call it through `GrpcChannel.ForAddress(...)`.
+  call it through `GrpcChannel.ForAddress(...)`. An `http://` address is only for the local test server; a real service
+  is called through `https://` with its certificate validated.
 {{/if}}
 {{#if has.protobuf}}
 - Protocol Buffers: `Protos/*.proto` is compiled by Grpc.Tools into message classes (binary with `ToByteArray()`/`Parser`,
@@ -268,11 +274,13 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 {{/if}}
 {{#if has.kafka}}
 - Kafka (Confluent.Kafka): set `KAFKA_BOOTSTRAP_SERVERS` (such as `localhost:9092`) to run the tests that need a broker;
-  without it they are skipped.
+  without it they are skipped. Reach a remote broker through TLS (`SASL_SSL`) and take its credentials only from
+  environment variables.
 {{/if}}
 {{#if has.rabbitmq}}
 - RabbitMQ (RabbitMQ.Client): set `RABBITMQ_URI` (such as `amqp://guest:guest@localhost:5672/`) to run the tests that need
-  a broker; without it they are skipped.
+  a broker; without it they are skipped. Reach a remote broker through TLS (an `amqps://` URI) and take its credentials
+  only from environment variables.
 {{/if}}
 {{#if has.graphql}}
 - GraphQL: `Protocols/GraphQlClient.cs` posts a query with variables and returns the `data` object and the `errors`.

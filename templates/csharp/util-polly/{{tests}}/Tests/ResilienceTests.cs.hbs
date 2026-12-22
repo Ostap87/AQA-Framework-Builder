@@ -34,7 +34,8 @@ public sealed class ResilienceTests
             _ => ValueTask.FromResult(Interlocked.Increment(ref probes)),
             count => count >= 3,
             "the third probe",
-            pollInterval: FastPoll);
+            pollInterval: FastPoll,
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
 
 {{#if has.awesomeAssertions}}
         value.Should().Be(3);
@@ -50,14 +51,24 @@ public sealed class ResilienceTests
 {{#if has.awesomeAssertions}}
     public async Task AConditionThatNeverHoldsTimesOut()
     {
-        Task Wait() => Eventually.UntilAsync(() => false, "an event that never comes", TimeSpan.FromMilliseconds(200), FastPoll);
+        Task Wait() => Eventually.UntilAsync(
+            () => false,
+            "an event that never comes",
+            TimeSpan.FromMilliseconds(200),
+            FastPoll,
+            TestContext.CurrentContext.CancellationToken);
 
         await FluentActions.Awaiting(Wait).Should().ThrowAsync<TimeoutException>().WithMessage("an event that never comes*");
     }
 {{else}}
     public void AConditionThatNeverHoldsTimesOut()
     {
-        Task Wait() => Eventually.UntilAsync(() => false, "an event that never comes", TimeSpan.FromMilliseconds(200), FastPoll);
+        Task Wait() => Eventually.UntilAsync(
+            () => false,
+            "an event that never comes",
+            TimeSpan.FromMilliseconds(200),
+            FastPoll,
+            TestContext.CurrentContext.CancellationToken);
 
         var error = Assert.ThrowsAsync<TimeoutException>(Wait);
         Assert.That(error?.Message, Does.StartWith("an event that never comes"));
