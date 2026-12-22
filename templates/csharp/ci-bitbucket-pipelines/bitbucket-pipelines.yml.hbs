@@ -17,7 +17,13 @@ image: {{cs.sdkImage}}
 
 definitions:
   caches:
-    nuget: ~/.nuget/packages
+    # The NuGet packages, a new cache when the package versions or the SDK change.
+    nuget:
+      key:
+        files:
+          - Directory.Packages.props
+          - global.json
+      path: ~/.nuget/packages
   steps:
     - step: &tests
         name: Tests
@@ -49,7 +55,8 @@ definitions:
 {{#each cs.ci.containerRun}}
             {{this}}
 {{/each}}
-        # Bitbucket shows the JUnit results of the TestResults folders by itself (it reads **/TestResults/**/*.xml).
+        # Bitbucket shows the JUnit results of the TestResults folders by itself (it reads **/TestResults/**/*.xml). It
+        # keeps the artifacts 14 days, a fixed period: traces and screenshots can hold the values the tests typed (passwords).
         artifacts:
 {{#each cs.ci.reports}}
           - '{{this}}**'
