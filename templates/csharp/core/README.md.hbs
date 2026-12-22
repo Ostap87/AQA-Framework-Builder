@@ -408,7 +408,8 @@ The full run also runs the Docker tests (`--filter Category=Docker`) with their 
 `<assembly>.docker.junit.xml`.
 {{/if}}
 {{#if has.nugetAudit}}
-It lists the packages with a known vulnerability and fails on one.
+The restore fails on a known vulnerability of moderate or higher severity (NuGetAudit), and a step lists every vulnerable
+package, the low and the suppressed ones too.
 {{/if}}
 {{#if has.sonar}}
 The sonar job analyses pull requests and manual runs when the `SONAR_TOKEN` secret exists.

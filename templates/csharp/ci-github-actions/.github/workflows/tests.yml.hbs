@@ -107,14 +107,11 @@ jobs:
 {{/if}}
 {{#if has.nugetAudit}}
 
-      # The restore already fails on a known vulnerability (NuGetAudit in Directory.Build.props); this lists every
-      # vulnerable package, the transitive ones too, in the log and fails on one.
-      - name: Check the packages for known vulnerabilities
-        shell: bash
-        run: |
-          set -euo pipefail
-          dotnet list package --vulnerable --include-transitive | tee vulnerable-packages.txt
-          if grep -q 'has the following vulnerable packages' vulnerable-packages.txt; then exit 1; fi
+      # NuGetAudit (Directory.Build.props) is the gate: the restore above fails on a known vulnerability of moderate or
+      # higher severity that no NuGetAuditSuppress item covers. This step only lists every vulnerable package in the log,
+      # the transitive, the low and the suppressed ones too (dotnet list package does not read NuGetAuditSuppress).
+      - name: List the packages with known vulnerabilities
+        run: dotnet list package --vulnerable --include-transitive
 {{/if}}
 {{#if has.playwright}}
 

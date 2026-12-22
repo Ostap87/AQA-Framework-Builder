@@ -15,7 +15,8 @@ details:
     or key is needed (unlike OWASP Dependency-Check). What is generated: a PropertyGroup in Directory.Build.props
     (NuGetAudit with NuGetAuditMode all, NuGetAuditLevel moderate and the warnings NU1902, NU1903 and NU1904 as
     errors, so a restore fails without -warnaserror too) and, with GitHub Actions, a CI step that lists every
-    vulnerable package with dotnet list package --vulnerable --include-transitive and fails on one. When a fix is not
+    vulnerable package with dotnet list package --vulnerable --include-transitive, the low and the suppressed ones
+    too, without failing: the restore is the gate. When a fix is not
     released yet, pin a patched version of the transitive package in Directory.Packages.props or suppress the advisory
     with a NuGetAuditSuppress item. Licence: part of the .NET SDK (MIT). When not: an offline build without access to
     nuget.org, or your organisation scans the packages elsewhere (a dependency scanner in the pipeline).
@@ -24,7 +25,8 @@ details:
     ні інструмент, ні сервер, ні ключ (на відміну від OWASP Dependency-Check). Що генерується: PropertyGroup у
     Directory.Build.props (NuGetAudit з NuGetAuditMode all, NuGetAuditLevel moderate і попередженнями NU1902, NU1903
     та NU1904 як помилками, тож відновлення падає й без -warnaserror) і, з GitHub Actions, крок CI, що виводить кожен
-    вразливий пакет командою dotnet list package --vulnerable --include-transitive і падає на ньому. Якщо
+    вразливий пакет командою dotnet list package --vulnerable --include-transitive, зокрема низької серйозності й
+    приглушені, але не падає: збірку зупиняє саме відновлення пакетів. Якщо
     виправлення ще не випущено, закріпіть виправлену версію транзитивного пакета в Directory.Packages.props або
     приглушіть сповіщення елементом NuGetAuditSuppress. Ліцензія: частина .NET SDK (MIT). Коли не підходить:
     офлайн-збірка без доступу до nuget.org або пакети в організації сканують деінде (сканер залежностей у конвеєрі).
