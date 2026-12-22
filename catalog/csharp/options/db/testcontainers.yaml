@@ -1,0 +1,72 @@
+id: testcontainers
+step: db
+name: Testcontainers
+summary:
+  en: >-
+    Testcontainers 4.17.0, a throwaway Docker container of each chosen database for the tests. The container tests are
+    in the Docker category and explicit: only dotnet test --filter Category=Docker runs them; the default run and the
+    smoke tests leave them out.
+  uk: >-
+    Testcontainers 4.17.0 — одноразовий Docker-контейнер кожної обраної БД для тестів. Контейнерні тести мають категорію
+    Docker і явні (Explicit): їх запускає лише dotnet test --filter Category=Docker; звичайний запуск і smoke-тести їх
+    не зачіпають.
+details:
+  en: >-
+    Why chosen: the tests run against the real database engine (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle Database
+    Free, MongoDB or Redis), so dialect differences show up before a shared environment. Every chosen database adds its
+    Testcontainers module (Testcontainers.PostgreSql and so on) automatically. Db/DbContainers.cs starts each container
+    on first use, once per run, and Tests/Db/DbTestRun.cs removes them after the run; the SQL repository fixtures, the
+    MongoDB and the Redis tests use them instead of the connection settings. The first run pulls the images (Oracle and
+    SQL Server about 1-1.5 GB each). The generated CI does not run the Docker tests. MIT. When not: your database is
+    only SQLite, or Docker is not allowed on your machines and CI agents.
+  uk: >-
+    Чому обирають: тести виконуються на справжньому рушії БД (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle Database
+    Free, MongoDB чи Redis), тож відмінності діалектів видно ще до спільного середовища. Кожна обрана БД автоматично
+    додає свій модуль Testcontainers (Testcontainers.PostgreSql тощо). Db/DbContainers.cs запускає кожен контейнер під
+    час першого використання, один раз за запуск, а Tests/Db/DbTestRun.cs прибирає їх після запуску; фікстури
+    SQL-репозиторію, тести MongoDB і Redis використовують їх замість налаштувань підключення. Перший запуск завантажує
+    образи (Oracle і SQL Server — близько 1–1,5 ГБ кожен). Згенерований CI не запускає тести Docker. MIT. Коли не
+    підходить: ваша БД — лише SQLite або Docker заборонений на ваших машинах і CI-агентах.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, oracle, mongodb, redis]
+    reason:
+      en: Testcontainers needs a database driver or client (MongoDB, Redis) whose container it can start.
+      uk: Testcontainers потрібен драйвер БД або клієнт (MongoDB, Redis), контейнер якого він може запустити.
+    fixStep: db
+depth: full
+module: root
+autoInclude:
+  - option: testcontainers-postgresql
+    ifSelected: [postgresql]
+  - option: testcontainers-mysql
+    ifSelected: [mysql]
+  - option: testcontainers-mariadb
+    ifSelected: [mariadb]
+  - option: testcontainers-mssql
+    ifSelected: [mssql]
+  - option: testcontainers-oracle
+    ifSelected: [oracle]
+  - option: testcontainers-mongodb
+    ifSelected: [mongodb]
+  - option: testcontainers-redis
+    ifSelected: [redis]
+versions:
+  - label: current
+    version: 4.17.0
+    artifacts: []
+    nuget:
+      - id: Testcontainers
+        version: 4.17.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Testcontainers/4.17.0
+  - https://github.com/testcontainers/testcontainers-dotnet/blob/develop/LICENSE
+docsUrl: https://dotnet.testcontainers.org/
+githubRepo: testcontainers/testcontainers-dotnet

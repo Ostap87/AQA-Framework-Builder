@@ -1,0 +1,51 @@
+id: postgresql
+step: db
+name: PostgreSQL (Npgsql)
+summary:
+  en: >-
+    Npgsql 11.0.0, the ADO.NET driver of PostgreSQL, used by ADO.NET, Dapper and Entity Framework Core (with its own
+    provider).
+  uk: >-
+    Npgsql 11.0.0 — ADO.NET-драйвер PostgreSQL, яким користуються ADO.NET, Dapper і Entity Framework Core (через власний
+    провайдер).
+details:
+  en: >-
+    Why chosen: the only maintained .NET driver of PostgreSQL, fully asynchronous. Set DbProvider to postgresql and
+    DbConnectionString (TEST_DBCONNECTIONSTRING, a user secret or .env, never Git) to a PostgreSQL database you own: the
+    repository tests create the users table when it is missing and delete only the users they add; without the setting
+    they are ignored. With Testcontainers they run against postgres:17-alpine in a container instead, in the Docker run.
+    PostgreSQL License. When not: the product does not use PostgreSQL.
+  uk: >-
+    Чому обирають: єдиний підтримуваний .NET-драйвер PostgreSQL, повністю асинхронний. Задайте DbProvider = postgresql і
+    DbConnectionString (TEST_DBCONNECTIONSTRING, секрет користувача чи .env, ніколи не Git) для БД PostgreSQL, яка вам
+    належить: тести репозиторію створюють таблицю users, якщо її немає, і видаляють лише тих користувачів, яких додали;
+    без налаштування вони пропускаються. З Testcontainers вони натомість виконуються на postgres:17-alpine у контейнері,
+    у запуску Docker. Ліцензія PostgreSQL. Коли не підходить: продукт не використовує PostgreSQL.
+status: active
+pricing:
+  model: free
+license:
+  spdx: PostgreSQL
+constraints:
+  - type: requiresAnyOf
+    options: [ado-net, dapper, ef-core]
+    reason:
+      en: A database driver needs a data access library (ADO.NET, Dapper or Entity Framework Core).
+      uk: Драйверу БД потрібна бібліотека доступу до БД (ADO.NET, Dapper чи Entity Framework Core).
+    fixStep: db
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 11.0.0
+    artifacts: []
+    nuget:
+      - id: Npgsql
+        version: 11.0.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Npgsql/11.0.0
+  - https://github.com/npgsql/npgsql/blob/main/LICENSE
+docsUrl: https://www.npgsql.org/doc/
+githubRepo: npgsql/npgsql

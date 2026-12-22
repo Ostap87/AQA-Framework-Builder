@@ -1,0 +1,37 @@
+id: testcontainers-redis
+step: db
+name: Testcontainers Redis module
+summary:
+  en: >-
+    The Redis module of Testcontainers (Testcontainers.Redis 4.17.0), added automatically when Testcontainers and Redis
+    are both selected. Its RedisBuilder starts a throwaway redis:7-alpine container for the Docker tests.
+  uk: >-
+    Модуль Redis пакета Testcontainers (Testcontainers.Redis 4.17.0) — додається автоматично, коли обрано Testcontainers
+    і Redis. Його RedisBuilder запускає одноразовий контейнер redis:7-alpine для тестів Docker.
+details:
+  en: >-
+    Added automatically, not selectable. It has the version of Testcontainers (4.17.0) and knows the image's settings,
+    wait strategy and connection string. MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Має версію Testcontainers (4.17.0) і знає налаштування образу,
+    стратегію очікування та рядок підключення. MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: root
+versions:
+  - label: current
+    version: 4.17.0
+    artifacts: []
+    nuget:
+      - id: Testcontainers.Redis
+        version: 4.17.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Testcontainers.Redis/4.17.0
+docsUrl: https://dotnet.testcontainers.org/modules/redis/
+githubRepo: testcontainers/testcontainers-dotnet

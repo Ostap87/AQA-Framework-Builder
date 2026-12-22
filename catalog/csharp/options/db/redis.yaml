@@ -1,0 +1,44 @@
+id: redis
+step: db
+name: Redis (StackExchange.Redis)
+summary:
+  en: >-
+    StackExchange.Redis 3.6.0: Db/KeyValueStore.cs keeps JSON values under prefixed keys that can expire. With
+    Testcontainers, a test against redis:7-alpine in a container.
+  uk: >-
+    StackExchange.Redis 3.6.0: Db/KeyValueStore.cs зберігає JSON-значення під ключами з префіксом, які можуть спливати.
+    З Testcontainers — тест на redis:7-alpine у контейнері.
+details:
+  en: >-
+    Why chosen: the most used Redis client of .NET, one multiplexed connection for all threads. What is generated:
+    KeyValueStore (the "tests:" key prefix, JSON through System.Text.Json, a time to live) and Tests/Db/RedisTests.cs:
+    the JSON form in the smoke tests and a value that expires against a server, either in a container in the Docker run
+    (Testcontainers) or against the RedisConnectionString setting (TEST_REDISCONNECTIONSTRING; ignored while it is
+    empty). MIT. When not: the product uses no Redis.
+  uk: >-
+    Чому обирають: найпоширеніший клієнт Redis для .NET, одне мультиплексоване з'єднання для всіх потоків. Що
+    генерується: KeyValueStore (префікс ключів "tests:", JSON через System.Text.Json, час життя) і
+    Tests/Db/RedisTests.cs: JSON-форма в smoke-тестах і значення, що спливає, — на сервері: у контейнері в запуску
+    Docker (Testcontainers) або на сервері з налаштування RedisConnectionString (TEST_REDISCONNECTIONSTRING; поки воно
+    порожнє, тест пропускається). MIT. Коли не підходить: продукт не використовує Redis.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: root
+versions:
+  - label: current
+    version: 3.6.0
+    artifacts: []
+    nuget:
+      - id: StackExchange.Redis
+        version: 3.6.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/StackExchange.Redis/3.6.0
+  - https://github.com/StackExchange/StackExchange.Redis/blob/main/LICENSE
+docsUrl: https://stackexchange.github.io/StackExchange.Redis/
+githubRepo: StackExchange/StackExchange.Redis

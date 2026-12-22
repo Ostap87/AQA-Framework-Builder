@@ -1,0 +1,43 @@
+id: ef-core-oracle
+step: db
+name: EF Core Oracle provider
+summary:
+  en: >-
+    The Entity Framework Core provider for Oracle Database, added automatically when Entity Framework Core and Oracle
+    Database are both selected: Oracle.EntityFrameworkCore 10.23.26400.
+  uk: >-
+    Провайдер Entity Framework Core для Oracle Database — додається автоматично, коли обрано Entity Framework Core і
+    Oracle Database: Oracle.EntityFrameworkCore 10.23.26400.
+details:
+  en: >-
+    Added automatically, not selectable. Db/EfOptions.cs selects it for the provider name of Oracle Database. Oracle's
+    own provider; it runs on Oracle.ManagedDataAccess.Core and is free to use under the Oracle Free Use Terms and
+    Conditions (FUTC), which is not an open-source license, so it is marked restrictive.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Db/EfOptions.cs вмикає його для назви провайдера Oracle Database.
+    Власний провайдер Oracle; працює на Oracle.ManagedDataAccess.Core і безкоштовний за умовами Oracle Free Use Terms
+    and Conditions (FUTC) — це не ліцензія відкритого коду, тому позначений як обмежувальний.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Oracle-FUTC
+  restrictive: true
+  note:
+    en: Oracle Free Use Terms and Conditions (FUTC), not an SPDX-listed license; read the terms before use.
+    uk: Oracle Free Use Terms and Conditions (FUTC) — ліцензія не з переліку SPDX; прочитайте умови перед використанням.
+depth: dependency
+module: root
+versions:
+  - label: current
+    version: 10.23.26400
+    artifacts: []
+    nuget:
+      - id: Oracle.EntityFrameworkCore
+        version: 10.23.26400
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Oracle.EntityFrameworkCore/10.23.26400
+  - https://www.oracle.com/downloads/licenses/oracle-free-license.html
+docsUrl: https://docs.oracle.com/en/database/oracle/oracle-database/23/odpnt/ODPEFCore.html

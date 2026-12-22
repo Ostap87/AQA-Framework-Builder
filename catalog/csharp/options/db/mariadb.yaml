@@ -1,0 +1,51 @@
+id: mariadb
+step: db
+name: MariaDB (MySqlConnector)
+summary:
+  en: >-
+    MySqlConnector 3.0.0, the asynchronous ADO.NET driver of MySQL and MariaDB, for MariaDB with ADO.NET or Dapper.
+  uk: >-
+    MySqlConnector 3.0.0 — асинхронний ADO.NET-драйвер MySQL і MariaDB, для MariaDB з ADO.NET чи Dapper.
+details:
+  en: >-
+    Why chosen: an MIT driver that is truly asynchronous and talks to both MySQL and MariaDB (Oracle's MySql.Data is
+    GPL). Set DbProvider to mariadb and DbConnectionString (TEST_DBCONNECTIONSTRING, a user secret or .env, never Git)
+    to a MariaDB database you own: the repository tests create the users table when it is missing and delete only the
+    users they add; without the setting they are ignored. With Testcontainers they run against mariadb:11.4 in a
+    container instead, in the Docker run. Entity Framework Core is not offered with it: its MySQL provider (Pomelo) does
+    not support EF Core 10 yet. MIT. When not: the product does not use MariaDB.
+  uk: >-
+    Чому обирають: драйвер під MIT, справді асинхронний, працює і з MySQL, і з MariaDB (MySql.Data від Oracle — під
+    GPL). Задайте DbProvider = mariadb і DbConnectionString (TEST_DBCONNECTIONSTRING, секрет користувача чи .env, ніколи
+    не Git) для БД MariaDB, яка вам належить: тести репозиторію створюють таблицю users, якщо її немає, і видаляють лише
+    тих користувачів, яких додали; без налаштування вони пропускаються. З Testcontainers вони натомість виконуються на
+    mariadb:11.4 у контейнері, у запуску Docker. Entity Framework Core з ним не пропонується: його провайдер MySQL
+    (Pomelo) ще не підтримує EF Core 10. MIT. Коли не підходить: продукт не використовує MariaDB.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [ado-net, dapper, ef-core]
+    reason:
+      en: A database driver needs a data access library (ADO.NET, Dapper or Entity Framework Core).
+      uk: Драйверу БД потрібна бібліотека доступу до БД (ADO.NET, Dapper чи Entity Framework Core).
+    fixStep: db
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 3.0.0
+    artifacts: []
+    nuget:
+      - id: MySqlConnector
+        version: 3.0.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/MySqlConnector/3.0.0
+  - https://github.com/mysql-net/MySqlConnector/blob/master/LICENSE
+docsUrl: https://mysqlconnector.net/
+githubRepo: mysql-net/MySqlConnector

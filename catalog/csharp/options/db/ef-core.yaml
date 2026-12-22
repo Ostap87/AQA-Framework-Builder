@@ -1,0 +1,69 @@
+id: ef-core
+step: db
+name: Entity Framework Core
+summary:
+  en: >-
+    Entity Framework Core 10.0.16, the ORM of .NET: Db/UsersDbContext.cs maps the users table and Db/EfUserRepository.cs
+    queries it with LINQ. The provider of each chosen database (SQLite, PostgreSQL, SQL Server, Oracle) is added
+    automatically; MySQL and MariaDB are not supported.
+  uk: >-
+    Entity Framework Core 10.0.16 — ORM платформи .NET: Db/UsersDbContext.cs відображає таблицю users, а
+    Db/EfUserRepository.cs робить запити до неї через LINQ. Провайдер кожної обраної БД (SQLite, PostgreSQL, SQL Server,
+    Oracle) додається автоматично; MySQL і MariaDB не підтримуються.
+details:
+  en: >-
+    Why chosen: Microsoft's ORM, with LINQ queries translated to the SQL of each database, change tracking and set-based
+    ExecuteDelete. What is generated: Db/EfOptions.cs (the options of a provider name), the users model and repository
+    and their fixtures in Tests/Db/UserRepositoryTests.cs; the schema comes from the migration tool or from UsersSchema,
+    not from EF migrations. The providers are Microsoft.EntityFrameworkCore.Sqlite and .SqlServer 10.0.16,
+    Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 and Oracle.EntityFrameworkCore 10.23.26400 (Oracle FUTC). The MySQL
+    provider (Pomelo) does not support EF Core 10 yet, so MySQL and MariaDB cannot be combined with it. MIT. When not:
+    you want to see and own every SQL statement (ADO.NET, Dapper).
+  uk: >-
+    Чому обирають: ORM від Microsoft — LINQ-запити, перекладені в SQL кожної БД, відстеження змін і масове
+    ExecuteDelete. Що генерується: Db/EfOptions.cs (параметри для назви провайдера), модель і репозиторій users та їхні
+    фікстури в Tests/Db/UserRepositoryTests.cs; схему створює інструмент міграцій або UsersSchema, а не міграції EF.
+    Провайдери: Microsoft.EntityFrameworkCore.Sqlite і .SqlServer 10.0.16, Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4
+    та Oracle.EntityFrameworkCore 10.23.26400 (Oracle FUTC). Провайдер MySQL (Pomelo) ще не підтримує EF Core 10, тому
+    MySQL і MariaDB з ним не поєднуються. MIT. Коли не підходить: хочете бачити й контролювати кожен SQL-запит (ADO.NET,
+    Dapper).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [mysql, mariadb]
+    reason:
+      en: The MySQL provider of EF Core (Pomelo) does not support EF Core 10 yet; use ADO.NET or Dapper for MySQL and MariaDB.
+      uk: Провайдер MySQL для EF Core (Pomelo) ще не підтримує EF Core 10; для MySQL і MariaDB оберіть ADO.NET чи Dapper.
+    fixStep: db
+    alternatives: [ado-net, dapper]
+depth: full
+module: root
+autoInclude:
+  - option: sqlite
+    unlessSelected: [postgresql, mysql, mariadb, mssql, oracle]
+  - option: ef-core-postgresql
+    ifSelected: [postgresql]
+  - option: ef-core-sqlserver
+    ifSelected: [mssql]
+  - option: ef-core-oracle
+    ifSelected: [oracle]
+  - option: ef-core-sqlite
+    ifSelected: [sqlite]
+versions:
+  - label: current
+    version: 10.0.16
+    artifacts: []
+    nuget:
+      - id: Microsoft.EntityFrameworkCore
+        version: 10.0.16
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/10.0.16
+  - https://github.com/dotnet/efcore/blob/main/LICENSE.txt
+docsUrl: https://learn.microsoft.com/ef/core/
+githubRepo: dotnet/efcore

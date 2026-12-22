@@ -1,0 +1,71 @@
+id: dbup
+step: db
+name: DbUp
+summary:
+  en: >-
+    DbUp 6.1.1 (dbup-core), SQL-script migrations: Db/DatabaseMigrator.cs runs the scripts of Db/Migrations in name
+    order, each once, and the example 0001_create_users.sql creates the users table. The DbUp package of each chosen
+    database is added automatically.
+  uk: >-
+    DbUp 6.1.1 (dbup-core) — міграції у SQL-скриптах: Db/DatabaseMigrator.cs виконує скрипти з Db/Migrations у порядку
+    назв, кожен один раз, а приклад 0001_create_users.sql створює таблицю users. Пакет DbUp для кожної обраної БД
+    додається автоматично.
+details:
+  en: >-
+    Why chosen: plain SQL files, recorded in a schemaversions table, so the same schema reaches every environment; the
+    closest .NET match to Flyway. The scripts are copied next to the tests and run by DatabaseMigrator.MigrateUp (the
+    repository tests call it once per database). It replaces UsersSchema. The packages dbup-postgresql 7.0.1, dbup-mysql
+    6.1.0 (MySQL and MariaDB), dbup-sqlserver 7.2.0, dbup-oracle 6.2.0 and dbup-sqlite 6.0.4 come with the matching
+    driver. MIT. When not: you prefer migrations in C# (FluentMigrator).
+  uk: >-
+    Чому обирають: звичайні SQL-файли, записані в таблицю schemaversions, тож однакова схема потрапляє в усі середовища;
+    найближчий аналог Flyway у .NET. Скрипти копіюються поруч із тестами й виконуються DatabaseMigrator.MigrateUp (тести
+    репозиторію викликають його раз на БД). Він замінює UsersSchema. Пакети dbup-postgresql 7.0.1, dbup-mysql 6.1.0
+    (MySQL і MariaDB), dbup-sqlserver 7.2.0, dbup-oracle 6.2.0 і dbup-sqlite 6.0.4 додаються з відповідним драйвером.
+    MIT. Коли не підходить: віддаєте перевагу міграціям на C# (FluentMigrator).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [ado-net, dapper, ef-core]
+    reason:
+      en: DbUp migrates a SQL database, so it needs a data access library (ADO.NET, Dapper or Entity Framework Core).
+      uk: DbUp мігрує SQL-БД, тож йому потрібна бібліотека доступу до БД (ADO.NET, Dapper чи Entity Framework Core).
+    fixStep: db
+  - type: conflictsWith
+    options: [fluentmigrator]
+    reason:
+      en: A project uses one migration tool; DbUp and FluentMigrator cannot be combined.
+      uk: У проєкті один інструмент міграцій; DbUp і FluentMigrator не поєднуються.
+    fixStep: db
+    alternatives: [fluentmigrator]
+depth: wired
+module: root
+autoInclude:
+  - option: dbup-postgresql
+    ifSelected: [postgresql]
+  - option: dbup-mysql
+    ifSelected: [mysql, mariadb]
+  - option: dbup-sqlserver
+    ifSelected: [mssql]
+  - option: dbup-oracle
+    ifSelected: [oracle]
+  - option: dbup-sqlite
+    ifSelected: [sqlite]
+versions:
+  - label: current
+    version: 6.1.1
+    artifacts: []
+    nuget:
+      - id: dbup-core
+        version: 6.1.1
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/dbup-core/6.1.1
+  - https://github.com/DbUp/DbUp/blob/master/license.txt
+docsUrl: https://dbup.readthedocs.io/
+githubRepo: DbUp/DbUp
