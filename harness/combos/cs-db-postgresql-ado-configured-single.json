@@ -33,7 +33,9 @@
       "ado-net",
       "postgresql"
     ],
-    "config": [],
+    "config": [
+      "dotnetenv"
+    ],
     "logging": [],
     "reports": [],
     "patterns": [],
