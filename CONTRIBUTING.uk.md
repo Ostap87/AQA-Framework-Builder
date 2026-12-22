@@ -411,8 +411,9 @@ version }]` свого варіанта, з точними id NuGet; `fb validat
 `.csproj` і `.slnx`; решта береться з `templates/csharp/<folder>/`. Згенерований код має збиратися з `-warnaserror` і
 проходити `dotnet format --verify-no-changes`: harness запускає обидва для кожної комбінації `cs-*`, потім аудит ліцензій
 NuGet (`harness/nuget-licence-audit.mjs`: SPDX-вирази з дозволеного списку, файл ліцензії лише з SHA-256 відомого тексту
-в `LICENCE_FILES`, URL ліцензії лише якщо його містить `LICENCE_URLS`), smoke-запуск (`Category=Smoke`) і повний запуск,
-лічені з JUnit XML. Новому пакету з файлом ліцензії потрібен його хеш там, після перевірки тексту. План 10a підтримує
+в `LICENCE_FILES`, URL ліцензії лише якщо `LICENCE_URLS` містить його для цієї версії пакета, нативні бінарні файли
+лише такі, як перелічено в `NATIVE_FILES`), smoke-запуск (`Category=Smoke`) і повний запуск, лічені з JUnit XML.
+Новому пакету з файлом ліцензії потрібен його хеш там, після перевірки тексту. План 10a підтримує
 лише single-структуру, NUnit 4, GitHub і GitHub Actions; `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
 відмовляють для C# до плану 10i (NuGet). Локально запускайте комбінації з .NET 10 SDK (`dotnet` у PATH або
 `HARNESS_DOTNET`) і встановленим браузером (`PW_CHANNEL=msedge`; ніколи `playwright install`); запуски у Firefox і WebKit

@@ -1,10 +1,14 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   LICENCE_FILES,
   LICENCE_URLS,
+  NATIVE_FILES,
   auditPackage,
   licenceFilePathProblem,
   licenceTextSha256,
+  nativeFiles,
   normaliseLicenceText,
   nuspecLicence,
   resolvedPackages,
@@ -104,14 +108,50 @@ describe('harness/nuget-licence-audit.mjs', () => {
   });
 
   it('allows a known licence URL whose package ships the text only with the hash of that text (QA 10c M-3)', () => {
-    const [url, known] = Object.entries(LICENCE_URLS['librdkafka.redist']!)[0]! as [string, unknown];
+    const known = LICENCE_URLS['librdkafka.redist']!;
     expect(known).toMatchObject({ spdx: 'BSD-2-Clause', file: 'LICENSES.txt', sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
     const file = 'LICENSES.txt';
-    const pkg = { id: 'librdkafka.redist', version: '2.16.0' };
+    const pkg = { id: 'librdkafka.redist', version: known.version };
     const read = (text?: string) =>
-      files({ 'librdkafka.redist.nuspec': nuspec(`<licenseUrl>${url}</licenseUrl>`), ...(text === undefined ? {} : { [file]: text }) });
+      files({ 'librdkafka.redist.nuspec': nuspec(`<licenseUrl>${known.url}</licenseUrl>`), ...(text === undefined ? {} : { [file]: text }) });
     expect(auditPackage(pkg, read('changed text')).problem).toMatch(/licence text LICENSES.txt \(SHA-256 [0-9a-f]{64}\) is not the one read/);
     expect(auditPackage(pkg, read()).problem).toMatch(/licence text LICENSES.txt is missing/);
+  });
+
+  it('allows a licence URL only for the version whose licence was read (expert 10c S2)', () => {
+    const { version, url } = LICENCE_URLS['fare']!;
+    const read = files({ 'fare.nuspec': nuspec(`<licenseUrl>${url}</licenseUrl>`) });
+    expect(auditPackage({ id: 'Fare', version }, read)).toEqual({ id: 'Fare', version, licence: 'MIT (URL)' });
+    expect(auditPackage({ id: 'Fare', version: '9.9.9' }, read).problem).toBe(`Fare 9.9.9: licence URL read for ${version} only (LICENCE_URLS)`);
+  });
+
+  it('fails a package with native binaries unless they are exactly the reviewed ones (expert 10c S3)', () => {
+    const { version, files: reviewed } = NATIVE_FILES['pactnet']!;
+    const pkg = { id: 'PactNet', version };
+    const read = files({ 'pactnet.nuspec': nuspec('<license type="expression">MIT</license>') });
+    expect(auditPackage(pkg, read, () => [...reviewed]).problem).toBeUndefined();
+    expect(auditPackage(pkg, read, () => [...reviewed, 'runtimes/win-x64/native/extra.dll']).problem).toBe(
+      `PactNet ${version}: native files differ from the reviewed ones (new runtimes/win-x64/native/extra.dll)`,
+    );
+    expect(auditPackage(pkg, read, () => reviewed.slice(1)).problem).toMatch(/native files differ .*\(missing runtimes\/linux-arm64/);
+    expect(auditPackage({ id: 'PactNet', version: '9.9.9' }, read, () => [...reviewed]).problem).toBe(
+      `PactNet 9.9.9: native files not reviewed (NATIVE_FILES covers ${version} only)`,
+    );
+    expect(NATIVE_FILES['librdkafka.redist']!.files).toEqual(expect.arrayContaining(['runtimes/win-x64/native/z.dll']));
+  });
+
+  it('lists the runtimes/<rid>/native files of a package folder', () => {
+    const folder = mkdtempSync(join(process.cwd(), '.native-files-'));
+    try {
+      for (const file of ['runtimes/win-x64/native/a.dll', 'runtimes/linux-x64/native/sub/b.so', 'runtimes/win-x64/lib/c.dll', 'lib/d.dll']) {
+        mkdirSync(dirname(join(folder, file)), { recursive: true });
+        writeFileSync(join(folder, file), '');
+      }
+      expect(nativeFiles(folder)).toEqual(['runtimes/linux-x64/native/sub/b.so', 'runtimes/win-x64/native/a.dll']);
+      expect(nativeFiles(join(folder, 'missing'))).toEqual([]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('prefers <license> to <licenseUrl> and decodes XML entities', () => {

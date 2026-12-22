@@ -413,9 +413,10 @@ builds `global.json`, `Directory.Packages.props` (Central Package Management: on
 without versions), the `.csproj` and the `.slnx` in code; everything else comes from `templates/csharp/<folder>/`.
 Generated code must build with `-warnaserror` and pass `dotnet format --verify-no-changes`: the harness runs both on every
 `cs-*` combo, then the NuGet licence audit (`harness/nuget-licence-audit.mjs`: SPDX expressions of the allow-list, a
-licence file only with the SHA-256 of a known text in `LICENCE_FILES`, a licence URL only when `LICENCE_URLS` lists it),
-a smoke run (`Category=Smoke`) and a full run, counted from the JUnit XML. A new package with a licence file needs its
-hash there, after reading the text. Plan 10a supports single-structure projects, NUnit 4, GitHub and GitHub Actions
+licence file only with the SHA-256 of a known text in `LICENCE_FILES`, a licence URL only when `LICENCE_URLS` lists it
+for that package version, native binaries only as `NATIVE_FILES` lists them), a smoke run (`Category=Smoke`) and a
+full run, counted from the JUnit XML. A new package with a licence file needs its hash there, after reading the text.
+Plan 10a supports single-structure projects, NUnit 4, GitHub and GitHub Actions
 only; `fb freshness`, `fb metrics`, `fb status` and `fb upgrade` refuse C# until plan 10i (NuGet). Run the combos
 locally with a .NET 10 SDK (`dotnet` on PATH or `HARNESS_DOTNET`) and an installed browser (`PW_CHANNEL=msedge`; never
 `playwright install`); the Firefox and WebKit runs need CI or `HARNESS_PLAYWRIGHT_INSTALL=1`.
