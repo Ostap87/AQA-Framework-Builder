@@ -4,6 +4,20 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.13
+    date: 2026-12-22
+    source: Audit quick fixes (P1-3, P1-4, P1-6)
+    summary:
+      en: "New defaults, as in the Java catalog: a selection that keeps the defaults now gets Allure reports (allure-pytest), Faker test data, Loguru logging, Ruff, ADRs and AGENTS.md."
+      uk: "Нові значення за замовчуванням, як у каталозі Java: вибір, що лишає типові значення, тепер отримує звіти Allure (allure-pytest), тестові дані Faker, логування Loguru, Ruff, ADR і AGENTS.md."
+    notes:
+      - en: The Web UI + API starter lists the new defaults explicitly; the other starters and the presets keep their own choices, and an existing project keeps its selection on fb upgrade.
+        uk: Стартер Web UI + API явно містить нові значення за замовчуванням; інші стартери й пресети зберігають свій вибір, а наявний проєкт під час fb upgrade зберігає свій.
+      - en: "The wizard shows the PyPI packages of an option in the comparison table and the summary and counts them in the complexity estimate (Python: Lean up to 10 points, Moderate up to 30); the build time was re-measured on 20 harness combos with uv, with Poetry and pip estimated from 4 paired combos."
+        uk: "Майстер показує PyPI-пакети опції в таблиці порівняння й підсумку та враховує їх в оцінці складності (Python: «Легкий» до 10 балів, «Помірний» до 30); час збирання переміряно на 20 контрольних комбінаціях з uv, а Poetry і pip оцінено за 4 парними комбінаціями."
+      - en: No generated file changes for an existing selection; no versions change.
+        uk: Для наявного вибору згенеровані файли не змінюються; версії не змінилися.
+    changes: {}
   - catalogVersion: 2026.12.12
     date: 2026-12-21
     source: Design patterns parity across Java, TypeScript and Python

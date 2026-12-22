@@ -12,6 +12,18 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.33 - 2026-12-22
+
+README (ReportPortal): the ReportPortal server is not part of the project; run it separately, as the ReportPortal documentation describes (Docker or Kubernetes). The old text promised it in a later release of the generator. _(Audit quick fixes (P1-3, P1-4, P1-6))_
+
+- fb validate rejects promises of later releases ("planned for later", "a later release", "заплановано на потім" and similar) in catalog texts and templates.
+- The wizard estimates the complexity from all direct dependencies with limits per language (Java: Lean up to 20 points, Moderate up to 51 instead of 45, so the default selection keeps a margin and half of the domain presets stay Moderate); the build time was re-measured on 24 harness combos with JDK 21, so the Heavy level has its own estimate.
+- Only README.md changes, in projects with ReportPortal; no versions change.
+
+### Changed
+
+- **ReportPortal** (`reportportal`): generated output changed (see the notes).
+
 ## 2026.12.32 - 2026-12-21
 
 New option Loadable Component (Selenium only): LoginPageLoadable with load() and isLoaded() and a smoke test. The README gets an "Architecture and patterns" section: the built-in patterns of the project (Page Object, Base Page, Page Component, Facade, Template Method, the factories, Builder, Service Object, Strategy, Singleton configuration, listeners, and the Appium Screen Object, Base Screen and MobileDriverFactory), the chosen ones and the ones deliberately not used, with the reason. Page Factory is marked as legacy in the Selenium documentation. _(Design patterns parity across Java, TypeScript and Python)_
