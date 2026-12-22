@@ -12,10 +12,10 @@ using {{cs.name}}.Utilities;
 namespace {{cs.name}}.Tests.Utilities;
 
 /// <summary>
-/// Runs commands and copies a file on an OpenSSH server in Docker, signed in with a password made for this run. The
-/// server makes its host key at start, so the test reads the fingerprint from inside the container (as you would note
-/// it on a real host) and the client checks it. Docker category: dotnet test skips it, dotnet test --filter
-/// Category=Docker runs it.
+/// Runs commands and copies a file on an OpenSSH server in Docker, signed in with a password and with a private key
+/// made for this run. The server makes its host key at start, so the test reads the fingerprint of its Ed25519 key from
+/// inside the container (as you would note it on a real host) and the client checks it. Docker category: dotnet test
+/// skips it, dotnet test --filter Category=Docker runs it.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
@@ -32,7 +32,7 @@ public sealed class SshCommandsTests
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    public async Task RunsACommandCopiesAFileAndRefusesAnotherHostKey()
+    public async Task RunsACommandCopiesAFileSignsInWithAKeyAndRefusesAnotherHostKey()
     {
         var password = Guid.NewGuid().ToString("N");
         await using var server = new ContainerBuilder(Image)
@@ -55,10 +55,22 @@ public sealed class SshCommandsTests
             sftp.WriteAllText("report.txt", "42 passed");
         }
         var copied = SshCommands.Run(client, "cat report.txt");
+        var keyFile = await ClientKeyFileAsync(server);
+        string signedInWithKey;
+        try
+        {
+            using var keyClient = await SshCommands.ConnectWithKeyAsync(host, port, User, keyFile, null, hostKey);
+            signedInWithKey = SshCommands.Run(keyClient, "whoami").Trim();
+        }
+        finally
+        {
+            File.Delete(keyFile);
+        }
 
 {{#if has.awesomeAssertions}}
         output.Trim().Should().Be($"hello from {User}");
         copied.Should().Be("42 passed");
+        signedInWithKey.Should().Be(User);
         FluentActions.Invoking(() => SshCommands.Run(client, "exit 3")).Should().Throw<InvalidOperationException>().WithMessage("*exit status 3*");
         await FluentActions.Awaiting(() => SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43)))
             .Should().ThrowAsync<InvalidOperationException>().WithMessage("*not the expected*");
@@ -66,6 +78,7 @@ public sealed class SshCommandsTests
 {{else}}
         Assert.That(output.Trim(), Is.EqualTo($"hello from {User}"));
         Assert.That(copied, Is.EqualTo("42 passed"));
+        Assert.That(signedInWithKey, Is.EqualTo(User));
         Assert.That(() => SshCommands.Run(client, "exit 3"), Throws.InvalidOperationException.With.Message.Contains("exit status 3"));
         Assert.That(
             async () => await SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43)),
@@ -81,6 +94,24 @@ public sealed class SshCommandsTests
         return result.ExitCode == 0
             ? result.Stdout.Split(' ')[1]
             : throw new InvalidOperationException($"ssh-keygen ended with the exit status {result.ExitCode}: {result.Stderr}");
+    }
+
+    /// <summary>
+    /// Makes a key pair for this run in the container, lets its public key sign in and returns a file with the private
+    /// key (keep a real one in the user secrets or the CI secrets).
+    /// </summary>
+    private static async Task<string> ClientKeyFileAsync(IContainer server)
+    {
+        var made = await server.ExecAsync(
+            ["sh", "-c", "ssh-keygen -q -t ed25519 -N '' -f /tmp/client_key && cat /tmp/client_key.pub >> /config/.ssh/authorized_keys"]);
+        var key = await server.ExecAsync(["cat", "/tmp/client_key"]);
+        if (made.ExitCode != 0 || key.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"The client key was not made: {made.Stderr}{key.Stderr}");
+        }
+        var file = Path.GetTempFileName();
+        await File.WriteAllTextAsync(file, key.Stdout);
+        return file;
     }
 }
 {{/if}}

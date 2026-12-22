@@ -295,8 +295,10 @@ interface of the machine.
 - **MinIO client** (`Utilities/ObjectStorage.cs`): S3-compatible object storage.
 {{/if}}
 {{#if has.sshNet}}
-- **SSH.NET** (`Utilities/SshCommands.cs`): runs commands over SSH and copies files over SFTP; the clients connect only to
-  a host whose key has the SHA-256 fingerprint you give (`ssh-keygen -lf` on the host key; keep it in the settings).
+- **SSH.NET** (`Utilities/SshCommands.cs`): runs commands over SSH and copies files over SFTP, signed in with a password or
+  a private key file (`ConnectWithKeyAsync`); the clients connect only to a host whose Ed25519 host key has the SHA-256
+  fingerprint you give (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256` on the host; keep it in the
+  settings, and the password or the key path and passphrase in the user secrets or the CI secrets).
 {{/if}}
 {{#if has.modbus}}
 - **Modbus TCP** (`Hardware/ModbusDevice.cs`): reads and writes registers and coils; `ModbusSimulator` plays the device
