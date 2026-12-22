@@ -1,4 +1,5 @@
 {{#if has.mongodb}}
+using System.Text.RegularExpressions;
 using MongoDB.Driver;
 
 namespace {{cs.name}}.Db;
@@ -7,7 +8,7 @@ namespace {{cs.name}}.Db;
 /// A MongoDB database of a connection string (mongodb://host:27017/tests): the database it names, "tests" when it names
 /// none. MongoClient pools its connections; dispose this object when the tests are done with it.
 /// </summary>
-public sealed class DocumentDatabase : IDisposable
+public sealed partial class DocumentDatabase : IDisposable
 {
     private readonly MongoClient client;
 
@@ -21,5 +22,14 @@ public sealed class DocumentDatabase : IDisposable
     public IMongoDatabase Database { get; }
 
     public void Dispose() => client.Dispose();
+
+    /// <summary>
+    /// The connection string with the password of its user (mongodb://user:password@host) replaced by ***, for messages
+    /// and logs.
+    /// </summary>
+    public static string Mask(string connectionString) => UserPassword().Replace(connectionString, "${user}***@");
+
+    [GeneratedRegex("(?<user>://[^:/@]*:)[^@/]*@")]
+    private static partial Regex UserPassword();
 }
 {{/if}}

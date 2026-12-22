@@ -9,6 +9,7 @@ namespace {{cs.name}}.Db;
 /// </summary>
 public sealed class DapperUserRepository(string provider, string connectionString) : IUserRepository
 {
+    // Only this constant prefix (":" or "@") is interpolated into the SQL; every value goes in as a parameter.
     private readonly string prefix = SqlDatabase.ParameterPrefix(provider);
 
     public async Task AddAsync(UserRow user)

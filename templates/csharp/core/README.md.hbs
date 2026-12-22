@@ -231,7 +231,7 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 {{#if cs.db.sql}}
 `Db/SqlDatabase.cs` opens an ADO.NET connection by provider name ({{cs.db.providerList}}). The settings
 `DbProvider` (default `{{cs.db.defaultProvider}}`) and `DbConnectionString` name the database under test; keep the connection string,
-with its password, in an environment variable{{#if has.msConfiguration}} or the user secrets{{/if}}, never in `appsettings*.json`.
+with its password, in an environment variable{{#if has.msConfiguration}}{{#if has.dotnetenv}},{{else}} or{{/if}} the user secrets{{/if}}{{#if has.dotnetenv}} or the git-ignored `.env`{{/if}}, never in `appsettings*.json`.
 {{#if project.includeExamples}}
 {{#if cs.db.access.length}}
 `Tests/Db/UserRepositoryTests.cs` runs the same repository checks for every data access library ({{cs.db.accessTitle}})
@@ -273,6 +273,10 @@ With Testcontainers the server tests use a throwaway Docker container per databa
 They are in the `Docker` category and explicit, so `dotnet test` and the smoke tests leave them out: run them with
 `dotnet test --filter Category=Docker` on a machine with Docker. The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about
 1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}.
+The tags follow a release line, so a new pull brings its fixes; for repeatable runs pin a patch tag or a digest
+(`image@sha256:...`) in `Db/DbContainers.cs`.{{#if has.mssql}} `MsSqlBuilder` sets `ACCEPT_EULA=Y`, accepting the SQL Server Developer Edition
+license (development and tests only) for you.{{/if}}{{#if has.oracle}} The Oracle Database Free in `gvenzl/oracle-free` is under the Oracle
+Free Use Terms and Conditions.{{/if}}
 {{/if}}
 {{/if}}
 {{#if has.dotnetFormat}}

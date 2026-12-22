@@ -31,6 +31,30 @@ public sealed class MongoTests
     {{{cs.attrs.retry}}}
 {{/if}}
     [Category("Smoke")]
+    public void MasksThePassword()
+    {
+        var masked = DocumentDatabase.Mask("mongodb://tests:hidden-value@db.example.com:27017/tests");
+        var plain = DocumentDatabase.Mask("mongodb://db.example.com:27017/tests");
+
+{{#if has.awesomeAssertions}}
+        masked.Should().NotContain("hidden-value").And.Contain("***").And.Contain("tests:***@db.example.com");
+        plain.Should().Be("mongodb://db.example.com:27017/tests");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(masked, Does.Not.Contain("hidden-value"));
+            Assert.That(masked, Does.Contain("***"));
+            Assert.That(masked, Does.Contain("tests:***@db.example.com"));
+            Assert.That(plain, Is.EqualTo("mongodb://db.example.com:27017/tests"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
     public void MapsTheIdToTheDocumentKey()
     {
         var document = new UserRow { Id = 7, Username = "alice", DisplayName = "Alice" }.ToBsonDocument();

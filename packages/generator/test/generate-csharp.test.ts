@@ -387,4 +387,35 @@ describe('databases (plan 10d)', () => {
     }
     expect(named('task', [])).toBe('TaskFramework');
   });
+
+  it('names the secret stores of the chosen config options and the image terms of the chosen servers (10d expert S-1, S-4)', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const readme = (db: string[], config: string[]): string =>
+      text(gen({ ...base, choices: { ...base.choices, db, config } }), 'README.md').replace(/\s+/g, ' ');
+    const secrets = (config: string[]): string | undefined =>
+      /with its password, in (.*?), never in/.exec(readme(['ado-net', 'sqlite'], config))?.[1];
+    expect(secrets([])).toBe('an environment variable');
+    expect(secrets(['ms-configuration'])).toBe('an environment variable or the user secrets');
+    expect(secrets(['dotnetenv'])).toBe('an environment variable or the git-ignored `.env`');
+    expect(secrets(['ms-configuration', 'dotnetenv'])).toBe('an environment variable, the user secrets or the git-ignored `.env`');
+    const mssql = readme(['dapper', 'mssql', 'testcontainers'], []);
+    expect(mssql).toContain('pin a patch tag or a digest');
+    expect(mssql).toContain('`ACCEPT_EULA=Y`');
+    expect(mssql).not.toContain('Oracle Free Use');
+    const oracle = readme(['dapper', 'oracle', 'testcontainers'], []);
+    expect(oracle).toContain('Oracle Free Use Terms and Conditions');
+    expect(oracle).not.toContain('ACCEPT_EULA');
+  });
+
+  it('masks the password of a MongoDB and a Redis connection string and checks it in a smoke test (10d expert C-4)', () => {
+    const files = gen(combo('cs-db-mongodb-redis-tc-single'));
+    for (const helper of ['DocumentDatabase', 'KeyValueStore']) {
+      const [, content] = [...textFiles(files)].find(([path]) => path.endsWith(`/Db/${helper}.cs`)) ?? [];
+      expect(content, helper).toContain('public static string Mask(string connectionString)');
+    }
+    for (const tests of ['MongoTests', 'RedisTests']) {
+      const [, content] = [...textFiles(files)].find(([path]) => path.endsWith(`/Tests/Db/${tests}.cs`)) ?? [];
+      expect(content, tests).toMatch(/\[Category\("Smoke"\)\]\n {4}public void MasksThePassword\(\)/);
+    }
+  });
 });

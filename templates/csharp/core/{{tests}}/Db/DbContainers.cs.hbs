@@ -28,6 +28,15 @@ namespace {{cs.name}}.Db;
 /// Throwaway database servers in Docker (Testcontainers) for the tests of the Docker category: each container starts on
 /// first use, once per test run, and <see cref="DisposeAllAsync"/> removes them all at the end of the run.
 /// </summary>
+/// <remarks>
+/// The image tags follow a release line, so a new pull brings that line's fixes but two runs may use different builds.
+/// For repeatable runs pin a patch tag{{#if has.testcontainersMssql}} (for SQL Server a cumulative update tag,
+/// 2022-CU&lt;n&gt;-ubuntu-22.04){{/if}} or a digest (image@sha256:...).
+{{#if has.testcontainersMssql}}
+/// MsSqlBuilder sets ACCEPT_EULA=Y: it accepts the SQL Server Developer Edition license (development and tests only)
+/// for you.
+{{/if}}
+/// </remarks>
 public static class DbContainers
 {
     private static readonly Lock Gate = new();

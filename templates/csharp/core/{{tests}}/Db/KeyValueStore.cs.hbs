@@ -1,5 +1,6 @@
 {{#if has.redis}}
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using StackExchange.Redis;
 
 namespace {{cs.name}}.Db;
@@ -8,7 +9,7 @@ namespace {{cs.name}}.Db;
 /// Values in Redis as JSON under keys with a prefix ("tests:" by default), so test data never mixes with the keys of the
 /// application and can expire on its own.
 /// </summary>
-public sealed class KeyValueStore(IDatabase database, string prefix = "tests:")
+public sealed partial class KeyValueStore(IDatabase database, string prefix = "tests:")
 {
     /// <summary>The Redis key of <paramref name="key"/>.</summary>
     public string KeyOf(string key) => prefix + key;
@@ -32,5 +33,18 @@ public sealed class KeyValueStore(IDatabase database, string prefix = "tests:")
     public static string ToJson<T>(T value) => JsonSerializer.Serialize(value);
 
     public static T? FromJson<T>(string json) => JsonSerializer.Deserialize<T>(json);
+
+    /// <summary>
+    /// The connection string with its password (password=... of the StackExchange.Redis form, or user:password@ in a
+    /// URI) replaced by ***, for messages and logs.
+    /// </summary>
+    public static string Mask(string connectionString) =>
+        UserPassword().Replace(PasswordOption().Replace(connectionString, "${key}***"), "${user}***@");
+
+    [GeneratedRegex("(?<key>(?:^|,)\\s*password\\s*=)[^,]*", RegexOptions.IgnoreCase)]
+    private static partial Regex PasswordOption();
+
+    [GeneratedRegex("(?<user>://[^:/@]*:)[^@/]*@")]
+    private static partial Regex UserPassword();
 }
 {{/if}}

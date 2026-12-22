@@ -28,6 +28,30 @@ public sealed class RedisTests
     {{{cs.attrs.retry}}}
 {{/if}}
     [Category("Smoke")]
+    public void MasksThePassword()
+    {
+        var masked = KeyValueStore.Mask("cache.example.com:6379,user=tests,password=hidden-value,ssl=true");
+        var plain = KeyValueStore.Mask("cache.example.com:6379,ssl=true");
+
+{{#if has.awesomeAssertions}}
+        masked.Should().NotContain("hidden-value").And.Contain("***").And.Contain("password=***,ssl=true");
+        plain.Should().Be("cache.example.com:6379,ssl=true");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(masked, Does.Not.Contain("hidden-value"));
+            Assert.That(masked, Does.Contain("***"));
+            Assert.That(masked, Does.Contain("password=***,ssl=true"));
+            Assert.That(plain, Is.EqualTo("cache.example.com:6379,ssl=true"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
     public void KeepsValuesAsJson()
     {
         var json = KeyValueStore.ToJson(new Session("alice", 3));
