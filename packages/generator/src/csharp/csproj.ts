@@ -44,6 +44,9 @@ export function csProtoFiles(layout: CsLayout, paths: Iterable<string>): string[
     .sort(byPath);
 }
 
+/** Build-time tools: their assets must not flow to projects that reference the tests project. */
+const BUILD_ONLY_PACKAGES: ReadonlySet<string> = new Set(['Grpc.Tools']);
+
 export function buildTestsCsproj({ layout, packages, has, paths }: CsprojInput): string {
   const lines = [
     '<Project Sdk="Microsoft.NET.Sdk">',
@@ -53,7 +56,10 @@ export function buildTestsCsproj({ layout, packages, has, paths }: CsprojInput):
   ];
   if (has['ms-configuration']) lines.push(`    <UserSecretsId>${layout.name}.Tests</UserSecretsId>`);
   lines.push('  </PropertyGroup>', '  <ItemGroup>');
-  for (const pkg of packages) lines.push(`    <PackageReference Include="${pkg.id}" />`);
+  for (const pkg of packages) {
+    const privateAssets = BUILD_ONLY_PACKAGES.has(pkg.id) ? ' PrivateAssets="all"' : '';
+    lines.push(`    <PackageReference Include="${pkg.id}"${privateAssets} />`);
+  }
   lines.push('  </ItemGroup>', '  <ItemGroup>', '    <Using Include="NUnit.Framework" />');
   if (has['awesome-assertions']) lines.push('    <Using Include="AwesomeAssertions" />');
   lines.push('  </ItemGroup>');

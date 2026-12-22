@@ -154,6 +154,8 @@ describe('Protocol Buffers items (plan 10c)', () => {
     expect(both).toContain('<Protobuf Include="Protos/users.proto" GrpcServices="Both" />');
     expect(both).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="Both" />');
     expect(both).not.toMatch(/<None [^>]*\.proto"/);
+    expect(both).toContain('<PackageReference Include="Grpc.Tools" PrivateAssets="all" />');
+    expect(both).toContain('<PackageReference Include="Google.Protobuf" />');
     const messagesOnly = csproj(['protobuf']);
     expect(messagesOnly).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="None" />');
     expect(messagesOnly).not.toContain('users.proto');
