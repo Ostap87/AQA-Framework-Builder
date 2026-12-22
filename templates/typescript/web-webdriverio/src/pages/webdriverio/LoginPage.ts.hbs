@@ -1,25 +1,26 @@
 {{#if project.includeExamples}}
 import type { Browser } from 'webdriverio';
+import { BasePage } from './BasePage.ts';
+import { LoginForm } from './components/LoginForm.ts';
 
 /** The login page of the demo app (WebdriverIO). */
-export class LoginPage {
-  constructor(private readonly browser: Browser) {}
+export class LoginPage extends BasePage {
+  constructor(browser: Browser) {
+    super(browser, '/login.html');
+  }
 
-  async open(): Promise<void> {
-    await this.browser.url('/login.html');
+  /** The login form (a Page Component). */
+  async form(): Promise<LoginForm> {
+    return new LoginForm(await this.visible('form[aria-label="Login form"]'));
   }
 
   async logIn(username: string, password: string): Promise<void> {
-    await this.browser.$('#username').setValue(username);
-    await this.browser.$('#password').setValue(password);
-    await this.browser.$('button=Log in').click();
+    await (await this.form()).logIn(username, password);
   }
 
   /** The result of the last login attempt (welcome text or error), once the page shows one. */
   async message(): Promise<string> {
-    const status = this.browser.$('[role="status"]');
-    await this.browser.waitUntil(async () => (await status.getText()) !== '', { timeout: 5_000 });
-    return status.getText();
+    return this.textOf('[role="status"]');
   }
 }
 {{/if}}

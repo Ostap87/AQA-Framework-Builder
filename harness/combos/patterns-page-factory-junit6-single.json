@@ -5,7 +5,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.patternspagefactoryjunit6single",
     "version": "0.1.0-SNAPSHOT",
-    "description": "Selenium with Page Factory, Object Mother and AGENTS.md on JUnit 6",
+    "description": "Selenium with Page Factory, Loadable Component, Object Mother and AGENTS.md on JUnit 6",
     "environments": [
       "dev",
       "stage"
@@ -46,6 +46,7 @@
     ],
     "patterns": [
       "page-factory",
+      "loadable-component",
       "object-mother",
       "agents-md"
     ],
@@ -57,7 +58,7 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 33,
-    "smokeTestsMax": 33
+    "smokeTestsMin": 35,
+    "smokeTestsMax": 35
   }
 }

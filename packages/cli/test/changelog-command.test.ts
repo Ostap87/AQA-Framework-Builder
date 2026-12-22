@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 /** Bumps catalogVersion and deprecates Gitleaks in a catalog copy: one tracked change. */
-function release(dir: string, version = '2026.12.32'): void {
+function release(dir: string, version = '2026.12.33'): void {
   const json = join(dir, 'catalog.json');
   writeFileSync(json, readFileSync(json, 'utf8').replace(/"catalogVersion": "[^"]+"/, `"catalogVersion": "${version}"`));
   const option = join(dir, 'options', 'quality', 'gitleaks.yaml');
@@ -61,7 +61,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     release(dir);
     const issues = validateCatalog(await loadCatalogFromDir(dir), await loadSchemas(dir));
     expect(issues.map((i) => i.message)).toEqual([
-      expect.stringMatching(/^changelog: catalogVersion 2026\.12\.32 has no changelog entry \(newest: 2026\.12\.31\)/),
+      expect.stringMatching(/^changelog: catalogVersion 2026\.12\.33 has no changelog entry \(newest: 2026\.12\.32\)/),
       expect.stringMatching(/^changelog: the catalog differs from its changelog \(1 unrecorded change\(s\): option gitleaks: status\)/),
     ]);
 
@@ -71,7 +71,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
 
     const draft = capture();
     expect(await run(['changelog', 'draft', '--catalog', dir], draft.io)).toBe(0);
-    expect(draft.out.stdout).toContain('# catalogVersion 2026.12.32, newest changelog entry 2026.12.31');
+    expect(draft.out.stdout).toContain('# catalogVersion 2026.12.33, newest changelog entry 2026.12.32');
     expect(parse(draft.out.stdout)).toEqual({
       options: { changed: [{ id: 'gitleaks', name: 'Gitleaks', status: { from: 'active', to: 'deprecated' }, note: { en: 'Test note.', uk: 'Тестова примітка.' } }] },
     });
@@ -80,7 +80,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     expect(await run(['changelog', 'add', '--catalog', dir, ...ADD, '--note-en', 'N.', '--note-uk', 'П.'], add.io)).toBe(0);
     const catalog = await loadCatalogFromDir(dir);
     expect(catalog.changelog!.entries[0]).toEqual({
-      catalogVersion: '2026.12.32',
+      catalogVersion: '2026.12.33',
       date: '2026-12-21',
       source: 'test',
       summary: { en: 'Gitleaks deprecated.', uk: 'Gitleaks застарів.' },
@@ -89,23 +89,24 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     });
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     const markdown = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
-    expect(markdown).toContain('## 2026.12.32 - 2026-12-21\n\nGitleaks deprecated. _(test)_\n\n- N.\n\n### Deprecated\n\n- **Gitleaks** (`gitleaks`): Test note.');
+    expect(markdown).toContain('## 2026.12.33 - 2026-12-21\n\nGitleaks deprecated. _(test)_\n\n- N.\n\n### Deprecated\n\n- **Gitleaks** (`gitleaks`): Test note.');
     expect(await run(['changelog', 'render', '--check', '--catalog', dir], capture().io)).toBe(0);
   });
 
   it('add refuses a catalog without a version bump; --amend recomputes the newest entry and keeps its texts', async () => {
     const dir = copyCatalog();
-    release(dir, '2026.12.31');
+    release(dir, '2026.12.32');
     const refused = capture();
     expect(await run(['changelog', 'add', '--catalog', dir, ...ADD], refused.io)).toBe(1);
-    expect(refused.out.stderr).toContain('catalogVersion 2026.12.31 already has a changelog entry');
+    expect(refused.out.stderr).toContain('catalogVersion 2026.12.32 already has a changelog entry');
 
     const before = (await loadCatalogFromDir(dir)).changelog!.entries[0]!;
     expect(await run(['changelog', 'add', '--amend', '--catalog', dir], capture().io)).toBe(0);
     const catalog = await loadCatalogFromDir(dir);
     const amended = catalog.changelog!.entries[0]!;
-    expect(amended).toMatchObject({ catalogVersion: '2026.12.31', date: before.date, source: before.source, summary: before.summary });
-    expect(amended.changes.options?.added).toBeUndefined();
+    expect(amended).toMatchObject({ catalogVersion: '2026.12.32', date: before.date, source: before.source, summary: before.summary });
+    // The newest release added Loadable Component; recomputing keeps it.
+    expect(amended.changes.options?.added?.map((o) => o.id)).toEqual(['loadable-component']);
     // The newest entry's own changes stay; the gitleaks deprecation is added to them.
     const own = before.changes.options?.changed ?? [];
     expect(amended.changes.options?.changed).toHaveLength(own.length + 1);

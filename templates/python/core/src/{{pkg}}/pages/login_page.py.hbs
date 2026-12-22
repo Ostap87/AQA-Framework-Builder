@@ -5,6 +5,7 @@
 from playwright.sync_api import Page
 
 from {{py.packages.ui}}.pages.base_page import BasePage
+from {{py.packages.ui}}.pages.components.login_form import LoginForm
 
 
 class LoginPage(BasePage):
@@ -12,9 +13,8 @@ class LoginPage(BasePage):
 
     def __init__(self, page: Page) -> None:
         super().__init__(page, "/login.html")
-        self.username = page.get_by_label("Username")
-        self.password = page.get_by_label("Password")
-        self.submit = page.get_by_role("button", name="Log in")
+        self.form = LoginForm(page.get_by_role("form", name="Login form"))
+        """The login form (a page component) that owns the field locators."""
         self.message = page.get_by_role("status")
         """The result of the last login attempt (welcome text or error)."""
 
@@ -22,8 +22,6 @@ class LoginPage(BasePage):
 {{#if has.logging}}
         self._log.info("log in as {}", username)
 {{/if}}
-        self.username.fill(username)
-        self.password.fill(password)
-        self.submit.click()
+        self.form.log_in(username, password)
 {{/if}}
 {{/if}}

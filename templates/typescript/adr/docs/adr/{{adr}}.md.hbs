@@ -11,6 +11,14 @@ decision-makers: AQA Framework Builder {{generatorVersion}}, catalog {{catalogVe
 {{project.name}} needs one decision for the "{{adr.stepTitle}}" part of the framework. The options below are the ones
 the AQA Framework Builder catalog {{catalogVersion}} offered for it; the reasons are the catalog's, last verified on
 {{adr.date}}. Revisit this record when the needs of the team change.
+{{#if adr.builtIn.length}}
+
+The project uses these patterns anyway (built in, not options), so the options below only add to them:
+
+{{#each adr.builtIn}}
+* {{title}}: {{summary}}
+{{/each}}
+{{/if}}
 
 ## Considered Options
 

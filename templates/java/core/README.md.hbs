@@ -1717,13 +1717,17 @@ int violations = validator.validate(new Customer()).size(); // 1: name is null
 
 ## Architecture and patterns
 
-### Default patterns
+### Built-in patterns
 
 Every project uses these patterns; they are not options.
 
 {{#if (or has.playwright has.selenium has.selenide)}}
 {{#if project.includeExamples}}
 - **Page Object** with **Fluent** actions: `LoginPage` opens the page and returns itself, so calls chain.
+{{/if}}
+- **Base Page**: the `BasePage` of each web engine holds the browser or the driver, the explicit waits and the
+  navigation that every page object shares.
+{{#if project.includeExamples}}
 - **Page Component**: `pages.components.LoginForm` wraps one part of a page (the login form) and is reused by any page
   that shows it.
 {{#unless has.bdd}}
@@ -1746,6 +1750,16 @@ Every project uses these patterns; they are not options.
   in parallel.
 {{/unless}}
 {{/if}}
+{{#if (or has.appiumAndroid has.appiumIos)}}
+{{#if project.includeExamples}}
+- **Screen Object** (the Page Object of an app): `mobile.screens.LoginScreen` holds the locators and actions of one app
+  screen; the tests make the assertions.
+{{/if}}
+- **Base Screen**: `mobile.screens.BaseScreen` fills the annotated fields of every screen object with lazy Appium
+  locators that wait up to `timeout.seconds`.
+- **Factory**: `MobileDriverFactory` creates the Appium session from `MobileConfig` and `MobileCapabilities`, so tests
+  never construct a driver.
+{{/if}}
 - **Factory** for test data: `TestDataFactory` creates unique, run-scoped data; `TeardownRegistry` keeps the cleanup
   actions per test thread (**ThreadLocal**).
 - **Builder**: `UserBuilder.aUser().withName("ada").build()` sets only the fields a test cares about.
@@ -1765,7 +1779,7 @@ Every project uses these patterns; they are not options.
 
 ### Page Factory
 
-The Selenium page objects declare their elements as `@FindBy` fields, and the constructor fills them in with
+{{#if project.includeExamples}}The Selenium page objects declare{{else}}With this option, Selenium page objects declare{{/if}} their elements as `@FindBy` fields, and the constructor fills them in with
 `PageFactory.initElements(driver, this)`. Each field is a proxy that looks the element up again on every call, and
 `BasePage.visible(WebElement)` waits for it as `visible(By)` does for a locator:
 
@@ -1775,12 +1789,36 @@ private WebElement username;
 
 username.sendKeys(user);
 ```
+{{#if project.includeExamples}}
 
 Inside a page component (`LoginForm`) the fields are looked up under the component root
 (`new DefaultElementLocatorFactory(root)`), not in the whole page.
+{{/if}}
 
 The Selenium documentation lists Page Factory under its legacy (Selenium 2 and 3) pages and recommends `By` locators;
 keep one style per project.
+{{/if}}
+{{#if has.loadableComponent}}
+
+### Loadable Component
+
+{{#if project.includeExamples}}
+`ui.selenium.pages.LoginPageLoadable` extends Selenium's `LoadableComponent`: `get()` calls `isLoaded()` and, only when
+the page is not loaded yet, `load()` and then `isLoaded()` again, so a test gets a page that is ready or a clear failure:
+
+```java
+LoginPageLoadable login = new LoginPageLoadable(driver).get();
+login.loginAs(user, password);
+```
+
+Use it for pages a test reaches by URL; the other page objects stay plain.{{#unless has.bdd}}
+`tests.ui.selenium.LoadableComponentTest` (smoke) shows both cases.{{/unless}}
+{{else}}
+Selenium's `LoadableComponent` (`org.openqa.selenium.support.ui`, part of Selenium) is the base class for page objects
+that load themselves: a page implements `load()` (open the page) and `isLoaded()` (throw an `Error` when it is not
+there), and `get()` calls `load()` only when `isLoaded()` fails, then checks again. Extend it in the page objects a test
+reaches by URL; the other page objects stay plain. The project was generated without examples, so it has no such page yet.
+{{/if}}
 {{/if}}
 {{#if has.objectMother}}
 
@@ -1826,7 +1864,22 @@ a coding agent.
 catalog offered, the one chosen, why, and when another would fit better. `docs/adr/README.md` lists them. To change a
 decision, add a record with the next number and mark the old one `superseded`.
 {{/if}}
-{{#if has.tms}}
+{{#if (or has.playwright has.selenium has.selenide)}}
+
+### Deliberately not used
+
+- **Singleton WebDriver**: one browser shared by all tests leaks state between them and blocks parallel runs; Selenium
+  recommends a fresh browser per test, and every test here gets its own{{#if has.playwright}} (with Playwright, its own browser context){{/if}}.
+- **Assertions in page objects**: the page objects return elements and text, and the tests assert, so one page object
+  serves every check of its page{{#if (and has.loadableComponent project.includeExamples)}} (only `isLoaded()` of the Loadable Component throws, as its contract requires){{/if}}.
+- **`Thread.sleep` and implicit waits**: a fixed pause waits too long or not long enough, and Selenium warns against
+  mixing implicit and explicit waits; the page objects wait for the element or the condition they need{{#if (or has.playwright has.selenide)}}
+  ({{listOf has.playwright "Playwright" has.selenide "Selenide"}} wait{{#unless (and has.playwright has.selenide)}}s{{/unless}} automatically){{/if}}.
+{{#unless has.selenium}}
+- **Page Factory** and **Loadable Component**: they are Selenium API; with Selenium WebDriver they are options of this
+  step.
+{{/unless}}
+{{/if}}{{#if has.tms}}
 
 ## Test management
 {{#if has.qase}}

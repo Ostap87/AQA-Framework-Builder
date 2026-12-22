@@ -1,0 +1,40 @@
+{{#if project.includeExamples}}
+import type { Browser } from 'webdriverio';
+
+/** How long a page object waits for an element. */
+const TIMEOUT_MS = 5_000;
+
+/**
+ * Base class of the WebdriverIO page objects (as in WebdriverIO's page object guide): keeps the browser, opens the
+ * page's path (relative to `baseUrl`) and waits for elements. Page objects expose actions and values only; the tests
+ * make the assertions.
+ */
+export abstract class BasePage {
+  protected readonly browser: Browser;
+  private readonly path: string;
+
+  protected constructor(browser: Browser, path: string) {
+    this.browser = browser;
+    this.path = path;
+  }
+
+  /** Opens the page. */
+  async open(): Promise<void> {
+    await this.browser.url(this.path);
+  }
+
+  /** The element of `selector`, once it is displayed. */
+  protected async visible(selector: string): Promise<WebdriverIO.Element> {
+    const element = await this.browser.$(selector);
+    await element.waitForDisplayed({ timeout: TIMEOUT_MS });
+    return element;
+  }
+
+  /** The text of the element of `selector`, once it is not empty. */
+  protected async textOf(selector: string): Promise<string> {
+    const element = await this.browser.$(selector);
+    await this.browser.waitUntil(async () => (await element.getText()) !== '', { timeout: TIMEOUT_MS });
+    return element.getText();
+  }
+}
+{{/if}}

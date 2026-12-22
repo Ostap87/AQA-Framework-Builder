@@ -1,0 +1,23 @@
+{{#if has.playwrightWeb}}
+{{#if project.includeExamples}}
+import { LoginPage } from '{{importOf "src/pages/LoginPage.ts"}}';
+import { expect, test } from '{{importOf "src/pages/pageFixtures.ts"}}';
+
+test.describe('page fixtures', () => {
+  test('a spec gets the opened login page as a fixture', { tag: '@smoke' }, async ({ loginPage, pages }) => {
+    expect(pages.get(LoginPage)).toBe(loginPage);
+    await loginPage.logIn('demo-user', 'demo-password');
+
+    await expect(loginPage.message).toHaveText('Welcome, demo-user!');
+  });
+
+  test('the pages fixture hands out the page object of the current page', async ({ homePage, pages, page }) => {
+    await expect(homePage.title).toHaveText('Demo SUT');
+
+    await homePage.goToLogin();
+    await expect(page).toHaveURL(/\/login\.html$/);
+    await expect(pages.get(LoginPage).form.submit).toBeVisible();
+  });
+});
+{{/if}}
+{{/if}}

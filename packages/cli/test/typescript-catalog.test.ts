@@ -43,7 +43,7 @@ const WITHOUT_PACKAGES = new Set([
   // Playwright's JUnit reporter writes the report; the CI step sends it with curl or trcli (plan 7e4).
   'xray', 'zephyr-scale', 'testrail',
   // Markdown files and plain TypeScript generated into the project (plan 7f1a).
-  'adr', 'agents-md', 'object-mother',
+  'adr', 'agents-md', 'object-mother', 'page-fixtures',
   // SCPI over a raw TCP socket with node:net (plan 7f1b).
   'scpi-socket',
   // Config files for GitHub Dependabot and the Renovate app; the Gitleaks binary runs in the pre-commit hook and the

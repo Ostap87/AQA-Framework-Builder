@@ -72,6 +72,8 @@ describe('generatePython (plan 9a)', () => {
       'src/py_defaults/config/env.py',
       'src/py_defaults/pages/__init__.py',
       'src/py_defaults/pages/base_page.py',
+      'src/py_defaults/pages/components/__init__.py',
+      'src/py_defaults/pages/components/login_form.py',
       'src/py_defaults/pages/home_page.py',
       'src/py_defaults/pages/login_page.py',
       'src/py_defaults/py.typed',

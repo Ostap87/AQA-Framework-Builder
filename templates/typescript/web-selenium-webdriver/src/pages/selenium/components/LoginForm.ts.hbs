@@ -1,0 +1,27 @@
+{{#if project.includeExamples}}
+import { By } from 'selenium-webdriver';
+import type { WebElement } from 'selenium-webdriver';
+
+/**
+ * Page Component: the login form, a part of a page with its own locators. Every element is searched inside the
+ * component's root element, so the same form could sit on several pages without clashing with their other fields.
+ */
+export class LoginForm {
+  private readonly root: WebElement;
+
+  constructor(root: WebElement) {
+    this.root = root;
+  }
+
+  /** Fills in the user name and the password and submits the form. */
+  async logIn(username: string, password: string): Promise<void> {
+    const name = await this.root.findElement(By.id('username'));
+    await name.clear();
+    await name.sendKeys(username);
+    const secret = await this.root.findElement(By.id('password'));
+    await secret.clear();
+    await secret.sendKeys(password);
+    await this.root.findElement(By.xpath('.//button[normalize-space()="Log in"]')).click();
+  }
+}
+{{/if}}
