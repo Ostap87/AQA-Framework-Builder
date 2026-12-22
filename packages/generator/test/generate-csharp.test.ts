@@ -443,6 +443,8 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
       if (ci === 'bitbucket-pipelines') expect(content.slice(content.indexOf('nightly-full:'))).not.toContain('dotnet format');
       // C-2: a new NuGet cache with new package versions.
       if (ci === 'bitbucket-pipelines') expect(content).toMatch(/nuget:\n\s+key:\n\s+files:\n\s+- Directory\.Packages\.props\n/);
+      // C-3: a new push to the merge request cancels the running jobs.
+      if (ci === 'gitlab-ci') expect(content).toContain('  interruptible: true\n');
       for (const other of Object.values(files)) if (other !== path) expect(tree.has(other), `${ci}: ${other}`).toBe(false);
     }
   });

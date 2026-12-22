@@ -44,6 +44,8 @@ tests:
   image: {{cs.sdkImage}}
   # A hung run stops here instead of after the project's job timeout.
   timeout: 30 minutes
+  # A new push to the merge request cancels this run (Settings > CI/CD > Auto-cancel redundant pipelines, on by default).
+  interruptible: true
   cache:
     key:
       files:
@@ -91,6 +93,7 @@ tests:
 secrets:
   stage: test
   image: {{cs.sdkImage}}
+  interruptible: true
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
   variables:
