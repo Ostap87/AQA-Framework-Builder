@@ -34,7 +34,9 @@
     "config": [
       "python-dotenv"
     ],
-    "logging": [],
+    "logging": [
+      "loguru"
+    ],
     "reports": [
       "allure-pytest"
     ],
