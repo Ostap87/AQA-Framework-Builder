@@ -113,13 +113,14 @@ jobs:
 {{/if}}
 {{#if has.playwright}}
 
-      # The browsers of Microsoft.Playwright {{cs.playwrightVersion}}: a new version needs new browsers, hence the version in the key.
+      # The browsers of the Microsoft.Playwright version of Directory.Packages.props: a new version needs new browsers,
+      # hence the hash of that file in the key (an update of another package downloads the browsers once more).
       - name: Restore the browser cache
         id: browser-cache
         uses: actions/cache/restore@v6
         with:
           path: .ms-playwright
-          key: playwright-$\{{ runner.os }}-{{cs.playwrightVersion}}-{{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.id}}{{/if}}
+          key: playwright-$\{{ runner.os }}-$\{{ hashFiles('Directory.Packages.props') }}-{{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.id}}{{/if}}
 
       - name: Install {{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.title}}{{/if}} and its system libraries
         shell: pwsh
