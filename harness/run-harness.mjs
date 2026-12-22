@@ -1501,10 +1501,12 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   const restored = await exec(['restore', '--disable-build-servers'], 'dotnet restore');
   if (restored) return restored;
   const restoreSeconds = Number(((performance.now() - restoreStarted) / 1000).toFixed(1));
-  // Licence policy (section 2): every package of the resolved graph of every test project.
+  // Licence policy (section 2): every package of the resolved graph of every test project; the non-OSI exceptions only
+  // with their restrictive option chosen.
+  const chosenOptions = new Set(Object.values(selection.choices ?? {}).flat());
   for (const dir of testDirs) {
     const assets = JSON.parse(readFileSync(join(projectDir, dir, 'obj', 'project.assets.json'), 'utf8'));
-    const audit = auditAssets(assets, assetsPackagesFolder(assets), tfm);
+    const audit = auditAssets(assets, assetsPackagesFolder(assets), tfm, chosenOptions);
     appendLog(logPath, `> nuget-licence-audit ${dir}\n${audit.packages.map((p) => `${p.problem ? 'DENY' : 'ok  '} ${p.id} ${p.version}: ${p.licence}`).join('\n')}\n`);
     if (audit.problems.length > 0) return fail(`licence audit: ${audit.problems.join('; ')}`);
     counts.push(`licences: ${audit.packages.length} packages allowed`);

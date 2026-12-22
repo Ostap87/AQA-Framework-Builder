@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LICENCE_FILES,
+  RESTRICTIVE_LICENCE_OPTIONS,
   auditPackage,
   licenceFilePathProblem,
   licenceTextSha256,
@@ -67,6 +68,25 @@ describe('harness/nuget-licence-audit.mjs', () => {
     expect(auditPackage(pkg, changed).problem).toMatch(/licence file LICENSE \(SHA-256 [0-9a-f]{64}\) is not in the allow-list/);
     const missing = files({ 'bogus.nuspec': nuspec('<license type="file">LICENSE</license>') });
     expect(auditPackage(pkg, missing).problem).toMatch(/licence file LICENSE is missing/);
+  });
+
+  it('allows a non-OSI licence file only with its restrictive option chosen (QA 10d L-5)', () => {
+    const id = 'microsoft.data.sqlclient.sni.runtime';
+    expect(RESTRICTIVE_LICENCE_OPTIONS[id]).toBe('mssql');
+    const terms = 'MICROSOFT SOFTWARE LICENSE TERMS (test)';
+    const known = LICENCE_FILES[id]! as Record<string, string>;
+    known[licenceTextSha256(terms)] = 'LicenseRef-Microsoft-SNI';
+    try {
+      const sni = files({ [`${id}.nuspec`]: nuspec('<license type="file">LICENSE.txt</license>'), 'LICENSE.txt': terms });
+      const pkg = { id: 'Microsoft.Data.SqlClient.SNI.runtime', version: '8.0.0' };
+      expect(auditPackage(pkg, sni, new Set(['dapper', 'mssql'])).problem).toBeUndefined();
+      expect(auditPackage(pkg, sni, new Set(['dapper', 'postgresql'])).problem).toBe(
+        'Microsoft.Data.SqlClient.SNI.runtime 8.0.0: LicenseRef-Microsoft-SNI is allowed only with the restrictive option mssql, which is not chosen',
+      );
+      expect(auditPackage(pkg, sni).problem).toBeUndefined();
+    } finally {
+      delete known[licenceTextSha256(terms)];
+    }
   });
 
   it('reads a licence file only inside the package folder (QA 10a L-5)', () => {

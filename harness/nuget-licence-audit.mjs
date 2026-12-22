@@ -58,6 +58,17 @@ export const LICENCE_FILES = {
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
 };
 
+/**
+ * The licence-file exceptions that are not OSI (plan 10d): exact id (lower case) -> the restrictive option that must
+ * be chosen. A combo that brings such a package without that option fails, so a non-restrictive option can never pull
+ * it in silently.
+ */
+export const RESTRICTIVE_LICENCE_OPTIONS = {
+  'microsoft.data.sqlclient.sni.runtime': 'mssql',
+  'oracle.entityframeworkcore': 'oracle',
+  'oracle.manageddataaccess.core': 'oracle',
+};
+
 /** Packages with only a licence URL: exact id (lower case) -> URL -> SPDX id (none is allowed today). */
 export const LICENCE_URLS = {};
 
@@ -167,9 +178,10 @@ export function licenceFilePathProblem(path) {
 
 /**
  * The licence verdict of one package: { id, version, licence, problem? }. `readFile(relativePath)` reads a file of the
- * package folder (undefined when missing).
+ * package folder (undefined when missing). `chosen` (the chosen option ids) checks RESTRICTIVE_LICENCE_OPTIONS; without
+ * it (the command line) that check is skipped.
  */
-export function auditPackage({ id, version }, readFile) {
+export function auditPackage({ id, version }, readFile, chosen) {
   const denied = deniedNuGetPackage(id);
   if (denied) return { id, version, licence: 'denied', problem: `${id} is denied: ${denied}` };
   const nuspec = readFile(`${id.toLowerCase()}.nuspec`);
@@ -187,6 +199,10 @@ export function auditPackage({ id, version }, readFile) {
     if (text === undefined) return { id, version, licence: 'file', problem: `${id} ${version}: licence file ${licence.value} is missing` };
     const sha256 = licenceTextSha256(text);
     const spdx = LICENCE_FILES[id.toLowerCase()]?.[sha256];
+    const option = RESTRICTIVE_LICENCE_OPTIONS[id.toLowerCase()];
+    if (spdx && option && chosen && !chosen.has(option)) {
+      return { id, version, licence: `${spdx} (file)`, problem: `${id} ${version}: ${spdx} is allowed only with the restrictive option ${option}, which is not chosen` };
+    }
     return spdx
       ? { id, version, licence: `${spdx} (file)` }
       : { id, version, licence: 'file', problem: `${id} ${version}: licence file ${licence.value} (SHA-256 ${sha256}) is not in the allow-list` };
@@ -197,8 +213,8 @@ export function auditPackage({ id, version }, readFile) {
     : { id, version, licence: 'URL', problem: `${id} ${version}: only a licence URL (${licence.value}), not in the allow-list` };
 }
 
-/** Audits every package of the resolved graph; returns { packages, problems }. */
-export function auditAssets(assets, packagesFolder, tfm) {
+/** Audits every package of the resolved graph; returns { packages, problems }. `chosen`: as in auditPackage. */
+export function auditAssets(assets, packagesFolder, tfm, chosen) {
   const packages = resolvedPackages(assets, tfm).map((pkg) =>
     auditPackage(pkg, (file) => {
       const folder = resolve(packagesFolder, pkg.id.toLowerCase(), pkg.version.toLowerCase());
@@ -206,7 +222,7 @@ export function auditAssets(assets, packagesFolder, tfm) {
       const inside = relative(folder, path);
       if (inside === '' || inside.split(/[\\/]/)[0] === '..' || isAbsolute(inside)) return undefined;
       return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
-    }),
+    }, chosen),
   );
   return { packages, problems: packages.filter((p) => p.problem).map((p) => p.problem) };
 }
