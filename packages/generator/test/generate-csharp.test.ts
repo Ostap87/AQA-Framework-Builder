@@ -443,6 +443,11 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
       if (ci === 'bitbucket-pipelines') expect(content.slice(content.indexOf('nightly-full:'))).not.toContain('dotnet format');
       // R-2: the scheduled run sets the full suite in its script, not through a variable default.
       if (ci === 'bitbucket-pipelines') expect(content.slice(content.indexOf('nightly-full:'))).toContain('- export SUITE=full ENV=');
+      // R-3: the nightly workflow of CircleCI turns the format check off.
+      if (ci === 'circleci') {
+        expect(content).toContain('condition: << parameters.format >>');
+        expect(content.slice(content.indexOf('  nightly-full:'))).toContain('format: false');
+      }
       // C-2: a new NuGet cache with new package versions.
       if (ci === 'bitbucket-pipelines') expect(content).toMatch(/nuget:\n\s+key:\n\s+files:\n\s+- Directory\.Packages\.props\n/);
       // C-3: a new push to the merge request cancels the running jobs.

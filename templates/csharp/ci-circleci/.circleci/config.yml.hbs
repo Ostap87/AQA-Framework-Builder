@@ -1,7 +1,7 @@
 # CircleCI configuration for {{project.name}}; the jobs run in the .NET {{runtimeVersion}} SDK image (global.json).
 # - every push: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
-# - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
+# - nightly full run{{#if has.dotnetFormat}} (without the format check){{/if}}: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 {{#if has.gitleaks}}
 # - every push: the secret scan of the git history with gitleaks (the secrets job)
 {{/if}}
@@ -45,6 +45,11 @@ jobs:
         type: string
       env:
         type: string
+{{#if cs.ci.format}}
+      format:
+        type: boolean
+        default: true
+{{/if}}
     environment:
       ENV: << parameters.env >>
       SUITE: << parameters.suite >>
@@ -63,9 +68,13 @@ jobs:
           paths:
             - ~/.nuget/packages
 {{#if cs.ci.format}}
-      - run:
-          name: Check the formatting and the code style
-          command: {{cs.ci.format}}
+      # Every push checks the formatting; the nightly full run skips it.
+      - when:
+          condition: << parameters.format >>
+          steps:
+            - run:
+                name: Check the formatting and the code style
+                command: {{cs.ci.format}}
 {{/if}}
 {{#if cs.ci.install}}
       # {{#if cs.browsers.chosen}}The browsers ({{cs.browsers.title}}){{else}}Playwright's Chromium{{/if}} and the Linux libraries they need (the image runs as root).
@@ -137,3 +146,6 @@ workflows:
       - tests:
           suite: full
           env: '{{defaultEnv}}'
+{{#if cs.ci.format}}
+          format: false
+{{/if}}
