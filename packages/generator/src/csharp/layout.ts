@@ -28,9 +28,9 @@ export interface CsLayout {
  * implicit usings and NUnit that the user's own tests are likely to name.
  */
 export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
-  'Action', 'Activator', 'Allure', 'AllureApi', 'AllureNUnit', 'ApiBaseTest', 'AppContext', 'ArgumentNullException',
-  'AriaRole', 'Array', 'Assert', 'Attribute', 'AwesomeAssertions', 'BasePage', 'BaseTest', 'Bogus', 'Boolean',
-  'BrowserNewContextOptions', 'Byte', 'CancellationToken', 'CancellationTokenSource', 'Category', 'Char',
+  'Action', 'Activator', 'Allure', 'AllureApi', 'AllureNUnit', 'ApiBaseTest', 'AppContext', 'ArgumentException',
+  'ArgumentNullException', 'AriaRole', 'Array', 'Assert', 'Attribute', 'AwesomeAssertions', 'BasePage', 'BaseTest', 'Bogus',
+  'Boolean', 'BrowserNewContextOptions', 'Byte', 'CancellationToken', 'CancellationTokenSource', 'Category', 'Char',
   'ConfigurationBuilder', 'Console', 'Contains', 'Context', 'Convert', 'CultureInfo', 'DateTime', 'DateTimeOffset',
   'Decimal', 'DemoServer', 'Description', 'Dictionary', 'Directory', 'Does', 'DotNetEnv', 'Double', 'Email', 'Encoding',
   'Enumerable', 'Env', 'Environment', 'Exception', 'Explicit', 'Factory', 'Faker', 'File', 'FullPage', 'Func', 'Guid',

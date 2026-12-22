@@ -10,6 +10,8 @@ namespace {{cs.name}}.Utilities;
 /// </summary>
 public static class ObjectStorage
 {
+    private const string AlreadyOwned = "Bucket already owned by you";
+
     /// <summary>
     /// A client of the server at the endpoint (host:port), over HTTPS unless secure is false. The region is given, so
     /// the client does not look it up with a request a server without that bucket may answer with no body.
@@ -22,12 +24,21 @@ public static class ObjectStorage
             .WithRegion(region)
             .Build();
 
-    /// <summary>Makes the bucket when it is missing.</summary>
+    /// <summary>
+    /// Makes the bucket when it is missing. It asks to make the bucket rather than whether it exists: that question is
+    /// a HEAD request, and the MinIO client 7.0.0 fails on an error answer to it, which has no body. A server answers a
+    /// bucket these keys already own with success or with BucketAlreadyOwnedByYou, which the client throws as an
+    /// ArgumentException; a bucket of someone else (BucketAlreadyExists) stays an error.
+    /// </summary>
     public static async Task EnsureBucketAsync(IMinioClient minio, string bucket)
     {
-        if (!await minio.BucketExistsAsync(new BucketExistsArgs().WithBucket(bucket)))
+        try
         {
             await minio.MakeBucketAsync(new MakeBucketArgs().WithBucket(bucket));
+        }
+        catch (ArgumentException e) when (e.Message.StartsWith(AlreadyOwned, StringComparison.Ordinal))
+        {
+            // The bucket is there and belongs to these keys.
         }
     }
 
