@@ -7,7 +7,9 @@ namespace {{cs.name}}.Tests;
 /// Publishes the ports of a test container on 127.0.0.1 only (Docker publishes them on every interface by default), so
 /// the emulators and their well-known keys are not reachable from the network while a test runs. A remote Docker host
 /// (DOCKER_HOST=tcp://... or ssh://...) and a run inside a container keep the default, because the tests reach the
-/// ports there through another address. Use it as <c>.WithCreateParameterModifier(LocalPorts.Only)</c>.
+/// ports there through another address. Only DOCKER_HOST is read: a remote host set by TESTCONTAINERS_HOST_OVERRIDE or
+/// by docker.host in ~/.testcontainers.properties is not recognised, so unset those or skip this modifier there. Use it
+/// as <c>.WithCreateParameterModifier(LocalPorts.Only)</c>.
 /// </summary>
 public static class LocalPorts
 {
