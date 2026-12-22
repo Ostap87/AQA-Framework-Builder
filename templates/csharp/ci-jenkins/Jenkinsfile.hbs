@@ -1,0 +1,116 @@
+// Jenkins declarative pipeline for {{project.name}} (Linux agents with the .NET {{runtimeVersion}} SDK of global.json{{#if has.playwright}} and PowerShell{{/if}}).
+// - every build of a branch or pull request (Multibranch Pipeline): {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the chosen suite, smoke by default
+// - nightly around 02:00 (timer trigger): the full suite (dotnet test)
+// - "Build with Parameters": the chosen suite against the chosen environment
+{{#if has.gitleaks}}
+// - every build except the nightly one first runs the secret scan (gitleaks)
+{{/if}}
+{{#if has.playwright}}
+// The agent needs the Linux libraries of {{#if cs.browsers.chosen}}the browsers ({{cs.browsers.title}}){{else}}Playwright's Chromium{{/if}}: install them once on the agent (as root) with
+// `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install-deps {{cs.browsers.install}}` after a build. The build downloads the browsers itself.
+{{#if cs.browsers.matrix}}
+// Every build repeats the tests in each browser: {{cs.browsers.title}}.
+{{/if}}
+{{/if}}
+{{#if cs.selenium}}
+// The WebDriver tests need {{cs.browsers.title}} on the agent; Selenium Manager downloads the drivers.
+{{/if}}
+// Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    timeout(time: 60, unit: 'MINUTES')
+    // The archived reports can hold traces and screenshots (typed values): their files go after 7 days.
+    buildDiscarder(logRotator(numToKeepStr: '30', artifactDaysToKeepStr: '7'))
+    disableConcurrentBuilds()
+  }
+
+  triggers {
+    cron('H 2 * * *')
+  }
+
+  parameters {
+    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test)')
+    choice(name: 'ENV', choices: [{{#each project.environments}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}], description: 'Environment (ENV)')
+  }
+
+  environment {
+    DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+    DOTNET_NOLOGO = '1'
+    TESTINGPLATFORM_TELEMETRY_OPTOUT = '1'
+  }
+
+  stages {
+{{#if has.gitleaks}}
+    stage('Secret scan') {
+      // Reads the git history of the checkout (all of it unless the job clones shallow) with gitleaks: the pinned release
+      // binary, checksum checked; .gitleaks.toml holds the rules. Skipped on the nightly run; a finding stops the build
+      // before the tests. The agent needs curl, tar and sha256sum.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+        sh '''
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+          "$dir/gitleaks" git --redact --verbose --no-banner .
+        '''
+      }
+    }
+
+{{/if}}
+    stage('Build') {
+      steps {
+        script {
+          // The nightly timer build runs the full suite; other builds run the chosen one.
+          def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+          env.SUITE = nightly ? 'full' : (params.SUITE ?: 'smoke')
+          env.ENV = params.ENV ?: '{{defaultEnv}}'
+        }
+{{#each cs.ci.build}}
+        sh '{{this}}'
+{{/each}}
+{{#if cs.ci.agentInstall}}
+        sh '{{cs.ci.agentInstall}}'
+{{/if}}
+      }
+    }
+{{#if cs.ci.format}}
+
+    stage('Format check') {
+      // dotnet format checks the formatting and the code style; skipped on the nightly run.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+        sh '{{cs.ci.format}}'
+      }
+    }
+{{/if}}
+
+    stage('Tests') {
+      steps {
+        // A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the build.
+        sh '''
+{{#each cs.ci.run}}
+          {{this}}
+{{/each}}
+        '''
+      }
+    }
+  }
+
+  post {
+    always {
+      junit testResults: '{{cs.ci.junit}}', allowEmptyResults: true
+      archiveArtifacts artifacts: '{{#each cs.ci.reports}}{{#unless @first}}, {{/unless}}{{this}}**{{/each}}', allowEmptyArchive: true
+      cleanWs()
+    }
+  }
+}

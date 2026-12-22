@@ -32,19 +32,23 @@ import { buildPackagesProps, csPackagesOf } from './packages-props.ts';
 import { buildCsprojs } from './csproj.ts';
 import { buildSlnx } from './solution.ts';
 import { csLayoutOf, csRouteOf } from './layout.ts';
-import type { CsLayout } from './layout.ts';
+import type { CsLayout, CsProject } from './layout.ts';
 import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
+import { csCiOf } from './ci.ts';
+import type { CsCi } from './ci.ts';
 
 /** The template folder every C# project starts from. */
 export const CS_CORE_FOLDER = 'core';
 const PATH_TOKENS = new Set(['env', 'adr', 'tests']);
 /** The value of `{{tests}}` while a path is expanded; `csRouteOf` puts the project folder(s) in its place. */
 const TESTS_MARK = '\u0000tests';
+/** The mode of the shell scripts and git hooks (`init-git.sh`, `.githooks/pre-commit`). */
+const EXECUTABLE = 0o755;
 
 /** One browser of the `browsers` step as the run settings and the CI need it. */
 export interface CsBrowserTarget {
-  /** The CI matrix value: chromium, edge, firefox or webkit. */
+  /** The CI matrix value: chromium, edge, firefox or webkit; with Selenium the BROWSER value chrome, edge or firefox. */
   id: string;
   title: string;
   /** Playwright's `BrowserName`: chromium, firefox or webkit. */
@@ -53,8 +57,10 @@ export interface CsBrowserTarget {
   channel: string;
   /** The argument of `playwright.ps1 install`. */
   install: string;
-  /** The run settings after `dotnet test --` that select the browser. */
+  /** The run settings after `dotnet test --` that select the browser (Playwright only). */
   runSettings: string;
+  /** Selenium: the `BROWSER` value of `DriverFactory` (chrome, edge, firefox), or empty for a browser it cannot drive. */
+  webDriver: string;
 }
 
 export interface CsBrowsers {
@@ -72,26 +78,34 @@ export interface CsBrowsers {
 }
 
 const BROWSER_TARGETS: Record<string, Omit<CsBrowserTarget, 'runSettings'>> = {
-  chrome: { id: 'chromium', title: 'Chromium', browserName: 'chromium', channel: '', install: 'chromium' },
-  edge: { id: 'edge', title: 'Microsoft Edge', browserName: 'chromium', channel: 'msedge', install: 'msedge' },
-  firefox: { id: 'firefox', title: 'Firefox', browserName: 'firefox', channel: '', install: 'firefox' },
-  webkit: { id: 'webkit', title: 'WebKit', browserName: 'webkit', channel: '', install: 'webkit' },
+  chrome: { id: 'chromium', title: 'Chromium', browserName: 'chromium', channel: '', install: 'chromium', webDriver: 'chrome' },
+  edge: { id: 'edge', title: 'Microsoft Edge', browserName: 'chromium', channel: 'msedge', install: 'msedge', webDriver: 'edge' },
+  firefox: { id: 'firefox', title: 'Firefox', browserName: 'firefox', channel: '', install: 'firefox', webDriver: 'firefox' },
+  webkit: { id: 'webkit', title: 'WebKit', browserName: 'webkit', channel: '', install: 'webkit', webDriver: '' },
 };
 
-const target = (t: Omit<CsBrowserTarget, 'runSettings'>): CsBrowserTarget => ({
-  ...t,
-  runSettings: `Playwright.BrowserName=${t.browserName}${t.channel ? ` Playwright.LaunchOptions.Channel=${t.channel}` : ''}`,
-});
+/** The installed browsers Selenium drives (the `BROWSER` value is the id). */
+const WEBDRIVER_TITLES: Record<string, string> = { chrome: 'Google Chrome', edge: 'Microsoft Edge', firefox: 'Firefox' };
+
+const target = (t: Omit<CsBrowserTarget, 'runSettings'>, selenium: boolean): CsBrowserTarget =>
+  selenium
+    ? { ...t, id: t.webDriver, title: WEBDRIVER_TITLES[t.webDriver] ?? t.title, runSettings: '' }
+    : {
+        ...t,
+        runSettings: `Playwright.BrowserName=${t.browserName}${t.channel ? ` Playwright.LaunchOptions.Channel=${t.channel}` : ''}`,
+      };
 
 const joinTitles = (titles: string[]): string =>
   titles.length <= 1 ? (titles[0] ?? '') : `${titles.slice(0, -1).join(', ')} and ${titles[titles.length - 1]}`;
 
 export function csBrowsersOf(resolved: ResolvedProject): CsBrowsers {
   const chosen = resolved.options.filter(({ option }) => option.step === 'browsers').map(({ option }) => option.id);
+  const selenium = resolved.options.some(({ option }) => option.id === 'selenium');
   const targets = (chosen.length > 0 ? chosen : ['chrome']).map((id) => {
     const t = BROWSER_TARGETS[id];
     if (t === undefined) throw new Error(`Unknown browser option "${id}".`);
-    return target(t);
+    if (selenium && t.webDriver === '') throw new Error(`Selenium cannot drive the browser "${id}".`);
+    return target(t, selenium);
   });
   return {
     chosen: chosen.length > 0,
@@ -102,6 +116,8 @@ export function csBrowsersOf(resolved: ResolvedProject): CsBrowsers {
     matrix: targets.length > 1,
   };
 }
+
+const RUNNER_TITLES: Record<string, string> = { nunit: 'NUnit', 'xunit-v3': 'xUnit v3', mstest: 'MSTest' };
 
 /** The C# facts of a project (`CsTemplateContext.cs`). */
 export interface CsFacts extends CsLayout {
@@ -119,6 +135,8 @@ export interface CsFacts extends CsLayout {
   nunit: boolean;
   xunit: boolean;
   mstest: boolean;
+  /** The name of the runner in the texts: NUnit, xUnit v3 or MSTest. */
+  runnerTitle: string;
   /**
    * NUnit with `single`: the run hooks are NUnit's own set-up fixture `TestRun` (plan 10a); otherwise `TestRun` is a
    * static class and every test project calls it from `Support/TestRunHooks.cs`.
@@ -127,7 +145,9 @@ export interface CsFacts extends CsLayout {
   /** The web tests drive the browser through Selenium WebDriver (`DriverFactory`) instead of Playwright. */
   selenium: boolean;
   /** The test projects (one with `single`), the main one first. */
-  testProjects: { name: string; dir: string }[];
+  testProjects: { role: CsProject['role']; name: string; dir: string }[];
+  /** The folder of the API tests: the API test project with `multi`, otherwise the test project. */
+  apiTestsDir: string;
   /** `Support/TestRun.cs`: the base URL of the run (web or API tests). */
   testRun: boolean;
   browsers: CsBrowsers;
@@ -141,6 +161,8 @@ export interface CsFacts extends CsLayout {
   playwrightWeb: boolean;
   /** The built-in patterns of the project (the `defaults` of the patterns step whose files it has; plan 10a, 3.18). */
   patterns: CsPattern[];
+  /** The commands of the CI templates other than GitHub Actions. */
+  ci: CsCi;
 }
 
 /** A built-in pattern: a `default` of the patterns step. */
@@ -304,21 +326,26 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
   const chosen = resolved.options.map(({ option }) => option.id);
   const retries = options.retries ?? (has['retries'] === true ? CS_RETRIES : 0);
   const flaky = has['playwright'] === true ? 'playwright' : selenium ? 'selenium' : usesPlaywright ? 'playwright' : 'other';
+  const browsers = csBrowsersOf(resolved);
+  const attrs = runnerAttrsOf(resolved.runner, retries, flaky);
   return {
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,
     sdkVersion: `${resolved.runtimeVersion}.0.100`,
     demoSut: examples && (web || api),
+    // Selenium has no request API: its end-to-end test needs RestSharp.
     e2e: examples && web && api && (has['playwright'] === true || has['restsharp'] === true),
     nunit: resolved.runner === 'nunit',
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',
+    runnerTitle: RUNNER_TITLES[resolved.runner] ?? resolved.runner,
     nunitSingle: resolved.runner === 'nunit' && !layout.multi,
     selenium,
-    testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ name, dir }) => ({ name, dir })),
+    testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),
+    apiTestsDir: (layout.projects.find((p) => p.role === 'api') ?? { dir: layout.testsDir }).dir,
     testRun: web || api,
-    browsers: csBrowsersOf(resolved),
-    attrs: runnerAttrsOf(resolved.runner, retries, flaky),
+    browsers,
+    attrs,
     packages,
     playwrightVersion: playwright?.version ?? '',
     playwright: usesPlaywright,
@@ -327,6 +354,16 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     patterns: (resolved.catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [])
       .filter((d) => defaultApplies(d, chosen, examples))
       .map(({ id, title, summary }) => ({ id, title, summary: { en: flat(summary.en), uk: flat(summary.uk) } })),
+    ci: csCiOf({
+      testsDir: layout.testsDir,
+      tfm: `net${resolved.runtimeVersion}.0`,
+      smokeFilter: attrs.smokeFilter,
+      browsers,
+      playwrightWeb: has['playwright'] === true,
+      selenium,
+      dotnetFormat: has['dotnet-format'] === true,
+      allure: has['allure'] === true,
+    }),
   };
 }
 
@@ -397,7 +434,7 @@ export function generateCsharp(
   const emit = (path: string, content: string, source: string): void => {
     if (built.has(path)) throw new Error(`Template "${source}" produces ${path}, which is built from the resolved options.`);
     if (files.has(path)) throw new Error(`Two templates produce "${path}" (the second is "${source}").`);
-    files.set(path, { content });
+    files.set(path, path.endsWith('.sh') || path.startsWith('.githooks/') ? { content, mode: EXECUTABLE } : { content });
   };
 
   const seen = new Set<string>();

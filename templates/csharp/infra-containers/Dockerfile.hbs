@@ -5,11 +5,13 @@
 FROM mcr.microsoft.com/dotnet/sdk:{{runtimeVersion}}.0
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /tests
-# The restore layer changes only with the SDK, the package versions or the project file.
+# The restore layer changes only with the SDK, the package versions or the project file{{#if cs.multi}}s{{/if}}.
 COPY global.json Directory.Build.props Directory.Packages.props {{cs.solution}} ./
-COPY {{cs.testsDir}}/{{cs.testsProject}}.csproj {{cs.testsDir}}/
+{{#each cs.projects}}
+COPY {{csproj}} {{dir}}/
+{{/each}}
 RUN dotnet restore
 COPY . .
 RUN dotnet build --no-restore
 RUN pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps {{cs.browsers.first.browserName}}
-CMD ["dotnet", "test", "--no-build", "--filter", "Category=Smoke"]
+CMD ["dotnet", "test", "--no-build", "--filter", "{{cs.attrs.smokeFilter}}"]

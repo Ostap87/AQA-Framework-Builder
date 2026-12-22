@@ -83,6 +83,8 @@ export function buildCsproj({ layout, packages, has, paths }: CsprojInput, proje
     const using = RUNNER_USINGS[runner];
     if (using === undefined) throw new Error(`No global using for the runner "${runner}".`);
     lines.push('  <ItemGroup>', `    <Using Include="${using}" />`);
+    // `[RetryFact]` / `[RetryTheory]` of the xUnit retries.
+    if (references.some((p) => /^xretry\./i.test(p.id))) lines.push('    <Using Include="xRetry.v3" />');
     if (has['awesome-assertions']) lines.push('    <Using Include="AwesomeAssertions" />');
     lines.push('  </ItemGroup>');
   }

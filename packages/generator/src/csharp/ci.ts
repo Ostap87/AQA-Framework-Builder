@@ -1,0 +1,86 @@
+/**
+ * The shell commands the CI templates other than GitHub Actions share (plan 10b, 3.24): GitLab CI, Azure Pipelines,
+ * Bitbucket Pipelines, CircleCI, Jenkins and TeamCity build the solution, install the browsers and run the suite the
+ * same way, so the commands are written once here. GitHub Actions runs the browsers as a matrix of jobs and keeps its own
+ * template.
+ */
+import type { CsBrowsers } from './generate-cs.ts';
+
+export interface CsCi {
+  /** Restores and builds the solution; the analyzers are errors with dotnet format. */
+  build: string[];
+  /** The format check (dotnet format), or empty without it. */
+  format: string;
+  /**
+   * The Playwright browsers and their system libraries (root in a container), or empty without Playwright's browsers.
+   * Agents without root install the libraries once (`install-deps`) and the browsers with {@link agentInstall}.
+   */
+  install: string;
+  agentInstall: string;
+  /** `bash` lines that run $SUITE (smoke or full) in every chosen browser: on an agent that has the browsers. */
+  run: string[];
+  /** {@link run} in a Kotlin string (TeamCity): every dollar sign written `${'$'}`. */
+  kotlinRun: string[];
+  /**
+   * The same in a container job: with Selenium in the Google Chrome the job installs ({@link chrome}), whatever the
+   * chosen browsers; with Playwright in every chosen browser.
+   */
+  containerRun: string[];
+  /** The command that installs Google Chrome in a Debian or Ubuntu container (Selenium only), or empty. */
+  chrome: string;
+  /** The report folders the CI keeps, as globs relative to the repository. */
+  reports: string[];
+  /** The JUnit XML files of the runs. */
+  junit: string;
+}
+
+const CHROME_DEB =
+  'curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update && apt-get install -y /tmp/chrome.deb';
+
+export interface CsCiInput {
+  testsDir: string;
+  tfm: string;
+  smokeFilter: string;
+  browsers: CsBrowsers;
+  /** Playwright drives the web tests (its browsers need installing). */
+  playwrightWeb: boolean;
+  selenium: boolean;
+  dotnetFormat: boolean;
+  allure: boolean;
+}
+
+export function csCiOf(input: CsCiInput): CsCi {
+  const test = 'dotnet test --no-build --blame-hang-timeout 5m';
+  const suite = `if [ "$SUITE" = full ]; then set --; else set -- --filter ${input.smokeFilter}; fi`;
+  const runs = (targets: { id: string; prefix: string; settings: string }[]): string[] =>
+    targets.length === 1
+      ? [suite, `${targets[0]!.prefix}${test} "$@"${targets[0]!.settings}`]
+      : [
+          suite,
+          'status=0',
+          ...targets.map(({ id, prefix, settings }) => `${prefix}${test} --results-directory TestResults/${id} "$@"${settings} || status=1`),
+          'exit "$status"',
+        ];
+  const web = input.playwrightWeb || input.selenium;
+  const targets = web
+    ? input.browsers.targets.map((t) => ({
+        id: t.id,
+        prefix: input.selenium && input.browsers.matrix ? `BROWSER=${t.id} ` : '',
+        settings: input.playwrightWeb && input.browsers.matrix ? ` -- ${t.runSettings}` : '',
+      }))
+    : [{ id: '', prefix: '', settings: '' }];
+  const script = `pwsh ${input.testsDir}/bin/Debug/${input.tfm}/playwright.ps1 install`;
+  const run = runs(targets);
+  return {
+    build: ['dotnet restore', `dotnet build --no-restore${input.dotnetFormat ? ' -warnaserror' : ''}`],
+    format: input.dotnetFormat ? 'dotnet format --verify-no-changes --no-restore' : '',
+    install: input.playwrightWeb ? `${script} --with-deps ${input.browsers.install}` : '',
+    agentInstall: input.playwrightWeb ? `${script} ${input.browsers.install}` : '',
+    run,
+    kotlinRun: run.map((line) => line.replaceAll('$', () => "${'$'}")),
+    containerRun: input.selenium ? runs([{ id: 'chrome', prefix: 'BROWSER=chrome ', settings: '' }]) : run,
+    chrome: input.selenium ? CHROME_DEB : '',
+    reports: ['**/TestResults/', ...(input.allure ? ['**/allure-results/'] : []), '**/logs/'],
+    junit: '**/TestResults/**/*.junit.xml',
+  };
+}

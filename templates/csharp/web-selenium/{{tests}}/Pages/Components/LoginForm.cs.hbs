@@ -1,0 +1,28 @@
+{{#if project.includeExamples}}
+using OpenQA.Selenium;
+
+namespace {{cs.name}}.Pages.Components;
+
+/// <summary>
+/// The login form (Page Component): a reusable part of a page whose elements are searched inside its root element, so
+/// the same component works on every page that shows the form.
+/// </summary>
+public sealed class LoginForm(IWebElement root)
+{
+    public IWebElement Username => root.FindElement(By.Id("username"));
+
+    public IWebElement Password => root.FindElement(By.Id("password"));
+
+    public IWebElement SubmitButton => root.FindElement(By.CssSelector("button[type='submit']"));
+
+    public void Fill(string username, string password)
+    {
+        Username.Clear();
+        Username.SendKeys(username);
+        Password.Clear();
+        Password.SendKeys(password);
+    }
+
+    public void Submit() => SubmitButton.Click();
+}
+{{/if}}

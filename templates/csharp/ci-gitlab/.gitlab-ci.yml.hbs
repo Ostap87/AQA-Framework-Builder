@@ -1,0 +1,110 @@
+# GitLab CI/CD pipeline for {{project.name}}; the jobs run in the .NET {{runtimeVersion}} SDK image (global.json).
+# - merge requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
+# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite (dotnet test)
+# - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
+{{#if has.gitleaks}}
+# - merge requests and "Run pipeline": the secret scan of the git history with gitleaks (the secrets job)
+{{/if}}
+{{#if has.playwright}}
+{{#if cs.browsers.matrix}}
+# Every run repeats the tests in each browser: {{cs.browsers.title}}.
+{{/if}}
+{{/if}}
+{{#if cs.selenium}}
+# The WebDriver tests run in the Google Chrome the job installs (BROWSER=chrome); the other browsers run locally.
+{{/if}}
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+variables:
+  SUITE:
+    value: smoke
+    options:
+      - smoke
+      - full
+    description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test); scheduled pipelines always run full'
+  ENV:
+    value: '{{defaultEnv}}'
+    options:
+{{#each project.environments}}
+      - '{{this}}'
+{{/each}}
+    description: Environment (ENV)
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
+  # The NuGet packages in the project folder, so the cache below can keep them.
+  NUGET_PACKAGES: $CI_PROJECT_DIR/.nuget/packages
+
+tests:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:{{runtimeVersion}}.0
+  # A hung run stops here instead of after the project's job timeout.
+  timeout: 30 minutes
+  cache:
+    key:
+      files:
+        - Directory.Packages.props
+        - global.json
+    paths:
+      - .nuget/packages/
+  script:
+    - if [ "$CI_PIPELINE_SOURCE" = "schedule" ]; then SUITE=full; fi
+{{#each cs.ci.build}}
+    - {{this}}
+{{/each}}
+{{#if cs.ci.format}}
+    - if [ "$CI_PIPELINE_SOURCE" != "schedule" ]; then {{cs.ci.format}}; fi
+{{/if}}
+{{#if cs.ci.install}}
+    # {{#if cs.browsers.chosen}}The browsers ({{cs.browsers.title}}){{else}}Playwright's Chromium{{/if}} and the Linux libraries they need (the image runs as root).
+    - {{cs.ci.install}}
+{{/if}}
+{{#if cs.ci.chrome}}
+    # Google Chrome for the WebDriver tests (Selenium Manager downloads its driver; the image runs as root).
+    - {{cs.ci.chrome}}
+{{/if}}
+    # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the job.
+    - |
+{{#each cs.ci.containerRun}}
+      {{this}}
+{{/each}}
+  artifacts:
+    when: always
+    # Traces and screenshots can hold the values the tests typed (passwords): keep them a week.
+    expire_in: 7 days
+    reports:
+      junit:
+        - '{{cs.ci.junit}}'
+    paths:
+{{#each cs.ci.reports}}
+      - '{{this}}'
+{{/each}}
+{{#if has.gitleaks}}
+
+# The secret scan reads the whole git history with gitleaks (the pinned release binary, checksum checked; .gitleaks.toml
+# holds the rules) on merge requests and manual pipelines, not on schedules. Git is told to trust the clone first (the
+# image user may not own it).
+secrets:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:{{runtimeVersion}}.0
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - |
+      (
+        set -eu
+        dir="$(mktemp -d)"
+        trap 'rm -rf "$dir"' EXIT
+        curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+        echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+        tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+        "$dir/gitleaks" git --redact --verbose --no-banner .
+      )
+{{/if}}

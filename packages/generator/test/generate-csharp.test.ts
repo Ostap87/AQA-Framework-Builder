@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DENIED_NUGET_PACKAGES, parseSelectionDocument, resolve } from '@fb/engine';
+import { DENIED_NUGET_PACKAGES, parseSelectionDocument, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
@@ -324,7 +324,11 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
         const files = [...item.summary.en.matchAll(/\b([A-Z]\w*\/(?:[A-Z]\w*\/)?[A-Z]\w*\.cs)\b/g)].map((m) => m[1]!);
         if (files.length === 0) continue;
         const present = files.some((f) => paths.some((p) => p.endsWith(`/${f}`)));
-        expect(shown, `${name}: ${item.id} (${files.join(', ')})`).toBe(present);
+        // Support/BaseTest.cs exists with Playwright and with Selenium (plan 10b): the web engine decides which item applies.
+        const chosen = Object.values(selection.choices).flat();
+        const applies = item.appliesWhen.anyOf.filter((id) => chosen.includes(id)).length >= (item.appliesWhen.min ?? 1);
+        if (shown) expect(present, `${name}: ${item.id} lists missing ${files.join(', ')}`).toBe(true);
+        else expect(present && applies, `${name}: ${item.id} (${files.join(', ')})`).toBe(false);
       }
     }
   });
@@ -346,5 +350,88 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
     expect(paths.some((p) => /\/Tests\/.+Tests\.cs$/.test(p))).toBe(false);
     const withExamples = [...gen(combo('cs-defaults-single')).keys()];
     expect(withExamples.filter((p) => /\/Pages\/.+\.cs$/.test(p)).length).toBeGreaterThan(1);
+  });
+});
+
+describe('runners, Selenium, multi and CI (plan 10b)', () => {
+  it('runs xUnit v3 on VSTest with xRetry and MaxParallelThreads, and MSTest from its own packages with class-level parallelism', () => {
+    const xunit = gen(combo('cs-xunit-playwright-single'));
+    const xunitProject = text(xunit, 'tests/CsXunitPlaywrightSingle.Tests/CsXunitPlaywrightSingle.Tests.csproj');
+    expect(packageReferences(xunitProject)).toEqual(expect.arrayContaining(['xunit.v3.mtp-off', 'xRetry.v3', 'Microsoft.Playwright.Xunit.v3']));
+    expect(xunitProject).toContain('<Using Include="xRetry.v3" />');
+    expect(text(xunit, 'tests/CsXunitPlaywrightSingle.Tests/.runsettings')).toContain('<MaxParallelThreads>4</MaxParallelThreads>');
+    expect(text(xunit, 'tests/CsXunitPlaywrightSingle.Tests/Tests/Web/LoginTests.cs')).toContain('[RetryFact(3)]');
+
+    const mstest = gen(combo('cs-mstest-playwright-multi'));
+    const web = 'tests/CsMstestPlaywrightMulti.Web.Tests';
+    expect(packageReferences(text(mstest, `${web}/CsMstestPlaywrightMulti.Web.Tests.csproj`))).toEqual(
+      expect.arrayContaining(['MSTest.TestFramework', 'MSTest.TestAdapter', 'MSTest.Analyzers', 'Microsoft.Playwright.MSTest.v4']),
+    );
+    for (const dir of [web, 'tests/CsMstestPlaywrightMulti.Api.Tests']) {
+      expect(text(mstest, `${dir}/MSTestSettings.cs`)).toContain('[assembly: Parallelize(Workers = 4, Scope = ExecutionScope.ClassLevel)]');
+    }
+  });
+
+  it('drives Selenium through the DriverFactory of the framework library, without a Playwright package', () => {
+    const tree = gen(combo('cs-selenium-xunit-multi'));
+    const framework = 'src/CsSeleniumXunitMulti.Framework';
+    expect(tree.has(`${framework}/Support/DriverFactory.cs`)).toBe(true);
+    expect(packageReferences(text(tree, `${framework}/CsSeleniumXunitMulti.Framework.csproj`))).toEqual(
+      expect.arrayContaining(['Selenium.WebDriver', 'Selenium.Support']),
+    );
+    expect(text(tree, 'Directory.Packages.props')).not.toContain('Microsoft.Playwright');
+    const baseTest = text(tree, 'tests/CsSeleniumXunitMulti.Web.Tests/Support/BaseTest.cs');
+    expect(baseTest).toContain('DriverFactory');
+    expect(baseTest).toContain('ITakesScreenshot');
+    expect(text(tree, 'README.md')).toContain('Selenium');
+  });
+
+  it('rejects WebKit with Selenium and Allure with xUnit v3 or MSTest (G-8), and no C# module name clashes with the artifact id', () => {
+    const base = combo('cs-selenium-nunit-single');
+    const codes = (selection: Selection): string[] => validateSelection(catalog, selection).map((issue) => issue.code);
+    expect(codes(base)).toEqual([]);
+    expect(codes({ ...base, choices: { ...base.choices, browsers: ['webkit'] } })).not.toEqual([]);
+    for (const runner of ['xunit-v3', 'mstest']) {
+      expect(codes({ ...base, choices: { ...base.choices, runner: [runner] } }), runner).not.toEqual([]);
+    }
+    const multi = combo('cs-starter-web-api-multi');
+    for (const artifactId of ['framework', 'tests', 'ui-tests', 'api-tests']) {
+      expect(codes({ ...multi, project: { ...multi.project, artifactId } }), artifactId).toEqual([]);
+    }
+  });
+
+  it('targets .NET 11 with dotnet-11 and copies every project file into the Docker image before the restore', () => {
+    const tree = gen(combo('cs-dotnet11-nunit-multi'));
+    expect((JSON.parse(text(tree, 'global.json')) as { sdk: { version: string } }).sdk.version).toBe('11.0.100');
+    expect(text(tree, 'Directory.Build.props')).toContain('<TargetFramework>net11.0</TargetFramework>');
+    const dockerfile = text(tree, 'Dockerfile');
+    const restore = dockerfile.indexOf('dotnet restore');
+    expect(restore).toBeGreaterThan(0);
+    for (const project of csLayoutOf(resolveCs(combo('cs-dotnet11-nunit-multi'))).projects) {
+      const copy = dockerfile.indexOf(`COPY ${project.csproj} ${project.dir}/`);
+      expect(copy, project.csproj).toBeGreaterThan(0);
+      expect(copy, project.csproj).toBeLessThan(restore);
+    }
+  });
+
+  it('writes the file of every CI with the smoke filter of the runner, and Google Chrome for Selenium in a container', () => {
+    const files: Record<string, string> = {
+      'github-actions': '.github/workflows/tests.yml',
+      'gitlab-ci': '.gitlab-ci.yml',
+      'azure-pipelines': 'azure-pipelines.yml',
+      'bitbucket-pipelines': 'bitbucket-pipelines.yml',
+      circleci: '.circleci/config.yml',
+      jenkins: 'Jenkinsfile',
+      teamcity: '.teamcity/settings.kts',
+    };
+    const base = combo('cs-selenium-mstest-single');
+    for (const [ci, path] of Object.entries(files)) {
+      const vcs = ci === 'github-actions' ? ['github'] : ci === 'gitlab-ci' ? ['gitlab'] : base.choices.vcs!;
+      const tree = gen({ ...base, choices: { ...base.choices, ci: [ci], vcs } });
+      const content = text(tree, path);
+      expect(content, ci).toContain('TestCategory=Smoke');
+      if (['gitlab-ci', 'bitbucket-pipelines', 'circleci'].includes(ci)) expect(content, ci).toContain('google-chrome-stable');
+      for (const other of Object.values(files)) if (other !== path) expect(tree.has(other), `${ci}: ${other}`).toBe(false);
+    }
   });
 });

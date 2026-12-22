@@ -1,0 +1,48 @@
+id: teamcity
+step: ci
+name: TeamCity (Kotlin DSL)
+summary:
+  en: >-
+    TeamCity project settings in .teamcity/settings.kts (Kotlin DSL) for a Linux agent with the .NET SDK of global.json:
+    dotnet restore and build, the chosen browsers through playwright.ps1 when Playwright browser tests are chosen (the
+    agent needs PowerShell and their system libraries, installed once; Selenium needs Google Chrome on the agent),
+    dotnet format when chosen and the smoke tests with TRX results. Reports are kept as build artifacts.
+  uk: >-
+    Налаштування проєкту TeamCity у .teamcity/settings.kts (Kotlin DSL) для Linux-агента з .NET SDK з global.json:
+    dotnet restore і build, обрані браузери через playwright.ps1, якщо обрано браузерні тести Playwright (агенту
+    потрібні PowerShell і їхні системні бібліотеки, встановлені один раз; Selenium потребує Google Chrome на агенті),
+    dotnet format, якщо його обрано, і smoke-тести з результатами TRX. Звіти зберігаються як артефакти збірки.
+details:
+  en: >-
+    Why chosen: your company runs TeamCity, which works with every code host; the build configuration is versioned with
+    the code. The build agent needs the .NET SDK of global.json on its PATH. When not: you have no TeamCity server, or a
+    CI built into your code host is enough.
+  uk: >-
+    Чому обирають: компанія використовує TeamCity, що працює з будь-яким хостингом коду; конфігурація збірки
+    версіонується разом із кодом. Агенту збірки потрібен .NET SDK з global.json у PATH. Коли не підходить: сервера
+    TeamCity немає або достатньо CI, вбудованого в хостинг коду.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: TeamCity On-Premises Professional is free with a limited number of agents and build configurations; TeamCity Cloud is paid.
+    uk: TeamCity On-Premises Professional безкоштовний з обмеженою кількістю агентів і конфігурацій збірки; TeamCity Cloud платний.
+license:
+  spdx: LicenseRef-Proprietary
+  note:
+    en: Proprietary JetBrains product; the generated settings.kts belongs to your project.
+    uk: Пропрієтарний продукт JetBrains; згенерований settings.kts належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: "2026.03"
+    artifacts: []
+templates: [ci-teamcity]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.jetbrains.com/help/teamcity/kotlin-dsl.html
+  - https://www.jetbrains.com/help/teamcity/net.html
+  - https://www.jetbrains.com/teamcity/buy/
+  - https://playwright.dev/dotnet/docs/ci
+docsUrl: https://www.jetbrains.com/help/teamcity/kotlin-dsl.html
