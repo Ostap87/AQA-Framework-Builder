@@ -34,6 +34,13 @@ pricing:
     uk: Бібліотека безкоштовна; Cloud Storage — платний сервіс Google Cloud. Приклад тесту використовує fake-gcs-server (BSD-2-Clause) у Docker.
 license:
   spdx: Apache-2.0
+  note:
+    en: >-
+      Google.Cloud.Storage.V1 is Apache-2.0 and Testcontainers is MIT; the example test runs the emulator
+      fake-gcs-server as a Docker image (BSD-2-Clause), pulled at run time and not shipped with the code.
+    uk: >-
+      Google.Cloud.Storage.V1 — Apache-2.0, Testcontainers — MIT; приклад тесту запускає емулятор fake-gcs-server як
+      Docker-образ (BSD-2-Clause), який завантажується під час прогону й не поширюється разом із кодом.
 default: false
 depth: full
 module: root

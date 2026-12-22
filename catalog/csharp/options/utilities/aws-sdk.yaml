@@ -34,6 +34,13 @@ pricing:
     uk: SDK безкоштовний; Amazon S3 — платний сервіс AWS. Приклади тестів використовують локальний S3-сумісний сервер у Docker.
 license:
   spdx: Apache-2.0
+  note:
+    en: >-
+      AWSSDK.S3 is Apache-2.0 and Testcontainers is MIT; the example test runs the S3-compatible server RustFS as a
+      Docker image (Apache-2.0), pulled at run time and not shipped with the code.
+    uk: >-
+      AWSSDK.S3 — Apache-2.0, Testcontainers — MIT; приклад тесту запускає S3-сумісний сервер RustFS як Docker-образ
+      (Apache-2.0), який завантажується під час прогону й не поширюється разом із кодом.
 default: false
 depth: full
 module: root

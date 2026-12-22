@@ -7,7 +7,9 @@ namespace {{cs.name}}.Hardware;
 /// <summary>
 /// An OPC UA server read and written through the OPC Foundation UA .NET Standard stack: a session without security to
 /// an endpoint, values by node id (ns=2;s=Name, or nsu=namespace-uri;s=Name), an application configuration made at run
-/// time with its own certificate store under the output folder. Dispose it to close the session.
+/// time with its own certificate store under the output folder. Dispose it to close the session. For a simulator or a
+/// lab device only: it trusts any server certificate and signs in anonymously without security; for a real device,
+/// select an endpoint with Sign or SignAndEncrypt, trust its certificate explicitly and sign in as a user.
 /// </summary>
 public sealed class OpcUaDevice : IAsyncDisposable
 {
