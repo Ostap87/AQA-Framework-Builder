@@ -1,0 +1,79 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Api All Single",
+    "artifactId": "cs-api-all-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csapiallsingle",
+    "version": "0.1.0",
+    "description": "Playwright web tests with every API option (RestSharp, HttpClient, Refit, Newtonsoft.Json, NJsonSchema, Pact, WireMock.Net) and Polly",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp",
+      "httpclient",
+      "refit",
+      "newtonsoft-json",
+      "njsonschema",
+      "pact",
+      "wiremock"
+    ],
+    "protocols": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [
+      "polly"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullTestsMin": 31,
+    "fullTestsMax": 31,
+    "fullRunExceedsSmoke": true
+  }
+}

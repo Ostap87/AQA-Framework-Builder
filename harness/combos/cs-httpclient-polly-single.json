@@ -1,0 +1,65 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Httpclient Polly Single",
+    "artifactId": "cs-httpclient-polly-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cshttpclientpollysingle",
+    "version": "0.1.0",
+    "description": "API tests over HttpClient and IHttpClientFactory with the Polly resilience handler, NUnit assertions and Serilog",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "httpclient"
+    ],
+    "protocols": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [
+      "polly"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

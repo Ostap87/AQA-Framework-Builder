@@ -40,15 +40,25 @@ export const ALLOWED_SPDX = new Set([
 export const LICENCE_FILES = {
   'allure.net.commons': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
   'allure.nunit': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
+  // Apache-2.0 followed by the notices of the permissive binaries it once bundled (Json.NET MIT, Castle Core Apache-2.0).
+  'apache.avro': { '267ce075e4563aa07b918edbcdf5ec09bb9b199886cf778097b0b9241c48fc8a': 'Apache-2.0' }, // 1.12.2
   bogus: { '1fab9d14e83e0f391a1eb6e2de18e0c765eec61cf79e9c84fc45d71211f89e48': 'MIT' }, // 35.6.5
   dotnetenv: { '9ab3a3fef75e67f4181deacce686585dbc552cb80ed5c692ce86ce2344df5bf6': 'MIT' }, // 3.2.0
   // The native SQLite of EF Core Sqlite 11 on net11.0 (SQLitePCLRaw 3.x): public domain, the one exception (D-17).
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
 };
 
-/** Packages with only a licence URL: exact id (lower case) -> URL -> SPDX id (none is allowed today). */
-export const LICENCE_URLS = {};
-
+/**
+ * Packages with only a licence URL: exact id (lower case) -> URL -> SPDX id. Each text was read: Fare, JmesPath.Net and
+ * SimMetrics.Net are dependencies of WireMock.Net.Minimal; librdkafka (the native client of Confluent.Kafka) is
+ * BSD-2-Clause, and the sources it bundles are under permissive licences (MIT, BSD, zlib, ISC) or in the public domain.
+ */
+export const LICENCE_URLS = {
+  fare: { 'https://github.com/moodmosaic/Fare/blob/master/LICENSE': 'MIT' }, // 2.2.1
+  'jmespath.net.parser': { 'https://github.com/jdevillard/JmesPath.Net/blob/master/LICENSE': 'Apache-2.0' }, // 1.1.0
+  'librdkafka.redist': { 'https://github.com/confluentinc/librdkafka/blob/master/LICENSES.txt': 'BSD-2-Clause' }, // 2.16.0
+  'simmetrics.net': { 'https://raw.githubusercontent.com/StefH/SimMetrics.Net/master/LICENSE': 'MIT' }, // 1.0.5
+};
 /** The text of a licence file as hashed: LF line ends, no trailing spaces, no leading or trailing blank lines. */
 export function normaliseLicenceText(text) {
   return String(text)

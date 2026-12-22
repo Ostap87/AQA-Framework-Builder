@@ -1,0 +1,62 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Rabbitmq Websocket Single",
+    "artifactId": "cs-rabbitmq-websocket-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csrabbitmqwebsocketsingle",
+    "version": "0.1.0",
+    "description": "RabbitMQ messages (broker tests skipped without RABBITMQ_URI) and a WebSocket client against a stub, AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "protocols": [
+      "rabbitmq",
+      "websocket"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}

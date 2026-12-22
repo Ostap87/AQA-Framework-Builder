@@ -1,0 +1,65 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Playwright Websocket Single",
+    "artifactId": "cs-playwright-websocket-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csplaywrightwebsocketsingle",
+    "version": "0.1.0",
+    "description": "Playwright web tests with the WebSocket traffic of a page mocked by RouteWebSocketAsync, AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [],
+    "protocols": [
+      "playwright-websocket"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true
+  }
+}
