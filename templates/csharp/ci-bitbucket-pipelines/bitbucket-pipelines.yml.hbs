@@ -108,18 +108,12 @@ pipelines:
 {{/each}}
       - step: *tests
     nightly-full:
-      - variables:
-          - name: SUITE
-            default: full
-            allowed-values:
-              - full
       - step:
           <<: *tests
           name: Nightly full run
-{{#if cs.ci.format}}
-          # The tests step without the format check, which the pull requests run.
+          # SUITE=full is set in the script, so a scheduled run needs no variables{{#if cs.ci.format}}; the format check is left to the pull requests{{/if}}.
           script:
-            - export ENV={{defaultEnv}} DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 TESTINGPLATFORM_TELEMETRY_OPTOUT=1
+            - export SUITE=full ENV={{defaultEnv}} DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 TESTINGPLATFORM_TELEMETRY_OPTOUT=1
 {{#each cs.ci.build}}
             - {{this}}
 {{/each}}
@@ -133,4 +127,3 @@ pipelines:
 {{#each cs.ci.containerRun}}
               {{this}}
 {{/each}}
-{{/if}}
