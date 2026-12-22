@@ -290,7 +290,8 @@ skips them, `dotnet test --filter Category=Docker` runs them (Docker Desktop or 
 - **MinIO client** (`Utilities/ObjectStorage.cs`): S3-compatible object storage.
 {{/if}}
 {{#if has.sshNet}}
-- **SSH.NET** (`Utilities/SshCommands.cs`): runs commands and copies files over SSH.
+- **SSH.NET** (`Utilities/SshCommands.cs`): runs commands over SSH and copies files over SFTP; the clients connect only to
+  a host whose key has the SHA-256 fingerprint you give (`ssh-keygen -lf` on the host key; keep it in the settings).
 {{/if}}
 {{#if has.modbus}}
 - **Modbus TCP** (`Hardware/ModbusDevice.cs`): reads and writes registers and coils; `ModbusSimulator` plays the device

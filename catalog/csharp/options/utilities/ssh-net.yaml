@@ -12,18 +12,25 @@ summary:
 details:
   en: >-
     Why chosen: the SSH and SFTP client of .NET in pure managed code, under MIT; it is the JSch of the Java catalog.
-    What is generated: Utilities/SshCommands.cs (a command and its output, with the exit status checked) and, with the
-    examples, a test in the Docker category: Testcontainers starts an OpenSSH server (linuxserver/openssh-server) with
-    a password made at run time, and the test runs a command on it. dotnet test skips the Docker tests; dotnet test
-    --filter Category=Docker runs them. No key or password is in the code: keep them in the user secrets or the CI
-    secrets. MIT. When not: the hosts are Windows machines managed through WinRM or PowerShell remoting.
+    What is generated: Utilities/SshCommands.cs (an SSH and an SFTP client, a command and its output with the exit
+    status checked) and, with the examples, a test in the Docker category: Testcontainers starts an OpenSSH server
+    (linuxserver/openssh-server) with a password made at run time, and the test runs a command and copies a file on it.
+    The clients check the host key the way StrictHostKeyChecking does: they need the SHA-256 fingerprint of the key
+    (ssh-keygen -lf on the host's key) and refuse to connect without it or to a host with another key; keep the
+    fingerprint with the host in the settings. The example test reads the fingerprint from its own throwaway container.
+    dotnet test skips the Docker tests; dotnet test --filter Category=Docker runs them. No key or password is in the
+    code: keep them in the user secrets or the CI secrets. MIT. When not: the hosts are Windows machines managed through
+    WinRM or PowerShell remoting.
   uk: >-
     Чому обирають: клієнт SSH і SFTP для .NET на чистому керованому коді під MIT; це аналог JSch з каталогу Java. Що
-    генерується: Utilities/SshCommands.cs (команда та її вивід з перевіркою коду завершення) і, з прикладами, тест
-    категорії Docker: Testcontainers запускає сервер OpenSSH (linuxserver/openssh-server) з паролем, створеним під час
-    запуску, і тест виконує на ньому команду. dotnet test пропускає Docker-тести; dotnet test --filter Category=Docker
-    їх запускає. У коді немає ні ключа, ні пароля: зберігайте їх у user secrets або секретах CI. MIT. Коли не
-    підходить: хости — Windows-машини, керовані через WinRM чи PowerShell remoting.
+    генерується: Utilities/SshCommands.cs (клієнти SSH і SFTP, команда та її вивід з перевіркою коду завершення) і, з
+    прикладами, тест категорії Docker: Testcontainers запускає сервер OpenSSH (linuxserver/openssh-server) з паролем,
+    створеним під час запуску, і тест виконує на ньому команду та копіює файл. Клієнти перевіряють ключ хоста так само,
+    як StrictHostKeyChecking: їм потрібен SHA-256 відбиток ключа (ssh-keygen -lf для ключа хоста), без нього або з
+    іншим ключем хоста вони не підключаються; зберігайте відбиток разом з адресою хоста в налаштуваннях. Приклад тесту
+    читає відбиток зі свого одноразового контейнера. dotnet test пропускає Docker-тести; dotnet test --filter
+    Category=Docker їх запускає. У коді немає ні ключа, ні пароля: зберігайте їх у user secrets або секретах CI. MIT.
+    Коли не підходить: хости — Windows-машини, керовані через WinRM чи PowerShell remoting.
 status: active
 pricing:
   model: free

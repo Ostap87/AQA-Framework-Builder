@@ -6,13 +6,16 @@ using Allure.NUnit;
 using AwesomeAssertions;
 {{/if}}
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using {{cs.name}}.Utilities;
 
 namespace {{cs.name}}.Tests.Utilities;
 
 /// <summary>
-/// Runs commands on an OpenSSH server in Docker, signed in with a password made for this run. Docker category: dotnet
-/// test skips it, dotnet test --filter Category=Docker runs it.
+/// Runs commands and copies a file on an OpenSSH server in Docker, signed in with a password made for this run. The
+/// server makes its host key at start, so the test reads the fingerprint from inside the container (as you would note
+/// it on a real host) and the client checks it. Docker category: dotnet test skips it, dotnet test --filter
+/// Category=Docker runs it.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
@@ -29,7 +32,7 @@ public sealed class SshCommandsTests
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    public async Task RunsACommandAndReportsAFailedOne()
+    public async Task RunsACommandCopiesAFileAndRefusesAnotherHostKey()
     {
         var password = Guid.NewGuid().ToString("N");
         await using var server = new ContainerBuilder(Image)
@@ -41,16 +44,42 @@ public sealed class SshCommandsTests
             .Build();
         await server.StartAsync();
 
-        using var client = await SshCommands.ConnectAsync(server.Hostname, server.GetMappedPublicPort(SshPort), User, password);
+        var host = server.Hostname;
+        var port = server.GetMappedPublicPort(SshPort);
+        var hostKey = await HostKeySha256Async(server);
+        using var client = await SshCommands.ConnectAsync(host, port, User, password, hostKey);
         var output = SshCommands.Run(client, "echo hello from $(whoami)");
 
+        using (var sftp = await SshCommands.ConnectSftpAsync(host, port, User, password, hostKey))
+        {
+            sftp.WriteAllText("report.txt", "42 passed");
+        }
+        var copied = SshCommands.Run(client, "cat report.txt");
 {{#if has.awesomeAssertions}}
         output.Trim().Should().Be($"hello from {User}");
         FluentActions.Invoking(() => SshCommands.Run(client, "exit 3")).Should().Throw<InvalidOperationException>().WithMessage("*exit status 3*");
+        copied.Should().Be("42 passed");
 {{else}}
+        await FluentActions.Awaiting(() => SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43)))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*not the expected*");
+        await FluentActions.Awaiting(() => SshCommands.ConnectAsync(host, port, User, password, "")).Should().ThrowAsync<ArgumentException>();
         Assert.That(output.Trim(), Is.EqualTo($"hello from {User}"));
         Assert.That(() => SshCommands.Run(client, "exit 3"), Throws.InvalidOperationException.With.Message.Contains("exit status 3"));
+        Assert.That(copied, Is.EqualTo("42 passed"));
 {{/if}}
+        Assert.That(
+            async () => await SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43)),
+            Throws.InvalidOperationException.With.Message.Contains("not the expected"));
+        Assert.That(async () => await SshCommands.ConnectAsync(host, port, User, password, ""), Throws.ArgumentException);
     }
 }
+
+    /// <summary>The fingerprint of the Ed25519 host key, the key type SSH.NET negotiates first.</summary>
+    private static async Task<string> HostKeySha256Async(IContainer server)
+    {
+        var result = await server.ExecAsync(["ssh-keygen", "-lf", "/config/ssh_host_keys/ssh_host_ed25519_key.pub", "-E", "sha256"]);
+        return result.ExitCode == 0
+            ? result.Stdout.Split(' ')[1]
+            : throw new InvalidOperationException($"ssh-keygen ended with the exit status {result.ExitCode}: {result.Stderr}");
+    }
 {{/if}}

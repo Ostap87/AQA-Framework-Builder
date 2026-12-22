@@ -1,21 +1,60 @@
 using Renci.SshNet;
+using Renci.SshNet.Common;
 
 namespace {{cs.name}}.Utilities;
 
 /// <summary>
-/// Commands on a remote host over SSH with SSH.NET: prepare test data on a server, read a log, restart a service. A
-/// command that ends with a non-zero exit status fails with its error output. Keep the password or the private key in
-/// the user secrets or the CI secrets; for a host outside the test, check its key in the HostKeyReceived event.
+/// Commands and files on a remote host over SSH and SFTP with SSH.NET: prepare test data on a server, read a log,
+/// restart a service. A client trusts only the host key with the expected SHA-256 fingerprint (the output of
+/// <c>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</c> on the host, with or without its <c>SHA256:</c> prefix):
+/// without one it does not connect, and with another key it fails, so nobody between the test and the host can take
+/// the password. Keep the fingerprint with the host in the settings and the password or the private key in the user
+/// secrets or the CI secrets.
 /// </summary>
 public static class SshCommands
 {
-    /// <summary>A client signed in with a password and connected.</summary>
-    public static async Task<SshClient> ConnectAsync(string host, int port, string user, string password)
+    /// <summary>An SSH client signed in with a password and connected to the host with that key.</summary>
+    public static Task<SshClient> ConnectAsync(string host, int port, string user, string password, string hostKeySha256) =>
+        ConnectAsync(new SshClient(host, port, user, password), host, hostKeySha256);
+
+    /// <summary>An SFTP client signed in with a password and connected to the host with that key.</summary>
+    public static Task<SftpClient> ConnectSftpAsync(string host, int port, string user, string password, string hostKeySha256) =>
+        ConnectAsync(new SftpClient(host, port, user, password), host, hostKeySha256);
+
+    /// <summary>
+    /// The standard output of the command; throws when its exit status is not zero. The message of the exception holds
+    /// the command and its error output, so do not put a secret in the command text.
+    /// </summary>
+    public static string Run(SshClient client, string commandText)
     {
-        var client = new SshClient(host, port, user, password);
+        using var command = client.RunCommand(commandText);
+        if (command.ExitStatus != 0)
+        {
+            throw new InvalidOperationException($"The command {commandText} ended with the exit status {command.ExitStatus}: {command.Error}");
+        }
+        return command.Result;
+    }
+
+    private static async Task<TClient> ConnectAsync<TClient>(TClient client, string host, string hostKeySha256)
+        where TClient : BaseClient
+    {
         try
         {
-            await client.ConnectAsync(CancellationToken.None);
+            var expected = Fingerprint(hostKeySha256);
+            string? received = null;
+            client.HostKeyReceived += (_, key) =>
+            {
+                received = key.FingerPrintSHA256;
+                key.CanTrust = string.Equals(received, expected, StringComparison.Ordinal);
+            };
+            try
+            {
+                await client.ConnectAsync(CancellationToken.None);
+            }
+            catch (SshConnectionException) when (received is not null && received != expected)
+            {
+                throw new InvalidOperationException($"The host key of {host} has the fingerprint SHA256:{received}, not the expected SHA256:{expected}.");
+            }
             return client;
         }
         catch
@@ -25,14 +64,18 @@ public static class SshCommands
         }
     }
 
-    /// <summary>The standard output of the command; throws when its exit status is not zero.</summary>
-    public static string Run(SshClient client, string commandText)
+    private static string Fingerprint(string hostKeySha256)
     {
-        using var command = client.RunCommand(commandText);
-        if (command.ExitStatus != 0)
+        var fingerprint = hostKeySha256?.Trim() ?? "";
+        if (fingerprint.StartsWith("SHA256:", StringComparison.Ordinal))
         {
-            throw new InvalidOperationException($"The command {commandText} ended with the exit status {command.ExitStatus}: {command.Error}");
+            fingerprint = fingerprint["SHA256:".Length..];
         }
-        return command.Result;
+        fingerprint = fingerprint.TrimEnd('=');
+        if (fingerprint.Length == 0)
+        {
+            throw new ArgumentException("Give the SHA-256 fingerprint of the host key (ssh-keygen -lf <host key>.pub).", nameof(hostKeySha256));
+        }
+        return fingerprint;
     }
 }
