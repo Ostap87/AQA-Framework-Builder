@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -6,6 +6,8 @@ import { run } from '../src/main.ts';
 import { githubAnnotation, summaryMarkdown } from '../src/validate/report.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
+// The C# catalog grows a step at a time (plan 10): the exact count comes from its step files, not a number to bump.
+const CSHARP_STEPS = readdirSync(join(REPO, 'catalog', 'csharp', 'steps')).filter((file) => file.endsWith('.yaml')).length;
 const CATALOG = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
 
@@ -55,7 +57,7 @@ describe('fb validate (plan 5c)', { timeout: 60_000 }, () => {
     // Plan 7a: every language catalog of the repository, each verdict prefixed with its language (folder order).
     const { code, lines } = await validate(REPO, []);
     expect(lines).toEqual([
-      expect.stringMatching(/^csharp: Catalog OK: \d+ options, \d+ steps, 1 starters, 0 presets; \d+ harness combos\.$/),
+      expect.stringMatching(new RegExp(`^csharp: Catalog OK: \\d+ options, ${CSHARP_STEPS} steps, 1 starters, 0 presets; \\d+ harness combos\\.$`)),
       expect.stringMatching(/^java: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
       expect.stringMatching(/^python: Catalog OK: \d+ options, 23 steps, 8 starters, 14 presets; \d+ harness combos\.$/),
       expect.stringMatching(/^typescript: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
