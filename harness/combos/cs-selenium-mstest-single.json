@@ -1,0 +1,60 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Selenium Mstest Single",
+    "artifactId": "cs-selenium-mstest-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csseleniummstestsingle",
+    "version": "0.1.0",
+    "description": "Selenium WebDriver on MSTest and .NET 11 without an API client, Bitbucket, Bitbucket Pipelines and CircleCI",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-11"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [
+      "bogus"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "bitbucket"
+    ],
+    "ci": [
+      "bitbucket-pipelines",
+      "circleci"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 6,
+    "fullTestsMax": 6,
+    "fullRunExceedsSmoke": true
+  }
+}

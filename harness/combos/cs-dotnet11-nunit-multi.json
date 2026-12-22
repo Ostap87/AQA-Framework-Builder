@@ -1,0 +1,76 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Dotnet11 Nunit Multi",
+    "artifactId": "cs-dotnet11-nunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdotnet11nunitmulti",
+    "version": "0.1.0",
+    "description": ".NET 11 and NUnit in a framework library and test projects with Playwright, RestSharp, Allure and Docker",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-11"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "dependabot"
+    ],
+    "infrastructure": [
+      "docker"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true,
+    "container": true
+  }
+}
