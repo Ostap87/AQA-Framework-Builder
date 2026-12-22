@@ -52,7 +52,7 @@ describe('pythonBuildTime', () => {
     expect(buildTime.basis.en).toContain(
       'pip = uv time × 7.00 (median ratio over 1 paired combos); poetry = uv time + 24 s (median difference over 1 paired combos).',
     );
-    expect(buildTime.basis.uk).toContain('pip = час uv × 7.00 (медіана відношення на 1 парних комбінаціях); poetry = час uv + 24 с (медіана різниці на 1 парних комбінаціях).');
+    expect(buildTime.basis.uk).toContain('pip = час uv × 7,00 (медіана відношення на 1 парних комбінаціях); poetry = час uv + 24 с (медіана різниці на 1 парних комбінаціях).');
     expect(buildTime.basis.en).not.toContain('Not paired');
   });
 

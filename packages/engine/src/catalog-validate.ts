@@ -42,29 +42,52 @@ export interface CatalogSchemas {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-// `\s+` also matches line breaks of `|` blocks, double spaces and NBSP; `запланован\p{L}*` covers every gender and number.
+// A release or version alone is ordinary upgrade wording ("Use a later version of Java", «У наступному випуску
+// Playwright змінився API»); only a promise verb, a plan or a bare "(a later release)" makes it a roadmap promise.
+// `\s+` also matches line breaks, double spaces and NBSP; `\p{L}*` covers every Ukrainian word form.
+const EN_RELEASE = String.raw`(?:a|an|the)\s+(?:later|future|next|upcoming)\s+(?:release|version)s?\b(?!\s+of\b)`;
+const UK_RELEASE = String.raw`(?<!\p{L})(?:в|у)\s+(?:наступн|майбутн)\p{L}*\s+(?:випуск|верс|реліз)\p{L}*`;
+const UK_PROMISE = String.raw`(?<!\p{L})(?:з['’]яв(?:иться|ляться)|буд(?:е|уть)\s+додан\p{L}*|додамо|додадуть)`;
+const UK_LATER = String.raw`(?:(?<!\p{L})(?:пізніше|згодом|незабаром)(?!\p{L})|${UK_RELEASE})`;
 const STALE_PHRASES = [
-  /planned\s+for\s+(?:a\s+)?(?:later|future)/i,
+  /planned\s+for\s+(?:an?\s+|the\s+)?(?:later|future|upcoming|next)/i,
   /\bcoming\s+soon\b/i,
-  /\bwill\s+be\s+added\s+later\b/i,
-  /\b(?:a|the)\s+(?:later|future|next)\s+(?:release|version)\b/i,
-  /запланован\p{L}*\s+на\s+потім/iu,
-  /запланован\p{L}*\s+(?:в|у|на)\s+наступн\p{L}*\s+(?:випуск|верс)/iu,
-  /(?:^|\s)(?:в|у)\s+наступн\p{L}*\s+(?:випуск|верс)\p{L}*/iu,
-  /буде\s+додан\p{L}*\s+пізніше/iu,
+  /\bwill\s+be\s+(?:added|supported)\s+(?:later|soon)\b/i,
+  new RegExp(String.raw`\b(?:ships?|arrives?|comes?|lands?|added|supported|offered|planned)\s+in\s+${EN_RELEASE}`, 'i'),
+  /\(\s*(?:in\s+)?(?:a|an|the)\s+(?:later|future|next|upcoming)\s+release\s*\)/i,
+  /запланован\p{L}*\s+на\s+(?:потім|майбутнє)/iu,
+  new RegExp(String.raw`запланован\p{L}*\s+(?:(?:в|у)\s+|на\s+)(?:наступн|майбутн)\p{L}*\s+(?:випуск|верс|реліз)`, 'iu'),
+  new RegExp(String.raw`${UK_PROMISE}\s+${UK_LATER}`, 'iu'),
+  new RegExp(String.raw`${UK_LATER}\s+${UK_PROMISE}`, 'iu'),
+  new RegExp(String.raw`\(\s*(?:(?:в|у)\s+)?(?:наступн|майбутн)\p{L}*\s+(?:випуск|реліз)\p{L}*\s*\)`, 'iu'),
 ];
 
+/** A roadmap promise found in a text: the phrase with its whitespace collapsed, and its offset in the text. */
+export interface StalePhrase {
+  phrase: string;
+  index: number;
+}
+
 /**
- * The roadmap promise in `text` ("planned for later", "in a later release", «заплановано на потім»), as written, or
- * undefined (audit P1-6): catalog texts and generated files describe what exists today, and a promise goes stale the
- * day it ships.
+ * Every roadmap promise in `text` ("planned for later", "ships in a later release", «буде додано згодом»), in text
+ * order (audit P1-6): catalog texts and generated files describe what exists today, and a promise goes stale the day it
+ * ships. The patterns run over the whole text, so a promise split across lines is found too.
  */
-export function findStalePhrase(text: string): string | undefined {
+export function findStalePhrases(text: string): StalePhrase[] {
+  const found: StalePhrase[] = [];
   for (const phrase of STALE_PHRASES) {
-    const match = phrase.exec(text);
-    if (match !== null) return match[0].trim().replace(/\s+/g, ' ');
+    for (const match of text.matchAll(new RegExp(phrase.source, `${phrase.flags}g`))) {
+      const lead = match[0].length - match[0].trimStart().length;
+      found.push({ phrase: match[0].trim().replace(/\s+/g, ' '), index: match.index + lead });
+    }
   }
-  return undefined;
+  found.sort((a, b) => a.index - b.index);
+  return found.filter((f, k) => k === 0 || f.index !== found[k - 1]!.index);
+}
+
+/** The first roadmap promise in `text`, as written with its whitespace collapsed, or undefined. */
+export function findStalePhrase(text: string): string | undefined {
+  return findStalePhrases(text)[0]?.phrase;
 }
 
 /** A JSON pointer from path segments (RFC 6901 escaping). */

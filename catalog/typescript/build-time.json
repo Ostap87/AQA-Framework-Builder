@@ -1,10 +1,10 @@
 {
   "measuredAt": "2026-12-21",
-  "command": "npm install + npm run test:smoke | pnpm install + pnpm run test:smoke | yarn install + yarn run test:smoke",
+  "command": "npm install + npm run test:smoke; pnpm install + pnpm run test:smoke; yarn install + yarn run test:smoke",
   "host": "win32-x64, 22 CPUs, Node.js v24.24.0",
   "basis": {
-    "en": "Duration of the dependency install and the first smoke run (npm install + npm run test:smoke | pnpm install + pnpm run test:smoke | yarn install + yarn run test:smoke) of 26 TypeScript harness combos (npm, pnpm, yarn), grouped by complexity level, on one developer machine with a warm package cache (npm cache, pnpm store, Yarn cache). Excludes the type check and lint, Docker images and browsers; a first install on a new machine takes longer.",
-    "uk": "Тривалість встановлення залежностей і першого smoke-запуску (npm install + npm run test:smoke | pnpm install + pnpm run test:smoke | yarn install + yarn run test:smoke) 26 контрольних TypeScript-комбінацій (npm, pnpm, yarn), згрупована за рівнем складності, на одній машині розробника з прогрітим кешем пакетів (кеш npm, сховище pnpm, кеш Yarn). Не враховує перевірку типів і lint, Docker-образи й браузери; перше встановлення на новій машині триває довше."
+    "en": "Duration of the dependency install and the first smoke run (npm install + npm run test:smoke; pnpm install + pnpm run test:smoke; yarn install + yarn run test:smoke) of 26 TypeScript harness combos (npm, pnpm, yarn), grouped by complexity level, on one developer machine with a warm package cache (npm cache, pnpm store, Yarn cache). Excludes the type check and lint, Docker images and browsers; a first install on a new machine takes longer.",
+    "uk": "Тривалість встановлення залежностей і першого smoke-запуску (npm install + npm run test:smoke; pnpm install + pnpm run test:smoke; yarn install + yarn run test:smoke) 26 контрольних TypeScript-комбінацій (npm, pnpm, yarn), згрупована за рівнем складності, на одній машині розробника з прогрітим кешем пакетів (кеш npm, сховище pnpm, кеш Yarn). Не враховує перевірку типів і запуск лінтера, Docker-образи й браузери; перше встановлення на новій машині триває довше."
   },
   "levels": {
     "lean": {

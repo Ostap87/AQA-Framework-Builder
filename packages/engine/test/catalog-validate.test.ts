@@ -117,6 +117,14 @@ describe('validateCatalog', () => {
       'Gradle arrives in step 18 (a later release).',
       'Gradle ships in the next version.',
       'Gradle з’явиться у наступному випуску.',
+      'Gradle is planned for an upcoming release.',
+      'Gradle will be supported soon.',
+      'Gradle is offered in an upcoming release.',
+      'Інші раннери будуть додані пізніше.',
+      'Gradle буде додано згодом.',
+      "Gradle з'явиться незабаром.",
+      'У майбутніх версіях додамо Gradle.',
+      'Gradle (у наступному релізі).',
     ];
     for (const text of flagged) {
       const issues = validateCatalog(catalog({ options: [option({ details: { en: text, uk: 'details' } })] }), schemas);
@@ -130,6 +138,15 @@ describe('validateCatalog', () => {
       'A later rule wins over an earlier one.',
       'Use any later version of the licence.',
       'Наступний крок налаштовує CI.',
+      // QA-2 Q1: ordinary upgrade wording about other products' releases.
+      'Use a later version of Java if you need it.',
+      'Requires the next version of Playwright.',
+      'When the next release of Node ships, run fb upgrade.',
+      'Pin the version: a future release may break tests.',
+      'The old API is removed in a future release of Selenium.',
+      'У наступному випуску Playwright змінився API — fb upgrade це врахує.',
+      'У майбутніх версіях Java API може змінитися.',
+      'Звіт згодом можна відкрити в браузері.',
     ];
     for (const text of clean) {
       expect(validateCatalog(catalog({ options: [option({ details: { en: text, uk: 'details' } })] }), schemas), text).toEqual([]);

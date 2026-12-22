@@ -121,12 +121,15 @@ describe('fb validate (plan 5c)', { timeout: 60_000 }, () => {
     const { root, catalog, combos } = fixture();
     const templates = join(root, 'templates');
     mkdirSync(join(templates, 'core', 'vendor', 'lib'), { recursive: true });
-    writeFileSync(join(templates, 'core', 'README.md.hbs'), '# Project\n\nThe server ships in step 18 (a later release).\nA later rule wins.\n');
+    writeFileSync(join(templates, 'core', 'README.md.hbs'), '# Project\n\nThe server ships in step 18 (a later release).\nA later rule wins.\nGradle support is planned for\n  later.\n');
     writeFileSync(join(templates, 'core', 'LICENSE'), 'or (at your option) any later version.\n');
     writeFileSync(join(templates, 'core', 'vendor', 'lib', 'NOTES.md'), 'Planned for a later release.\n');
     const { lines } = await validate(root, ['--catalog', catalog, '--templates', templates, '--combos', combos]);
     const promises = lines.filter((l) => l.includes('roadmap promise in a template'));
-    expect(promises).toEqual(['templates/core/README.md.hbs:3:1: roadmap promise in a template ("a later release"): describe what exists today.']);
+    expect(promises).toEqual([
+      'templates/core/README.md.hbs:3:29: roadmap promise in a template ("(a later release)"): describe what exists today.',
+      'templates/core/README.md.hbs:5:19: roadmap promise in a template ("planned for later"): describe what exists today.',
+    ]);
   });
 
   it('with --base, needs a recent verifiedAt on added options and changed versions, and summarises the changes', async () => {

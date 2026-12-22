@@ -92,8 +92,8 @@ function writeTypeScript() {
   if (samples.length === 0) throw new Error(`${timingsPath} has no TypeScript timings (run the ts-* combos first)`);
   const host = `${timings.host.os}, ${timings.host.cpus} CPUs, Node.js ${timings.host.node}`;
   const managers = [...new Set(samples.map((s) => s.packageManager))].sort();
-  // The real commands of every measured package manager, e.g. `npm install + npm run test:smoke | pnpm install + ...`.
-  const command = managers.map((pm) => `${pm} install + ${pm} run test:smoke`).join(' | ');
+  // The real commands of every measured package manager, e.g. `npm install + npm run test:smoke; pnpm install + ...`.
+  const command = managers.map((pm) => `${pm} install + ${pm} run test:smoke`).join('; ');
   const buildTime = {
     measuredAt,
     command,
@@ -106,7 +106,7 @@ function writeTypeScript() {
       uk:
         `Тривалість встановлення залежностей і першого smoke-запуску (${command}) ${samples.length} контрольних TypeScript-комбінацій ` +
         `(${managers.join(', ')}), згрупована за рівнем складності, на одній машині розробника з прогрітим кешем пакетів (кеш npm, сховище pnpm, ` +
-        'кеш Yarn). Не враховує перевірку типів і lint, Docker-образи й браузери; перше встановлення на новій машині триває довше.',
+        'кеш Yarn). Не враховує перевірку типів і запуск лінтера, Docker-образи й браузери; перше встановлення на новій машині триває довше.',
     },
     levels: summarizeBuildTimes(samples),
     packageManagers: Object.fromEntries(managers.map((pm) => [pm, summarizeBuildTimes(samples.filter((s) => s.packageManager === pm))])),
