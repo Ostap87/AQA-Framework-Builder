@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LICENCE_FILES,
+  LICENCE_URLS,
   auditPackage,
   licenceFilePathProblem,
   licenceTextSha256,
@@ -100,6 +101,17 @@ describe('harness/nuget-licence-audit.mjs', () => {
     const none = files({ 'x.nuspec': nuspec('') });
     expect(auditPackage({ id: 'X', version: '1.0.0' }, none).problem).toMatch(/declares no licence/);
     expect(auditPackage({ id: 'X', version: '1.0.0' }, () => undefined).problem).toMatch(/no nuspec/);
+  });
+
+  it('allows a known licence URL whose package ships the text only with the hash of that text (QA 10c M-3)', () => {
+    const [url, known] = Object.entries(LICENCE_URLS['librdkafka.redist']!)[0]! as [string, unknown];
+    expect(known).toMatchObject({ spdx: 'BSD-2-Clause', file: 'LICENSES.txt', sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    const file = 'LICENSES.txt';
+    const pkg = { id: 'librdkafka.redist', version: '2.16.0' };
+    const read = (text?: string) =>
+      files({ 'librdkafka.redist.nuspec': nuspec(`<licenseUrl>${url}</licenseUrl>`), ...(text === undefined ? {} : { [file]: text }) });
+    expect(auditPackage(pkg, read('changed text')).problem).toMatch(/licence text LICENSES.txt \(SHA-256 [0-9a-f]{64}\) is not the one read/);
+    expect(auditPackage(pkg, read()).problem).toMatch(/licence text LICENSES.txt is missing/);
   });
 
   it('prefers <license> to <licenseUrl> and decodes XML entities', () => {

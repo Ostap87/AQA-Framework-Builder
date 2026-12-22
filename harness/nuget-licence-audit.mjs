@@ -5,7 +5,8 @@
 //   is enough; AND/WITH: every id must be allowed);
 // - a licence file (<license type="file">) passes only when its id and the SHA-256 of its normalised text are in
 //   LICENCE_FILES; a changed text in a new version fails the audit instead of passing silently;
-// - a package with neither (only a licence URL) fails unless its id and URL are in LICENCE_URLS.
+// - a package with neither (only a licence URL) fails unless its id and URL are in LICENCE_URLS, and, when the package
+//   ships the text, that text has the hash LICENCE_URLS names.
 // The graph is the TFM's resolved target, so a dependency group of another framework (the UAP10 group of
 // MSTest.TestAdapter that lists Microsoft.Testing.Extensions.Retry) never counts: the packages section of the assets file
 // lists the packages of every target and is not read.
@@ -49,14 +50,25 @@ export const LICENCE_FILES = {
 };
 
 /**
- * Packages with only a licence URL: exact id (lower case) -> URL -> SPDX id. Each text was read: Fare, JmesPath.Net and
- * SimMetrics.Net are dependencies of WireMock.Net.Minimal; librdkafka (the native client of Confluent.Kafka) is
- * BSD-2-Clause, and the sources it bundles are under permissive licences (MIT, BSD, zlib, ISC) or in the public domain.
+ * Packages with only a licence URL: exact id (lower case) -> URL -> the SPDX id, or { spdx, file, sha256 } when the
+ * package ships the text: then that file must have the hash of the text that was read (see LICENCE_FILES), so a changed
+ * text fails. Each text was read: Fare, JmesPath.Net and SimMetrics.Net are dependencies of WireMock.Net.Minimal (no
+ * text in the package). librdkafka.redist, the native client of Confluent.Kafka, is BSD-2-Clause (LICENSES.txt: the
+ * sources it bundles are MIT, BSD, zlib, ISC, Apache-2.0 or public domain). Its native binaries also bundle OpenSSL 3
+ * (Apache-2.0), curl (curl licence), zlib and zstd (BSD-3-Clause), and on Windows the Microsoft Visual C++ runtime
+ * (msvcp140, vcruntime140: free to redistribute, not an OSI licence). An accepted exception, as for the Python option
+ * kafka (confluent-kafka bundles the same librdkafka); the C# option kafka says so in its licence note.
  */
 export const LICENCE_URLS = {
   fare: { 'https://github.com/moodmosaic/Fare/blob/master/LICENSE': 'MIT' }, // 2.2.1
   'jmespath.net.parser': { 'https://github.com/jdevillard/JmesPath.Net/blob/master/LICENSE': 'Apache-2.0' }, // 1.1.0
-  'librdkafka.redist': { 'https://github.com/confluentinc/librdkafka/blob/master/LICENSES.txt': 'BSD-2-Clause' }, // 2.16.0
+  'librdkafka.redist': {
+    'https://github.com/confluentinc/librdkafka/blob/master/LICENSES.txt': {
+      spdx: 'BSD-2-Clause',
+      file: 'LICENSES.txt',
+      sha256: 'a9f8eb48f2a1a9d59f205abace0038707b9fafff3f58399be3c4958f9737cbdd',
+    },
+  }, // 2.16.0
   'simmetrics.net': { 'https://raw.githubusercontent.com/StefH/SimMetrics.Net/master/LICENSE': 'MIT' }, // 1.0.5
 };
 /** The text of a licence file as hashed: LF line ends, no trailing spaces, no leading or trailing blank lines. */
@@ -189,10 +201,17 @@ export function auditPackage({ id, version }, readFile) {
       ? { id, version, licence: `${spdx} (file)` }
       : { id, version, licence: 'file', problem: `${id} ${version}: licence file ${licence.value} (SHA-256 ${sha256}) is not in the allow-list` };
   }
-  const spdx = LICENCE_URLS[id.toLowerCase()]?.[licence.value];
-  return spdx
-    ? { id, version, licence: `${spdx} (URL)` }
-    : { id, version, licence: 'URL', problem: `${id} ${version}: only a licence URL (${licence.value}), not in the allow-list` };
+  const known = LICENCE_URLS[id.toLowerCase()]?.[licence.value];
+  if (known === undefined) {
+    return { id, version, licence: 'URL', problem: `${id} ${version}: only a licence URL (${licence.value}), not in the allow-list` };
+  }
+  if (typeof known === 'string') return { id, version, licence: `${known} (URL)` };
+  const text = readFile(known.file);
+  if (text === undefined) return { id, version, licence: 'URL', problem: `${id} ${version}: licence text ${known.file} is missing` };
+  const sha256 = licenceTextSha256(text);
+  return sha256 === known.sha256
+    ? { id, version, licence: `${known.spdx} (URL, ${known.file})` }
+    : { id, version, licence: 'URL', problem: `${id} ${version}: licence text ${known.file} (SHA-256 ${sha256}) is not the one read` };
 }
 
 /** Audits every package of the resolved graph; returns { packages, problems }. */
