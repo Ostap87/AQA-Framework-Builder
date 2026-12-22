@@ -30,13 +30,19 @@ export function dotnetExecutable(env) {
   return env.HARNESS_DOTNET || 'dotnet';
 }
 
+const REPORTER_VARIABLE = /^(RP|REPORTPORTAL|QASE|ALLURE)_/i;
+
 /**
  * The environment of every dotnet command: no telemetry, banner or first-run experience, no XML docs unpacked, and the
- * shared packages folder of HARNESS_NUGET_PACKAGES when set (else NUGET_PACKAGES or ~/.nuget/packages as usual).
+ * shared packages folder of HARNESS_NUGET_PACKAGES when set (else NUGET_PACKAGES or ~/.nuget/packages as usual). The
+ * reporter variables of the developer's shell (RP_*, REPORTPORTAL_*, QASE_*, ALLURE_*, in any case, RP__Server__Url
+ * too) are dropped, so no run sends results to a real server; Snapshooter runs in strict mode, as in CI (a missing
+ * snapshot fails instead of being written).
  */
 export function dotnetEnvironment(env) {
   return {
-    ...env,
+    ...Object.fromEntries(Object.entries(env).filter(([key]) => !REPORTER_VARIABLE.test(key))),
+    SNAPSHOOTER_STRICT_MODE: 'true',
     DOTNET_CLI_TELEMETRY_OPTOUT: '1',
     DOTNET_NOLOGO: '1',
     DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
