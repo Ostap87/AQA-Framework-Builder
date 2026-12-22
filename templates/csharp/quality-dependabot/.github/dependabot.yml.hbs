@@ -1,7 +1,9 @@
 version: 2
 # Dependabot opens one pull request a week with the minor and patch updates of the NuGet packages of
 # Directory.Packages.props; major updates come as separate pull requests. `cooldown`: a version is proposed only
-# 3 days after its release. https://docs.github.com/en/code-security/dependabot
+# 3 days after its release. The SDK of global.json (dotnet-sdk) gets its feature and patch releases; a new major .NET
+# is a migration of its own (TargetFramework, the CI images), so its updates are ignored.
+# https://docs.github.com/en/code-security/dependabot
 updates:
   - package-ecosystem: nuget
     directory: /
@@ -15,6 +17,16 @@ updates:
         update-types:
           - minor
           - patch
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
 {{#if has.githubActions}}
   - package-ecosystem: github-actions
     directory: /

@@ -448,6 +448,16 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     for (const save of saves) expect(save).toContain("github.event_name != 'pull_request'");
   });
 
+  it('Dependabot updates the NuGet packages and the SDK of global.json, without a new major .NET (S-5)', () => {
+    const dependabot = text(gen(combo('cs-defaults-single')), '.github/dependabot.yml');
+    expect(dependabot.match(/package-ecosystem: \S+/g)).toEqual([
+      'package-ecosystem: nuget',
+      'package-ecosystem: dotnet-sdk',
+      'package-ecosystem: github-actions',
+    ]);
+    expect(dependabot).toMatch(/dotnet-sdk[\s\S]+- version-update:semver-major\n.*github-actions/);
+  });
+
   it('installs Microsoft Edge last, and leaves it and the system libraries to the admin of an agent without root (M-1)', () => {
     const base = combo('cs-defaults-single');
     const config = (browsers: string[], ci: string[]): FileTree => gen({ ...base, choices: { ...base.choices, browsers, ci } });
