@@ -378,8 +378,10 @@ the build; `dotnet format` fixes most of them.
 {{/if}}
 {{#if has.nugetAudit}}
 - **NuGetAudit** (`Directory.Build.props`): `dotnet restore` fails on a package with a known vulnerability of moderate or
-  higher severity, a transitive one too; pin a fixed version in `Directory.Packages.props` or suppress the advisory
-  with `<NuGetAuditSuppress Include="<advisory URL>" />`.
+  higher severity, a transitive one too, and in CI (`CI=true`) also when the vulnerability data cannot be read (NU1900);
+  pin a fixed version in `Directory.Packages.props` or suppress the advisory with
+  `<NuGetAuditSuppress Include="<advisory URL>" />` and a comment with the reason and the date to review it again.
+  NuGetAudit checks the packages of the projects, not the .NET tools of `.config/dotnet-tools.json`.
 {{/if}}
 {{#if has.renovate}}
 - **Renovate** (`renovate.json`): one pull request a week with the minor and patch updates of the packages, the SDK,
@@ -410,8 +412,8 @@ The full run also runs the Docker tests (`--filter Category=Docker`) with their 
 `<assembly>.docker.junit.xml`.
 {{/if}}
 {{#if has.nugetAudit}}
-The restore fails on a known vulnerability of moderate or higher severity (NuGetAudit), and a step lists every vulnerable
-package, the low and the suppressed ones too.
+The restore fails on a known vulnerability of moderate or higher severity (NuGetAudit) or when the vulnerability data
+cannot be read, and a step lists every vulnerable package, the low and the suppressed ones too.
 {{/if}}
 {{#if has.sonar}}
 The sonar job analyses pull requests and manual runs when the `SONAR_TOKEN` secret exists.

@@ -29,6 +29,14 @@
     <NuGetAuditLevel>moderate</NuGetAuditLevel>
     <WarningsAsErrors>$(WarningsAsErrors);NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
+  <!--
+    In CI (CI=true, which GitHub Actions and most CI servers set) the restore fails too when the vulnerability data could
+    not be read (NU1900), so an unreachable audit source does not let the packages through unchecked; locally it stays a
+    warning, for an offline build.
+  -->
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <WarningsAsErrors>$(WarningsAsErrors);NU1900</WarningsAsErrors>
+  </PropertyGroup>
 {{/if}}
 {{#if has.sonar}}
   <!--
