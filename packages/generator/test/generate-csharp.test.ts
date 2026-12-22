@@ -471,7 +471,10 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
       'package-ecosystem: dotnet-sdk',
       'package-ecosystem: github-actions',
     ]);
-    expect(dependabot).toMatch(/dotnet-sdk[\s\S]+- version-update:semver-major\n.*github-actions/);
+    const sdk = dependabot.indexOf('package-ecosystem: dotnet-sdk');
+    const major = dependabot.indexOf('- version-update:semver-major', sdk);
+    expect(major).toBeGreaterThan(sdk);
+    expect(major).toBeLessThan(dependabot.indexOf('package-ecosystem: github-actions'));
     // R-5: the agents of Jenkins and TeamCity need the SDK of such a pull request first.
     const base = combo('cs-defaults-single');
     for (const [ci, path] of [['jenkins', 'Jenkinsfile'], ['teamcity', '.teamcity/settings.kts']] as const) {
