@@ -144,6 +144,11 @@ export interface CsFacts extends CsLayout {
   /** The target framework (`net10.0`) and the SDK feature band of `global.json`. */
   tfm: string;
   sdkVersion: string;
+  /**
+   * The .NET SDK image of the Dockerfile and the container CIs, with the Ubuntu release in the tag: a tag without it moves
+   * to the next base OS when Microsoft decides, maybe before Playwright's `install --with-deps` knows that OS.
+   */
+  sdkImage: string;
   /** The offline demo application the examples test (examples with web or API tests). */
   demoSut: boolean;
   /**
@@ -319,6 +324,18 @@ function csAdrRecords(resolved: ResolvedProject, has: Record<string, boolean>): 
 /** The repeats of a failed test with the `retries` option (R-C30). */
 export const CS_RETRIES = 2;
 
+/**
+ * The Ubuntu release of the SDK image of each .NET (the MCR tags `10.0-noble`, `11.0-resolute`); Playwright's
+ * `install --with-deps` supports both (Ubuntu 24.04 and 26.04).
+ */
+const SDK_IMAGE_DISTROS: Record<number, string> = { 10: 'noble', 11: 'resolute' };
+
+export function sdkImageOf(runtimeVersion: number): string {
+  const distro = SDK_IMAGE_DISTROS[runtimeVersion];
+  if (distro === undefined) throw new Error(`No SDK image distribution for .NET ${runtimeVersion}`);
+  return `mcr.microsoft.com/dotnet/sdk:${runtimeVersion}.0-${distro}`;
+}
+
 /** A seam for the tests: another number of repeats than the `retries` option gives (0 without it, else 2). */
 export interface CsGenerateOptions {
   retries?: number;
@@ -352,6 +369,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,
     sdkVersion: `${resolved.runtimeVersion}.0.100`,
+    sdkImage: sdkImageOf(resolved.runtimeVersion),
     demoSut: examples && (web || api),
     // Selenium has no request API: its end-to-end test needs RestSharp.
     e2e: examples && web && api && (has['playwright'] === true || has['restsharp'] === true),

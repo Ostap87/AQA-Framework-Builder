@@ -13,7 +13,7 @@
 {{#if cs.selenium}}
 # The WebDriver tests run in the Google Chrome the step installs (BROWSER=chrome); the other browsers run locally.
 {{/if}}
-image: mcr.microsoft.com/dotnet/sdk:{{runtimeVersion}}.0
+image: {{cs.sdkImage}}
 
 definitions:
   caches:

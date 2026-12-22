@@ -41,7 +41,7 @@ variables:
 
 tests:
   stage: test
-  image: mcr.microsoft.com/dotnet/sdk:{{runtimeVersion}}.0
+  image: {{cs.sdkImage}}
   # A hung run stops here instead of after the project's job timeout.
   timeout: 30 minutes
   cache:
@@ -90,7 +90,7 @@ tests:
 # image user may not own it).
 secrets:
   stage: test
-  image: mcr.microsoft.com/dotnet/sdk:{{runtimeVersion}}.0
+  image: {{cs.sdkImage}}
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
   variables:

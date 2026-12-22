@@ -405,6 +405,9 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     expect((JSON.parse(text(tree, 'global.json')) as { sdk: { version: string } }).sdk.version).toBe('11.0.100');
     expect(text(tree, 'Directory.Build.props')).toContain('<TargetFramework>net11.0</TargetFramework>');
     const dockerfile = text(tree, 'Dockerfile');
+    // S-6: the SDK image names its Ubuntu release (MCR has no 11.0-noble; Playwright knows Ubuntu 26.04).
+    expect(dockerfile).toContain('FROM mcr.microsoft.com/dotnet/sdk:11.0-resolute\n');
+    expect(text(gen(combo('cs-docker-single')), 'Dockerfile')).toContain('FROM mcr.microsoft.com/dotnet/sdk:10.0-noble\n');
     const restore = dockerfile.indexOf('dotnet restore');
     expect(restore).toBeGreaterThan(0);
     for (const project of csLayoutOf(resolveCs(combo('cs-dotnet11-nunit-multi'))).projects) {
