@@ -1,4 +1,4 @@
-{{#if (and has.web project.includeExamples)}}
+{{#if (and cs.playwrightWeb project.includeExamples)}}
 using {{cs.name}}.Data;
 using {{cs.name}}.Pages;
 {{#if has.serilog}}
@@ -24,8 +24,10 @@ public sealed class LoginSteps(IPage page)
         ArgumentNullException.ThrowIfNull(user);
 {{#if has.serilog}}
         Log.LoggingIn(user.Username);
-{{else}}
+{{else if cs.nunitSingle}}
         await TestContext.Out.WriteLineAsync($"Logging in as {user.Username}");
+{{else}}
+        await Console.Out.WriteLineAsync($"Logging in as {user.Username}");
 {{/if}}
         var login = new LoginPage(page);
         await login.OpenAsync();

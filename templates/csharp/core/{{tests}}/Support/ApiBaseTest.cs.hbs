@@ -1,4 +1,4 @@
-{{#if has.playwrightApi}}
+{{#if (and cs.nunit has.playwrightApi)}}
 {{#if has.allure}}
 using Allure.NUnit;
 {{/if}}

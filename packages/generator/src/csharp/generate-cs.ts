@@ -1,17 +1,19 @@
 /**
- * The C# (.NET) generator (plan 10a): a `ResolvedProject` of the C# catalog plus the `templates/csharp` tree → the files
- * of the generated solution (NUnit + Playwright for .NET; `single` structure: one test project).
+ * The C# (.NET) generator (plans 10a and 10b): a `ResolvedProject` of the C# catalog plus the `templates/csharp` tree →
+ * the files of the generated solution (NUnit, xUnit v3 or MSTest; Playwright for .NET or Selenium; `single`: one test
+ * project, `multi`: a framework library and test projects, `layout.ts`).
  *
  * Template folders are `core` followed by the `templates` of every resolved option (resolution order, each folder once;
  * the options of the Learning step last, as for the other languages, because a tutorial describes the rest). `*.hbs`
  * files are rendered with a `CsTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole
  * files can be made conditional with `{{#if}}`. Other files are copied verbatim. Path tokens: `{{tests}}` is the folder
- * of the test project (`tests/<Name>.Tests`), `{{env}}` produces one file per environment and `{{adr}}` one file per
+ * of the test project (`tests/<Name>.Tests`; with `multi` the project `csRouteOf` picks for the file, or every test
+ * project for the run settings and hooks), `{{env}}` produces one file per environment and `{{adr}}` one file per
  * decision record. Every file is UTF-8 without a BOM with LF line endings (R-C17; CRLF only for `*.cmd` / `*.bat`).
  *
  * Built in code, never templated: `global.json` (`global-json.ts`), `Directory.Packages.props` (`packages-props.ts`),
- * the solution `<Name>.slnx` (`solution.ts`) and the test project file (`csproj.ts`, after the templates, because it
- * copies the non-C# files they produced to the build output). Template flags are the generic `has.<option id>`, its
+ * the solution `<Name>.slnx` (`solution.ts`) and the project files (`csproj.ts`, after the templates, because they
+ * copy the non-C# files the templates produced to the build output). Template flags are the generic `has.<option id>`, its
  * camelCase alias and `has.<step id>` (`tsTemplateFlags`).
  */
 import { defaultApplies, displayProject, optionWarnings } from '@fb/engine';
@@ -27,9 +29,9 @@ import { tsTemplateFlags } from '../shared/template-context.ts';
 import type { TsLearnContext, TsLearnStep, TsOptionEntry, TsStamp } from '../shared/template-context.ts';
 import { buildGlobalJson } from './global-json.ts';
 import { buildPackagesProps, csPackagesOf } from './packages-props.ts';
-import { buildTestsCsproj } from './csproj.ts';
+import { buildCsprojs } from './csproj.ts';
 import { buildSlnx } from './solution.ts';
-import { csLayoutOf } from './layout.ts';
+import { csLayoutOf, csRouteOf } from './layout.ts';
 import type { CsLayout } from './layout.ts';
 import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
@@ -37,6 +39,8 @@ import type { CsRunnerAttrs } from './runner-attrs.ts';
 /** The template folder every C# project starts from. */
 export const CS_CORE_FOLDER = 'core';
 const PATH_TOKENS = new Set(['env', 'adr', 'tests']);
+/** The value of `{{tests}}` while a path is expanded; `csRouteOf` puts the project folder(s) in its place. */
+const TESTS_MARK = '\u0000tests';
 
 /** One browser of the `browsers` step as the run settings and the CI need it. */
 export interface CsBrowserTarget {
@@ -106,8 +110,24 @@ export interface CsFacts extends CsLayout {
   sdkVersion: string;
   /** The offline demo application the examples test (examples with web or API tests). */
   demoSut: boolean;
-  /** The example end-to-end test: a user created through the API logs in through the browser. */
+  /**
+   * The example end-to-end test: a user created through the API (RestSharp, or the request API of Playwright's browser
+   * context) logs in through the browser.
+   */
   e2e: boolean;
+  /** The runner: NUnit, xUnit v3 or MSTest (exactly one is true). */
+  nunit: boolean;
+  xunit: boolean;
+  mstest: boolean;
+  /**
+   * NUnit with `single`: the run hooks are NUnit's own set-up fixture `TestRun` (plan 10a); otherwise `TestRun` is a
+   * static class and every test project calls it from `Support/TestRunHooks.cs`.
+   */
+  nunitSingle: boolean;
+  /** The web tests drive the browser through Selenium WebDriver (`DriverFactory`) instead of Playwright. */
+  selenium: boolean;
+  /** The test projects (one with `single`), the main one first. */
+  testProjects: { name: string; dir: string }[];
   /** `Support/TestRun.cs`: the base URL of the run (web or API tests). */
   testRun: boolean;
   browsers: CsBrowsers;
@@ -115,8 +135,10 @@ export interface CsFacts extends CsLayout {
   packages: NuGetPackage[];
   /** The Microsoft.Playwright version (the CI cache key of the browsers), or empty without Playwright. */
   playwrightVersion: string;
-  /** The Playwright run settings apply: web tests or Playwright API tests. */
+  /** The Playwright run settings apply: Playwright web tests or Playwright API tests. */
   playwright: boolean;
+  /** The web tests use Playwright (not Selenium). */
+  playwrightWeb: boolean;
   /** The built-in patterns of the project (the `defaults` of the patterns step whose files it has; plan 10a, 3.18). */
   patterns: CsPattern[];
 }
@@ -252,32 +274,55 @@ function csAdrRecords(resolved: ResolvedProject, has: Record<string, boolean>): 
   return records;
 }
 
-/** Settings the catalog does not offer yet; a seam for the tests (`retries` becomes an option in 10b). */
+/** The repeats of a failed test with the `retries` option (R-C30). */
+export const CS_RETRIES = 2;
+
+/** A seam for the tests: another number of repeats than the `retries` option gives (0 without it, else 2). */
 export interface CsGenerateOptions {
   retries?: number;
 }
+
+const byPackageId = (a: NuGetPackage, b: NuGetPackage): number => {
+  const x = a.id.toLowerCase();
+  const y = b.id.toLowerCase();
+  return x < y ? -1 : x > y ? 1 : 0;
+};
 
 export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean>, options: CsGenerateOptions = {}): CsFacts {
   const layout = csLayoutOf(resolved);
   const examples = resolved.project.includeExamples;
   const web = has['web'] === true;
   const api = has['api'] === true;
-  const packages = csPackagesOf(resolved);
+  let packages = csPackagesOf(resolved);
   const playwright = packages.find((p) => p.id.toLowerCase().startsWith('microsoft.playwright'));
+  // With multi the pages and API clients of the framework library use Playwright itself, without a test adapter.
+  if (layout.multi && playwright !== undefined) {
+    packages = [...packages, { id: 'Microsoft.Playwright', version: playwright.version }].sort(byPackageId);
+  }
   const usesPlaywright = has['playwright'] === true || has['playwright-api'] === true;
+  const selenium = has['selenium'] === true;
   const chosen = resolved.options.map(({ option }) => option.id);
+  const retries = options.retries ?? (has['retries'] === true ? CS_RETRIES : 0);
+  const flaky = has['playwright'] === true ? 'playwright' : selenium ? 'selenium' : usesPlaywright ? 'playwright' : 'other';
   return {
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,
     sdkVersion: `${resolved.runtimeVersion}.0.100`,
     demoSut: examples && (web || api),
-    e2e: examples && web && api,
+    e2e: examples && web && api && (has['playwright'] === true || has['restsharp'] === true),
+    nunit: resolved.runner === 'nunit',
+    xunit: resolved.runner === 'xunit-v3',
+    mstest: resolved.runner === 'mstest',
+    nunitSingle: resolved.runner === 'nunit' && !layout.multi,
+    selenium,
+    testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ name, dir }) => ({ name, dir })),
     testRun: web || api,
     browsers: csBrowsersOf(resolved),
-    attrs: runnerAttrsOf(resolved.runner, options.retries ?? 0, usesPlaywright),
+    attrs: runnerAttrsOf(resolved.runner, retries, flaky),
     packages,
     playwrightVersion: playwright?.version ?? '',
     playwright: usesPlaywright,
+    playwrightWeb: has['playwright'] === true,
     // A built-in pattern applies while the project has the files its summary names: its appliesWhen (plan 10a, 3.18).
     patterns: (resolved.catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [])
       .filter((d) => defaultApplies(d, chosen, examples))
@@ -294,12 +339,16 @@ export function generateCsharp(
   options: CsGenerateOptions = {},
 ): FileTree {
   const { project } = resolved;
-  if (resolved.structure !== 'single') throw new Error(`The C# generator supports the single structure only (got "${resolved.structure}").`);
+  if (resolved.structure !== 'single' && resolved.structure !== 'multi') {
+    throw new Error(`The C# generator supports the single and multi structures only (got "${resolved.structure}").`);
+  }
   const defaultEnv = project.environments[0];
   if (defaultEnv === undefined) throw new Error('Project has no environments.');
 
   let learn: TsLearnContext | null = null;
   const has = tsTemplateFlags(resolved);
+  // The names and texts of the options as the selection shows them (textsWith, e.g. the Playwright adapter of the runner).
+  const shown = displayProject(resolved);
   const cs = csFactsOf(resolved, has, options);
   const adrs = csAdrRecords(resolved, has);
   const base: Omit<CsTemplateContext, 'env' | 'adr' | 'learn' | 'file'> = {
@@ -312,7 +361,7 @@ export function generateCsharp(
     adrs,
     defaultEnv,
     environments: project.environments,
-    options: resolved.options.map(({ option, variant, auto }) => ({
+    options: shown.options.map(({ option, variant, auto }) => ({
       id: option.id,
       step: option.step,
       name: option.name,
@@ -321,7 +370,7 @@ export function generateCsharp(
       packages: (variant.nuget ?? []).map((p) => `${p.id}@${p.version}`).join(' '),
     })),
     stepOptions: stepOptionNames(resolved),
-    stack: resolved.options.map(({ option, variant }) => ({
+    stack: shown.options.map(({ option, variant }) => ({
       id: option.id,
       name: option.name,
       summary: flat(option.summary.en).replace(/\|/g, '\\|'),
@@ -340,7 +389,7 @@ export function generateCsharp(
   };
 
   const files: FileTree = new Map();
-  const built = new Set(['global.json', 'Directory.Packages.props', cs.solution, cs.testsCsproj]);
+  const built = new Set(['global.json', 'Directory.Packages.props', cs.solution, ...cs.projects.map((p) => p.csproj)]);
   files.set('global.json', { content: buildGlobalJson(resolved.runtimeVersion) });
   files.set('Directory.Packages.props', { content: buildPackagesProps(cs.packages) });
   files.set(cs.solution, { content: buildSlnx(cs) });
@@ -372,14 +421,19 @@ export function generateCsharp(
       const records: (CsAdrRecord | null)[] = outRel.includes('{{adr}}') ? adrs : [null];
       for (const env of envs) {
         for (const adr of records) {
-          const path = expand({ env, adr: adr?.file ?? '', tests: cs.testsDir });
-          const raw = templates.read(source);
-          const content = isTemplate ? renderTemplate<CsTemplateContext>(raw, { ...base, env, adr, learn, file: path }) : raw;
-          if (isTemplate && content.trim() === '') continue;
-          emit(path, normalizeLineEndings(path, content), source);
-          const produced = producedBy.get(ownerId) ?? [];
-          produced.push(path);
-          producedBy.set(ownerId, produced);
+          const expanded = expand({ env, adr: adr?.file ?? '', tests: TESTS_MARK });
+          const paths = expanded.startsWith(`${TESTS_MARK}/`)
+            ? csRouteOf(cs, expanded.slice(TESTS_MARK.length + 1)).map((dir) => `${dir}${expanded.slice(TESTS_MARK.length)}`)
+            : [expanded];
+          for (const path of paths) {
+            const raw = templates.read(source);
+            const content = isTemplate ? renderTemplate<CsTemplateContext>(raw, { ...base, env, adr, learn, file: path }) : raw;
+            if (isTemplate && content.trim() === '') continue;
+            emit(path, normalizeLineEndings(path, content), source);
+            const produced = producedBy.get(ownerId) ?? [];
+            produced.push(path);
+            producedBy.set(ownerId, produced);
+          }
         }
       }
     }
@@ -392,9 +446,11 @@ export function generateCsharp(
     if (deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
   }
-  // The project file copies the non-C# files of the project to the build output, so it is built after the templates.
-  files.set(cs.testsCsproj, { content: buildTestsCsproj({ layout: cs, packages: cs.packages, has, paths: files.keys() }) });
-  if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(resolved, producedBy);
+  // A project file copies the non-C# files of its project to the build output, so it is built after the templates.
+  for (const [path, content] of buildCsprojs({ layout: cs, packages: cs.packages, has, paths: files.keys() }, resolved.runner)) {
+    files.set(path, { content });
+  }
+  if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(shown, producedBy);
   for (const { option } of resolved.options) {
     if (!deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);

@@ -110,6 +110,16 @@ describe('generateCsharp (plan 10a)', () => {
       testsProject: 'CsDefaultsSingle.Tests',
       testsDir: 'tests/CsDefaultsSingle.Tests',
       testsCsproj: 'tests/CsDefaultsSingle.Tests/CsDefaultsSingle.Tests.csproj',
+      multi: false,
+      frameworkDir: 'tests/CsDefaultsSingle.Tests',
+      projects: [
+        {
+          role: 'tests',
+          name: 'CsDefaultsSingle.Tests',
+          dir: 'tests/CsDefaultsSingle.Tests',
+          csproj: 'tests/CsDefaultsSingle.Tests/CsDefaultsSingle.Tests.csproj',
+        },
+      ],
     });
   });
 
@@ -138,10 +148,31 @@ describe('generateCsharp (plan 10a)', () => {
     expect(missing).toEqual([]);
   });
 
-  it('refuses the multi structure, which comes in plan 10b', () => {
-    expect(() => resolveCs({ ...combo('cs-defaults-single'), structure: 'multi' })).toThrow(/UNSUPPORTED_STRUCTURE/);
-    const resolved = resolveCs(combo('cs-defaults-single'));
-    expect(() => generateCsharp({ ...resolved, structure: 'multi' }, TEMPLATES, META)).toThrow(/single structure only/);
+  it('splits a multi project into the framework library and a web and an API test project that reference it (plan 10b)', () => {
+    const selection: Selection = { ...combo('cs-defaults-single'), structure: 'multi' };
+    const resolved = resolveCs(selection);
+    const layout = csLayoutOf(resolved);
+    expect(layout.projects.map((p) => `${p.role} ${p.dir}`)).toEqual([
+      'framework src/CsDefaultsSingle.Framework',
+      'web tests/CsDefaultsSingle.Web.Tests',
+      'api tests/CsDefaultsSingle.Api.Tests',
+    ]);
+    const tree = gen(selection);
+    expect(text(tree, layout.solution)).toContain('<Folder Name="/src/">');
+    const framework = text(tree, 'src/CsDefaultsSingle.Framework/CsDefaultsSingle.Framework.csproj');
+    expect(framework).not.toMatch(/NUnit|Microsoft\.NET\.Test\.Sdk|RunSettingsFilePath/);
+    expect(framework).toContain('<PackageReference Include="Microsoft.Playwright" />');
+    for (const tests of ['Web', 'Api']) {
+      const csproj = text(tree, `tests/CsDefaultsSingle.${tests}.Tests/CsDefaultsSingle.${tests}.Tests.csproj`);
+      expect(csproj).toContain('<ProjectReference Include="../../src/CsDefaultsSingle.Framework/CsDefaultsSingle.Framework.csproj" />');
+      expect(tree.has(`tests/CsDefaultsSingle.${tests}.Tests/.runsettings`), tests).toBe(true);
+      expect(tree.has(`tests/CsDefaultsSingle.${tests}.Tests/Support/TestRunHooks.cs`), tests).toBe(true);
+    }
+    expect(tree.has('src/CsDefaultsSingle.Framework/Pages/LoginPage.cs')).toBe(true);
+    expect(tree.has('tests/CsDefaultsSingle.Web.Tests/Tests/Web/LoginTests.cs')).toBe(true);
+    expect(tree.has('tests/CsDefaultsSingle.Api.Tests/Tests/Api/UsersApiTests.cs')).toBe(true);
+    expect([...tree.keys()].filter((p) => p.endsWith('.cs') && !/^(src|tests)\//.test(p))).toEqual([]);
+    expect(() => generateCsharp({ ...resolved, structure: 'modular' as 'multi' }, TEMPLATES, META)).toThrow(/single and multi/);
   });
 });
 
@@ -153,9 +184,13 @@ describe('Central Package Management (plan 10a)', () => {
       const ids = versions.map((p) => p.id.toLowerCase());
       expect(ids, name).toEqual([...new Set(ids)].sort());
       const layout = csLayoutOf(resolveCs(selection));
-      const csproj = text(tree, layout.testsCsproj);
-      expect(csproj, name).not.toMatch(/<PackageReference [^>]*Version=/);
-      expect(packageReferences(csproj).map((id) => id.toLowerCase()).sort(), name).toEqual(ids);
+      const referenced = new Set<string>();
+      for (const { csproj: path } of layout.projects) {
+        const csproj = text(tree, path);
+        expect(csproj, name).not.toMatch(/<PackageReference [^>]*Version=/);
+        for (const id of packageReferences(csproj)) referenced.add(id.toLowerCase());
+      }
+      expect([...referenced].sort(), name).toEqual(ids);
     }
   });
 
@@ -184,11 +219,12 @@ describe('Central Package Management (plan 10a)', () => {
     expect(shared.has('microsoft.extensions.options')).toBe(true);
     for (const [name, selection] of combos) {
       const tree = gen(selection);
-      const csproj = text(tree, csLayoutOf(resolveCs(selection)).testsCsproj);
       for (const { id } of packageVersions(text(tree, 'Directory.Packages.props'))) {
         expect(shared.has(id.toLowerCase()), `${name}: ${id}`).toBe(false);
       }
-      for (const id of packageReferences(csproj)) expect(shared.has(id.toLowerCase()), `${name}: ${id}`).toBe(false);
+      for (const { csproj } of csLayoutOf(resolveCs(selection)).projects) {
+        for (const id of packageReferences(text(tree, csproj))) expect(shared.has(id.toLowerCase()), `${name}: ${id}`).toBe(false);
+      }
     }
     const resolved = resolveCs(combo('cs-defaults-single'));
     const withPackage = (id: string, version: string): ResolvedProject => ({
@@ -203,20 +239,40 @@ describe('Central Package Management (plan 10a)', () => {
 
 describe('runner attributes (R-C30)', () => {
   it('runs NUnit test classes in parallel with ParallelScope.Self and writes no retry with retries 0', () => {
-    expect(runnerAttrsOf('nunit', 0, true)).toEqual({ parallel: '[Parallelizable(ParallelScope.Self)]', retry: '', retries: 0 });
-    expect(() => runnerAttrsOf('mstest', 0, true)).toThrow(/No runner attributes/);
+    expect(runnerAttrsOf('nunit', 0, 'playwright')).toEqual({
+      parallel: '[Parallelizable(ParallelScope.Self)]',
+      testClass: '[Parallelizable(ParallelScope.Self)]',
+      test: '[Test]',
+      theory: '',
+      retry: '',
+      smoke: '[Category("Smoke")]',
+      smokeFilter: 'Category=Smoke',
+      retries: 0,
+    });
+    expect(() => runnerAttrsOf('junit5', 0, 'playwright')).toThrow(/No runner attributes/);
+  });
+
+  it('counts the retries of every runner its own way: xRetry and NUnit attempts, MSTest repeats (plan 10b)', () => {
+    expect(runnerAttrsOf('xunit-v3', 0, 'playwright')).toMatchObject({ testClass: '', test: '[Fact]', theory: '[Theory]', retry: '' });
+    expect(runnerAttrsOf('xunit-v3', 2, 'playwright')).toMatchObject({ test: '[RetryFact(3)]', theory: '[RetryTheory(3)]', retry: '' });
+    expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ smoke: '[Trait("Category", "Smoke")]', smokeFilter: 'Category=Smoke' });
+    expect(runnerAttrsOf('mstest', 0, 'other')).toMatchObject({ testClass: '[TestClass]', test: '[TestMethod]', retry: '' });
+    expect(runnerAttrsOf('mstest', 2, 'selenium')).toMatchObject({ retry: '[Retry(2)]', smoke: '[TestCategory("Smoke")]', smokeFilter: 'TestCategory=Smoke' });
+    expect(nunitRetryAttribute(2, 'selenium')).toBe(
+      '[Retry(3, RetryExceptions = new[] { typeof(global::OpenQA.Selenium.WebDriverException), typeof(global::System.TimeoutException) })]',
+    );
   });
 
   it('turns retries N into NUnit [Retry(N + 1)] with the flaky browser and network exceptions, fully qualified', () => {
-    expect(nunitRetryAttribute(2, true)).toBe(
+    expect(nunitRetryAttribute(2, 'playwright')).toBe(
       '[Retry(3, RetryExceptions = new[] { typeof(global::Microsoft.Playwright.PlaywrightException), typeof(global::System.TimeoutException) })]',
     );
-    expect(nunitRetryAttribute(1, false)).toBe(
+    expect(nunitRetryAttribute(1, 'other')).toBe(
       '[Retry(2, RetryExceptions = new[] { typeof(global::System.TimeoutException), typeof(global::System.Net.Http.HttpRequestException) })]',
     );
     for (const types of Object.values(NUNIT_RETRY_EXCEPTIONS)) for (const t of types) expect(t).toMatch(/^global::/);
-    expect(() => nunitRetryAttribute(-1, true)).toThrow(/whole number/);
-    expect(() => nunitRetryAttribute(1.5, true)).toThrow(/whole number/);
+    expect(() => nunitRetryAttribute(-1, 'playwright')).toThrow(/whole number/);
+    expect(() => nunitRetryAttribute(1.5, 'playwright')).toThrow(/whole number/);
   });
 
   it('puts the retry attribute on every test method with retries > 0, and no Playwright type without Playwright', () => {

@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The settings of dotnet test (RunSettingsFilePath in the project file); name=value pairs after the double dash of dotnet test override them. -->
 <RunSettings>
+{{#if cs.nunit}}
   <NUnit>
     <!-- Test classes run in parallel ([Parallelizable(ParallelScope.Self)]), at most this many at a time. -->
     <NumberOfTestWorkers>4</NumberOfTestWorkers>
   </NUnit>
+{{else if cs.xunit}}
+  <xUnit>
+    <!-- Test classes run in parallel (each class is a collection of its own), at most this many at a time. -->
+    <MaxParallelThreads>4</MaxParallelThreads>
+  </xUnit>
+{{/if}}
   <LoggerRunSettings>
     <Loggers>
       <!-- Results in TestResults/: a TRX file (Visual Studio, Azure DevOps) and a JUnit XML file (CI servers). -->
