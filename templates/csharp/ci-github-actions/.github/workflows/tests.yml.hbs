@@ -96,8 +96,10 @@ jobs:
       - name: Restore the packages
         run: dotnet restore
 
+      # Only the nightly and manual runs fill the caches (the browser cache too): a pull request, whose code may be untrusted,
+      # reads them but does not write them.
       - name: Save the NuGet cache
-        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        if: steps.nuget-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
         uses: actions/cache/save@v6
         with:
           path: ~/.nuget/packages
@@ -127,7 +129,7 @@ jobs:
         run: ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
 
       - name: Save the browser cache
-        if: steps.browser-cache.outputs.cache-hit != 'true'
+        if: steps.browser-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
         uses: actions/cache/save@v6
         with:
           path: .ms-playwright

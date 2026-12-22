@@ -437,6 +437,14 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     }
   });
 
+  it('keys the browser cache of GitHub Actions by Directory.Packages.props and saves no cache from a pull request (S-1, S-2)', () => {
+    const workflow = text(gen(combo('cs-defaults-single')), '.github/workflows/tests.yml');
+    expect(workflow).toContain("key: playwright-${{ runner.os }}-${{ hashFiles('Directory.Packages.props') }}-");
+    const saves = workflow.match(/- name: Save the \w+ cache\n\s+if: .+/g) ?? [];
+    expect(saves).toHaveLength(2);
+    for (const save of saves) expect(save).toContain("github.event_name != 'pull_request'");
+  });
+
   it('installs Microsoft Edge last, and leaves it and the system libraries to the admin of an agent without root (M-1)', () => {
     const base = combo('cs-defaults-single');
     const config = (browsers: string[], ci: string[]): FileTree => gen({ ...base, choices: { ...base.choices, browsers, ci } });
