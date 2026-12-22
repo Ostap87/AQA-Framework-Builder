@@ -292,3 +292,30 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
     expect(withExamples.filter((p) => /\/Pages\/.+\.cs$/.test(p)).length).toBeGreaterThan(1);
   });
 });
+
+describe('utilities, devices, non-functional checks and analyzers (plan 10f)', () => {
+  const runsettings = (tree: FileTree): string => text(tree, [...tree.keys()].find((p) => p.endsWith('/.runsettings'))!);
+
+  it('leaves the Docker category out of dotnet test and runs it in its own CI step exactly with a container option', () => {
+    const docker = gen(combo('cs-utilities-docker-single'));
+    expect(runsettings(docker)).toContain('<Where>cat != Docker</Where>');
+    expect(text(docker, '.github/workflows/tests.yml')).toContain('dotnet test --no-build --blame-hang-timeout 5m --filter Category=Docker');
+    const offline = gen(combo('cs-utilities-offline-single'));
+    expect(runsettings(offline)).not.toContain('<Where>');
+    expect(text(offline, '.github/workflows/tests.yml')).not.toContain('Category=Docker');
+  });
+
+  it('uploads the non-functional reports only with an option that writes them', () => {
+    expect(text(gen(combo('cs-a11y-visual-playwright-single')), '.github/workflows/tests.yml')).toContain('**/nonfunctional-reports/');
+    expect(text(gen(combo('cs-hardware-simulators-single')), '.github/workflows/tests.yml')).not.toContain('nonfunctional-reports');
+  });
+
+  it('writes the StyleCop section of .editorconfig and the sonar job only for their options', () => {
+    const analyzers = gen(combo('cs-quality-analyzers-single'));
+    expect(text(analyzers, '.editorconfig')).toContain('dotnet_diagnostic.SA1101.severity = none');
+    expect(text(analyzers, '.github/workflows/tests.yml')).toContain('dotnet sonarscanner begin');
+    const defaults = gen(combo('cs-defaults-single'));
+    expect(text(defaults, '.editorconfig')).not.toContain('StyleCop');
+    expect(text(defaults, '.github/workflows/tests.yml')).not.toContain('sonar');
+  });
+});

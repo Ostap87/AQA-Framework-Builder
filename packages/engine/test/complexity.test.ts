@@ -132,9 +132,14 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     expect(score(c.starters!.find((s) => s.id === 'minimal')!.choices).level).toBe('lean');
     // The fullest 10a selection (every option, one tutorial language) stays moderate: nothing in 10a goes beyond the defaults' kind.
     const all: Record<string, string[]> = {};
-    for (const o of c.options) (all[o.step] ??= []).push(o.id);
+    // Plan 10f adds utilities, devices, non-functional checks and analyzers: with them the fullest selection is heavy.
+    const plan10f = new Set(['utilities', 'hardware', 'nonfunctional']);
+    const quality10f = new Set(['stylecop', 'roslynator', 'net-analyzers', 'renovate', 'sonar', 'object-mother']);
+    for (const o of c.options) if (!plan10f.has(o.step) && !quality10f.has(o.id)) (all[o.step] ??= []).push(o.id);
     all['learning'] = ['tutorial-en'];
     expect(score(all).level).toBe('moderate');
+    for (const o of c.options) if (plan10f.has(o.step) || quality10f.has(o.id)) (all[o.step] ??= []).push(o.id);
+    expect(score(all).level).toBe('heavy');
   });
 });
 
