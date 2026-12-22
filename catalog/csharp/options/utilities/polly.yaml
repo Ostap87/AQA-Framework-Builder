@@ -19,9 +19,10 @@ details:
     (UntilAsync: a timeout around a constant-delay retry while the condition is false, then a TimeoutException with the
     description) and Tests/ResilienceTests.cs (a condition that holds after a few probes, a timeout, a retried HTTP
     handler); with HttpClient or Refit, Api/ApiServices.cs also adds AddStandardResilienceHandler to the clients,
-    retrying only idempotent requests (GET, HEAD, PUT, DELETE, OPTIONS; never POST or PATCH). Polly is BSD-3-Clause, the
-    resilience package MIT. When not: retries hide real defects; keep them for checks that are asynchronous by design
-    and for unstable test environments, not to make a flaky test pass.
+    retrying only idempotent requests (GET, HEAD, PUT, DELETE, OPTIONS; never POST or PATCH; an API that treats a
+    repeated PUT or DELETE differently should retry only the safe methods with DisableForUnsafeHttpMethods). Polly is
+    BSD-3-Clause, the resilience package MIT. When not: retries hide real defects; keep them for checks that are
+    asynchronous by design and for unstable test environments, not to make a flaky test pass.
   uk: >-
     Чому обирають: Polly — бібліотека стійкості для .NET (відповідник Awaitility і resilience4j): конвеєр стратегій
     повтору, тайм-ауту й автоматичного вимикача обгортає будь-який виклик. Тест чекає асинхронного результату обмеженим
@@ -30,9 +31,10 @@ details:
     (UntilAsync: тайм-аут навколо повтору зі сталою затримкою, доки умова хибна, потім TimeoutException з описом) і
     Tests/ResilienceTests.cs (умова, що справджується за кілька спроб, тайм-аут, HTTP-обробник із повторами); з
     HttpClient чи Refit Api/ApiServices.cs ще й додає AddStandardResilienceHandler до клієнтів і повторює лише
-    ідемпотентні запити (GET, HEAD, PUT, DELETE, OPTIONS; ніколи POST чи PATCH). Polly має ліцензію BSD-3-Clause, пакет
-    стійкості — MIT. Коли не підходить: повтори ховають справжні дефекти; лишайте їх для перевірок, асинхронних за
-    задумом, і нестабільних тестових середовищ, а не щоб нестабільний тест проходив.
+    ідемпотентні запити (GET, HEAD, PUT, DELETE, OPTIONS; ніколи POST чи PATCH; для API, що інакше обробляє повторний
+    PUT чи DELETE, лишайте повтори лише безпечним методам через DisableForUnsafeHttpMethods). Polly має ліцензію
+    BSD-3-Clause, пакет стійкості — MIT. Коли не підходить: повтори ховають справжні дефекти; лишайте їх для перевірок,
+    асинхронних за задумом, і нестабільних тестових середовищ, а не щоб нестабільний тест проходив.
 status: active
 pricing:
   model: free

@@ -13,7 +13,7 @@ details:
   en: >-
     Why chosen: Confluent.Kafka is the most used Kafka client of .NET, built on librdkafka (shipped in the package for
     Windows, Linux and macOS). What is generated: Protocols/KafkaSettings.cs (producer and consumer settings for the
-    bootstrap servers of KAFKA_BOOTSTRAP_SERVERS, localhost:9092 by default), Protocols/JsonMessageSerializer.cs (a
+    bootstrap servers of KAFKA_BOOTSTRAP_SERVERS, such as localhost:9092), Protocols/JsonMessageSerializer.cs (a
     System.Text.Json serializer and deserializer for typed messages) and, with the examples,
     Tests/Protocols/KafkaMessageTests.cs: the smoke tests check the serializer and build a producer without a broker;
     the broker test produces and consumes a record on a new topic and is ignored while KAFKA_BOOTSTRAP_SERVERS is unset.
@@ -21,7 +21,7 @@ details:
   uk: >-
     Чому обирають: Confluent.Kafka — найуживаніший Kafka-клієнт для .NET, побудований на librdkafka (постачається в
     пакеті для Windows, Linux і macOS). Що генерується: Protocols/KafkaSettings.cs (налаштування producer і consumer для
-    bootstrap-серверів з KAFKA_BOOTSTRAP_SERVERS, типово localhost:9092), Protocols/JsonMessageSerializer.cs
+    bootstrap-серверів з KAFKA_BOOTSTRAP_SERVERS, наприклад localhost:9092), Protocols/JsonMessageSerializer.cs
     (серіалізатор і десеріалізатор System.Text.Json для типізованих повідомлень), з прикладами —
     Tests/Protocols/KafkaMessageTests.cs: smoke-тести перевіряють серіалізатор і будують producer без брокера; тест із
     брокером надсилає й читає запис у новому топіку і пропускається, поки KAFKA_BOOTSTRAP_SERVERS не задано. Apache-2.0
@@ -33,11 +33,15 @@ license:
   spdx: Apache-2.0
   note:
     en: >-
-      The native librdkafka (librdkafka.redist, BSD-2-Clause) bundles OpenSSL, curl and zstd, and on Windows the
-      Microsoft Visual C++ runtime (a free, non-OSI redistribution licence).
+      librdkafka.redist (native part of Confluent.Kafka) is BSD-2-Clause and bundles native libraries whose licences are
+      not in its LICENSES.txt: OpenSSL (Apache-2.0), curl (curl licence), zlib (Zlib), zstd (BSD-3-Clause OR GPL-2.0)
+      and, on Windows, the Microsoft Visual C++ runtime (proprietary, redistributable free of charge). The Linux builds
+      may link further libraries statically.
     uk: >-
-      Нативна librdkafka (librdkafka.redist, BSD-2-Clause) містить OpenSSL, curl і zstd, а на Windows — середовище
-      виконання Microsoft Visual C++ (безкоштовна ліцензія на розповсюдження, не OSI).
+      librdkafka.redist (нативна частина Confluent.Kafka) має ліцензію BSD-2-Clause і містить нативні бібліотеки, чиїх
+      ліцензій немає в його LICENSES.txt: OpenSSL (Apache-2.0), curl (ліцензія curl), zlib (Zlib), zstd (BSD-3-Clause OR
+      GPL-2.0), а на Windows — Microsoft Visual C++ runtime (пропрієтарна ліцензія, безкоштовне перерозповсюдження).
+      Збірки для Linux можуть статично містити й інші бібліотеки.
 default: false
 depth: full
 module: protocols

@@ -14,15 +14,17 @@ details:
     missing or mistyped field in one assertion and names every violation with its JSON path. What is generated:
     Api/SchemaValidator.cs (loads a schema from Schemas/ next to the tests and returns the violations), with the
     examples Schemas/user.schema.json (copied to the build output) and the tests under Tests/Api. NJsonSchema brings
-    Newtonsoft.Json with it. MIT. When not: you need JSON Schema 2019-09 or 2020-12 keywords, or you check the contract
-    with Pact between the teams instead.
+    Newtonsoft.Json with it. Keep the schemas local: a $ref to a remote URL is downloaded while the tests run, so
+    resolve it only from a source you trust and only when you need it. MIT. When not: you need JSON Schema 2019-09 or
+    2020-12 keywords, or you check the contract with Pact between the teams instead.
   uk: >-
     Чому обирають: найуживаніша бібліотека JSON Schema для .NET (чернетки 4, 6 і 7); перевірка контракту відповіді
     знаходить відсутнє чи хибно типізоване поле одним твердженням і називає кожне порушення з його JSON-шляхом. Що
     генерується: Api/SchemaValidator.cs (завантажує схему з Schemas/ поруч із тестами й повертає порушення), з
     прикладами — Schemas/user.schema.json (копіюється у вихідну теку збірки) і тести в Tests/Api. NJsonSchema приносить
-    із собою Newtonsoft.Json. MIT. Коли не підходить: потрібні ключові слова JSON Schema 2019-09 чи 2020-12 або ви
-    перевіряєте контракт між командами через Pact.
+    із собою Newtonsoft.Json. Тримайте схеми локально: $ref на віддалений URL завантажується під час запуску тестів, тож
+    розв'язуйте його лише з довіреного джерела й лише за потреби. MIT. Коли не підходить: потрібні ключові слова JSON
+    Schema 2019-09 чи 2020-12 або ви перевіряєте контракт між командами через Pact.
 status: active
 pricing:
   model: free
