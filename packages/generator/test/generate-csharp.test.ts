@@ -418,4 +418,28 @@ describe('databases (plan 10d)', () => {
       expect(content, tests).toMatch(/\[Category\("Smoke"\)\]\n {4}public void MasksThePassword\(\)/);
     }
   });
+
+  it('writes .env.example with DotNetEnv only, listing the keys of the chosen options commented out and empty (10d expert round 3)', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const example = (db: string[], config: string[]): string | undefined => {
+      const files = gen({ ...base, choices: { ...base.choices, db, config } });
+      return files.has('.env.example') ? text(files, '.env.example') : undefined;
+    };
+    expect(example(['ado-net', 'postgresql', 'mongodb'], ['ms-configuration'])).toBeUndefined();
+    const keys = (env: string | undefined): string[] => {
+      const lines = (env ?? '').split('\n').filter((line) => line !== '');
+      expect(lines.filter((line) => !line.startsWith('#'))).toEqual([]);
+      return lines.filter((line) => /^# (ENV|TEST_[A-Z]+)=/.test(line)).map((line) => line.slice(2));
+    };
+    const db = example(['ado-net', 'postgresql', 'sqlite', 'mongodb', 'redis'], ['dotnetenv']);
+    expect(keys(db)).toEqual([
+      'ENV=', 'TEST_DBPROVIDER=', 'TEST_DBCONNECTIONSTRING=', 'TEST_MONGOCONNECTIONSTRING=', 'TEST_REDISCONNECTIONSTRING=',
+    ]);
+    expect(db).toContain('# The database under test: postgresql, sqlite (default postgresql)');
+    expect(db).toContain('#   postgresql: Host=localhost;Port=5432;Database=tests;Username=tests;Password=<password>\n#   sqlite: Data Source=tests.db\n');
+    expect(db).not.toMatch(/mssql|oracle|mysql|BASEURL/);
+    const web = text(gen(combo('cs-defaults-single')), '.env.example');
+    expect(keys(web)).toEqual(['ENV=', 'TEST_BASEURL=', 'TEST_LOCALE=', 'TEST_VIEWPORTWIDTH=', 'TEST_VIEWPORTHEIGHT=']);
+    expect(web).not.toMatch(/TEST_DB|MONGO|REDIS/);
+  });
 });
