@@ -5,6 +5,9 @@
 {{#if has.gitleaks}}
 # - pull requests and manually: the secret scan of the git history with gitleaks (the secrets job)
 {{/if}}
+{{#if has.docker}}
+# - nightly and manually: docker compose config, docker build (the docker job)
+{{/if}}
 {{#if cs.browsers.matrix}}
 # Every run repeats the tests in each browser: {{cs.browsers.title}}.
 {{/if}}
@@ -157,6 +160,28 @@ jobs:
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.
           retention-days: 7
+{{#if has.docker}}
+
+  # The Docker checks run nightly and on manual runs, not on pull requests. docker compose config validates compose.yaml
+  # and docker build builds the image of the Dockerfile under a local tag (never pushed): a project file the Dockerfile
+  # does not copy, or a base image Playwright cannot install the browsers on, fails here.
+  docker:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate compose.yaml
+        run: docker compose config -q
+
+      - name: Build the image of the Dockerfile
+        run: docker build -t {{cs.imageName}}:ci .
+{{/if}}
 {{#if has.gitleaks}}
 
   # The secret scan reads the whole git history with gitleaks (the pinned release binary, checksum checked; .gitleaks.toml

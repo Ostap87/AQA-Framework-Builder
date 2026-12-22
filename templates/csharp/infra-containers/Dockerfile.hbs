@@ -1,5 +1,5 @@
 # The tests in a container: docker compose run --rm tests (the smoke tests on the {{defaultEnv}} environment), or
-#   docker build -t {{cs.name}}-tests . && docker run --rm --init --ipc=host {{cs.name}}-tests
+#   docker build -t {{cs.imageName}} . && docker run --rm --init --ipc=host {{cs.imageName}}
 # The .NET SDK image has PowerShell, which runs Playwright's install script; it installs the browser of the default run
 # ({{cs.browsers.first.browserName}}) with its system dependencies. compose.yaml clears PW_CHANNEL: no installed Edge or Chrome here.
 # The tag names the Ubuntu release, so the image does not move to a new OS before Playwright's install script knows it.

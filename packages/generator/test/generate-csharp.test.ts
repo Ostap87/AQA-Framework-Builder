@@ -461,6 +461,16 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     expect(dependabot).toMatch(/dotnet-sdk[\s\S]+- version-update:semver-major\n.*github-actions/);
   });
 
+  it('checks compose.yaml and builds the image under a lowercase tag in the nightly docker job of GitHub Actions (S-7)', () => {
+    const tree = gen(combo('cs-docker-single'));
+    const workflow = text(tree, '.github/workflows/tests.yml');
+    expect(workflow).toMatch(/\n {2}docker:\n {4}if: github\.event_name != 'pull_request'\n/);
+    expect(workflow).toContain('run: docker compose config -q');
+    expect(workflow).toContain('run: docker build -t cs-docker-single-tests:ci .');
+    expect(text(tree, 'Dockerfile')).toContain('docker build -t cs-docker-single-tests . &&');
+    expect(text(gen(combo('cs-defaults-single')), '.github/workflows/tests.yml')).not.toMatch(/\n {2}docker:/);
+  });
+
   it('installs Microsoft Edge last, and leaves it and the system libraries to the admin of an agent without root (M-1)', () => {
     const base = combo('cs-defaults-single');
     const config = (browsers: string[], ci: string[]): FileTree => gen({ ...base, choices: { ...base.choices, browsers, ci } });

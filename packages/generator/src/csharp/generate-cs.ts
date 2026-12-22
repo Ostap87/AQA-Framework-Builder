@@ -149,6 +149,8 @@ export interface CsFacts extends CsLayout {
    * to the next base OS when Microsoft decides, maybe before Playwright's `install --with-deps` knows that OS.
    */
   sdkImage: string;
+  /** The local tag of the test image (`docker build -t`): the artifact ID, lowercase as Docker requires. */
+  imageName: string;
   /** The offline demo application the examples test (examples with web or API tests). */
   demoSut: boolean;
   /**
@@ -370,6 +372,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     tfm: `net${resolved.runtimeVersion}.0`,
     sdkVersion: `${resolved.runtimeVersion}.0.100`,
     sdkImage: sdkImageOf(resolved.runtimeVersion),
+    imageName: `${resolved.project.artifactId.replace(/-+$/, '')}-tests`,
     demoSut: examples && (web || api),
     // Selenium has no request API: its end-to-end test needs RestSharp.
     e2e: examples && web && api && (has['playwright'] === true || has['restsharp'] === true),
