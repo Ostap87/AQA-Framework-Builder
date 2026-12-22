@@ -47,6 +47,14 @@ describe('harness/nuget-licence-audit.mjs', () => {
     expect(auditPackage({ id: 'FluentAssertions.Web', version: '1.0.0' }, web).problem).toBeUndefined();
   });
 
+  it('denies the GPL MySQL packages of Oracle (plan 10d), but not MySqlConnector', () => {
+    const gpl = files({ 'mysql.data.nuspec': nuspec('<license type="expression">GPL-2.0-only WITH Universal-FOSS-exception-1.0</license>') });
+    expect(auditPackage({ id: 'MySql.Data', version: '9.5.0' }, gpl).problem).toMatch(/MySql\.Data is denied: GPL-2\.0-only/);
+    expect(auditPackage({ id: 'mysql.entityframeworkcore', version: '10.0.0' }, () => undefined).problem).toMatch(/is denied: GPL/);
+    const mit = files({ 'mysqlconnector.nuspec': nuspec('<license type="expression">MIT</license>') });
+    expect(auditPackage({ id: 'MySqlConnector', version: '2.5.0' }, mit).problem).toBeUndefined();
+  });
+
   it('allows SPDX expressions of allowed licences: OR needs one allowed side, AND every side', () => {
     expect(spdxExpressionProblem('MIT')).toBeUndefined();
     expect(spdxExpressionProblem('MIT OR GPL-3.0-only')).toBeUndefined();

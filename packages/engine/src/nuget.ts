@@ -1,3 +1,5 @@
+import { DENIED_NUGET_DB_PACKAGES } from './nuget-db.ts';
+
 /**
  * The NuGet packages a C# catalog never offers (plan 10a, licence policy §2.2), by exact id (NuGet ids are
  * case-insensitive), with the reason. `harness/nuget-licence-audit.mjs` denies the same ids in the resolved graph.
@@ -21,7 +23,9 @@ export const DENIED_NUGET_PACKAGES: Readonly<Record<string, string>> = {
   'MSTest.Sdk': 'the Microsoft.Testing.Platform profile, against the VSTest runner of the catalog (use MSTest.TestFramework and MSTest.TestAdapter)',
 };
 
-const denied = new Map(Object.entries(DENIED_NUGET_PACKAGES).map(([id, reason]) => [id.toLowerCase(), reason]));
+const denied = new Map(
+  [...Object.entries(DENIED_NUGET_PACKAGES), ...Object.entries(DENIED_NUGET_DB_PACKAGES)].map(([id, reason]) => [id.toLowerCase(), reason]),
+);
 
 /** Why the NuGet package `id` is denied (exact id, any case), or `undefined` when it is allowed. */
 export function deniedNuGetPackage(id: string): string | undefined {
