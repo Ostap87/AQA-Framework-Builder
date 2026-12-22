@@ -42,6 +42,12 @@ export const LICENCE_FILES = {
   'allure.nunit': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
   bogus: { '1fab9d14e83e0f391a1eb6e2de18e0c765eec61cf79e9c84fc45d71211f89e48': 'MIT' }, // 35.6.5
   dotnetenv: { '9ab3a3fef75e67f4181deacce686585dbc552cb80ed5c692ce86ce2344df5bf6': 'MIT' }, // 3.2.0
+  // NUnit.Engine.Api comes with Qase.NUnit.Reporter (plan 10e).
+  'nunit.engine.api': { cdf85295e2d578e0f1cc34ae512706f2b106d55b34ff662bb26b04236abd646f: 'MIT' }, // 3.15.0
+  'qase.apiclient.v1': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
+  'qase.apiclient.v2': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
+  'qase.csharp.commons': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
+  'qase.nunit.reporter': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
   // The native SQLite of EF Core Sqlite 11 on net11.0 (SQLitePCLRaw 3.x): public domain, the one exception (D-17).
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
 };

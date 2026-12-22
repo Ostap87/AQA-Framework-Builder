@@ -4,10 +4,11 @@
  * without a version), the shared properties from `Directory.Build.props`.
  *
  * - `RootNamespace` is the project name without `.Tests`, so the namespaces follow the folders (`<Name>.Pages`).
- * - Global usings: `NUnit.Framework` and, with AwesomeAssertions, `AwesomeAssertions`.
+ * - Global usings: `NUnit.Framework` and, with AwesomeAssertions or Shouldly, `AwesomeAssertions` / `Shouldly`.
  * - `RunSettingsFilePath` points `dotnet test` and the IDEs to `.runsettings` next to the project file.
  * - Every produced file of the project that is not C# (the settings, test data, demo pages) is copied to the build
- *   output, where the tests read it.
+ *   output, where the tests read it; the Snapshooter snapshots (`__snapshots__/`) stay next to their tests, where
+ *   Snapshooter reads them.
  * - With Microsoft.Extensions.Configuration, `UserSecretsId` names the user secrets store of the project.
  */
 import type { NuGetPackage } from '@fb/engine';
@@ -30,7 +31,7 @@ export function csContentFiles(layout: CsLayout, paths: Iterable<string>): strin
   return [...paths]
     .filter((p) => p.startsWith(prefix))
     .map((p) => p.slice(prefix.length))
-    .filter((p) => !p.endsWith('.cs') && !skip.has(p))
+    .filter((p) => !p.endsWith('.cs') && !skip.has(p) && !p.split('/').includes('__snapshots__'))
     .sort(byPath);
 }
 
@@ -46,6 +47,7 @@ export function buildTestsCsproj({ layout, packages, has, paths }: CsprojInput):
   for (const pkg of packages) lines.push(`    <PackageReference Include="${pkg.id}" />`);
   lines.push('  </ItemGroup>', '  <ItemGroup>', '    <Using Include="NUnit.Framework" />');
   if (has['awesome-assertions']) lines.push('    <Using Include="AwesomeAssertions" />');
+  if (has['shouldly']) lines.push('    <Using Include="Shouldly" />');
   lines.push('  </ItemGroup>');
   const content = csContentFiles(layout, paths);
   if (content.length > 0) {

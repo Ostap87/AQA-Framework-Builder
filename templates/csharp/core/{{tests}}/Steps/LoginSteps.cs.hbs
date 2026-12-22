@@ -1,7 +1,7 @@
 {{#if (and has.web project.includeExamples)}}
 using {{cs.name}}.Data;
 using {{cs.name}}.Pages;
-{{#if has.serilog}}
+{{#if has.logging}}
 using {{cs.name}}.Support;
 using Microsoft.Extensions.Logging;
 {{/if}}
@@ -14,7 +14,7 @@ namespace {{cs.name}}.Steps;
 /// </summary>
 public sealed class LoginSteps(IPage page)
 {
-{{#if has.serilog}}
+{{#if has.logging}}
     private static readonly ILogger Log = Logging.For<LoginSteps>();
 
 {{/if}}
@@ -22,7 +22,7 @@ public sealed class LoginSteps(IPage page)
     public async Task<LoginPage> LogInAsync(User user)
     {
         ArgumentNullException.ThrowIfNull(user);
-{{#if has.serilog}}
+{{#if has.logging}}
         Log.LoggingIn(user.Username);
 {{else}}
         await TestContext.Out.WriteLineAsync($"Logging in as {user.Username}");

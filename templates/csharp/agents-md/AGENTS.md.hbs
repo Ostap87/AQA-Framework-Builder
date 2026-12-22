@@ -27,7 +27,7 @@ NUnit{{#if has.web}} with Playwright for .NET (web{{#if has.api}} and API{{/if}}
   settings and `Directory.Packages.props` every package version.
 - `{{cs.testsDir}}/Config/TestSettings.cs`: the settings of the selected environment (`TestSettings.Current`).
 {{#if cs.testRun}}
-- `{{cs.testsDir}}/Support/`: `TestRun` (the base URL){{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}{{#if has.serilog}}, `Logging`{{/if}}.
+- `{{cs.testsDir}}/Support/`: `TestRun` (the base URL){{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}{{#if has.logging}}, `Logging`{{/if}}.
 {{/if}}
 {{#if has.web}}
 - `{{cs.testsDir}}/Pages/`: page objects (locators and async actions){{#if project.includeExamples}}, `Pages/Components/` page components; `Steps/` business steps{{/if}}.

@@ -1,0 +1,46 @@
+id: ms-di
+step: config
+name: Microsoft.Extensions.DependencyInjection
+summary:
+  en: >-
+    Microsoft.Extensions.DependencyInjection 11.0.1: Support/Services.cs builds one service provider for the run, and
+    tests ask it for the settings and helpers they need instead of creating them.
+  uk: >-
+    Microsoft.Extensions.DependencyInjection 11.0.1: Support/Services.cs створює один провайдер сервісів на запуск, і
+    тести беруть у нього потрібні налаштування й помічники замість того, щоб створювати їх самі.
+details:
+  en: >-
+    Why chosen: the dependency injection container of .NET itself (ASP.NET Core and the generic host use it), so the
+    test code wires its parts the way the application does; a shared client or a page factory is registered once
+    with its lifetime. What is generated: Support/Services.cs (Get<T>() and a Register method with the settings of the
+    run as a singleton and, with the examples, the user builder as a transient service) and a test that checks both
+    lifetimes. MIT. When not: the framework is small and static helpers are enough; a container adds a layer to learn.
+  uk: >-
+    Чому обирають: контейнер впровадження залежностей самого .NET (його використовують ASP.NET Core і generic host),
+    тож тестовий код з'єднує свої частини так само, як застосунок; спільний клієнт чи фабрика сторінок реєструються
+    один раз зі своїм часом життя. Що генерується: Support/Services.cs (Get<T>() і метод Register з налаштуваннями
+    запуску як singleton і, з прикладами, builder користувача як transient-сервіс) і тест, який перевіряє обидва часи
+    життя. MIT. Коли не підходить: фреймворк невеликий і статичних помічників достатньо; контейнер додає ще один шар,
+    який треба вивчити.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 11.0.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Extensions.DependencyInjection
+        version: 11.0.1
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/11.0.1
+  - https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection
+docsUrl: https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection
+githubRepo: dotnet/runtime

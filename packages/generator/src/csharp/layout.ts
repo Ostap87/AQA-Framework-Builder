@@ -48,6 +48,12 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'TestCase', 'TestCaseData', 'TestCaseSource', 'TestContext', 'TestDataLoader', 'TestFixture', 'TestRun',
   'TestSettings', 'TestStatus', 'Thread', 'Throws', 'TimeSpan', 'Timeout', 'TimeoutException', 'Type', 'UnsafeFileNameChars', 'Uri', 'UriKind', 'User',
   'UserBuilder', 'Username', 'UsersClient', 'UsersFromJson', 'Values', 'Version', 'ViewportSize',
+  // 10e: data files, DI, NLog, Shouldly, Snapshooter.
+  'AutoFixture', 'CamelCaseNamingConvention', 'ConsoleTarget', 'CsvHelper', 'CsvReader', 'CsvTestData',
+  'DeserializerBuilder', 'ExcelTestData', 'FileTarget', 'Fixture', 'FormatException', 'ILoggerFactory',
+  'IServiceCollection', 'Layout', 'LoggerFactory', 'LoggingConfiguration', 'MemoryStream', 'MiniExcelLib', 'MiniExcelV2',
+  'NLog', 'Provider', 'ServiceCollection', 'ServiceProvider', 'Services', 'Should', 'Snapshooter', 'Snapshot',
+  'UsersFromCsv', 'UsersFromYaml', 'YamlDotNet', 'YamlTestData',
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */

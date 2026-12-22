@@ -26,4 +26,38 @@ public static class Logging
 
     public static Microsoft.Extensions.Logging.ILogger For<T>() => Factory.Value.CreateLogger<T>();
 }
+{{else if has.nlog}}
+using Microsoft.Extensions.Logging;
+using NLog.Config;
+using NLog.Extensions.Logging;
+using NLog.Targets;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// The loggers of the framework: Microsoft.Extensions.Logging loggers written by NLog to the console and to a daily
+/// file logs/tests-&lt;date&gt;.log next to the test assembly. Create a logger once per class:
+/// <c>private static readonly ILogger Log = Logging.For&lt;MyClass&gt;();</c>
+/// </summary>
+public static class Logging
+{
+    private const string Layout =
+        "${longdate} [${level:uppercase=true}] ${logger:shortName=true}: ${message}${onexception:${newline}${exception:format=tostring}}";
+
+    private static readonly Lazy<ILoggerFactory> Factory = new(() =>
+    {
+        var config = new LoggingConfiguration();
+        var console = new ConsoleTarget("console") { Layout = Layout };
+        var file = new FileTarget("file")
+        {
+            FileName = Path.Combine(AppContext.BaseDirectory, "logs", "tests-${shortdate}.log"),
+            Layout = Layout,
+        };
+        config.AddRule(NLog.LogLevel.Info, NLog.LogLevel.Fatal, console);
+        config.AddRule(NLog.LogLevel.Info, NLog.LogLevel.Fatal, file);
+        return LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Information).AddNLog(config));
+    });
+
+    public static ILogger For<T>() => Factory.Value.CreateLogger<T>();
+}
 {{/if}}

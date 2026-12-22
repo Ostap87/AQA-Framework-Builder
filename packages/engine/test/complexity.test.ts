@@ -130,11 +130,13 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     expect(limits.moderate).toBe(Math.floor(defaults.score * 1.25));
     expect(defaults.level).toBe('moderate');
     expect(score(c.starters!.find((s) => s.id === 'minimal')!.choices).level).toBe('lean');
-    // The fullest 10a selection (every option, one tutorial language) stays moderate: nothing in 10a goes beyond the defaults' kind.
+    // The fullest selection (every option, the first of a single-select step, one tutorial language) is heavy since 10e:
+    // data files, DI, TMS and the second report go well beyond the defaults' kind.
     const all: Record<string, string[]> = {};
-    for (const o of c.options) (all[o.step] ??= []).push(o.id);
+    const single = new Set(c.steps.filter((s) => s.select === 'single').map((s) => s.id));
+    for (const o of c.options) if (!(single.has(o.step) && all[o.step]?.length)) (all[o.step] ??= []).push(o.id);
     all['learning'] = ['tutorial-en'];
-    expect(score(all).level).toBe('moderate');
+    expect(score(all).level).toBe('heavy');
   });
 });
 

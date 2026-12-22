@@ -1,7 +1,7 @@
 {{#if (and has.restsharp project.includeExamples)}}
 using System.Globalization;
 using {{cs.name}}.Data;
-{{#if has.serilog}}
+{{#if has.logging}}
 using {{cs.name}}.Support;
 using Microsoft.Extensions.Logging;
 {{/if}}
@@ -15,14 +15,14 @@ namespace {{cs.name}}.Api;
 /// </summary>
 public sealed class UsersClient(RestClient client)
 {
-{{#if has.serilog}}
+{{#if has.logging}}
     private static readonly ILogger Log = Logging.For<UsersClient>();
 
 {{/if}}
     public Task<RestResponse<User>> GetUserAsync(int id)
     {
         var resource = "api/users/" + id.ToString(CultureInfo.InvariantCulture);
-{{#if has.serilog}}
+{{#if has.logging}}
         Log.SendingRequest("GET", resource);
 {{/if}}
         return client.ExecuteGetAsync<User>(new RestRequest(resource));
@@ -31,7 +31,7 @@ public sealed class UsersClient(RestClient client)
     public Task<RestResponse<User>> CreateUserAsync(User user)
     {
         var request = new RestRequest("api/users").AddJsonBody(user);
-{{#if has.serilog}}
+{{#if has.logging}}
         Log.SendingRequest("POST", "api/users");
 {{/if}}
         return client.ExecutePostAsync<User>(request);

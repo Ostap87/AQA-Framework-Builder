@@ -1,0 +1,45 @@
+id: data-yaml
+step: data
+name: YAML test data files (YamlDotNet)
+summary:
+  en: >-
+    YamlDotNet 18.1.2 reads test data from YAML files: Data/YamlTestData.cs, TestData/users.yaml and a data-driven test
+    that runs once per user of the file.
+  uk: >-
+    YamlDotNet 18.1.2 читає тестові дані з YAML-файлів: Data/YamlTestData.cs, TestData/users.yaml і тест, керований
+    даними, який запускається окремо для кожного користувача з файлу.
+details:
+  en: >-
+    Why chosen: YAML keeps nested data readable and allows comments, so a data file can explain its cases;
+    YamlDotNet is the standard YAML library for .NET. What is generated: Data/YamlTestData.cs (deserialises a file of
+    TestData/ into any type; the keys are camelCase, like the JSON files), TestData/users.yaml (copied to the build
+    output) and a test with [TestCaseSource] over it. MIT. When not: the data is a flat table (CSV is simpler) or
+    the team already keeps it in JSON.
+  uk: >-
+    Чому обирають: YAML лишає вкладені дані читабельними й дозволяє коментарі, тож файл даних може пояснювати свої
+    випадки; YamlDotNet — стандартна бібліотека YAML для .NET. Що генерується: Data/YamlTestData.cs (десеріалізує файл
+    із TestData/ у будь-який тип; ключі в camelCase, як у JSON-файлах), TestData/users.yaml (копіюється у вихідну теку
+    збірки) і тест із [TestCaseSource] над ним. MIT. Коли не підходить: дані — пласка таблиця (CSV простіший) або
+    команда вже тримає їх у JSON.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 18.1.2
+    artifacts: []
+    nuget:
+      - id: YamlDotNet
+        version: 18.1.2
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/YamlDotNet/18.1.2
+  - https://github.com/aaubry/YamlDotNet
+docsUrl: https://github.com/aaubry/YamlDotNet/wiki
+githubRepo: aaubry/YamlDotNet

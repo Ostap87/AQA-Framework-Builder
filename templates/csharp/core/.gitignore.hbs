@@ -8,6 +8,10 @@ TestResults/
 allure-results/
 allure-report/
 logs/
+{{#if has.snapshot}}
+# Snapshooter: the actual value of a failed snapshot test, for review (the approved files are in __snapshots__/)
+__mismatch__/
+{{/if}}
 
 # Reqnroll code-behind (generated under obj/ by Directory.Build.props; never committed)
 *.feature.cs

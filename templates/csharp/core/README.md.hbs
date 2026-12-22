@@ -129,10 +129,10 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if has.web}}, BaseTest{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.serilog}}, logging{{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if has.web}}, BaseTest{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
 {{else}}
-{{#if has.serilog}}
-  Support/                      logging
+{{#if (or has.logging has.msDi)}}
+  Support/                      {{listOf has.logging "logging" has.msDi "Services (dependency injection)"}}
 {{/if}}
 {{/if}}
 {{#if has.web}}
@@ -144,11 +144,13 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{#if has.api}}
   Api/                          API clients (service objects)
 {{/if}}
-{{#if (or project.includeExamples has.dataJson)}}
+{{#if (or has.dataCsv has.dataYaml has.dataExcel)}}
+  Data/                         test data: {{listOf project.includeExamples "the User record" project.includeExamples "UserBuilder" has.dataJson "TestDataLoader" has.dataCsv "CsvTestData" has.dataYaml "YamlTestData" has.dataExcel "ExcelTestData"}}
+{{else if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
 {{/if}}
-{{#if has.dataJson}}
-  TestData/                     JSON test data, copied next to the tests
+{{#if (or has.dataJson has.dataCsv has.dataYaml has.dataExcel)}}
+  TestData/                     {{listOf has.dataJson "JSON" has.dataCsv "CSV" has.dataYaml "YAML" has.dataExcel "Excel"}} test data, copied next to the tests
 {{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
@@ -188,6 +190,53 @@ after another.
 
 Add an environment by adding `appsettings.<name>.json`; add a setting as a property of `TestSettings` and a key of
 `appsettings.json`. Keep secrets out of the JSON files.
+{{#if has.msDi}}
+
+### Dependency injection
+
+`Support/Services.cs` builds one service provider for the run (Microsoft.Extensions.DependencyInjection): a test asks it
+for what it needs, for example `Services.Get<TestSettings>()`. Register your clients and helpers in `Register`: a singleton
+is shared by every test, a transient service is new on every request.
+{{/if}}
+{{#if (or has.dataCsv has.dataYaml has.dataExcel has.autofixture)}}
+
+## Test data
+
+{{#if has.dataCsv}}
+- **CSV** (CsvHelper): `CsvTestData.Load("users.csv", row => new User { Username = row.GetString("username") })` reads a
+  file of `TestData/` row by row; the first row is the header.
+{{/if}}
+{{#if has.dataYaml}}
+- **YAML** (YamlDotNet): `YamlTestData.Load<List<User>>("users.yaml")` reads a file of `TestData/` into objects; the keys
+  are camelCase.
+{{/if}}
+{{#if has.dataExcel}}
+- **Excel** (MiniExcel): `ExcelTestData.Load<User>("users.xlsx")` reads the first sheet of a workbook of `TestData/`, whose
+  first row names the properties; `ExcelTestData.Write` creates a workbook.
+{{/if}}
+{{#if has.autofixture}}
+- **AutoFixture**: `new Fixture().Create<User>()` fills every property with a unique, meaningless value; a test sets only
+  what it checks (`with { Password = "" }`).
+{{/if}}
+
+The files of `TestData/` are copied next to the test assembly on build; add a file there and read it by its name.
+{{/if}}
+{{#if (or has.shouldly has.snapshot)}}
+
+## Assertions
+
+{{#if has.shouldly}}
+- **Shouldly** (a global using): `user.Username.ShouldBe("alice")`, `roles.ShouldContain("editor")`,
+  `Should.Throw<FormatException>(...)`; the failure message names the checked expression.{{#if project.includeExamples}} Examples:
+  `Tests/Assertions/ShouldlyExamplesTests.cs`.{{/if}}
+{{/if}}
+{{#if has.snapshot}}
+- **Snapshots** (Snapshooter): `Snapshot.Match(actual)` compares the object, as JSON, with
+  `__snapshots__/<Class>.<Method>.snap` next to the test class; a missing snapshot is written on the first run (commit
+  it). A difference fails the test and writes the actual JSON to `__snapshots__/__mismatch__/` (ignored by git): copy it over the
+  snapshot if the change is right.
+{{/if}}
+{{/if}}
 
 ## Reports
 
@@ -203,12 +252,15 @@ Allure (Allure.NUnit): the test classes carry `[AllureNUnit]`, and every run wri
 test assembly (`allureConfig.json`). Show the report with the Allure command line (a separate install, Java 8+):
 `allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`.
 {{/if}}
-{{#if has.serilog}}
+{{#if has.logging}}
 
 ## Logging
 
-`Support/Logging.cs` gives Microsoft.Extensions.Logging loggers written by Serilog to the console and to
+`Support/Logging.cs` gives Microsoft.Extensions.Logging loggers written by {{#if has.serilog}}Serilog{{else}}NLog{{/if}} to the console and to
 `logs/tests-<date>.log` next to the test assembly: `private static readonly ILogger Log = Logging.For<MyClass>();`.
+{{#if has.nlog}}
+The targets and the layout are configured in code (`LoggingConfiguration`), so no `NLog.config` file is needed.
+{{/if}}
 {{#if project.includeExamples}}
 The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, generated at compile time).
 {{/if}}

@@ -1,0 +1,28 @@
+{{#if has.dataExcel}}
+using MiniExcelLib;
+using MiniExcelLib.OpenXml;
+
+namespace {{cs.name}}.Data;
+
+/// <summary>
+/// Reads and writes Excel workbooks (.xlsx) with MiniExcel: the first row of the first sheet names the properties of
+/// the records, for example <c>ExcelTestData.Load&lt;User&gt;("users.xlsx")</c> for a workbook of TestData/ (copied
+/// next to the test assembly by the project file).
+/// </summary>
+public static class ExcelTestData
+{
+    public static IReadOnlyList<T> Load<T>(string file)
+        where T : class, new()
+    {
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "TestData", file));
+        return Read<T>(stream);
+    }
+
+    public static IReadOnlyList<T> Read<T>(Stream stream)
+        where T : class, new() =>
+        MiniExcelV2.Importers.GetOpenXmlImporter().Query<T>(stream).ToList();
+
+    public static void Write<T>(Stream stream, IEnumerable<T> records) =>
+        MiniExcelV2.Exporters.GetOpenXmlExporter().Export(stream, records);
+}
+{{/if}}
