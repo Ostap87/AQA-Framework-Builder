@@ -12,6 +12,30 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.32 - 2026-12-21
+
+New option Loadable Component (Selenium only): LoginPageLoadable with load() and isLoaded() and a smoke test. The README gets an "Architecture and patterns" section: the built-in patterns of the project (Page Object, Base Page, Page Component, Facade, Template Method, the factories, Builder, Service Object, Strategy, Singleton configuration, listeners, and the Appium Screen Object, Base Screen and MobileDriverFactory), the chosen ones and the ones deliberately not used, with the reason. Page Factory is marked as legacy in the Selenium documentation. _(Design patterns parity across Java, TypeScript and Python)_
+
+- Loadable Component needs Selenium WebDriver and is disabled with Serenity BDD, like Page Factory. Without examples it adds no class, and the README describes the pattern without naming example classes.
+- "Deliberately not used" names a Singleton WebDriver, assertions in page objects, and Thread.sleep or implicit waits, each with the reason.
+- The patterns decision record (adr) lists the built-in patterns that apply to the selection, the same ones as the README and the wizard: UI patterns only with a UI engine, example-only patterns only with the examples, Strategy only with two or more web engines, Facade not with BDD.
+- The wizard shows the "Always included" patterns above the option cards, as a collapsible list with a count (open in learning mode), and lists only the patterns that apply to the selection; a neutral hint explains that the options of a step with a default replace it rather than add to it.
+- Only generated files change (README.md, the patterns ADR; new files with Loadable Component); no versions change.
+
+### Added
+
+- **Loadable Component** (`loadable-component`), step `patterns`: n/a.
+
+### Changed
+
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
+- **Appium — Android (UiAutomator2)** (`appium-android`): generated output changed (see the notes).
+- **Appium — iOS (XCUITest)** (`appium-ios`): generated output changed (see the notes).
+- **Page Factory** (`page-factory`): generated output changed (see the notes).
+- **Playwright for Java** (`playwright`): generated output changed (see the notes).
+- **Selenide** (`selenide`): generated output changed (see the notes).
+- **Selenium WebDriver 4** (`selenium`): generated output changed (see the notes).
+
 ## 2026.12.31 - 2026-12-21
 
 GitHub Actions: projects with containers or Docker-tagged tests get a nightly and manual `docker` job (30-minute timeout, read-only token) that validates `docker-compose.yml`, builds the Dockerfile under a local tag (never pushed) and, only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, runs the `docker` profile on the environment of the run; without it the job installs nothing and says in its summary how to enable the tests. README (HashiCorp Vault): the BUSL-1.1 licence, switching to OpenBao, and, with GitHub Actions, logging in to Vault through GitHub OIDC with a dedicated audience and claims pinned to an environment or branch instead of a long-lived token. _(Docker job in GitHub Actions and the Vault README (F2, F6, F7))_

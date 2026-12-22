@@ -3,11 +3,11 @@ step: web
 name: Selenium WebDriver tests
 summary:
   en: >-
-    Browser tests with Selenium 4.55.0: a pytest fixture driver for Chrome, Edge or Firefox (BROWSER), page objects
-    for the demo pages, a login test marked smoke and a screenshot of every failed test.
+    Browser tests with Selenium 4.55.0: a pytest fixture driver for Chrome, Edge or Firefox (BROWSER) and a screenshot
+    of every failed test; the example tests add page objects for the demo pages and a login test marked smoke.
   uk: >-
-    Браузерні тести із Selenium 4.55.0: фікстура pytest driver для Chrome, Edge чи Firefox (BROWSER), page object для
-    демосторінок, тест входу з маркером smoke і знімок екрана кожного тесту, що впав.
+    Браузерні тести із Selenium 4.55.0: фікстура pytest driver для Chrome, Edge чи Firefox (BROWSER) і знімок екрана
+    кожного тесту, що впав; приклади тестів додають page object для демосторінок і тест входу з маркером smoke.
 details:
   en: >-
     Why chosen: Selenium WebDriver is the W3C standard for browser automation and drives the browsers installed on

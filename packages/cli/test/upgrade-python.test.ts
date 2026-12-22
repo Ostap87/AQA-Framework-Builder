@@ -120,7 +120,8 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect([0, 3], result.err).toContain(result.code);
     const report = read(dir, 'UPGRADE.md');
     expect(report).toContain('- 2026.12.10 (');
-    expect(report).toMatch(/Your options changed in these releases:\n\n- SNMP \(pysnmp\) \(snmp\)\n/);
+    // 2026.12.12 (design patterns parity) changed the output of Playwright browser tests too.
+    expect(report).toMatch(/Your options changed in these releases:\n\n- Playwright browser tests \(playwright-web\)\n- SNMP \(pysnmp\) \(snmp\)\n/);
   });
 
   it('uv: a new Python version updates .python-version and pyproject.toml', async () => {

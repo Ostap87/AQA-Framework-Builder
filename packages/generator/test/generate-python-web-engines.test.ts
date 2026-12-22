@@ -54,6 +54,12 @@ const HOSTED_CI: Record<string, { file: string; vcs: string }> = {
 const CHROME_DEB = 'https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb';
 
 describe('selenium (plan 9g, L1)', () => {
+  it('the README patterns section says that every test gets its own browser', () => {
+    expect(text(gen(SELENIUM), 'README.md')).toContain(
+      '- **Test isolation**: every test gets its own fixtures, including its own browser (a Selenium session from the `driver` fixture); tests share',
+    );
+  });
+
   it('pins selenium 4.55.0 and brings no Playwright: no package, file, PW_CHANNEL or option', () => {
     const tree = gen(SELENIUM);
     const pyproject = text(tree, 'pyproject.toml');

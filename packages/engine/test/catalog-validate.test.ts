@@ -475,6 +475,56 @@ describe('validateCatalog', () => {
     });
   });
 
+  describe('always-included items (appliesWhen)', () => {
+    const item = (anyOf: string[]) => ({ id: 'base-page', title: i18n('Base Page'), summary: i18n('x'), appliesWhen: { anyOf } });
+
+    it('accepts appliesWhen options of the catalog and reports an unknown one', () => {
+      expect(validateCatalog(catalog({ steps: [step({ defaults: [item(['java-21'])] })] }), schemas)).toEqual([]);
+
+      expect(validateCatalog(catalog({ steps: [step({ defaults: [item(['ghost'])] })] }), schemas)).toEqual([
+        expect.objectContaining({
+          message: "always-included item 'base-page': unknown option 'ghost' in appliesWhen",
+          entity: 'step',
+          entityId: 'build',
+          pointer: '/defaults/0/appliesWhen/anyOf/0',
+        }),
+      ]);
+    });
+
+    it('reports a min above the anyOf options and an examples option outside anyOf', () => {
+      const bad = { ...item(['java-21']), appliesWhen: { anyOf: ['java-21'], min: 2, examples: ['java-17'] } };
+      expect(validateCatalog(catalog({ steps: [step({ defaults: [bad] })] }), schemas)).toEqual([
+        expect.objectContaining({
+          message: "always-included item 'base-page': appliesWhen min 2 exceeds its 1 anyOf options",
+          pointer: '/defaults/0/appliesWhen/min',
+        }),
+        expect.objectContaining({
+          message: "always-included item 'base-page': examples option 'java-17' is not in its appliesWhen anyOf",
+          pointer: '/defaults/0/appliesWhen/examples/0',
+        }),
+      ]);
+    });
+
+    it('reports an unknown noneOf option and one that is also in anyOf', () => {
+      const bad = { ...item(['java-21']), appliesWhen: { anyOf: ['java-21'], noneOf: ['java-8', 'java-21'] } };
+      expect(validateCatalog(catalog({ steps: [step({ defaults: [bad] })] }), schemas)).toEqual([
+        expect.objectContaining({
+          message: "always-included item 'base-page': unknown option 'java-8' in appliesWhen noneOf",
+          pointer: '/defaults/0/appliesWhen/noneOf/0',
+        }),
+        expect.objectContaining({
+          message: "always-included item 'base-page': option 'java-21' is in both anyOf and noneOf",
+          pointer: '/defaults/0/appliesWhen/noneOf/1',
+        }),
+      ]);
+    });
+
+    it('checks the appliesWhen schema', () => {
+      const bad = { id: 'base-page', title: i18n('Base Page'), summary: i18n('x'), appliesWhen: { allOf: ['java-21'] } };
+      expect(messages(catalog({ steps: [step({ defaults: [bad as never] })] }))).toMatch(/appliesWhen|additional/);
+    });
+  });
+
   describe('domain presets (plan 3l)', () => {
     const preset = (over: Partial<Preset> = {}): Preset => ({
       id: 'medical',

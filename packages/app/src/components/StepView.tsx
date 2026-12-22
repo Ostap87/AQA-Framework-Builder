@@ -1,5 +1,6 @@
 import { useContext, useId } from 'react';
 import type { Ref } from 'react';
+import { defaultApplies } from '@fb/engine';
 import type { Catalog, I18n, Option, OptionId, OptionState, Step, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { CompareTable } from './CompareTable.tsx';
@@ -18,11 +19,18 @@ export interface StepViewProps {
   recommendation?: (optionId: OptionId) => { domain: string; reason: I18n } | undefined;
   /** Learning mode (plan 5d): show the step's `learn` text and open the details of every option. */
   learning?: boolean;
+  /** The options chosen on every step: an always-included item with `appliesWhen` is listed only while it applies. */
+  selected?: OptionId[];
+  /** Whether the project includes example tests; some always-included items exist only in the examples. */
+  includeExamples?: boolean;
 }
 
-/** A catalog step: heading, selection hint, the comparison disclosure, then one card per visible option. */
+/** An "Always included" list this long starts collapsed (outside learning mode), so the options stay near the top. */
+const COLLAPSE_DEFAULTS_FROM = 4;
+
+/** A catalog step: heading, selection hint, what every project already includes, the comparison disclosure, then one card per visible option. */
 export function StepView(props: StepViewProps) {
-  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false } = props;
+  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false, selected, includeExamples = true } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -57,7 +65,7 @@ export function StepView(props: StepViewProps) {
     );
   };
   const groups = step.groups ?? [];
-  const defaults = step.defaults ?? [];
+  const defaults = (step.defaults ?? []).filter((d) => selected === undefined || defaultApplies(d, selected, includeExamples));
   const sections = groups.flatMap((g) => {
     const members = visible.filter((o) => o.group === g.id);
     if (members.length === 0) return [];
@@ -109,6 +117,25 @@ export function StepView(props: StepViewProps) {
       <p className="step-hint" id={hintId}>
         {hint}
       </p>
+      {defaults.length > 0 && (
+        <section className="step-defaults" aria-labelledby={`${id}-defaults`}>
+          <details key={step.id} open={learning || defaults.length < COLLAPSE_DEFAULTS_FROM}>
+            <summary>
+              <span id={`${id}-defaults`}>
+                {t('step.defaults')} ({defaults.length})
+              </span>
+            </summary>
+            <p className="step-hint">{t('step.defaultsHint')}</p>
+            <ul>
+              {defaults.map((d) => (
+                <li key={d.id}>
+                  <strong>{d.title[lang]}</strong>: {d.summary[lang]}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      )}
       <CompareTable stepTitle={step.title[lang]} options={visible} optionName={optionName} language={catalog.language} criteria={step.criteria} metrics={catalog.metrics} />
       <div
         className={groups.length > 0 ? 'card-groups' : 'cards'}
@@ -127,19 +154,6 @@ export function StepView(props: StepViewProps) {
         )}
         {none}
       </div>
-      {defaults.length > 0 && (
-        <section className="step-defaults" aria-labelledby={`${id}-defaults`}>
-          <h3 id={`${id}-defaults`}>{t('step.defaults')}</h3>
-          <p className="step-hint">{t('step.defaultsHint')}</p>
-          <ul>
-            {defaults.map((d) => (
-              <li key={d.id}>
-                <strong>{d.title[lang]}</strong>: {d.summary[lang]}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </section>
   );
 }

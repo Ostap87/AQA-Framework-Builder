@@ -3,12 +3,12 @@ step: web
 name: WebdriverIO
 summary:
   en: >-
-    Browser tests with WebdriverIO 10.2.0 in standalone mode (remote()), run by the chosen test runner: page objects for
-    the demo pages and a login test tagged @smoke. BROWSER picks Chrome, Edge or Firefox; the driver is downloaded on
+    Browser tests with WebdriverIO 10.2.0 in standalone mode (remote()), run by the chosen test runner; the example tests
+    add page objects for the demo pages and a login test tagged @smoke. BROWSER picks Chrome, Edge or Firefox; the driver is downloaded on
     first use.
   uk: >-
-    Браузерні тести з WebdriverIO 10.2.0 в автономному режимі (remote()), які запускає обраний тест-раннер: page object
-    для демо-сторінок і тест входу з тегом @smoke. BROWSER обирає Chrome, Edge або Firefox; драйвер завантажується під
+    Браузерні тести з WebdriverIO 10.2.0 в автономному режимі (remote()), які запускає обраний тест-раннер; приклади
+    тестів додають page object для демо-сторінок і тест входу з тегом @smoke. BROWSER обирає Chrome, Edge або Firefox; драйвер завантажується під
     час першого запуску.
 details:
   en: >-

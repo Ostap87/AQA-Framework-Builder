@@ -70,7 +70,7 @@ describe('Patterns step', () => {
     expect(steps.slice(-8)).toEqual(['tms', 'nonfunctional', 'patterns', 'vcs', 'ci', 'quality', 'infrastructure', 'learning']);
     expect(catalog.steps.find((s) => s.id === 'patterns')).toMatchObject({ select: 'multi', required: false, order: 20 });
     expect(defaultSelection(catalog, project).choices['patterns']).toEqual(['adr', 'agents-md']);
-    expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['adr', 'agents-md', 'object-mother', 'page-factory', 'screenplay']);
+    expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['adr', 'agents-md', 'loadable-component', 'object-mother', 'page-factory', 'screenplay']);
   });
 
   it('adds no artifact to the build', () => {
@@ -111,6 +111,32 @@ describe('Page Factory', () => {
   });
 });
 
+describe('Loadable Component', () => {
+  it('needs Selenium (fix on the web step) and is disabled with Serenity BDD', () => {
+    const noSelenium = stateOf({ web: ['playwright'] }, 'loadable-component');
+    if (noSelenium?.state !== 'disabled') throw new Error(`expected disabled, got ${noSelenium?.state}`);
+    expect(noSelenium.reasons.some((r) => r.fixStep === 'web')).toBe(true);
+    const serenity = stateOf({ web: ['selenium'], approach: ['serenity'] }, 'loadable-component');
+    if (serenity?.state !== 'disabled') throw new Error(`expected disabled, got ${serenity?.state}`);
+    expect(serenity.reasons.some((r) => r.fixStep === 'approach')).toBe(true);
+  });
+
+  it('adds LoginPageLoadable and a smoke test for the runner; Cucumber gets no test', () => {
+    for (const runner of ['junit6', 'testng']) {
+      const tree = treeOf({ runner: [runner], web: ['selenium'], patterns: ['loadable-component'] });
+      expect(text(tree, `${PAGES}/LoginPageLoadable.java`)).toContain('extends LoadableComponent<LoginPageLoadable>');
+      const test = text(tree, `${TESTS}/ui/selenium/LoadableComponentTest.java`);
+      expect(test, runner).toContain(runner === 'testng' ? 'groups = "smoke"' : '@Tag("smoke")');
+      expect(text(tree, 'README.md'), runner).toContain('### Loadable Component');
+    }
+    const cucumber = treeOf({ approach: ['cucumber'], web: ['selenium'], patterns: ['loadable-component'] });
+    expect(cucumber.has(`${PAGES}/LoginPageLoadable.java`)).toBe(true);
+    expect(cucumber.has(`${TESTS}/ui/selenium/LoadableComponentTest.java`)).toBe(false);
+    const plain = treeOf({ web: ['selenium'], patterns: [] });
+    expect(plain.has(`${PAGES}/LoginPageLoadable.java`)).toBe(false);
+    expect(text(plain, 'README.md')).not.toContain('### Loadable Component');
+  });
+});
 describe('Object Mother', () => {
   it('adds UserMother to core.data and a smoke test for the runner', () => {
     for (const runner of ['junit6', 'testng']) {
@@ -227,6 +253,37 @@ describe('Architecture decision records (plan 3f, R-P2/R-P3)', () => {
     expect(text(tree, 'AGENTS.md')).toContain('`docs/adr/`');
   });
 
+  it('the patterns record lists the built-in patterns that apply to the selection', () => {
+    const recordOf = (choices: Record<string, string[]>) => adrRecords(resolve(catalog, selectionOf(choices))).find((r) => r.file.endsWith('-patterns'))!;
+    const web = recordOf({ web: ['selenium'] });
+    expect(web.builtIn.map((b) => b.title)).toContain('Page Component');
+    expect(recordOf({ web: [] }).builtIn.map((b) => b.title)).not.toContain('Page Component');
+    expect(adrRecords(resolve(catalog, selectionOf({}))).find((r) => r.file.endsWith('-api'))?.builtIn).toEqual([]);
+    expect(web.builtIn.map((b) => b.title)).toContain('Driver factory (Factory Method)');
+    const apiOnly = recordOf({ web: [], api: ['rest-assured'] }).builtIn;
+    expect(apiOnly.map((b) => b.title)).toContain('Service Object');
+    expect(apiOnly.map((b) => b.title)).not.toContain('Driver factory (Factory Method)');
+    for (const b of apiOnly) expect(b.summary, b.title).not.toMatch(/browser|driver|screenshot|page/i);
+    const tree = treeOf({ web: ['selenium'] });
+    expect(text(tree, `docs/adr/${web.file}.md`)).toContain('* Page Component: ');
+  });
+
+  it('the built-in list follows the README: example-only patterns need the examples, Strategy needs two web engines', () => {
+    const titlesOf = (choices: Record<string, string[]>, includeExamples = true) => {
+      const base = defaultSelection(catalog, { ...project, includeExamples });
+      const resolved = resolve(catalog, { ...base, choices: { ...base.choices, ...choices } });
+      return adrRecords(resolved).find((r) => r.file.endsWith('-patterns'))!.builtIn.map((b) => b.title);
+    };
+    const one = titlesOf({ web: ['selenium'], api: ['rest-assured'] });
+    expect(one).toEqual(expect.arrayContaining(['Page Object', 'Page Component', 'Fluent interface', 'Service Object']));
+    expect(one).not.toContain('Strategy');
+    expect(titlesOf({ web: ['selenium', 'playwright'] })).toContain('Strategy');
+    const bare = titlesOf({ web: ['selenium'], api: ['rest-assured'] }, false);
+    expect(bare).toContain('Base Page');
+    for (const title of ['Page Object', 'Page Component', 'Fluent interface', 'Facade (steps layer)', 'Service Object']) expect(bare).not.toContain(title);
+    expect(one).toContain('Facade (steps layer)');
+    for (const approach of ['cucumber', 'serenity']) expect(titlesOf({ web: ['selenium'], approach: [approach] }), approach).not.toContain('Facade (steps layer)');
+  });
   it('without the adr option there is no docs/adr and no README section', () => {
     const tree = treeOf({ patterns: ['agents-md'] });
     expect(adrPaths(tree)).toEqual([]);
@@ -296,11 +353,15 @@ describe('Default patterns (plan 3d4, R-P3/R-P5/R-P6/R-P7)', () => {
   it('the README always lists the default patterns, only those that exist in the project', () => {
     const plain = text(treeOf({ web: ['selenium'], api: ['rest-assured'] }), 'README.md');
     expect(plain).toContain('## Architecture and patterns');
-    expect(plain).toContain('### Default patterns');
-    for (const p of ['**Page Component**', '**Facade (steps layer)**', '**Builder**', '**Service Object**', '`DriverFactory`', 'SeleniumTest'])
+    expect(plain).toContain('### Built-in patterns');
+    for (const p of ['**Base Page**', '**Page Component**', '**Facade (steps layer)**', '**Builder**', '**Service Object**', '`DriverFactory`', 'SeleniumTest'])
       expect(plain, p).toContain(p);
     expect(plain).not.toContain('**Strategy**');
     expect(plain).not.toContain('PlaywrightFactory');
+    expect(plain).toContain('### Deliberately not used');
+    expect(plain).toContain('**Singleton WebDriver**');
+    expect(plain).not.toContain('they are Selenium API');
+    expect(text(treeOf({ web: ['playwright'] }), 'README.md')).toContain('they are Selenium API');
     const multi = text(treeOf({ web: ['playwright', 'selenium'] }), 'README.md');
     expect(multi).toContain('**Strategy**');
     expect(multi).toContain('`PlaywrightFactory`');
@@ -309,9 +370,25 @@ describe('Default patterns (plan 3d4, R-P3/R-P5/R-P6/R-P7)', () => {
     expect(bdd).not.toContain('**Template Method**');
     const bare = generate(resolve(catalog, defaultSelection(catalog, { ...project, includeExamples: false })), templates, META);
     const bareReadme = text(bare, 'README.md');
-    expect(bareReadme).toContain('### Default patterns');
+    expect(bareReadme).toContain('### Built-in patterns');
     expect(bareReadme).not.toContain('**Page Component**');
     expect(bareReadme).not.toContain('**Service Object**');
+    const mobile = text(treeOf({ mobile: ['appium-android'] }), 'README.md');
+    for (const p of ['**Screen Object**', '**Base Screen**', '`MobileDriverFactory`']) expect(mobile, p).toContain(p);
+    expect(plain).not.toContain('MobileDriverFactory');
+  });
+
+  it('without examples the Page Factory and Loadable Component sections name no example class', () => {
+    const base = defaultSelection(catalog, { ...project, includeExamples: false });
+    const selection = { ...base, choices: { ...base.choices, web: ['selenium'], patterns: ['page-factory', 'loadable-component'] } };
+    const readme = text(generate(resolve(catalog, selection), templates, META), 'README.md');
+    const section = (md: string, heading: string): string => md.slice(md.indexOf(heading)).split(/\n#{2,3} /)[0]!;
+    expect(readme).toContain('### Loadable Component');
+    expect(readme).toContain('With this option, Selenium page objects declare');
+    for (const heading of ['### Page Factory', '### Loadable Component'])
+      expect(section(readme, heading), heading).not.toMatch(/LoginPageLoadable|LoadableComponentTest|LoginForm/);
+    const examples = text(treeOf({ web: ['selenium'], patterns: ['page-factory', 'loadable-component'] }), 'README.md');
+    expect(examples).toContain('`ui.selenium.pages.LoginPageLoadable` extends');
   });
 });
 

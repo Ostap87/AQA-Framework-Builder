@@ -25,6 +25,51 @@ defaults:
     summary:
       en: With web tests, one class per page (the pages package) keeps its locators and actions; the tests make the assertions.
       uk: З вебтестами один клас на сторінку (пакет pages) тримає її локатори й дії; перевірки роблять тести.
+    appliesWhen:
+      anyOf: [playwright-web, selenium, seleniumbase, stagehand]
+  - id: base-page
+    title:
+      en: Base Page
+      uk: Base Page
+    summary:
+      en: >-
+        BasePage keeps what every page object shares - the page or the driver, open() of the page's path and the waits:
+        pages/base_page.py with Playwright and, with the examples, pages/selenium/base_page.py with Selenium. With
+        SeleniumBase, its BaseCase is the base.
+      uk: >-
+        BasePage тримає те, що спільне для всіх сторінкових об'єктів, — сторінку чи драйвер, open() шляху сторінки й
+        очікування: pages/base_page.py із Playwright і, з прикладами, pages/selenium/base_page.py із Selenium. Із
+        SeleniumBase базою є його BaseCase.
+    appliesWhen:
+      anyOf: [playwright-web, selenium]
+      examples: [selenium]
+  - id: page-component
+    title:
+      en: Page Component
+      uk: Page Component
+    summary:
+      en: >-
+        In the examples, LoginForm (the components package next to the page objects) is a reusable part of a page with
+        its own locators, searched inside its root element; LoginPage uses it.
+      uk: >-
+        У прикладах LoginForm (пакет components поруч зі сторінковими об'єктами) — повторно використовувана частина
+        сторінки з власними локаторами, які шукаються всередині її кореня; LoginPage її використовує.
+    appliesWhen:
+      anyOf: [playwright-web, selenium]
+      examples: true
+  - id: driver-factory
+    title:
+      en: Driver factory (Factory Method)
+      uk: Фабрика драйвера (Factory Method)
+    summary:
+      en: >-
+        With Selenium, start_driver() (pages/selenium/driver.py) builds the browser that BROWSER names for the driver
+        fixture; pytest-playwright and SeleniumBase start the browser themselves.
+      uk: >-
+        Із Selenium start_driver() (pages/selenium/driver.py) створює браузер, названий у BROWSER, для фікстури driver;
+        pytest-playwright і SeleniumBase запускають браузер самі.
+    appliesWhen:
+      anyOf: [selenium]
   - id: fixtures
     title:
       en: Fixtures (dependency injection)
@@ -39,17 +84,23 @@ defaults:
     summary:
       en: With API tests, UsersApi (the api package) wraps the endpoints, so tests call methods instead of building requests.
       uk: З API-тестами UsersApi (пакет api) обгортає ендпойнти, тож тести викликають методи, а не будують запити.
+    appliesWhen:
+      anyOf: [playwright-request]
   - id: test-isolation
     title:
       en: Test isolation
       uk: Ізоляція тестів
     summary:
-      en: Every web test gets a fresh browser context from pytest-playwright and every API test its own request context; tests share no state.
-      uk: Кожен вебтест отримує новий контекст браузера від pytest-playwright, а кожен API-тест — власний контекст запитів; спільного стану немає.
+      en: >-
+        Every web test gets a fresh browser context from pytest-playwright or its own Selenium browser session (the
+        driver fixture), and every API test gets its own request context; tests share no state.
+      uk: >-
+        Кожен вебтест отримує новий контекст браузера від pytest-playwright або власну сесію браузера Selenium (фікстура
+        driver), а кожен API-тест — власний контекст запитів; спільного стану немає.
   - id: config-module
     title:
-      en: One configuration module
-      uk: Один модуль конфігурації
+      en: One configuration module (Singleton)
+      uk: Один модуль конфігурації (Singleton)
     summary:
       en: config/env.py reads the settings once per process into one typed settings object; nothing else reads os.environ.
       uk: config/env.py один раз на процес читає налаштування в один типізований об'єкт settings; ніщо інше не читає os.environ.
