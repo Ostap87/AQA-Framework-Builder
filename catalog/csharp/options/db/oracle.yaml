@@ -12,20 +12,21 @@ details:
   en: >-
     Why chosen: the official, fully managed driver, published on NuGet. It is free to use under the Oracle Free Use
     Terms and Conditions (FUTC), which is not an open-source license, so it is marked restrictive. Named parameters use
-    a colon (:name), and ADO.NET binds them by position, so the generated code adds them in the order of the SQL. Set
-    DbProvider to oracle and DbConnectionString (TEST_DBCONNECTIONSTRING, a user secret or .env, never Git) to a Oracle
-    database you own: the repository tests create the users table when it is missing and delete only the users they add;
-    without the setting they are ignored. With Testcontainers they run against gvenzl/oracle-free:23-slim-faststart in a
-    container instead, in the Docker run. When not: your policy requires an OSI-approved license.
+    a colon (:name), and ODP.NET binds them by position by default (OracleCommand.BindByName is false), so the generated
+    code adds them in the order of the SQL. Set DbProvider to oracle and DbConnectionString (TEST_DBCONNECTIONSTRING, a
+    user secret or .env, never Git) to an Oracle database you own: the repository tests create the users table when it
+    is missing and delete only the users they add; without the setting they are ignored. With Testcontainers they run
+    against gvenzl/oracle-free:23-slim-faststart in a container instead, in the Docker run. When not: your policy
+    requires an OSI-approved license.
   uk: >-
     Чому обирають: офіційний повністю керований драйвер, опублікований у NuGet. Безкоштовний за умовами Oracle Free Use
     Terms and Conditions (FUTC) — це не ліцензія відкритого коду, тому позначений як обмежувальний. Іменовані параметри
-    пишуться з двокрапкою (:name), а ADO.NET зв'язує їх за позицією, тож згенерований код додає їх у порядку SQL.
-    Задайте DbProvider = oracle і DbConnectionString (TEST_DBCONNECTIONSTRING, секрет користувача чи .env, ніколи не
-    Git) для БД Oracle, яка вам належить: тести репозиторію створюють таблицю users, якщо її немає, і видаляють лише тих
-    користувачів, яких додали; без налаштування вони пропускаються. З Testcontainers вони натомість виконуються на
-    gvenzl/oracle-free:23-slim-faststart у контейнері, у запуску Docker. Коли не підходить: ваша політика вимагає
-    ліцензії, схваленої OSI.
+    пишуться з двокрапкою (:name), а ODP.NET за замовчуванням зв'язує їх за позицією (OracleCommand.BindByName = false),
+    тож згенерований код додає їх у порядку SQL. Задайте DbProvider = oracle і DbConnectionString
+    (TEST_DBCONNECTIONSTRING, секрет користувача чи .env, ніколи не Git) для БД Oracle, яка вам належить: тести
+    репозиторію створюють таблицю users, якщо її немає, і видаляють лише тих користувачів, яких додали; без
+    налаштування вони пропускаються. З Testcontainers вони натомість виконуються на gvenzl/oracle-free:23-slim-faststart
+    у контейнері, у запуску Docker. Коли не підходить: ваша політика вимагає ліцензії, схваленої OSI.
 status: active
 pricing:
   model: free
