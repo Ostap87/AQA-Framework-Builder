@@ -390,7 +390,7 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     const base = combo('cs-selenium-nunit-single');
     const codes = (selection: Selection): string[] => validateSelection(catalog, selection).map((issue) => issue.code);
     expect(codes(base)).toEqual([]);
-    expect(codes({ ...base, choices: { ...base.choices, browsers: ['webkit'] } })).not.toEqual([]);
+    expect(codes({ ...base, choices: { ...base.choices, browsers: ['webkit'] } })).toHaveLength(1);
     for (const runner of ['xunit-v3', 'mstest']) {
       expect(codes({ ...base, choices: { ...base.choices, runner: [runner] } }), runner).not.toEqual([]);
     }
