@@ -38,8 +38,12 @@ constraints:
   - type: requiresAnyOf
     options: [github]
     reason:
-      en: Dependabot version updates run only for repositories hosted on GitHub.
-      uk: Оновлення версій Dependabot працюють лише для репозиторіїв на GitHub.
+      en: >-
+        Dependabot version updates run only for repositories hosted on GitHub. With another host, untick Dependabot
+        in the Code quality step (Renovate is not offered for C# yet).
+      uk: >-
+        Оновлення версій Dependabot працюють лише для репозиторіїв на GitHub. З іншим хостингом зніміть позначку
+        Dependabot на кроці «Якість коду» (Renovate для C# поки не пропонується).
     fixStep: vcs
 default: true
 depth: full
