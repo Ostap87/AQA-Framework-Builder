@@ -1,0 +1,56 @@
+id: mqtt
+step: hardware
+group: protocols
+name: MQTTnet
+summary:
+  en: >-
+    MQTTnet publishes and subscribes to the topics of IoT devices and gateways over MQTT; a generated broker on a local
+    port, built on MQTTnet.Server, lets the smoke tests run without a device or a broker.
+  uk: >-
+    MQTTnet публікує повідомлення в топіки пристроїв IoT і шлюзів та підписується на них через MQTT; згенерований
+    брокер на локальному порту, побудований на MQTTnet.Server, дає smoke-тестам працювати без пристрою й брокера.
+details:
+  en: >-
+    Why chosen: MQTT is the publish-subscribe protocol of IoT devices and gateways, and MQTTnet is the most used MQTT
+    client and broker of .NET, maintained under the .NET Foundation (MIT); it is the MQTT option of the other catalogs.
+    What is generated: Hardware/MqttDevice.cs (connect, subscribe and publish at QoS 1, the received messages in a
+    queue with a timeout, so none is lost before the test asks for it), Hardware/MqttSimulator.cs (an MQTTnet broker on
+    127.0.0.1 and a free port) and, with the examples, a test in which a simulated device sends telemetry and receives
+    a command, with limits. MIT. When not: the devices speak another protocol (OPC UA, Modbus) or the broker is a cloud
+    service with its own SDK.
+  uk: >-
+    Чому обирають: MQTT — протокол публікації й підписки пристроїв IoT і шлюзів, а MQTTnet — найпоширеніші клієнт і
+    брокер MQTT для .NET, що підтримуються в .NET Foundation (MIT); це опція MQTT з інших каталогів. Що генерується:
+    Hardware/MqttDevice.cs (з'єднання, підписка й публікація з QoS 1, отримані повідомлення в черзі з тайм-аутом, тож
+    жодне не губиться, поки тест його не запитає), Hardware/MqttSimulator.cs (брокер MQTTnet на 127.0.0.1 і вільному
+    порту) і, з прикладами, тест, у якому симульований пристрій надсилає телеметрію й отримує команду, з межами. MIT.
+    Коли не підходить: пристрої говорять іншим протоколом (OPC UA, Modbus) або брокер — хмарний сервіс із власним
+    SDK.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: MQTTnet and MQTTnet.Server are MIT.
+    uk: MQTTnet і MQTTnet.Server — MIT.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 5.2.0.1603
+    artifacts: []
+    nuget:
+      - id: MQTTnet
+        version: 5.2.0.1603
+      - id: MQTTnet.Server
+        version: 5.2.0.1603
+templates: [hw-mqtt]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/MQTTnet/5.2.0.1603
+  - https://www.nuget.org/packages/MQTTnet.Server/5.2.0.1603
+  - https://github.com/dotnet/MQTTnet
+docsUrl: https://github.com/dotnet/MQTTnet/wiki
+githubRepo: dotnet/MQTTnet

@@ -1,0 +1,49 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>Checks the personas of the Object Mother: unique, valid users with the property each persona promises.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class UsersTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void GivesEachPersonaItsProperty()
+    {
+        var first = Users.Standard();
+        var second = Users.Standard();
+        var admin = Users.Admin();
+        var withEmail = Users.WithEmail("ada@example.com");
+        var withoutPassword = Users.WithoutPassword();
+
+{{#if has.awesomeAssertions}}
+        first.Username.Should().NotBe(second.Username);
+        admin.Username.Should().StartWith("admin-");
+        withEmail.Email.Should().Be("ada@example.com");
+        withoutPassword.Password.Should().BeEmpty();
+        withoutPassword.Username.Should().NotBeEmpty();
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Username, Is.Not.EqualTo(second.Username));
+            Assert.That(admin.Username, Does.StartWith("admin-"));
+            Assert.That(withEmail.Email, Is.EqualTo("ada@example.com"));
+            Assert.That(withoutPassword.Password, Is.Empty);
+            Assert.That(withoutPassword.Username, Is.Not.Empty);
+        }
+{{/if}}
+    }
+}
+{{/if}}

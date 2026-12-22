@@ -1,0 +1,38 @@
+using Renci.SshNet;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Commands on a remote host over SSH with SSH.NET: prepare test data on a server, read a log, restart a service. A
+/// command that ends with a non-zero exit status fails with its error output. Keep the password or the private key in
+/// the user secrets or the CI secrets; for a host outside the test, check its key in the HostKeyReceived event.
+/// </summary>
+public static class SshCommands
+{
+    /// <summary>A client signed in with a password and connected.</summary>
+    public static async Task<SshClient> ConnectAsync(string host, int port, string user, string password)
+    {
+        var client = new SshClient(host, port, user, password);
+        try
+        {
+            await client.ConnectAsync(CancellationToken.None);
+            return client;
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>The standard output of the command; throws when its exit status is not zero.</summary>
+    public static string Run(SshClient client, string commandText)
+    {
+        using var command = client.RunCommand(commandText);
+        if (command.ExitStatus != 0)
+        {
+            throw new InvalidOperationException($"The command {commandText} ended with the exit status {command.ExitStatus}: {command.Error}");
+        }
+        return command.Result;
+    }
+}

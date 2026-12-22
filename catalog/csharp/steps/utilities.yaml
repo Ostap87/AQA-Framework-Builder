@@ -1,0 +1,43 @@
+id: utilities
+order: 17
+title:
+  en: Utilities
+  uk: Утиліти
+learn:
+  en: >-
+    Utilities are helper libraries for everyday jobs in tests: reading HTML and PDF documents, mapping objects, JSON Web
+    Tokens and cryptography, commands on a server over SSH, mocks of interfaces and of the clock, cloud storage and
+    e-mail. Add one when a test needs it, not in advance. The tests that need a server in a container carry the Docker
+    category: dotnet test skips them (.runsettings), dotnet test --filter Category=Docker runs them.
+  uk: >-
+    Утиліти — допоміжні бібліотеки для щоденних задач у тестах: читання HTML і PDF, перетворення об'єктів, JSON Web
+    Token і криптографія, команди на сервері через SSH, моки інтерфейсів і годинника, хмарні сховища й пошта. Додавайте
+    утиліту, коли вона потрібна тесту, а не наперед. Тести, яким потрібен сервер у контейнері, мають категорію Docker:
+    dotnet test їх пропускає (.runsettings), dotnet test --filter Category=Docker їх запускає.
+select: multi
+required: false
+groups:
+  - id: documents
+    title:
+      en: "Documents and HTML"
+      uk: "Документи та HTML"
+  - id: cloud
+    title:
+      en: "Cloud storage SDKs"
+      uk: "SDK хмарних сховищ"
+  - id: security
+    title:
+      en: "Security and tokens"
+      uk: "Безпека та токени"
+  - id: mocks
+    title:
+      en: "Mocks, fakes and mapping"
+      uk: "Моки, підробки та перетворення"
+  - id: mail
+    title:
+      en: "Mail"
+      uk: "Пошта"
+  - id: ssh
+    title:
+      en: "SSH and remote hosts"
+      uk: "SSH і віддалені хости"

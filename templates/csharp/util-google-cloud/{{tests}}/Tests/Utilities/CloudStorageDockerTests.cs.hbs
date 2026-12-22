@@ -1,0 +1,63 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.Sockets;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>
+/// Writes and reads an object on fake-gcs-server, a Cloud Storage emulator, in Docker. Docker category: dotnet test
+/// skips it, dotnet test --filter Category=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+[Category("Docker")]
+public sealed class CloudStorageDockerTests
+{
+    private const string Image = "fsouza/fake-gcs-server:1.56.1";
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task WritesAndReadsAnObject()
+    {
+        // The emulator returns its own address for an upload, so it listens on the same port inside and outside Docker.
+        var port = FreePort();
+        var url = new Uri($"http://localhost:{port}/");
+        await using var emulator = new ContainerBuilder(Image)
+            .WithCommand("-scheme", "http", "-port", $"{port}", "-external-url", url.ToString().TrimEnd('/'))
+            .WithPortBinding(port, port)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort((ushort)port).ForPath("/storage/v1/b")))
+            .Build();
+        await emulator.StartAsync();
+        var storage = CloudStorage.ForEmulator(url);
+
+        await storage.CreateBucketAsync("test-project", "reports");
+        await CloudStorage.UploadTextAsync(storage, "reports", "daily/summary.txt", "42 passed");
+        var text = await CloudStorage.DownloadTextAsync(storage, "reports", "daily/summary.txt");
+
+{{#if has.awesomeAssertions}}
+        text.Should().Be("42 passed");
+{{else}}
+        Assert.That(text, Is.EqualTo("42 passed"));
+{{/if}}
+    }
+
+    private static int FreePort()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        return ((IPEndPoint)probe.LocalEndpoint).Port;
+    }
+}
+{{/if}}

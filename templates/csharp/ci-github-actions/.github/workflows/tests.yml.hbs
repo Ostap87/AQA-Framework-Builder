@@ -1,7 +1,10 @@
 # Runs the NUnit suite on .NET {{runtimeVersion}} (global.json):
 # - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter Category=Smoke)
-# - nightly at 02:00 UTC: the full suite (dotnet test)
+# - nightly at 02:00 UTC: the full suite (dotnet test){{#if cs.dockerTests}} and the Docker tests (dotnet test --filter Category=Docker){{/if}}
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
+{{#if has.sonar}}
+# - pull requests and manual runs: the Sonar analysis, when the SONAR_TOKEN secret exists (the sonar job)
+{{/if}}
 {{#if cs.browsers.matrix}}
 # Every run repeats the tests in each browser: {{cs.browsers.title}}.
 {{/if}}
@@ -102,6 +105,17 @@ jobs:
         if: github.event_name != 'schedule'
         run: dotnet format --verify-no-changes --no-restore
 {{/if}}
+{{#if has.nugetAudit}}
+
+      # The restore already fails on a known vulnerability (NuGetAudit in Directory.Build.props); this lists every
+      # vulnerable package, the transitive ones too, in the log and fails on one.
+      - name: Check the packages for known vulnerabilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet list package --vulnerable --include-transitive | tee vulnerable-packages.txt
+          if grep -q 'has the following vulnerable packages' vulnerable-packages.txt; then exit 1; fi
+{{/if}}
 {{#if has.playwright}}
 
       # The browsers of Microsoft.Playwright {{cs.playwrightVersion}}: a new version needs new browsers, hence the version in the key.
@@ -131,6 +145,14 @@ jobs:
           if [ "$SUITE" = full ]; then set --; else set -- --filter Category=Smoke; fi
           # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the job.
           dotnet test --no-build --blame-hang-timeout 5m "$@"{{#if cs.browsers.matrix}} -- $\{{ matrix.settings }}{{/if}}
+{{#if cs.dockerTests}}
+
+      # The tests that start a server or a tool in a container (dotnet test --filter Category=Docker): the Ubuntu runners
+      # have Docker. They run with the full suite{{#if cs.browsers.matrix}}, in the first browser of the matrix only{{/if}}.
+      - name: Run the Docker tests
+        if: env.SUITE == 'full'{{#if cs.browsers.matrix}} && strategy.job-index == 0{{/if}}
+        run: dotnet test --no-build --blame-hang-timeout 5m --filter Category=Docker
+{{/if}}
 
       - name: Upload the reports
         if: always()
@@ -142,8 +164,66 @@ jobs:
 {{#if has.allure}}
             **/allure-results/
 {{/if}}
+{{#if cs.nonfunctionalFolder}}
+            **/nonfunctional-reports/
+{{/if}}
             **/logs/
           if-no-files-found: ignore
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.
           retention-days: 7
+{{#if has.sonar}}
+
+  # Sonar runs on pull requests and manual runs when the SONAR_TOKEN secret exists. The SONAR_HOST_URL variable selects a
+  # SonarQube Server (none: SonarQube Cloud, which also needs the SONAR_ORGANIZATION variable); SONAR_PROJECT_KEY is optional.
+  sonar:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # HAS_SONAR tells the steps whether the secret exists; the token itself reaches only the analysis step.
+    env:
+      HAS_SONAR: $\{{ secrets.SONAR_TOKEN != '' }}
+      SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
+      SONAR_ORGANIZATION: $\{{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: $\{{ vars.SONAR_PROJECT_KEY }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - name: Report a missing SONAR_TOKEN
+        if: env.HAS_SONAR != 'true'
+        run: echo "SONAR_TOKEN is not set; the Sonar analysis is skipped."
+
+      - uses: actions/checkout@v7
+        if: env.HAS_SONAR == 'true'
+        with:
+          # Sonar reads the git history for the new code and the blame.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: env.HAS_SONAR == 'true'
+        with:
+          global-json-file: global.json
+
+      # The SonarScanner for .NET of the tool manifest (.config/dotnet-tools.json) wraps a build: begin, build, end. It
+      # downloads its Java runtime from the server.
+      - name: Run the Sonar analysis
+        if: env.HAS_SONAR == 'true'
+        shell: bash
+        env:
+          SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
+        run: |
+          set -euo pipefail
+          dotnet tool restore
+          key="$SONAR_PROJECT_KEY"
+          [ -n "$key" ] || key={{cs.name}}
+          set -- /k:"$key" /d:sonar.token="$SONAR_TOKEN"
+          if [ -n "$SONAR_HOST_URL" ]; then
+            set -- "$@" /d:sonar.host.url="$SONAR_HOST_URL"
+          else
+            set -- "$@" /d:sonar.host.url=https://sonarcloud.io /o:"$SONAR_ORGANIZATION"
+          fi
+          dotnet sonarscanner begin "$@"
+          dotnet build --no-incremental
+          dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+{{/if}}

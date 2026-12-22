@@ -18,6 +18,27 @@
     <!-- Reqnroll (Gherkin features) writes its generated *.feature.cs under obj/, never next to the features. -->
     <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
   </PropertyGroup>
+{{#if has.nugetAudit}}
+  <!--
+    NuGetAudit: restore checks every package, the transitive ones too, against the GitHub Advisory Database of nuget.org;
+    a known vulnerability of moderate or higher severity fails the restore, also without -warnaserror.
+  -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>moderate</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+{{/if}}
+{{#if has.sonar}}
+  <!--
+    The test project is the code of this repository: Sonar analyses it with the rules of the main code, not only the test
+    rules it keeps for a project that references a test framework.
+  -->
+  <PropertyGroup>
+    <SonarQubeTestProject>false</SonarQubeTestProject>
+  </PropertyGroup>
+{{/if}}
 {{#if cs.playwright}}
   <!--
     PW_CHANNEL=msedge (or chrome) runs the tests in the installed Microsoft Edge (or Google Chrome) instead of Playwright's

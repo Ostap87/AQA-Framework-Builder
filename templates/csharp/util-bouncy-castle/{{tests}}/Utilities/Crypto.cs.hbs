@@ -1,0 +1,53 @@
+using System.Text;
+using Org.BouncyCastle.Crypto;
+using Org.BouncyCastle.Crypto.Digests;
+using Org.BouncyCastle.Crypto.Generators;
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Crypto.Signers;
+using Org.BouncyCastle.Security;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Cryptography with Bouncy Castle, the same on every platform: the SHA3-256 hash of a text and Ed25519 signatures.
+/// Keys are made at run time; never put a private key in the code (keep it in the user secrets or the CI secrets).
+/// </summary>
+public static class Crypto
+{
+    /// <summary>The SHA3-256 hash of the UTF-8 text, in lower-case hex.</summary>
+    public static string Sha3Hex(string text)
+    {
+        var digest = new Sha3Digest(256);
+        var input = Encoding.UTF8.GetBytes(text);
+        digest.BlockUpdate(input, 0, input.Length);
+        var hash = new byte[digest.GetDigestSize()];
+        digest.DoFinal(hash, 0);
+        return Convert.ToHexStringLower(hash);
+    }
+
+    /// <summary>A new Ed25519 key pair.</summary>
+    public static AsymmetricCipherKeyPair NewEd25519KeyPair()
+    {
+        var generator = new Ed25519KeyPairGenerator();
+        generator.Init(new Ed25519KeyGenerationParameters(new SecureRandom()));
+        return generator.GenerateKeyPair();
+    }
+
+    /// <summary>The Ed25519 signature of the data.</summary>
+    public static byte[] Sign(AsymmetricKeyParameter privateKey, byte[] data)
+    {
+        var signer = new Ed25519Signer();
+        signer.Init(true, privateKey);
+        signer.BlockUpdate(data, 0, data.Length);
+        return signer.GenerateSignature();
+    }
+
+    /// <summary>True when the signature is the Ed25519 signature of the data with the public key.</summary>
+    public static bool Verify(AsymmetricKeyParameter publicKey, byte[] data, byte[] signature)
+    {
+        var verifier = new Ed25519Signer();
+        verifier.Init(false, publicKey);
+        verifier.BlockUpdate(data, 0, data.Length);
+        return verifier.VerifySignature(signature);
+    }
+}

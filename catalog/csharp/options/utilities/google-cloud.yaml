@@ -1,0 +1,56 @@
+id: google-cloud
+step: utilities
+group: cloud
+name: Google Cloud Storage
+summary:
+  en: >-
+    The Google Cloud client library reads and writes the objects of Cloud Storage buckets, so a test can put its data in
+    place or check a file the application stored.
+  uk: >-
+    Клієнтська бібліотека Google Cloud читає й записує об'єкти бакетів Cloud Storage, тож тест може підготувати свої дані
+    або перевірити файл, який зберіг застосунок.
+details:
+  en: >-
+    Why chosen: the official Cloud Storage client (Google.Cloud.Storage.V1), under Apache-2.0; it is the Google Cloud
+    library of the Java catalog. What is generated: Utilities/CloudStorage.cs (a client signed in with the Application
+    Default Credentials, or an unauthenticated one for an emulator, and the text of an object) and, with the examples, a
+    test in the Docker category: Testcontainers starts fake-gcs-server, a Cloud Storage emulator, and the test writes
+    and reads an object. dotnet test skips the Docker tests; dotnet test --filter Category=Docker runs them. No key is
+    in the code. Apache-2.0. When not: the application under test does not use Cloud Storage. The library is free;
+    Cloud Storage is a paid service.
+  uk: >-
+    Чому обирають: офіційний клієнт Cloud Storage (Google.Cloud.Storage.V1) під Apache-2.0; це аналог бібліотеки Google
+    Cloud з каталогу Java. Що генерується: Utilities/CloudStorage.cs (клієнт із входом через Application Default
+    Credentials або без автентифікації для емулятора і текст об'єкта) і, з прикладами, тест категорії Docker:
+    Testcontainers запускає fake-gcs-server, емулятор Cloud Storage, і тест записує й читає об'єкт. dotnet test
+    пропускає Docker-тести; dotnet test --filter Category=Docker їх запускає. У коді немає ключів. Apache-2.0. Коли не
+    підходить: застосунок, що тестується, не використовує Cloud Storage. Бібліотека безкоштовна; Cloud Storage — платний
+    сервіс.
+status: active
+pricing:
+  model: free
+  note:
+    en: The library is free; Cloud Storage is a paid Google Cloud service. The example test uses fake-gcs-server (BSD-2-Clause) in Docker.
+    uk: Бібліотека безкоштовна; Cloud Storage — платний сервіс Google Cloud. Приклад тесту використовує fake-gcs-server (BSD-2-Clause) у Docker.
+license:
+  spdx: Apache-2.0
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 5.1.0
+    artifacts: []
+    nuget:
+      - id: Google.Cloud.Storage.V1
+        version: 5.1.0
+      - id: Testcontainers
+        version: 4.17.0
+templates: [util-google-cloud]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Google.Cloud.Storage.V1/5.1.0
+  - https://cloud.google.com/dotnet/docs/reference/Google.Cloud.Storage.V1/latest
+  - https://github.com/fsouza/fake-gcs-server
+docsUrl: https://cloud.google.com/dotnet/docs/reference/Google.Cloud.Storage.V1/latest
+githubRepo: googleapis/google-cloud-dotnet

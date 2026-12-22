@@ -1,0 +1,46 @@
+id: mailkit
+step: utilities
+group: mail
+name: MailKit
+summary:
+  en: >-
+    MailKit builds, sends and reads e-mail (MIME, SMTP, IMAP and POP3), so a test can send a message to the application
+    under test or read the message it sent.
+  uk: >-
+    MailKit створює, надсилає й читає пошту (MIME, SMTP, IMAP і POP3), тож тест може надіслати лист застосунку, що
+    тестується, або прочитати лист, який він надіслав.
+details:
+  en: >-
+    Why chosen: the mail library Microsoft itself recommends instead of System.Net.Mail.SmtpClient, under MIT, with
+    MimeKit for the messages; it is the Angus Mail of the Java catalog. What is generated: Utilities/MailMessages.cs (a
+    text message, sending over SMTP and the round trip of a message through its MIME text) and, with the examples, a
+    test that writes a message and reads it back. With Mailpit chosen, its Docker test sends through MailKit. MIT. When
+    not: the application sends mail only through a provider API; test that API instead.
+  uk: >-
+    Чому обирають: поштова бібліотека, яку сама Microsoft радить замість System.Net.Mail.SmtpClient, під MIT, з MimeKit
+    для повідомлень; це аналог Angus Mail з каталогу Java. Що генерується: Utilities/MailMessages.cs (текстовий лист,
+    надсилання через SMTP і перетворення листа на MIME-текст і назад) і, з прикладами, тест, що записує лист і читає його
+    назад. Якщо обрано Mailpit, його Docker-тест надсилає лист через MailKit. MIT. Коли не підходить: застосунок надсилає
+    пошту лише через API провайдера; тестуйте цей API.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 5.2.0
+    artifacts: []
+    nuget:
+      - id: MailKit
+        version: 5.2.0
+templates: [util-mailkit]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/MailKit/5.2.0
+  - https://mimekit.net/docs/html/Introduction.htm
+docsUrl: https://mimekit.net/docs/html/Introduction.htm
+githubRepo: jstedfast/MailKit

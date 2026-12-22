@@ -1,0 +1,65 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>
+/// Sends a message to Mailpit in Docker and finds it through the Mailpit API. Docker category: dotnet test skips it,
+/// dotnet test --filter Category=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+[Category("Docker")]
+public sealed class MailpitTests
+{
+    private const string Image = "axllent/mailpit:v1.35.1";
+    private const int SmtpPort = 1025;
+    private const int ApiPort = 8025;
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task CatchesASentMessage()
+    {
+        await using var mailpit = new ContainerBuilder(Image)
+            .WithPortBinding(SmtpPort, assignRandomHostPort: true)
+            .WithPortBinding(ApiPort, assignRandomHostPort: true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(ApiPort).ForPath("/livez")))
+            .Build();
+        await mailpit.StartAsync();
+        using var http = new HttpClient { BaseAddress = new UriBuilder("http", mailpit.Hostname, mailpit.GetMappedPublicPort(ApiPort)).Uri };
+        var client = new MailpitClient(http);
+        var subject = $"Your code {Guid.NewGuid():N}";
+
+{{#if has.mailkit}}
+        var message = MailMessages.Text("qa@example.com", "ada@example.com", subject, "The code is 123456.");
+        await MailMessages.SendAsync(message, mailpit.Hostname, mailpit.GetMappedPublicPort(SmtpPort));
+{{else}}
+        await client.SendAsync("qa@example.com", "ada@example.com", subject, "The code is 123456.");
+{{/if}}
+        var caught = await client.WaitForAsync($"subject:\"{subject}\"", TimeSpan.FromSeconds(10));
+        var text = await client.TextOfAsync(caught.Id);
+
+{{#if has.awesomeAssertions}}
+        caught.Subject.Should().Be(subject);
+        text.Should().Contain("123456");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(caught.Subject, Is.EqualTo(subject));
+            Assert.That(text, Does.Contain("123456"));
+        }
+{{/if}}
+    }
+}
+{{/if}}

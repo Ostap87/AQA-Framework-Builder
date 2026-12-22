@@ -1,0 +1,65 @@
+id: axe-playwright
+step: nonfunctional
+group: a11y
+name: axe-core for Playwright
+summary:
+  en: >-
+    Accessibility checks with Deque.AxeCore.Playwright 4.14.0 (axe-core) in the Playwright page: an
+    AccessibilityChecker that scans a page against WCAG 2.2 AA and writes the violations to a JSON report.
+  uk: >-
+    Перевірки доступності через Deque.AxeCore.Playwright 4.14.0 (axe-core) у сторінці Playwright:
+    AccessibilityChecker, що сканує сторінку за WCAG 2.2 AA і пише порушення у JSON-звіт.
+details:
+  en: >-
+    Why chosen: axe-core is the de-facto accessibility rules engine (Lighthouse uses it too), and Deque's own .NET
+    package injects it into the page the test already opened, with no extra service; it is the counterpart of
+    @axe-core/playwright of the TypeScript catalog. What is generated: Nonfunctional/AccessibilityChecker.cs (runs axe
+    with the WCAG 2.0/2.1/2.2 A and AA tags and writes the violations with impact, rule, help link and the failing
+    elements to nonfunctional-reports/a11y/<name>.json in the test output folder) and, with the examples,
+    Tests/Nonfunctional/AccessibilityTests.cs: a smoke test that fails on a critical or serious violation of the login
+    page and a test that fails on any violation of each demo page. Licence: MIT (Deque.AxeCore.Commons bundles
+    axe-core under MPL-2.0). When not: automatic rules cover about half of WCAG; keyboard and screen reader checks stay
+    manual.
+  uk: >-
+    Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовує й Lighthouse), а власний
+    пакет .NET від Deque впроваджує його в сторінку, яку тест уже відкрив, без додаткового сервісу; це відповідник
+    @axe-core/playwright з каталогу TypeScript. Що генерується: Nonfunctional/AccessibilityChecker.cs (запускає axe з
+    тегами WCAG 2.0/2.1/2.2 рівнів A і AA і пише порушення з впливом, правилом, посиланням на довідку й елементами, що
+    не пройшли, у nonfunctional-reports/a11y/<name>.json у теці виводу тестів) і, з прикладами,
+    Tests/Nonfunctional/AccessibilityTests.cs: smoke-тест, що падає на критичному чи серйозному порушенні сторінки
+    входу, і тест, що падає на будь-якому порушенні кожної демосторінки. Ліцензія: MIT (Deque.AxeCore.Commons містить
+    axe-core під MPL-2.0). Коли не підходить: автоматичні правила покривають приблизно половину WCAG; перевірки
+    клавіатурою й читачем екрана лишаються ручними.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: Deque.AxeCore.Playwright and Deque.AxeCore.Commons are MIT; the axe-core script they carry is MPL-2.0.
+    uk: Deque.AxeCore.Playwright і Deque.AxeCore.Commons — MIT; скрипт axe-core, який вони містять, — MPL-2.0.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: The accessibility scan runs in a Playwright page; choose Playwright in the Web UI step.
+      uk: Сканування доступності працює в сторінці Playwright; оберіть Playwright у кроці Web UI.
+    fixStep: web
+default: false
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.14.0
+    artifacts: []
+    nuget:
+      - id: Deque.AxeCore.Playwright
+        version: 4.14.0
+templates: [nf-reports, nf-axe-playwright]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Deque.AxeCore.Playwright/4.14.0
+  - https://github.com/dequelabs/axe-core-nuget
+  - https://playwright.dev/dotnet/docs/accessibility-testing
+docsUrl: https://playwright.dev/dotnet/docs/accessibility-testing
+githubRepo: dequelabs/axe-core-nuget

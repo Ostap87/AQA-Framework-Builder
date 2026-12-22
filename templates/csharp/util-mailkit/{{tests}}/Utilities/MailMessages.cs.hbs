@@ -1,0 +1,54 @@
+using System.Net;
+using MailKit;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
+using MimeKit.Text;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// E-mail with MailKit and MimeKit: a plain text message, sending it over SMTP and the MIME text of a message (a
+/// message a test saved or an .eml file). Keep the SMTP password in the user secrets or the CI secrets.
+/// </summary>
+public static class MailMessages
+{
+    /// <summary>A plain text message.</summary>
+    public static MimeMessage Text(string from, string to, string subject, string body)
+    {
+        var message = new MimeMessage();
+        message.From.Add(MailboxAddress.Parse(from));
+        message.To.Add(MailboxAddress.Parse(to));
+        message.Subject = subject;
+        message.Body = new TextPart(TextFormat.Plain) { Text = body };
+        return message;
+    }
+
+    /// <summary>Sends the message over SMTP (STARTTLS when the server offers it), signed in when credentials are given.</summary>
+    public static async Task SendAsync(MimeMessage message, string host, int port, ICredentials? credentials = null)
+    {
+        await using var client = new SmtpClient();
+        await client.ConnectAsync(host, port, SecureSocketOptions.StartTlsWhenAvailable);
+        if (credentials is not null)
+        {
+            await client.AuthenticateAsync(credentials);
+        }
+        await client.SendAsync(new SendRequest(message));
+        await client.DisconnectAsync(quit: true);
+    }
+
+    /// <summary>The MIME text of the message.</summary>
+    public static byte[] ToMime(MimeMessage message)
+    {
+        using var stream = new MemoryStream();
+        message.WriteTo(stream);
+        return stream.ToArray();
+    }
+
+    /// <summary>The message of a MIME text.</summary>
+    public static MimeMessage FromMime(byte[] mime)
+    {
+        using var stream = new MemoryStream(mime);
+        return MimeMessage.Load(stream);
+    }
+}

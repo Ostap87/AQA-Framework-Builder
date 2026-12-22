@@ -1,0 +1,55 @@
+id: minio
+step: utilities
+group: cloud
+name: MinIO client
+summary:
+  en: >-
+    The MinIO client for .NET reads and writes the objects of any S3-compatible storage (MinIO, RustFS, Ceph, Amazon S3)
+    with a small API and no cloud SDK.
+  uk: >-
+    Клієнт MinIO для .NET читає й записує об'єкти будь-якого S3-сумісного сховища (MinIO, RustFS, Ceph, Amazon S3) через
+    невеликий API і без хмарного SDK.
+details:
+  en: >-
+    Why chosen: a light S3 client under Apache-2.0 for storage in your own data centre or in a test environment; it is
+    the MinIO client of the Java catalog. What is generated: Utilities/ObjectStorage.cs (a client of an endpoint, a
+    bucket made when missing, the upload and the text of an object) and, with the examples, a test in the Docker
+    category: Testcontainers starts RustFS, an S3-compatible server, and the test writes and reads an object. dotnet test
+    skips the Docker tests; dotnet test --filter Category=Docker runs them. The access keys come from the settings or
+    the secrets; none is in the code. Apache-2.0. When not: the storage is Amazon S3 with AWS sign-in (roles,
+    profiles); the AWS SDK handles that.
+  uk: >-
+    Чому обирають: легкий S3-клієнт під Apache-2.0 для сховища у власному дата-центрі чи тестовому середовищі; це аналог
+    клієнта MinIO з каталогу Java. Що генерується: Utilities/ObjectStorage.cs (клієнт адреси, бакет, що створюється за
+    відсутності, завантаження і текст об'єкта) і, з прикладами, тест категорії Docker: Testcontainers запускає RustFS,
+    S3-сумісний сервер, і тест записує й читає об'єкт. dotnet test пропускає Docker-тести; dotnet test --filter
+    Category=Docker їх запускає. Ключі доступу беруться з налаштувань або секретів; у коді їх немає. Apache-2.0. Коли не
+    підходить: сховище — Amazon S3 із входом AWS (ролі, профілі); з цим впорається AWS SDK.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: The MinIO client is Apache-2.0; the example server RustFS runs as a Docker image (Apache-2.0).
+    uk: Клієнт MinIO — Apache-2.0; приклад сервера RustFS працює як Docker-образ (Apache-2.0).
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 7.0.0
+    artifacts: []
+    nuget:
+      - id: Minio
+        version: 7.0.0
+      - id: Testcontainers
+        version: 4.17.0
+templates: [util-minio]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Minio/7.0.0
+  - https://github.com/minio/minio-dotnet
+  - https://hub.docker.com/r/rustfs/rustfs/tags
+docsUrl: https://github.com/minio/minio-dotnet
+githubRepo: minio/minio-dotnet

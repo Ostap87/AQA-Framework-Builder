@@ -17,3 +17,11 @@ groups:
     title:
       en: "Code checks (formatters, analyzers)"
       uk: "Перевірки коду (форматери, аналізатори)"
+  - id: updates
+    title:
+      en: "Dependency updates"
+      uk: "Оновлення залежностей"
+  - id: platforms
+    title:
+      en: "Code quality platforms (CI job)"
+      uk: "Платформи якості коду (завдання CI)"

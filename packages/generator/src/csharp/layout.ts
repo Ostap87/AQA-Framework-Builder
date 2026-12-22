@@ -7,6 +7,7 @@
  * `<Name>.Tests.Web`).
  */
 import type { ResolvedProject } from '@fb/engine';
+import { CS_RESERVED_NAMES_10F } from './reserved-names-10f.ts';
 
 export interface CsLayout {
   /** The PascalCase name: the root namespace and the prefix of the solution and project names. */
@@ -48,6 +49,7 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'TestCase', 'TestCaseData', 'TestCaseSource', 'TestContext', 'TestDataLoader', 'TestFixture', 'TestRun',
   'TestSettings', 'TestStatus', 'Thread', 'Throws', 'TimeSpan', 'Timeout', 'TimeoutException', 'Type', 'UnsafeFileNameChars', 'Uri', 'UriKind', 'User',
   'UserBuilder', 'Username', 'UsersClient', 'UsersFromJson', 'Values', 'Version', 'ViewportSize',
+  ...CS_RESERVED_NAMES_10F,
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */

@@ -1,0 +1,38 @@
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
+
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>
+/// Runs the k6 scenario Nonfunctional/K6/pages.k6.js in the pinned grafana/k6 image (k6 is a separate tool under
+/// AGPL-3.0: it runs in its container, the project does not link it). The summary goes to
+/// nonfunctional-reports/k6/summary.json; exit code 99 means a threshold of the scenario was crossed.
+/// </summary>
+public static class K6Runner
+{
+    public const string Image = "grafana/k6:{{#each options}}{{#if (eq id "k6")}}{{version}}{{/if}}{{/each}}";
+    public const string Script = "pages.k6.js";
+
+    /// <summary>Runs the scenario against <paramref name="baseUrl"/> of this machine and waits for k6 to finish.</summary>
+    public static async Task<K6Result> RunAsync(string baseUrl, int usersPerSecond = 5, int seconds = 5, CancellationToken cancellationToken = default)
+    {
+        var scripts = Path.Combine(AppContext.BaseDirectory, "Nonfunctional", "K6");
+        var reports = NonfunctionalReports.FolderFor("k6", writtenByContainer: true);
+        var summary = Path.Combine(reports, "summary.json");
+        File.Delete(summary);
+        await using var k6 = new ContainerBuilder(Image)
+            .OnHostNetwork()
+            .WithBindMount(scripts, "/scripts", AccessMode.ReadOnly)
+            .WithBindMount(reports, "/reports", AccessMode.ReadWrite)
+            .WithEnvironment("BASE_URL", DockerTarget.UrlFor(baseUrl))
+            .WithEnvironment("PERF_USERS", usersPerSecond.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .WithEnvironment("PERF_SECONDS", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .WithCommand("run", "--quiet", "--summary-export", "/reports/summary.json", $"/scripts/{Script}")
+            .WithWaitStrategy(Wait.ForUnixContainer())
+            .Build();
+        await k6.StartAsync(cancellationToken);
+        var exitCode = await k6.GetExitCodeAsync(cancellationToken);
+        var (stdout, stderr) = await k6.GetLogsAsync(default, default, false, cancellationToken);
+        return new K6Result(exitCode, stdout + stderr, summary);
+    }
+}

@@ -1,0 +1,68 @@
+id: visual-comparator
+step: nonfunctional
+group: visual
+name: Visual comparison (Magick.NET)
+summary:
+  en: >-
+    Screenshot comparison with Magick.NET 15.1.2 (ImageMagick): a VisualComparator compares a Playwright screenshot
+    with its recorded baseline per browser and operating system and writes a difference image on a mismatch.
+  uk: >-
+    Порівняння знімків екрана з Magick.NET 15.1.2 (ImageMagick): VisualComparator порівнює знімок Playwright із
+    записаним еталоном для кожного браузера й операційної системи і пише зображення різниці, якщо вони не збігаються.
+details:
+  en: >-
+    Why chosen: the NUnit runner of Playwright for .NET has no toHaveScreenshot like the Playwright Test runner of the
+    TypeScript catalog, and Magick.NET, the .NET binding of ImageMagick, compares two images in a few lines with a
+    colour tolerance that keeps the anti-aliasing of fonts from failing the test (Verify, the snapshot library, is
+    left out: its core is under a non-OSI licence). What is generated: Nonfunctional/VisualComparator.cs (the baseline
+    <name>-<browser>-<os>.png in Tests/Nonfunctional/VisualBaselines of the project; a missing one is recorded and
+    reported as Recorded, so a test fails on it, as in Playwright, and UPDATE_BASELINES=1 records the baselines again;
+    a mismatch above 0.1 % of the pixels writes the actual and the difference image to nonfunctional-reports/visual
+    in the test output folder) and, with the examples, Tests/Nonfunctional/VisualTests.cs: a page matches its own
+    screenshot, a page a script changed does not, and a baseline in a scratch folder is recorded and then matched.
+    Baselines depend on the browser, the OS and the fonts: record them where the visual tests run. Licence:
+    Apache-2.0 (Magick.NET; ImageMagick under the ImageMagick License, Apache-2.0 style). When not: a visual review
+    service (Percy, Applitools) already holds the baselines, or the pages change too often for pixel baselines.
+  uk: >-
+    Чому обирають: раннер NUnit для Playwright for .NET не має toHaveScreenshot, як Playwright Test з каталогу
+    TypeScript, а Magick.NET, прив'язка .NET до ImageMagick, порівнює два зображення кількома рядками з допуском
+    кольору, тож згладжування шрифтів не валить тест (Verify, бібліотеку знімків, не взято: її ядро під ліцензією не
+    OSI). Що генерується: Nonfunctional/VisualComparator.cs (еталон <name>-<browser>-<os>.png у
+    Tests/Nonfunctional/VisualBaselines проєкту; відсутній еталон записується й повертається як Recorded, тож тест
+    падає на ньому, як у Playwright, а UPDATE_BASELINES=1 перезаписує еталони; розбіжність понад 0,1 % пікселів пише
+    фактичне зображення й різницю в nonfunctional-reports/visual у теці виводу тестів) і, з прикладами,
+    Tests/Nonfunctional/VisualTests.cs: сторінка збігається з власним знімком, змінена скриптом — ні, а еталон у
+    тимчасовій теці записується, а потім збігається. Еталони залежать від браузера, ОС і шрифтів: записуйте їх там,
+    де запускаються візуальні тести. Ліцензія: Apache-2.0 (Magick.NET; ImageMagick під ImageMagick License у стилі
+    Apache-2.0). Коли не підходить: еталони вже зберігає сервіс візуального рев'ю (Percy, Applitools), або сторінки
+    змінюються надто часто для піксельних еталонів.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: The visual comparison takes Playwright screenshots; choose Playwright in the Web UI step.
+      uk: Візуальне порівняння бере знімки екрана Playwright; оберіть Playwright у кроці Web UI.
+    fixStep: web
+default: false
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 15.1.2
+    artifacts: []
+    nuget:
+      - id: Magick.NET-Q8-AnyCPU
+        version: 15.1.2
+templates: [nf-reports, nf-visual-comparator]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Magick.NET-Q8-AnyCPU/15.1.2
+  - https://github.com/dlemstra/Magick.NET
+  - https://imagemagick.org/script/license.php
+docsUrl: https://github.com/dlemstra/Magick.NET/tree/main/docs
+githubRepo: dlemstra/Magick.NET

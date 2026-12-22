@@ -1,0 +1,51 @@
+id: ssh-net
+step: utilities
+group: ssh
+name: SSH.NET
+summary:
+  en: >-
+    SSH.NET runs commands on a remote host over SSH and copies files over SFTP, so a test can prepare a server, read
+    its log or check a file the application wrote.
+  uk: >-
+    SSH.NET виконує команди на віддаленому хості через SSH і копіює файли через SFTP, тож тест може підготувати сервер,
+    прочитати його журнал чи перевірити файл, який записав застосунок.
+details:
+  en: >-
+    Why chosen: the SSH and SFTP client of .NET in pure managed code, under MIT; it is the JSch of the Java catalog.
+    What is generated: Utilities/SshCommands.cs (a command and its output, with the exit status checked) and, with the
+    examples, a test in the Docker category: Testcontainers starts an OpenSSH server (linuxserver/openssh-server) with
+    a password made at run time, and the test runs a command on it. dotnet test skips the Docker tests; dotnet test
+    --filter Category=Docker runs them. No key or password is in the code: keep them in the user secrets or the CI
+    secrets. MIT. When not: the hosts are Windows machines managed through WinRM or PowerShell remoting.
+  uk: >-
+    Чому обирають: клієнт SSH і SFTP для .NET на чистому керованому коді під MIT; це аналог JSch з каталогу Java. Що
+    генерується: Utilities/SshCommands.cs (команда та її вивід з перевіркою коду завершення) і, з прикладами, тест
+    категорії Docker: Testcontainers запускає сервер OpenSSH (linuxserver/openssh-server) з паролем, створеним під час
+    запуску, і тест виконує на ньому команду. dotnet test пропускає Docker-тести; dotnet test --filter Category=Docker
+    їх запускає. У коді немає ні ключа, ні пароля: зберігайте їх у user secrets або секретах CI. MIT. Коли не
+    підходить: хости — Windows-машини, керовані через WinRM чи PowerShell remoting.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2026.0.1
+    artifacts: []
+    nuget:
+      - id: SSH.NET
+        version: 2026.0.1
+      - id: Testcontainers
+        version: 4.17.0
+templates: [util-ssh-net]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/SSH.NET/2026.0.1
+  - https://sshnet.github.io/SSH.NET/
+  - https://hub.docker.com/r/linuxserver/openssh-server
+docsUrl: https://sshnet.github.io/SSH.NET/
+githubRepo: sshnet/SSH.NET

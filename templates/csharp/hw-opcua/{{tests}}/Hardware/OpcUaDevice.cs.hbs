@@ -1,0 +1,79 @@
+using Opc.Ua;
+using Opc.Ua.Client;
+using Opc.Ua.Configuration;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// An OPC UA server read and written through the OPC Foundation UA .NET Standard stack: a session without security to
+/// an endpoint, values by node id (ns=2;s=Name, or nsu=namespace-uri;s=Name), an application configuration made at run
+/// time with its own certificate store under the output folder. Dispose it to close the session.
+/// </summary>
+public sealed class OpcUaDevice : IAsyncDisposable
+{
+    private readonly ITelemetryContext telemetry;
+    private readonly ISession session;
+
+    private OpcUaDevice(ITelemetryContext telemetry, ISession session)
+    {
+        this.telemetry = telemetry;
+        this.session = session;
+    }
+
+    /// <summary>Connects to an endpoint such as opc.tcp://host:4840 without security; the timeout is the session's.</summary>
+    public static async Task<OpcUaDevice> ConnectAsync(Uri endpointUrl, TimeSpan timeout)
+    {
+        ArgumentNullException.ThrowIfNull(endpointUrl);
+        var telemetry = DefaultTelemetry.Create(_ => { });
+        try
+        {
+            var application = new ApplicationInstance(telemetry) { ApplicationName = "{{cs.name}}", ApplicationType = ApplicationType.Client };
+            var pki = Path.Combine(AppContext.BaseDirectory, "pki");
+            var configuration = await application.Build("urn:localhost:{{cs.name}}", "urn:{{cs.name}}")
+                .AsClient()
+                .AddSecurityConfiguration(ApplicationConfigurationBuilder.CreateDefaultApplicationCertificates("CN={{cs.name}}", CertificateStoreType.Directory, pki), pki)
+                .SetAutoAcceptUntrustedCertificates(true)
+                .CreateAsync();
+            await application.CheckApplicationInstanceCertificatesAsync(false, null);
+            var description = await CoreClientUtils.SelectEndpointAsync(configuration, endpointUrl.ToString(), false, telemetry)
+                ?? throw new InvalidOperationException($"The OPC UA server {endpointUrl} offers no endpoint.");
+            var endpoint = new ConfiguredEndpoint(null, description, EndpointConfiguration.Create(configuration));
+            var session = await new DefaultSessionFactory(telemetry).CreateAsync(
+                configuration, endpoint, false, false, "{{cs.name}}", (uint)timeout.TotalMilliseconds, new UserIdentity(), default);
+            return new OpcUaDevice(telemetry, session);
+        }
+        catch
+        {
+            (telemetry as IDisposable)?.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>The current time of the server.</summary>
+    public async Task<DateTime> ServerTimeAsync() =>
+        (DateTime)await session.ReadValueAsync<DateTimeUtc>(VariableIds.Server_ServerStatus_CurrentTime);
+
+    /// <summary>The value of a variable; throws when the server reports another type or a bad status.</summary>
+    public Task<T> ReadAsync<T>(string nodeId) => session.ReadValueAsync<T>(Resolve(nodeId));
+
+    /// <summary>Writes the value of a variable, for example <c>Variant.From(42.0)</c>; throws on a bad status.</summary>
+    public async Task WriteAsync(string nodeId, Variant value)
+    {
+        var write = new WriteValue { NodeId = Resolve(nodeId), AttributeId = Attributes.Value, Value = new DataValue(value) };
+        var response = await session.WriteAsync(null, [write], default);
+        var status = response.Results[0];
+        if (StatusCode.IsBad(status))
+        {
+            throw new ServiceResultException(status, $"The OPC UA server refused to write {nodeId}.");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await session.CloseAsync();
+        session.Dispose();
+        (telemetry as IDisposable)?.Dispose();
+    }
+
+    private NodeId Resolve(string nodeId) => ExpandedNodeId.ToNodeId(ExpandedNodeId.Parse(nodeId), session.NamespaceUris);
+}

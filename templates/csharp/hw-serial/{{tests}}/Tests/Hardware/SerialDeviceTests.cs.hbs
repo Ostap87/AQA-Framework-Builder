@@ -1,0 +1,52 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Hardware;
+
+namespace {{cs.name}}.Tests.Hardware;
+
+/// <summary>Queries the firmware console of a simulated device over its serial line and checks the answers with limits.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class SerialDeviceTests
+{
+    private static readonly string[] ExpectedCommands = ["VER?", "TEMP?"];
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ReadsTheVersionAndATemperature()
+    {
+        var simulator = new SerialSimulator(command => command switch
+        {
+            "VER?" => "FW 2.4.1",
+            "TEMP?" => "36.6",
+            _ => "ERR unknown command",
+        });
+        using var device = new SerialDevice(simulator.Line);
+
+        var version = device.Query("VER?");
+        var temperature = device.QueryNumber("TEMP?");
+
+{{#if has.awesomeAssertions}}
+        version.Should().StartWith("FW 2.");
+        temperature.Should().BeInRange(20.0, 45.0);
+        simulator.Commands.Should().Equal(ExpectedCommands);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(version, Does.StartWith("FW 2."));
+            Assert.That(temperature, Is.InRange(20.0, 45.0));
+            Assert.That(simulator.Commands, Is.EqualTo(ExpectedCommands));
+        }
+{{/if}}
+    }
+}
+{{/if}}

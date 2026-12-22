@@ -1,0 +1,56 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>
+/// Runs commands on an OpenSSH server in Docker, signed in with a password made for this run. Docker category: dotnet
+/// test skips it, dotnet test --filter Category=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+[Category("Docker")]
+public sealed class SshCommandsTests
+{
+    private const string Image = "lscr.io/linuxserver/openssh-server:version-10.3_p1-r2";
+    private const string User = "tester";
+    private const int SshPort = 2222;
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task RunsACommandAndReportsAFailedOne()
+    {
+        var password = Guid.NewGuid().ToString("N");
+        await using var server = new ContainerBuilder(Image)
+            .WithEnvironment("PASSWORD_ACCESS", "true")
+            .WithEnvironment("USER_NAME", User)
+            .WithEnvironment("USER_PASSWORD", password)
+            .WithPortBinding(SshPort, assignRandomHostPort: true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(@"\[ls\.io-init\] done\."))
+            .Build();
+        await server.StartAsync();
+
+        using var client = await SshCommands.ConnectAsync(server.Hostname, server.GetMappedPublicPort(SshPort), User, password);
+        var output = SshCommands.Run(client, "echo hello from $(whoami)");
+
+{{#if has.awesomeAssertions}}
+        output.Trim().Should().Be($"hello from {User}");
+        FluentActions.Invoking(() => SshCommands.Run(client, "exit 3")).Should().Throw<InvalidOperationException>().WithMessage("*exit status 3*");
+{{else}}
+        Assert.That(output.Trim(), Is.EqualTo($"hello from {User}"));
+        Assert.That(() => SshCommands.Run(client, "exit 3"), Throws.InvalidOperationException.With.Message.Contains("exit status 3"));
+{{/if}}
+    }
+}
+{{/if}}

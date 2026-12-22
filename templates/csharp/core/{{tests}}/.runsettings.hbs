@@ -4,6 +4,10 @@
   <NUnit>
     <!-- Test classes run in parallel ([Parallelizable(ParallelScope.Self)]), at most this many at a time. -->
     <NumberOfTestWorkers>4</NumberOfTestWorkers>
+{{#if cs.dockerTests}}
+    <!-- The Docker tests run only on request: the filter Category=Docker of dotnet test wins over this line. -->
+    <Where>cat != Docker</Where>
+{{/if}}
   </NUnit>
   <LoggerRunSettings>
     <Loggers>

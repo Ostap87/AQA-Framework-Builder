@@ -1,0 +1,48 @@
+id: net-analyzers
+step: quality
+group: checks
+name: .NET analyzers (NuGet)
+summary:
+  en: >-
+    Microsoft.CodeAnalysis.NetAnalyzers 11.0.101 from NuGet: the CA rules of the latest-recommended analysis level,
+    pinned in Directory.Packages.props instead of the version that comes with the SDK.
+  uk: >-
+    Microsoft.CodeAnalysis.NetAnalyzers 11.0.101 з NuGet: правила CA рівня аналізу latest-recommended, закріплені в
+    Directory.Packages.props замість версії, що постачається з SDK.
+details:
+  en: >-
+    Why chosen: the project already runs the .NET analyzers of the SDK at the latest-recommended level (the SpotBugs of
+    .NET: reliability, security, performance and usage rules); the package makes their version a pinned dependency
+    that Renovate or Dependabot updates, the same on every machine and the CI runner whatever SDK patch each one has,
+    and brings the newest rules before the SDK does. What is generated: the package in Directory.Packages.props and
+    the test project; AnalysisLevel latest-recommended in Directory.Build.props is unchanged. Licence: MIT. When not:
+    the analyzers of the SDK are enough and you prefer them to follow the SDK of global.json.
+  uk: >-
+    Чому обирають: проєкт уже запускає аналізатори .NET з SDK на рівні latest-recommended (SpotBugs для .NET: правила
+    надійності, безпеки, продуктивності й використання); пакет робить їхню версію закріпленою залежністю, яку
+    оновлює Renovate або Dependabot, однаковою на кожній машині та CI-раннері незалежно від патча SDK, і приносить
+    найновіші правила раніше за SDK. Що генерується: пакет у Directory.Packages.props і тестовому проєкті; AnalysisLevel
+    latest-recommended у Directory.Build.props не змінюється. Ліцензія: MIT. Коли не підходить: аналізаторів SDK
+    досить, і ви хочете, щоб вони йшли за SDK з global.json.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 11.0.101
+    artifacts: []
+    nuget:
+      - id: Microsoft.CodeAnalysis.NetAnalyzers
+        version: 11.0.101
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.CodeAnalysis.NetAnalyzers/11.0.101
+  - https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/overview
+docsUrl: https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/overview
+githubRepo: dotnet/sdk

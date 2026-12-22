@@ -1,0 +1,40 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Nonfunctional;
+
+namespace {{cs.name}}.Tests.Nonfunctional;
+
+/// <summary>
+/// A short load test of the application under test with k6 in Docker (the scenario and its thresholds are in
+/// Nonfunctional/K6/pages.k6.js). Docker category: dotnet test skips it, dotnet test --filter Category=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+[Category("Docker")]
+public sealed class LoadTests
+{
+    [Test]
+    public async Task PagesStayWithinTheThresholds()
+    {
+        var run = await K6Runner.RunAsync(TestRun.BaseUrl);
+
+        TestContext.Out.WriteLine(run.Output);
+{{#if has.awesomeAssertions}}
+        File.Exists(run.SummaryPath).Should().BeTrue("k6 writes its summary even when a threshold is crossed");
+        run.ExitCode.Should().Be(0, "k6 exits with 99 when a threshold is crossed; see nonfunctional-reports/k6");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(File.Exists(run.SummaryPath), Is.True, "k6 writes its summary even when a threshold is crossed");
+            Assert.That(run.ExitCode, Is.Zero, "k6 exits with 99 when a threshold is crossed; see nonfunctional-reports/k6");
+        }
+{{/if}}
+    }
+}
+{{/if}}

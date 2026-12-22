@@ -1,0 +1,87 @@
+{{#if project.includeExamples}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Nonfunctional;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Nonfunctional;
+
+/// <summary>
+/// Visual comparison of the demo pages with Magick.NET: a page matches its own screenshot, a page a script changed
+/// does not, and a baseline is recorded once and then matched. Compare your pages with
+/// <c>VisualComparator.ForProject(BrowserName).CheckBaseline("home", screenshot)</c>.
+/// </summary>
+{{cs.attrs.parallel}}
+public sealed class VisualTests : BaseTest
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task PageMatchesItsOwnScreenshot()
+    {
+        await Page.GotoAsync("/");
+        var first = await Page.ScreenshotAsync(new() { FullPage = true });
+        var second = await Page.ScreenshotAsync(new() { FullPage = true });
+
+        var check = VisualComparator.Compare("home-again", first, second);
+
+{{#if has.awesomeAssertions}}
+        check.Outcome.Should().Be(VisualOutcome.Matched);
+{{else}}
+        Assert.That(check.Outcome, Is.EqualTo(VisualOutcome.Matched));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ChangedPageDoesNotMatch()
+    {
+        await Page.GotoAsync("/");
+        var before = await Page.ScreenshotAsync(new() { FullPage = true });
+        await Page.EvaluateAsync("() => { document.body.style.background = 'rgb(255, 0, 0)'; }");
+        var after = await Page.ScreenshotAsync(new() { FullPage = true });
+
+        var check = VisualComparator.Compare("home-changed", before, after);
+
+{{#if has.awesomeAssertions}}
+        check.Outcome.Should().Be(VisualOutcome.Mismatched);
+        File.Exists(check.DiffPath).Should().BeTrue();
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(check.Outcome, Is.EqualTo(VisualOutcome.Mismatched));
+            Assert.That(check.DiffPath, Does.Exist);
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task BaselineIsRecordedThenMatched()
+    {
+        var baselines = Path.Combine(NonfunctionalReports.FolderFor("visual"), $"baselines-{Guid.NewGuid():N}");
+        var comparator = new VisualComparator(baselines, BrowserName);
+        await Page.GotoAsync("/login.html");
+
+        var recorded = comparator.CheckBaseline("login", await Page.ScreenshotAsync(new() { FullPage = true }));
+        var matched = comparator.CheckBaseline("login", await Page.ScreenshotAsync(new() { FullPage = true }));
+
+{{#if has.awesomeAssertions}}
+        recorded.Outcome.Should().Be(VisualOutcome.Recorded);
+        matched.Outcome.Should().Be(VisualOutcome.Matched);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(recorded.Outcome, Is.EqualTo(VisualOutcome.Recorded));
+            Assert.That(matched.Outcome, Is.EqualTo(VisualOutcome.Matched));
+        }
+{{/if}}
+    }
+}
+{{/if}}

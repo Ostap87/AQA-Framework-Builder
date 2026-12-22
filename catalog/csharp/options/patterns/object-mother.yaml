@@ -1,0 +1,47 @@
+id: object-mother
+step: patterns
+name: Object Mother
+summary:
+  en: >-
+    Data/Users.cs returns ready-made, named test users (a standard user, an administrator, a user with a given e-mail, a
+    user without a password) built on the UserBuilder of the framework, so a test asks for a persona instead of
+    assembling one; with an example test that checks the personas.
+  uk: >-
+    Data/Users.cs повертає готових іменованих тестових користувачів (звичайний користувач, адміністратор, користувач
+    із заданою поштою, користувач без пароля), побудованих на UserBuilder фреймворку, тож тест просить персону, а не
+    збирає її; із прикладом тесту, що перевіряє персони.
+details:
+  en: >-
+    Why chosen: an Object Mother gives the common test objects one name and one place, so a change of what a standard
+    user is touches one method; it builds on the Test Data Builder that every project has (UserBuilder) and on the with
+    expressions of records, and every persona keeps the unique values of the builder, so parallel tests never collide.
+    It is the Object Mother option of the other catalogs. What is generated: with the examples, Data/Users.cs (plain C#,
+    no package is added) and Tests/UsersTests.cs, a test of the personas. When not: your tests need many slightly
+    different objects - the builder with its With methods scales better than one method per variant. Free, no paid plan.
+  uk: >-
+    Чому обирають: Object Mother дає типовим тестовим об'єктам одну назву й одне місце, тож зміна того, що таке
+    звичайний користувач, зачіпає один метод; він будується на Test Data Builder, який є в кожному проєкті
+    (UserBuilder), і на виразах with для записів, а кожна персона зберігає унікальні значення будівника, тож паралельні
+    тести не конфліктують. Це опція Object Mother з інших каталогів. Що генерується: з прикладами Data/Users.cs
+    (звичайний C#, жоден пакет не додається) і Tests/UsersTests.cs — тест персон. Коли не підходить: тестам потрібно
+    багато трохи різних об'єктів — будівник із методами With масштабується краще, ніж окремий метод на кожен варіант.
+    Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the class is generated into your project.
+    uk: Жодна бібліотека не додається; клас генерується у ваш проєкт.
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [patterns-object-mother]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://martinfowler.com/bliki/ObjectMother.html
+docsUrl: https://martinfowler.com/bliki/ObjectMother.html

@@ -1,0 +1,41 @@
+id: nonfunctional
+order: 19
+title:
+  en: Non-functional testing
+  uk: Нефункціональне тестування
+learn:
+  en: >-
+    Non-functional tests check how the system works rather than what it does: speed under load (performance),
+    accessibility, visual changes, security and resilience to failures. The everyday runs (dotnet test and dotnet test
+    --filter Category=Smoke) check the helpers and the fast cases; the checks that need a tool in a container (k6, ZAP,
+    Toxiproxy) carry the Docker category and run with dotnet test --filter Category=Docker, so the everyday run stays fast
+    and needs neither Docker nor the network.
+  uk: >-
+    Нефункціональні тести перевіряють не що робить система, а як вона працює: швидкість під навантаженням
+    (продуктивність), доступність, візуальні зміни, безпеку й стійкість до збоїв. Щоденні запуски (dotnet test і dotnet
+    test --filter Category=Smoke) перевіряють допоміжний код і швидкі випадки; перевірки, яким потрібен інструмент у
+    контейнері (k6, ZAP, Toxiproxy), мають категорію Docker і запускаються командою dotnet test --filter
+    Category=Docker, тож щоденний запуск лишається швидким і не потребує ні Docker, ні мережі.
+select: multi
+required: false
+groups:
+  - id: a11y
+    title:
+      en: "Accessibility (a11y)"
+      uk: "Доступність (a11y)"
+  - id: visual
+    title:
+      en: "Visual comparison"
+      uk: "Візуальне порівняння"
+  - id: perf
+    title:
+      en: "Performance"
+      uk: "Продуктивність"
+  - id: security
+    title:
+      en: "Security"
+      uk: "Безпека"
+  - id: resilience
+    title:
+      en: "Resilience"
+      uk: "Стійкість до збоїв"
