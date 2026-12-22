@@ -3,5 +3,9 @@
   "BaseUrl": {{#if cs.demoSut}}""{{else}}"http://localhost:8080"{{/if}}{{/if}}{{#if has.web}},
   "Locale": "en-US",
   "ViewportWidth": 1280,
-  "ViewportHeight": 720{{/if}}
+  "ViewportHeight": 720{{/if}}{{#if cs.db.sql}},
+  "DbProvider": {{json cs.db.defaultProvider}},
+  "DbConnectionString": ""{{/if}}{{#if has.mongodb}},
+  "MongoConnectionString": ""{{/if}}{{#if has.redis}},
+  "RedisConnectionString": ""{{/if}}
 }

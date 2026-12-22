@@ -1,0 +1,37 @@
+{{#if (and project.includeExamples (or has.adoNet has.dapper has.efCore))}}
+namespace {{cs.name}}.Db;
+
+/// <summary>
+/// The users table behind one interface (Repository pattern): tests prepare and check data through it, whichever data
+/// access library implements it.
+/// </summary>
+public interface IUserRepository
+{
+    /// <summary>Inserts <paramref name="user"/>; a taken id or user name makes the database reject it.</summary>
+    Task AddAsync(UserRow user);
+
+    /// <summary>The user named <paramref name="username"/>, or null.</summary>
+    Task<UserRow?> FindByUsernameAsync(string username);
+
+    /// <summary>Deletes the user named <paramref name="username"/>, if any.</summary>
+    Task DeleteAsync(string username);
+
+    /// <summary>
+    /// The repository of a data access library ({{#each cs.db.access}}{{#unless @first}}, {{/unless}}<c>{{this}}</c>{{/each}}) on the database of
+    /// <paramref name="provider"/> and <paramref name="connectionString"/>.
+    /// </summary>
+    static IUserRepository Create(string access, string provider, string connectionString) => access switch
+    {
+{{#if has.adoNet}}
+        "ado-net" => new AdoUserRepository(provider, connectionString),
+{{/if}}
+{{#if has.dapper}}
+        "dapper" => new DapperUserRepository(provider, connectionString),
+{{/if}}
+{{#if has.efCore}}
+        "ef-core" => new EfUserRepository(EfOptions.For<UsersDbContext>(provider, connectionString)),
+{{/if}}
+        _ => throw new ArgumentException($"Unknown data access library \"{access}\".", nameof(access)),
+    };
+}
+{{/if}}

@@ -1,0 +1,100 @@
+{{#if (and cs.db.sql (or has.dbup has.fluentmigrator))}}
+{{#if has.dbup}}
+using DbUp;
+using DbUp.Builder;
+{{#if has.oracle}}
+using DbUp.Oracle;
+{{/if}}
+{{/if}}
+{{#if has.fluentmigrator}}
+using FluentMigrator.Runner;
+using Microsoft.Extensions.DependencyInjection;
+{{/if}}
+
+namespace {{cs.name}}.Db;
+
+/// <summary>
+{{#if has.dbup}}
+/// Brings the database schema up to date with DbUp: it runs the SQL scripts of Db/Migrations (copied next to the tests)
+/// in the order of their names, each once, and records them in the schemaversions table.
+{{else}}
+/// Brings the database schema up to date with FluentMigrator: it runs the [Migration] classes of this project in the
+/// order of their numbers, each once, and records them in the VersionInfo table.
+{{/if}}
+/// </summary>
+public static class DatabaseMigrator
+{
+    /// <summary>Applies the pending migrations to the database of <paramref name="provider"/>.</summary>
+    public static void MigrateUp(string provider, string connectionString)
+    {
+{{#if has.dbup}}
+        UpgradeEngineBuilder builder = provider switch
+        {
+{{#if has.postgresql}}
+            "postgresql" => DeployChanges.To.PostgresqlDatabase(connectionString),
+{{/if}}
+{{#if has.mysql}}
+            "mysql" => DeployChanges.To.MySqlDatabase(connectionString),
+{{/if}}
+{{#if has.mariadb}}
+            "mariadb" => DeployChanges.To.MySqlDatabase(connectionString),
+{{/if}}
+{{#if has.mssql}}
+            "mssql" => DeployChanges.To.SqlDatabase(connectionString),
+{{/if}}
+{{#if has.oracle}}
+            "oracle" => DeployChanges.To.OracleDatabaseWithDefaultDelimiter(connectionString),
+{{/if}}
+{{#if has.sqlite}}
+            "sqlite" => DeployChanges.To.SqliteDatabase(connectionString),
+{{/if}}
+            _ => throw new ArgumentException($"DbUp is not set up for the database provider \"{provider}\".", nameof(provider)),
+        };
+        var scripts = Path.Combine(AppContext.BaseDirectory, "Db", "Migrations");
+        if (Directory.Exists(scripts))
+        {
+            builder = builder.WithScriptsFromFileSystem(scripts);
+        }
+        var result = builder.LogToConsole().Build().PerformUpgrade();
+        if (!result.Successful)
+        {
+            throw new InvalidOperationException($"The migration {result.ErrorScript?.Name} failed.", result.Error);
+        }
+{{else}}
+        using var services = new ServiceCollection()
+            .AddFluentMigratorCore()
+            .ConfigureRunner(runner =>
+            {
+                _ = provider switch
+                {
+{{#if has.postgresql}}
+                    "postgresql" => runner.AddPostgres(),
+{{/if}}
+{{#if has.mysql}}
+                    "mysql" => runner.AddMySql8(),
+{{/if}}
+{{#if has.mariadb}}
+                    "mariadb" => runner.AddMySql5(),
+{{/if}}
+{{#if has.mssql}}
+                    "mssql" => runner.AddSqlServer(),
+{{/if}}
+{{#if has.oracle}}
+                    "oracle" => runner.AddOracleManaged(),
+{{/if}}
+{{#if has.sqlite}}
+                    "sqlite" => runner.AddSQLite(),
+{{/if}}
+                    _ => throw new ArgumentException(
+                        $"FluentMigrator is not set up for the database provider \"{provider}\".", nameof(provider)),
+                };
+                runner.WithGlobalConnectionString(connectionString)
+                    .ScanIn(typeof(DatabaseMigrator).Assembly).For.Migrations();
+            })
+            .AddLogging(logging => logging.AddFluentMigratorConsole())
+            .BuildServiceProvider(validateScopes: false);
+        services.GetRequiredService<IMigrationRunner>().MigrateUp();
+{{/if}}
+    }
+}
+{{/if}}

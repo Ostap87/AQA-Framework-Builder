@@ -55,6 +55,24 @@ public sealed class TestSettings
     /// <summary>The height of the browser viewport in pixels.</summary>
     public int ViewportHeight { get; set; } = 720;
 {{/if}}
+{{#if cs.db.sql}}
+
+    /// <summary>The database of DbConnectionString: {{#each cs.db.drivers}}{{id}}{{#unless @last}}, {{/unless}}{{/each}}.</summary>
+    public string DbProvider { get; set; } = {{json cs.db.defaultProvider}};
+
+    /// <summary>The ADO.NET connection string of the database under test (keep its password in a secret, not in Git).</summary>
+    public string DbConnectionString { get; set; } = "";
+{{/if}}
+{{#if has.mongodb}}
+
+    /// <summary>The MongoDB connection string (mongodb://host:27017/tests).</summary>
+    public string MongoConnectionString { get; set; } = "";
+{{/if}}
+{{#if has.redis}}
+
+    /// <summary>The Redis connection string (host:6379).</summary>
+    public string RedisConnectionString { get; set; } = "";
+{{/if}}
 
     /// <summary>The selected environment: the ENV variable, or "{{defaultEnv}}".</summary>
     public static string SelectedEnvironment =>

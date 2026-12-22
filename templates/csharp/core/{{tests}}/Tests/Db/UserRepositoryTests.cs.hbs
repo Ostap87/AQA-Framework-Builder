@@ -1,0 +1,224 @@
+{{#if (and project.includeExamples (or has.adoNet has.dapper has.efCore))}}
+using System.Data.Common;
+using System.Security.Cryptography;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+{{#if cs.db.servers.length}}
+{{#unless has.testcontainers}}
+using {{cs.name}}.Config;
+{{/unless}}
+{{/if}}
+using {{cs.name}}.Db;
+{{#if (and cs.db.servers.length has.testcontainers)}}
+using NUnit.Framework.Internal;
+{{/if}}
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// The same checks of <see cref="IUserRepository"/> for every data access library and database of the project (one
+/// fixture each):
+{{#if has.sqlite}}
+/// SQLite in memory in every run{{#if cs.db.servers.length}};{{else}}.{{/if}}
+{{/if}}
+{{#if cs.db.servers.length}}
+{{#if has.testcontainers}}
+/// {{#each cs.db.servers}}{{title}}{{#unless @last}}, {{/unless}}{{/each}} in a Docker container, only in the Docker run
+/// (dotnet test --filter Category=Docker).
+{{else}}
+/// {{#each cs.db.servers}}{{title}}{{#unless @last}}, {{/unless}}{{/each}} when DbProvider and DbConnectionString name that database (the tests
+/// create the users table when it is missing and delete only the users they add).
+{{/if}}
+{{/if}}
+/// </summary>
+[TestFixtureSource(nameof(Targets))]
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class UserRepositoryTests(string access, string provider, string target)
+{
+    private static readonly SemaphoreSlim SchemaGate = new(1, 1);
+    private static readonly HashSet<string> SchemaReady = [];
+    private readonly List<string> createdUsers = [];
+{{#if has.sqlite}}
+    private DbConnection? keepAlive;
+{{/if}}
+    private IUserRepository repository = null!;
+
+    private static IEnumerable<TestFixtureData> Targets()
+    {
+        foreach (var library in new[] { {{#each cs.db.access}}"{{this}}"{{#unless @last}}, {{/unless}}{{/each}} })
+        {
+{{#if has.sqlite}}
+            yield return new TestFixtureData(library, "sqlite", "memory");
+{{/if}}
+{{#each cs.db.servers}}
+{{#if @root.has.testcontainers}}
+            yield return InDocker(new TestFixtureData(library, "{{id}}", "docker"), "{{title}}");
+{{else}}
+            yield return new TestFixtureData(library, "{{id}}", "configured");
+{{/if}}
+{{/each}}
+        }
+    }
+{{#if (and cs.db.servers.length has.testcontainers)}}
+
+    private static TestFixtureData InDocker(TestFixtureData fixture, string database)
+    {
+        fixture.Properties.Add(PropertyNames.Category, "Docker");
+        return fixture.Explicit($"starts a {database} container: dotnet test --filter Category=Docker");
+    }
+{{/if}}
+
+    [OneTimeSetUp]
+    public async Task ConnectAsync()
+    {
+        var connectionString = await ConnectionStringAsync();
+        // The fixtures of one database share its schema: one of them creates it, the others wait.
+        await SchemaGate.WaitAsync();
+        try
+        {
+            if (SchemaReady.Add(provider + "|" + connectionString))
+            {
+{{#if (or has.dbup has.fluentmigrator)}}
+                DatabaseMigrator.MigrateUp(provider, connectionString);
+{{else}}
+                await UsersSchema.CreateAsync(provider, connectionString);
+{{/if}}
+            }
+        }
+        finally
+        {
+            SchemaGate.Release();
+        }
+        repository = IUserRepository.Create(access, provider, connectionString);
+    }
+{{#if has.sqlite}}
+
+    [OneTimeTearDown]
+    public async Task DisconnectAsync()
+    {
+        if (keepAlive is not null)
+        {
+            await keepAlive.DisposeAsync();
+        }
+    }
+{{/if}}
+
+    [TearDown]
+    public async Task DeleteCreatedUsersAsync()
+    {
+        foreach (var username in createdUsers)
+        {
+            await repository.DeleteAsync(username);
+        }
+        createdUsers.Clear();
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task FindsAnAddedUser()
+    {
+        var user = NewUser();
+        await repository.AddAsync(user);
+
+        var found = await repository.FindByUsernameAsync(user.Username);
+
+{{#if has.awesomeAssertions}}
+        found.Should().Be(user);
+{{else}}
+        Assert.That(found, Is.EqualTo(user));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task FindsNoUnknownUser()
+    {
+        var found = await repository.FindByUsernameAsync($"missing-{Guid.NewGuid():N}");
+
+{{#if has.awesomeAssertions}}
+        found.Should().BeNull();
+{{else}}
+        Assert.That(found, Is.Null);
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task RejectsADuplicateUsername()
+    {
+        var user = NewUser();
+        await repository.AddAsync(user);
+        var duplicate = NewUser(user.Username);
+
+{{#if has.awesomeAssertions}}
+        var act = () => repository.AddAsync(duplicate);
+
+        var error = (await act.Should().ThrowAsync<Exception>()).Which;
+        // ADO.NET and Dapper throw the driver's DbException, EF Core wraps it in a DbUpdateException.
+        (error is DbException || error.InnerException is DbException).Should().BeTrue($"the database rejects it, got {error}");
+{{else}}
+        var error = Assert.CatchAsync(() => repository.AddAsync(duplicate));
+
+        // ADO.NET and Dapper throw the driver's DbException, EF Core wraps it in a DbUpdateException.
+        Assert.That(error is DbException || error?.InnerException is DbException, Is.True, $"the database rejects it, got {error}");
+{{/if}}
+    }
+
+    private UserRow NewUser(string? username = null)
+    {
+        var user = new UserRow
+        {
+            Id = RandomNumberGenerator.GetInt32(1, int.MaxValue),
+            Username = username ?? $"user-{Guid.NewGuid():N}",
+            DisplayName = "Test User",
+        };
+        createdUsers.Add(user.Username);
+        return user;
+    }
+
+    private async Task<string> ConnectionStringAsync()
+    {
+{{#if has.sqlite}}
+        if (target == "memory")
+        {
+            // A named in-memory database lives while a connection to it is open; each fixture gets its own.
+            var memory = $"Data Source=users-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
+            keepAlive = await SqlDatabase.OpenAsync(provider, memory);
+            return memory;
+        }
+{{/if}}
+{{#if cs.db.servers.length}}
+{{#if has.testcontainers}}
+        if (target == "docker")
+        {
+            return await DbContainers.ConnectionStringAsync(provider);
+        }
+{{else}}
+        var settings = TestSettings.Current;
+        if (target == "configured" && settings.DbProvider == provider && settings.DbConnectionString.Length > 0)
+        {
+            return settings.DbConnectionString;
+        }
+        if (target == "configured")
+        {
+            Assert.Ignore($"Set DbProvider to {provider} and DbConnectionString (TEST_DBCONNECTIONSTRING) to run these tests.");
+        }
+{{/if}}
+{{/if}}
+        throw new InvalidOperationException($"Unknown database target \"{target}\".");
+    }
+}
+{{/if}}

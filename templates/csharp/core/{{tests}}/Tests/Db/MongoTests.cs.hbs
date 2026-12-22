@@ -1,0 +1,104 @@
+{{#if (and has.mongodb project.includeExamples)}}
+using System.Security.Cryptography;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+{{#unless has.testcontainersMongodb}}
+using {{cs.name}}.Config;
+{{/unless}}
+using {{cs.name}}.Db;
+using MongoDB.Bson;
+using MongoDB.Driver;
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// The users collection of MongoDB: the document mapping in every run, the store against {{#if has.testcontainersMongodb}}MongoDB in a Docker
+/// container only in the Docker run (dotnet test --filter Category=Docker){{else}}the database of the
+/// MongoConnectionString setting, when it is set{{/if}}.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class MongoTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public void MapsTheIdToTheDocumentKey()
+    {
+        var document = new UserRow { Id = 7, Username = "alice", DisplayName = "Alice" }.ToBsonDocument();
+
+{{#if has.awesomeAssertions}}
+        document["_id"].AsInt32.Should().Be(7);
+        document["Username"].AsString.Should().Be("alice");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(document["_id"].AsInt32, Is.EqualTo(7));
+            Assert.That(document["Username"].AsString, Is.EqualTo("alice"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+{{#if has.testcontainersMongodb}}
+    [Explicit("starts a MongoDB container: dotnet test --filter Category=Docker")]
+    [Category("Docker")]
+{{/if}}
+    public async Task StoresUsersWithAUniqueUsername()
+    {
+{{#if has.testcontainersMongodb}}
+        using var database = new DocumentDatabase(await DbContainers.ConnectionStringAsync("mongodb"));
+{{else}}
+        var connectionString = TestSettings.Current.MongoConnectionString;
+        if (connectionString.Length == 0)
+        {
+            Assert.Ignore("Set MongoConnectionString (TEST_MONGOCONNECTIONSTRING) to run this test.");
+        }
+        using var database = new DocumentDatabase(connectionString);
+{{/if}}
+        var store = new MongoUserStore(database.Database);
+        await store.CreateIndexesAsync();
+        var user = new UserRow
+        {
+            Id = RandomNumberGenerator.GetInt32(1, int.MaxValue),
+            Username = $"user-{Guid.NewGuid():N}",
+            DisplayName = "Test User",
+        };
+        try
+        {
+            await store.AddAsync(user);
+            var found = await store.FindByUsernameAsync(user.Username);
+            var duplicate = user with { Id = user.Id == 1 ? 2 : user.Id - 1 };
+
+{{#if has.awesomeAssertions}}
+            found.Should().Be(user);
+            var act = () => store.AddAsync(duplicate);
+            (await act.Should().ThrowAsync<MongoWriteException>()).Which.WriteError.Category
+                .Should().Be(ServerErrorCategory.DuplicateKey);
+{{else}}
+            var error = Assert.CatchAsync<MongoWriteException>(() => store.AddAsync(duplicate));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(found, Is.EqualTo(user));
+                Assert.That(error?.WriteError.Category, Is.EqualTo(ServerErrorCategory.DuplicateKey));
+            }
+{{/if}}
+        }
+        finally
+        {
+            await store.DeleteAsync(user.Username);
+        }
+    }
+}
+{{/if}}

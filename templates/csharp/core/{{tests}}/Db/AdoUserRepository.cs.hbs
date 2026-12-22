@@ -1,0 +1,65 @@
+{{#if (and has.adoNet cs.db.sql project.includeExamples)}}
+using System.Data.Common;
+using System.Globalization;
+
+namespace {{cs.name}}.Db;
+
+/// <summary>
+/// <see cref="IUserRepository"/> in plain ADO.NET: a connection per call (the driver pools them), SQL with named
+/// parameters and a data reader mapped by hand.
+/// </summary>
+public sealed class AdoUserRepository(string provider, string connectionString) : IUserRepository
+{
+    private readonly string prefix = SqlDatabase.ParameterPrefix(provider);
+
+    public async Task AddAsync(UserRow user)
+    {
+        await using var connection = await SqlDatabase.OpenAsync(provider, connectionString);
+        await using var command = connection.CreateCommand();
+        // The parameters are added in the order of the SQL text (Oracle binds them by position).
+        command.CommandText =
+            $"INSERT INTO users (id, username, display_name) VALUES ({prefix}id, {prefix}username, {prefix}display_name)";
+        AddParameter(command, "id", user.Id);
+        AddParameter(command, "username", user.Username);
+        AddParameter(command, "display_name", user.DisplayName);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task<UserRow?> FindByUsernameAsync(string username)
+    {
+        await using var connection = await SqlDatabase.OpenAsync(provider, connectionString);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT id, username, display_name FROM users WHERE username = {prefix}username";
+        AddParameter(command, "username", username);
+        await using var reader = await command.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+        {
+            return null;
+        }
+        return new UserRow
+        {
+            // The integer type of the column differs per database (long on SQLite, decimal on Oracle).
+            Id = Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture),
+            Username = reader.GetString(1),
+            DisplayName = reader.GetString(2),
+        };
+    }
+
+    public async Task DeleteAsync(string username)
+    {
+        await using var connection = await SqlDatabase.OpenAsync(provider, connectionString);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"DELETE FROM users WHERE username = {prefix}username";
+        AddParameter(command, "username", username);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private static void AddParameter(DbCommand command, string name, object value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
+    }
+}
+{{/if}}

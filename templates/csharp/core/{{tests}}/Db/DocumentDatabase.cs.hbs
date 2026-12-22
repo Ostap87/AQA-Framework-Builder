@@ -1,0 +1,25 @@
+{{#if has.mongodb}}
+using MongoDB.Driver;
+
+namespace {{cs.name}}.Db;
+
+/// <summary>
+/// A MongoDB database of a connection string (mongodb://host:27017/tests): the database it names, "tests" when it names
+/// none. MongoClient pools its connections; dispose this object when the tests are done with it.
+/// </summary>
+public sealed class DocumentDatabase : IDisposable
+{
+    private readonly MongoClient client;
+
+    public DocumentDatabase(string connectionString)
+    {
+        var url = MongoUrl.Create(connectionString);
+        client = new MongoClient(url);
+        Database = client.GetDatabase(url.DatabaseName ?? "tests");
+    }
+
+    public IMongoDatabase Database { get; }
+
+    public void Dispose() => client.Dispose();
+}
+{{/if}}

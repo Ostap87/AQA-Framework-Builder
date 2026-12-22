@@ -48,6 +48,23 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'TestCase', 'TestCaseData', 'TestCaseSource', 'TestContext', 'TestDataLoader', 'TestFixture', 'TestRun',
   'TestSettings', 'TestStatus', 'Thread', 'Throws', 'TimeSpan', 'Timeout', 'TimeoutException', 'Type', 'UnsafeFileNameChars', 'Uri', 'UriKind', 'User',
   'UserBuilder', 'Username', 'UsersClient', 'UsersFromJson', 'Values', 'Version', 'ViewportSize',
+  // The databases (plan 10d).
+  'AdoUserRepository', 'ArgumentException', 'ConnectionMultiplexer', 'Create', 'CreateIndexModel', 'CreateIndexOptions',
+  'Dapper', 'DapperUserRepository', 'Database', 'DatabaseMigrator', 'DbCommand', 'DbConnection',
+  'DbConnectionStringBuilder', 'DbContainers', 'DbContext', 'DbContextOptions', 'DbContextOptionsBuilder',
+  'DbException', 'DbProviderFactory', 'DbSet', 'DbUp', 'Delete', 'DeployChanges', 'DisplayName', 'DocumentDatabase',
+  'DotNet', 'EfOptions', 'EfUserRepository', 'Expiration', 'FluentMigrator', 'FromJson', 'IContainer', 'IDatabase',
+  'IMigrationRunner', 'IMongoCollection', 'IMongoDatabase', 'IReadOnlyList', 'IsNullOrEmpty', 'IUserRepository',
+  'KeyValueStore', 'Lock', 'MariaDbBuilder', 'MariaDbContainer', 'MariaDbServer', 'Migration', 'ModelBuilder',
+  'MongoClient', 'MongoDB', 'MongoDbBuilder', 'MongoDbContainer', 'MongoDbServer', 'MongoUrl', 'MongoUserStore',
+  'MongoWriteException', 'MsSqlBuilder', 'MsSqlContainer', 'MsSqlServer', 'MySqlBuilder', 'MySqlConnector',
+  'MySqlConnectorFactory', 'MySqlContainer', 'MySqlServer', 'Npgsql', 'NpgsqlFactory', 'Oracle', 'OracleBuilder',
+  'OracleClientFactory', 'OracleContainer', 'OracleServer', 'PostgreSqlBuilder', 'PostgreSqlContainer',
+  'PostgreSqlServer', 'PropertyNames', 'RandomNumberGenerator', 'RedisBuilder', 'RedisContainer', 'RedisServer',
+  'SchemaGate', 'SchemaReady', 'SemaphoreSlim', 'ServerErrorCategory', 'ServiceCollection', 'Session',
+  'SqlClientFactory', 'SqlDatabase', 'SqliteFactory', 'StackExchange', 'Started', 'Targets', 'TContext',
+  'Testcontainers', 'TestFixtureData', 'TestFixtureSource', 'ToJson', 'UpgradeEngineBuilder', 'UserRow',
+  'UsersDbContext', 'UsersSchema',
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */

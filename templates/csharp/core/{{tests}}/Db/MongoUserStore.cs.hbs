@@ -1,0 +1,23 @@
+{{#if (and has.mongodb project.includeExamples)}}
+using MongoDB.Driver;
+
+namespace {{cs.name}}.Db;
+
+/// <summary>The users collection of MongoDB: <see cref="UserRow"/> documents (Id is the _id) with a unique user name.</summary>
+public sealed class MongoUserStore(IMongoDatabase database)
+{
+    private readonly IMongoCollection<UserRow> users = database.GetCollection<UserRow>("users");
+
+    /// <summary>Creates the unique index of the user names (nothing happens when it exists).</summary>
+    public Task CreateIndexesAsync() =>
+        users.Indexes.CreateOneAsync(new CreateIndexModel<UserRow>(
+            Builders<UserRow>.IndexKeys.Ascending(user => user.Username), new CreateIndexOptions { Unique = true }));
+
+    public Task AddAsync(UserRow user) => users.InsertOneAsync(user);
+
+    public async Task<UserRow?> FindByUsernameAsync(string username) =>
+        await users.Find(user => user.Username == username).FirstOrDefaultAsync();
+
+    public Task DeleteAsync(string username) => users.DeleteManyAsync(user => user.Username == username);
+}
+{{/if}}

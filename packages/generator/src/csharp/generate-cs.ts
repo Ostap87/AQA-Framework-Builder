@@ -99,6 +99,53 @@ export function csBrowsersOf(resolved: ResolvedProject): CsBrowsers {
   };
 }
 
+/** A SQL driver of the db step (plan 10d) as the database code, the tests and the README name it. */
+export interface CsSqlDriver {
+  /** The option id, also the provider name of the settings and the tests (`postgresql`). */
+  id: string;
+  title: string;
+  /** A database server (every driver but SQLite): tested in a container or against a configured database. */
+  server: boolean;
+  /** The Docker image of its Testcontainers module, or empty (SQLite). */
+  image: string;
+}
+
+/** The databases of a project (plan 10d). */
+export interface CsDb {
+  /** At least one SQL driver is chosen. */
+  sql: boolean;
+  /** The chosen SQL drivers, servers first in the order of the catalog, SQLite last. */
+  drivers: CsSqlDriver[];
+  servers: CsSqlDriver[];
+  /** The default of the DbProvider setting: the first chosen server, else sqlite (empty without SQL). */
+  defaultProvider: string;
+  /** The chosen data access libraries (`ado-net`, `dapper`, `ef-core`), in this order. */
+  access: string[];
+}
+
+const SQL_DRIVERS: CsSqlDriver[] = [
+  { id: 'postgresql', title: 'PostgreSQL', server: true, image: 'postgres:17-alpine' },
+  { id: 'mysql', title: 'MySQL', server: true, image: 'mysql:8.4' },
+  { id: 'mariadb', title: 'MariaDB', server: true, image: 'mariadb:11.4' },
+  { id: 'mssql', title: 'SQL Server', server: true, image: 'mcr.microsoft.com/mssql/server:2022-latest' },
+  { id: 'oracle', title: 'Oracle Database', server: true, image: 'gvenzl/oracle-free:23-slim-faststart' },
+  { id: 'sqlite', title: 'SQLite', server: false, image: '' },
+];
+const DB_ACCESS = ['ado-net', 'dapper', 'ef-core'];
+
+export function csDbOf(resolved: ResolvedProject): CsDb {
+  const chosen = new Set(resolved.options.filter(({ option }) => option.step === 'db').map(({ option }) => option.id));
+  const drivers = SQL_DRIVERS.filter((d) => chosen.has(d.id));
+  const servers = drivers.filter((d) => d.server);
+  return {
+    sql: drivers.length > 0,
+    drivers,
+    servers,
+    defaultProvider: (servers[0] ?? drivers[0])?.id ?? '',
+    access: DB_ACCESS.filter((id) => chosen.has(id)),
+  };
+}
+
 /** The C# facts of a project (`CsTemplateContext.cs`). */
 export interface CsFacts extends CsLayout {
   /** The target framework (`net10.0`) and the SDK feature band of `global.json`. */
@@ -119,6 +166,8 @@ export interface CsFacts extends CsLayout {
   playwright: boolean;
   /** The built-in patterns of the project (the `defaults` of the patterns step whose files it has; plan 10a, 3.18). */
   patterns: CsPattern[];
+  /** The databases of the db step (plan 10d). */
+  db: CsDb;
 }
 
 /** A built-in pattern: a `default` of the patterns step. */
@@ -282,6 +331,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     patterns: (resolved.catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [])
       .filter((d) => defaultApplies(d, chosen, examples))
       .map(({ id, title, summary }) => ({ id, title, summary: { en: flat(summary.en), uk: flat(summary.uk) } })),
+    db: csDbOf(resolved),
   };
 }
 

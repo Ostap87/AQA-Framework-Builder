@@ -1,0 +1,113 @@
+{{#if has.testcontainers}}
+using DotNet.Testcontainers.Containers;
+{{#if has.testcontainersMariadb}}
+using Testcontainers.MariaDb;
+{{/if}}
+{{#if has.testcontainersMongodb}}
+using Testcontainers.MongoDb;
+{{/if}}
+{{#if has.testcontainersMssql}}
+using Testcontainers.MsSql;
+{{/if}}
+{{#if has.testcontainersMysql}}
+using Testcontainers.MySql;
+{{/if}}
+{{#if has.testcontainersOracle}}
+using Testcontainers.Oracle;
+{{/if}}
+{{#if has.testcontainersPostgresql}}
+using Testcontainers.PostgreSql;
+{{/if}}
+{{#if has.testcontainersRedis}}
+using Testcontainers.Redis;
+{{/if}}
+
+namespace {{cs.name}}.Db;
+
+/// <summary>
+/// Throwaway database servers in Docker (Testcontainers) for the tests of the Docker category: each container starts on
+/// first use, once per test run, and <see cref="DisposeAllAsync"/> removes them all at the end of the run.
+/// </summary>
+public static class DbContainers
+{
+    private static readonly Lock Gate = new();
+    private static readonly List<IContainer> Started = [];
+{{#if has.testcontainersPostgresql}}
+    private static readonly Lazy<Task<PostgreSqlContainer>> PostgreSqlServer =
+        new(() => StartAsync(new PostgreSqlBuilder("postgres:17-alpine").Build()));
+{{/if}}
+{{#if has.testcontainersMysql}}
+    private static readonly Lazy<Task<MySqlContainer>> MySqlServer = new(() => StartAsync(new MySqlBuilder("mysql:8.4").Build()));
+{{/if}}
+{{#if has.testcontainersMariadb}}
+    private static readonly Lazy<Task<MariaDbContainer>> MariaDbServer = new(() => StartAsync(new MariaDbBuilder("mariadb:11.4").Build()));
+{{/if}}
+{{#if has.testcontainersMssql}}
+    private static readonly Lazy<Task<MsSqlContainer>> MsSqlServer =
+        new(() => StartAsync(new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build()));
+{{/if}}
+{{#if has.testcontainersOracle}}
+    private static readonly Lazy<Task<OracleContainer>> OracleServer =
+        new(() => StartAsync(new OracleBuilder("gvenzl/oracle-free:23-slim-faststart").Build()));
+{{/if}}
+{{#if has.testcontainersMongodb}}
+    private static readonly Lazy<Task<MongoDbContainer>> MongoDbServer = new(() => StartAsync(new MongoDbBuilder("mongo:8.0").Build()));
+{{/if}}
+{{#if has.testcontainersRedis}}
+    private static readonly Lazy<Task<RedisContainer>> RedisServer = new(() => StartAsync(new RedisBuilder("redis:7-alpine").Build()));
+{{/if}}
+
+    /// <summary>The connection string of the container of <paramref name="provider"/>, started on first use.</summary>
+    public static async Task<string> ConnectionStringAsync(string provider) => provider switch
+    {
+{{#if has.testcontainersPostgresql}}
+        "postgresql" => (await PostgreSqlServer.Value).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersMysql}}
+        "mysql" => (await MySqlServer.Value).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersMariadb}}
+        "mariadb" => (await MariaDbServer.Value).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersMssql}}
+        "mssql" => (await MsSqlServer.Value).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersOracle}}
+        "oracle" => (await OracleServer.Value).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersMongodb}}
+        "mongodb" => (await MongoDbServer.Value).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersRedis}}
+        "redis" => (await RedisServer.Value).GetConnectionString(),
+{{/if}}
+        _ => throw new ArgumentException($"No container for the database provider \"{provider}\".", nameof(provider)),
+    };
+
+    /// <summary>Stops and removes the containers this run started.</summary>
+    public static async Task DisposeAllAsync()
+    {
+        IContainer[] containers;
+        lock (Gate)
+        {
+            containers = [.. Started];
+            Started.Clear();
+        }
+        foreach (var container in containers)
+        {
+            await container.DisposeAsync();
+        }
+    }
+
+    private static async Task<T> StartAsync<T>(T container)
+        where T : IContainer
+    {
+        lock (Gate)
+        {
+            Started.Add(container);
+        }
+        await container.StartAsync();
+        return container;
+    }
+}
+{{/if}}

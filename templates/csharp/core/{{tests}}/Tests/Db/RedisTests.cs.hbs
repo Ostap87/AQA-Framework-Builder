@@ -1,0 +1,90 @@
+{{#if (and has.redis project.includeExamples)}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+{{#unless has.testcontainersRedis}}
+using {{cs.name}}.Config;
+{{/unless}}
+using {{cs.name}}.Db;
+using StackExchange.Redis;
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// Values in Redis: the JSON form in every run, the store against {{#if has.testcontainersRedis}}Redis in a Docker container only in the Docker
+/// run (dotnet test --filter Category=Docker){{else}}the server of the RedisConnectionString setting, when it is set{{/if}}.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class RedisTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public void KeepsValuesAsJson()
+    {
+        var json = KeyValueStore.ToJson(new Session("alice", 3));
+
+{{#if has.awesomeAssertions}}
+        KeyValueStore.FromJson<Session>(json).Should().Be(new Session("alice", 3));
+{{else}}
+        Assert.That(KeyValueStore.FromJson<Session>(json), Is.EqualTo(new Session("alice", 3)));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+{{#if has.testcontainersRedis}}
+    [Explicit("starts a Redis container: dotnet test --filter Category=Docker")]
+    [Category("Docker")]
+{{/if}}
+    public async Task StoresValuesThatExpire()
+    {
+{{#if has.testcontainersRedis}}
+        await using var connection = await ConnectionMultiplexer.ConnectAsync(await DbContainers.ConnectionStringAsync("redis"));
+{{else}}
+        var connectionString = TestSettings.Current.RedisConnectionString;
+        if (connectionString.Length == 0)
+        {
+            Assert.Ignore("Set RedisConnectionString (TEST_REDISCONNECTIONSTRING) to run this test.");
+        }
+        await using var connection = await ConnectionMultiplexer.ConnectAsync(connectionString);
+{{/if}}
+        var store = new KeyValueStore(connection.GetDatabase());
+        var key = $"session:{Guid.NewGuid():N}";
+        try
+        {
+            await store.SetAsync(key, new Session("alice", 3), TimeSpan.FromMinutes(5));
+
+            var stored = await store.GetAsync<Session>(key);
+            var timeToLive = await store.TimeToLiveAsync(key);
+
+{{#if has.awesomeAssertions}}
+            stored.Should().Be(new Session("alice", 3));
+            timeToLive.Should().BeGreaterThan(TimeSpan.Zero).And.BeLessThanOrEqualTo(TimeSpan.FromMinutes(5));
+{{else}}
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(stored, Is.EqualTo(new Session("alice", 3)));
+                Assert.That(timeToLive, Is.GreaterThan(TimeSpan.Zero).And.LessThanOrEqualTo(TimeSpan.FromMinutes(5)));
+            }
+{{/if}}
+        }
+        finally
+        {
+            await store.DeleteAsync(key);
+        }
+    }
+
+    private sealed record Session(string Username, int Visits);
+}
+{{/if}}

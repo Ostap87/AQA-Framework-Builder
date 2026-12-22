@@ -1,0 +1,36 @@
+{{#if (and has.dapper cs.db.sql project.includeExamples)}}
+using Dapper;
+
+namespace {{cs.name}}.Db;
+
+/// <summary>
+/// <see cref="IUserRepository"/> with Dapper: plain SQL whose parameters come from an object and whose rows map to
+/// <see cref="UserRow"/> by column name (the aliases match the property names).
+/// </summary>
+public sealed class DapperUserRepository(string provider, string connectionString) : IUserRepository
+{
+    private readonly string prefix = SqlDatabase.ParameterPrefix(provider);
+
+    public async Task AddAsync(UserRow user)
+    {
+        await using var connection = await SqlDatabase.OpenAsync(provider, connectionString);
+        await connection.ExecuteAsync(
+            $"INSERT INTO users (id, username, display_name) VALUES ({prefix}Id, {prefix}Username, {prefix}DisplayName)",
+            user);
+    }
+
+    public async Task<UserRow?> FindByUsernameAsync(string username)
+    {
+        await using var connection = await SqlDatabase.OpenAsync(provider, connectionString);
+        return await connection.QuerySingleOrDefaultAsync<UserRow>(
+            $"SELECT id AS Id, username AS Username, display_name AS DisplayName FROM users WHERE username = {prefix}username",
+            new { username });
+    }
+
+    public async Task DeleteAsync(string username)
+    {
+        await using var connection = await SqlDatabase.OpenAsync(provider, connectionString);
+        await connection.ExecuteAsync($"DELETE FROM users WHERE username = {prefix}username", new { username });
+    }
+}
+{{/if}}
