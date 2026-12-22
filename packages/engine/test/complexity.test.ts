@@ -134,6 +134,8 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     const all: Record<string, string[]> = {};
     for (const o of c.options) (all[o.step] ??= []).push(o.id);
     all['learning'] = ['tutorial-en'];
+    // The databases (10d) add a heavy kind of their own: a database driver, migrations and containers.
+    delete all['db'];
     expect(score(all).level).toBe('moderate');
   });
 });

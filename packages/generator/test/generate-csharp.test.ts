@@ -292,3 +292,58 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
     expect(withExamples.filter((p) => /\/Pages\/.+\.cs$/.test(p)).length).toBeGreaterThan(1);
   });
 });
+
+describe('databases (plan 10d)', () => {
+  const ids = (name: string): string[] => packageVersions(text(gen(combo(name)), 'Directory.Packages.props')).map((p) => p.id);
+
+  it('adds the EF Core provider and the migration dialect of each chosen database, and none of the others', () => {
+    const efFm = ids('cs-db-mssql-oracle-ef-fluentmigrator-tc-single');
+    expect(efFm).toEqual(expect.arrayContaining([
+      'Microsoft.EntityFrameworkCore.SqlServer', 'Oracle.EntityFrameworkCore',
+      'FluentMigrator.Runner.SqlServer', 'FluentMigrator.Runner.Oracle', 'Testcontainers.MsSql', 'Testcontainers.Oracle',
+    ]));
+    expect(efFm.filter((id) => /^(dbup-|Npgsql|Microsoft\.Data\.Sqlite|Testcontainers\.PostgreSql)/.test(id))).toEqual([]);
+    const dbup = ids('cs-db-no-examples-single');
+    expect(dbup).toEqual(expect.arrayContaining([
+      'dbup-postgresql', 'dbup-sqlite', 'Microsoft.EntityFrameworkCore.Sqlite', 'Npgsql.EntityFrameworkCore.PostgreSQL', 'Testcontainers.PostgreSql',
+    ]));
+    expect(dbup.filter((id) => /^(FluentMigrator|Oracle\.|Microsoft\.Data\.SqlClient)/.test(id))).toEqual([]);
+  });
+
+  it('adds SQLite to a data access library only when no database server is chosen', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const chosen = (db: string[]): string[] =>
+      resolveCs({ ...base, choices: { ...base.choices, db } }).options.map((o) => o.option.id).filter((id) => /^(sqlite|postgresql)$/.test(id));
+    expect(chosen(['ado-net'])).toEqual(['sqlite']);
+    expect(chosen(['dapper', 'postgresql'])).toEqual(['postgresql']);
+  });
+
+  it('keeps every container test out of the smoke and full runs: explicit and in the Docker category', () => {
+    const dbCombos = [...combos.keys()].filter((n) => n.startsWith('cs-db-'));
+    expect(dbCombos.length).toBeGreaterThan(10);
+    for (const name of dbCombos) {
+      const docker = combo(name).choices['db']?.includes('testcontainers') === true;
+      for (const [path, content] of textFiles(gen(combo(name)))) {
+        if (!/\/Tests\/Db\/\w+Tests\.cs$/.test(path)) continue;
+        if (!docker) expect(content, `${name} ${path}`).not.toContain('Docker');
+        else if (content.includes('DbContainers.')) {
+          const attributes = content.includes('[Explicit(') && content.includes('[Category("Docker")]');
+          const fixtures = content.includes('PropertyNames.Category, "Docker"') && content.includes('.Explicit(');
+          expect(attributes || fixtures, `${name} ${path}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('keeps the Db helpers but generates no database test without examples', () => {
+    const paths = [...gen(combo('cs-db-no-examples-single')).keys()];
+    expect(paths).toContain('tests/CsDbNoExamplesSingle.Tests/Db/SqlDatabase.cs');
+    expect(paths.filter((p) => /\/Tests\/Db\/\w+Tests\.cs$/.test(p))).toEqual([]);
+    expect(paths.filter((p) => p.endsWith('.sql'))).toEqual([]);
+  });
+
+  it('documents the databases in the README only when the db step has a choice', () => {
+    expect(text(gen(combo('cs-db-postgresql-dapper-dbup-tc-single')), 'README.md')).toContain('## Databases');
+    expect(text(gen(combo('cs-defaults-single')), 'README.md')).not.toContain('## Databases');
+  });
+});
