@@ -85,7 +85,7 @@ export function pythonBuildTime({ catalog, files, selectionOf, measuredAt, allow
         (unpaired.length > 0 ? `Not paired with uv, shown with the uv time: ${unpaired.join(', ')}. ` : '') +
         'Excludes the static checks, Docker images and browsers; a first install on a new machine takes longer.',
       uk:
-        `Тривалість встановлення залежностей і першого smoke-запуску (${COMMAND}) ${uvCombos} Python-комбінацій harness з uv, ` +
+        `Тривалість встановлення залежностей і першого smoke-запуску (${COMMAND}) ${uvCombos} контрольних Python-комбінацій з uv, ` +
         'згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем пакетів ' +
         `(кеш uv, після прогрівального запуску): ${runs((c) => `один запуск для ${c} комбінацій`, (n, c) => `медіана ${n} запусків для ${c} комбінацій`)}. ` +
         'Розкид між запусками — приблизно ±15–30 %. ' +

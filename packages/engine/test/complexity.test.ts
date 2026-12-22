@@ -97,6 +97,24 @@ describe('complexity of npm and PyPI selections (audit P1-3)', () => {
     // The Java limits would call the gaming preset moderate.
     expect(gaming.score).toBeLessThanOrEqual(COMPLEXITY_LIMITS.moderate);
   });
+
+  it.each([
+    ['java', 'preset-', ''],
+    ['typescript', 'ts-preset-', '-single'],
+    ['python', 'py-preset-', '-single'],
+  ])('%s: the defaults keep a fifth of headroom and the domain presets split around the moderate limit', async (language, prefix, suffix) => {
+    const c = await load(language);
+    const limits = COMPLEXITY_LIMITS_BY_LANGUAGE[c.language];
+    const defaults = complexity(resolveIn(c));
+    expect(defaults.level).toBe('moderate');
+    expect(defaults.score * 1.2).toBeLessThanOrEqual(limits.moderate);
+    expect(limits.lean).toBe(Math.floor(defaults.score / 2));
+    const presets = c.presets!.map((p) => complexity(resolveIn(c, combo(`${prefix}${p.id}${suffix}`))));
+    expect(presets.every((p) => p.level !== 'lean')).toBe(true);
+    const moderate = presets.filter((p) => p.level === 'moderate').length;
+    expect(moderate / presets.length).toBeGreaterThanOrEqual(0.4);
+    expect(moderate / presets.length).toBeLessThanOrEqual(0.6);
+  });
 });
 describe('staleness (plan 3f, R-P9)', () => {
   it('counts whole calendar days and is stale only after the limit', () => {

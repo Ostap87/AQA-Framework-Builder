@@ -7,6 +7,8 @@ import { openStep, renderWizard, setupCleanWizard } from './helpers.tsx';
 /** The fixture with npm metrics (plan 7i2): Allure names its repository, ChainTest only has an npm package. */
 const npmCompared: Catalog = {
   ...fixtureCatalog,
+  // The dependencies column reads npm packages in an npm catalog only (audit P1-3: one function per language).
+  language: 'typescript',
   options: fixtureCatalog.options.map((o) => {
     if (o.id === 'allure') {
       return { ...o, githubRepo: 'allure-framework/allure-js', versions: [{ label: 'current', version: '3.0.0', artifacts: [], packages: [{ name: 'allure-playwright', version: '3.0.0' }] }] };

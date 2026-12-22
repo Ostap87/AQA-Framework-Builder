@@ -1,6 +1,7 @@
 import { useContext, useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { CatalogMetrics, Criterion, CriterionValue, Lang, Option, OptionId, VersionVariant } from '@fb/engine';
+import { directDependencies } from '@fb/engine';
+import type { CatalogMetrics, Criterion, CriterionValue, Lang, Language, Option, OptionId, VersionVariant } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
 
@@ -8,6 +9,8 @@ export interface CompareTableProps {
   stepTitle: string;
   options: Option[];
   optionName: (optionId: OptionId) => string;
+  /** The catalog language: which artifacts or packages are the dependencies of an option. */
+  language: Language;
   /** The step's comparison criteria (plan 3f2, A3 tier 3): one column each. */
   criteria?: Criterion[] | undefined;
   /** The catalog's GitHub metrics (A3 tier 2): a column when given. */
@@ -28,13 +31,12 @@ function versionText(option: Option, optionName: (id: OptionId) => string, t: Re
 }
 
 /**
- * Direct dependencies of the default variant: Maven artifacts (`groupId:artifactId`; version pins and plugins are not
- * dependencies) or npm / PyPI packages (by name, dev packages included).
+ * Direct dependencies of the default variant: Maven `groupId:artifactId` (version pins and plugins are not dependencies)
+ * or npm / PyPI package names (dev packages included).
  */
-function dependencies(option: Option): string[] {
+function dependencies(option: Option, language: Language): string[] {
   const variant = option.versions.find((v) => v.label === 'current' && v.requiresAnyOf === undefined) ?? option.versions[0];
-  const artifacts = (variant?.artifacts ?? []).filter((a) => a.managedOnly !== true && a.plugin !== true).map((a) => `${a.groupId}:${a.artifactId}`);
-  return [...artifacts, ...(variant?.packages ?? []).map((p) => p.name)];
+  return variant === undefined ? [] : directDependencies(variant, language).map((d) => (d.ecosystem === 'maven' ? d.key : d.pkg.name));
 }
 
 /** The title of the metrics column: GitHub, plus npm (plan 7i2) or PyPI (plan 9i) when packages have downloads. */
@@ -123,7 +125,7 @@ function SourceLink({ href, label }: { href: string; label: string }): ReactNode
  * The step's visible options side by side, behind a disclosure button (`aria-expanded`), as a plain table so the
  * comparison is read row by row with screen readers and needs no dialog (plan 3f R-P7).
  */
-export function CompareTable({ stepTitle, options, optionName, criteria = [], metrics }: CompareTableProps) {
+export function CompareTable({ stepTitle, options, optionName, language, criteria = [], metrics }: CompareTableProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -179,7 +181,7 @@ export function CompareTable({ stepTitle, options, optionName, criteria = [], me
                   <td>{t(`pricing.${option.pricing.model}`)}</td>
                   <td>{t(`status.${option.status}`)}</td>
                   <td>{list(versionText(option, optionName, t))}</td>
-                  <td>{list(dependencies(option))}</td>
+                  <td>{list(dependencies(option, language))}</td>
                   <td>{list(constraintLines(option, optionName, t))}</td>
                   {criteria.map((c) => {
                     const entry = option.criteria?.[c.id];

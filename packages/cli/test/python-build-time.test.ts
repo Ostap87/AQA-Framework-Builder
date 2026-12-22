@@ -15,12 +15,12 @@ const t = (packageManager: Entry['packageManager'], installSeconds: number, smok
 const run = (python: PythonTimingsFile['python'], host = HOST): PythonTimingsFile => ({ host, python });
 
 const UV_RUNS = [
-  run({ 'py-defaults-single': t('uv', 6, 4), 'py-poetry-gitlab-single': t('uv', 8, 2), 'py-pip-jenkins-single': t('uv', 15, 5) }),
+  run({ 'py-defaults-single': t('uv', 6, 4), 'py-poetry-gitlab-single': t('uv', 8, 2), 'py-protocols-pip-multi': t('uv', 15, 5) }),
   run({ 'py-poetry-gitlab-single': t('uv', 9, 3) }),
   run({ 'py-poetry-gitlab-single': t('uv', 25, 5) }),
 ];
 const POETRY_RUNS = [run({ 'py-poetry-gitlab-single': t('poetry', 25, 5) }), run({ 'py-poetry-gitlab-single': t('poetry', 37, 5) })];
-const PIP_RUN = run({ 'py-pip-jenkins-single': t('pip', 130, 10) });
+const PIP_RUN = run({ 'py-protocols-pip-multi': t('pip', 130, 10) });
 const build = (files: PythonTimingsFile[], allowUnpaired?: boolean) =>
   pythonBuildTime({ catalog, files, selectionOf, measuredAt: '2026-12-20', allowUnpaired });
 

@@ -112,7 +112,7 @@ describe('Summary: npm and PyPI packages (audit P1-3)', () => {
     expect(within(row(faker.option.name)).getAllByRole('cell')[0]!.textContent).not.toBe('—');
     cleanup();
     show(r, 'uk');
-    expect(within(row(eslint.option.name)).getAllByText(/залежність для розробки/).length).toBeGreaterThan(0);
+    expect(within(row(eslint.option.name)).getAllByText(/dev-залежність/).length).toBeGreaterThan(0);
   });
 
   it('Python: name[extras]==version without a dev note (every PyPI package is in the dev group)', async () => {

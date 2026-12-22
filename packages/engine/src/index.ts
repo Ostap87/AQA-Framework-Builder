@@ -7,6 +7,7 @@ export * from './resolve.ts';
 export * from './project.ts';
 export * from './selection-file.ts';
 export * from './complexity.ts';
+export * from './dependencies.ts';
 export * from './staleness.ts';
 export * from './build-time.ts';
 export * from './preset.ts';
