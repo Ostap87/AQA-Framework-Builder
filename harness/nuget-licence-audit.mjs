@@ -47,12 +47,12 @@ export const LICENCE_FILES = {
   'microsoft.data.sqlclient.sni.runtime': {
     '581a363f21a2f1befe12f91ab0c72cd38d3da2509b1081a2e99c17428f84e642': 'LicenseRef-Microsoft-SNI', // 8.0.0
   },
-  // Oracle Free Use Terms and Conditions (option oracle, as ojdbc in Java).
+  // Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (option oracle).
   'oracle.entityframeworkcore': {
-    '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-FUTC', // 10.23.26400
+    '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-Free-Distribution-Hosting-Use', // 10.23.26400
   },
   'oracle.manageddataaccess.core': {
-    '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-FUTC', // 23.26.401
+    '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-Free-Distribution-Hosting-Use', // 23.26.401
   },
   // The native SQLite of EF Core Sqlite 11 on net11.0 (SQLitePCLRaw 3.x): public domain, the one exception (D-17).
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
