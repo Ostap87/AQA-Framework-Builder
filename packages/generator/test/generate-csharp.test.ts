@@ -161,6 +161,22 @@ describe('Protocol Buffers items (plan 10c)', () => {
   });
 });
 
+describe('option texts (QA 10c M-2)', () => {
+  it('names only C# files that a combo with the option and its examples generates', () => {
+    const missing: string[] = [];
+    for (const option of catalog.options) {
+      const named = new Set([option.details.en, option.details.uk].flatMap((t) => [...t.matchAll(/[\w./]*\w\.cs\b/g)].map((m) => m[0])));
+      if (named.size === 0) continue;
+      const paths = [...combos.values()]
+        .filter((s) => s.project.includeExamples !== false && (s.choices[option.step] ?? []).includes(option.id))
+        .flatMap((s) => [...gen(s).keys()]);
+      if (paths.length === 0) missing.push(`${option.id}: no combo with the examples`);
+      for (const file of named) if (!paths.some((p) => p === file || p.endsWith(`/${file}`))) missing.push(`${option.id}: ${file}`);
+    }
+    expect(missing).toEqual([]);
+  });
+});
+
 describe('Central Package Management (plan 10a)', () => {
   it('lists every package once, sorted by id, and the project references exactly those ids without versions', () => {
     for (const [name, selection] of combos) {

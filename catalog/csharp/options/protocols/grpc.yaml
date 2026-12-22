@@ -4,11 +4,11 @@ group: rpc
 name: gRPC (Grpc.Net.Client)
 summary:
   en: >-
-    gRPC for .NET 2.85.0: Protos/users.proto is compiled by Grpc.Tools at build time, and tests call a UserService through
-    Grpc.Net.Client against an in-process stub server (Kestrel, HTTP/2 on a free port).
+    gRPC for .NET 2.85.0: Protos/users.proto is compiled by Grpc.Tools at build time, and tests call a UserService
+    through Grpc.Net.Client against an in-process stub server (Kestrel, HTTP/2 on a free port).
   uk: >-
-    gRPC для .NET 2.85.0: Protos/users.proto компілюється Grpc.Tools під час збірки, а тести викликають UserService через
-    Grpc.Net.Client проти заглушки-сервера в процесі тестів (Kestrel, HTTP/2 на вільному порту).
+    gRPC для .NET 2.85.0: Protos/users.proto компілюється Grpc.Tools під час збірки, а тести викликають UserService
+    через Grpc.Net.Client проти заглушки-сервера в процесі тестів (Kestrel, HTTP/2 на вільному порту).
 details:
   en: >-
     Why chosen: Grpc.Net.Client is the supported gRPC client of .NET (the older Grpc.Core is retired); Grpc.Tools turns
@@ -16,7 +16,7 @@ details:
     contract. A real call goes through HTTP/2, deadlines and status codes like in production. What is generated:
     Protos/users.proto (a csproj Protobuf item with the client and the server stubs) and, with the examples,
     Protocols/StubUserService.cs and Protocols/GrpcStubServer.cs (ASP.NET Core with Grpc.AspNetCore.Server 2.85.0 on
-    a free loopback port) and Tests/Protocols/GrpcTests.cs (a found user, NotFound as RpcException, a deadline).
+    a free loopback port) and Tests/Protocols/GrpcUsersTests.cs (a found user, NotFound as RpcException, a deadline).
     Google.Protobuf 3.37.1 (BSD-3-Clause) and Grpc.Tools 2.86.0 come with it. Apache-2.0. When not: the product has no
     gRPC services; for messages without services choose Protocol Buffers.
   uk: >-
@@ -25,9 +25,9 @@ details:
     відповідають контракту. Справжній виклик іде через HTTP/2, з дедлайнами й кодами статусу, як у продакшені. Що
     генерується: Protos/users.proto (елемент Protobuf у csproj із клієнтськими й серверними заглушками), з прикладами —
     Protocols/StubUserService.cs і Protocols/GrpcStubServer.cs (ASP.NET Core з Grpc.AspNetCore.Server 2.85.0 на вільному
-    loopback-порту) і Tests/Protocols/GrpcTests.cs (знайдений користувач, NotFound як RpcException, дедлайн). Разом із
-    ним додаються Google.Protobuf 3.37.1 (BSD-3-Clause) і Grpc.Tools 2.86.0. Apache-2.0. Коли не підходить: у продукту
-    немає gRPC-сервісів; для повідомлень без сервісів оберіть Protocol Buffers.
+    loopback-порту) і Tests/Protocols/GrpcUsersTests.cs (знайдений користувач, NotFound як RpcException, дедлайн). Разом
+    із ним додаються Google.Protobuf 3.37.1 (BSD-3-Clause) і Grpc.Tools 2.86.0. Apache-2.0. Коли не підходить: у
+    продукту немає gRPC-сервісів; для повідомлень без сервісів оберіть Protocol Buffers.
 status: active
 pricing:
   model: free

@@ -11,11 +11,11 @@ summary:
     перевіряють двійкову й JSON-форму повідомлення.
 details:
   en: >-
-    Why chosen: Google.Protobuf is the official runtime of Protocol Buffers for C#, and Grpc.Tools 2.86.0 bundles protoc,
-    so the build generates the message classes without a separate install. Tests that read or write the messages of a
-    queue or a file use the same classes as the services. What is generated: Protos/order.proto (a message with a
+    Why chosen: Google.Protobuf is the official runtime of Protocol Buffers for C#, and Grpc.Tools 2.86.0 bundles
+    protoc, so the build generates the message classes without a separate install. Tests that read or write the messages
+    of a queue or a file use the same classes as the services. What is generated: Protos/order.proto (a message with a
     nested enum and repeated lines; a csproj Protobuf item without services) and, with the examples,
-    Tests/Protocols/ProtobufTests.cs (a binary round trip, the JSON form with JsonFormatter and JsonParser).
+    Tests/Protocols/ProtobufMessageTests.cs (a binary round trip, the JSON form with JsonFormatter and JsonParser).
     BSD-3-Clause (Grpc.Tools: Apache-2.0). When not: the product does not use protobuf messages; for gRPC calls choose
     gRPC, which includes this package.
   uk: >-
@@ -23,9 +23,9 @@ details:
     protoc, тож збірка генерує класи повідомлень без окремого встановлення. Тести, що читають чи пишуть повідомлення з
     черги або файлу, використовують ті самі класи, що й сервіси. Що генерується: Protos/order.proto (повідомлення з
     вкладеним enum і повторюваними рядками; елемент Protobuf у csproj без сервісів), з прикладами —
-    Tests/Protocols/ProtobufTests.cs (двійковий цикл запису й читання, JSON-форма через JsonFormatter і JsonParser).
-    BSD-3-Clause (Grpc.Tools: Apache-2.0). Коли не підходить: продукт не використовує protobuf-повідомлень; для
-    gRPC-викликів оберіть gRPC, який містить цей пакет.
+    Tests/Protocols/ProtobufMessageTests.cs (двійковий цикл запису й читання, JSON-форма через JsonFormatter і
+    JsonParser). BSD-3-Clause (Grpc.Tools: Apache-2.0). Коли не підходить: продукт не використовує protobuf-повідомлень;
+    для gRPC-викликів оберіть gRPC, який містить цей пакет.
 status: active
 pricing:
   model: free

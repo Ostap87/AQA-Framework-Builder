@@ -15,22 +15,29 @@ details:
     Windows, Linux and macOS). What is generated: Protocols/KafkaSettings.cs (producer and consumer settings for the
     bootstrap servers of KAFKA_BOOTSTRAP_SERVERS, localhost:9092 by default), Protocols/JsonMessageSerializer.cs (a
     System.Text.Json serializer and deserializer for typed messages) and, with the examples,
-    Tests/Protocols/KafkaTests.cs: the smoke tests check the serializer and build a producer without a broker; the
-    broker test produces and consumes a record on a new topic and is ignored while KAFKA_BOOTSTRAP_SERVERS is unset.
+    Tests/Protocols/KafkaMessageTests.cs: the smoke tests check the serializer and build a producer without a broker;
+    the broker test produces and consumes a record on a new topic and is ignored while KAFKA_BOOTSTRAP_SERVERS is unset.
     Apache-2.0 (librdkafka: BSD-2-Clause). When not: the product uses another broker.
   uk: >-
     Чому обирають: Confluent.Kafka — найуживаніший Kafka-клієнт для .NET, побудований на librdkafka (постачається в
     пакеті для Windows, Linux і macOS). Що генерується: Protocols/KafkaSettings.cs (налаштування producer і consumer для
     bootstrap-серверів з KAFKA_BOOTSTRAP_SERVERS, типово localhost:9092), Protocols/JsonMessageSerializer.cs
     (серіалізатор і десеріалізатор System.Text.Json для типізованих повідомлень), з прикладами —
-    Tests/Protocols/KafkaTests.cs: smoke-тести перевіряють серіалізатор і будують producer без брокера; тест із брокером
-    надсилає й читає запис у новому топіку і пропускається, поки KAFKA_BOOTSTRAP_SERVERS не задано. Apache-2.0
+    Tests/Protocols/KafkaMessageTests.cs: smoke-тести перевіряють серіалізатор і будують producer без брокера; тест із
+    брокером надсилає й читає запис у новому топіку і пропускається, поки KAFKA_BOOTSTRAP_SERVERS не задано. Apache-2.0
     (librdkafka: BSD-2-Clause). Коли не підходить: продукт використовує інший брокер.
 status: active
 pricing:
   model: free
 license:
   spdx: Apache-2.0
+  note:
+    en: >-
+      The native librdkafka (librdkafka.redist, BSD-2-Clause) bundles OpenSSL, curl and zstd, and on Windows the
+      Microsoft Visual C++ runtime (a free, non-OSI redistribution licence).
+    uk: >-
+      Нативна librdkafka (librdkafka.redist, BSD-2-Clause) містить OpenSSL, curl і zstd, а на Windows — середовище
+      виконання Microsoft Visual C++ (безкоштовна ліцензія на розповсюдження, не OSI).
 default: false
 depth: full
 module: protocols

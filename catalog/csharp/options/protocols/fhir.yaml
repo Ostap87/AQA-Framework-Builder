@@ -14,15 +14,15 @@ details:
     Why chosen: the Firely SDK is the reference FHIR library of .NET (the counterpart of HAPI FHIR): typed resources,
     the FHIR JSON rules (System.Text.Json) and a REST client for the FHIR operations. What is generated:
     Protocols/FhirJson.cs (FHIR JSON options, Serialize and Parse) and, with the examples, Protocols/StubHttpServer.cs
-    and Tests/Protocols/FhirTests.cs (a Patient round trip, a read with FhirClient, NotFound as
+    and Tests/Protocols/FhirPatientTests.cs (a Patient round trip, a read with FhirClient, NotFound as
     FhirOperationException). BSD-3-Clause. When not: the product exchanges no healthcare data; for FHIR R5 replace the
     package with Hl7.Fhir.R5.
   uk: >-
     Чому обирають: Firely SDK — еталонна FHIR-бібліотека .NET (відповідник HAPI FHIR): типізовані ресурси, правила FHIR
     JSON (System.Text.Json) і REST-клієнт для операцій FHIR. Що генерується: Protocols/FhirJson.cs (параметри FHIR JSON,
-    Serialize і Parse), з прикладами — Protocols/StubHttpServer.cs і Tests/Protocols/FhirTests.cs (цикл запису й читання
-    Patient, читання через FhirClient, NotFound як FhirOperationException). BSD-3-Clause. Коли не підходить: продукт не
-    обмінюється медичними даними; для FHIR R5 замініть пакет на Hl7.Fhir.R5.
+    Serialize і Parse), з прикладами — Protocols/StubHttpServer.cs і Tests/Protocols/FhirPatientTests.cs (цикл запису й
+    читання Patient, читання через FhirClient, NotFound як FhirOperationException). BSD-3-Clause. Коли не підходить:
+    продукт не обмінюється медичними даними; для FHIR R5 замініть пакет на Hl7.Fhir.R5.
 status: active
 pricing:
   model: free
