@@ -19,8 +19,8 @@ export type ComplexityLevel = 'lean' | 'moderate' | 'heavy';
  * - Python: defaults 21 → lean ≤ 10; presets 23–39, median 30 → moderate ≤ 30 (+43 %; 8 of 14 moderate).
  * - C# (plan 10a, temporary): defaults 36 → lean ≤ 18. The catalog has no domain presets yet, so `moderate` ends at the
  *   defaults plus a quarter, the headroom of the Java and TypeScript defaults (+24 %, +23 %): ≤ 45, which the fullest
- *   selection of the 10a catalog (every option, 45) just reaches. Recount with the median of the presets once the C#
- *   catalog has them (R-T621).
+ *   selection of the 10a catalog (every option, 45) just reaches; the API clients, protocols and resilience of plan 10c
+ *   go beyond it (heavy). Recount with the median of the presets once the C# catalog has them (R-T621).
  * The approximate build time of each level (`catalog/<language>/build-time.json`) is measured with these limits.
  */
 export const COMPLEXITY_LIMITS_BY_LANGUAGE: Readonly<Record<Language, { lean: number; moderate: number }>> = {

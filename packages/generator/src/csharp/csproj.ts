@@ -7,7 +7,8 @@
  * - Global usings: `NUnit.Framework` and, with AwesomeAssertions, `AwesomeAssertions`.
  * - `RunSettingsFilePath` points `dotnet test` and the IDEs to `.runsettings` next to the project file.
  * - Every produced file of the project that is not C# (the settings, test data, demo pages) is copied to the build
- *   output, where the tests read it.
+ *   output, where the tests read it; the `.proto` files are compiled instead (Grpc.Tools `<Protobuf>` items, with the
+ *   client and server stubs when gRPC is chosen).
  * - With Microsoft.Extensions.Configuration, `UserSecretsId` names the user secrets store of the project.
  */
 import type { NuGetPackage } from '@fb/engine';
@@ -30,7 +31,16 @@ export function csContentFiles(layout: CsLayout, paths: Iterable<string>): strin
   return [...paths]
     .filter((p) => p.startsWith(prefix))
     .map((p) => p.slice(prefix.length))
-    .filter((p) => !p.endsWith('.cs') && !skip.has(p))
+    .filter((p) => !p.endsWith('.cs') && !p.endsWith('.proto') && !skip.has(p))
+    .sort(byPath);
+}
+
+/** The project-relative paths of the Protocol Buffers definitions the build compiles. */
+export function csProtoFiles(layout: CsLayout, paths: Iterable<string>): string[] {
+  const prefix = `${layout.testsDir}/`;
+  return [...paths]
+    .filter((p) => p.startsWith(prefix) && p.endsWith('.proto'))
+    .map((p) => p.slice(prefix.length))
     .sort(byPath);
 }
 
@@ -47,7 +57,15 @@ export function buildTestsCsproj({ layout, packages, has, paths }: CsprojInput):
   lines.push('  </ItemGroup>', '  <ItemGroup>', '    <Using Include="NUnit.Framework" />');
   if (has['awesome-assertions']) lines.push('    <Using Include="AwesomeAssertions" />');
   lines.push('  </ItemGroup>');
-  const content = csContentFiles(layout, paths);
+  const all = [...paths];
+  const protos = csProtoFiles(layout, all);
+  if (protos.length > 0) {
+    const services = has.grpc ? 'Both' : 'None';
+    lines.push('  <ItemGroup>');
+    for (const file of protos) lines.push(`    <Protobuf Include="${file}" GrpcServices="${services}" />`);
+    lines.push('  </ItemGroup>');
+  }
+  const content = csContentFiles(layout, all);
   if (content.length > 0) {
     lines.push('  <ItemGroup>');
     for (const file of content) lines.push(`    <None Update="${file}" CopyToOutputDirectory="PreserveNewest" />`);

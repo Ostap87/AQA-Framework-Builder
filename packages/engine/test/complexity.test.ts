@@ -130,11 +130,15 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     expect(limits.moderate).toBe(Math.floor(defaults.score * 1.25));
     expect(defaults.level).toBe('moderate');
     expect(score(c.starters!.find((s) => s.id === 'minimal')!.choices).level).toBe('lean');
-    // The fullest 10a selection (every option, one tutorial language) stays moderate: nothing in 10a goes beyond the defaults' kind.
+    // The fullest selection of the 10a options (every option of the 10a steps, one tutorial language) stays moderate:
+    // nothing in 10a goes beyond the defaults' kind. The API clients, protocols and resilience of plan 10c go beyond the
+    // typical project, so every option together is heavy, as in the other languages.
     const all: Record<string, string[]> = {};
     for (const o of c.options) (all[o.step] ??= []).push(o.id);
     all['learning'] = ['tutorial-en'];
-    expect(score(all).level).toBe('moderate');
+    expect(score(all).level).toBe('heavy');
+    const of10a = { ...all, api: ['playwright-api', 'restsharp'], protocols: [], utilities: [] };
+    expect(score(of10a).score).toBe(limits.moderate);
   });
 });
 

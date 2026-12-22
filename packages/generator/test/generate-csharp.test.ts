@@ -145,6 +145,22 @@ describe('generateCsharp (plan 10a)', () => {
   });
 });
 
+describe('Protocol Buffers items (plan 10c)', () => {
+  it('compiles every .proto file with Grpc.Tools, with gRPC stubs only when gRPC is chosen, and never copies it', () => {
+    const selection = combo('cs-grpc-protobuf-single');
+    const path = csLayoutOf(resolveCs(selection)).testsCsproj;
+    const csproj = (protocols: string[]): string => text(gen({ ...selection, choices: { ...selection.choices, protocols } }), path);
+    const both = csproj(['grpc', 'protobuf']);
+    expect(both).toContain('<Protobuf Include="Protos/users.proto" GrpcServices="Both" />');
+    expect(both).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="Both" />');
+    expect(both).not.toMatch(/<None [^>]*\.proto"/);
+    const messagesOnly = csproj(['protobuf']);
+    expect(messagesOnly).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="None" />');
+    expect(messagesOnly).not.toContain('users.proto');
+    expect(csproj(['websocket'])).not.toContain('<Protobuf ');
+  });
+});
+
 describe('Central Package Management (plan 10a)', () => {
   it('lists every package once, sorted by id, and the project references exactly those ids without versions', () => {
     for (const [name, selection] of combos) {
