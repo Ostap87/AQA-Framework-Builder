@@ -472,6 +472,12 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
       'package-ecosystem: github-actions',
     ]);
     expect(dependabot).toMatch(/dotnet-sdk[\s\S]+- version-update:semver-major\n.*github-actions/);
+    // R-5: the agents of Jenkins and TeamCity need the SDK of such a pull request first.
+    const base = combo('cs-defaults-single');
+    for (const [ci, path] of [['jenkins', 'Jenkinsfile'], ['teamcity', '.teamcity/settings.kts']] as const) {
+      const pipeline = text(gen({ ...base, choices: { ...base.choices, ci: [ci] } }), path);
+      expect(pipeline, ci).toContain('to a new feature band (for example 10.0.100 to 10.0.200)');
+    }
   });
 
   it('checks compose.yaml and builds the image under a lowercase tag in the nightly docker job of GitHub Actions (S-7)', () => {

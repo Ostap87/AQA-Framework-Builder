@@ -8,6 +8,10 @@
 // Microsoft Edge must be installed on the agents: run `sudo pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install msedge` once after a build.
 {{/if}}
 {{/if}}
+{{#if has.dependabot}}
+// Dependabot can raise the SDK of global.json to a new feature band (for example {{runtimeVersion}}.0.100 to {{runtimeVersion}}.0.200):
+// install that SDK or a later {{runtimeVersion}}.0 one on the agents before merging its pull request (rollForward: latestFeature).
+{{/if}}
 // - Tests: every commit (VCS trigger): {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite by default; "Run..."
 //   chooses the suite and the environment
 // - Nightly full run: every night at 02:00 (server time), the full suite (dotnet test)
