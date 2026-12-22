@@ -272,7 +272,8 @@ skips them, `dotnet test --filter Category=Docker` runs them (Docker Desktop or 
 - **Bouncy Castle** (`Utilities/Crypto.cs`): hashes and signatures beyond the .NET library (SHA-3, Ed25519).
 {{/if}}
 {{#if has.mailkit}}
-- **MailKit and MimeKit** (`Utilities/MailMessages.cs`): builds, sends and parses e-mail messages.
+- **MailKit and MimeKit** (`Utilities/MailMessages.cs`): builds, sends and parses e-mail messages; with credentials the
+  SMTP connection is always encrypted (TLS on port 465, STARTTLS on the others).
 {{/if}}
 {{#if has.mailpit}}
 - **Mailpit** (`Utilities/MailpitClient.cs`): reads the messages a local Mailpit server caught, through its HTTP API.
