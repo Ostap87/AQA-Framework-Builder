@@ -17,9 +17,9 @@ details:
     with the WCAG 2.0/2.1/2.2 A and AA tags and writes the violations with impact, rule, help link and the failing
     elements to nonfunctional-reports/a11y/<name>.json in the test output folder) and, with the examples,
     Tests/Nonfunctional/AccessibilityTests.cs: a smoke test that fails on a critical or serious violation of the login
-    page and a test that fails on any violation of each demo page. Licence: MIT (Deque.AxeCore.Commons bundles
-    axe-core under MPL-2.0). When not: automatic rules cover about half of WCAG; keyboard and screen reader checks stay
-    manual.
+    page and a test that fails on any violation of each demo page. Licence: Deque.AxeCore.Playwright is MIT,
+    Deque.AxeCore.Commons with the axe-core script it bundles is MPL-2.0. When not: automatic rules cover about half of
+    WCAG; keyboard and screen reader checks stay manual.
   uk: >-
     Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовує й Lighthouse), а власний
     пакет .NET від Deque впроваджує його в сторінку, яку тест уже відкрив, без додаткового сервісу; це відповідник
@@ -27,17 +27,21 @@ details:
     тегами WCAG 2.0/2.1/2.2 рівнів A і AA і пише порушення з впливом, правилом, посиланням на довідку й елементами, що
     не пройшли, у nonfunctional-reports/a11y/<name>.json у теці виводу тестів) і, з прикладами,
     Tests/Nonfunctional/AccessibilityTests.cs: smoke-тест, що падає на критичному чи серйозному порушенні сторінки
-    входу, і тест, що падає на будь-якому порушенні кожної демосторінки. Ліцензія: MIT (Deque.AxeCore.Commons містить
-    axe-core під MPL-2.0). Коли не підходить: автоматичні правила покривають приблизно половину WCAG; перевірки
-    клавіатурою й читачем екрана лишаються ручними.
+    входу, і тест, що падає на будь-якому порушенні кожної демосторінки. Ліцензія: Deque.AxeCore.Playwright — MIT,
+    Deque.AxeCore.Commons разом зі скриптом axe-core, який він містить, — MPL-2.0. Коли не підходить: автоматичні
+    правила покривають приблизно половину WCAG; перевірки клавіатурою й читачем екрана лишаються ручними.
 status: active
 pricing:
   model: free
 license:
-  spdx: MIT
+  spdx: MIT AND MPL-2.0
   note:
-    en: Deque.AxeCore.Playwright and Deque.AxeCore.Commons are MIT; the axe-core script they carry is MPL-2.0.
-    uk: Deque.AxeCore.Playwright і Deque.AxeCore.Commons — MIT; скрипт axe-core, який вони містять, — MPL-2.0.
+    en: >-
+      Deque.AxeCore.Playwright is MIT; Deque.AxeCore.Commons, which it depends on, and the axe-core script it carries
+      are MPL-2.0 (file-level copyleft: the files of these packages stay under MPL-2.0, your tests do not).
+    uk: >-
+      Deque.AxeCore.Playwright — MIT; Deque.AxeCore.Commons, від якого він залежить, і скрипт axe-core, який той
+      містить, — MPL-2.0 (копілефт на рівні файлів: файли цих пакетів лишаються під MPL-2.0, ваші тести — ні).
 constraints:
   - type: requiresAnyOf
     options: [playwright]
