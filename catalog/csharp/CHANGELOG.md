@@ -12,9 +12,12 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.1 - 2026-12-21
+## 2026.12.1 - 2026-12-22
 
 C# (.NET 10) joins as the fourth language: NUnit, Playwright, RestSharp and 22 more options in a single test project, with the starter minimal (plan 10a). _(plan 10a)_
+
+- Every NuGet package the catalog offers has a permissive open-source licence; packages with a commercial, non-commercial or proprietary licence (FluentAssertions, NBomber, EPPlus, Moq and others) are never offered, and the harness audits the licences of the whole resolved package graph.
+- The wizard shows the NuGet packages of an option in the comparison table and the summary and counts them in the complexity estimate (C#: Lean up to 18 points, Moderate up to 45; temporary limits until the catalog has domain presets).
 
 ### Added
 

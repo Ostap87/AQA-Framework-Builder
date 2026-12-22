@@ -5,11 +5,16 @@
 
 entries:
   - catalogVersion: 2026.12.1
-    date: 2026-12-21
+    date: 2026-12-22
     source: plan 10a
     summary:
       en: "C# (.NET 10) joins as the fourth language: NUnit, Playwright, RestSharp and 22 more options in a single test project, with the starter minimal (plan 10a)."
       uk: "C# (.NET 10) стає четвертою мовою: NUnit, Playwright, RestSharp і ще 22 опції в одному тестовому проєкті, зі стартером minimal (план 10a)."
+    notes:
+      - en: Every NuGet package the catalog offers has a permissive open-source licence; packages with a commercial, non-commercial or proprietary licence (FluentAssertions, NBomber, EPPlus, Moq and others) are never offered, and the harness audits the licences of the whole resolved package graph.
+        uk: Кожен NuGet-пакет, який пропонує каталог, має дозвільну відкриту ліцензію; пакети з комерційною, некомерційною чи пропрієтарною ліцензією (FluentAssertions, NBomber, EPPlus, Moq та інші) не пропонуються, а контрольні комбінації перевіряють ліцензії всього розв'язаного графа пакетів.
+      - en: "The wizard shows the NuGet packages of an option in the comparison table and the summary and counts them in the complexity estimate (C#: Lean up to 18 points, Moderate up to 45; temporary limits until the catalog has domain presets)."
+        uk: "Майстер показує NuGet-пакети опції в таблиці порівняння й підсумку та враховує їх в оцінці складності (C#: «Легкий» до 18 балів, «Помірний» до 45; тимчасові межі, доки в каталозі немає доменних пресетів)."
     changes:
       steps:
         added: [ api, approach, assertions, browsers, build, ci, config, data, infrastructure, learning, logging, patterns, quality, reports, runner, vcs, web ]
