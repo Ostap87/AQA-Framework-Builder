@@ -243,7 +243,10 @@ The files of `TestData/` are copied next to the test assembly on build; add a fi
 - **Snapshots** (Snapshooter): `Snapshot.Match(actual)` compares the object, as JSON, with
   `__snapshots__/<Class>.<Method>.snap` next to the test class; a missing snapshot is written on the first run (commit
   it). A difference fails the test and writes the actual JSON to `__snapshots__/__mismatch__/` (ignored by git): copy it over the
-  snapshot if the change is right.
+  snapshot if the change is right. A snapshot is committed: keep secrets and values that change on every run (times,
+  generated ids) out of it, e.g. match a projection such as `new { user.Id, user.Username }`. With
+  `SNAPSHOOTER_STRICT_MODE=true` a missing snapshot fails the test instead of being written{{#if has.githubActions}} (the
+  GitHub Actions workflow sets it, so a snapshot that was not committed fails there){{/if}}.
 {{/if}}
 {{/if}}
 

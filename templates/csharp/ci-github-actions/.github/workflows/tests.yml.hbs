@@ -71,6 +71,10 @@ jobs:
 {{#if has.playwright}}
       PLAYWRIGHT_BROWSERS_PATH: $\{{ github.workspace }}/.ms-playwright
 {{/if}}
+{{#if has.snapshot}}
+      # A snapshot missing from the repository fails the test instead of being written (Snapshooter strict mode).
+      SNAPSHOOTER_STRICT_MODE: 'true'
+{{/if}}
 {{#if has.allureTestops}}
       # Only whether the secret exists, and only on the nightly and manual runs: a pull request sends nothing to Allure
       # TestOps. The token itself reaches the test step alone.

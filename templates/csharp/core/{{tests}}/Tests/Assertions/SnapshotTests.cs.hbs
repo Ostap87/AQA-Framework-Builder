@@ -26,7 +26,9 @@ public sealed class SnapshotTests
     {
         var user = new User { Id = 1, Username = "alice", Email = "alice@example.com", Password = "Secret-alice-1" };
 
-        Snapshot.Match(user);
+        // The snapshot file is committed: match a projection without the password, and keep secrets and values that
+        // change on every run (times, generated ids) out of a snapshot.
+        Snapshot.Match(new { user.Id, user.Username, user.Email });
     }
 }
 {{/if}}
