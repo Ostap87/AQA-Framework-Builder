@@ -75,6 +75,23 @@ export function dotnetExitProblem(outcome, run) {
   return `exit code ${code} (${run})`;
 }
 
+/**
+ * Why the ReportPortal load check failed, or undefined (plan 10e, R-C26). A smoke run with RP_ENABLED=true and no
+ * RP_SERVER_URL must stop because the extension's listener cannot build its client: exit code 1 (VSTest reports the
+ * failed run) or -1 (an aborted test host, 4294967295 on Windows), and `log` (that run's output) names the missing
+ * Server:Url from ReportPortalListener. Any other outcome (a pass, a time-out, a build or test failure) is a problem.
+ */
+export function reportPortalLoadProblem(outcome, log) {
+  if (outcome.error) return `the run with RP_ENABLED=true did not finish: ${outcome.error instanceof Error ? outcome.error.message : outcome.error}`;
+  if (outcome.code === 0) return 'ReportPortal.NUnit did not load: the smoke run with RP_ENABLED=true and no RP_SERVER_URL passed';
+  const code = outcome.code === 4294967295 ? -1 : outcome.code;
+  const missingUrl = /Property 'Server:Url' not found/.test(log) && /ReportPortalListener/.test(log);
+  if (![1, -1].includes(code) || !missingUrl) {
+    return `the run with RP_ENABLED=true and no RP_SERVER_URL failed with exit code ${code} but not because ReportPortalListener found no Server:Url`;
+  }
+  return undefined;
+}
+
 /** The JUnit XML files (`*.junit.xml`) of a results directory, sorted. */
 export function junitReportsIn(dir, list = (d) => readdirSync(d)) {
   let names;

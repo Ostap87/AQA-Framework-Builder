@@ -11,6 +11,7 @@ import {
   downloadedBrowsersPath,
   junitReportsIn,
   playwrightDownloadsAllowed,
+  reportPortalLoadProblem,
   targetFrameworkOf,
   testProjectDirs,
 } from '../../../harness/csharp-combo.mjs';
@@ -50,6 +51,15 @@ describe('harness/csharp-combo.mjs', () => {
     );
   });
 
+  it('counts the ReportPortal load check only when the listener stopped the run for the missing Server:Url (R-C26)', () => {
+    const log = "System.Collections.Generic.KeyNotFoundException: Property 'Server:Url' not found in the configuration.\n   at ReportPortal.NUnitExtension.ReportPortalListener..ctor()";
+    expect(reportPortalLoadProblem({ code: 1 }, log)).toBeUndefined();
+    expect(reportPortalLoadProblem({ code: 4294967295 }, log)).toBeUndefined();
+    expect(reportPortalLoadProblem({ code: 0 }, '')).toMatch(/did not load/);
+    expect(reportPortalLoadProblem({ code: 1 }, 'Failed!  - Failed:     1')).toMatch(/exit code 1 but not because/);
+    expect(reportPortalLoadProblem({ code: 2 }, log)).toMatch(/exit code 2 but not because/);
+    expect(reportPortalLoadProblem({ code: 1, error: new Error('the combo ran out of time') }, log)).toMatch(/did not finish: the combo ran out of time/);
+  });
   it('validates the expect block', () => {
     expect(csharpExpectProblems(undefined)).toEqual([]);
     expect(csharpExpectProblems({ smokeTestsMin: 4, fullRunExceedsSmoke: true, container: false })).toEqual([]);
