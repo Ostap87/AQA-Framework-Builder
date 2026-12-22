@@ -12,30 +12,34 @@ summary:
 details:
   en: >-
     Why chosen: ZAP (Zed Attack Proxy, now run by Checkmarx under the original Apache-2.0 licence) is the widely used
-    open-source web security scanner, and its baseline scan only reads the responses (no attack is sent), so it is
-    safe against a shared environment and fits a regular test run. What is generated:
-    Nonfunctional/ZapScanner.cs (runs zap-baseline.py in the zaproxy/zap-stable image for at most a minute of
-    spidering, reaches the host through host.docker.internal on Windows and macOS and the host network on Linux,
-    writes zap-report.json and zap-report.html to nonfunctional-reports/zap and reads the alerts, the highest risk
-    first) and, with the examples, Tests/Nonfunctional/SecurityScanTests.cs: a smoke test that reads a report without
-    Docker and a scan of the base URL of the run in the Docker category that fails on a high-risk alert. dotnet test
-    skips the Docker tests; dotnet test --filter Category=Docker runs them. Licence: Apache-2.0 (ZAP, run in its
-    container), MIT (Testcontainers). When not: the application needs a login the spider cannot pass (use the ZAP
-    automation framework with an authentication context), or an active scan (attacks) is required: run it only
-    against an environment of your own.
+    open-source web security scanner, and its baseline scan only reads the responses (no attack is sent), so it is safe
+    against a shared environment and fits a regular test run. What is generated: Nonfunctional/ZapScanner.cs (runs
+    zap-baseline.py in the zaproxy/zap-stable image for at most a minute of spidering, reaches the host through
+    host.docker.internal on Windows and macOS and the host network on Linux, writes zap-report.json and zap-report.html
+    to nonfunctional-reports/zap and reads the alerts, the highest risk first) and, with the examples,
+    Tests/Nonfunctional/SecurityScanTests.cs: a smoke test that reads a report without Docker and a scan of the base URL
+    of the run in the Docker category that fails on a high-risk alert. dotnet test skips the Docker tests; dotnet test
+    --filter Category=Docker runs them. The risk of the host network on Linux: while the scan runs (a minute or two) the
+    proxy of ZAP listens on every interface of the machine; its API, which zap-baseline.py opens without a key, is
+    limited to 127.0.0.1. Run the scan on a CI runner or behind a firewall, not on a machine open to an untrusted
+    network. Licence: Apache-2.0 (ZAP, run in its container), MIT (Testcontainers). When not: the application needs a
+    login the spider cannot pass (use the ZAP automation framework with an authentication context), or an active scan
+    (attacks) is required: run it only against an environment of your own.
   uk: >-
-    Чому обирають: ZAP (Zed Attack Proxy, тепер його розвиває Checkmarx під початковою ліцензією Apache-2.0) —
-    поширений відкритий сканер безпеки вебзастосунків, а його базове сканування лише читає відповіді (атак не
-    надсилає), тож безпечне для спільного середовища й підходить для регулярного запуску тестів. Що генерується:
+    Чому обирають: ZAP (Zed Attack Proxy, тепер його розвиває Checkmarx під початковою ліцензією Apache-2.0) — поширений
+    відкритий сканер безпеки вебзастосунків, а його базове сканування лише читає відповіді (атак не надсилає), тож
+    безпечне для спільного середовища й підходить для регулярного запуску тестів. Що генерується:
     Nonfunctional/ZapScanner.cs (запускає zap-baseline.py в образі zaproxy/zap-stable, обходить сайт щонайбільше
     хвилину, звертається до хоста через host.docker.internal у Windows і macOS та через мережу хоста в Linux, пише
-    zap-report.json і zap-report.html у nonfunctional-reports/zap і читає алерти від найвищого ризику) і, з
-    прикладами, Tests/Nonfunctional/SecurityScanTests.cs: smoke-тест, що читає звіт без Docker, і сканування базового
-    URL запуску категорії Docker, що падає на алерті високого ризику. dotnet test пропускає Docker-тести; dotnet test
-    --filter Category=Docker їх запускає. Ліцензія: Apache-2.0 (ZAP, працює у своєму контейнері), MIT
-    (Testcontainers). Коли не підходить: застосунок потребує входу, який обхід не проходить (використайте automation
-    framework ZAP з контекстом автентифікації), або потрібне активне сканування (атаки): запускайте його лише проти
-    власного середовища.
+    zap-report.json і zap-report.html у nonfunctional-reports/zap і читає алерти від найвищого ризику) і, з прикладами,
+    Tests/Nonfunctional/SecurityScanTests.cs: smoke-тест, що читає звіт без Docker, і сканування базового URL запуску
+    категорії Docker, що падає на алерті високого ризику. dotnet test пропускає Docker-тести; dotnet test --filter
+    Category=Docker їх запускає. Ризик мережі хоста в Linux: поки триває сканування (хвилину-дві), проксі ZAP слухає на
+    всіх мережевих інтерфейсах машини; його API, який zap-baseline.py відкриває без ключа, обмежено адресою 127.0.0.1.
+    Запускайте сканування на CI-раннері або за файрволом, а не на машині, відкритій до недовіреної мережі. Ліцензія:
+    Apache-2.0 (ZAP, працює у своєму контейнері), MIT (Testcontainers). Коли не підходить: застосунок потребує входу,
+    який обхід не проходить (використайте automation framework ZAP з контекстом автентифікації), або потрібне активне
+    сканування (атаки): запускайте його лише проти власного середовища.
 status: active
 pricing:
   model: free

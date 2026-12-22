@@ -4,7 +4,8 @@
  */
 export const CS_RESERVED_NAMES_10F: readonly string[] = [
   'AccessibilityChecker', 'AccessibilityViolation', 'AccessMode', 'Amazon', 'AmazonS3Client', 'AmazonS3Config',
-  'AngleSharp', 'ApplicationConfigurationBuilder', 'ApplicationInstance', 'ApplicationType', 'AsymmetricCipherKeyPair',
+  'AngleSharp', 'ApiOnLocalhost', 'ApplicationConfigurationBuilder', 'ApplicationInstance', 'ApplicationType',
+  'AsymmetricCipherKeyPair',
   'AsymmetricKeyParameter', 'AttributeId', 'Attributes', 'Audience', 'AuthenticationRegion', 'AutoFlush',
   'AWSCredentials', 'AxeRunOptions', 'Azure', 'AzuriteBuilder', 'BaseClient', 'BasicAWSCredentials', 'BinaryData',
   'BlobClient', 'BlobContainerClient', 'BlobSasPermissions', 'BlobServiceClient', 'BlobStorage', 'BrowserName',

@@ -338,7 +338,10 @@ interface of the machine.
 {{/if}}
 {{#if has.zap}}
 - **Security scan with ZAP** (`Nonfunctional/ZapScanner.cs`): the ZAP baseline scan in the `zaproxy/zap-stable` image,
-  with the report in `nonfunctional-reports/zap/`.
+  with the report in `nonfunctional-reports/zap/`. On Linux the container shares the host network to reach the
+  application on `localhost`, so while the scan runs (a minute or two) the proxy of ZAP listens on every interface of
+  the machine; its API, which `zap-baseline.py` opens without a key, answers 127.0.0.1 only. Run the scan on a CI runner
+  or behind a firewall, not on a machine open to an untrusted network.
 {{/if}}
 {{#if has.toxiproxy}}
 - **Network faults with Toxiproxy** (`Nonfunctional/ToxiproxyClient.cs`): proxies with latency and cut connections

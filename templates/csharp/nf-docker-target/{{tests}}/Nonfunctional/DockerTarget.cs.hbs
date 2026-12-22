@@ -5,7 +5,9 @@ namespace {{cs.name}}.Nonfunctional;
 
 /// <summary>
 /// How a tool in a Docker container reaches the application on this machine. On Linux the container shares the host
-/// network, so the URL stays; Docker Desktop (Windows, macOS) reaches the host as host.docker.internal.
+/// network, so the URL stays; Docker Desktop (Windows, macOS) reaches the host as host.docker.internal. The host
+/// network, not host-gateway, keeps an application bound to 127.0.0.1 reachable; a port the tool opens is then open on
+/// the host.
 /// </summary>
 public static partial class DockerTarget
 {

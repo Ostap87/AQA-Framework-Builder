@@ -18,9 +18,14 @@ public static class ZapScanner
     /// <summary>The risk code of a high-risk alert.</summary>
     public const string HighRisk = "3";
 
+    /// <summary>The ZAP options that let only 127.0.0.1 call the API, which zap-baseline.py opens without a key.</summary>
+    private const string ApiOnLocalhost = "-config api.addrs.addr.name=127.0.0.1 -config api.addrs.addr.regex=false";
+
     /// <summary>
     /// Scans <paramref name="baseUrl"/> of this machine. -m 1: spider for at most one minute; -I: a warning does not
-    /// fail the scan (the caller reads the alerts instead).
+    /// fail the scan (the caller reads the alerts instead); -z: the ZAP API, which zap-baseline.py opens without a key
+    /// on every interface, answers 127.0.0.1 only. On Linux the container shares the host network, so the proxy of ZAP
+    /// still listens on every interface of the machine while the scan runs (see the README).
     /// </summary>
     public static async Task<ZapScan> BaselineAsync(string baseUrl, CancellationToken cancellationToken = default)
     {
@@ -30,7 +35,7 @@ public static class ZapScanner
         await using var zap = new ContainerBuilder(Image)
             .OnHostNetwork()
             .WithBindMount(reports, "/zap/wrk", AccessMode.ReadWrite)
-            .WithCommand("zap-baseline.py", "-t", DockerTarget.UrlFor(baseUrl), "-m", "1", "-I", "-J", JsonReport, "-r", HtmlReport)
+            .WithCommand("zap-baseline.py", "-t", DockerTarget.UrlFor(baseUrl), "-m", "1", "-I", "-J", JsonReport, "-r", HtmlReport, "-z", ApiOnLocalhost)
             .WithWaitStrategy(Wait.ForUnixContainer())
             .Build();
         await zap.StartAsync(cancellationToken);
