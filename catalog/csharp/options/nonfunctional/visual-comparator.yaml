@@ -41,6 +41,22 @@ pricing:
   model: free
 license:
   spdx: Apache-2.0
+  note:
+    en: >-
+      Magick.NET is Apache-2.0, but its package also carries a native ImageMagick 7.1.2 (ImageMagick License) built
+      with its delegate libraries under their own licences, listed with their texts in the Notice.txt of the package:
+      LGPL (glib, pango, cairo, librsvg, libde265, fribidi, gdk-pixbuf, liblqr, libraw and others; cairo also under
+      MPL-1.1) and BSD, MIT or zlib style. They are built into one native library per platform (Magick.Native) that
+      runs only with the tests and is not shipped with an application; if you redistribute the test project with its
+      binaries, keep Notice.txt and meet the LGPL terms. The openh264 build in it carries no patent licence from Cisco.
+    uk: >-
+      Magick.NET — Apache-2.0, але його пакет містить і нативний ImageMagick 7.1.2 (ImageMagick License), зібраний з
+      бібліотеками-делегатами під їхніми власними ліцензіями, які разом з текстами перелічено в Notice.txt пакета:
+      LGPL (glib, pango, cairo, librsvg, libde265, fribidi, gdk-pixbuf, liblqr, libraw та інші; cairo — також
+      MPL-1.1) і ліцензії в стилі BSD, MIT чи zlib. Їх зібрано в одну нативну бібліотеку для кожної платформи
+      (Magick.Native), яка працює лише з тестами й не постачається із застосунком; якщо поширюєте тестовий проєкт
+      разом з його бінарними файлами, збережіть Notice.txt і виконайте умови LGPL. Збірка openh264 у ньому не має
+      патентної ліцензії від Cisco.
 constraints:
   - type: requiresAnyOf
     options: [playwright]
