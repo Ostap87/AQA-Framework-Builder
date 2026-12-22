@@ -246,6 +246,7 @@ function csAdrRecords(resolved: ResolvedProject, has: Record<string, boolean>): 
     several: false,
     chosen: [],
     considered: [],
+    builtIn: [],
     patterns: true,
   });
   return records;
