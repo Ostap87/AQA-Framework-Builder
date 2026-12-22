@@ -15,12 +15,17 @@ learn:
 select: multi
 required: false
 # Plan 10a (3.18, R-C19): the patterns every generated C# project uses. They are not options; the wizard lists them
-# read-only and the README of the project names the classes ("Architecture and patterns").
+# read-only and the README of the project names the classes ("Architecture and patterns"). appliesWhen lists an item
+# only while the project has the files its summary names: playwright is the web library, playwright-api and restsharp
+# the API clients, nunit the runner (so the Builder needs only the example tests). Without it the item always applies.
 defaults:
   - id: page-object
     title:
       en: Page Object
       uk: Page Object
+    appliesWhen:
+      anyOf: [playwright]
+      examples: true
     summary:
       en: "With Playwright, one class per page (Pages/LoginPage.cs) keeps its locators and async actions; tests never touch the browser API directly."
       uk: "З Playwright один клас на сторінку (Pages/LoginPage.cs) тримає її локатори й асинхронні дії; тести не звертаються до API браузера напряму."
@@ -28,6 +33,8 @@ defaults:
     title:
       en: Base Page
       uk: Base Page
+    appliesWhen:
+      anyOf: [playwright]
     summary:
       en: "Pages/BasePage.cs holds what every page shares: the IPage and OpenAsync(path) against the configured base URL."
       uk: "Pages/BasePage.cs містить те, що спільне для всіх сторінок: IPage і OpenAsync(path) відносно налаштованої базової URL-адреси."
@@ -35,6 +42,9 @@ defaults:
     title:
       en: Page Component
       uk: Page Component
+    appliesWhen:
+      anyOf: [playwright]
+      examples: true
     summary:
       en: "A reusable part of a page (Pages/Components/LoginForm.cs) with its own locators, searched inside its root ILocator."
       uk: "Повторно використовувана частина сторінки (Pages/Components/LoginForm.cs) з власними локаторами, які шукаються всередині її кореневого ILocator."
@@ -42,6 +52,8 @@ defaults:
     title:
       en: Browser factory
       uk: Фабрика браузера
+    appliesWhen:
+      anyOf: [playwright]
     summary:
       en: "Support/BaseTest.cs derives from Playwright's PageTest and overrides ContextOptions() from the settings (base URL, viewport, locale); the browser comes from the run settings."
       uk: "Support/BaseTest.cs успадковує PageTest від Playwright і перевизначає ContextOptions() з налаштувань (базова URL-адреса, viewport, локаль); браузер задають параметри запуску."
@@ -49,6 +61,8 @@ defaults:
     title:
       en: Isolation per test
       uk: Ізоляція на тест
+    appliesWhen:
+      anyOf: [playwright]
     summary:
       en: "Every test gets a new browser context (and API request context), so test classes run in parallel without shared state."
       uk: "Кожен тест отримує новий контекст браузера (і контекст API-запитів), тож тестові класи йдуть паралельно без спільного стану."
@@ -63,6 +77,9 @@ defaults:
     title:
       en: Test data Builder
       uk: Builder тестових даних
+    appliesWhen:
+      anyOf: [nunit]
+      examples: true
     summary:
       en: "Data/UserBuilder.cs on a record with with-expressions: a test sets only the fields it cares about."
       uk: "Data/UserBuilder.cs на record із with-виразами: тест задає лише ті поля, які йому важливі."
@@ -70,13 +87,19 @@ defaults:
     title:
       en: Service Object
       uk: Service Object
+    appliesWhen:
+      anyOf: [playwright-api, restsharp]
+      examples: true
     summary:
-      en: "With an API client, Api/UsersClient.cs wraps the endpoints, so tests call methods instead of building requests."
-      uk: "З API-клієнтом Api/UsersClient.cs обгортає ендпойнти, тож тести викликають методи, а не будують запити."
+      en: "With an API client, Api/UsersClient.cs (RestSharp) or Api/PlaywrightUsersClient.cs (Playwright API) wraps the endpoints, so tests call methods instead of building requests."
+      uk: "З API-клієнтом Api/UsersClient.cs (RestSharp) або Api/PlaywrightUsersClient.cs (Playwright API) обгортає ендпойнти, тож тести викликають методи, а не будують запити."
   - id: facade-steps
     title:
       en: Facade (steps layer)
       uk: Facade (шар кроків)
+    appliesWhen:
+      anyOf: [playwright]
+      examples: true
     summary:
       en: "Steps/LoginSteps.cs combines page actions into one business step that the tests call."
       uk: "Steps/LoginSteps.cs поєднує дії сторінок в один бізнес-крок, який викликають тести."

@@ -5,7 +5,7 @@ import { DENIED_NUGET_PACKAGES, parseSelectionDocument, resolve } from '@fb/engi
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
-import { csPatternApplies, generateCsharp } from '../src/csharp/generate-cs.ts';
+import { generateCsharp } from '../src/csharp/generate-cs.ts';
 import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
@@ -252,20 +252,35 @@ describe('runner attributes (R-C30)', () => {
 });
 
 describe('built-in patterns (plan 10a, 3.18)', () => {
-  it('applies each pattern only when its code is generated', () => {
-    const all = { web: true, api: true, examples: true };
-    expect(csPatternApplies('page-object', all)).toBe(true);
-    expect(csPatternApplies('page-object', { ...all, examples: false })).toBe(false);
-    expect(csPatternApplies('base-page', { ...all, examples: false })).toBe(true);
-    expect(csPatternApplies('base-page', { ...all, web: false })).toBe(false);
-    expect(csPatternApplies('service-object', { ...all, web: false })).toBe(true);
-    expect(csPatternApplies('service-object', { ...all, api: false })).toBe(false);
-    expect(csPatternApplies('builder', { web: false, api: false, examples: true })).toBe(true);
-    expect(csPatternApplies('singleton-config', { web: false, api: false, examples: false })).toBe(true);
-    for (const id of ['template-method', 'reporters']) {
-      expect(csPatternApplies(id, { web: false, api: false, examples: false }), id).toBe(true);
+  it('lists a built-in pattern exactly when the project has a file its summary names (appliesWhen)', () => {
+    const defaults = catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [];
+    for (const [name, selection] of combos) {
+      const tree = gen(selection);
+      const paths = [...tree.keys()];
+      const readme = text(tree, 'README.md');
+      const listed = readme.slice(readme.indexOf('### Built-in patterns'), readme.indexOf('## ', readme.indexOf('### Built-in patterns') + 4));
+      for (const item of defaults) {
+        const shown = listed.includes(`- **${item.title.en}**:`);
+        if (item.appliesWhen === undefined) {
+          expect(shown, `${name}: ${item.id}`).toBe(true);
+          continue;
+        }
+        const files = [...item.summary.en.matchAll(/\b([A-Z]\w*\/(?:[A-Z]\w*\/)?[A-Z]\w*\.cs)\b/g)].map((m) => m[1]!);
+        if (files.length === 0) continue;
+        const present = files.some((f) => paths.some((p) => p.endsWith(`/${f}`)));
+        expect(shown, `${name}: ${item.id} (${files.join(', ')})`).toBe(present);
+      }
     }
-    expect(csPatternApplies('repository', all)).toBe(false);
+  });
+
+  it('names the built-in patterns that apply in the decision record of the patterns step', () => {
+    const tree = gen(combo('cs-no-examples-single'));
+    const [, record] = [...tree.entries()].find(([path]) => /^docs\/adr\/\d{4}-patterns\.md$/.test(path))!;
+    const content = typeof record.content === 'string' ? record.content : '';
+    expect(content).toContain('The project uses these patterns anyway (built in, not options)');
+    expect(content).toContain('* Base Page: ');
+    expect(content).not.toContain('* Page Object: ');
+    expect(content).not.toContain('* Test data Builder: ');
   });
 
   it('keeps the base classes but leaves the example pages and tests out without examples', () => {

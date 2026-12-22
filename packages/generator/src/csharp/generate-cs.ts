@@ -14,7 +14,7 @@
  * copies the non-C# files they produced to the build output). Template flags are the generic `has.<option id>`, its
  * camelCase alias and `has.<step id>` (`tsTemplateFlags`).
  */
-import { displayProject, optionWarnings } from '@fb/engine';
+import { defaultApplies, displayProject, optionWarnings } from '@fb/engine';
 import type { I18n, Language, NuGetPackage, Option, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
@@ -126,35 +126,6 @@ export interface CsPattern {
   id: string;
   title: I18n;
   summary: I18n;
-}
-
-/**
- * When a built-in pattern applies (plan 10a, 3.18): the project has the files the summary names. Unknown ids (patterns
- * of later stages, such as `repository`) never apply.
- */
-export function csPatternApplies(id: string, facts: { web: boolean; api: boolean; examples: boolean }): boolean {
-  const { web, api, examples } = facts;
-  switch (id) {
-    case 'page-object':
-    case 'page-component':
-    case 'facade-steps':
-      return web && examples;
-    case 'base-page':
-    case 'driver-factory':
-    case 'test-isolation':
-      return web;
-    // Always (3.18): NUnit's [SetUp]/[TearDown] and the loggers of .runsettings; BaseTest adds to both with web tests.
-    case 'template-method':
-    case 'reporters':
-    case 'singleton-config':
-      return true;
-    case 'builder':
-      return examples;
-    case 'service-object':
-      return api && examples;
-    default:
-      return false;
-  }
 }
 
 /** A decision record; `patterns` marks the record of the built-in and chosen patterns (plan 10a, 3.18). */
@@ -293,6 +264,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
   const packages = csPackagesOf(resolved);
   const playwright = packages.find((p) => p.id.toLowerCase().startsWith('microsoft.playwright'));
   const usesPlaywright = has['playwright'] === true || has['playwright-api'] === true;
+  const chosen = resolved.options.map(({ option }) => option.id);
   return {
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,
@@ -305,8 +277,9 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     packages,
     playwrightVersion: playwright?.version ?? '',
     playwright: usesPlaywright,
+    // A built-in pattern applies while the project has the files its summary names: its appliesWhen (plan 10a, 3.18).
     patterns: (resolved.catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [])
-      .filter((d) => csPatternApplies(d.id, { web, api, examples }))
+      .filter((d) => defaultApplies(d, chosen, examples))
       .map(({ id, title, summary }) => ({ id, title, summary: { en: flat(summary.en), uk: flat(summary.uk) } })),
   };
 }
