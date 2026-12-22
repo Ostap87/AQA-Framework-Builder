@@ -33,6 +33,8 @@ import { csLayoutOf } from './layout.ts';
 import type { CsLayout } from './layout.ts';
 import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
+import { pythonToolsOf } from '../python/tools.ts';
+import type { PyTools } from '../python/tools.ts';
 
 /** The template folder every C# project starts from. */
 export const CS_CORE_FOLDER = 'core';
@@ -119,6 +121,8 @@ export interface CsFacts extends CsLayout {
   playwright: boolean;
   /** The built-in patterns of the project (the `defaults` of the patterns step whose files it has; plan 10a, 3.18). */
   patterns: CsPattern[];
+  /** The command-line tools of the README and the workflow (allure3, allurectl, trcli; plan 10e): as in Python. */
+  tools: PyTools;
 }
 
 /** A built-in pattern: a `default` of the patterns step. */
@@ -282,6 +286,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     patterns: (resolved.catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [])
       .filter((d) => defaultApplies(d, chosen, examples))
       .map(({ id, title, summary }) => ({ id, title, summary: { en: flat(summary.en), uk: flat(summary.uk) } })),
+    tools: pythonToolsOf(resolved),
   };
 }
 

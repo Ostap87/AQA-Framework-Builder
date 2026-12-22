@@ -54,6 +54,8 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'IServiceCollection', 'Layout', 'LoggerFactory', 'LoggingConfiguration', 'MemoryStream', 'MiniExcelLib', 'MiniExcelV2',
   'NLog', 'Provider', 'ServiceCollection', 'ServiceProvider', 'Services', 'Should', 'Snapshooter', 'Snapshot',
   'UsersFromCsv', 'UsersFromYaml', 'YamlDotNet', 'YamlTestData',
+  // 10e: test management.
+  'Property', 'Qase', 'QaseIds', 'QaseIdsAttribute',
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */

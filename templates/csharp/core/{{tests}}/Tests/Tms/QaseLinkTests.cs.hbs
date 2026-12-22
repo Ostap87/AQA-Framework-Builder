@@ -1,0 +1,34 @@
+{{#if (and has.qase project.includeExamples)}}
+using System.Reflection;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using Qase.Csharp.Commons.Attributes;
+
+namespace {{cs.name}}.Tests.Tms;
+
+/// <summary>
+/// A test linked to a Qase case: <c>[QaseIds(1)]</c> holds the case id in the project of QASE_TESTOPS_PROJECT (replace 1
+/// with your case). With QASE_MODE=testops the result goes to that case; with QASE_MODE off (the default) the attribute
+/// does nothing.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class QaseLinkTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    [QaseIds(1)]
+    public void IsLinkedToItsQaseCase()
+    {
+        var link = GetType().GetMethod(TestContext.CurrentContext.Test.MethodName!)!.GetCustomAttribute<QaseIdsAttribute>();
+
+        Assert.That(link?.Ids, Is.EqualTo(new long[] { 1 }));
+    }
+}
+{{/if}}

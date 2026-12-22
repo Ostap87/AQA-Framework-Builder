@@ -1,0 +1,15 @@
+{{#if has.reportportal}}
+<Project>
+  <!--
+    ReportPortal.NUnit: NUnit Engine 3.22+ (NUnit3TestAdapter 6) no longer reads the .addins file of the package, so
+    the ReportPortal extension would silently not load (https://github.com/reportportal/agent-net-nunit/issues/100).
+    The engine still finds an extension in NUnit.Extension.*/tools/ next to the test assembly: this target copies it
+    there after the build. Delete this file once the package loads without it.
+  -->
+  <Target Name="CopyReportPortalNUnitExtension" AfterTargets="Build" Condition="Exists('$(TargetDir)ReportPortal.NUnitExtension.dll')">
+    <Copy SourceFiles="$(TargetDir)ReportPortal.NUnitExtension.dll"
+          DestinationFolder="$(TargetDir)NUnit.Extension.ReportPortal/tools/$(TargetFramework)/"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>
+{{/if}}

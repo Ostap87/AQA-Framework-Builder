@@ -190,7 +190,8 @@
 //   and a full run, each with the JUnit logger into <out>/<combo>.<run>/. The executed tests are counted from those
 //   reports (an empty `<testsuites />` counts 0); any non-zero exit code (-1 included) FAILs, and so does a smoke run of 0
 //   tests unless `smokeTestsMax: 0` allows it (a project without examples). With Allure chosen, the full run must leave
-//   allure-results when it executed tests. Environment: ENV=dev, PW_CHANNEL as for TypeScript combos (Playwright's chromium with that channel).
+//   allure-results when it executed tests. With ReportPortal chosen, a smoke run with RP_ENABLED=true and no
+//   RP_SERVER_URL must fail (the extension loaded; plan 10e, R-C26). Environment: ENV=dev, PW_CHANNEL as for TypeScript combos (Playwright's chromium with that channel).
 //   Firefox and WebKit of the browsers step run a further smoke run each, after the project's `playwright.ps1 install`
 //   (pwsh; into HARNESS_PLAYWRIGHT_BROWSERS when set), only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1; a
 //   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
@@ -1546,6 +1547,18 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     const empty = allureDirs.find((dir) => !existsSync(dir) || readdirSync(dir).filter((f) => f.endsWith('-result.json')).length < full.executed);
     if (empty) return fail(`allure-results holds fewer results than the ${full.executed} tests of the full run (${empty})`);
     counts.push('allure-results');
+  }
+  if ((selection.choices?.reports ?? []).includes('reportportal')) {
+    // Plan 10e, R-C26: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
+    // without a server URL it stops the run, while the runs above (ReportPortal.json "enabled": false) passed.
+    const rpEnv = { ...env, RP_ENABLED: 'true' };
+    delete rpEnv.RP_SERVER_URL;
+    const resultsDir = join(OUT_DIR, `${name}.reportportal`);
+    rmSync(resultsDir, { recursive: true, force: true });
+    const args = dotnetTestArgs({ filter: 'Category=Smoke', resultsDir, settings: mainSettings });
+    const loaded = await runLogged(sdk.dotnet, args, { cwd: projectDir, env: rpEnv }, logPath);
+    if (loaded.code === 0) return fail('ReportPortal.NUnit did not load: the smoke run with RP_ENABLED=true and no RP_SERVER_URL passed');
+    counts.push('ReportPortal extension loads');
   }
   const downloads = csharpBrowserRuns(selection.choices);
   if (downloads.length > 0 && playwright) {
