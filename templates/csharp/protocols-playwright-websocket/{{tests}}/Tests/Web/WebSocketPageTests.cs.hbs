@@ -1,0 +1,65 @@
+{{#if project.includeExamples}}
+using Microsoft.Playwright;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Web;
+
+/// <summary>
+/// The WebSocket traffic of a page under Playwright's control: <c>RouteWebSocketAsync</c> replaces the server, so the
+/// test decides what the page receives and checks what it sends. The page here is inline; use your own page instead.
+/// </summary>
+{{cs.attrs.parallel}}
+public sealed class WebSocketPageTests : BaseTest
+{
+    private const string SocketUrl = "wss://example.test/live";
+
+    private const string LivePage = """
+        <p id="status">connecting</p>
+        <button id="ping">Ping</button>
+        <script>
+          const socket = new WebSocket("wss://example.test/live");
+          socket.onopen = () => document.getElementById("status").textContent = "connected";
+          socket.onmessage = event => document.getElementById("status").textContent = event.data;
+          document.getElementById("ping").onclick = () => socket.send("ping");
+        </script>
+        """;
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task ThePageShowsTheServerAnswer()
+    {
+        await Page.RouteWebSocketAsync(SocketUrl, socket => socket.OnMessage(frame =>
+        {
+            if (frame.Text == "ping")
+            {
+                socket.Send("pong");
+            }
+        }));
+        await Page.SetContentAsync(LivePage);
+        await Expect(Page.Locator("#status")).ToHaveTextAsync("connected");
+
+        await Page.Locator("#ping").ClickAsync();
+
+        await Expect(Page.Locator("#status")).ToHaveTextAsync("pong");
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ThePageShowsAPushedEvent()
+    {
+        IWebSocketRoute? server = null;
+        await Page.RouteWebSocketAsync(SocketUrl, socket => server = socket);
+        await Page.SetContentAsync(LivePage);
+        await Expect(Page.Locator("#status")).ToHaveTextAsync("connected");
+
+        server!.Send("order 42 shipped");
+
+        await Expect(Page.Locator("#status")).ToHaveTextAsync("order 42 shipped");
+    }
+}
+{{/if}}

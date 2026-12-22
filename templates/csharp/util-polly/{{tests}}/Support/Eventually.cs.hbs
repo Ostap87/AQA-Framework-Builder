@@ -1,0 +1,49 @@
+using Polly;
+using Polly.Retry;
+using Polly.Timeout;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// Waits for something that happens asynchronously (Polly): the probe runs again after a short pause while the
+/// condition is false, and a timeout around the whole wait ends it with a <see cref="TimeoutException"/>. Use it instead
+/// of <c>Thread.Sleep</c> or <c>Task.Delay</c> with a guessed time.
+/// </summary>
+public static class Eventually
+{
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+    public static readonly TimeSpan DefaultPollInterval = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>Probes until the result meets the condition and returns that result.</summary>
+    public static async Task<T> UntilAsync<T>(
+        Func<CancellationToken, ValueTask<T>> probe,
+        Func<T, bool> condition,
+        string description,
+        TimeSpan? timeout = null,
+        TimeSpan? pollInterval = null)
+    {
+        var limit = timeout ?? DefaultTimeout;
+        var pipeline = new ResiliencePipelineBuilder<T>()
+            .AddTimeout(limit)
+            .AddRetry(new RetryStrategyOptions<T>
+            {
+                ShouldHandle = new PredicateBuilder<T>().HandleResult(result => !condition(result)),
+                MaxRetryAttempts = int.MaxValue,
+                Delay = pollInterval ?? DefaultPollInterval,
+                BackoffType = DelayBackoffType.Constant,
+            })
+            .Build();
+        try
+        {
+            return await pipeline.ExecuteAsync(probe, CancellationToken.None);
+        }
+        catch (TimeoutRejectedException error)
+        {
+            throw new TimeoutException($"{description}: not met within {limit.TotalSeconds:0.###} s.", error);
+        }
+    }
+
+    /// <summary>Probes until the condition is true.</summary>
+    public static Task UntilAsync(Func<bool> condition, string description, TimeSpan? timeout = null, TimeSpan? pollInterval = null) =>
+        UntilAsync(_ => ValueTask.FromResult(condition()), met => met, description, timeout, pollInterval);
+}

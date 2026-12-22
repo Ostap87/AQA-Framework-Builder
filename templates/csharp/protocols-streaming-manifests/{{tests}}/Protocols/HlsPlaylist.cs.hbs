@@ -1,0 +1,106 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>A variant stream of an HLS multivariant (master) playlist.</summary>
+public sealed record HlsVariant(Uri Uri, long Bandwidth, string? Resolution, string? Codecs);
+
+/// <summary>A media segment of an HLS media playlist.</summary>
+public sealed record HlsSegment(Uri Uri, TimeSpan Duration);
+
+/// <summary>
+/// The parts of an HLS playlist (RFC 8216) that streaming tests check: the variants of a multivariant playlist, and the
+/// segments, the target duration and the end marker of a media playlist. URIs are resolved against the playlist URI.
+/// </summary>
+public sealed partial class HlsPlaylist
+{
+    private const string StreamInf = "#EXT-X-STREAM-INF:";
+    private const string Inf = "#EXTINF:";
+    private const string TargetDurationTag = "#EXT-X-TARGETDURATION:";
+
+    private HlsPlaylist(IReadOnlyList<HlsVariant> variants, IReadOnlyList<HlsSegment> segments, TimeSpan? targetDuration, bool isEnded)
+    {
+        Variants = variants;
+        Segments = segments;
+        TargetDuration = targetDuration;
+        IsEnded = isEnded;
+    }
+
+    public IReadOnlyList<HlsVariant> Variants { get; }
+
+    public IReadOnlyList<HlsSegment> Segments { get; }
+
+    public TimeSpan? TargetDuration { get; }
+
+    /// <summary>Whether the playlist has <c>#EXT-X-ENDLIST</c> (video on demand, no more segments will come).</summary>
+    public bool IsEnded { get; }
+
+    public static async Task<HlsPlaylist> LoadAsync(HttpClient http, Uri uri, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        return Parse(await http.GetStringAsync(uri, cancellationToken), uri);
+    }
+
+    public static HlsPlaylist Parse(string text, Uri playlistUri)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var lines = text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
+        if (lines.Count == 0 || lines[0] != "#EXTM3U")
+        {
+            throw new FormatException("Not an HLS playlist: the first line is not #EXTM3U.");
+        }
+
+        var variants = new List<HlsVariant>();
+        var segments = new List<HlsSegment>();
+        TimeSpan? targetDuration = null;
+        var isEnded = false;
+        Dictionary<string, string>? streamInf = null;
+        TimeSpan? segmentDuration = null;
+        foreach (var line in lines.Skip(1))
+        {
+            if (line.StartsWith(StreamInf, StringComparison.Ordinal))
+            {
+                streamInf = Attributes(line[StreamInf.Length..]);
+            }
+            else if (line.StartsWith(Inf, StringComparison.Ordinal))
+            {
+                segmentDuration = TimeSpan.FromSeconds(double.Parse(line[Inf.Length..].Split(',')[0], CultureInfo.InvariantCulture));
+            }
+            else if (line.StartsWith(TargetDurationTag, StringComparison.Ordinal))
+            {
+                targetDuration = TimeSpan.FromSeconds(int.Parse(line[TargetDurationTag.Length..], CultureInfo.InvariantCulture));
+            }
+            else if (line == "#EXT-X-ENDLIST")
+            {
+                isEnded = true;
+            }
+            else if (!line.StartsWith('#'))
+            {
+                var uri = new Uri(playlistUri, line);
+                if (streamInf is not null)
+                {
+                    variants.Add(new HlsVariant(
+                        uri,
+                        long.Parse(streamInf["BANDWIDTH"], CultureInfo.InvariantCulture),
+                        streamInf.GetValueOrDefault("RESOLUTION"),
+                        streamInf.GetValueOrDefault("CODECS")));
+                    streamInf = null;
+                }
+                else if (segmentDuration is { } duration)
+                {
+                    segments.Add(new HlsSegment(uri, duration));
+                    segmentDuration = null;
+                }
+            }
+        }
+
+        return new HlsPlaylist(variants, segments, targetDuration, isEnded);
+    }
+
+    private static Dictionary<string, string> Attributes(string list) =>
+        AttributePattern().Matches(list).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value.Trim('"'));
+
+    [GeneratedRegex("""([A-Z0-9-]+)=("[^"]*"|[^,]*)""")]
+    private static partial Regex AttributePattern();
+}

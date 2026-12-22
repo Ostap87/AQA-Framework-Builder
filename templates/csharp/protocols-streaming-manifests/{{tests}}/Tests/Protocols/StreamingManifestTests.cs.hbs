@@ -1,0 +1,150 @@
+{{#if project.includeExamples}}
+using System.Net;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>
+/// HLS playlists and an MPEG-DASH manifest checked with <see cref="HlsPlaylist"/> and <see cref="DashManifest"/>, served
+/// by a stub (point the tests at your streaming origin or CDN instead).
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class StreamingManifestTests
+{
+    private static readonly string[] Resolutions = ["640x360", "1280x720"];
+
+    private const string Master = """
+        #EXTM3U
+        #EXT-X-VERSION:3
+        #EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360,CODECS="avc1.4d401e,mp4a.40.2"
+        360p/index.m3u8
+        #EXT-X-STREAM-INF:BANDWIDTH=2800000,RESOLUTION=1280x720,CODECS="avc1.4d401f,mp4a.40.2"
+        720p/index.m3u8
+        """;
+
+    private const string Media = """
+        #EXTM3U
+        #EXT-X-VERSION:3
+        #EXT-X-TARGETDURATION:6
+        #EXT-X-MEDIA-SEQUENCE:0
+        #EXTINF:6.000,
+        segment-0.ts
+        #EXTINF:4.000,
+        segment-1.ts
+        #EXT-X-ENDLIST
+        """;
+
+    private const string Mpd = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT10S" minBufferTime="PT2S"
+             profiles="urn:mpeg:dash:profile:isoff-on-demand:2011">
+          <Period>
+            <AdaptationSet mimeType="video/mp4">
+              <Representation id="360p" bandwidth="800000" width="640" height="360" codecs="avc1.4d401e" />
+              <Representation id="720p" bandwidth="2800000" width="1280" height="720" codecs="avc1.4d401f" />
+            </AdaptationSet>
+            <AdaptationSet mimeType="audio/mp4" lang="en">
+              <Representation id="audio" bandwidth="128000" codecs="mp4a.40.2" />
+            </AdaptationSet>
+          </Period>
+        </MPD>
+        """;
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task TheMasterPlaylistOffersEveryQuality()
+    {
+        using var server = new StubHttpServer(ServeAsync);
+        using var http = new HttpClient();
+
+        var master = await HlsPlaylist.LoadAsync(http, new Uri(server.Url, "hls/master.m3u8"));
+
+{{#if has.awesomeAssertions}}
+        master.Variants.Select(variant => variant.Resolution).Should().Equal(Resolutions);
+        master.Variants.Should().BeInAscendingOrder(variant => variant.Bandwidth);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(master.Variants.Select(variant => variant.Resolution), Is.EqualTo(Resolutions));
+            Assert.That(master.Variants.Select(variant => variant.Bandwidth), Is.Ordered);
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task EveryVariantIsAPlayableMediaPlaylist()
+    {
+        using var server = new StubHttpServer(ServeAsync);
+        using var http = new HttpClient();
+        var master = await HlsPlaylist.LoadAsync(http, new Uri(server.Url, "hls/master.m3u8"));
+
+        foreach (var variant in master.Variants)
+        {
+            var media = await HlsPlaylist.LoadAsync(http, variant.Uri);
+
+{{#if has.awesomeAssertions}}
+            media.Segments.Should().NotBeEmpty(variant.Uri.ToString());
+            media.Segments.Should().OnlyContain(segment => segment.Duration <= media.TargetDuration, "a segment never exceeds the target duration");
+            media.IsEnded.Should().BeTrue();
+{{else}}
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(media.Segments, Is.Not.Empty, variant.Uri.ToString());
+                Assert.That(media.Segments.All(segment => segment.Duration <= media.TargetDuration), Is.True, "a segment never exceeds the target duration");
+                Assert.That(media.IsEnded, Is.True);
+            }
+{{/if}}
+        }
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task TheDashManifestDescribesVideoAndAudio()
+    {
+        using var server = new StubHttpServer(ServeAsync);
+        using var http = new HttpClient();
+
+        var manifest = await DashManifest.LoadAsync(http, new Uri(server.Url, "dash/manifest.mpd"));
+
+        var video = manifest.Representations.Where(representation => representation.MimeType == "video/mp4").ToList();
+{{#if has.awesomeAssertions}}
+        manifest.Duration.Should().Be(TimeSpan.FromSeconds(10));
+        video.Select(representation => representation.Height).Should().Equal(360, 720);
+        manifest.Representations.Should().ContainSingle(representation => representation.MimeType == "audio/mp4");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(manifest.Duration, Is.EqualTo(TimeSpan.FromSeconds(10)));
+            Assert.That(video.Select(representation => representation.Height), Is.EqualTo(new int?[] { 360, 720 }));
+            Assert.That(manifest.Representations.Count(representation => representation.MimeType == "audio/mp4"), Is.EqualTo(1));
+        }
+{{/if}}
+    }
+
+    /// <summary>The stub origin: a master playlist, two media playlists and a DASH manifest.</summary>
+    private static Task ServeAsync(HttpListenerContext context) => context.Request.Url?.AbsolutePath switch
+    {
+        "/hls/master.m3u8" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/vnd.apple.mpegurl", Master),
+        "/hls/360p/index.m3u8" or "/hls/720p/index.m3u8" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/vnd.apple.mpegurl", Media),
+        "/dash/manifest.mpd" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/dash+xml", Mpd),
+        _ => StubHttpServer.RespondAsync(context, HttpStatusCode.NotFound, "text/plain", "not found"),
+    };
+}
+{{/if}}

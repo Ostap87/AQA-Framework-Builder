@@ -1,0 +1,108 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.Http.Json;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Data;
+using WireMock.RequestBuilders;
+using WireMock.ResponseBuilders;
+using WireMock.Server;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>
+/// A third-party service replaced by WireMock.Net: each test starts a stub server on a free port, stubs the responses
+/// it needs (a JSON body, a failure) and checks the requests the stub received.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class WireMockStubTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task AStubbedEndpointAnswersWithJson()
+    {
+        using var server = WireMockServer.Start();
+        server.Given(Request.Create().WithPath("/api/users/7").UsingGet())
+            .RespondWith(Response.Create()
+                .WithStatusCode(HttpStatusCode.OK)
+                .WithBodyAsJson(new { id = 7, username = "stub-user", email = "stub-user@example.com" }));
+        using var http = new HttpClient { BaseAddress = new Uri(server.Url!) };
+
+        var user = await http.GetFromJsonAsync<User>(new Uri("/api/users/7", UriKind.Relative));
+
+{{#if has.awesomeAssertions}}
+        user.Should().NotBeNull();
+        user!.Username.Should().Be("stub-user");
+{{else}}
+        Assert.That(user?.Username, Is.EqualTo("stub-user"));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AStubbedFailureReachesTheCaller()
+    {
+        using var server = WireMockServer.Start();
+        server.Given(Request.Create().WithPath("/api/payments").UsingPost())
+            .RespondWith(Response.Create()
+                .WithStatusCode(HttpStatusCode.ServiceUnavailable)
+                .WithHeader("Retry-After", "1"));
+        using var http = new HttpClient { BaseAddress = new Uri(server.Url!) };
+
+        using var response = await http.PostAsJsonAsync(new Uri("/api/payments", UriKind.Relative), new { amount = 10 });
+        var retryAfter = response.Headers.RetryAfter?.Delta;
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        retryAfter.Should().Be(TimeSpan.FromSeconds(1));
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+            Assert.That(retryAfter, Is.EqualTo(TimeSpan.FromSeconds(1)));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task TheStubRecordsTheRequests()
+    {
+        using var server = WireMockServer.Start();
+        server.Given(Request.Create().WithPath("/api/events").UsingPost())
+            .RespondWith(Response.Create().WithStatusCode(HttpStatusCode.Accepted));
+        using var http = new HttpClient { BaseAddress = new Uri(server.Url!) };
+
+        using var response = await http.PostAsJsonAsync(new Uri("/api/events", UriKind.Relative), new { type = "user-created", userId = 7 });
+
+        var request = server.LogEntries.Single().RequestMessage
+            ?? throw new InvalidOperationException("WireMock logged the call without its request.");
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        request.Method.Should().Be("POST");
+        request.Body.Should().Contain("\"userId\":7");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+            Assert.That(request.Method, Is.EqualTo("POST"));
+            Assert.That(request.Body, Does.Contain("\"userId\":7"));
+        }
+{{/if}}
+    }
+}
+{{/if}}

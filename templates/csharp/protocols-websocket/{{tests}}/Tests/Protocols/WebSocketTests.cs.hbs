@@ -1,0 +1,95 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.WebSockets;
+using System.Text;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>WebSocket conversations with <see cref="TextWebSocket"/> against a stub server (point it at your service instead).</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class WebSocketTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task TheServerEchoesAMessage()
+    {
+        using var server = new StubHttpServer(EchoAsync);
+        await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl);
+
+        await socket.SendAsync("ping");
+        var answer = await socket.ReceiveAsync();
+
+{{#if has.awesomeAssertions}}
+        answer.Should().Be("echo: ping");
+{{else}}
+        Assert.That(answer, Is.EqualTo("echo: ping"));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task TheServerPushesEventsAfterSubscribing()
+    {
+        using var server = new StubHttpServer(EchoAsync);
+        await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl);
+
+        await socket.SendAsync("subscribe");
+        var first = await socket.ReceiveAsync();
+        var second = await socket.ReceiveAsync();
+
+{{#if has.awesomeAssertions}}
+        new[] { first, second }.Should().Equal("event: 1", "event: 2");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first, Is.EqualTo("event: 1"));
+            Assert.That(second, Is.EqualTo("event: 2"));
+        }
+{{/if}}
+    }
+
+    /// <summary>The stub WebSocket service: echoes messages and pushes two events on <c>subscribe</c>.</summary>
+    private static async Task EchoAsync(HttpListenerContext context)
+    {
+        if (!context.Request.IsWebSocketRequest)
+        {
+            await StubHttpServer.RespondAsync(context, HttpStatusCode.BadRequest, "text/plain", "WebSocket only");
+            return;
+        }
+
+        using var socket = (await context.AcceptWebSocketAsync(subProtocol: null)).WebSocket;
+        var buffer = new byte[4096];
+        while (socket.State == WebSocketState.Open)
+        {
+            var received = await socket.ReceiveAsync(buffer, CancellationToken.None);
+            if (received.MessageType == WebSocketMessageType.Close)
+            {
+                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+                break;
+            }
+
+            var message = Encoding.UTF8.GetString(buffer, 0, received.Count);
+            var answers = message == "subscribe" ? new[] { "event: 1", "event: 2" } : [$"echo: {message}"];
+            foreach (var answer in answers)
+            {
+                await socket.SendAsync(Encoding.UTF8.GetBytes(answer), WebSocketMessageType.Text, endOfMessage: true, CancellationToken.None);
+            }
+        }
+    }
+}
+{{/if}}

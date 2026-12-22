@@ -1,0 +1,77 @@
+using System.Net.WebSockets;
+using System.Text;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>
+/// A text WebSocket client for tests: connects, sends and receives whole text messages, and every receive gives up
+/// after a timeout instead of hanging the run.
+/// </summary>
+public sealed class TextWebSocket : IAsyncDisposable
+{
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+
+    private readonly ClientWebSocket socket = new();
+
+    private TextWebSocket()
+    {
+    }
+
+    public static async Task<TextWebSocket> ConnectAsync(Uri url, CancellationToken cancellationToken = default)
+    {
+        var client = new TextWebSocket();
+        try
+        {
+            await client.socket.ConnectAsync(url, cancellationToken);
+            return client;
+        }
+        catch
+        {
+            await client.DisposeAsync();
+            throw;
+        }
+    }
+
+    public Task SendAsync(string message, CancellationToken cancellationToken = default) =>
+        socket.SendAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+
+    /// <summary>Waits for the next text message.</summary>
+    public async Task<string> ReceiveAsync(TimeSpan? timeout = null)
+    {
+        using var deadline = new CancellationTokenSource(timeout ?? DefaultTimeout);
+        using var message = new MemoryStream();
+        var buffer = new byte[4096];
+        ValueWebSocketReceiveResult result;
+        do
+        {
+            result = await socket.ReceiveAsync(buffer.AsMemory(), deadline.Token);
+            if (result.MessageType == WebSocketMessageType.Close)
+            {
+                throw new WebSocketException(WebSocketError.ConnectionClosedPrematurely, "The server closed the connection.");
+            }
+
+            message.Write(buffer, 0, result.Count);
+        }
+        while (!result.EndOfMessage);
+
+        return Encoding.UTF8.GetString(message.ToArray());
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (socket.State == WebSocketState.Open)
+        {
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try
+            {
+                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", deadline.Token);
+            }
+            catch (Exception error) when (error is WebSocketException or OperationCanceledException)
+            {
+                // The server is already gone.
+            }
+        }
+
+        socket.Dispose();
+    }
+}

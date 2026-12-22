@@ -1,0 +1,23 @@
+using RabbitMQ.Client;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>
+/// Where the RabbitMQ tests find the broker: the environment variable <c>RABBITMQ_URI</c> (such as
+/// <c>amqp://guest:guest@localhost:5672/</c>). Without it the tests that need a broker are skipped.
+/// </summary>
+public static class RabbitMqSettings
+{
+    public const string UriVariable = "RABBITMQ_URI";
+
+    /// <summary>The configured broker address, or <c>null</c> when no broker is configured.</summary>
+    public static Uri? BrokerUri => Environment.GetEnvironmentVariable(UriVariable) is { Length: > 0 } uri ? new Uri(uri) : null;
+
+    public static ConnectionFactory Factory(Uri brokerUri) => new()
+    {
+        Uri = brokerUri,
+        ClientProvidedName = "{{cs.name}}.Tests",
+        RequestedConnectionTimeout = TimeSpan.FromSeconds(10),
+        AutomaticRecoveryEnabled = false,
+    };
+}

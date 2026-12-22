@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+option csharp_namespace = "{{cs.name}}.Protocols.Rpc";
+
+package users.v1;
+
+// The users service the gRPC tests call; Grpc.Tools generates the client (and the server base) at build time.
+service UserService {
+  rpc GetUser (GetUserRequest) returns (UserReply);
+}
+
+message GetUserRequest {
+  int32 id = 1;
+}
+
+message UserReply {
+  int32 id = 1;
+  string username = 2;
+  string email = 3;
+}

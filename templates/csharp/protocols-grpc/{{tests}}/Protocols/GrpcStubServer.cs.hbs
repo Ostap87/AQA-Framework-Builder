@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+using System.Net;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>
+/// An in-process gRPC server (Kestrel, HTTP/2 without TLS on a free local port) hosting one service implementation, so
+/// the gRPC examples run without a deployed service. Point the channel at your service instead.
+/// </summary>
+public sealed class GrpcStubServer : IAsyncDisposable
+{
+    private readonly WebApplication app;
+
+    private GrpcStubServer(WebApplication app)
+    {
+        this.app = app;
+        Address = new Uri(app.Urls.First());
+    }
+
+    /// <summary>The address of the server, such as <c>http://127.0.0.1:50123</c>.</summary>
+    public Uri Address { get; }
+
+    public static async Task<GrpcStubServer> StartAsync<TService>()
+        where TService : class
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.ConfigureKestrel(kestrel =>
+            kestrel.Listen(IPAddress.Loopback, 0, listen => listen.Protocols = HttpProtocols.Http2));
+        builder.Services.AddGrpc();
+        var app = builder.Build();
+        app.MapGrpcService<TService>();
+        await app.StartAsync();
+        return new GrpcStubServer(app);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await app.StopAsync();
+        await app.DisposeAsync();
+    }
+}
+{{/if}}

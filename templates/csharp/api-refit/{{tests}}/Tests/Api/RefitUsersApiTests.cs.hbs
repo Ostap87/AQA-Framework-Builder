@@ -1,0 +1,92 @@
+{{#if project.includeExamples}}
+using System.Net;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>API tests of the users endpoints through the Refit interface <see cref="IUsersApi"/>.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class RefitUsersApiTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task GetsAnExistingUserWithRefit()
+    {
+        using var response = await ApiServices.Get<IUsersApi>().GetUserAsync(1);
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Should().NotBeNull();
+        response.Content!.Username.Should().Be("demo-user");
+        response.Content.Email.Should().Be("demo-user@example.com");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(response.Content?.Username, Is.EqualTo("demo-user"));
+            Assert.That(response.Content?.Email, Is.EqualTo("demo-user@example.com"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task CreatesAUserWithRefit()
+    {
+        var user = new UserBuilder().Build();
+
+        using var response = await ApiServices.Get<IUsersApi>().CreateUserAsync(user);
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Content.Should().NotBeNull();
+        response.Content!.Id.Should().BePositive();
+        response.Content.Username.Should().Be(user.Username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(response.Content?.Id, Is.Positive);
+            Assert.That(response.Content?.Username, Is.EqualTo(user.Username));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task UnknownUserIsAnUnsuccessfulResponseWithRefit()
+    {
+        using var response = await ApiServices.Get<IUsersApi>().GetUserAsync(404);
+
+{{#if has.awesomeAssertions}}
+        response.IsSuccessStatusCode.Should().BeFalse();
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        response.Error.Should().NotBeNull();
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.IsSuccessStatusCode, Is.False);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(response.Error, Is.Not.Null);
+        }
+{{/if}}
+    }
+}
+{{/if}}

@@ -1,0 +1,54 @@
+{{#if (or has.httpclient has.refit)}}
+using Microsoft.Extensions.DependencyInjection;
+{{#if (and has.refit project.includeExamples)}}
+using Refit;
+{{/if}}
+
+namespace {{cs.name}}.Api;
+
+/// <summary>
+/// The HTTP clients of the tests from one IHttpClientFactory (Microsoft.Extensions.Http), built on first use: the
+/// factory pools and recycles the message handlers, so a test asks for a client here instead of creating an HttpClient.
+/// Every client points at the application under test{{#if has.polly}} and retries transient failures (the standard
+/// resilience handler of Microsoft.Extensions.Http.Resilience){{/if}}.
+/// </summary>
+public static class ApiServices
+{
+    /// <summary>The name of the plain client of the application under test.</summary>
+    public const string ClientName = "api";
+
+    private static readonly Lazy<ServiceProvider> Provider = new(Build);
+
+    /// <summary>A client with the base address of the application under test: pass a relative URI ("api/users/1").</summary>
+    public static HttpClient CreateClient() => Get<IHttpClientFactory>().CreateClient(ClientName);
+
+    /// <summary>A registered service, such as a typed client{{#if (and has.refit project.includeExamples)}} or a Refit interface{{/if}}.</summary>
+    public static T Get<T>()
+        where T : notnull => Provider.Value.GetRequiredService<T>();
+
+    private static ServiceProvider Build()
+    {
+        var services = new ServiceCollection();
+        services.AddHttpClient(ClientName, Configure){{#if has.polly}}
+            .AddStandardResilienceHandler(){{/if}};
+{{#if project.includeExamples}}
+{{#if has.httpclient}}
+        services.AddHttpClient<HttpUsersClient>(Configure){{#if has.polly}}
+            .AddStandardResilienceHandler(){{/if}};
+{{/if}}
+{{#if has.refit}}
+        services.AddRefitGeneratedClient<IUsersApi>(UsersJsonContext.Default)
+            .ConfigureHttpClient(Configure){{#if has.polly}}
+            .AddStandardResilienceHandler(){{/if}};
+{{/if}}
+{{/if}}
+        return services.BuildServiceProvider();
+    }
+
+    private static void Configure(HttpClient client)
+    {
+        client.BaseAddress = new Uri($"{TestRun.BaseUrl}/");
+        client.Timeout = TimeSpan.FromSeconds(30);
+    }
+}
+{{/if}}

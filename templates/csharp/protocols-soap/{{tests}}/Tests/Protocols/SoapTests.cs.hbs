@@ -1,0 +1,98 @@
+{{#if project.includeExamples}}
+using System.Globalization;
+using System.Net;
+using System.Xml.Linq;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>SOAP calls with <see cref="SoapClient"/> against a stub calculator service (point it at your service instead).</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class SoapTests
+{
+    private static readonly XNamespace Calculator = "http://example.test/calculator";
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task AnOperationReturnsItsResult()
+    {
+        using var server = new StubHttpServer(AnswerAsync);
+        using var http = new HttpClient();
+        var client = new SoapClient(http, new Uri(server.Url, "calculator"));
+
+        var result = await client.CallAsync(
+            "http://example.test/calculator/Add",
+            new XElement(Calculator + "Add", new XElement(Calculator + "a", 2), new XElement(Calculator + "b", 3)));
+
+        var sum = (int?)result.Element(Calculator + "AddResult");
+{{#if has.awesomeAssertions}}
+        result.Name.Should().Be(Calculator + "AddResponse");
+        sum.Should().Be(5);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Name, Is.EqualTo(Calculator + "AddResponse"));
+            Assert.That(sum, Is.EqualTo(5));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+{{#if has.awesomeAssertions}}
+    public async Task AFaultBecomesAnException()
+{{else}}
+    public void AFaultBecomesAnException()
+{{/if}}
+    {
+        using var server = new StubHttpServer(AnswerAsync);
+        using var http = new HttpClient();
+        var client = new SoapClient(http, new Uri(server.Url, "calculator"));
+
+        Task Divide() => client.CallAsync(
+            "http://example.test/calculator/Divide",
+            new XElement(Calculator + "Divide", new XElement(Calculator + "a", 1), new XElement(Calculator + "b", 0)));
+
+{{#if has.awesomeAssertions}}
+        var fault = await FluentActions.Awaiting(Divide).Should().ThrowAsync<SoapFaultException>();
+        fault.Which.FaultCode.Should().Be("soap:Client");
+{{else}}
+        var fault = Assert.ThrowsAsync<SoapFaultException>(Divide);
+        Assert.That(fault?.FaultCode, Is.EqualTo("soap:Client"));
+{{/if}}
+    }
+
+    /// <summary>The stub calculator: adds, and refuses to divide.</summary>
+    private static async Task AnswerAsync(HttpListenerContext context)
+    {
+        var request = XDocument.Parse(await StubHttpServer.ReadBodyAsync(context));
+        var operation = request.Root!.Element(SoapClient.Envelope + "Body")!.Elements().First();
+        var a = (int)operation.Element(Calculator + "a")!;
+        var b = (int)operation.Element(Calculator + "b")!;
+        var body = operation.Name.LocalName == "Add"
+            ? new XElement(Calculator + "AddResponse", new XElement(Calculator + "AddResult", a + b))
+            : new XElement(SoapClient.Envelope + "Fault",
+                new XElement("faultcode", "soap:Client"),
+                new XElement("faultstring", string.Create(CultureInfo.InvariantCulture, $"Cannot divide {a} by {b}.")));
+        var status = body.Name.LocalName == "Fault" ? HttpStatusCode.InternalServerError : HttpStatusCode.OK;
+        var envelope = new XElement(SoapClient.Envelope + "Envelope",
+            new XAttribute(XNamespace.Xmlns + "soap", SoapClient.Envelope),
+            new XElement(SoapClient.Envelope + "Body", body));
+        await StubHttpServer.RespondAsync(context, status, "text/xml; charset=utf-8", envelope.ToString(SaveOptions.DisableFormatting));
+    }
+}
+{{/if}}

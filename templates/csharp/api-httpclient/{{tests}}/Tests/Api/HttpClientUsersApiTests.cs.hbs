@@ -1,0 +1,90 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.Http.Json;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>API tests of the users endpoints through HttpClient and the <see cref="HttpUsersClient"/> typed client.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class HttpClientUsersApiTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task GetsAnExistingUserWithHttpClient()
+    {
+        using var response = await ApiServices.Get<HttpUsersClient>().GetUserAsync(1);
+        var user = await response.Content.ReadFromJsonAsync<User>();
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
+        user.Should().NotBeNull();
+        user!.Username.Should().Be("demo-user");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/json"));
+            Assert.That(user?.Username, Is.EqualTo("demo-user"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task CreatesAUserWithHttpClient()
+    {
+        var user = new UserBuilder().Build();
+
+        using var response = await ApiServices.Get<HttpUsersClient>().CreateUserAsync(user);
+        var created = await response.Content.ReadFromJsonAsync<User>();
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location.Should().NotBeNull();
+        created.Should().NotBeNull();
+        created!.Id.Should().BePositive();
+        created.Username.Should().Be(user.Username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(response.Headers.Location, Is.Not.Null);
+            Assert.That(created?.Id, Is.Positive);
+            Assert.That(created?.Username, Is.EqualTo(user.Username));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task UnknownUserIsNotFoundWithTheNamedClient()
+    {
+        using var response = await ApiServices.CreateClient().GetAsync(new Uri("api/users/404", UriKind.Relative));
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+{{else}}
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+{{/if}}
+    }
+}
+{{/if}}

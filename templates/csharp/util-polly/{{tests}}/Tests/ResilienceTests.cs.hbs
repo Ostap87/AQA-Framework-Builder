@@ -1,0 +1,108 @@
+{{#if project.includeExamples}}
+using System.Net;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Support;
+using Microsoft.Extensions.Http.Resilience;
+using Polly;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>Waiting with <see cref="Eventually"/> and retrying transient HTTP failures with Polly.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class ResilienceTests
+{
+    private static readonly TimeSpan FastPoll = TimeSpan.FromMilliseconds(10);
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task WaitsUntilAConditionHolds()
+    {
+        var probes = 0;
+
+        var value = await Eventually.UntilAsync(
+            _ => ValueTask.FromResult(Interlocked.Increment(ref probes)),
+            count => count >= 3,
+            "the third probe",
+            pollInterval: FastPoll);
+
+{{#if has.awesomeAssertions}}
+        value.Should().Be(3);
+{{else}}
+        Assert.That(value, Is.EqualTo(3));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+{{#if has.awesomeAssertions}}
+    public async Task AConditionThatNeverHoldsTimesOut()
+    {
+        Task Wait() => Eventually.UntilAsync(() => false, "an event that never comes", TimeSpan.FromMilliseconds(200), FastPoll);
+
+        await FluentActions.Awaiting(Wait).Should().ThrowAsync<TimeoutException>().WithMessage("an event that never comes*");
+    }
+{{else}}
+    public void AConditionThatNeverHoldsTimesOut()
+    {
+        Task Wait() => Eventually.UntilAsync(() => false, "an event that never comes", TimeSpan.FromMilliseconds(200), FastPoll);
+
+        var error = Assert.ThrowsAsync<TimeoutException>(Wait);
+        Assert.That(error?.Message, Does.StartWith("an event that never comes"));
+    }
+{{/if}}
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task RetriesTransientHttpFailures()
+    {
+        var pipeline = new ResiliencePipelineBuilder<HttpResponseMessage>()
+            .AddRetry(new HttpRetryStrategyOptions { MaxRetryAttempts = 3, Delay = TimeSpan.Zero })
+            .Build();
+        using var flaky = new FlakyHandler(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK);
+        using var handler = new ResilienceHandler(pipeline) { InnerHandler = flaky };
+        using var http = new HttpClient(handler, disposeHandler: false);
+
+        using var response = await http.GetAsync(new Uri("http://flaky.test/api/health"));
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        flaky.Calls.Should().Be(3);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(flaky.Calls, Is.EqualTo(3));
+        }
+{{/if}}
+    }
+
+    /// <summary>A server stand-in that answers with the given status codes in turn (the last one from then on).</summary>
+    private sealed class FlakyHandler(params HttpStatusCode[] statuses) : HttpMessageHandler
+    {
+        private int calls;
+
+        public int Calls => calls;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var call = Interlocked.Increment(ref calls);
+            return Task.FromResult(new HttpResponseMessage(statuses[Math.Min(call, statuses.Length) - 1]) { RequestMessage = request });
+        }
+    }
+}
+{{/if}}

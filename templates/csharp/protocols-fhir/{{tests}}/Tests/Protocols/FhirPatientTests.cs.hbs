@@ -1,0 +1,110 @@
+{{#if project.includeExamples}}
+using System.Net;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Protocols;
+using Hl7.Fhir.Model;
+using Hl7.Fhir.Rest;
+using Task = System.Threading.Tasks.Task;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>
+/// FHIR R4 resources with the Firely SDK: JSON with <see cref="FhirJson"/> and the REST API with <c>FhirClient</c>
+/// against a stub server (point it at your FHIR server instead).
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class FhirPatientTests
+{
+    private const string Patient1 = """
+        {"resourceType": "Patient", "id": "1", "active": true,
+         "name": [{"family": "Doe", "given": ["Jane"]}], "birthDate": "1990-04-01"}
+        """;
+
+    private const string NotFound = """
+        {"resourceType": "OperationOutcome",
+         "issue": [{"severity": "error", "code": "not-found", "diagnostics": "Patient/404 is not known"}]}
+        """;
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public void APatientSurvivesTheJsonForm()
+    {
+        var patient = new Patient
+        {
+            Id = "7",
+            Active = true,
+            Name = [new HumanName { Family = "Doe", Given = ["Jane"] }],
+            BirthDate = "1990-04-01",
+        };
+
+        var copy = FhirJson.Deserialize<Patient>(FhirJson.Serialize(patient));
+
+{{#if has.awesomeAssertions}}
+        copy.IsExactly(patient).Should().BeTrue();
+{{else}}
+        Assert.That(copy.IsExactly(patient), Is.True);
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AClientReadsAPatient()
+    {
+        using var server = new StubHttpServer(ServeAsync);
+        using var client = new FhirClient(new Uri(server.Url, "fhir/"), new FhirClientSettings { PreferredFormat = ResourceFormat.Json });
+
+        var patient = await client.ReadAsync<Patient>("Patient/1");
+
+{{#if has.awesomeAssertions}}
+        patient!.Name.Single().Family.Should().Be("Doe");
+{{else}}
+        Assert.That(patient?.Name.Single().Family, Is.EqualTo("Doe"));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AnUnknownPatientIsNotFound()
+    {
+        using var server = new StubHttpServer(ServeAsync);
+        using var client = new FhirClient(new Uri(server.Url, "fhir/"), new FhirClientSettings { PreferredFormat = ResourceFormat.Json });
+
+        FhirOperationException? error = null;
+        try
+        {
+            await client.ReadAsync<Patient>("Patient/404");
+        }
+        catch (FhirOperationException caught)
+        {
+            error = caught;
+        }
+
+{{#if has.awesomeAssertions}}
+        error.Should().NotBeNull();
+        error!.Status.Should().Be(HttpStatusCode.NotFound);
+{{else}}
+        Assert.That(error?.Status, Is.EqualTo(HttpStatusCode.NotFound));
+{{/if}}
+    }
+
+    /// <summary>The stub FHIR server: knows Patient/1 only.</summary>
+    private static Task ServeAsync(HttpListenerContext context) => context.Request.Url?.AbsolutePath == "/fhir/Patient/1"
+        ? StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/fhir+json", Patient1)
+        : StubHttpServer.RespondAsync(context, HttpStatusCode.NotFound, "application/fhir+json", NotFound);
+}
+{{/if}}

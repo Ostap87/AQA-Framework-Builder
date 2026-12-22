@@ -1,0 +1,105 @@
+{{#if project.includeExamples}}
+using System.Text;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Protocols;
+using RabbitMQ.Client;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>
+/// RabbitMQ messages with RabbitMQ.Client: the connection settings and message properties run anywhere; publishing
+/// through a broker runs when <c>RABBITMQ_URI</c> is set and is skipped otherwise.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class RabbitMqMessageTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public void TheBrokerAddressSetsTheConnection()
+    {
+        var factory = RabbitMqSettings.Factory(new Uri("amqp://tester:secret@broker.test:5673/orders"));
+
+{{#if has.awesomeAssertions}}
+        factory.HostName.Should().Be("broker.test");
+        factory.Port.Should().Be(5673);
+        factory.UserName.Should().Be("tester");
+        factory.VirtualHost.Should().Be("orders");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(factory.HostName, Is.EqualTo("broker.test"));
+            Assert.That(factory.Port, Is.EqualTo(5673));
+            Assert.That(factory.UserName, Is.EqualTo("tester"));
+            Assert.That(factory.VirtualHost, Is.EqualTo("orders"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void AMessageCarriesItsProperties()
+    {
+        var properties = NewProperties("order-42");
+
+{{#if has.awesomeAssertions}}
+        properties.Persistent.Should().BeTrue();
+        properties.ContentType.Should().Be("application/json");
+        properties.MessageId.Should().Be("order-42");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(properties.Persistent, Is.True);
+            Assert.That(properties.ContentType, Is.EqualTo("application/json"));
+            Assert.That(properties.MessageId, Is.EqualTo("order-42"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AMessageGoesThroughTheBroker()
+    {
+        var brokerUri = RabbitMqSettings.BrokerUri;
+        if (brokerUri is null)
+        {
+            Assert.Ignore($"Set {RabbitMqSettings.UriVariable} to run the tests against a RabbitMQ broker.");
+        }
+
+        await using var connection = await RabbitMqSettings.Factory(brokerUri).CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync();
+        var queue = (await channel.QueueDeclareAsync(queue: "", durable: false, exclusive: true, autoDelete: true)).QueueName;
+
+        await channel.BasicPublishAsync("", queue, mandatory: true, NewProperties("order-42"), Encoding.UTF8.GetBytes("""{"orderId": 42}"""));
+        var message = await channel.BasicGetAsync(queue, autoAck: true);
+
+        var body = message is null ? null : Encoding.UTF8.GetString(message.Body.Span);
+{{#if has.awesomeAssertions}}
+        body.Should().Be("""{"orderId": 42}""");
+{{else}}
+        Assert.That(body, Is.EqualTo("""{"orderId": 42}"""));
+{{/if}}
+    }
+
+    private static BasicProperties NewProperties(string messageId) => new()
+    {
+        MessageId = messageId,
+        ContentType = "application/json",
+        DeliveryMode = DeliveryModes.Persistent,
+    };
+}
+{{/if}}

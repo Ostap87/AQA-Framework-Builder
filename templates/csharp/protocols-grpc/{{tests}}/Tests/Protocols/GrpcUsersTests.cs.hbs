@@ -1,0 +1,95 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Grpc.Core;
+using Grpc.Net.Client;
+using {{cs.name}}.Protocols;
+using {{cs.name}}.Protocols.Rpc;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>gRPC calls through the client generated from Protos/users.proto, against an in-process stub server.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class GrpcUsersTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task AKnownUserIsReturned()
+    {
+        await using var server = await GrpcStubServer.StartAsync<StubUserService>();
+        using var channel = GrpcChannel.ForAddress(server.Address);
+        var client = new UserService.UserServiceClient(channel);
+
+        var user = await client.GetUserAsync(new GetUserRequest { Id = 1 });
+
+{{#if has.awesomeAssertions}}
+        user.Username.Should().Be("demo-user");
+{{else}}
+        Assert.That(user.Username, Is.EqualTo("demo-user"));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AnUnknownUserIsNotFound()
+    {
+        await using var server = await GrpcStubServer.StartAsync<StubUserService>();
+        using var channel = GrpcChannel.ForAddress(server.Address);
+        var client = new UserService.UserServiceClient(channel);
+
+        var error = await CatchAsync(() => client.GetUserAsync(new GetUserRequest { Id = 404 }).ResponseAsync);
+
+{{#if has.awesomeAssertions}}
+        error.StatusCode.Should().Be(StatusCode.NotFound);
+{{else}}
+        Assert.That(error.StatusCode, Is.EqualTo(StatusCode.NotFound));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ASlowCallExceedsItsDeadline()
+    {
+        await using var server = await GrpcStubServer.StartAsync<StubUserService>();
+        using var channel = GrpcChannel.ForAddress(server.Address);
+        var client = new UserService.UserServiceClient(channel);
+
+        var error = await CatchAsync(() =>
+            client.GetUserAsync(new GetUserRequest { Id = 0 }, deadline: DateTime.UtcNow.AddMilliseconds(300)).ResponseAsync);
+
+{{#if has.awesomeAssertions}}
+        error.StatusCode.Should().Be(StatusCode.DeadlineExceeded);
+{{else}}
+        Assert.That(error.StatusCode, Is.EqualTo(StatusCode.DeadlineExceeded));
+{{/if}}
+    }
+
+    private static async Task<RpcException> CatchAsync(Func<Task<UserReply>> call)
+    {
+        try
+        {
+            await call();
+        }
+        catch (RpcException error)
+        {
+            return error;
+        }
+
+        throw new AssertionException("The call succeeded, an RpcException was expected.");
+    }
+}
+{{/if}}

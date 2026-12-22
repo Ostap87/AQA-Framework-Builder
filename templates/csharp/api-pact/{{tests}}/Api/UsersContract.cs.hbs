@@ -1,0 +1,42 @@
+{{#if project.includeExamples}}
+using System.Net;
+using PactNet;
+using PactNet.Matchers;
+
+namespace {{cs.name}}.Api;
+
+/// <summary>
+/// The contract of the users API as the tests use it (a consumer-driven Pact contract, V4): the requests they send and
+/// the parts of the responses they rely on. Matchers keep the contract loose where the values may change (any integer
+/// id, any username, an e-mail address).
+/// </summary>
+public static class UsersContract
+{
+    public const string Consumer = "ApiTests";
+    public const string Provider = "UsersApi";
+
+    /// <summary>The interactions of the contract; a successful <c>VerifyAsync</c> writes the pact file to <paramref name="pactDir"/>.</summary>
+    public static IPactBuilderV4 Define(string pactDir)
+    {
+        var pact = Pact.V4(Consumer, Provider, new PactConfig { PactDir = pactDir }).WithHttpInteractions();
+        pact.UponReceiving("a request for an existing user")
+            .WithRequest(HttpMethod.Get, "/api/users/1")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(new
+            {
+                id = Match.Integer(1),
+                username = Match.Type("demo-user"),
+                email = Match.Regex("demo-user@example.com", "^[^@ ]+@[^@ ]+$"),
+            });
+        pact.UponReceiving("a request for an unknown user")
+            .WithRequest(HttpMethod.Get, "/api/users/404")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.NotFound);
+        return pact;
+    }
+
+    /// <summary>The pact file a verified contract writes to <paramref name="pactDir"/>.</summary>
+    public static string FileIn(string pactDir) => Path.Combine(pactDir, $"{Consumer}-{Provider}.json");
+}
+{{/if}}

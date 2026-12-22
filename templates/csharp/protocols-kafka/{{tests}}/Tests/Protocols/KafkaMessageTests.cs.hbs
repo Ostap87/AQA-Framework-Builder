@@ -1,0 +1,109 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Confluent.Kafka;
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>
+/// Kafka messages with Confluent.Kafka: the JSON serialization and the client settings run anywhere; the round trip
+/// through a broker runs when <c>KAFKA_BOOTSTRAP_SERVERS</c> is set and is skipped otherwise.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class KafkaMessageTests
+{
+    private static readonly SerializationContext ValueContext = new(MessageComponentType.Value, "user-events");
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public void AnEventSurvivesTheJsonSerializer()
+    {
+        var serializer = new JsonMessageSerializer<UserEvent>();
+        var sent = new UserEvent(7, "user-created");
+
+        var bytes = serializer.Serialize(sent, ValueContext);
+        var received = serializer.Deserialize(bytes, isNull: false, ValueContext);
+
+{{#if has.awesomeAssertions}}
+        received.Should().Be(sent);
+{{else}}
+        Assert.That(received, Is.EqualTo(sent));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void TheProducerWaitsForEveryReplica()
+    {
+        var config = KafkaSettings.Producer("localhost:9092");
+
+        // Building a client loads the native librdkafka library; it connects only when it sends.
+        using var producer = new ProducerBuilder<string, string>(config).SetLogHandler((_, _) => { }).Build();
+
+{{#if has.awesomeAssertions}}
+        config.Acks.Should().Be(Acks.All);
+        config.EnableIdempotence.Should().BeTrue();
+        producer.Name.Should().StartWith("rdkafka");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(config.Acks, Is.EqualTo(Acks.All));
+            Assert.That(config.EnableIdempotence, Is.True);
+            Assert.That(producer.Name, Does.StartWith("rdkafka"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AnEventGoesThroughTheBroker()
+    {
+        var servers = KafkaSettings.BootstrapServers;
+        if (servers is null)
+        {
+            Assert.Ignore($"Set {KafkaSettings.BootstrapServersVariable} to run the tests against a Kafka broker.");
+        }
+
+        var topic = $"user-events-{Guid.NewGuid():N}";
+        var sent = new UserEvent(7, "user-created");
+        using (var producer = new ProducerBuilder<string, UserEvent>(KafkaSettings.Producer(servers))
+            .SetValueSerializer(new JsonMessageSerializer<UserEvent>())
+            .Build())
+        {
+            await producer.ProduceAsync(topic, new Message<string, UserEvent> { Key = "7", Value = sent });
+        }
+
+        using var consumer = new ConsumerBuilder<string, UserEvent>(KafkaSettings.Consumer(servers, topic))
+            .SetValueDeserializer(new JsonMessageSerializer<UserEvent>())
+            .Build();
+        consumer.Subscribe(topic);
+        var result = consumer.Consume(TimeSpan.FromSeconds(30));
+        consumer.Close();
+        var received = result?.Message.Value;
+
+{{#if has.awesomeAssertions}}
+        received.Should().Be(sent);
+{{else}}
+        Assert.That(received, Is.EqualTo(sent));
+{{/if}}
+    }
+
+    /// <summary>The value of a message on the user events topic.</summary>
+    private sealed record UserEvent(int UserId, string Type);
+}
+{{/if}}

@@ -1,0 +1,20 @@
+{{#if project.includeExamples}}
+using {{cs.name}}.Data;
+using Refit;
+
+namespace {{cs.name}}.Api;
+
+/// <summary>
+/// The users endpoints of the application under test as a Refit interface: the attributes describe the requests, and
+/// Refit's source generator writes the client at build time. <see cref="ApiServices"/> registers it with the base
+/// address of the run; IApiResponse keeps the status code and the headers next to the body.
+/// </summary>
+public interface IUsersApi
+{
+    [Get("/api/users/{id}")]
+    Task<IApiResponse<User>> GetUserAsync(int id);
+
+    [Post("/api/users")]
+    Task<IApiResponse<User>> CreateUserAsync([Body] User user);
+}
+{{/if}}

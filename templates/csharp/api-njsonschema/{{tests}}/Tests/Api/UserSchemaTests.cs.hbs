@@ -1,0 +1,80 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using NJsonSchema.Validation;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>Contract checks of JSON documents against <c>Schemas/user.schema.json</c> with <see cref="SchemaValidator"/>.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class UserSchemaTests
+{
+    private const string UserSchema = "user.schema.json";
+    private static readonly HttpClient Http = new();
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task AValidUserMatchesTheSchema()
+    {
+        const string Document = """{"id": 7, "username": "ann", "email": "ann@example.com"}""";
+
+        var errors = await SchemaValidator.ValidateAsync(Document, UserSchema);
+
+{{#if has.awesomeAssertions}}
+        errors.Should().BeEmpty();
+{{else}}
+        Assert.That(errors, Is.Empty);
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AMissingOrMistypedFieldIsReported()
+    {
+        const string Document = """{"id": "seven", "username": "ann"}""";
+
+        var errors = await SchemaValidator.ValidateAsync(Document, UserSchema);
+
+{{#if has.awesomeAssertions}}
+        errors.Should().Contain(e => e.Kind == ValidationErrorKind.PropertyRequired && e.Property == "email");
+        errors.Should().Contain(e => e.Kind == ValidationErrorKind.IntegerExpected && e.Property == "id");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(errors, Has.Some.Matches<ValidationError>(e => e.Kind == ValidationErrorKind.PropertyRequired && e.Property == "email"));
+            Assert.That(errors, Has.Some.Matches<ValidationError>(e => e.Kind == ValidationErrorKind.IntegerExpected && e.Property == "id"));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task TheUsersApiAnswersWithTheContract()
+    {
+        var json = await Http.GetStringAsync(new Uri($"{TestRun.BaseUrl}/api/users/1"));
+
+        var errors = await SchemaValidator.ValidateAsync(json, UserSchema);
+
+{{#if has.awesomeAssertions}}
+        errors.Should().BeEmpty();
+{{else}}
+        Assert.That(errors, Is.Empty);
+{{/if}}
+    }
+}
+{{/if}}

@@ -129,10 +129,10 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if has.web}}, BaseTest{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.serilog}}, logging{{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if has.web}}, BaseTest{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.serilog}}, logging{{/if}}
 {{else}}
-{{#if has.serilog}}
-  Support/                      logging
+{{#if (or has.serilog has.polly)}}
+  Support/                      {{#if has.polly}}Eventually (waiting){{#if has.serilog}}, {{/if}}{{/if}}{{#if has.serilog}}logging{{/if}}
 {{/if}}
 {{/if}}
 {{#if has.web}}
@@ -142,7 +142,16 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{/if}}
 {{/if}}
 {{#if has.api}}
-  Api/                          API clients (service objects)
+  Api/                          API clients (service objects){{#if (or has.httpclient has.refit)}}, ApiServices (IHttpClientFactory){{/if}}{{#if has.newtonsoftJson}}, JsonNet{{/if}}{{#if has.njsonschema}}, SchemaValidator{{/if}}{{#if (and has.pact project.includeExamples)}}, the Pact contract{{/if}}
+{{/if}}
+{{#if (or has.graphql has.soap has.websocket has.avro has.kafka has.rabbitmq has.streamingManifests has.fhir (and has.grpc project.includeExamples))}}
+  Protocols/                    protocol clients and helpers{{#if (and has.protocols project.includeExamples)}} (and the stub servers of the examples){{/if}}
+{{/if}}
+{{#if (or has.grpc has.protobuf)}}
+  Protos/                       Protocol Buffers definitions, compiled by Grpc.Tools
+{{/if}}
+{{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
+  Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
 {{/if}}
 {{#if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
@@ -211,6 +220,81 @@ test assembly (`allureConfig.json`). Show the report with the Allure command lin
 `logs/tests-<date>.log` next to the test assembly: `private static readonly ILogger Log = Logging.For<MyClass>();`.
 {{#if project.includeExamples}}
 The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, generated at compile time).
+{{/if}}
+{{/if}}
+{{#if (or has.httpclient has.refit has.newtonsoftJson has.njsonschema has.pact has.wiremock has.polly has.protocols)}}
+
+## API, protocols and resilience
+
+{{#if (or has.httpclient has.refit)}}
+- `Api/ApiServices.cs` builds the HTTP clients from one `IHttpClientFactory`, pointed at the application under test{{#if has.polly}}
+  and with the standard resilience handler (retries, timeouts, circuit breaker){{/if}}:
+  `ApiServices.CreateClient()`{{#if project.includeExamples}}{{#if has.httpclient}},
+  the typed client `ApiServices.Get<HttpUsersClient>()`{{/if}}{{#if has.refit}}, the Refit interface `ApiServices.Get<IUsersApi>()`{{/if}}{{/if}}.{{#if (and has.refit project.includeExamples)}}
+  Refit's generated client reads and writes JSON through `Api/UsersJsonContext.cs` (System.Text.Json source generator):
+  add every new body type there.{{/if}}
+{{/if}}
+{{#if has.newtonsoftJson}}
+- `Api/JsonNet.cs` (Newtonsoft.Json): the serializer settings of the tests, JSONPath queries (`JsonNet.Select`) and
+  JSON comparison that ignores the property order (`JsonNet.SameJson`).
+{{/if}}
+{{#if has.njsonschema}}
+- `Api/SchemaValidator.cs` (NJsonSchema) validates a JSON document against a schema of `Schemas/` and returns the errors.
+{{/if}}
+{{#if has.pact}}
+- Pact (PactNet): {{#if project.includeExamples}}`Api/UsersContract.cs` is the consumer-driven contract of the users API; the
+  consumer test writes the pact file to `pacts/` of the test output, the provider test replays it against the application.{{else}}write a consumer test against `Pact.V4(...)`
+  and verify the provider with `PactVerifier`; the pact files are the contract.{{/if}}
+{{/if}}
+{{#if has.wiremock}}
+- WireMock.Net replaces a third-party service: `WireMockServer.Start()` listens on a free port; stub the responses and
+  check `server.LogEntries`.
+{{/if}}
+{{#if has.polly}}
+- `Support/Eventually.cs` (Polly) waits for an asynchronous outcome: `await Eventually.UntilAsync(() => condition, "what")`
+  probes until it holds and throws `TimeoutException` after the timeout (10 s by default). Never `Thread.Sleep`.
+{{/if}}
+{{#if has.grpc}}
+- gRPC: `Protos/*.proto` is compiled by Grpc.Tools into the messages and the client (`UserService.UserServiceClient`);
+  call it through `GrpcChannel.ForAddress(...)`.
+{{/if}}
+{{#if has.protobuf}}
+- Protocol Buffers: `Protos/*.proto` is compiled by Grpc.Tools into message classes (binary with `ToByteArray()`/`Parser`,
+  JSON with `JsonFormatter`/`JsonParser`).
+{{/if}}
+{{#if has.avro}}
+- Avro: `Protocols/AvroCodec.cs` encodes and decodes generic records with a schema from `Schemas/*.avsc`.
+{{/if}}
+{{#if has.kafka}}
+- Kafka (Confluent.Kafka): set `KAFKA_BOOTSTRAP_SERVERS` (such as `localhost:9092`) to run the tests that need a broker;
+  without it they are skipped.
+{{/if}}
+{{#if has.rabbitmq}}
+- RabbitMQ (RabbitMQ.Client): set `RABBITMQ_URI` (such as `amqp://guest:guest@localhost:5672/`) to run the tests that need
+  a broker; without it they are skipped.
+{{/if}}
+{{#if has.graphql}}
+- GraphQL: `Protocols/GraphQlClient.cs` posts a query with variables and returns the `data` object and the `errors`.
+{{/if}}
+{{#if has.soap}}
+- SOAP: `Protocols/SoapClient.cs` sends a SOAP 1.1 envelope and turns a fault into `SoapFaultException`.
+{{/if}}
+{{#if has.websocket}}
+- WebSocket: `Protocols/TextWebSocket.cs` sends and receives text messages, each receive with a timeout.
+{{/if}}
+{{#if has.playwrightWebsocket}}
+- WebSocket in the browser: `Page.RouteWebSocketAsync(...)` mocks the server of a page and checks what the page sends.
+{{/if}}
+{{#if has.streamingManifests}}
+- Streaming: `Protocols/HlsPlaylist.cs` (HLS) and `Protocols/DashManifest.cs` (MPEG-DASH) parse the manifests, so a test
+  checks the variants, the segments and that every variant is reachable.
+{{/if}}
+{{#if has.fhir}}
+- FHIR R4 (Firely SDK): `Protocols/FhirJson.cs` for the JSON form, `FhirClient` for the REST API of a FHIR server.
+{{/if}}
+{{#if (and has.protocols project.includeExamples)}}
+
+The protocol examples run against in-process stub servers, so they need no external service; point them at yours.
 {{/if}}
 {{/if}}
 {{#if has.dotnetFormat}}

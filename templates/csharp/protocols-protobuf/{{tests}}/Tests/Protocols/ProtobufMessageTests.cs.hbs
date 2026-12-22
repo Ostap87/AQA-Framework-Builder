@@ -1,0 +1,84 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Google.Protobuf;
+using {{cs.name}}.Protocols.Messages;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>Messages of Protos/order.proto in the binary and the JSON form of Protocol Buffers.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class ProtobufMessageTests
+{
+    private static Order NewOrder() => new()
+    {
+        Id = "order-42",
+        Status = Order.Types.Status.New,
+        Lines = { new OrderLine { Sku = "BOOK-1", Quantity = 2 }, new OrderLine { Sku = "PEN-7", Quantity = 1 } },
+    };
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public void AMessageSurvivesTheBinaryForm()
+    {
+        var order = NewOrder();
+
+        var copy = Order.Parser.ParseFrom(order.ToByteArray());
+
+{{#if has.awesomeAssertions}}
+        copy.Should().Be(order);
+{{else}}
+        Assert.That(copy, Is.EqualTo(order));
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void TheJsonFormUsesTheProtoNames()
+    {
+        var json = JsonFormatter.Default.Format(NewOrder());
+
+        var copy = JsonParser.Default.Parse<Order>(json);
+
+{{#if has.awesomeAssertions}}
+        json.Should().Contain("\"status\": \"STATUS_NEW\"");
+        copy.Lines.Sum(line => line.Quantity).Should().Be(3);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(json, Does.Contain("\"status\": \"STATUS_NEW\""));
+            Assert.That(copy.Lines.Sum(line => line.Quantity), Is.EqualTo(3));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void UnknownFieldsOfANewerVersionAreKept()
+    {
+        var newer = NewOrder().ToByteArray().Concat(new byte[] { 0x20, 0x07 }).ToArray();
+
+        var order = Order.Parser.ParseFrom(newer);
+
+{{#if has.awesomeAssertions}}
+        order.ToByteArray().Should().Equal(newer);
+{{else}}
+        Assert.That(order.ToByteArray(), Is.EqualTo(newer));
+{{/if}}
+    }
+}
+{{/if}}

@@ -1,0 +1,116 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>JSON checks with Newtonsoft.Json through <see cref="JsonNet"/>: names, JSONPath and structural comparison.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class JsonNetTests
+{
+    private static readonly HttpClient Http = new();
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public void SerializesWithCamelCaseNamesAndReadsBack()
+    {
+        var user = new UserBuilder().Build();
+
+        var json = JsonNet.Serialize(user);
+        var copy = JsonNet.Deserialize<User>(json);
+
+{{#if has.awesomeAssertions}}
+        json.Should().Contain("\"username\":");
+        copy.Should().Be(user);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(json, Does.Contain("\"username\":"));
+            Assert.That(copy, Is.EqualTo(user));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ComparesDocumentsWithoutThePropertyOrder()
+    {
+        const string Expected = """{"id": 1, "roles": ["admin", "qa"], "name": "Ann"}""";
+        const string Reordered = """{"name": "Ann", "id": 1, "roles": ["admin", "qa"]}""";
+        const string OtherRoles = """{"name": "Ann", "id": 1, "roles": ["qa", "admin"]}""";
+
+{{#if has.awesomeAssertions}}
+        JsonNet.SameJson(Expected, Reordered).Should().BeTrue();
+        JsonNet.SameJson(Expected, OtherRoles).Should().BeFalse();
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(JsonNet.SameJson(Expected, Reordered), Is.True);
+            Assert.That(JsonNet.SameJson(Expected, OtherRoles), Is.False);
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void QueriesADocumentWithJsonPath()
+    {
+        const string Order = """{"items": [{"sku": "A-1", "qty": 2}, {"sku": "B-2", "qty": 5}]}""";
+
+        var secondSku = JsonNet.Select(Order, "$.items[1].sku")?.ToString();
+        var bigItem = JsonNet.Select(Order, "$.items[?(@.qty > 3)].sku")?.ToString();
+
+{{#if has.awesomeAssertions}}
+        secondSku.Should().Be("B-2");
+        bigItem.Should().Be("B-2");
+        JsonNet.Select(Order, "$.missing").Should().BeNull();
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(secondSku, Is.EqualTo("B-2"));
+            Assert.That(bigItem, Is.EqualTo("B-2"));
+            Assert.That(JsonNet.Select(Order, "$.missing"), Is.Null);
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ReadsAnApiResponse()
+    {
+        var json = await Http.GetStringAsync(new Uri($"{TestRun.BaseUrl}/api/users/1"));
+
+        var user = JsonNet.Deserialize<User>(json);
+        var email = JsonNet.Select(json, "$.email")?.ToString();
+
+{{#if has.awesomeAssertions}}
+        user.Id.Should().Be(1);
+        email.Should().Be("demo-user@example.com").And.Be(user.Email);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(user.Id, Is.EqualTo(1));
+            Assert.That(email, Is.EqualTo("demo-user@example.com").And.EqualTo(user.Email));
+        }
+{{/if}}
+    }
+}
+{{/if}}

@@ -1,0 +1,24 @@
+{{#if project.includeExamples}}
+using Grpc.Core;
+using {{cs.name}}.Protocols.Rpc;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>The stub implementation of <c>UserService</c> (Protos/users.proto): knows user 1 only.</summary>
+public sealed class StubUserService : UserService.UserServiceBase
+{
+    public override async Task<UserReply> GetUser(GetUserRequest request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (request.Id == 0)
+        {
+            await Task.Delay(Timeout.Infinite, context.CancellationToken);
+        }
+
+        return request.Id == 1
+            ? new UserReply { Id = 1, Username = "demo-user", Email = "demo-user@example.com" }
+            : throw new RpcException(new Status(StatusCode.NotFound, $"user {request.Id} not found"));
+    }
+}
+{{/if}}
