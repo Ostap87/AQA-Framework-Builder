@@ -16,7 +16,7 @@ details:
     its work there. dotnet test of the project already writes a TRX file (the results format of Visual Studio and Azure
     DevOps) to TestResults/; the task PublishTestResults@2 of Azure Pipelines (testResultsFormat VSTest) publishes it as
     a test run, and a test associated with a test case in Visual Studio (Test Explorer, Associate to Test Case) reports
-    its result to that case when a test plan runs it. The builder generates no Azure Pipelines file for C# yet: the
+    its result to that case when a test plan runs it. The builder generates no Azure Pipelines file for C#: the
     README shows the steps to add to your pipeline. Pricing: managing test plans needs Basic + Test Plans or a Visual
     Studio Enterprise or Test Professional subscription. When not: your team does not use Azure DevOps.
   uk: >-
@@ -24,7 +24,7 @@ details:
     роботу. dotnet test проєкту вже пише файл TRX (формат результатів Visual Studio і Azure DevOps) у TestResults/;
     задача PublishTestResults@2 з Azure Pipelines (testResultsFormat VSTest) публікує його як тестовий прогін, а тест,
     пов'язаний із тест-кейсом у Visual Studio (Test Explorer, Associate to Test Case), повідомляє свій результат цьому
-    кейсу, коли його запускає тест-план. Для C# конструктор поки не генерує файл Azure Pipelines: README показує кроки,
+    кейсу, коли його запускає тест-план. Для C# конструктор не генерує файл Azure Pipelines: README показує кроки,
     які треба додати у ваш конвеєр. Ціна: для керування тест-планами потрібна ліцензія Basic + Test Plans або передплата
     Visual Studio Enterprise чи Test Professional. Коли не підходить: команда не працює з Azure DevOps.
 status: active
