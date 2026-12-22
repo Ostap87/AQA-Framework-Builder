@@ -75,10 +75,12 @@ describe('complexity of npm and PyPI selections (audit P1-3)', () => {
   const combo = (name: string): Record<string, string[]> =>
     JSON.parse(readFileSync(join(import.meta.dirname, '../../../harness/combos', `${name}.json`), 'utf8')).choices;
 
-  it.each(['typescript', 'python'])('%s: counts the distinct packages, dev packages included', async (language) => {
+  it.each(['typescript', 'python', 'csharp'])('%s: counts the distinct packages, dev packages included', async (language) => {
     const c = await load(language);
     const resolved = resolveIn(c);
-    const names = new Set(resolved.options.flatMap(({ variant }) => (variant.packages ?? []).map((p) => p.name)));
+    const names = new Set(
+      resolved.options.flatMap(({ variant }) => [...(variant.packages ?? []).map((p) => p.name), ...(variant.nuget ?? []).map((p) => p.id.toLowerCase())]),
+    );
     const result = complexity(resolved);
     expect(result.dependencies).toBe(names.size);
     expect(result.dependencies).toBeGreaterThan(0);
@@ -116,6 +118,26 @@ describe('complexity of npm and PyPI selections (audit P1-3)', () => {
     expect(moderate / presets.length).toBeLessThanOrEqual(0.6);
   });
 });
+describe('complexity of C# selections (plan 10a, R-T621)', () => {
+  it('lean is half the defaults, moderate the defaults plus a quarter until the catalog has domain presets', async () => {
+    const c = await loadCatalogFromDir(join(import.meta.dirname, '../../../catalog/csharp'));
+    const limits = COMPLEXITY_LIMITS_BY_LANGUAGE.csharp;
+    const base = defaultSelection(c, project);
+    const score = (choices: Record<string, string[]>) => complexity(resolve(c, { ...base, language: 'csharp', choices }));
+    const defaults = score(base.choices);
+    expect(c.presets ?? []).toEqual([]);
+    expect(limits.lean).toBe(Math.floor(defaults.score / 2));
+    expect(limits.moderate).toBe(Math.floor(defaults.score * 1.25));
+    expect(defaults.level).toBe('moderate');
+    expect(score(c.starters!.find((s) => s.id === 'minimal')!.choices).level).toBe('lean');
+    // The fullest 10a selection (every option, one tutorial language) stays moderate: nothing in 10a goes beyond the defaults' kind.
+    const all: Record<string, string[]> = {};
+    for (const o of c.options) (all[o.step] ??= []).push(o.id);
+    all['learning'] = ['tutorial-en'];
+    expect(score(all).level).toBe('moderate');
+  });
+});
+
 describe('staleness (plan 3f, R-P9)', () => {
   it('counts whole calendar days and is stale only after the limit', () => {
     expect(staleness('2026-12-06', '2026-12-06')).toEqual({ ageDays: 0, stale: false });
