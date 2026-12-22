@@ -1,0 +1,65 @@
+id: nunit
+step: runner
+name: NUnit
+summary:
+  en: >-
+    NUnit 4.6.1 with the NUnit3TestAdapter 6.4.0 for dotnet test, the NUnit.Analyzers 4.16.0 and the
+    Microsoft.NET.Test.Sdk 18.13.0: test classes under Tests/, a Smoke category (dotnet test --filter Category=Smoke),
+    parallel test classes and, with web or API examples, an offline demo app that starts on a free local port before
+    the tests.
+  uk: >-
+    NUnit 4.6.1 з NUnit3TestAdapter 6.4.0 для dotnet test, NUnit.Analyzers 4.16.0 і Microsoft.NET.Test.Sdk 18.13.0:
+    тестові класи в Tests/, категорія Smoke (dotnet test --filter Category=Smoke), паралельні тестові класи й, з
+    прикладами web або API, офлайн демозастосунок, який стартує на вільному локальному порту перед тестами.
+details:
+  en: >-
+    Why chosen: NUnit is the most widely used test framework for UI test automation in .NET and has the official
+    Playwright adapter (Microsoft.Playwright.NUnit), Allure.NUnit and attributes for categories, retries and parallel
+    runs. What is generated: the test project with [Category("Smoke")] on the fast checks, [Parallelizable(ParallelScope.Self)]
+    on every test class (the scope Playwright supports), NUnit.NumberOfTestWorkers in .runsettings, with web or API
+    tests a root [SetUpFixture] that sets the base URL (and starts the demo app of the examples), and JunitXml.TestLogger 8.1.0, so every run writes TRX and JUnit XML
+    results. NUnit 4.6.1 rather than 5.0: version 5 is a fresh major release; the move is a separate change. MIT. When
+    not: your team uses xUnit or MSTest; for C# this catalog offers NUnit only.
+  uk: >-
+    Чому обирають: NUnit — найпоширеніший тестовий фреймворк для автоматизації UI-тестів у .NET, має офіційний адаптер
+    Playwright (Microsoft.Playwright.NUnit), Allure.NUnit та атрибути для категорій, повторів і паралельних запусків.
+    Що генерується: тестовий проєкт із [Category("Smoke")] на швидких перевірках, [Parallelizable(ParallelScope.Self)] на
+    кожному тестовому класі (область, яку підтримує Playwright), NUnit.NumberOfTestWorkers у .runsettings, з web- або
+    API-тестами кореневий [SetUpFixture], який задає базову URL-адресу (і запускає демозастосунок прикладів), і JunitXml.TestLogger 8.1.0, тож кожен запуск пише результати TRX і
+    JUnit XML. NUnit 4.6.1, а не 5.0: версія 5 — свіжий мажорний випуск; перехід — окрема зміна. MIT. Коли не
+    підходить: команда використовує xUnit чи MSTest; для C# цей каталог пропонує лише NUnit.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.6.1
+    artifacts: []
+    nuget:
+      - id: NUnit
+        version: 4.6.1
+      - id: NUnit3TestAdapter
+        version: 6.4.0
+      - id: NUnit.Analyzers
+        version: 4.16.0
+      - id: Microsoft.NET.Test.Sdk
+        version: 18.13.0
+      - id: JunitXml.TestLogger
+        version: 8.1.0
+# No template folder of its own: the test project, .runsettings and the base tests are part of templates/csharp/core.
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/NUnit/4.6.1
+  - https://www.nuget.org/packages/NUnit3TestAdapter/6.4.0
+  - https://www.nuget.org/packages/NUnit.Analyzers/4.16.0
+  - https://www.nuget.org/packages/Microsoft.NET.Test.Sdk/18.13.0
+  - https://www.nuget.org/packages/JunitXml.TestLogger/8.1.0
+  - https://playwright.dev/dotnet/docs/test-runners
+docsUrl: https://docs.nunit.org/
+githubRepo: nunit/nunit

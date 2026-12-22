@@ -1,12 +1,12 @@
 # AQA-Framework-Builder
-Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java), npm project (TypeScript) or uv, Poetry or pip project (Python) with expert-curated, compatibility-checked libraries.
+Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java), npm project (TypeScript), uv, Poetry or pip project (Python) or .NET solution (C#) with expert-curated, compatibility-checked libraries.
 
 Want to add or update a tool in the catalog? See [CONTRIBUTING.md](CONTRIBUTING.md)
 (українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md)).
 
 ## Languages
 
-The builder generates frameworks in three programming languages. Each language has its own catalog and template tree
+The builder generates frameworks in four programming languages. Each language has its own catalog and template tree
 (`catalog/<language>/`, `templates/<language>/`); the wizard and the CLI never mix the options of two catalogs.
 
 | Language | Catalog | Project | Test runner | Structures |
@@ -14,6 +14,7 @@ The builder generates frameworks in three programming languages. Each language h
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
 | TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
 | Python | `catalog/python` | uv, Poetry or pip; Python 3.12, 3.13, 3.14 or 3.15 | pytest (pytest-playwright) | single, multi-module |
+| C# | `catalog/csharp` | .NET 10 SDK, `.slnx` with Central Package Management | NUnit 4 (Playwright for .NET) | single |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -236,6 +237,32 @@ scan, browser-free smoke tests check the checker, `pytest -m a11y` fails on any 
 engine. `.editorconfig` and `.gitattributes` leave `vendor/` untouched (no line-ending conversion, text diff off for
 `axe.min.js`); with Renovate a custom manager tracks `AXE_VERSION`. The PyPI wrappers (axe-selenium-python,
 selenium-axe-python, axe-core-python) bundle axe-core 4.10.2, 4.9.1 and 4.4.3 and are not used.
+
+**Picking C# (plan 10a).** The same way: choose C# in the wizard's header, or pass `--language csharp` (or a
+selection with `"language": "csharp"`) to the CLI:
+
+```sh
+npm run fb -- generate --selection harness/combos/cs-defaults-single.json --out out
+npm run fb -- generate --language csharp --selection my-selection.json --out out --zip
+```
+
+**What a C# project contains.** The generated project needs the .NET 10 SDK (`global.json` pins the 10.0.100 feature band
+with `rollForward: latestFeature`) and PowerShell 7 (`pwsh`) for Playwright's `playwright.ps1`. It is one solution
+(`<Name>.slnx`) with one test project `tests/<Name>.Tests` (single structure only in 10a; `<Name>`, also the root
+namespace, is the PascalCase of the artifact id, and an id that would shadow a type or namespace the code uses, such
+as `task`, `path` or `serilog`, gets the suffix `Framework`: `TaskFramework`); every NuGet version is
+pinned once in `Directory.Packages.props` (Central Package Management), the shared build settings are in
+`Directory.Build.props` (nullable, analyzers, warnings as errors in CI) and `.editorconfig`. NUnit 4 runs the tests
+(`dotnet test`; smoke tests carry `[Category("Smoke")]`, `dotnet test --filter Category=Smoke`), Playwright for .NET
+drives the browser (page objects in `Pages/`, a base test on Playwright's `PageTest` in `Support/`), and the examples run
+against a demo application (`DemoSut/`) the run starts on a free local port. The README of the project lists the IDE
+versions that open `.slnx` (Visual Studio 2022 17.13+ or 2026, Rider 2024.3+, VS Code with C# Dev Kit). The catalog has
+25 options in 10a: .NET 10, NUnit, the classic approach, Playwright (web and API), RestSharp, AwesomeAssertions, Bogus,
+JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, Chrome, Edge, Firefox and WebKit, `dotnet format`,
+Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; only
+packages that pass the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
+are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
+and `fb upgrade` do not support C# yet (plan 10i adds NuGet).
 
 ## Web app
 

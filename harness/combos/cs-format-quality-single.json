@@ -1,0 +1,69 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Format Quality Single",
+    "artifactId": "cs-format-quality-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csformatqualitysingle",
+    "version": "0.1.0",
+    "description": "The web and API tests with every code-quality option (dotnet format, the analyzers as errors) and AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
+  }
+}

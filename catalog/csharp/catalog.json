@@ -1,0 +1,12 @@
+{
+  "catalogVersion": "2026.12.1",
+  "language": "csharp",
+  "title": {
+    "en": "C#",
+    "uk": "C#"
+  },
+  "order": 4,
+  "structures": [
+    "single"
+  ]
+}

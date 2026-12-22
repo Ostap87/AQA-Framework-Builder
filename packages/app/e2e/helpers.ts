@@ -31,6 +31,8 @@ export const STEP_TITLES: readonly string[] = stepTitles('java');
 export const TS_STEP_TITLES: readonly string[] = stepTitles('typescript');
 /** The Python steps (plan 9a). */
 export const PY_STEP_TITLES: readonly string[] = stepTitles('python');
+/** The C# steps (plan 10a). */
+export const CS_STEP_TITLES: readonly string[] = stepTitles('csharp');
 
 /** The heading of the current step (focusable, tabindex -1); the first step also has the starters heading. */
 export const stepHeading = (page: Page): Locator => page.locator('main h2[tabindex="-1"]');

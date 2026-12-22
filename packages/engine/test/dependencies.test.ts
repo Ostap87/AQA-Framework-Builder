@@ -37,8 +37,17 @@ describe('variantDependencies / directDependencies (audit P1-3)', () => {
     ]);
   });
 
-  it('a variant without packages has no npm or PyPI dependencies', () => {
+  it('nuget: every package of the test project is a dependency keyed by its id in lower case (ids are case-insensitive)', () => {
+    const v = variant({ nuget: [{ id: 'NUnit', version: '4.6.1' }, { id: 'Microsoft.Playwright.NUnit', version: '1.57.0' }] } as Partial<VersionVariant>);
+    expect(directDependencies(v, 'csharp').map((d) => [d.ecosystem, d.key, d.role])).toEqual([
+      ['nuget', 'nunit', 'dependency'],
+      ['nuget', 'microsoft.playwright.nunit', 'dependency'],
+    ]);
+  });
+
+  it('a variant without packages has no npm, PyPI or NuGet dependencies', () => {
     expect(directDependencies(variant({}), 'typescript')).toEqual([]);
     expect(directDependencies(variant({}), 'python')).toEqual([]);
+    expect(directDependencies(variant({}), 'csharp')).toEqual([]);
   });
 });

@@ -848,6 +848,33 @@ describe('validateCatalog', () => {
       ]);
     });
 
+    it('checks the NuGet packages of a C# catalog (plan 10a): stable versions, one version per id, the licence deny-list', () => {
+      const nuget = (packages: { id: string; version: string }[]) => [{ label: 'current' as const, version: '1', artifacts: [], nuget: packages }];
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      const messages = (language: Catalog['language'], ...options: Option[]) =>
+        validateCatalog(catalog({ language, steps, options }), schemas).map((i) => [i.message, i.pointer]);
+      const nunit = option({ id: 'nunit', default: true, versions: nuget([{ id: 'NUnit', version: '4.6.1' }]) });
+      expect(messages('csharp', nunit)).toEqual([]);
+      expect(messages('java', nunit)).toEqual([
+        ['option nunit has NuGet packages; only an option of a C# catalog adds NuGet packages', '/versions/0/nuget'],
+      ]);
+      const other = option({ id: 'other', step: 'quality', default: false, versions: nuget([{ id: 'nunit', version: '4.5.0' }]) });
+      expect(messages('csharp', nunit, other)).toEqual([
+        ["NuGet package nunit is requested in version 4.6.1 by 'nunit' and 4.5.0 by 'other'; every option must use one version", '/versions/0/nuget/0/version'],
+      ]);
+      const denied = option({ id: 'fa', step: 'quality', default: false, versions: nuget([{ id: 'fluentassertions', version: '8.0.0' }]) });
+      expect(messages('csharp', nunit, denied)).toEqual([[expect.stringMatching(/^NuGet package fluentassertions is not allowed: /), '/versions/0/nuget/0/id']]);
+      const beta = option({ id: 'nunit', default: true, versions: nuget([{ id: 'NUnit', version: '5.1.0-beta.1' }]) });
+      expect(messages('csharp', beta).map(([m]) => m)).toContain(
+        'NuGet package NUnit has the version 5.1.0-beta.1; a C# option pins a stable release (major.minor.patch, no prerelease)',
+      );
+      const npm = option({ id: 'x', default: true, versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'x', version: '1.0.0' }], packageManager: 'pnpm@12.29.0' }] });
+      expect(messages('csharp', npm)).toEqual([
+        ['option x has packages; a C# option lists its NuGet packages under nuget', '/versions/0/packages'],
+        ['option x selects a package manager; a C# project always uses dotnet and NuGet', '/versions/0/packageManager'],
+      ]);
+    });
+
     it('does not compare the options of one single-select step, which are never selected together', () => {
       const pkg = (version: string) => [{ label: 'current' as const, version: version.split('.')[0]!, artifacts: [], packages: [{ name: '@types/node', version, dev: true }] }];
       const node22 = option({ id: 'node-22', default: false, versions: pkg('22.20.8') });

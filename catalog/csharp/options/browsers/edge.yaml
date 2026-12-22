@@ -1,0 +1,51 @@
+id: edge
+step: browsers
+name: Microsoft Edge
+summary:
+  en: >-
+    The web tests run in the installed Microsoft Edge through Playwright's msedge channel (PW_CHANNEL=msedge). With
+    another browser chosen too, the CI runs the web tests once per browser.
+  uk: >-
+    Вебтести працюють у встановленому Microsoft Edge через канал msedge у Playwright (PW_CHANNEL=msedge). Якщо обрано ще
+    один браузер, CI запускає вебтести окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: the default browser of Windows and of many corporate users. Playwright does not download Edge, it runs
+    the installed one: Windows has it, and playwright.ps1 install msedge installs it on Linux and macOS (with
+    administrator rights). What is generated: an edge entry in the browser matrix of the CI file (the Chromium engine
+    with PW_CHANNEL=msedge, which Directory.Build.props passes to Playwright) and the PW_CHANNEL line in the README and
+    the tutorial. When not: Chromium already covers the engine of Edge for you, or your CI agents cannot install Edge.
+  uk: >-
+    Чому обирають: браузер за замовчуванням у Windows і в багатьох корпоративних користувачів. Playwright не завантажує
+    Edge, а запускає встановлений: у Windows він є, а в Linux і macOS його встановлює playwright.ps1 install msedge (з
+    правами адміністратора). Що генерується: запис edge у матриці браузерів файлу CI (рушій Chromium з
+    PW_CHANNEL=msedge, яку Directory.Build.props передає в Playwright) і рядок PW_CHANNEL у README й туторіалі. Коли не
+    підходить: рушій Edge вам уже покриває Chromium або на агентах CI не можна встановити Edge.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Proprietary
+  note:
+    en: Microsoft Edge is proprietary freeware.
+    uk: Microsoft Edge — пропрієтарне безкоштовне ПЗ.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: A browser runs the web tests; choose Playwright for .NET in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright for .NET на кроці Web UI.
+    fixStep: web
+default: false
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://playwright.dev/dotnet/docs/browsers#google-chrome--microsoft-edge
+  - https://playwright.dev/dotnet/docs/test-runners
+docsUrl: https://playwright.dev/dotnet/docs/browsers#google-chrome--microsoft-edge

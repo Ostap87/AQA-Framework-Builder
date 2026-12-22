@@ -32,11 +32,11 @@ function versionText(option: Option, optionName: (id: OptionId) => string, t: Re
 
 /**
  * Direct dependencies of the default variant: Maven `groupId:artifactId` (version pins and plugins are not dependencies)
- * or npm / PyPI package names (dev packages included).
+ * or npm / PyPI package names (dev packages included) or NuGet package ids.
  */
 function dependencies(option: Option, language: Language): string[] {
   const variant = option.versions.find((v) => v.label === 'current' && v.requiresAnyOf === undefined) ?? option.versions[0];
-  return variant === undefined ? [] : directDependencies(variant, language).map((d) => (d.ecosystem === 'maven' ? d.key : d.pkg.name));
+  return variant === undefined ? [] : directDependencies(variant, language).map((d) => (d.ecosystem === 'maven' ? d.key : d.ecosystem === 'nuget' ? d.pkg.id : d.pkg.name));
 }
 
 /** The title of the metrics column: GitHub, plus npm (plan 7i2) or PyPI (plan 9i) when packages have downloads. */

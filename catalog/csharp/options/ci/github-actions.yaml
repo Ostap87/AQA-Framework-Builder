@@ -1,0 +1,59 @@
+id: github-actions
+step: ci
+name: GitHub Actions
+summary:
+  en: >-
+    A GitHub Actions workflow, the default CI: actions/setup-dotnet with the SDK of global.json, cached NuGet packages,
+    dotnet restore and build, the chosen browsers through playwright.ps1 when browser tests are chosen (one job per
+    browser), dotnet format when chosen and the smoke tests with TRX and JUnit XML results kept as artifacts.
+  uk: >-
+    Workflow GitHub Actions — CI за замовчуванням: actions/setup-dotnet з SDK з global.json, кешовані пакети NuGet,
+    dotnet restore і build, обрані браузери через playwright.ps1, якщо обрано браузерні тести (окрема задача на кожен
+    браузер), dotnet format, якщо його обрано, і smoke-тести з результатами TRX і JUnit XML, збереженими як артефакти.
+details:
+  en: >-
+    Why chosen: the workflow lives next to the code on GitHub; actions/setup-dotnet installs the SDK of global.json,
+    and the NuGet and Playwright browser caches keep the runs short. Standard runners are free for public repositories.
+    When not: your code lives on GitLab, Bitbucket or Azure DevOps, or private-repository usage would exceed the free
+    allowance ($12 on Free, $18 on Pro/Team per month).
+  uk: >-
+    Чому обирають: workflow зберігається поруч із кодом на GitHub; actions/setup-dotnet встановлює SDK з global.json, а
+    кеші NuGet і браузерів Playwright скорочують запуски. Стандартні runners безкоштовні для публічних репозиторіїв.
+    Коли не підходить: код зберігається в GitLab, Bitbucket чи Azure DevOps, або використання в приватних
+    репозиторіях перевищить безкоштовний ліміт ($12 на Free, $18 на Pro/Team щомісяця).
+status: active
+pricing:
+  model: freemium
+  note:
+    en: >-
+      Free standard runners for public repositories; private repositories get a monthly allowance
+      ($12 on Free, $18 on Pro/Team).
+    uk: >-
+      Стандартні runners безкоштовні для публічних репозиторіїв; для приватних діє місячний ліміт
+      ($12 на Free, $18 на Pro/Team).
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted GitHub service; the generated workflow file belongs to your project.
+    uk: Хмарний сервіс GitHub; згенерований файл workflow належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [github]
+    reason:
+      en: GitHub Actions runs only for repositories hosted on GitHub.
+      uk: GitHub Actions працює лише для репозиторіїв на GitHub.
+    fixStep: vcs
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [ci-github-actions]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://docs.github.com/en/billing/concepts/product-billing/github-actions
+  - https://github.com/actions/setup-dotnet
+  - https://playwright.dev/dotnet/docs/ci
+docsUrl: https://docs.github.com/en/actions/tutorials/build-and-test-code/net

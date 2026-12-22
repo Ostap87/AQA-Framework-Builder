@@ -1,0 +1,195 @@
+# Посібник: {{project.name}}
+
+Цей посібник проведе вас проєктом **{{project.name}}** крок за кроком: як його запустити, де що лежить, що робить кожен
+обраний інструмент, і вправи, щоб написати перші тести. Достатньо трохи знати C#; досвід автоматизації тестування не
+потрібен. `README.md` — довідник (англійською), а цей файл — екскурсія.
+
+## 1. Що у вас є
+
+Фреймворк автоматизації тестування на .NET {{runtimeVersion}} з NUnit{{#if has.web}} і Playwright для .NET{{/if}}: одне рішення (`{{cs.solution}}`) з
+одним тестовим проєктом (`{{cs.testsDir}}`). NUnit знаходить тестові класи й запускає їх; потрібна лише команда `dotnet test`.
+{{#if project.includeExamples}}
+{{#if cs.demoSut}}
+Приклади тестів працюють із невеликим демозастосунком у `{{cs.testsDir}}/DemoSut/`, який прогін запускає сам, тож усе
+працює без мережі.
+{{else}}
+Приклади тестів перевіряють налаштування й тестові дані фреймворку.
+{{/if}}
+{{/if}}
+
+## 2. Встановлення і smoke-прогін
+
+1. Встановіть .NET {{runtimeVersion}} SDK (<https://dotnet.microsoft.com/download>) і перевірте: `dotnet --version`.
+2. Зберіть рішення (пакети NuGet завантажаться один раз): `dotnet build`.
+{{#if has.web}}
+3. Встановіть браузер{{#if cs.browsers.matrix}}и{{/if}} (потрібен PowerShell 7):
+   `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}`; зі встановленим Microsoft Edge цей крок
+   можна пропустити й задати `PW_CHANNEL=msedge`.
+4. Запустіть smoke-тести: `dotnet test --filter Category=Smoke`, потім усі тести: `dotnet test`.
+{{else}}
+3. Запустіть smoke-тести: `dotnet test --filter Category=Smoke`, потім усі тести: `dotnet test`.
+{{/if}}
+
+Успішний прогін завершується рядком `Passed!` з кількістю тестів. Тест, що впав, друкує повідомлення перевірки й стек
+викликів{{#if has.web}}; браузерний тест ще й зберігає знімок екрана і трейс Playwright (див. «Звіти»){{/if}}.
+
+## 3. Де що лежить
+
+- `Directory.Packages.props`: усі пакети NuGet з точними версіями; файл проєкту перелічує пакети без версій.
+- `{{cs.testsDir}}/appsettings.json` і `appsettings.<ENV>.json`: налаштування для кожного середовища, їх читає
+  `Config/TestSettings.cs`.
+{{#if cs.testRun}}
+- `{{cs.testsDir}}/Support/`: спільне для всіх тестів (базова URL-адреса{{#if has.web}}, базовий клас браузерних тестів{{/if}}).
+{{/if}}
+{{#if has.web}}
+- `{{cs.testsDir}}/Pages/`: page objects, один клас на сторінку з її локаторами й діями.
+{{/if}}
+{{#if has.api}}
+- `{{cs.testsDir}}/Api/`: API-клієнти, один метод на ендпоінт.
+{{/if}}
+- `{{cs.testsDir}}/Tests/`: тестові класи.
+
+## 4. Ваш стек крок за кроком
+
+Кожна частина проєкту походить з одного кроку конструктора. Для кожного кроку: навіщо він, далі обрані в ньому
+інструменти, кожен із першими файлами, які він додав.
+{{#each learn.steps}}
+
+### {{title.uk}}
+
+{{learn.uk}}
+
+{{#each options}}
+- **{{name}}**{{#if auto}} (додано автоматично){{/if}}: {{summary.uk}}{{#if files.length}}
+  Файли: {{#each files}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}{{#if moreFiles}} і ще {{moreFiles}}{{/if}}.{{/if}}
+{{/each}}
+{{/each}}
+
+## 5. Вправи
+
+Спершу спробуйте виконати кожну вправу самостійно; розв'язок — у згорнутому блоці під нею. Перший рядок кожного
+розв'язку — коментар із файлом, який треба створити.
+
+### Вправа: перший тест
+
+Напишіть тестовий клас з одним тестом, який перевіряє, що назва середовища в налаштуваннях не порожня.
+
+<details>
+<summary>Розв'язок</summary>
+
+```csharp
+// File: {{cs.testsDir}}/Tests/MyFirstTests.cs
+using {{cs.name}}.Config;
+
+namespace {{cs.name}}.Tests;
+
+{{cs.attrs.parallel}}
+public sealed class MyFirstTests
+{
+    [Test]
+    public void EnvironmentHasAName() =>
+        Assert.That(TestSettings.Current.EnvironmentName, Is.Not.Empty);
+}
+```
+
+Запустіть лише його: `dotnet test --filter "FullyQualifiedName~MyFirstTests"`.
+
+</details>
+{{#if (and has.web cs.demoSut)}}
+
+### Вправа: page object і веб-тест
+
+Додайте page object із заголовком головної сторінки та браузерний тест, який відкриває головну сторінку й перевіряє
+заголовок.
+
+<details>
+<summary>Розв'язок</summary>
+
+```csharp
+// File: {{cs.testsDir}}/Pages/StartPage.cs
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Pages;
+
+public sealed class StartPage(IPage page) : BasePage(page)
+{
+    protected override string RelativeUrl => "/";
+
+    public ILocator Heading => Page.GetByRole(AriaRole.Heading, new() { Level = 1 });
+}
+```
+
+```csharp
+// File: {{cs.testsDir}}/Tests/Web/MyFirstWebTests.cs
+using {{cs.name}}.Pages;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Web;
+
+{{cs.attrs.parallel}}
+public sealed class MyFirstWebTests : BaseTest
+{
+    [Test]
+    public async Task StartPageHasAHeading()
+    {
+        var start = new StartPage(Page);
+        await start.OpenAsync();
+        await Expect(start.Heading).ToHaveTextAsync("Demo SUT");
+    }
+}
+```
+
+</details>
+{{/if}}
+{{#if (and has.restsharp cs.demoSut)}}
+
+### Вправа: API-тест
+
+Напишіть тест, який запитує стан демозастосунку (`GET /health`) і перевіряє код відповіді.
+
+<details>
+<summary>Розв'язок</summary>
+
+```csharp
+// File: {{cs.testsDir}}/Tests/Api/HealthTests.cs
+using System.Net;
+using {{cs.name}}.Api;
+using RestSharp;
+
+namespace {{cs.name}}.Tests.Api;
+
+{{cs.attrs.parallel}}
+public sealed class HealthTests
+{
+    [Test]
+    public async Task ApplicationIsUp()
+    {
+        var response = await RestClientFactory.Shared.ExecuteGetAsync(new RestRequest("health"));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+}
+```
+
+</details>
+{{/if}}
+
+## 6. Звіти
+
+`dotnet test` записує звіти TRX і JUnit XML у `{{cs.testsDir}}/TestResults/`; їх читають IDE і CI.{{#if has.allure}} Результати Allure
+лягають у `allure-results/` поруч зі збіркою тестів; `allure serve` показує їх як сайт.{{/if}}{{#if has.web}} Браузерний тест, що впав, зберігає
+трейс Playwright: відкрийте його командою `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip` і перегляньте кожен крок.{{/if}}
+{{#if has.githubActions}}
+
+## 7. Безперервна інтеграція
+
+`.github/workflows/tests.yml` запускає smoke-тести на кожен pull request і всі тести щоночі; відкрийте вкладку «Actions»
+репозиторію, щоб побачити прогони й завантажити звіти.
+{{/if}}
+
+## {{#if has.githubActions}}8{{else}}7{{/if}}. Що далі
+
+- Прочитайте `README.md`: там усі команди й налаштування.
+{{#if cs.testRun}}
+- {{#if cs.demoSut}}Замініть демозастосунок своїм{{else}}Спрямуйте тести на свій застосунок{{/if}}: задайте `BaseUrl` в `appsettings.<ENV>.json` (або `TEST_BASEURL`).
+{{/if}}
+- Пишіть один тест на одну історію користувача; {{#if has.web}}локатори тримайте в page objects, а перевірки — в тестах{{else}}підготовку тримайте в допоміжних класах, а перевірки — в тестах{{/if}}.

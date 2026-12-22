@@ -29,8 +29,10 @@ export interface CoordinateNotes {
 
 /**
  * One dependency as its build file writes it: a Maven artifact as `coordinates` does, an npm package as `name@version`
- * (`dev dependency` noted), a PyPI package as `name[extras]==version`. Every PyPI package of the catalog is in the `dev`
- * dependency group of `pyproject.toml`, so it carries no note. A new ecosystem fails to compile until it has a case.
+ * (`dev dependency` noted), a PyPI package as `name[extras]==version`, a NuGet package as `Id Version` (the
+ * `<PackageVersion>` of `Directory.Packages.props`). Every PyPI package of the catalog is in the `dev` dependency group
+ * of `pyproject.toml` and every NuGet package is referenced by the test project only, so they carry no note. A new
+ * ecosystem fails to compile until it has a case.
  */
 export function dependencyCoordinates(dependency: VariantDependency, variantVersion: string, notes: CoordinateNotes): string {
   switch (dependency.ecosystem) {
@@ -44,6 +46,8 @@ export function dependencyCoordinates(dependency: VariantDependency, variantVers
       const { name, version, extras } = dependency.pkg;
       return `${name}${extras?.length ? `[${extras.join(',')}]` : ''}==${version}`;
     }
+    case 'nuget':
+      return `${dependency.pkg.id} ${dependency.pkg.version}`;
     default:
       return assertNever(dependency);
   }

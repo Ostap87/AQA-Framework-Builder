@@ -1,4 +1,4 @@
-import type { Language, MavenArtifact, NpmPackage, VersionVariant } from './types.ts';
+import type { Language, MavenArtifact, NpmPackage, NuGetPackage, VersionVariant } from './types.ts';
 
 /**
  * What a version variant adds to the generated build file, in one place for every language (audit P1-3): the complexity
@@ -24,6 +24,13 @@ export type VariantDependency =
       key: string;
       role: 'dependency';
       pkg: NpmPackage;
+    }
+  | {
+      ecosystem: 'nuget';
+      /** The package id in lower case: NuGet ids are case-insensitive. */
+      key: string;
+      role: 'dependency';
+      pkg: NuGetPackage;
     };
 
 export type Ecosystem = VariantDependency['ecosystem'];
@@ -49,6 +56,8 @@ export function variantDependencies(variant: VersionVariant, language: Language)
       return (variant.packages ?? []).map((pkg) => ({ ecosystem: 'npm', key: pkg.name, role: 'dependency', pkg }));
     case 'python':
       return (variant.packages ?? []).map((pkg) => ({ ecosystem: 'pypi', key: pep503(pkg.name), role: 'dependency', pkg }));
+    case 'csharp':
+      return (variant.nuget ?? []).map((pkg) => ({ ecosystem: 'nuget', key: pkg.id.toLowerCase(), role: 'dependency', pkg }));
     default:
       return assertNever(language);
   }

@@ -1,0 +1,29 @@
+{{#if has.serilog}}
+using Microsoft.Extensions.Logging;
+using Serilog;
+using Serilog.Extensions.Logging;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// The loggers of the framework: Microsoft.Extensions.Logging loggers written by Serilog to the console and to a daily
+/// file logs/tests-&lt;date&gt;.log next to the test assembly. Create a logger once per class:
+/// <c>private static readonly ILogger Log = Logging.For&lt;MyClass&gt;();</c>
+/// </summary>
+public static class Logging
+{
+    private static readonly Lazy<SerilogLoggerFactory> Factory = new(() => new SerilogLoggerFactory(
+        new LoggerConfiguration()
+            .MinimumLevel.Information()
+            .WriteTo.Console(formatProvider: System.Globalization.CultureInfo.InvariantCulture)
+            .WriteTo.File(
+                Path.Combine(AppContext.BaseDirectory, "logs", "tests-.log"),
+                rollingInterval: RollingInterval.Day,
+                shared: true,
+                formatProvider: System.Globalization.CultureInfo.InvariantCulture)
+            .CreateLogger(),
+        dispose: true));
+
+    public static Microsoft.Extensions.Logging.ILogger For<T>() => Factory.Value.CreateLogger<T>();
+}
+{{/if}}

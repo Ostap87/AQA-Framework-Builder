@@ -1,0 +1,47 @@
+id: restsharp
+step: api
+name: RestSharp
+summary:
+  en: >-
+    RestSharp 114.1.0 as the API client: Api/UsersClient.cs with the base URL from the settings, records for the JSON
+    bodies (System.Text.Json) and API tests against the demo service, one of them in the Smoke category.
+  uk: >-
+    RestSharp 114.1.0 як API-клієнт: Api/UsersClient.cs з базовою URL-адресою з налаштувань, записи (record) для
+    JSON-тіл (System.Text.Json) і API-тести для демосервісу, один із них у категорії Smoke.
+details:
+  en: >-
+    Why chosen: the most widely used REST client library for .NET; it builds requests, serializes the bodies with
+    System.Text.Json and needs no browser, so framework code, data setup and tests share one client. What is generated:
+    Api/UsersClient.cs (a service object: tests call GetUserAsync and CreateUserAsync instead of building requests),
+    one RestClient per test, and the API tests under Tests/Api. Apache-2.0. When not: Playwright's APIRequestContext is
+    enough and you want one library for browser and API; it works next to RestSharp or without it.
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека REST-клієнта для .NET; вона будує запити, серіалізує тіла через
+    System.Text.Json і не потребує браузера, тож код фреймворку, підготовка даних і тести користуються одним клієнтом.
+    Що генерується: Api/UsersClient.cs (service object: тести викликають GetUserAsync і CreateUserAsync замість побудови
+    запитів), окремий RestClient на кожен тест і API-тести в Tests/Api. Apache-2.0. Коли не підходить: достатньо
+    APIRequestContext від Playwright, і ви хочете одну бібліотеку для браузера й API; він працює поруч із RestSharp або
+    без нього.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: api
+versions:
+  - label: current
+    version: 114.1.0
+    artifacts: []
+    nuget:
+      - id: RestSharp
+        version: 114.1.0
+# No template folder of its own: the client and the API tests are part of templates/csharp/core (has.restsharp).
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/RestSharp/114.1.0
+  - https://restsharp.dev/docs/intro
+docsUrl: https://restsharp.dev/docs/intro
+githubRepo: restsharp/RestSharp

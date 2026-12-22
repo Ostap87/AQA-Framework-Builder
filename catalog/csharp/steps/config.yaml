@@ -1,0 +1,29 @@
+id: config
+order: 14
+title:
+  en: Configuration
+  uk: Конфігурація
+learn:
+  en: >-
+    Configuration keeps the values that differ between environments (base URL, timeouts, credentials) out of the code,
+    so one test runs against dev or stage. The environment variable ENV picks the environment; the default is dev.
+  uk: >-
+    Конфігурація тримає значення, які відрізняються між середовищами (базова URL-адреса, тайм-аути, облікові дані),
+    поза кодом, тож один тест запускається і на dev, і на stage. Змінна середовища ENV обирає середовище; за
+    замовчуванням це dev.
+select: multi
+required: false
+defaults:
+  - id: test-settings
+    title:
+      en: Typed settings class
+      uk: Типізований клас налаштувань
+    summary:
+      en: >-
+        Config/TestSettings.cs loads appsettings.json, then appsettings.<ENV>.json, then the TEST_ environment variables
+        once per run (a static Lazy) and exposes the values typed, so tests never read files or environment variables
+        themselves.
+      uk: >-
+        Config/TestSettings.cs завантажує appsettings.json, потім appsettings.<ENV>.json, потім змінні середовища TEST_
+        один раз на запуск (статичний Lazy) і надає значення типізованими, тож тести ніколи не читають файли чи змінні
+        середовища самі.

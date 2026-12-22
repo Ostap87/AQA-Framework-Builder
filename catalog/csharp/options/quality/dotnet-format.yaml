@@ -1,0 +1,43 @@
+id: dotnet-format
+step: quality
+group: checks
+name: dotnet format
+summary:
+  en: >-
+    dotnet format (part of the .NET SDK) checks the code style of .editorconfig: dotnet format --verify-no-changes runs
+    in CI and fails when a file is not formatted.
+  uk: >-
+    dotnet format (частина .NET SDK) перевіряє стиль коду з .editorconfig: dotnet format --verify-no-changes працює в
+    CI і падає, якщо файл не відформатовано.
+details:
+  en: >-
+    Why chosen: it comes with the SDK, so no package or tool manifest is needed, and it applies the same .editorconfig
+    rules that Visual Studio, Rider and VS Code use. What is generated: the dotnet format --verify-no-changes step in the
+    CI file and the dotnet format command in the README; .editorconfig itself is always generated. MIT. When not: your
+    organisation formats the code with another tool such as CSharpier.
+  uk: >-
+    Чому обирають: він входить до SDK, тож не потрібен ні пакет, ні маніфест інструментів, і застосовує ті самі
+    правила .editorconfig, що й Visual Studio, Rider і VS Code. Що генерується: крок dotnet format --verify-no-changes
+    у файлі CI і команда dotnet format у README; сам .editorconfig генерується завжди. MIT. Коли не підходить: в
+    організації код форматують іншим інструментом, наприклад CSharpier.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: Part of the .NET SDK (MIT); no package is added.
+    uk: Частина .NET SDK (MIT); пакет не додається.
+default: true
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format
+  - https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/code-style-rule-options
+docsUrl: https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format

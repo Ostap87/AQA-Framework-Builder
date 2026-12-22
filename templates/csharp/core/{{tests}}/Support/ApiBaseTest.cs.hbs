@@ -1,0 +1,38 @@
+{{#if has.playwrightApi}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using Microsoft.Playwright;
+using Microsoft.Playwright.NUnit;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// The base class of API tests on the Playwright request API (no browser): each test gets its own request context
+/// whose relative URLs resolve against the base URL of the application under test.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+public abstract class ApiBaseTest : PlaywrightTest
+{
+    private IAPIRequestContext? request;
+
+    protected IAPIRequestContext Request =>
+        request ?? throw new InvalidOperationException("The request context exists only while a test runs ([SetUp] creates it).");
+
+    [SetUp]
+    public async Task CreateRequestContextAsync() =>
+        request = await Playwright.APIRequest.NewContextAsync(new() { BaseURL = $"{TestRun.BaseUrl}/" });
+
+    [TearDown]
+    public async Task DisposeRequestContextAsync()
+    {
+        if (request is not null)
+        {
+            await request.DisposeAsync();
+            request = null;
+        }
+    }
+}
+{{/if}}

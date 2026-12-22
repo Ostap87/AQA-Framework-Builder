@@ -1,0 +1,104 @@
+{{#if has.msConfiguration}}
+{{#if has.dotnetenv}}
+using DotNetEnv;
+{{/if}}
+using Microsoft.Extensions.Configuration;
+{{else}}
+using System.Collections;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+{{#if has.dotnetenv}}
+using DotNetEnv;
+{{/if}}
+{{/if}}
+
+namespace {{cs.name}}.Config;
+
+/// <summary>
+/// The settings of a test run, loaded once (a thread-safe <see cref="Lazy{T}"/>, so parallel test classes share one
+/// instance) from these sources, each overriding the previous one:
+/// appsettings.json, appsettings.&lt;ENV&gt;.json (ENV, default "{{defaultEnv}}"),
+{{#if has.msConfiguration}}
+/// the user secrets of the project (dotnet user-secrets set BaseUrl ...),
+{{/if}}
+{{#if has.dotnetenv}}
+/// the .env file of the repository (variables already set in the environment win),
+{{/if}}
+/// and the environment variables with the TEST_ prefix (TEST_BASEURL overrides BaseUrl).
+/// </summary>
+public sealed class TestSettings
+{
+    private const string Prefix = "TEST_";
+{{#unless has.msConfiguration}}
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+{{/unless}}
+    private static readonly Lazy<TestSettings> Instance = new(Load);
+
+    /// <summary>The settings of this run.</summary>
+    public static TestSettings Current => Instance.Value;
+
+    /// <summary>The name of the environment whose settings file was loaded.</summary>
+    public string EnvironmentName { get; set; } = "";
+{{#if cs.testRun}}
+
+    /// <summary>The base URL of the application under test{{#if cs.demoSut}}; empty starts the offline demo application{{/if}}.</summary>
+    public string BaseUrl { get; set; } = "";
+{{/if}}
+{{#if has.web}}
+
+    /// <summary>The browser locale (Accept-Language, number and date formats).</summary>
+    public string Locale { get; set; } = "en-US";
+
+    /// <summary>The width of the browser viewport in pixels.</summary>
+    public int ViewportWidth { get; set; } = 1280;
+
+    /// <summary>The height of the browser viewport in pixels.</summary>
+    public int ViewportHeight { get; set; } = 720;
+{{/if}}
+
+    /// <summary>The selected environment: the ENV variable, or "{{defaultEnv}}".</summary>
+    public static string SelectedEnvironment =>
+        Environment.GetEnvironmentVariable("ENV") is { Length: > 0 } name ? name : {{json defaultEnv}};
+
+    private static TestSettings Load()
+    {
+{{#if has.dotnetenv}}
+        // The nearest .env file up from the test output folder; it never overrides a variable that is already set.
+        Env.NoClobber().TraversePath().Load();
+{{/if}}
+{{#if has.msConfiguration}}
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false)
+            .AddJsonFile($"appsettings.{SelectedEnvironment}.json", optional: false)
+            .AddUserSecrets<TestSettings>(optional: true)
+            .AddEnvironmentVariables(Prefix)
+            .Build();
+        var settings = new TestSettings();
+        configuration.Bind(settings);
+        return settings;
+{{else}}
+        // The keys of later sources replace the keys of earlier ones; the names are not case-sensitive.
+        var merged = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
+        foreach (var file in new[] { "appsettings.json", $"appsettings.{SelectedEnvironment}.json" })
+        {
+            var json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file)))?.AsObject()
+                ?? throw new InvalidDataException($"{file} must contain a JSON object.");
+            foreach (var (key, value) in json)
+            {
+                merged[key] = value?.DeepClone();
+            }
+        }
+        foreach (DictionaryEntry variable in Environment.GetEnvironmentVariables())
+        {
+            var name = (string)variable.Key;
+            if (name.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                merged[name[Prefix.Length..]] = (string?)variable.Value;
+            }
+        }
+        return merged.Deserialize<TestSettings>(JsonOptions)
+            ?? throw new InvalidDataException("The settings must be a JSON object.");
+{{/if}}
+    }
+}

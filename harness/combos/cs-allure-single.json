@@ -1,0 +1,68 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Allure Single",
+    "artifactId": "cs-allure-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csalluresingle",
+    "version": "0.1.0",
+    "description": "Allure results from the web and API tests with Serilog, the JSON test data and NUnit assertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp",
+      "playwright-api"
+    ],
+    "assertions": [],
+    "data": [
+      "data-json"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 15,
+    "fullTestsMax": 15,
+    "fullRunExceedsSmoke": true
+  }
+}

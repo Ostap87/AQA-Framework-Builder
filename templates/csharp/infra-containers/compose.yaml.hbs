@@ -1,0 +1,16 @@
+# The tests: docker compose run --rm tests (smoke on the {{defaultEnv}} environment); another command after the service
+# name, e.g. docker compose run --rm tests dotnet test --no-build. The reports land in ./TestResults.
+services:
+  tests:
+    build: .
+    init: true
+    # Chromium needs more shared memory than the default 64 MB.
+    ipc: host
+    environment:
+      # The image has Playwright's own browser only: a PW_CHANNEL of your shell (e.g. msedge) is cleared.
+      - PW_CHANNEL=
+      - ENV
+      # Passed through from your shell when set; never write secrets into this file.
+      - TEST_BASEURL
+    volumes:
+      - ./TestResults:/tests/{{cs.testsDir}}/TestResults

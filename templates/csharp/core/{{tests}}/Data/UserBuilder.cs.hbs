@@ -1,0 +1,60 @@
+{{#if project.includeExamples}}
+{{#if has.bogus}}
+using Bogus;
+{{else}}
+using System.Globalization;
+{{/if}}
+
+namespace {{cs.name}}.Data;
+
+/// <summary>
+/// Builds a valid <see cref="User"/> with unique {{#if has.bogus}}realistic (Bogus){{else}}generated{{/if}} values (Test Data Builder): a test changes only the fields it cares
+/// about, for example <c>new UserBuilder().WithPassword("").Build()</c>.
+/// </summary>
+public sealed class UserBuilder
+{
+    private User user;
+
+    public UserBuilder()
+    {
+{{#if has.bogus}}
+        var faker = new Faker();
+        var username = faker.Internet.UserName();
+        user = new User
+        {
+            Username = username,
+            Email = faker.Internet.Email(username),
+            Password = faker.Internet.Password(12),
+        };
+{{else}}
+        var suffix = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..8];
+        user = new User
+        {
+            Username = $"user-{suffix}",
+            Email = $"user-{suffix}@example.com",
+            Password = $"Secret-{suffix}",
+        };
+{{/if}}
+    }
+
+    public UserBuilder WithUsername(string username)
+    {
+        user = user with { Username = username };
+        return this;
+    }
+
+    public UserBuilder WithEmail(string email)
+    {
+        user = user with { Email = email };
+        return this;
+    }
+
+    public UserBuilder WithPassword(string password)
+    {
+        user = user with { Password = password };
+        return this;
+    }
+
+    public User Build() => user;
+}
+{{/if}}

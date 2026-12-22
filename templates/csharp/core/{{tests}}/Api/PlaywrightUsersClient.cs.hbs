@@ -1,0 +1,49 @@
+{{#if (and has.playwrightApi project.includeExamples)}}
+using System.Globalization;
+using System.Text.Json;
+using {{cs.name}}.Data;
+{{#if has.serilog}}
+using {{cs.name}}.Support;
+using Microsoft.Extensions.Logging;
+{{/if}}
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Api;
+
+/// <summary>
+/// The users endpoints on the Playwright request API (Service Object): the same requests as a browser test would send,
+/// sharing the base URL of the request context.
+/// </summary>
+public sealed class PlaywrightUsersClient(IAPIRequestContext request)
+{
+{{#if has.serilog}}
+    private static readonly ILogger Log = Logging.For<PlaywrightUsersClient>();
+{{/if}}
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public Task<IAPIResponse> GetUserAsync(int id)
+    {
+        var resource = $"api/users/{id.ToString(CultureInfo.InvariantCulture)}";
+{{#if has.serilog}}
+        Log.SendingRequest("GET", resource);
+{{/if}}
+        return request.GetAsync(resource);
+    }
+
+    public Task<IAPIResponse> CreateUserAsync(User user)
+    {
+{{#if has.serilog}}
+        Log.SendingRequest("POST", "api/users");
+{{/if}}
+        return request.PostAsync("api/users", new() { DataObject = user });
+    }
+
+    /// <summary>Reads the user from the body of a response.</summary>
+    public static async Task<User?> ReadUserAsync(IAPIResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        var json = await response.JsonAsync();
+        return json?.Deserialize<User>(JsonOptions);
+    }
+}
+{{/if}}

@@ -1,0 +1,149 @@
+# Catalog changelog (plan 5b, C4): one entry per catalogVersion, newest first.
+# `changes` is computed by `fb changelog add` (or `--amend`) from the catalog: do not edit it by hand.
+# `summary` and `notes` (en, uk) are written by hand; then run `npm run catalog:changelog`, which normalises this
+# file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
+
+entries:
+  - catalogVersion: 2026.12.1
+    date: 2026-12-22
+    source: plan 10a
+    summary:
+      en: "C# (.NET 10) joins as the fourth language: NUnit, Playwright, RestSharp and 22 more options in a single test project, with the starter minimal (plan 10a)."
+      uk: "C# (.NET 10) стає четвертою мовою: NUnit, Playwright, RestSharp і ще 22 опції в одному тестовому проєкті, зі стартером minimal (план 10a)."
+    notes:
+      - en: Every NuGet package the catalog offers has a permissive open-source licence; packages with a commercial, non-commercial or proprietary licence (FluentAssertions, NBomber, EPPlus, Moq and others) are never offered, and the harness audits the licences of the whole resolved package graph.
+        uk: Кожен NuGet-пакет, який пропонує каталог, має дозвільну відкриту ліцензію; пакети з комерційною, некомерційною чи пропрієтарною ліцензією (FluentAssertions, NBomber, EPPlus, Moq та інші) не пропонуються, а контрольні комбінації перевіряють ліцензії всього розв'язаного графа пакетів.
+      - en: "The wizard shows the NuGet packages of an option in the comparison table and the summary and counts them in the complexity estimate (C#: Lean up to 18 points, Moderate up to 45; temporary limits until the catalog has domain presets)."
+        uk: "Майстер показує NuGet-пакети опції в таблиці порівняння й підсумку та враховує їх в оцінці складності (C#: «Легкий» до 18 балів, «Помірний» до 45; тимчасові межі, доки в каталозі немає доменних пресетів)."
+    changes:
+      steps:
+        added: [ api, approach, assertions, browsers, build, ci, config, data, infrastructure, learning, logging, patterns, quality, reports, runner, vcs, web ]
+      starters:
+        added: [ minimal ]
+      options:
+        added:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: agents-md
+            name: AGENTS.md (instructions for AI coding agents)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: allure
+            name: Allure Report (Allure.NUnit)
+            step: reports
+            status: active
+            versions: [ 2.15.0 ]
+          - id: awesome-assertions
+            name: AwesomeAssertions
+            step: assertions
+            status: active
+            versions: [ 9.6.0 ]
+          - id: bogus
+            name: Bogus
+            step: data
+            status: active
+            versions: [ 35.6.5 ]
+          - id: chrome
+            name: Chromium / Chrome
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: classic
+            name: Classic tests
+            step: approach
+            status: active
+            versions: [ n/a ]
+          - id: data-json
+            name: JSON test data files
+            step: data
+            status: active
+            versions: [ n/a ]
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: dotnet-10
+            name: .NET 10 (LTS)
+            step: build
+            status: active
+            versions: [ "10" ]
+          - id: dotnet-format
+            name: dotnet format
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: dotnetenv
+            name: DotNetEnv (.env files)
+            step: config
+            status: active
+            versions: [ 3.2.0 ]
+          - id: edge
+            name: Microsoft Edge
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: firefox
+            name: Firefox (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: github
+            name: GitHub
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: github-actions
+            name: GitHub Actions
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: ms-configuration
+            name: Microsoft.Extensions.Configuration
+            step: config
+            status: active
+            versions: [ 11.0.1 ]
+          - id: nunit
+            name: NUnit
+            step: runner
+            status: active
+            versions: [ 4.6.1 ]
+          - id: playwright
+            name: Playwright for .NET
+            step: web
+            status: active
+            versions: [ 1.66.1 ]
+          - id: playwright-api
+            name: Playwright API (APIRequestContext)
+            step: api
+            status: active
+            versions: [ 1.66.1 ]
+          - id: restsharp
+            name: RestSharp
+            step: api
+            status: active
+            versions: [ 114.1.0 ]
+          - id: serilog
+            name: Serilog
+            step: logging
+            status: active
+            versions: [ 4.4.2 ]
+          - id: tutorial-en
+            name: Tutorial in English
+            step: learning
+            status: active
+            versions: [ n/a ]
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            step: learning
+            status: active
+            versions: [ n/a ]
+          - id: webkit
+            name: WebKit (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]

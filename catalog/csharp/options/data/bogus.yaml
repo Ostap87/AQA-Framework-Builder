@@ -1,0 +1,44 @@
+id: bogus
+step: data
+name: Bogus
+summary:
+  en: >-
+    Bogus 35.6.5: Data/UserBuilder.cs fills a new user with random but realistic values (user name, display name), so
+    tests that create users do not collide when they run in parallel.
+  uk: >-
+    Bogus 35.6.5: Data/UserBuilder.cs заповнює нового користувача випадковими, але правдоподібними значеннями (ім'я
+    користувача, відображуване ім'я), тож тести, які створюють користувачів, не заважають один одному під час
+    паралельного запуску.
+details:
+  en: >-
+    Why chosen: the most widely used fake data generator for .NET (a port of faker.js) with locales and a fixed seed
+    for repeatable runs. What is generated: a Faker in Data/UserBuilder.cs (the Builder keeps its With methods, so a
+    test sets only the fields it cares about) and the tests that create users with it. MIT. When not: fixed values are
+    enough; without this option the builder uses fixed values with a unique suffix.
+  uk: >-
+    Чому обирають: найпоширеніший генератор фіктивних даних для .NET (порт faker.js) з локалями й фіксованим seed для
+    повторюваних запусків. Що генерується: Faker у Data/UserBuilder.cs (Builder лишає свої методи With, тож тест задає
+    лише ті поля, які йому важливі) і тести, які створюють з ним користувачів. MIT. Коли не підходить: достатньо сталих
+    значень; без цієї опції builder використовує сталі значення з унікальним суфіксом.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 35.6.5
+    artifacts: []
+    nuget:
+      - id: Bogus
+        version: 35.6.5
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/Bogus/35.6.5
+  - https://github.com/bchavez/Bogus
+docsUrl: https://github.com/bchavez/Bogus#readme
+githubRepo: bchavez/Bogus

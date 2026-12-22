@@ -1,0 +1,18 @@
+id: build
+order: 1
+title:
+  en: .NET
+  uk: .NET
+learn:
+  en: >-
+    The tests are C# code that runs on .NET, and this step picks the .NET version the project targets (its target
+    framework, such as net10.0). The dotnet command line of the .NET SDK restores the NuGet packages, builds and runs
+    the tests; global.json names the SDK band every machine and the CI use, and Directory.Build.props sets the target
+    framework once for every project of the solution.
+  uk: >-
+    Тести — це код на C#, який працює на .NET, і цей крок обирає версію .NET, на яку розрахований проєкт (цільовий
+    фреймворк, наприклад net10.0). Командний рядок dotnet із .NET SDK відновлює NuGet-пакети, збирає й запускає тести;
+    global.json вказує версію SDK для кожної машини та CI, а Directory.Build.props задає цільовий фреймворк один раз
+    для всіх проєктів рішення.
+select: single
+required: true

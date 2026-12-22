@@ -1,0 +1,45 @@
+id: awesome-assertions
+step: assertions
+name: AwesomeAssertions
+summary:
+  en: >-
+    AwesomeAssertions 9.6.0: fluent assertions that read like a sentence (user.Username.Should().Be("demo-user")) and
+    explain a failure in plain words; the API tests, the configuration tests and the data tests use them.
+  uk: >-
+    AwesomeAssertions 9.6.0: fluent-твердження, які читаються як речення (user.Username.Should().Be("demo-user")) і
+    пояснюють падіння звичайними словами; їх використовують API-тести, тести конфігурації й тести даних.
+details:
+  en: >-
+    Why chosen: the community fork of FluentAssertions 7 under the Apache-2.0 licence, with the same Should() API;
+    FluentAssertions 8 and later need a paid licence for commercial use, so this catalog does not offer it. What is
+    generated: the assertions of the generated tests (Should().Be, BeEquivalentTo, NotBeNullOrEmpty) and a global using
+    of AwesomeAssertions; web tests keep Playwright's Expect(), which waits for the page. When not: NUnit's Assert.That
+    is enough for you; without this option the tests use it.
+  uk: >-
+    Чому обирають: спільнотний форк FluentAssertions 7 під ліцензією Apache-2.0 з тим самим API Should();
+    FluentAssertions 8 і новіші потребують платної ліцензії для комерційного використання, тож цей каталог його не
+    пропонує. Що генерується: твердження згенерованих тестів (Should().Be, BeEquivalentTo, NotBeNullOrEmpty) і
+    глобальний using AwesomeAssertions; вебтести лишають Expect() від Playwright, який чекає на сторінку. Коли не
+    підходить: вам достатньо Assert.That з NUnit; без цієї опції тести використовують його.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 9.6.0
+    artifacts: []
+    nuget:
+      - id: AwesomeAssertions
+        version: 9.6.0
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/AwesomeAssertions/9.6.0
+  - https://awesomeassertions.org/
+docsUrl: https://awesomeassertions.org/introduction
+githubRepo: AwesomeAssertions/AwesomeAssertions

@@ -36,11 +36,11 @@ describe('language picker (plan 7a)', () => {
     expect(screen.queryByRole('group', { name: 'Programming language' })).toBeNull();
   });
 
-  it('offers Java (checked), TypeScript and Python in the header; switching from the defaults needs no confirmation', async () => {
+  it('offers Java (checked), TypeScript, Python and C# in the header; switching from the defaults needs no confirmation', async () => {
     const user = userEvent.setup();
     render(<App today={FIXTURE_TODAY} />);
     const radios = within(picker()).getAllByRole('radio');
-    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Java', 'TypeScript', 'Python']);
+    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Java', 'TypeScript', 'Python', 'C#']);
     expect(within(picker()).getByRole('radio', { name: 'Java' })).toHaveProperty('checked', true);
 
     await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));

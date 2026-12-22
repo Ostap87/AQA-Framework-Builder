@@ -1,0 +1,149 @@
+# Runs the NUnit suite on .NET {{runtimeVersion}} (global.json):
+# - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter Category=Smoke)
+# - nightly at 02:00 UTC: the full suite (dotnet test)
+# - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
+{{#if cs.browsers.matrix}}
+# Every run repeats the tests in each browser: {{cs.browsers.title}}.
+{{/if}}
+name: tests
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment (ENV)
+        type: choice
+        options:
+{{#each project.environments}}
+          - '{{this}}'
+{{/each}}
+        default: '{{defaultEnv}}'
+      suite:
+        description: 'Test suite: smoke (dotnet test --filter Category=Smoke) or full (dotnet test)'
+        type: choice
+        options:
+          - smoke
+          - full
+        default: smoke
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its run still in progress; nightly and manual runs always finish.
+concurrency:
+  group: tests-$\{{ github.ref }}
+  cancel-in-progress: $\{{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+{{#if cs.browsers.matrix}}
+    name: tests ($\{{ matrix.browser }})
+{{/if}}
+    runs-on: ubuntu-latest
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
+{{#if cs.browsers.matrix}}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+{{#each cs.browsers.targets}}
+          - browser: {{id}}
+            install: {{install}}
+            settings: '{{runSettings}}'
+{{/each}}
+{{/if}}
+    env:
+      ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
+      SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
+{{#if has.playwright}}
+      PLAYWRIGHT_BROWSERS_PATH: $\{{ github.workspace }}/.ms-playwright
+{{/if}}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The later steps need no git token: do not persist it for the tests and their dependencies.
+          persist-credentials: false
+
+      # The SDK of global.json (rollForward latestFeature).
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The NuGet packages, keyed by their versions (Directory.Packages.props) and the SDK.
+      - name: Restore the NuGet cache
+        id: nuget-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-$\{{ runner.os }}-$\{{ hashFiles('**/Directory.Packages.props', 'global.json') }}
+
+      - name: Restore the packages
+        run: dotnet restore
+
+      - name: Save the NuGet cache
+        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.nuget/packages
+          key: $\{{ steps.nuget-cache.outputs.cache-primary-key }}
+
+      - name: Build
+        run: dotnet build --no-restore{{#if has.dotnetFormat}} -warnaserror{{/if}}
+{{#if has.dotnetFormat}}
+
+      - name: Check the formatting and the code style
+        if: github.event_name != 'schedule'
+        run: dotnet format --verify-no-changes --no-restore
+{{/if}}
+{{#if has.playwright}}
+
+      # The browsers of Microsoft.Playwright {{cs.playwrightVersion}}: a new version needs new browsers, hence the version in the key.
+      - name: Restore the browser cache
+        id: browser-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .ms-playwright
+          key: playwright-$\{{ runner.os }}-{{cs.playwrightVersion}}-{{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.id}}{{/if}}
+
+      - name: Install {{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.title}}{{/if}} and its system libraries
+        shell: pwsh
+        run: ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
+
+      - name: Save the browser cache
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .ms-playwright
+          key: $\{{ steps.browser-cache.outputs.cache-primary-key }}
+{{/if}}
+
+      - name: Run the $\{{ env.SUITE }} suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$SUITE" = full ]; then set --; else set -- --filter Category=Smoke; fi
+          # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the job.
+          dotnet test --no-build --blame-hang-timeout 5m "$@"{{#if cs.browsers.matrix}} -- $\{{ matrix.settings }}{{/if}}
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports{{#if cs.browsers.matrix}}-$\{{ matrix.browser }}{{/if}}
+          path: |
+            **/TestResults/
+{{#if has.allure}}
+            **/allure-results/
+{{/if}}
+            **/logs/
+          if-no-files-found: ignore
+          # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
+          # not the default 90 days.
+          retention-days: 7

@@ -1,0 +1,41 @@
+id: data-json
+step: data
+name: JSON test data files
+summary:
+  en: >-
+    Test data in JSON files: TestData/users.json, a loader on System.Text.Json (part of .NET) and a data-driven test
+    that runs once per user of the file.
+  uk: >-
+    Тестові дані у JSON-файлах: TestData/users.json, завантажувач на System.Text.Json (частина .NET) і тест, керований
+    даними, який запускається окремо для кожного користувача з файлу.
+details:
+  en: >-
+    Why chosen: fixed data (accounts, expected values) stays out of the code and testers change it without touching C#.
+    What is generated: TestData/users.json (copied to the build output), Data/TestDataLoader.cs and a test with
+    [TestCaseSource] over the file. No package is added. When not: the data is random (Bogus) or comes from an API.
+  uk: >-
+    Чому обирають: сталі дані (облікові записи, очікувані значення) лишаються поза кодом, і тестувальники змінюють їх,
+    не торкаючись C#. Що генерується: TestData/users.json (копіюється у вихідну теку збірки), Data/TestDataLoader.cs і
+    тест із [TestCaseSource] над файлом. Пакет не додається. Коли не підходить: дані випадкові (Bogus) або приходять з
+    API.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: System.Text.Json is part of .NET (MIT); no package is added.
+    uk: System.Text.Json — частина .NET (MIT); пакет не додається.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview
+  - https://docs.nunit.org/articles/nunit/writing-tests/attributes/testcasesource.html
+docsUrl: https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview

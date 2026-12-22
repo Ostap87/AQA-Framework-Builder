@@ -6,7 +6,7 @@ import type { Catalog } from '@fb/engine';
 import { addEntry, CHANGELOG_MD, CHANGELOG_YAML, writeChangelogFiles } from '../changelog/files.ts';
 import type { EntryInput } from '../changelog/files.ts';
 import { loadCatalogFromDir, loadOptionFiles, loadSchemas } from '../fs-catalog.ts';
-import { catalogLanguageOf } from '../language-support.ts';
+import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
 import { httpGithubClient } from '../metrics/github.ts';
 import type { GithubClient } from '../metrics/github.ts';
 import { UsageError } from '../usage-error.ts';
@@ -122,7 +122,9 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
   if (!Number.isInteger(minAgeDays) || minAgeDays < 0) throw new UsageError('--min-age-days must be a whole number of days.');
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
-  const registry = packageRegistryOf(await catalogLanguageOf(dir));
+  const language = await catalogLanguageOf(dir);
+  rejectUnsupportedLanguage('freshness', language, 'catalogs', `update the NuGet versions of ${dir} by hand.`);
+  const registry = packageRegistryOf(language);
   const files = await loadOptionFiles(dir);
   const catalogJsonPath = join(dir, 'catalog.json');
   const catalogJson = await readFile(catalogJsonPath, 'utf8');

@@ -1,0 +1,41 @@
+{{#if cs.e2e}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+using {{cs.name}}.Steps;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.E2e;
+
+/// <summary>An end-to-end flow: a user created through the API logs in through the browser.</summary>
+{{cs.attrs.parallel}}
+public sealed class NewUserTests : BaseTest
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task UserCreatedThroughTheApiCanLogIn()
+    {
+        var user = new UserBuilder().Build();
+{{#if has.restsharp}}
+        var response = await new UsersClient(RestClientFactory.Shared).CreateUserAsync(user);
+        var created = response.Data;
+{{else}}
+        var response = await new PlaywrightUsersClient(Context.APIRequest).CreateUserAsync(user);
+        var created = await PlaywrightUsersClient.ReadUserAsync(response);
+{{/if}}
+{{#if has.awesomeAssertions}}
+        created.Should().NotBeNull();
+{{else}}
+        Assert.That(created, Is.Not.Null);
+{{/if}}
+
+        var login = await new LoginSteps(Page).LogInAsync(created! with { Password = user.Password });
+
+        await Expect(login.Message).ToHaveTextAsync($"Welcome, {user.Username}!");
+    }
+}
+{{/if}}

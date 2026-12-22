@@ -1,0 +1,21 @@
+{{#if has.dataJson}}
+using System.Text.Json;
+
+namespace {{cs.name}}.Data;
+
+/// <summary>
+/// Reads test data from the JSON files of TestData/ (copied next to the test assembly by the project file), for
+/// example <c>TestDataLoader.Load&lt;User[]&gt;("users.json")</c>. Property names are not case-sensitive.
+/// </summary>
+public static class TestDataLoader
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public static T Load<T>(string file)
+    {
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "TestData", file));
+        return JsonSerializer.Deserialize<T>(stream, JsonOptions)
+            ?? throw new InvalidDataException($"TestData/{file} is empty.");
+    }
+}
+{{/if}}

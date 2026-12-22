@@ -1,0 +1,117 @@
+---
+status: accepted
+date: {{adr.date}}
+decision-makers: AQA Framework Builder {{generatorVersion}}, catalog {{catalogVersion}}
+---
+
+# {{adr.title}}
+{{#if adr.patterns}}
+
+## Context and Problem Statement
+
+{{project.name}} needs test code that stays readable as it grows. This record lists the design patterns the generated
+framework uses and where they live, so new tests follow them instead of inventing new ones.
+
+## Decision Outcome
+
+### Built-in patterns
+
+{{#each cs.patterns}}
+* {{title.en}}: {{summary.en}}
+{{/each}}
+
+### Optional patterns
+
+{{#each options}}
+{{#if (eq step "patterns")}}
+* {{name}}
+{{/if}}
+{{/each}}
+
+### Consequences
+
+* Good: a new test reuses the classes listed above, so it states only its steps and checks.
+* Neutral: deliberately left out: a shared (singleton) browser, Page Factory (`[FindsBy]`, no maintained .NET library),
+  Screenplay (Boa.Constrictor, no release since 2023) and fluent page methods (`async Task` methods make chains
+  awkward).
+
+## More Information
+
+* Record template: [MADR 4.0.0](https://adr.github.io/madr/). To change this decision, add a record with the next
+  number and set `status: superseded by NNNN` here.
+{{else}}
+
+## Context and Problem Statement
+
+{{project.name}} needs one decision for the "{{adr.stepTitle}}" part of the framework. The options below are the ones
+the AQA Framework Builder catalog {{catalogVersion}} offered for it; the reasons are the catalog's, last verified on
+{{adr.date}}. Revisit this record when the needs of the team change.
+{{#if adr.builtIn.length}}
+
+The project uses these patterns anyway (built in, not options), so the options below only add to them:
+
+{{#each adr.builtIn}}
+* {{title}}: {{summary}}
+{{/each}}
+{{/if}}
+
+## Considered Options
+
+{{#each adr.considered}}
+* {{name}}{{#if chosen}} (chosen){{/if}}{{#if deprecated}} (deprecated){{/if}}
+{{/each}}
+
+## Decision Outcome
+
+Chosen option{{#if adr.several}}s{{/if}}: {{adr.outcome}}, because the reasons under "Pros and Cons of the Options" fit this project best.
+{{#each adr.chosen}}
+{{#if (or version added)}}
+
+* {{name}}{{#if version}}: version {{version}}{{/if}}{{#if added}}{{#if version}};{{else}}:{{/if}} added with it: {{added}}{{/if}}.
+{{/if}}
+{{/each}}
+
+### Consequences
+
+{{#each adr.chosen}}
+{{#if why}}
+* Good: the reasons listed for {{name}} below apply.
+{{/if}}
+{{#if whenNot}}
+* Bad: {{name}} does not fit when {{whenNot}}
+{{/if}}
+{{/each}}
+* Neutral: the NuGet versions are pinned in `Directory.Packages.props`, and `framework-builder.json` records the whole
+  selection.
+
+## Pros and Cons of the Options
+
+{{#each adr.considered}}
+### {{name}}{{#if chosen}} (chosen){{/if}}
+
+{{summary}}
+
+{{#if why}}
+* Good: {{why}}
+{{/if}}
+{{#if whenNot}}
+* Bad: it does not fit when {{whenNot}}
+{{/if}}
+{{#if deprecated}}
+* Bad: the catalog marks it as deprecated.
+{{/if}}
+{{#unless @last}}
+
+{{/unless}}
+{{/each}}
+
+## More Information
+
+{{#each adr.considered}}
+{{#if docsUrl}}
+* {{name}}: <{{docsUrl}}>
+{{/if}}
+{{/each}}
+* Record template: [MADR 4.0.0](https://adr.github.io/madr/). To change this decision, add a record with the next
+  number and set `status: superseded by NNNN` here.
+{{/if}}

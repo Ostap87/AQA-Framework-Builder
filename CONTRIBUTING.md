@@ -3,8 +3,8 @@
 Українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md).
 
 Thank you for helping! Most contributions add a tool to the catalog or update one. The catalog is data: every tool
-the wizard offers is one YAML file under `catalog/<language>/` (`catalog/java/`, `catalog/typescript/` or
-`catalog/python/`), and the engine, the generator and the web app read it without knowing any tool by name. This guide
+the wizard offers is one YAML file under `catalog/<language>/` (`catalog/java/`, `catalog/typescript/`,
+`catalog/python/` or `catalog/csharp/`), and the engine, the generator and the web app read it without knowing any tool by name. This guide
 shows how to change that data safely; the pull-request check (`fb validate`) tells you, file and line, what is still
 missing.
 
@@ -405,6 +405,23 @@ GitLab, Bitbucket and CircleCI, `latest_logs/` artifacts with SeleniumBase). The
 Python combo with `"expect.a11y": true` and fails when it executes no test. Combos: `py-selenium-axe-single`,
 `py-seleniumbase-axe-poetry-multi`.
 
+**C# plan 10a.** An option of `catalog/csharp/` has `artifacts: []` and lists its NuGet packages in `nuget: [{ id,
+version }]` of its variant, with exact NuGet ids; `fb validate` rejects an id of the deny-list in
+`packages/engine/src/nuget.ts` (for example FluentAssertions, Moq or the MSTest metapackage), and the generator rejects
+a package of the .NET shared framework and two versions of one id. The generator (`packages/generator/src/csharp/`)
+builds `global.json`, `Directory.Packages.props` (Central Package Management: one sorted `PackageVersion` per id, references
+without versions), the `.csproj` and the `.slnx` in code; everything else comes from `templates/csharp/<folder>/`.
+Generated code must build with `-warnaserror` and pass `dotnet format --verify-no-changes`: the harness runs both on every
+`cs-*` combo, then the NuGet licence audit (`harness/nuget-licence-audit.mjs`: SPDX expressions of the allow-list, a
+licence file only with the SHA-256 of a known text in `LICENCE_FILES`, a licence URL only when `LICENCE_URLS` lists it),
+a smoke run (`Category=Smoke`) and a full run, counted from the JUnit XML. A new package with a licence file needs its
+hash there, after reading the text. Plan 10a supports single-structure projects, NUnit 4, GitHub and GitHub Actions
+only; `fb freshness`, `fb metrics`, `fb status` and `fb upgrade` refuse C# until plan 10i (NuGet). Run the combos
+locally with a .NET 10 SDK (`dotnet` on PATH or `HARNESS_DOTNET`) and an installed browser (`PW_CHANNEL=msedge`; never
+`playwright install`); the Firefox and WebKit runs need CI or `HARNESS_PLAYWRIGHT_INSTALL=1`.
+`generate-csharp.test.ts`, `csharp-combo.test.ts` and `nuget-licence-audit.test.ts` cover the generator and the harness
+helpers.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;
@@ -598,7 +615,7 @@ calendar version (TypeScript started at `2026.12.1`) and its own `changelog.yaml
    switch in `packages/generator/src/generate.ts`. It must stay pure (no `fs`, `path`, `process`) and derive the
    template flags generically (`has.<id>`), without option ids in code.
 5. **Harness runner.** Combos `harness/combos/<prefix>-*.json` with `"language": "<id>"`; `harness/run-harness.mjs`
-   picks the runner by the combo's language (`runNodeCombo` for TypeScript, `runPythonCombo` for Python). Every
+   picks the runner by the combo's language (`runNodeCombo` for TypeScript, `runPythonCombo` for Python, `runCsharpCombo` for C#). Every
    selectable option must be in some combo of its language.
 6. **App bundle.** The wizard bundles every `catalog/*` and `templates/*` folder by itself
    (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); check the language picker, a ZIP download
@@ -643,4 +660,4 @@ touches the catalog, the harness combos, the engine or the CLI. It compares the 
 it also checks the `verifiedAt` of new and re-versioned options. Every problem appears as an annotation on the
 file and line in the "Files changed" tab, and the job summary lists the problems and the added, changed and removed
 options, steps, starters and presets. The regular CI (`ci.yml`) runs the unit tests, the web app tests and the full
-harness on Linux and Windows (on Windows in two shards, `HARNESS_SHARD`).
+harness on Linux and Windows (three shards on each, `HARNESS_SHARD`; plan 10a).

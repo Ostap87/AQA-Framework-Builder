@@ -1,0 +1,25 @@
+# Build output
+bin/
+obj/
+*.user
+
+# Test results and reports
+TestResults/
+allure-results/
+allure-report/
+logs/
+
+# Reqnroll code-behind (generated under obj/ by Directory.Build.props; never committed)
+*.feature.cs
+
+# Local environment and secrets: never commit
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.vs/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

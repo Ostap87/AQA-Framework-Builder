@@ -1,0 +1,52 @@
+id: dotnetenv
+step: config
+name: DotNetEnv (.env files)
+summary:
+  en: >-
+    DotNetEnv 3.2.0 loads a local .env file into the environment variables before the settings are built, without
+    overriding variables that are already set; .env is ignored by git and .env.example documents the keys.
+  uk: >-
+    DotNetEnv 3.2.0 завантажує локальний файл .env у змінні середовища перед збиранням налаштувань, не перезаписуючи
+    вже задані змінні; .env ігнорується git, а .env.example описує ключі.
+details:
+  en: >-
+    Why chosen: secrets such as passwords stay out of appsettings.json and out of git, yet a tester sets them once per
+    machine in a plain file; CI sets the same TEST_ variables as secrets. What is generated: .env.example with the TEST_
+    keys, the .env line in .gitignore and the call Env.NoClobber().TraversePath().Load() in Config/TestSettings.cs. MIT.
+    DotNetEnv 3.2.0 depends on Microsoft.Extensions.Configuration 1.1.2 (the old .NET Library EULA), so the project
+    references Microsoft.Extensions.Configuration 11.0.1 (MIT) directly to lift it.
+    When not: the machines already get the variables from a vault or the shell profile.
+  uk: >-
+    Чому обирають: секрети на кшталт паролів лишаються поза appsettings.json і поза git, а тестувальник задає їх один
+    раз на машину у простому файлі; CI задає ті самі змінні TEST_ як секрети. Що генерується: .env.example з ключами
+    TEST_, рядок .env у .gitignore і виклик Env.NoClobber().TraversePath().Load() у Config/TestSettings.cs. MIT.
+    DotNetEnv 3.2.0 залежить від Microsoft.Extensions.Configuration 1.1.2 (стара .NET Library EULA), тому проєкт прямо
+    посилається на Microsoft.Extensions.Configuration 11.0.1 (MIT), щоб підняти її версію. Коли
+    не підходить: машини вже отримують змінні зі сховища секретів або з профілю оболонки.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: The NuGet package declares its licence as a file (MIT), not as an SPDX expression.
+    uk: Пакет NuGet оголошує ліцензію файлом (MIT), а не SPDX-виразом.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 3.2.0
+    artifacts: []
+    nuget:
+      - id: DotNetEnv
+        version: 3.2.0
+      - id: Microsoft.Extensions.Configuration
+        version: 11.0.1
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/DotNetEnv/3.2.0
+  - https://github.com/tonerdo/dotnet-env
+docsUrl: https://github.com/tonerdo/dotnet-env#readme
+githubRepo: tonerdo/dotnet-env

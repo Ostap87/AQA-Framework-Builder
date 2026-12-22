@@ -1,0 +1,49 @@
+id: agents-md
+step: patterns
+name: AGENTS.md (instructions for AI coding agents)
+summary:
+  en: >-
+    AGENTS.md at the project root tells AI coding agents (GitHub Copilot, Codex, Cursor, Gemini CLI and others) how to
+    build, format and run the tests with dotnet, where each layer lives and which conventions to keep; CLAUDE.md
+    imports it for Claude Code.
+  uk: >-
+    AGENTS.md у корені проєкту пояснює агентам ШІ для програмування (GitHub Copilot, Codex, Cursor, Gemini CLI та
+    іншим), як зібрати, відформатувати й запустити тести через dotnet, де лежить кожен шар і яких домовленостей
+    дотримуватися; CLAUDE.md імпортує його для Claude Code.
+details:
+  en: >-
+    Why chosen: AGENTS.md is the open, tool-neutral instruction file that most coding agents read, so an agent that
+    adds a test follows the generated structure (page objects, API clients, the base test, categories, the settings
+    class) instead of guessing; it is the AGENTS.md option of the other catalogs. The file is written for this
+    selection only (dotnet build, dotnet test, dotnet format, the folders of the layout), names no package versions
+    (they live in Directory.Packages.props), and stays under 8 KiB. CLAUDE.md holds the import line @AGENTS.md for
+    Claude Code versions that read only CLAUDE.md. When not: nobody on the team uses a coding agent - delete both files
+    or clear the option. Free, no paid plan.
+  uk: >-
+    Чому обирають: AGENTS.md — відкритий, не прив'язаний до інструмента файл інструкцій, який читає більшість агентів
+    для програмування, тож агент, що додає тест, дотримується згенерованої структури (сторінкові об'єкти,
+    API-клієнти, базовий тест, категорії, клас налаштувань), а не вгадує; це опція AGENTS.md з інших каталогів. Файл
+    пишеться лише для цього вибору (dotnet build, dotnet test, dotnet format, теки структури), не називає версій
+    пакетів (вони в Directory.Packages.props) і має менше 8 КіБ. CLAUDE.md містить рядок імпорту @AGENTS.md для
+    версій Claude Code, які читають лише CLAUDE.md. Коли не підходить: ніхто в команді не користується агентами —
+    видаліть обидва файли або зніміть опцію. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the two Markdown files are generated into your project.
+    uk: Жодна бібліотека не додається; два файли Markdown генеруються у ваш проєкт.
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [agents-md]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://agents.md/
+  - https://code.claude.com/docs/en/memory
+docsUrl: https://agents.md/

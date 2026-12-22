@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import {
   buildButton,
   cliZip,
+  CS_STEP_TITLES,
   download,
   downloadBytes,
   exportSelection,
@@ -292,6 +293,41 @@ test('Python (plan 9a): pick the language, step through, and the ZIP has pyproje
 
   const exported = await exportSelection(page);
   expect((exported.selection as { language?: string }).language).toBe('python');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('C# (plan 10a): pick the language, step through, and the ZIP has the .slnx, global.json and CPM, as the CLI builds it', async ({ page }) => {
+  expect(CS_STEP_TITLES).toContain('CI/CD');
+  await openApp(page);
+  await picker(page).getByText('C#', { exact: true }).click();
+  await expect(picker(page).getByRole('radio', { name: 'C#' })).toBeChecked();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expectSteps(page, CS_STEP_TITLES);
+  await expect(stepHeading(page)).toHaveText(CS_STEP_TITLES[0]!);
+  await expect(page.getByRole('region', { name: 'Start from a preset' }).getByRole('button')).toHaveText(['Minimal']);
+  for (const title of CS_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    if (title === 'CI/CD') await expect(page.getByRole('checkbox', { name: /^GitHub Actions/ })).toBeChecked();
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  // Plan 10a: single structure only, so no structure choice; no Maven fields.
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Group ID' })).toHaveCount(0);
+  await expect(page.locator('.file-tree')).toContainText('MyTestFramework.slnx');
+
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const zip = await download(page, buildButton(page));
+  expect(zip.suggestedFilename()).toBe('my-test-framework.zip');
+  const uiBytes = await downloadBytes(zip);
+  expect(JSON.parse(zipTexts(uiBytes, '/global.json')) as unknown).toMatchObject({ sdk: { version: '10.0.100' }, test: { runner: 'VSTest' } });
+  expect(zipTexts(uiBytes, '/Directory.Packages.props')).toContain('<PackageVersion Include="Microsoft.Playwright.NUnit"');
+  const stamp = JSON.parse(zipTexts(uiBytes, '/framework-builder.json')) as { selection: { language?: string } };
+  expect(stamp.selection.language).toBe('csharp');
+
+  const exported = await exportSelection(page);
+  expect((exported.selection as { language?: string }).language).toBe('csharp');
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 

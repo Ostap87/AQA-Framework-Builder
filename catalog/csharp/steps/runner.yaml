@@ -1,0 +1,16 @@
+id: runner
+order: 3
+title:
+  en: Test runner
+  uk: Тест-раннер
+learn:
+  en: >-
+    A test framework finds the test methods, runs them and reports what passed and what failed. Attributes mark a
+    class as tests ([TestFixture]), a method as a test ([Test]) and a fast check as smoke ([Category("Smoke")]);
+    dotnet test runs them through the VSTest adapter of the framework and writes TRX and JUnit XML results.
+  uk: >-
+    Тестовий фреймворк знаходить тестові методи, запускає їх і повідомляє, що пройшло, а що впало. Атрибути позначають
+    клас як тести ([TestFixture]), метод як тест ([Test]), а швидку перевірку як smoke ([Category("Smoke")]); dotnet
+    test запускає їх через VSTest-адаптер фреймворку й пише результати у форматах TRX і JUnit XML.
+select: single
+required: true

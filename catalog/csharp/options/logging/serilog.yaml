@@ -1,0 +1,53 @@
+id: serilog
+step: logging
+name: Serilog
+summary:
+  en: >-
+    Serilog 4.4.2 writes structured logs to the console and to logs/tests-<date>.log, behind the ILogger of
+    Microsoft.Extensions.Logging (Serilog.Extensions.Logging) with source-generated log messages.
+  uk: >-
+    Serilog 4.4.2 пише структуровані логи в консоль і в logs/tests-<дата>.log через ILogger з
+    Microsoft.Extensions.Logging (Serilog.Extensions.Logging) зі згенерованими під час компіляції повідомленнями.
+details:
+  en: >-
+    Why chosen: the most widely used structured logger for .NET; a log line keeps its values as fields, so a failed run
+    shows which user or URL a step used. What is generated: Support/Logging.cs (the Serilog configuration with the
+    console and a daily file sink shared by parallel tests) and Support/LogMessages.cs ([LoggerMessage] methods that the
+    API clients and the base test call). The packages are Serilog 4.4.2, Serilog.Sinks.Console 6.1.2,
+    Serilog.Sinks.File 8.0.0 and Serilog.Extensions.Logging 11.0.1. Apache-2.0. When not: NUnit's TestContext output is
+    enough; without this option the framework writes its few messages there.
+  uk: >-
+    Чому обирають: найпоширеніший структурований логер для .NET; рядок логу зберігає значення як поля, тож упалий
+    запуск показує, якого користувача чи яку URL-адресу використав крок. Що генерується: Support/Logging.cs
+    (конфігурація Serilog з консоллю й щоденним файловим приймачем, спільним для паралельних тестів) і
+    Support/LogMessages.cs (методи [LoggerMessage], які викликають API-клієнти й базовий тест). Пакети — Serilog 4.4.2,
+    Serilog.Sinks.Console 6.1.2, Serilog.Sinks.File 8.0.0 і Serilog.Extensions.Logging 11.0.1. Apache-2.0. Коли не
+    підходить: достатньо виводу TestContext у NUnit; без цієї опції фреймворк пише туди свої нечисленні повідомлення.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.4.2
+    artifacts: []
+    nuget:
+      - id: Serilog
+        version: 4.4.2
+      - id: Serilog.Extensions.Logging
+        version: 11.0.1
+      - id: Serilog.Sinks.Console
+        version: 6.1.2
+      - id: Serilog.Sinks.File
+        version: 8.0.0
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/Serilog/4.4.2
+  - https://github.com/serilog/serilog-extensions-logging
+docsUrl: https://serilog.net/
+githubRepo: serilog/serilog

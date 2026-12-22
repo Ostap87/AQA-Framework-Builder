@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { loadOptionFiles } from '../fs-catalog.ts';
-import { catalogLanguageOf } from '../language-support.ts';
+import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { httpMavenClient } from '../freshness/maven.ts';
 import { httpNpmClient } from '../freshness/npm.ts';
@@ -71,7 +71,9 @@ export async function statusCommand(argv: string[], deps: StatusDeps): Promise<n
   }
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
-  const registry = packageRegistryOf(await catalogLanguageOf(dir));
+  const language = await catalogLanguageOf(dir);
+  rejectUnsupportedLanguage('status', language, 'catalogs', `review the NuGet packages and GitHub repositories of ${dir} by hand.`);
+  const registry = packageRegistryOf(language);
   const files = await loadOptionFiles(dir);
   const env = deps.env ?? process.env;
   const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'] || undefined;

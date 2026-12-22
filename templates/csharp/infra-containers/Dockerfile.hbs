@@ -1,0 +1,15 @@
+# The tests in a container: docker compose run --rm tests (the smoke tests on the {{defaultEnv}} environment), or
+#   docker build -t {{cs.name}}-tests . && docker run --rm --init --ipc=host {{cs.name}}-tests
+# The .NET SDK image has PowerShell, which runs Playwright's install script; it installs the browser of the default run
+# ({{cs.browsers.first.browserName}}) with its system dependencies. compose.yaml clears PW_CHANNEL: no installed Edge or Chrome here.
+FROM mcr.microsoft.com/dotnet/sdk:{{runtimeVersion}}.0
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+WORKDIR /tests
+# The restore layer changes only with the SDK, the package versions or the project file.
+COPY global.json Directory.Build.props Directory.Packages.props {{cs.solution}} ./
+COPY {{cs.testsDir}}/{{cs.testsProject}}.csproj {{cs.testsDir}}/
+RUN dotnet restore
+COPY . .
+RUN dotnet build --no-restore
+RUN pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps {{cs.browsers.first.browserName}}
+CMD ["dotnet", "test", "--no-build", "--filter", "Category=Smoke"]

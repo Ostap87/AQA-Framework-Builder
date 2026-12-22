@@ -181,6 +181,21 @@
 //   `node harness/build-times.mjs --language python` turns into catalog/python/build-time.json. With
 //   HARNESS_PYTHON_PACKAGE_MANAGER=uv|poetry|pip every Python combo runs with that package manager instead of its own
 //   (uv: no buildtool option; Poetry, pip: the buildtool option that pins it), so one combo can be timed with each.
+// - C# combos (`"language": "csharp"`, files cs-*.json; plan 10a, section 5.3) run in `runCsharpCombo`: the same
+//   generation (and secret scan), then the .NET SDK of HARNESS_DOTNET (else `dotnet` on PATH; without one the combo SKIPs,
+//   FAILs with HARNESS_REQUIRE_ALL=1) runs `dotnet restore` (NUGET_PACKAGES from HARNESS_NUGET_PACKAGES when set), the
+//   licence audit of every resolved package of each test project (harness/nuget-licence-audit.mjs: SPDX expressions of
+//   the allow-list, licence files only with a known text hash, a denied id FAILs), `dotnet build --no-restore
+//   -warnaserror`, `dotnet format --verify-no-changes`, a smoke run (`dotnet test --no-build --filter Category=Smoke`)
+//   and a full run, each with the JUnit logger into <out>/<combo>.<run>/. The executed tests are counted from those
+//   reports (an empty `<testsuites />` counts 0); any non-zero exit code (-1 included) FAILs, and so does a smoke run of 0
+//   tests unless `smokeTestsMax: 0` allows it (a project without examples). With Allure chosen, the full run must leave
+//   allure-results when it executed tests. Environment: ENV=dev, PW_CHANNEL as for TypeScript combos (Playwright's chromium with that channel).
+//   Firefox and WebKit of the browsers step run a further smoke run each, after the project's `playwright.ps1 install`
+//   (pwsh; into HARNESS_PLAYWRIGHT_BROWSERS when set), only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1; a
+//   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
+//   HARNESS_DOCKER=1 the compose file and the image are checked as for TypeScript combos. `expect` keys: smokeTestsMin/Max,
+//   fullTestsMin/Max, fullRunExceedsSmoke, container.
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -188,6 +203,10 @@ import {
 import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
+import {
+  csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
+} from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
   defaultBrowserChannel, demoSutPort, GATLING_DRY_BUILD, gatlingSourcesFolder, harnessBrowserDownloads, harnessPackageManager, jestFormatExecutedTests,
@@ -203,6 +222,7 @@ import {
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
   withPythonPackageManager,
 } from './python-combo.mjs';
+import { assetsPackagesFolder, auditAssets } from './nuget-licence-audit.mjs';
 import { nothingToRun, parseShard, shardCombos } from './shard.mjs';
 import { comboTimeoutMinutes, createComboGuard, currentGuard, probeSync, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
@@ -1396,6 +1416,177 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   };
 }
 
+/**
+ * The dotnet SDK the global.json of a generated C# project selects (`dotnet --version` in the project folder), or a
+ * reason to skip: no SDK, or none matching global.json.
+ */
+function dotnetSdkFor(projectDir, env) {
+  const dotnet = dotnetExecutable(env);
+  const result = probeSync(dotnet, ['--version'], { cwd: projectDir, env, encoding: 'utf8' });
+  if (result.error) return { skip: `the .NET SDK did not run (${dotnet}: ${result.error.message}); set HARNESS_DOTNET or put dotnet on PATH` };
+  if (result.status !== 0) {
+    const reason = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim().split(/\r?\n/).find((l) => l.trim() !== '') ?? `exit code ${result.status}`;
+    return { skip: `no .NET SDK matches the project's global.json (${dotnet} --version: ${reason})` };
+  }
+  return { dotnet, version: result.stdout.trim() };
+}
+
+/** Runs a C# combo (plan 10a, section 5.3; see the header). */
+async function runCsharpCombo(name) {
+  const { selection, expect } = readCombo(join(COMBOS_DIR, `${name}.json`));
+  const problems = csharpExpectProblems(expect);
+  if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
+  if (selection.project?.artifactId !== name) {
+    return { result: 'FAIL', note: `project.artifactId must equal the combo name "${name}"` };
+  }
+  const projectDir = join(OUT_DIR, name);
+  const logPath = join(OUT_DIR, `${name}.log`);
+  rmSync(projectDir, { recursive: true, force: true });
+  rmSync(logPath, { force: true });
+  mkdirSync(OUT_DIR, { recursive: true });
+  const selectionPath = join(OUT_DIR, `${name}.selection.json`);
+  writeFileSync(selectionPath, `${JSON.stringify(selection, null, 2)}\n`);
+  const generated = await runLogged(process.execPath, [CLI, 'generate', '--selection', selectionPath, '--out', OUT_DIR], { cwd: REPO_ROOT }, logPath);
+  if (generated.code !== 0) return { result: 'FAIL', note: 'generation failed', logPath };
+  const fail = (note) => ({ result: 'FAIL', note, logPath });
+
+  if (GITLEAKS) {
+    const scan = await runLogged(GITLEAKS, ['dir', projectDir, '--no-banner', '--redact'], { cwd: projectDir }, logPath);
+    if (scan.code !== 0) {
+      return fail(scan.error ? `gitleaks did not run: ${scan.error}` : `gitleaks found secrets in the generated project (exit code ${scan.code})`);
+    }
+  }
+  const harnessDotnet = process.env.HARNESS_DOTNET ? resolvePath(process.env.HARNESS_DOTNET) : undefined;
+  const baseEnv = dotnetEnvironment({ ...process.env, ...(harnessDotnet ? { HARNESS_DOTNET: harnessDotnet } : {}) });
+  const sdk = dotnetSdkFor(projectDir, baseEnv);
+  if (sdk.skip) {
+    return REQUIRE_ALL
+      ? fail(`would SKIP, but HARNESS_REQUIRE_ALL=1 requires every combo to run: ${sdk.skip}`)
+      : { result: 'SKIP', note: sdk.skip, logPath };
+  }
+  // QA 10a L-7: the SDK in the console, the log and every note (a PASS lists it first), so a version drift shows.
+  console.log(`  .NET SDK ${sdk.version} (${sdk.dotnet})`);
+  appendLog(logPath, `--- .NET SDK ${sdk.version} (${sdk.dotnet})`);
+  const failWithSdk = (note) => fail(`${note} (.NET SDK ${sdk.version})`);
+  // An empty browsers directory: the runs prove PW_CHANNEL is honoured, no downloaded Chromium can stand in for it.
+  const browsersDir = join(OUT_DIR, `${name}.browsers`);
+  rmSync(browsersDir, { recursive: true, force: true });
+  mkdirSync(browsersDir, { recursive: true });
+  try {
+    return await runCsharpProject({ name, expect, selection, sdk, baseEnv, projectDir, logPath, browsersDir, fail: failWithSdk });
+  } finally {
+    rmSync(browsersDir, { recursive: true, force: true });
+  }
+}
+
+/** The dotnet part of `runCsharpCombo`, in the generated project `projectDir`. */
+async function runCsharpProject({ name, expect, selection, sdk, baseEnv, projectDir, logPath, browsersDir, fail }) {
+  const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
+  const env = { ...baseEnv, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir };
+  const exec = async (args, run, runEnv = env) => {
+    const outcome = await runLogged(sdk.dotnet, args, { cwd: projectDir, env: runEnv }, logPath);
+    const problem = dotnetExitProblem(outcome, run);
+    return problem ? fail(problem) : undefined;
+  };
+  const counts = [`.NET SDK ${sdk.version}`];
+  const testDirs = testProjectDirs(projectDir);
+  if (testDirs.length === 0) return fail('the project has no test project (tests/<Name>.Tests/*.csproj)');
+  const tfm = targetFrameworkOf(readFileSync(join(projectDir, 'Directory.Build.props'), 'utf8'));
+  if (!tfm) return fail('Directory.Build.props names no TargetFramework');
+
+  const restoreStarted = performance.now();
+  const restored = await exec(['restore', '--disable-build-servers'], 'dotnet restore');
+  if (restored) return restored;
+  const restoreSeconds = Number(((performance.now() - restoreStarted) / 1000).toFixed(1));
+  // Licence policy (section 2): every package of the resolved graph of every test project.
+  for (const dir of testDirs) {
+    const assets = JSON.parse(readFileSync(join(projectDir, dir, 'obj', 'project.assets.json'), 'utf8'));
+    const audit = auditAssets(assets, assetsPackagesFolder(assets), tfm);
+    appendLog(logPath, `> nuget-licence-audit ${dir}\n${audit.packages.map((p) => `${p.problem ? 'DENY' : 'ok  '} ${p.id} ${p.version}: ${p.licence}`).join('\n')}\n`);
+    if (audit.problems.length > 0) return fail(`licence audit: ${audit.problems.join('; ')}`);
+    counts.push(`licences: ${audit.packages.length} packages allowed`);
+  }
+  const built = await exec(dotnetBuildArgs(), 'dotnet build -warnaserror');
+  if (built) return built;
+  const formatted = await exec(['format', '--verify-no-changes', '--no-restore'], 'dotnet format --verify-no-changes');
+  if (formatted) return formatted;
+  counts.push('build -warnaserror, format clean');
+
+  // A counted run: its own results directory outside the project, the executed tests from its JUnit XML.
+  const countedRun = async (run, { filter, settings = [], runEnv = env }) => {
+    const resultsDir = join(OUT_DIR, `${name}.${run}`);
+    rmSync(resultsDir, { recursive: true, force: true });
+    const failed = await exec(dotnetTestArgs({ filter, resultsDir, settings }), `${run} run`, runEnv);
+    if (failed) return { failed };
+    try {
+      return { executed: csharpExecutedTests(junitReportsIn(resultsDir).map((path) => readFileSync(path, 'utf8'))) };
+    } catch (error) {
+      return { failed: fail(`the ${run} run's JUnit XML report: ${error instanceof Error ? error.message : error}`) };
+    }
+  };
+  const playwright = existsSync(join(projectDir, testDirs[0], 'bin', 'Debug', tfm, 'playwright.ps1'));
+  // The main runs use Playwright's chromium name with the PW_CHANNEL channel (Directory.Build.props), whatever the first
+  // browser of the browsers step is; the other browsers get runs of their own below.
+  const mainSettings = playwright ? ['Playwright.BrowserName=chromium'] : [];
+  const smokeStarted = performance.now();
+  const smoke = await countedRun('smoke', { filter: 'Category=Smoke', settings: mainSettings });
+  const smokeSeconds = Number(((performance.now() - smokeStarted) / 1000).toFixed(1));
+  if (smoke.failed) return smoke.failed;
+  const allure = (selection.choices?.reports ?? []).includes('allure');
+  const allureDirs = testDirs.map((dir) => join(projectDir, dir, 'bin', 'Debug', tfm, 'allure-results'));
+  for (const dir of allureDirs) rmSync(dir, { recursive: true, force: true });
+  const full = await countedRun('full', { settings: mainSettings });
+  if (full.failed) return full.failed;
+  counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
+  const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
+  if (countProblem) return fail(countProblem);
+  if (allure && full.executed > 0) {
+    // Allure.NUnit writes a result per test, also for the descendants of BaseTest without an attribute of their own;
+    // without tests (no examples) it writes no folder.
+    const empty = allureDirs.find((dir) => !existsSync(dir) || readdirSync(dir).filter((f) => f.endsWith('-result.json')).length < full.executed);
+    if (empty) return fail(`allure-results holds fewer results than the ${full.executed} tests of the full run (${empty})`);
+    counts.push('allure-results');
+  }
+  const downloads = csharpBrowserRuns(selection.choices);
+  if (downloads.length > 0 && playwright) {
+    if (playwrightDownloadsAllowed(process.env)) {
+      const script = join(projectDir, testDirs[0], 'bin', 'Debug', tfm, 'playwright.ps1');
+      // Playwright's own browsers, no channel; in the CI cache folder when there is one.
+      const browserEnv = { ...env, PW_CHANNEL: '', PLAYWRIGHT_BROWSERS_PATH: downloadedBrowsersPath(process.env, browsersDir) };
+      const installed = await runLogged('pwsh', playwrightInstallArgs(script, downloads), { cwd: projectDir, env: browserEnv }, logPath);
+      if (installed.code !== 0) return fail(installed.error ? `pwsh: ${installed.error}` : `playwright.ps1 install ${downloads.join(' ')}: exit code ${installed.code}`);
+      for (const browser of downloads) {
+        const run = await countedRun(browser, { filter: 'Category=Smoke', settings: [`Playwright.BrowserName=${browser}`], runEnv: browserEnv });
+        if (run.failed) return run.failed;
+        if (run.executed !== smoke.executed) return fail(`the ${browser} smoke run executed ${run.executed} tests, the smoke run ${smoke.executed}`);
+      }
+      counts.push(`smoke in ${downloads.join(', ')}`);
+    } else {
+      console.log(`  ${downloads.join(', ')} runs skipped (downloads only on CI or with HARNESS_PLAYWRIGHT_INSTALL=1)`);
+      counts.push(`${downloads.join(', ')} runs skipped`);
+    }
+  }
+  const containerFiles = existsSync(join(projectDir, 'Dockerfile'));
+  if (Boolean(expect?.container) !== containerFiles) {
+    return fail(`expect.container must be set exactly when the project has a Dockerfile (Dockerfile: ${containerFiles ? 'yes' : 'no'})`);
+  }
+  if (containerFiles) {
+    if (RUN_DOCKER) {
+      if (existsSync(join(projectDir, 'compose.yaml'))) {
+        const config = await runLogged('docker', ['compose', 'config', '-q'], { cwd: projectDir }, logPath);
+        if (config.code !== 0) return fail(`docker compose config failed (exit code ${config.code})`);
+      }
+      const problem = await containerSmoke(`harness-${name}`, ['--init', '--ipc=host'], projectDir, logPath);
+      if (problem) return fail(problem);
+      counts.push('container: smoke passed');
+    } else {
+      console.log('  container check skipped (HARNESS_DOCKER not set)');
+      counts.push('container check skipped');
+    }
+  }
+  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, smokeSeconds } };
+}
+
 function allCombos() {
   return readdirSync(COMBOS_DIR)
     .filter((f) => f.endsWith('.json'))
@@ -1475,7 +1666,7 @@ async function main() {
     let outcome;
     try {
       const language = comboLanguage(name);
-      const run = language === 'typescript' ? runNodeCombo : language === 'python' ? runPythonCombo : runCombo;
+      const run = language === 'typescript' ? runNodeCombo : language === 'python' ? runPythonCombo : language === 'csharp' ? runCsharpCombo : runCombo;
       const limited = await withTimeLimit(() => run(name), { ms: timeoutMinutes * 60_000, guard });
       if (limited.timedOut) {
         outcome = {
@@ -1525,10 +1716,13 @@ function writeTimings(rows) {
   // Plan 9i (N4): Python combos likewise under `python`.
   const py = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.pythonTiming !== undefined).map((r) => [r.name, r.pythonTiming]));
   const python = Object.keys(py).length === 0 ? {} : { python: py };
+  // Plan 10a: C# combos likewise under `csharp` (restore and first smoke-run seconds).
+  const cs = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.csharpTiming !== undefined).map((r) => [r.name, r.csharpTiming]));
+  const csharp = Object.keys(cs).length === 0 ? {} : { csharp: cs };
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(
     join(OUT_DIR, 'timings.json'),
-    `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos, ...typescript, ...python }, null, 2)}\n`,
+    `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos, ...typescript, ...python, ...csharp }, null, 2)}\n`,
   );
 }
 

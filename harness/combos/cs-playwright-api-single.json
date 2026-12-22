@@ -1,0 +1,63 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Playwright Api Single",
+    "artifactId": "cs-playwright-api-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csplaywrightapisingle",
+    "version": "0.1.0",
+    "description": "Playwright web tests with the Playwright API client instead of RestSharp, NUnit assertions and DotNetEnv only",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "playwright-api"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "minimal",
+  "order": 1,
+  "title": {
+    "en": "Minimal",
+    "uk": "Мінімальний"
+  },
+  "summary": {
+    "en": "The smallest project: .NET 10 and NUnit with the ADRs of its choices, as one test project, with no browser, API client or CI.",
+    "uk": "Найменший проєкт: .NET 10 і NUnit з ADR щодо його виборів, одним тестовим проєктом, без браузера, API-клієнта й CI."
+  },
+  "harnessCombo": "cs-starter-minimal-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

@@ -2,6 +2,7 @@ import Ajv2020Module from 'ajv/dist/2020.js';
 import type { Catalog, Criterion, Option, OptionId, StepId } from './types.ts';
 import { autoIncludeRefs } from './auto-include.ts';
 import { validateChangelog } from './changelog.ts';
+import { deniedNuGetPackage } from './nuget.ts';
 import { hasMalformedToken, tokenPlugins } from './texts.ts';
 
 // ajv ships CommonJS; under NodeNext the class is the module's `default` property.
@@ -558,6 +559,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     const allowed = catalog.language === 'python' ? /^(uv|poetry|pip)@/ : /^(pnpm|yarn)@[0-9]+\.[0-9]+\.[0-9]+$/;
     const names = catalog.language === 'python' ? 'uv, poetry or pip' : 'pnpm or yarn with a major.minor.patch version';
     for (const option of catalog.options) {
+      if (catalog.language === 'csharp') break; // 3c2 reports any package manager of a C# option
       (option.versions ?? []).forEach((variant, vi) => {
         if (variant.packageManager === undefined || allowed.test(variant.packageManager)) return;
         issues.push({
@@ -593,6 +595,72 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         });
       });
     });
+  }
+
+  // 3c2. NuGet packages (C# catalog, plan 10a): a `nuget` list only in a C# catalog and `packages` never in one; one
+  // version per package id (NuGet ids are case-insensitive, and Directory.Packages.props has one PackageVersion per id);
+  // a stable release (R-C11: no prerelease); never a package of the licence deny-list (plan 10a, §2), by exact id; and
+  // no package manager (envFiles is reported by 3b4b).
+  {
+    const csharp = catalog.language === 'csharp';
+    const nugetVersions = new Map<string, { option: Option; version: string }[]>();
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        if (!csharp && variant.nuget !== undefined) {
+          issues.push({
+            optionId: option.id,
+            message: `option ${option.id} has NuGet packages; only an option of a C# catalog adds NuGet packages`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'nuget')),
+          });
+        }
+        if (!csharp) return;
+        if (variant.packages !== undefined) {
+          issues.push({
+            optionId: option.id,
+            message: `option ${option.id} has packages; a C# option lists its NuGet packages under nuget`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'packages')),
+          });
+        }
+        if (variant.packageManager !== undefined) {
+          issues.push({
+            optionId: option.id,
+            message: `option ${option.id} selects a package manager; a C# project always uses dotnet and NuGet`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'packageManager')),
+          });
+        }
+        (variant.nuget ?? []).forEach((p, pi) => {
+          const pointer = jsonPointer('versions', vi, 'nuget', pi);
+          const denied = deniedNuGetPackage(p.id);
+          if (denied !== undefined) {
+            issues.push({
+              optionId: option.id,
+              message: `NuGet package ${p.id} is not allowed: ${denied}`,
+              ...at('option', option.id, `${pointer}/id`),
+            });
+          }
+          if (!/^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$/.test(p.version)) {
+            issues.push({
+              optionId: option.id,
+              message: `NuGet package ${p.id} has the version ${p.version}; a C# option pins a stable release (major.minor.patch, no prerelease)`,
+              ...at('option', option.id, `${pointer}/version`),
+            });
+          }
+          if (variant.label !== 'current') return;
+          const key = p.id.toLowerCase();
+          const earlier = nugetVersions.get(key) ?? [];
+          nugetVersions.set(key, [...earlier, { option, version: p.version }]);
+          const first = earlier.find((e) => !alternatives(e.option, option));
+          if (first !== undefined && first.version !== p.version) {
+            issues.push({
+              code: 'packageVersionConflict',
+              optionId: option.id,
+              message: `NuGet package ${p.id} is requested in version ${first.version} by '${first.option.id}' and ${p.version} by '${option.id}'; every option must use one version`,
+              ...at('option', option.id, `${pointer}/version`),
+            });
+          }
+        });
+      });
+    }
   }
 
   // 3d. An npm script names a project file only as {{path:<single-module path>}} (plan 7c) and a command of the package

@@ -1,0 +1,27 @@
+id: infrastructure
+order: 24
+title:
+  en: Infrastructure
+  uk: Інфраструктура
+learn:
+  en: >-
+    Infrastructure is what the tests need around them: containers that run the tests the same way everywhere, and
+    remote browsers on a server or in a cloud.
+  uk: >-
+    Інфраструктура — це все, що потрібно тестам довкола: контейнери, у яких тести йдуть однаково всюди, і віддалені
+    браузери на сервері чи в хмарі.
+select: multi
+required: false
+groups:
+  - id: containers
+    title:
+      en: "Containers"
+      uk: "Контейнери"
+defaults:
+  - id: local-browsers
+    title:
+      en: Local browsers
+      uk: Локальні браузери
+    summary:
+      en: Without a container the tests start the browsers of the machine; the smoke run always does.
+      uk: Без контейнера тести запускають браузери машини; smoke-запуск завжди так і робить.

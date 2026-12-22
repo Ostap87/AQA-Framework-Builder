@@ -13,5 +13,6 @@ export * from './build-time.ts';
 export * from './preset.ts';
 export * from './changelog.ts';
 export * from './texts.ts';
+export * from './nuget.ts';
 export * from './defaults.ts';
 export { autoIncludeRefs } from './auto-include.ts';
