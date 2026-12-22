@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { junitCounts, junitExecutedTests } from './python-combo.mjs';
 
 /** `expect` keys a C# combo may use. */
-export const CSHARP_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container'];
+export const CSHARP_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
-const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container'];
+const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container', 'docker'];
 
 /** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
 export function csharpExpectProblems(expect) {
@@ -106,6 +106,14 @@ export function csharpExecutedTests(reports) {
 /** The target framework (`net10.0`) of Directory.Build.props, or undefined. */
 export function targetFrameworkOf(props) {
   return /<TargetFramework>([^<]+)<\/TargetFramework>/.exec(props)?.[1]?.trim();
+}
+
+/**
+ * The project has Docker tests (plan 10f): its run settings leave the `Docker` category out of `dotnet test`
+ * (`<Where>cat != Docker</Where>`), so the combo must set `expect.docker` and the harness runs them on their own.
+ */
+export function csharpDockerTests(runsettings) {
+  return /<Where>\s*cat\s*!=\s*Docker\s*<\/Where>/.test(runsettings);
 }
 
 /** The project-relative folders of the test projects: the folders under tests/ with a *.csproj. */

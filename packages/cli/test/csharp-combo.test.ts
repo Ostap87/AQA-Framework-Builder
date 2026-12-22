@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CSHARP_EXPECT_KEYS,
   csharpBrowserRuns,
+  csharpDockerTests,
   csharpExecutedTests,
   csharpExpectProblems,
   dotnetEnvironment,
@@ -103,5 +104,12 @@ describe('harness/csharp-combo.mjs', () => {
     expect(playwrightDownloadsAllowed({ CI: 'true' })).toBe(true);
     expect(playwrightDownloadsAllowed({ HARNESS_PLAYWRIGHT_INSTALL: '1' })).toBe(true);
     expect(playwrightDownloadsAllowed({})).toBe(false);
+  });
+
+  it('finds the Docker tests from the Where line of the run settings and checks expect.docker', () => {
+    expect(csharpDockerTests('<RunSettings><NUnit><Where>cat != Docker</Where></NUnit></RunSettings>')).toBe(true);
+    expect(csharpDockerTests('<RunSettings><NUnit><NumberOfTestWorkers>4</NumberOfTestWorkers></NUnit></RunSettings>')).toBe(false);
+    expect(csharpExpectProblems({ docker: true })).toEqual([]);
+    expect(csharpExpectProblems({ docker: 1 })).toEqual(['"expect.docker" must be true or false']);
   });
 });

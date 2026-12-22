@@ -194,8 +194,10 @@
 //   Firefox and WebKit of the browsers step run a further smoke run each, after the project's `playwright.ps1 install`
 //   (pwsh; into HARNESS_PLAYWRIGHT_BROWSERS when set), only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1; a
 //   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
-//   HARNESS_DOCKER=1 the compose file and the image are checked as for TypeScript combos. `expect` keys: smokeTestsMin/Max,
-//   fullTestsMin/Max, fullRunExceedsSmoke, container.
+//   HARNESS_DOCKER=1 the compose file and the image are checked as for TypeScript combos. `docker` (plan 10f) must be set
+//   exactly when the run settings leave the Docker category out (`<Where>cat != Docker</Where>`); with HARNESS_DOCKER=1
+//   a docker run (`--filter Category=Docker`) must execute at least one test. `expect` keys: smokeTestsMin/Max,
+//   fullTestsMin/Max, fullRunExceedsSmoke, container, docker.
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -204,7 +206,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
-  csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  csharpBrowserRuns, csharpDockerTests, csharpExecutedTests, csharpExpectProblems, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
@@ -1569,6 +1571,25 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   const containerFiles = existsSync(join(projectDir, 'Dockerfile'));
   if (Boolean(expect?.container) !== containerFiles) {
     return fail(`expect.container must be set exactly when the project has a Dockerfile (Dockerfile: ${containerFiles ? 'yes' : 'no'})`);
+  }
+  // Plan 10f: the tests in the Docker category (left out of the runs above by the run settings) run on their own.
+  const dockerTests = testDirs.some((dir) => {
+    const path = join(projectDir, dir, '.runsettings');
+    return existsSync(path) && csharpDockerTests(readFileSync(path, 'utf8'));
+  });
+  if (Boolean(expect?.docker) !== dockerTests) {
+    return fail(`expect.docker must be set exactly when the run settings leave the Docker category out (Docker tests: ${dockerTests ? 'yes' : 'no'})`);
+  }
+  if (dockerTests) {
+    if (RUN_DOCKER) {
+      const docker = await countedRun('docker', { filter: 'Category=Docker', settings: mainSettings });
+      if (docker.failed) return docker.failed;
+      if (docker.executed === 0) return fail('the docker run (dotnet test --filter Category=Docker) executed no test');
+      counts.push(`docker: ${docker.executed} tests`);
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
+    }
   }
   if (containerFiles) {
     if (RUN_DOCKER) {

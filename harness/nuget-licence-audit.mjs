@@ -40,8 +40,15 @@ export const ALLOWED_SPDX = new Set([
 export const LICENCE_FILES = {
   'allure.net.commons': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
   'allure.nunit': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
+  // Azure.Storage.Blobs: the Apache License 2.0 and a FlatBuffers notice under the same licence.
+  'apache.arrow': { c5ef729c88c86a308dc10edf8942d6f110fabe2cd8896e79764a761bed197999: 'Apache-2.0' }, // 22.1.0
+  // OPCFoundation.NetStandard.Opc.Ua: its in-memory cache.
+  'bitfaster.caching': { fa13bb6ca4a74cdce026bfaae8ac74e11ea128fe83a622f4caeac769b53f5c07: 'MIT' }, // 2.6.1
   bogus: { '1fab9d14e83e0f391a1eb6e2de18e0c765eec61cf79e9c84fc45d71211f89e48': 'MIT' }, // 35.6.5
   dotnetenv: { '9ab3a3fef75e67f4181deacce686585dbc552cb80ed5c692ce86ce2344df5bf6': 'MIT' }, // 3.2.0
+  mqttnet: { '01a613e51d4ba57ad429bf47d32d2a9736bd1c990f15bf01204b9a0391b726c0': 'MIT' }, // 5.2.0.1603
+  'mqttnet.server': { '01a613e51d4ba57ad429bf47d32d2a9736bd1c990f15bf01204b9a0391b726c0': 'MIT' }, // 5.2.0.1603
+  nmodbus: { '7d15d39dea4b2a77678af77569496ca6ab6e53d29014f4b7fe90e64729ca6f32': 'MIT' }, // 3.0.83
   // The native SQLite of EF Core Sqlite 11 on net11.0 (SQLitePCLRaw 3.x): public domain, the one exception (D-17).
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
 };
