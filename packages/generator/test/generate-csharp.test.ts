@@ -439,6 +439,8 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
       if (ci === 'jenkins') expect(content).toContain("CI = 'true'");
       if (ci === 'teamcity') expect(content.match(/param\("env\.CI", "true"\)/g)).toHaveLength(2);
       if (['gitlab-ci', 'bitbucket-pipelines', 'circleci'].includes(ci)) expect(content, ci).toContain('google-chrome-stable');
+      // C-1: the nightly run of Bitbucket skips the format check, as the other CIs do.
+      if (ci === 'bitbucket-pipelines') expect(content.slice(content.indexOf('nightly-full:'))).not.toContain('dotnet format');
       for (const other of Object.values(files)) if (other !== path) expect(tree.has(other), `${ci}: ${other}`).toBe(false);
     }
   });

@@ -1,7 +1,7 @@
 # Bitbucket Pipelines for {{project.name}}; the steps run in the .NET {{runtimeVersion}} SDK image (global.json).
 # - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
-# - custom pipeline "nightly-full": the full suite (dotnet test); schedule it in Pipelines > Schedules (for example daily)
+# - custom pipeline "nightly-full": the full suite (dotnet test{{#if has.dotnetFormat}}, without the format check{{/if}}); schedule it in Pipelines > Schedules (for example daily)
 {{#if has.gitleaks}}
 # - pull requests: the secret scan of the git history with gitleaks (a parallel step)
 {{/if}}
@@ -109,3 +109,21 @@ pipelines:
       - step:
           <<: *tests
           name: Nightly full run
+{{#if cs.ci.format}}
+          # The tests step without the format check, which the pull requests run.
+          script:
+            - export ENV={{defaultEnv}} DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 TESTINGPLATFORM_TELEMETRY_OPTOUT=1
+{{#each cs.ci.build}}
+            - {{this}}
+{{/each}}
+{{#if cs.ci.install}}
+            - {{cs.ci.install}}
+{{/if}}
+{{#if cs.ci.chrome}}
+            - {{cs.ci.chrome}}
+{{/if}}
+            - |
+{{#each cs.ci.containerRun}}
+              {{this}}
+{{/each}}
+{{/if}}
