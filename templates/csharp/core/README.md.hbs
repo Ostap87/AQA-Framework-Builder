@@ -321,8 +321,8 @@ skips them, `dotnet test --filter Category=Docker` runs them (Docker Desktop or 
 {{/if}}
 {{#if has.visualComparator}}
 - **Visual comparison** (`Nonfunctional/VisualComparator.cs`): compares screenshots with the baselines in
-  `Tests/Nonfunctional/VisualBaselines/` (one per page, browser and operating system; commit them) and writes the
-  differences to `nonfunctional-reports/visual/`.
+  `{{cs.testsDir}}/Tests/Nonfunctional/VisualBaselines/` (one per page, browser and operating system; commit them) and
+  writes the differences to `nonfunctional-reports/visual/`.
 {{/if}}
 {{#if has.k6}}
 - **Load test with k6** (`Nonfunctional/K6Runner.cs`, `Nonfunctional/K6/*.k6.js`): runs a k6 script in the
