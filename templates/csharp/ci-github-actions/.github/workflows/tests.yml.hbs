@@ -149,9 +149,10 @@ jobs:
 
       # The tests that start a server or a tool in a container (dotnet test --filter Category=Docker): the Ubuntu runners
       # have Docker. They run with the full suite{{#if cs.browsers.matrix}}, in the first browser of the matrix only{{/if}}.
+      # Their JUnit file is {assembly}.docker.junit.xml, next to the one of the full suite instead of over it.
       - name: Run the Docker tests
         if: env.SUITE == 'full'{{#if cs.browsers.matrix}} && strategy.job-index == 0{{/if}}
-        run: dotnet test --no-build --blame-hang-timeout 5m --filter Category=Docker
+        run: dotnet test --no-build --blame-hang-timeout 5m --filter Category=Docker --logger "junit;LogFileName={assembly}.docker.junit.xml"
 {{/if}}
 
       - name: Upload the reports

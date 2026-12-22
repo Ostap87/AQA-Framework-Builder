@@ -404,7 +404,8 @@ smoke tests in it (the reports land in `./TestResults`). The demo application ru
 caches the NuGet packages{{#if has.web}} and the browsers{{/if}}, builds{{#if has.dotnetFormat}} with `-warnaserror`, checks the formatting{{/if}} and runs the smoke tests
 (the full run nightly and on demand){{#if cs.browsers.matrix}}, once per browser{{/if}}, then uploads the reports.
 {{#if cs.dockerTests}}
-The full run also runs the Docker tests (`--filter Category=Docker`).
+The full run also runs the Docker tests (`--filter Category=Docker`) with their own JUnit file,
+`<assembly>.docker.junit.xml`.
 {{/if}}
 {{#if has.nugetAudit}}
 It lists the packages with a known vulnerability and fails on one.

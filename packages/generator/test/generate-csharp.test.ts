@@ -296,10 +296,12 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
 describe('utilities, devices, non-functional checks and analyzers (plan 10f)', () => {
   const runsettings = (tree: FileTree): string => text(tree, [...tree.keys()].find((p) => p.endsWith('/.runsettings'))!);
 
-  it('leaves the Docker category out of dotnet test and runs it in its own CI step exactly with a container option', () => {
+  it('leaves the Docker category out of dotnet test and runs it in its own CI step, with its own JUnit file, exactly with a container option', () => {
     const docker = gen(combo('cs-utilities-docker-single'));
     expect(runsettings(docker)).toContain('<Where>cat != Docker</Where>');
-    expect(text(docker, '.github/workflows/tests.yml')).toContain('dotnet test --no-build --blame-hang-timeout 5m --filter Category=Docker');
+    expect(text(docker, '.github/workflows/tests.yml')).toContain(
+      'dotnet test --no-build --blame-hang-timeout 5m --filter Category=Docker --logger "junit;LogFileName={assembly}.docker.junit.xml"',
+    );
     const offline = gen(combo('cs-utilities-offline-single'));
     expect(runsettings(offline)).not.toContain('<Where>');
     expect(text(offline, '.github/workflows/tests.yml')).not.toContain('Category=Docker');
