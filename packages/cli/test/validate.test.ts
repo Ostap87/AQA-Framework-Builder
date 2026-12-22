@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -53,9 +53,13 @@ function edit(file: string, from: RegExp, to: string): void {
 describe('fb validate (plan 5c)', { timeout: 60_000 }, () => {
   it('passes on the real catalog with the real templates and harness combos', async () => {
     // Plan 7a: every language catalog of the repository, each verdict prefixed with its language (folder order).
+    // The C# catalog grows step by step (plan 10), so its step count is the number of its step files.
+    const csharpSteps = readdirSync(join(REPO, 'catalog', 'csharp', 'steps')).filter((n) => n.endsWith('.yaml')).length;
     const { code, lines } = await validate(REPO, []);
     expect(lines).toEqual([
-      expect.stringMatching(/^csharp: Catalog OK: \d+ options, 17 steps, 1 starters, 0 presets; \d+ harness combos\.$/),
+      expect.stringMatching(
+        new RegExp(`^csharp: Catalog OK: \\d+ options, ${csharpSteps} steps, 1 starters, 0 presets; \\d+ harness combos\\.$`),
+      ),
       expect.stringMatching(/^java: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
       expect.stringMatching(/^python: Catalog OK: \d+ options, 23 steps, 8 starters, 14 presets; \d+ harness combos\.$/),
       expect.stringMatching(/^typescript: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
