@@ -22,8 +22,8 @@ details:
     .runsettings, with web or API tests an assembly fixture that sets the base URL (and starts the demo app of the
     examples), with the Retries option [RetryFact] of xRetry.v3, and JunitXml.TestLogger 8.1.0, so every run writes
     TRX and JUnit XML results. The mtp-off package keeps dotnet test on VSTest like the other runners of this catalog.
-    Apache-2.0 (xRetry.v3: MIT). When not: you need Allure (Allure.Xunit supports xUnit v2 only; choose NUnit), or
-    your team already uses NUnit or MSTest.
+    Apache-2.0 (xRetry.v3: MIT). When not: you need Allure (it has no stable release for xUnit v3, only previews;
+    choose NUnit), or your team already uses NUnit or MSTest.
   uk: >-
     Чому обирають: xUnit.net — тестовий фреймворк самої команди .NET і багатьох open-source проєктів .NET; v3 запускає
     кожну тестову збірку окремим процесом, має асинхронні підготовку й прибирання (IAsyncLifetime), TestContext і
@@ -33,8 +33,8 @@ details:
     .runsettings, з web- або API-тестами фікстура збірки, яка задає базову URL-адресу (і запускає демозастосунок
     прикладів), з опцією Retries — [RetryFact] з xRetry.v3, і JunitXml.TestLogger 8.1.0, тож кожен запуск пише
     результати TRX і JUnit XML. Пакет mtp-off лишає dotnet test на VSTest, як і інші раннери цього каталогу.
-    Apache-2.0 (xRetry.v3 — MIT). Коли не підходить: потрібен Allure (Allure.Xunit підтримує лише xUnit v2; оберіть
-    NUnit) або команда вже використовує NUnit чи MSTest.
+    Apache-2.0 (xRetry.v3 — MIT). Коли не підходить: потрібен Allure (для xUnit v3 у нього немає стабільного релізу,
+    лише preview; оберіть NUnit) або команда вже використовує NUnit чи MSTest.
 status: active
 pricing:
   model: free

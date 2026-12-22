@@ -33,8 +33,12 @@ constraints:
   - type: conflictsWith
     options: [xunit-v3, mstest]
     reason:
-      en: Allure.NUnit works with NUnit only (Allure.Xunit supports xUnit v2, not v3, and Allure has no MSTest integration); choose NUnit.
-      uk: Allure.NUnit працює лише з NUnit (Allure.Xunit підтримує xUnit v2, а не v3, а інтеграції з MSTest в Allure немає); оберіть NUnit.
+      en: >-
+        Allure.NUnit works with NUnit only (Allure has no stable release for xUnit v3, only previews, and no MSTest
+        integration); choose NUnit.
+      uk: >-
+        Allure.NUnit працює лише з NUnit (для xUnit v3 в Allure немає стабільного релізу, лише preview, а інтеграції з
+        MSTest немає); оберіть NUnit.
     fixStep: runner
 default: true
 depth: full
