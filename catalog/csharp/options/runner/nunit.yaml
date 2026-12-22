@@ -19,7 +19,7 @@ details:
     on every test class (the scope Playwright supports), NUnit.NumberOfTestWorkers in .runsettings, with web or API
     tests a root [SetUpFixture] that sets the base URL (and starts the demo app of the examples), and JunitXml.TestLogger 8.1.0, so every run writes TRX and JUnit XML
     results. NUnit 4.6.1 rather than 5.0: version 5 is a fresh major release; the move is a separate change. MIT. When
-    not: your team uses xUnit or MSTest; they come in a later release of this catalog.
+    not: your team uses xUnit or MSTest; for C# this catalog offers NUnit only.
   uk: >-
     Чому обирають: NUnit — найпоширеніший тестовий фреймворк для автоматизації UI-тестів у .NET, має офіційний адаптер
     Playwright (Microsoft.Playwright.NUnit), Allure.NUnit та атрибути для категорій, повторів і паралельних запусків.
@@ -27,7 +27,7 @@ details:
     кожному тестовому класі (область, яку підтримує Playwright), NUnit.NumberOfTestWorkers у .runsettings, з web- або
     API-тестами кореневий [SetUpFixture], який задає базову URL-адресу (і запускає демозастосунок прикладів), і JunitXml.TestLogger 8.1.0, тож кожен запуск пише результати TRX і
     JUnit XML. NUnit 4.6.1, а не 5.0: версія 5 — свіжий мажорний випуск; перехід — окрема зміна. MIT. Коли не
-    підходить: команда використовує xUnit чи MSTest; вони з'являться в наступному випуску цього каталогу.
+    підходить: команда використовує xUnit чи MSTest; для C# цей каталог пропонує лише NUnit.
 status: active
 pricing:
   model: free

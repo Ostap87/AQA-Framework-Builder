@@ -10,13 +10,13 @@ details:
   en: >-
     Why chosen: the simplest structure; developers and testers read and debug one language, and the IDE navigates from a
     test to every class it uses. What is generated: the test classes under Tests/ (Web, Api, E2e) on top of the shared
-    steps layer. When not: business people write or review the scenarios; Given/When/Then with Reqnroll comes in a later
-    release of this catalog.
+    steps layer. When not: business people write or review the scenarios in Given/When/Then; this catalog offers no BDD
+    approach (Reqnroll) for C#.
   uk: >-
     Чому обирають: найпростіша структура; розробники й тестувальники читають і налагоджують одну мову, а IDE переходить
     від тесту до кожного класу, який він використовує. Що генерується: тестові класи в Tests/ (Web, Api, E2e) поверх
-    спільного шару кроків. Коли не підходить: сценарії пишуть чи переглядають бізнес-користувачі; Given/When/Then з
-    Reqnroll з'явиться в наступному випуску цього каталогу.
+    спільного шару кроків. Коли не підходить: сценарії в стилі Given/When/Then пишуть чи переглядають
+    бізнес-користувачі; BDD-підходу (Reqnroll) для C# цей каталог не пропонує.
 status: active
 pricing:
   model: free
