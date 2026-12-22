@@ -7,6 +7,7 @@ import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { generateCsharp } from '../src/csharp/generate-cs.ts';
 import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
+import { CS_DB_RESERVED_NAMES } from '../src/csharp/db-names.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
 import { generate } from '../src/generate.ts';
@@ -134,7 +135,11 @@ describe('generateCsharp (plan 10a)', () => {
       for (const re of SIMPLE_NAME_USES) for (const m of code.matchAll(re)) used.add(`${m[1]!} (${path})`);
     }
     expect(used.size).toBeGreaterThan(50);
-    const missing = [...used].filter((use) => !CS_RESERVED_NAMES.has(use.split(' ')[0]!));
+    // The database code (plan 10d) may use the names reserved only with a db option; the rest only CS_RESERVED_NAMES.
+    const missing = [...used].filter((use) => {
+      const simple = use.split(' ')[0]!;
+      return !CS_RESERVED_NAMES.has(simple) && !(/[/\\]Db[/\\]/.test(use) && CS_DB_RESERVED_NAMES.has(simple));
+    });
     expect(missing).toEqual([]);
   });
 
@@ -345,5 +350,41 @@ describe('databases (plan 10d)', () => {
   it('documents the databases in the README only when the db step has a choice', () => {
     expect(text(gen(combo('cs-db-postgresql-dapper-dbup-tc-single')), 'README.md')).toContain('## Databases');
     expect(text(gen(combo('cs-defaults-single')), 'README.md')).not.toContain('## Databases');
+  });
+
+  it('joins the README lists with "and" and names only the big images of the chosen servers (QA 10d L-4)', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const readme = (db: string[]): string =>
+      text(gen({ ...base, choices: { ...base.choices, db } }), 'README.md').replace(/\s+/g, ' ');
+    const mssql = readme(['ado-net', 'dapper', 'mssql', 'postgresql', 'testcontainers']);
+    expect(mssql).toContain('by provider name (`postgresql` and `mssql`)');
+    expect(mssql).toContain('every data access library (ADO.NET and Dapper)');
+    expect(mssql).toContain('on PostgreSQL and SQL Server in Docker containers');
+    expect(mssql).toContain('(`postgres:17-alpine` and `mcr.microsoft.com/mssql/server:2022-latest`, started on first use');
+    expect(mssql).toContain('pulls the images (SQL Server about 1-1.5 GB).');
+    expect(mssql).not.toContain('Oracle');
+    const both = readme(['dapper', 'mssql', 'oracle', 'redis', 'testcontainers']);
+    expect(both).toContain('pulls the images (SQL Server and Oracle Database about 1-1.5 GB each).');
+    expect(both).toContain('`gvenzl/oracle-free:23-slim-faststart` and `redis:7-alpine`, started');
+    expect(readme(['dapper', 'postgresql', 'testcontainers'])).toContain('The first run pulls the images.');
+  });
+
+  it('explains the Microsoft.Bcl.Cryptography pin next to its version (QA 10d L-7)', () => {
+    const props = text(gen(combo('cs-db-mariadb-mssql-dapper-dbup-tc-single')), 'Directory.Packages.props');
+    expect(props).toMatch(/GHSA-jhxf-6qff-p2jg[^]*-->\n {4}<PackageVersion Include="Microsoft\.Bcl\.Cryptography"/);
+    expect(text(gen(combo('cs-db-postgresql-ado-configured-single')), 'Directory.Packages.props')).not.toContain('<!-- A transitive pin');
+  });
+
+  it('reserves the database names for the root namespace only with a db option (QA 10d L-6)', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const named = (artifactId: string, db: string[]): string =>
+      csLayoutOf(resolveCs({ ...base, project: { ...base.project, artifactId }, choices: { ...base.choices, db } })).name;
+    for (const id of ['database', 'session', 'create']) {
+      const plain = csNameOf(id);
+      expect(CS_DB_RESERVED_NAMES.has(plain), id).toBe(true);
+      expect(named(id, []), id).toBe(plain);
+      expect(named(id, ['ado-net']), id).toBe(`${plain}Framework`);
+    }
+    expect(named('task', [])).toBe('TaskFramework');
   });
 });

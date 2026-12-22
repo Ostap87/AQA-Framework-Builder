@@ -229,13 +229,13 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 ## Databases
 
 {{#if cs.db.sql}}
-`Db/SqlDatabase.cs` opens an ADO.NET connection by provider name ({{#each cs.db.drivers}}{{#unless @first}}, {{/unless}}`{{id}}`{{/each}}). The settings
+`Db/SqlDatabase.cs` opens an ADO.NET connection by provider name ({{cs.db.providerList}}). The settings
 `DbProvider` (default `{{cs.db.defaultProvider}}`) and `DbConnectionString` name the database under test; keep the connection string,
 with its password, in an environment variable{{#if has.msConfiguration}} or the user secrets{{/if}}, never in `appsettings*.json`.
 {{#if project.includeExamples}}
 {{#if cs.db.access.length}}
-`Tests/Db/UserRepositoryTests.cs` runs the same repository checks for every data access library ({{#each cs.db.access}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}})
-{{#if has.sqlite}}on SQLite in memory (every run){{/if}}{{#if (and has.sqlite cs.db.servers.length)}} and {{/if}}{{#if cs.db.servers.length}}on {{#each cs.db.servers}}{{#unless @first}}, {{/unless}}{{title}}{{/each}}{{#if has.testcontainers}} in Docker
+`Tests/Db/UserRepositoryTests.cs` runs the same repository checks for every data access library ({{cs.db.accessTitle}})
+{{#if has.sqlite}}on SQLite in memory (every run){{/if}}{{#if (and has.sqlite cs.db.servers.length)}} and {{/if}}{{#if cs.db.servers.length}}on {{cs.db.serverTitle}}{{#if has.testcontainers}} in Docker
 containers (the Docker run){{else}} when `DbProvider` and `DbConnectionString` name such a database (ignored otherwise){{/if}}{{/if}}.
 {{#unless has.testcontainers}}
 {{#if cs.db.servers.length}}
@@ -269,10 +269,10 @@ store against it{{#unless has.testcontainers}} (ignored while the setting is emp
 {{#if has.testcontainers}}
 
 With Testcontainers the server tests use a throwaway Docker container per database instead of the settings
-({{#each cs.db.servers}}`{{image}}`, {{/each}}{{#if has.mongodb}}`mongo:8.0`, {{/if}}{{#if has.redis}}`redis:7-alpine`, {{/if}}started on first use and removed after the run).
+({{cs.db.imageList}}, started on first use and removed after the run).
 They are in the `Docker` category and explicit, so `dotnet test` and the smoke tests leave them out: run them with
-`dotnet test --filter Category=Docker` on a machine with Docker. The first run pulls the images{{#if (or has.oracle has.mssql)}} (Oracle Database and SQL
-Server about 1-1.5 GB each){{/if}}.
+`dotnet test --filter Category=Docker` on a machine with Docker. The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about
+1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}.
 {{/if}}
 {{/if}}
 {{#if has.dotnetFormat}}

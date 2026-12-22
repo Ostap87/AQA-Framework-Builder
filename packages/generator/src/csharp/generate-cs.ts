@@ -121,6 +121,13 @@ export interface CsDb {
   defaultProvider: string;
   /** The chosen data access libraries (`ado-net`, `dapper`, `ef-core`), in this order. */
   access: string[];
+  /** README phrases, joined with ", " and "and": the provider names (`postgresql`), the access library and server
+   * names, the Docker images of the Testcontainers runs, and the big images (Oracle Database, SQL Server). */
+  providerList: string;
+  accessTitle: string;
+  serverTitle: string;
+  imageList: string;
+  bigImageTitle: string;
 }
 
 const SQL_DRIVERS: CsSqlDriver[] = [
@@ -132,17 +139,33 @@ const SQL_DRIVERS: CsSqlDriver[] = [
   { id: 'sqlite', title: 'SQLite', server: false, image: '' },
 ];
 const DB_ACCESS = ['ado-net', 'dapper', 'ef-core'];
+const DB_ACCESS_TITLES: Record<string, string> = {
+  'ado-net': 'ADO.NET',
+  dapper: 'Dapper',
+  'ef-core': 'Entity Framework Core',
+};
 
 export function csDbOf(resolved: ResolvedProject): CsDb {
   const chosen = new Set(resolved.options.filter(({ option }) => option.step === 'db').map(({ option }) => option.id));
   const drivers = SQL_DRIVERS.filter((d) => chosen.has(d.id));
   const servers = drivers.filter((d) => d.server);
+  const access = DB_ACCESS.filter((id) => chosen.has(id));
+  const images = [
+    ...servers.map((d) => d.image),
+    ...(chosen.has('mongodb') ? ['mongo:8.0'] : []),
+    ...(chosen.has('redis') ? ['redis:7-alpine'] : []),
+  ];
   return {
     sql: drivers.length > 0,
     drivers,
     servers,
     defaultProvider: (servers[0] ?? drivers[0])?.id ?? '',
-    access: DB_ACCESS.filter((id) => chosen.has(id)),
+    access,
+    providerList: joinTitles(drivers.map((d) => `\`${d.id}\``)),
+    accessTitle: joinTitles(access.map((id) => DB_ACCESS_TITLES[id] ?? id)),
+    serverTitle: joinTitles(servers.map((d) => d.title)),
+    imageList: joinTitles(images.map((image) => `\`${image}\``)),
+    bigImageTitle: joinTitles(servers.filter((d) => d.id === 'oracle' || d.id === 'mssql').map((d) => d.title)),
   };
 }
 

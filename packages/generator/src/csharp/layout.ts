@@ -7,6 +7,7 @@
  * `<Name>.Tests.Web`).
  */
 import type { ResolvedProject } from '@fb/engine';
+import { CS_DB_RESERVED_NAMES } from './db-names.ts';
 
 export interface CsLayout {
   /** The PascalCase name: the root namespace and the prefix of the solution and project names. */
@@ -48,23 +49,6 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'TestCase', 'TestCaseData', 'TestCaseSource', 'TestContext', 'TestDataLoader', 'TestFixture', 'TestRun',
   'TestSettings', 'TestStatus', 'Thread', 'Throws', 'TimeSpan', 'Timeout', 'TimeoutException', 'Type', 'UnsafeFileNameChars', 'Uri', 'UriKind', 'User',
   'UserBuilder', 'Username', 'UsersClient', 'UsersFromJson', 'Values', 'Version', 'ViewportSize',
-  // The databases (plan 10d).
-  'AdoUserRepository', 'ArgumentException', 'ConnectionMultiplexer', 'Create', 'CreateIndexModel', 'CreateIndexOptions',
-  'Dapper', 'DapperUserRepository', 'Database', 'DatabaseMigrator', 'DbCommand', 'DbConnection',
-  'DbConnectionStringBuilder', 'DbContainers', 'DbContext', 'DbContextOptions', 'DbContextOptionsBuilder',
-  'DbException', 'DbProviderFactory', 'DbSet', 'DbUp', 'Delete', 'DeployChanges', 'DisplayName', 'DocumentDatabase',
-  'DotNet', 'EfOptions', 'EfUserRepository', 'Expiration', 'FluentMigrator', 'FromJson', 'IContainer', 'IDatabase',
-  'IMigrationRunner', 'IMongoCollection', 'IMongoDatabase', 'IReadOnlyList', 'IsNullOrEmpty', 'IUserRepository',
-  'KeyValueStore', 'Lock', 'MariaDbBuilder', 'MariaDbContainer', 'MariaDbServer', 'Migration', 'ModelBuilder',
-  'MongoClient', 'MongoDB', 'MongoDbBuilder', 'MongoDbContainer', 'MongoDbServer', 'MongoUrl', 'MongoUserStore',
-  'MongoWriteException', 'MsSqlBuilder', 'MsSqlContainer', 'MsSqlServer', 'MySqlBuilder', 'MySqlConnector',
-  'MySqlConnectorFactory', 'MySqlContainer', 'MySqlServer', 'Npgsql', 'NpgsqlFactory', 'Oracle', 'OracleBuilder',
-  'OracleClientFactory', 'OracleContainer', 'OracleServer', 'PostgreSqlBuilder', 'PostgreSqlContainer',
-  'PostgreSqlServer', 'PropertyNames', 'RandomNumberGenerator', 'RedisBuilder', 'RedisContainer', 'RedisServer',
-  'SchemaGate', 'SchemaReady', 'SemaphoreSlim', 'ServerErrorCategory', 'ServiceCollection', 'Session',
-  'SqlClientFactory', 'SqlDatabase', 'SqliteFactory', 'StackExchange', 'Started', 'Targets', 'TContext',
-  'Testcontainers', 'TestFixtureData', 'TestFixtureSource', 'ToJson', 'UpgradeEngineBuilder', 'UserRow',
-  'UsersDbContext', 'UsersSchema',
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */
@@ -73,9 +57,10 @@ export const CS_RESERVED_SUFFIX = 'Framework';
 /**
  * `cs-defaults-single` → `CsDefaultsSingle`; a part that starts with a digit keeps it (`web-2-api` → `Web2Api`); a name
  * in {@link CS_RESERVED_NAMES} gets the suffix `Framework` (`task` → `TaskFramework`, `test-context` →
- * `TestContextFramework`).
+ * `TestContextFramework`), and so does a name in `extraReserved` (the names of the chosen steps, as
+ * CS_DB_RESERVED_NAMES).
  */
-export function csNameOf(artifactId: string): string {
+export function csNameOf(artifactId: string, extraReserved: ReadonlySet<string> = new Set()): string {
   const name = artifactId
     .split(/[^A-Za-z0-9]+/)
     .filter((part) => part !== '')
@@ -83,11 +68,12 @@ export function csNameOf(artifactId: string): string {
     .join('');
   // A namespace cannot start with a digit; the artifact id pattern already forbids it, this keeps the helper total.
   const valid = /^[A-Za-z]/.test(name) ? name : `Project${name}`;
-  return CS_RESERVED_NAMES.has(valid) ? `${valid}${CS_RESERVED_SUFFIX}` : valid;
+  return CS_RESERVED_NAMES.has(valid) || extraReserved.has(valid) ? `${valid}${CS_RESERVED_SUFFIX}` : valid;
 }
 
 export function csLayoutOf(resolved: ResolvedProject): CsLayout {
-  const name = csNameOf(resolved.project.artifactId);
+  const db = resolved.options.some(({ option }) => option.step === 'db');
+  const name = csNameOf(resolved.project.artifactId, db ? CS_DB_RESERVED_NAMES : undefined);
   const testsProject = `${name}.Tests`;
   const testsDir = `tests/${testsProject}`;
   return { name, solution: `${name}.slnx`, testsProject, testsDir, testsCsproj: `${testsDir}/${testsProject}.csproj` };

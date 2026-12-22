@@ -16,7 +16,7 @@ public sealed class AdoUserRepository(string provider, string connectionString) 
     {
         await using var connection = await SqlDatabase.OpenAsync(provider, connectionString);
         await using var command = connection.CreateCommand();
-        // The parameters are added in the order of the SQL text (Oracle binds them by position).
+        // The parameters are added in the order of the SQL text (ODP.NET binds them by position by default).
         command.CommandText =
             $"INSERT INTO users (id, username, display_name) VALUES ({prefix}id, {prefix}username, {prefix}display_name)";
         AddParameter(command, "id", user.Id);

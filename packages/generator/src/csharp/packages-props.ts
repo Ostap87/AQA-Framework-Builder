@@ -50,6 +50,18 @@ export function csPackagesOf(resolved: ResolvedProject): NuGetPackage[] {
   return [...packages.values()].sort(byId);
 }
 
+/**
+ * Why a package that no test code uses is referenced (QA 10d L-7): exact id (lower case) -> the comment lines above its
+ * `<PackageVersion>`, so whoever updates the packages knows when it may go.
+ */
+const PACKAGE_COMMENTS: Record<string, string[]> = {
+  'microsoft.bcl.cryptography': [
+    'A transitive pin (option mssql): Microsoft.Data.SqlClient 8.0.0 depends on a vulnerable version of this package',
+    '(GHSA-jhxf-6qff-p2jg, CVE-2026-128145; NU1903 fails the build). Remove it and its PackageReference once',
+    'Microsoft.Data.SqlClient depends on a fixed version (10.0.16 or later on net10.0, 11.0.1 or later on net11.0).',
+  ],
+};
+
 export function buildPackagesProps(packages: NuGetPackage[]): string {
   return [
     '<Project>',
@@ -58,7 +70,13 @@ export function buildPackagesProps(packages: NuGetPackage[]): string {
     '    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>',
     '  </PropertyGroup>',
     '  <ItemGroup>',
-    ...packages.map((p) => `    <PackageVersion Include="${p.id}" Version="${p.version}" />`),
+    ...packages.flatMap((p) => {
+      const comment = PACKAGE_COMMENTS[p.id.toLowerCase()] ?? [];
+      return [
+        ...comment.map((line, i) => `    ${i === 0 ? '<!-- ' : '     '}${line}${i === comment.length - 1 ? ' -->' : ''}`),
+        `    <PackageVersion Include="${p.id}" Version="${p.version}" />`,
+      ];
+    }),
     '  </ItemGroup>',
     '</Project>',
     '',
