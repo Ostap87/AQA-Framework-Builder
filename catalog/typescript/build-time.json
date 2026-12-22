@@ -1,78 +1,78 @@
 {
   "measuredAt": "2026-12-21",
-  "command": "<package manager> install + <package manager> run test:smoke",
+  "command": "npm install + npm run test:smoke | pnpm install + pnpm run test:smoke | yarn install + yarn run test:smoke",
   "host": "win32-x64, 22 CPUs, Node.js v24.24.0",
   "basis": {
-    "en": "Duration of the dependency install and the first smoke run (<package manager> install + <package manager> run test:smoke) of 24 TypeScript harness combos (npm, pnpm, yarn), grouped by complexity level, on one developer machine with a warm package cache (npm cache, pnpm store, Yarn cache). Excludes the type check and lint, Docker images and browsers; a first install on a new machine takes longer.",
-    "uk": "Тривалість встановлення залежностей і першого smoke-запуску (<package manager> install + <package manager> run test:smoke) 24 TypeScript-комбінацій harness (npm, pnpm, yarn), згрупована за рівнем складності, на одній машині розробника з прогрітим кешем пакетів (кеш npm, сховище pnpm, кеш Yarn). Не враховує перевірку типів і lint, Docker-образи й браузери; перше встановлення на новій машині триває довше."
+    "en": "Duration of the dependency install and the first smoke run (npm install + npm run test:smoke | pnpm install + pnpm run test:smoke | yarn install + yarn run test:smoke) of 26 TypeScript harness combos (npm, pnpm, yarn), grouped by complexity level, on one developer machine with a warm package cache (npm cache, pnpm store, Yarn cache). Excludes the type check and lint, Docker images and browsers; a first install on a new machine takes longer.",
+    "uk": "Тривалість встановлення залежностей і першого smoke-запуску (npm install + npm run test:smoke | pnpm install + pnpm run test:smoke | yarn install + yarn run test:smoke) 26 контрольних TypeScript-комбінацій (npm, pnpm, yarn), згрупована за рівнем складності, на одній машині розробника з прогрітим кешем пакетів (кеш npm, сховище pnpm, кеш Yarn). Не враховує перевірку типів і lint, Docker-образи й браузери; перше встановлення на новій машині триває довше."
   },
   "levels": {
     "lean": {
-      "combos": 4,
-      "minSeconds": 15,
-      "medianSeconds": 18,
-      "maxSeconds": 75
+      "combos": 2,
+      "minSeconds": 14,
+      "medianSeconds": 24,
+      "maxSeconds": 34
     },
     "moderate": {
-      "combos": 10,
-      "minSeconds": 20,
-      "medianSeconds": 37,
-      "maxSeconds": 62
+      "combos": 14,
+      "minSeconds": 16,
+      "medianSeconds": 36,
+      "maxSeconds": 103
     },
     "heavy": {
       "combos": 10,
-      "minSeconds": 40,
+      "minSeconds": 30,
       "medianSeconds": 60,
-      "maxSeconds": 222
+      "maxSeconds": 127
     }
   },
   "packageManagers": {
     "npm": {
       "lean": {
-        "combos": 4,
-        "minSeconds": 15,
-        "medianSeconds": 18,
-        "maxSeconds": 75
+        "combos": 2,
+        "minSeconds": 14,
+        "medianSeconds": 24,
+        "maxSeconds": 34
       },
       "moderate": {
-        "combos": 6,
-        "minSeconds": 31,
-        "medianSeconds": 38,
-        "maxSeconds": 56
+        "combos": 10,
+        "minSeconds": 25,
+        "medianSeconds": 36,
+        "maxSeconds": 103
       },
       "heavy": {
         "combos": 6,
-        "minSeconds": 52,
-        "medianSeconds": 80,
-        "maxSeconds": 222
+        "minSeconds": 46,
+        "medianSeconds": 63,
+        "maxSeconds": 127
       }
     },
     "pnpm": {
       "moderate": {
         "combos": 2,
-        "minSeconds": 20,
-        "medianSeconds": 41,
-        "maxSeconds": 62
+        "minSeconds": 16,
+        "medianSeconds": 43,
+        "maxSeconds": 70
       },
       "heavy": {
         "combos": 2,
-        "minSeconds": 40,
-        "medianSeconds": 41,
-        "maxSeconds": 41
+        "minSeconds": 59,
+        "medianSeconds": 60,
+        "maxSeconds": 61
       }
     },
     "yarn": {
       "moderate": {
         "combos": 2,
-        "minSeconds": 21,
-        "medianSeconds": 29,
-        "maxSeconds": 37
+        "minSeconds": 16,
+        "medianSeconds": 34,
+        "maxSeconds": 53
       },
       "heavy": {
         "combos": 2,
-        "minSeconds": 42,
-        "medianSeconds": 44,
-        "maxSeconds": 46
+        "minSeconds": 30,
+        "medianSeconds": 70,
+        "maxSeconds": 110
       }
     }
   }
