@@ -82,6 +82,9 @@ object Tests : BuildType({
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
         )
+        // TeamCity does not set CI as the other CI services do{{#if cs.selenium}}: DriverFactory reads it and starts Chrome without the
+        // sandbox (Chrome needs that under root, as in a Docker agent){{/if}}.
+        param("env.CI", "true")
         param("env.DOTNET_CLI_TELEMETRY_OPTOUT", "1")
         param("env.DOTNET_NOLOGO", "1")
         param("env.TESTINGPLATFORM_TELEMETRY_OPTOUT", "1")
@@ -129,6 +132,9 @@ object NightlyFull : BuildType({
     params {
         param("env.SUITE", "full")
         param("env.ENV", "{{defaultEnv}}")
+        // TeamCity does not set CI as the other CI services do{{#if cs.selenium}}: DriverFactory reads it and starts Chrome without the
+        // sandbox (Chrome needs that under root, as in a Docker agent){{/if}}.
+        param("env.CI", "true")
         param("env.DOTNET_CLI_TELEMETRY_OPTOUT", "1")
         param("env.DOTNET_NOLOGO", "1")
         param("env.TESTINGPLATFORM_TELEMETRY_OPTOUT", "1")

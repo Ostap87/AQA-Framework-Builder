@@ -432,6 +432,9 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
       expect(content, ci).toContain('TestCategory=Smoke');
       // The evidence of the failed web tests (S-3): the Selenium screenshots are kept with the reports.
       expect(content, ci).toMatch(/\*\*\/screenshots\/|-name screenshots/);
+      // Jenkins and TeamCity do not set CI, which turns off the Chrome sandbox under root in DriverFactory (S-4).
+      if (ci === 'jenkins') expect(content).toContain("CI = 'true'");
+      if (ci === 'teamcity') expect(content.match(/param\("env\.CI", "true"\)/g)).toHaveLength(2);
       if (['gitlab-ci', 'bitbucket-pipelines', 'circleci'].includes(ci)) expect(content, ci).toContain('google-chrome-stable');
       for (const other of Object.values(files)) if (other !== path) expect(tree.has(other), `${ci}: ${other}`).toBe(false);
     }

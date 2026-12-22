@@ -42,6 +42,9 @@ pipeline {
   }
 
   environment {
+    // Jenkins does not set CI as the other CI services do{{#if cs.selenium}}: DriverFactory reads it and starts Chrome without the sandbox
+    // (Chrome needs that under root, as in a Docker agent){{/if}}.
+    CI = 'true'
     DOTNET_CLI_TELEMETRY_OPTOUT = '1'
     DOTNET_NOLOGO = '1'
     TESTINGPLATFORM_TELEMETRY_OPTOUT = '1'
