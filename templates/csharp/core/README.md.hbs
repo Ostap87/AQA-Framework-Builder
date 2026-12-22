@@ -388,13 +388,17 @@ the build; `dotnet format` fixes most of them.
   the .NET tools and the CI actions; install the Mend Renovate app or run the bot on your CI.
 {{/if}}
 {{#if has.sonar}}
-- **SonarQube**: `dotnet tool restore`, then `dotnet sonarscanner begin /k:<key> /d:sonar.token=<token>`,
-  `dotnet build` and `dotnet sonarscanner end /d:sonar.token=<token>`{{#if has.githubActions}}; the sonar job of CI does it when the
+- **SonarQube**: `dotnet tool restore`, then `dotnet sonarscanner begin /k:<key> /d:sonar.token="$SONAR_TOKEN"`,
+  `dotnet build` and `dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"`, with the token in the `SONAR_TOKEN`
+  environment variable rather than typed into the command (and so into the shell history); the scanner does not read the
+  variable by itself{{#if has.githubActions}}. The sonar job of CI does it when the
   `SONAR_TOKEN` secret exists (`SONAR_HOST_URL` for a SonarQube Server, else SonarQube Cloud with `SONAR_ORGANIZATION`){{/if}}.
 {{/if}}
 {{/if}}
 {{#if has.docker}}
 
+  The scanner is LGPL-3.0; the analyzers it downloads from the server come under the terms of that SonarQube Server or
+  SonarQube Cloud.
 ## Containers
 
 `Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `docker compose run --rm tests` runs the
@@ -416,7 +420,9 @@ The restore fails on a known vulnerability of moderate or higher severity (NuGet
 cannot be read, and a step lists every vulnerable package, the low and the suppressed ones too.
 {{/if}}
 {{#if has.sonar}}
-The sonar job analyses pull requests and manual runs when the `SONAR_TOKEN` secret exists.
+The sonar job analyses pull requests and manual runs when the `SONAR_TOKEN` secret exists; pull requests from forks get
+no secrets, so the job skips them, but the build of the job sees the token, so only people you trust should push
+branches to this repository.
 {{/if}}
 {{/if}}
 
