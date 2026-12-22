@@ -95,7 +95,7 @@ jobs:
           command: |
             mkdir -p test-results reports
             find . -path ./test-results -prune -o -path '*/TestResults/*' -name '*.junit.xml' -print | while read -r f; do cp "$f" "test-results/$(echo "${f#./}" | tr / _)"; done
-            find . \( -path ./reports -o -path ./.git \) -prune -o -type d \( -name TestResults{{#if has.allure}} -o -name allure-results{{/if}} -o -name logs \) -print | while read -r d; do mkdir -p "reports/${d#./}" && cp -r "$d/." "reports/${d#./}"; done
+            find . \( -path ./reports -o -path ./.git \) -prune -o -type d \({{#each cs.ci.reportDirs}}{{#unless @first}} -o{{/unless}} -name {{this}}{{/each}} \) -print | while read -r d; do mkdir -p "reports/${d#./}" && cp -r "$d/." "reports/${d#./}"; done
       - store_test_results:
           path: test-results
       - store_artifacts:

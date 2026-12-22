@@ -61,6 +61,12 @@ object DotNet {
 {{#if has.allure}}
         +:**/allure-results/** => allure-results.zip
 {{/if}}
+{{#if cs.playwrightWeb}}
+        +:**/playwright-traces/** => playwright-traces.zip
+{{/if}}
+{{#if cs.selenium}}
+        +:**/screenshots/** => screenshots.zip
+{{/if}}
         +:**/logs/** => logs.zip
     """
 }

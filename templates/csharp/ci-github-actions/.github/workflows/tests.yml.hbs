@@ -147,11 +147,9 @@ jobs:
         with:
           name: test-reports{{#if cs.browsers.matrix}}-$\{{ matrix.browser }}{{/if}}
           path: |
-            **/TestResults/
-{{#if has.allure}}
-            **/allure-results/
-{{/if}}
-            **/logs/
+{{#each cs.ci.reports}}
+            {{this}}
+{{/each}}
           if-no-files-found: ignore
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.

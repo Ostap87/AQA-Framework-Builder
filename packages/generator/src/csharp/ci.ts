@@ -32,7 +32,12 @@ export interface CsCi {
   containerRun: string[];
   /** The command that installs Google Chrome in a Debian or Ubuntu container (Selenium only), or empty. */
   chrome: string;
-  /** The report folders the CI keeps, as globs relative to the repository. */
+  /**
+   * The folder names of the reports the CI keeps: the test results, Allure's results, the evidence of the failed web
+   * tests (Playwright traces, Selenium screenshots) and the logs.
+   */
+  reportDirs: string[];
+  /** {@link reportDirs} as globs relative to the repository. */
   reports: string[];
   /** The JUnit XML files of the runs. */
   junit: string;
@@ -75,6 +80,13 @@ export function csCiOf(input: CsCiInput): CsCi {
     : [{ id: '', prefix: '', settings: '' }];
   const script = `pwsh ${input.testsDir}/bin/Debug/${input.tfm}/playwright.ps1 install`;
   const run = runs(targets);
+  const reportDirs = [
+    'TestResults',
+    ...(input.allure ? ['allure-results'] : []),
+    ...(input.playwrightWeb ? ['playwright-traces'] : []),
+    ...(input.selenium ? ['screenshots'] : []),
+    'logs',
+  ];
   return {
     build: ['dotnet restore', `dotnet build --no-restore${input.dotnetFormat ? ' -warnaserror' : ''}`],
     format: input.dotnetFormat ? 'dotnet format --verify-no-changes --no-restore' : '',
@@ -84,7 +96,8 @@ export function csCiOf(input: CsCiInput): CsCi {
     kotlinRun: run.map((line) => line.replaceAll('$', () => "${'$'}")),
     containerRun: input.selenium ? runs([{ id: 'chrome', prefix: 'BROWSER=chrome ', settings: '' }]) : run,
     chrome: input.selenium ? CHROME_DEB : '',
-    reports: ['**/TestResults/', ...(input.allure ? ['**/allure-results/'] : []), '**/logs/'],
+    reportDirs,
+    reports: reportDirs.map((dir) => `**/${dir}/`),
     junit: '**/TestResults/**/*.junit.xml',
   };
 }
