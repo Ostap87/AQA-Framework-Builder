@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tspatternssingle",
     "version": "0.1.0",
-    "description": "ADRs, AGENTS.md and an Object Mother on Fishery and Faker, with Pino, ESLint, Prettier and a Ukrainian tutorial",
+    "description": "ADRs, AGENTS.md, page fixtures and an Object Mother on Fishery and Faker, with Pino, ESLint, Prettier and a Ukrainian tutorial",
     "environments": [
       "dev",
       "stage"
@@ -41,7 +41,8 @@
     "patterns": [
       "adr",
       "agents-md",
-      "object-mother"
+      "object-mother",
+      "page-fixtures"
     ],
     "quality": [
       "eslint",
@@ -58,10 +59,10 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 6,
-    "smokeTestsMax": 6,
-    "fullTestsMin": 14,
-    "fullTestsMax": 14,
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
     "fullRunExceedsSmoke": true
   }
 }

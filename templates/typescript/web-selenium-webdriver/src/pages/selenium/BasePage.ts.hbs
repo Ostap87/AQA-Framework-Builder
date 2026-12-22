@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+import { until } from 'selenium-webdriver';
+import type { By, WebDriver, WebElement } from 'selenium-webdriver';
+import { urlOf } from './driver.ts';
+
+/** How long a page object waits for an element. */
+const TIMEOUT_MS = 5_000;
+
+/**
+ * Base class of the Selenium page objects: keeps the driver, opens the page's path (relative to the base URL) and waits
+ * for elements. Page objects expose actions and values only; the tests make the assertions.
+ */
+export abstract class BasePage {
+  protected readonly driver: WebDriver;
+  private readonly path: string;
+
+  protected constructor(driver: WebDriver, path: string) {
+    this.driver = driver;
+    this.path = path;
+  }
+
+  /** Opens the page. */
+  async open(): Promise<void> {
+    await this.driver.get(urlOf(this.path));
+  }
+
+  /** The element of `locator`, once it is on the page and visible. */
+  protected async visible(locator: By): Promise<WebElement> {
+    const element = await this.driver.wait(until.elementLocated(locator), TIMEOUT_MS);
+    await this.driver.wait(until.elementIsVisible(element), TIMEOUT_MS);
+    return element;
+  }
+
+  /** The text of the element of `locator`, once it is not empty. */
+  protected async textOf(locator: By): Promise<string> {
+    const element = await this.driver.wait(until.elementLocated(locator), TIMEOUT_MS);
+    await this.driver.wait(async () => (await element.getText()) !== '', TIMEOUT_MS);
+    return element.getText();
+  }
+}
+{{/if}}

@@ -1,0 +1,27 @@
+{{#if project.includeExamples}}
+"""The login form of the demo app (a page component), driven by Selenium WebDriver."""
+
+from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.webelement import WebElement
+
+
+class LoginForm:
+    """The login form, a part of a page with its own locators.
+
+    Every locator is searched inside the component's root element, so the same form could sit on several pages
+    without clashing with their other fields.
+    """
+
+    USERNAME = (By.ID, "username")
+    PASSWORD = (By.ID, "password")
+    SUBMIT = (By.XPATH, './/button[normalize-space()="Log in"]')
+
+    def __init__(self, root: WebElement) -> None:
+        self.root = root
+
+    def log_in(self, username: str, password: str) -> None:
+        """Fills in the user name and the password and submits the form."""
+        self.root.find_element(*self.USERNAME).send_keys(username)
+        self.root.find_element(*self.PASSWORD).send_keys(password)
+        self.root.find_element(*self.SUBMIT).click()
+{{/if}}

@@ -3,11 +3,12 @@ step: web
 name: Playwright browser tests
 summary:
   en: >-
-    Browser tests with the page fixture of Playwright Test: page objects for the demo pages and a login test tagged
-    @smoke. Built into @playwright/test, so no extra package.
+    Browser tests with the page fixture of Playwright Test and page objects on a shared BasePage; the example tests add
+    page objects for the demo pages and a login test tagged @smoke. Built into @playwright/test, so no extra package.
   uk: >-
-    Браузерні тести з фікстурою page із Playwright Test: page object для демо-сторінок і тест входу з тегом @smoke.
-    Вбудовано в @playwright/test, тож додаткового пакета немає.
+    Браузерні тести з фікстурою page із Playwright Test і page object на спільному BasePage; приклади тестів додають
+    page object для демо-сторінок і тест входу з тегом @smoke. Вбудовано в @playwright/test, тож додаткового пакета
+    немає.
 details:
   en: >-
     Why chosen: Playwright waits for elements automatically, records a trace of a failed test and drives Chromium,

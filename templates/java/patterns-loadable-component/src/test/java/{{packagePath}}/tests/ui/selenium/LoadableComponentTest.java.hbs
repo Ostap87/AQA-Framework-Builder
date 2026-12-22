@@ -1,0 +1,68 @@
+{{!-- With Cucumber the steps use the page objects; Serenity BDD conflicts with this option. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.ui.selenium;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.ui.selenium.pages.LoginPageLoadable;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** The login page as a Selenium LoadableComponent: {@code get()} loads it once and checks that it is loaded. */
+{{#if has.testng}}
+public class LoadableComponentTest extends SeleniumTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Loadable Component (Selenium)")
+class LoadableComponentTest extends SeleniumTest {
+{{/if}}
+
+    /** Fake demo credentials: the demo SUT accepts any non-empty pair. Real ones belong in environment variables. */
+    private static final String DEMO_USERNAME = "demo-user";
+    private static final String DEMO_PASSWORD = "demo-pass";
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "get() opens the login page and a user can log in")
+    public void getLoadsThePage() {
+        LoginPageLoadable login = new LoginPageLoadable(driver).get();
+
+        assertEquals(login.loginAs(DEMO_USERNAME, DEMO_PASSWORD).message(), "Welcome, " + DEMO_USERNAME + "!");
+    }
+
+    @Test(groups = "smoke", description = "get() on the open page does not load it again")
+    public void getKeepsALoadedPage() {
+        LoginPageLoadable login = new LoginPageLoadable(driver).get().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+
+        assertEquals(login.get().message(), "Welcome, " + DEMO_USERNAME + "!");
+    }
+{{else}}
+    @Test
+    @DisplayName("get() opens the login page and a user can log in")
+    void getLoadsThePage() {
+        LoginPageLoadable login = new LoginPageLoadable(driver).get();
+
+        assertEquals("Welcome, " + DEMO_USERNAME + "!", login.loginAs(DEMO_USERNAME, DEMO_PASSWORD).message());
+    }
+
+    @Test
+    @DisplayName("get() on the open page does not load it again")
+    void getKeepsALoadedPage() {
+        LoginPageLoadable login = new LoginPageLoadable(driver).get().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+
+        // A reload would clear the welcome message, so it is still there only if get() left the page alone.
+        assertEquals("Welcome, " + DEMO_USERNAME + "!", login.get().message());
+    }
+{{/if}}
+}
+{{/if}}
+{{/unless}}

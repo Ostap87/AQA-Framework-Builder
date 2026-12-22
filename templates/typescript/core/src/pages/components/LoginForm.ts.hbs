@@ -1,0 +1,28 @@
+{{#if has.playwrightWeb}}
+{{#if project.includeExamples}}
+import type { Locator } from '@playwright/test';
+
+/**
+ * Page Component: the login form, a part of a page with its own locators. Every locator is searched inside the
+ * component's root, so the same form could sit on several pages without clashing with their other fields.
+ */
+export class LoginForm {
+  readonly username: Locator;
+  readonly password: Locator;
+  readonly submit: Locator;
+
+  constructor(root: Locator) {
+    this.username = root.getByLabel('Username');
+    this.password = root.getByLabel('Password');
+    this.submit = root.getByRole('button', { name: 'Log in' });
+  }
+
+  /** Fills in the user name and the password and submits the form. */
+  async logIn(username: string, password: string): Promise<void> {
+    await this.username.fill(username);
+    await this.password.fill(password);
+    await this.submit.click();
+  }
+}
+{{/if}}
+{{/if}}

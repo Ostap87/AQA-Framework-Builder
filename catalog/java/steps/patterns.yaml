@@ -6,12 +6,12 @@ title:
 learn:
   en: >-
     Design patterns are proven ways to organise test code so it stays readable as it grows. Every project already
-    uses the patterns listed here (Page Object, Builder and others); the options add alternatives such as Screenplay
-    or PageFactory, and documents such as decision records.
+    uses the patterns listed here (Page Object, Builder and others); the options add alternatives such as Screenplay,
+    PageFactory or Loadable Component, and documents such as decision records.
   uk: >-
     Патерни проєктування — перевірені способи впорядкувати тестовий код, щоб він лишався зрозумілим, коли росте. Кожен
     проєкт уже використовує перелічені тут патерни (Page Object, Builder та інші); опції додають альтернативи на
-    кшталт Screenplay чи PageFactory і документи, як-от записи рішень.
+    кшталт Screenplay, PageFactory чи Loadable Component і документи, як-от записи рішень.
 select: multi
 required: false
 # Spec step 16, plan 3d4 (R-P3, R-P4): patterns every generated project uses. They are not options; the wizard lists them
@@ -24,20 +24,42 @@ defaults:
     summary:
       en: One class per page keeps its locators and actions; tests never touch the browser API directly.
       uk: Один клас на сторінку тримає її локатори й дії; тести не звертаються до API браузера напряму.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium, appium-android, appium-ios]
+      examples: [playwright, selenide, selenium]
+  - id: base-page
+    title:
+      en: Base Page
+      uk: Base Page
+    summary:
+      en: >-
+        BasePage of each web engine (BaseScreen with Appium) holds the browser or the driver, the explicit waits and the
+        navigation that every page object shares.
+      uk: >-
+        BasePage кожного вебрушія (BaseScreen з Appium) тримає браузер чи драйвер, явні очікування й навігацію, спільні
+        для всіх сторінкових об'єктів.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium, appium-android, appium-ios]
   - id: page-component
     title:
       en: Page Component
       uk: Page Component
     summary:
-      en: A reusable part of a page (the login form) with its own locators, searched inside its root element.
-      uk: Повторно використовувана частина сторінки (форма входу) з власними локаторами, які шукаються всередині її кореня.
+      en: In the examples, a reusable part of a page (the login form) with its own locators, searched inside its root element.
+      uk: У прикладах — повторно використовувана частина сторінки (форма входу) з власними локаторами, які шукаються всередині її кореня.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium]
+      examples: true
   - id: fluent
     title:
       en: Fluent interface
       uk: Fluent-інтерфейс
     summary:
-      en: Page actions return a page object, so the calls of a test chain.
-      uk: Дії сторінки повертають page object, тож виклики в тесті йдуть ланцюжком.
+      en: In the examples, page actions return a page object, so the calls of a test chain.
+      uk: У прикладах дії сторінки повертають page object, тож виклики в тесті йдуть ланцюжком.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium]
+      examples: true
   - id: builder
     title:
       en: Test data Builder
@@ -50,15 +72,24 @@ defaults:
       en: Factory
       uk: Factory
     summary:
-      en: TestDataFactory creates unique, run-scoped data; the driver factory creates the browser.
-      uk: TestDataFactory створює унікальні дані з ідентифікатором запуску; фабрика драйвера створює браузер.
+      en: TestDataFactory creates unique, run-scoped data, so tests never collide on names or ids.
+      uk: TestDataFactory створює унікальні дані з ідентифікатором запуску, тож тести не конфліктують через імена чи ідентифікатори.
+  - id: driver-factory
+    title:
+      en: Driver factory (Factory Method)
+      uk: Фабрика драйвера (Factory Method)
+    summary:
+      en: The factory of the UI engine creates the browser or the device session from the configuration, so tests never construct a driver; the web engines keep one browser per test thread (ThreadLocal), so tests can run in parallel.
+      uk: Фабрика UI-рушія створює браузер або сесію пристрою з конфігурації, тож тести не створюють драйвер самі; веб-рушії тримають один браузер на потік тестів (ThreadLocal), тож тести можуть іти паралельно.
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium, appium-android, appium-ios]
   - id: thread-local
     title:
       en: ThreadLocal
       uk: ThreadLocal
     summary:
-      en: One browser and one cleanup list per test thread, so tests can run in parallel.
-      uk: Один браузер і один список очищення на потік тестів, тож тести можуть іти паралельно.
+      en: Each test thread keeps its own cleanup list (TeardownRegistry), so tests can run in parallel.
+      uk: Кожен потік тестів має власний список очищення (TeardownRegistry), тож тести можуть іти паралельно.
   - id: strategy
     title:
       en: Strategy
@@ -66,6 +97,9 @@ defaults:
     summary:
       en: With two or more web engines, the shared UI layer picks the engine implementation at run time (ui.engine).
       uk: Якщо вибрано два чи більше вебрушії, спільний UI-шар обирає реалізацію рушія під час запуску (ui.engine).
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium]
+      min: 2
   - id: service-object
     title:
       en: Service Object
@@ -73,13 +107,20 @@ defaults:
     summary:
       en: With an API client, a service class wraps the endpoints, so tests call methods instead of building requests.
       uk: З API-клієнтом сервісний клас обгортає ендпойнти, тож тести викликають методи, а не будують запити.
+    appliesWhen:
+      anyOf: [rest-assured, retrofit, okhttp, java-httpclient, playwright-api]
+      examples: true
   - id: facade-steps
     title:
       en: Facade (steps layer)
       uk: Facade (шар кроків)
     summary:
-      en: In classic tests, LoginSteps combines page actions into one business step; BDD uses its step definitions instead.
-      uk: У класичних тестах LoginSteps поєднує дії сторінок в один бізнес-крок; у BDD цю роль виконують step definitions.
+      en: In the classic examples, LoginSteps combines page actions into one business step (with BDD the step definitions play this role).
+      uk: У класичних прикладах LoginSteps поєднує дії сторінок в один бізнес-крок (у BDD цю роль виконують step definitions).
+    appliesWhen:
+      anyOf: [playwright, selenide, selenium]
+      examples: true
+      noneOf: [cucumber, serenity]
   - id: template-method
     title:
       en: Template Method
@@ -99,5 +140,5 @@ defaults:
       en: Decorator / Listener
       uk: Decorator / Listener
     summary:
-      en: Listeners and extensions of the test runner add behaviour around tests (screenshot on failure, log context).
-      uk: Слухачі й розширення раннера додають поведінку довкола тестів (знімок екрана при падінні, контекст логів).
+      en: Listeners and extensions of the test runner add behaviour around tests (logging, reporting) without changing them.
+      uk: Слухачі й розширення раннера додають поведінку довкола тестів (логування, звіти), не змінюючи їх.

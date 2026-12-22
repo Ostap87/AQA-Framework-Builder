@@ -3,11 +3,11 @@ step: web
 name: Playwright browser tests
 summary:
   en: >-
-    Browser tests with the page fixture of pytest-playwright 0.10.0 and Playwright 1.66.0: page objects for the demo
-    pages and a login test marked smoke.
+    Browser tests with the page fixture of pytest-playwright 0.10.0 and Playwright 1.66.0; the example tests add page
+    objects for the demo pages and a login test marked smoke.
   uk: >-
-    Браузерні тести з фікстурою page із pytest-playwright 0.10.0 і Playwright 1.66.0: page object для демосторінок і
-    тест входу з маркером smoke.
+    Браузерні тести з фікстурою page із pytest-playwright 0.10.0 і Playwright 1.66.0; приклади тестів додають page
+    object для демосторінок і тест входу з маркером smoke.
 details:
   en: >-
     Why chosen: Playwright waits for elements automatically, can record a trace of a failed test (--tracing

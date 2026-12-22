@@ -563,29 +563,98 @@ check the helpers without the external tool{{#if has.axeSelenium}} (but the axe-
 {{/if}}
 
 {{/if}}
-{{#if has.patterns}}
-## Patterns
+## Architecture and patterns
 
+### Built-in patterns
+
+Every project uses these patterns; they are not options.
+
+{{#if (or has.playwrightWeb has.selenium has.seleniumbase has.stagehand)}}
+- **Page Object**: one class per page in the `pages` package holds its locators and actions; the tests make the
+  assertions, so a changed page is fixed in one class.
+{{/if}}
+{{#if has.playwrightWeb}}
+- **Base Page**: `BasePage` (`{{py.packages.ui}}.pages.base_page`) keeps what every Playwright page object shares: the
+  page and `open()` of the page's path.
+{{/if}}
+{{#if project.includeExamples}}
+{{#if has.selenium}}
+- **Base Page**: the Selenium `BasePage` (`{{py.packages.ui}}.pages.selenium.base_page`) keeps the driver, `open()` of the
+  page's path and a `WebDriverWait`, since Selenium does not wait for elements by itself.
+{{/if}}
+{{#if (or has.playwrightWeb has.selenium)}}
+- **Page Component**: `LoginForm` (the `components` package next to the page objects) is one reusable part of a page
+  with its own locators, searched inside its root element; `LoginPage` uses it, and any page that shows the form can.
+{{/if}}
+{{/if}}
+{{#if has.selenium}}
+- **Driver factory (Factory Method)**: `start_driver()` (`{{py.paths.seleniumDriver}}`) builds the browser that `BROWSER`
+  names for the `driver` fixture, so the tests never construct a driver themselves.
+{{/if}}
+- **Fixtures (dependency injection)**: a test names what it needs ({{#if has.playwrightWeb}}`page`, `base_url`{{/if}}{{#if has.selenium}}{{#if has.playwrightWeb}}, {{/if}}`driver`{{/if}}{{#unless (or has.playwrightWeb has.selenium)}}`tmp_path`{{/unless}}{{#if has.playwrightRequest}}, `api_request`{{/if}}) and pytest sets it up
+  before the test and tears it down after it.
+{{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
+- **Service Object**: `UsersApi` (`{{py.packages.api}}.api.users_api`) wraps the endpoints, so tests call methods instead
+  of building requests.
+{{else}}
+- **Service Object**: one class per resource in the `api` package, built on `ApiClient`, wraps its endpoints, so tests
+  call methods instead of building requests.
+{{/if}}
+{{/if}}
+- **Test isolation**: every test gets its own fixtures{{#if (or has.playwrightWeb has.selenium has.seleniumbase has.stagehand)}}, including its own browser ({{listOf has.playwrightWeb "a fresh Playwright browser context" has.selenium "a Selenium session from the `driver` fixture" has.seleniumbase "SeleniumBase's `sb` fixture" has.stagehand "a Stagehand session"}}){{/if}}; tests share
+  no state.
+- **One configuration module (Singleton)**: `{{py.packages.core}}.config.env` reads the settings once per process into
+  one typed `settings` object; nothing else reads `os.environ`.
+- **Plugins and hooks (Observer)**: pytest plugins and the hooks of `conftest.py` receive every test event{{#if has.playwrightWeb}}; the
+  traces and screenshots of failed tests are kept{{/if}}.
 {{#if has.pageObject}}
-- **Page fixtures** (`src/{{py.package}}/pages/pages.py`, `tests/web/conftest.py`): the `pages` fixture is a `Pages` object
-  that creates each page object once per test (`pages.get(LoginPage)`, `pages.open(LoginPage)` also opens it){{#if project.includeExamples}}, and
-  the fixtures `home_page` and `login_page` give a test its page objects by name (`tests/web/test_page_fixtures.py`){{/if}}.
+
+### Page fixtures
+
+The `pages` fixture (`src/{{py.package}}/pages/pages.py`, `tests/web/conftest.py`) is a `Pages` object that creates each
+page object once per test (`pages.get(LoginPage)` returns the same object on every call; `pages.open(LoginPage)` also opens it){{#if project.includeExamples}}, and the fixtures `home_page`
+and `login_page` give a test its page objects by name (`tests/web/test_page_fixtures.py`){{/if}}. The TypeScript projects
+offer the same as the `page-fixtures` option.
 {{/if}}
 {{#if has.objectMother}}
-- **Object Mother** (`src/{{py.package}}/data/user_mother.py`): `UserMother.standard()`, `UserMother.admin()` and
-  `UserMother.with_email(email)` return ready-made test users with a unique id{{#if has.faker}} (built with Faker's `new_user()`){{/if}}, so a test names the
-  kind of user it needs instead of building one.{{#if project.includeExamples}} Example: `tests/test_user_mother.py`.{{/if}}
-{{/if}}
-{{#if has.adr}}
-- **Architecture decision records** (`docs/adr/`): one record per step of the selection, with the chosen tools, the
-  alternatives and why; add a numbered record for each new decision and list it in `docs/adr/README.md`.
+
+### Object Mother
+
+`UserMother` (`src/{{py.package}}/data/user_mother.py`): `UserMother.standard()`, `UserMother.admin()` and
+`UserMother.with_email(email)` return ready-made test users with a unique id{{#if has.faker}} (built with Faker's `new_user()`){{/if}}, so a test names the
+kind of user it needs instead of building one.{{#if project.includeExamples}} Example: `tests/test_user_mother.py`.{{/if}}
 {{/if}}
 {{#if has.agentsMd}}
-- **AGENTS.md**: the commands, the layout and the conventions of this project for coding agents (`CLAUDE.md` imports
-  it for Claude Code); keep it up to date with the project.
+
+### Instructions for coding agents
+
+`AGENTS.md` holds the commands, the layout and the conventions of this project for coding agents (`CLAUDE.md` imports
+it for Claude Code); keep it up to date with the project.
+{{/if}}
+{{#if has.adr}}
+
+### Architecture decision records
+
+`docs/adr/` holds one record per step of the selection, with the chosen tools, the alternatives and why; add a numbered
+record for each new decision and list it in `docs/adr/README.md`.
 {{/if}}
 
+### Deliberately not used
+
+{{#if (or has.playwrightWeb has.selenium has.seleniumbase has.stagehand)}}
+- **Singleton WebDriver**: one browser shared by all tests leaks state between them and blocks parallel runs; Selenium
+  recommends a fresh browser per test, and every web test here gets its own.
+- **Page Factory** (`@FindBy` fields) and **Loadable Component**: Selenium's Python binding has neither (the Java
+  binding has both, and Selenium lists Page Factory as legacy); the page objects here use locators and wait for the
+  elements they use.
+- **Assertions in page objects**: the page objects return locators and text, and the tests assert, so one page object
+  serves every check of its page.
+- **`time.sleep` and implicit waits**: a fixed pause waits too long or not long enough, and Selenium warns against
+  mixing implicit and explicit waits; the page objects wait for the element or the condition they need.
 {{/if}}
+- **Builder classes** for test data: {{#if has.factoryBoy}}factory_boy's keyword arguments set only the fields a test cares about{{else if has.polyfactory}}polyfactory's keyword arguments set only the fields a test cares about{{else}}Python's keyword arguments with defaults do a builder's job{{/if}}.
+
 {{#if (or has.requests has.assertions has.data has.pydanticSettings has.logging)}}
 ## Framework modules
 

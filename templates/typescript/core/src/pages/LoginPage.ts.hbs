@@ -2,20 +2,18 @@
 {{#if project.includeExamples}}
 import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage.ts';
+import { LoginForm } from './components/LoginForm.ts';
 
 /** The login page of the demo app. */
 export class LoginPage extends BasePage {
-  readonly username: Locator;
-  readonly password: Locator;
-  readonly submit: Locator;
+  /** The login form (a Page Component). */
+  readonly form: LoginForm;
   /** The result of the last login attempt (welcome text or error). */
   readonly message: Locator;
 
   constructor(page: Page) {
     super(page, '/login.html');
-    this.username = page.getByLabel('Username');
-    this.password = page.getByLabel('Password');
-    this.submit = page.getByRole('button', { name: 'Log in' });
+    this.form = new LoginForm(page.getByRole('form', { name: 'Login form' }));
     this.message = page.getByRole('status');
   }
 
@@ -23,9 +21,7 @@ export class LoginPage extends BasePage {
 {{#if has.logging}}
     this.log.info({ username }, 'log in');
 {{/if}}
-    await this.username.fill(username);
-    await this.password.fill(password);
-    await this.submit.click();
+    await this.form.logIn(username, password);
   }
 }
 {{/if}}

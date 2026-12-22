@@ -12,6 +12,28 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.33 - 2026-12-21
+
+New option Page fixtures (Playwright Test with Playwright browser tests): test.extend hands a test its opened page objects through a cached Pages helper. The examples get a Page Component (LoginForm, which LoginPage uses) for Playwright, Selenium WebDriver and WebdriverIO, and a BasePage for Selenium WebDriver and WebdriverIO. The README gets an "Architecture and patterns" section: the built-in patterns, the chosen ones and the ones deliberately not used, with the reason, naming only the files the project has. _(Design patterns parity across Java, TypeScript and Python)_
+
+- Fixtures (dependency injection) is listed only with Playwright Test: the Vitest and Jest adapter has no fixtures. Without examples the README no longer names src/pages/ folders that are not generated.
+- The summaries of Playwright, Selenium WebDriver, WebdriverIO and Stagehand say that the example tests add the demo page objects and the login test.
+- The patterns decision record (adr) lists the built-in patterns that apply to the selection, the same ones as the README and the wizard: UI patterns only with a UI engine, example-only patterns only with the examples, Strategy only with two or more web engines, Facade not with BDD.
+- The wizard shows the "Always included" patterns above the option cards, as a collapsible list with a count (open in learning mode), and lists only the patterns that apply to the selection; a neutral hint explains that the options of a step with a default replace it rather than add to it.
+- Only generated files change (README.md, TUTORIAL.md, the ADRs, the example page objects; new files with Page fixtures); no versions change.
+
+### Added
+
+- **Page fixtures** (`page-fixtures`), step `patterns`: n/a.
+
+### Changed
+
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
+- **Playwright browser tests** (`playwright-web`): generated output changed (see the notes).
+- **Selenium WebDriver** (`selenium-webdriver`): generated output changed (see the notes).
+- **Stagehand (AI browser automation)** (`stagehand`): generated output changed (see the notes).
+- **WebdriverIO** (`webdriverio`): generated output changed (see the notes).
+
 ## 2026.12.32 - 2026-12-21
 
 GitHub Actions: projects with Docker or Podman files or `@docker` tests get a nightly and manual `docker` job (30-minute timeout, read-only token) that validates `compose.yaml`, builds the Dockerfile under a local tag (never pushed) and, only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, runs `test:docker`; without it the job installs nothing and says in its summary how to enable the tests. README (HashiCorp Vault): the BUSL-1.1 licence, switching to OpenBao (compose and Testcontainers), and, with GitHub Actions, logging in to Vault through GitHub OIDC with a dedicated audience and claims pinned to an environment or branch. _(Docker job in GitHub Actions and the Vault README (F2, F6, F7))_

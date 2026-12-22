@@ -6,12 +6,12 @@ title:
 learn:
   en: >-
     Design patterns are proven ways to organise test code so it stays readable as it grows. Every project already
-    uses the patterns listed here (Page Object, Playwright fixtures and others); the options add an Object Mother for
-    test users and documents such as decision records and instructions for coding agents.
+    uses the patterns listed here (Page Object, Playwright fixtures and others); the options add page fixtures, an
+    Object Mother for test users and documents such as decision records and instructions for coding agents.
   uk: >-
     Патерни проєктування — перевірені способи впорядкувати тестовий код, щоб він лишався зрозумілим, коли росте. Кожен
-    проєкт уже використовує перелічені тут патерни (Page Object, фікстури Playwright та інші); опції додають Object
-    Mother для тестових користувачів і документи, як-от записи рішень та інструкції для агентів ШІ.
+    проєкт уже використовує перелічені тут патерни (Page Object, фікстури Playwright та інші); опції додають фікстури
+    сторінок, Object Mother для тестових користувачів і документи, як-от записи рішень та інструкції для агентів ШІ.
 select: multi
 required: false
 # Plan 7f1a (R-T147): the patterns every generated TypeScript project uses, as for Java (R-P3, R-P4). They are not
@@ -24,6 +24,51 @@ defaults:
     summary:
       en: With web tests, one class per page (src/pages) keeps its locators and actions; the specs make the assertions.
       uk: З вебтестами один клас на сторінку (src/pages) тримає її локатори й дії; перевірки роблять специфікації.
+    appliesWhen:
+      anyOf: [playwright-web, selenium-webdriver, webdriverio, stagehand]
+      examples: [selenium-webdriver, webdriverio, stagehand]
+  - id: base-page
+    title:
+      en: Base Page
+      uk: Base Page
+    summary:
+      en: >-
+        BasePage keeps what every page object shares - the page or the driver, open() of the page's path and the waits:
+        src/pages/BasePage.ts with Playwright and, with the examples, the BasePage of Selenium WebDriver and WebdriverIO.
+      uk: >-
+        BasePage тримає те, що спільне для всіх сторінкових об'єктів, — сторінку чи драйвер, open() шляху сторінки й
+        очікування: src/pages/BasePage.ts із Playwright і, з прикладами, BasePage для Selenium WebDriver і WebdriverIO.
+    appliesWhen:
+      anyOf: [playwright-web, selenium-webdriver, webdriverio]
+      examples: [selenium-webdriver, webdriverio]
+  - id: page-component
+    title:
+      en: Page Component
+      uk: Page Component
+    summary:
+      en: >-
+        In the examples, LoginForm (the components folder next to the page objects) is a reusable part of a page with
+        its own locators, searched inside its root element; LoginPage uses it.
+      uk: >-
+        У прикладах LoginForm (тека components поруч зі сторінковими об'єктами) — повторно використовувана частина
+        сторінки з власними локаторами, які шукаються всередині її кореня; LoginPage її використовує.
+    appliesWhen:
+      anyOf: [playwright-web, selenium-webdriver, webdriverio]
+      examples: true
+  - id: driver-factory
+    title:
+      en: Driver factory (Factory Method)
+      uk: Фабрика драйвера (Factory Method)
+    summary:
+      en: >-
+        With Selenium WebDriver or WebdriverIO, startDriver() or startBrowser() in the examples builds the browser that
+        BROWSER names; with Playwright the browser comes from a fixture.
+      uk: >-
+        З Selenium WebDriver чи WebdriverIO startDriver() або startBrowser() у прикладах створює браузер, названий у
+        BROWSER; із Playwright браузер дає фікстура.
+    appliesWhen:
+      anyOf: [selenium-webdriver, webdriverio]
+      examples: true
   - id: fixtures
     title:
       en: Fixtures (dependency injection)
@@ -31,6 +76,8 @@ defaults:
     summary:
       en: A test names what it needs (page, apiRequest, log) and Playwright sets it up before the test and tears it down after.
       uk: Тест називає, що йому потрібно (page, apiRequest, log), а Playwright готує це перед тестом і прибирає після нього.
+    appliesWhen:
+      anyOf: [playwright-test]
   - id: service-object
     title:
       en: Service Object
@@ -38,17 +85,24 @@ defaults:
     summary:
       en: With API tests, UsersApi (src/api) wraps the endpoints, so tests call methods instead of building requests.
       uk: З API-тестами UsersApi (src/api) обгортає ендпойнти, тож тести викликають методи, а не будують запити.
+    appliesWhen:
+      anyOf: [playwright-request]
   - id: test-isolation
     title:
       en: Test isolation
       uk: Ізоляція тестів
     summary:
-      en: Every test gets a fresh browser context and the test files run in parallel worker processes; tests share no state.
-      uk: Кожен тест отримує новий контекст браузера, а файли тестів ідуть паралельно в процесах-воркерах; спільного стану немає.
+      en: >-
+        Every Playwright test gets a fresh browser context, Selenium WebDriver and WebdriverIO start one browser session
+        per spec file, and the test files run in parallel worker processes; the files share no state.
+      uk: >-
+        Кожен тест Playwright отримує новий контекст браузера, Selenium WebDriver і WebdriverIO запускають одну сесію
+        браузера на файл специфікації, а файли тестів ідуть паралельно в процесах-воркерах; спільного стану між файлами
+        немає.
   - id: config-module
     title:
-      en: One configuration module
-      uk: Один модуль конфігурації
+      en: One configuration module (Singleton)
+      uk: Один модуль конфігурації (Singleton)
     summary:
       en: src/config/env.ts reads the settings once per process into one typed env object; nothing else reads process.env.
       uk: src/config/env.ts один раз на процес читає налаштування в один типізований об'єкт env; ніщо інше не читає process.env.

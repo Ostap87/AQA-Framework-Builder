@@ -3,12 +3,12 @@ step: web
 name: Stagehand (AI browser automation)
 summary:
   en: >-
-    Browser tests with Stagehand 4.5.0 by Browserbase (@browserbasehq/stagehand) on a local Chrome: page objects for the
-    demo pages with plain locators, and @ai tests whose steps an LLM performs (act), run only by test:ai with your API
+    Browser tests with Stagehand 4.5.0 by Browserbase (@browserbasehq/stagehand) on a local Chrome; the example tests
+    add page objects for the demo pages with plain locators, and @ai tests whose steps an LLM performs (act), run only by test:ai with your API
     key.
   uk: >-
-    Браузерні тести зі Stagehand 4.5.0 від Browserbase (@browserbasehq/stagehand) на локальному Chrome: page object для
-    демо-сторінок зі звичайними локаторами і тести @ai, кроки яких виконує LLM (act); їх запускає лише test:ai з вашим
+    Браузерні тести зі Stagehand 4.5.0 від Browserbase (@browserbasehq/stagehand) на локальному Chrome; приклади тестів
+    додають page object для демо-сторінок зі звичайними локаторами і тести @ai, кроки яких виконує LLM (act); їх запускає лише test:ai з вашим
     API-ключем.
 details:
   en: >-

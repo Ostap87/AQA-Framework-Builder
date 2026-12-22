@@ -144,10 +144,11 @@ describe("what's new in the catalog (plan 5b)", () => {
     await user.click(summary);
     expect(details.open).toBe(true);
     expect(details.textContent).toContain(latest.summary.en);
-    // The newest release (the GitHub Actions docker job, F2) changed the generated output of Docker and Vault.
+    // The newest release (design patterns parity) added Loadable Component and changed the output of Page Factory.
+    expect(within(details).getByText('New options').nextElementSibling?.textContent).toContain('Loadable Component');
     const output = within(details).getByText('Generated output changed (see the notes)').nextElementSibling?.textContent;
-    expect(output).toContain('Docker (Dockerfile + Compose)');
-    expect(output).toContain('HashiCorp Vault');
+    expect(output).toContain('Page Factory');
+    expect(output).toContain('Architecture decision records (ADRs)');
     expect(details.textContent).not.toContain('No options, steps or presets changed in this release.');
   });
 

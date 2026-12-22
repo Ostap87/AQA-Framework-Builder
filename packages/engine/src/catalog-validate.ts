@@ -669,6 +669,50 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         ...at('step', step.id, '/required'),
       });
     }
+    // An always-included item is listed only while its appliesWhen options are chosen, so they (and its noneOf options)
+    // must exist; its min and its examples options must fit its anyOf, and noneOf must not overlap anyOf.
+    (step.defaults ?? []).forEach((item, di) => {
+      const anyOf = item.appliesWhen?.anyOf;
+      if (!Array.isArray(anyOf)) return;
+      anyOf.forEach((id, k) => {
+        if (!optionIds.has(id)) {
+          issues.push({
+            stepId: step.id,
+            message: `always-included item '${item.id}': unknown option '${id}' in appliesWhen`,
+            ...at('step', step.id, jsonPointer('defaults', di, 'appliesWhen', 'anyOf', k)),
+          });
+        }
+      });
+      const { min, examples, noneOf } = item.appliesWhen ?? {};
+      (Array.isArray(noneOf) ? noneOf : []).forEach((id, k) => {
+        const problem = !optionIds.has(id) ? `unknown option '${id}' in appliesWhen noneOf` : anyOf.includes(id) ? `option '${id}' is in both anyOf and noneOf` : null;
+        if (problem !== null) {
+          issues.push({
+            stepId: step.id,
+            message: `always-included item '${item.id}': ${problem}`,
+            ...at('step', step.id, jsonPointer('defaults', di, 'appliesWhen', 'noneOf', k)),
+          });
+        }
+      });
+      if (typeof min === 'number' && min > anyOf.length) {
+        issues.push({
+          stepId: step.id,
+          message: `always-included item '${item.id}': appliesWhen min ${min} exceeds its ${anyOf.length} anyOf options`,
+          ...at('step', step.id, jsonPointer('defaults', di, 'appliesWhen', 'min')),
+        });
+      }
+      if (Array.isArray(examples)) {
+        examples.forEach((id, k) => {
+          if (!anyOf.includes(id)) {
+            issues.push({
+              stepId: step.id,
+              message: `always-included item '${item.id}': examples option '${id}' is not in its appliesWhen anyOf`,
+              ...at('step', step.id, jsonPointer('defaults', di, 'appliesWhen', 'examples', k)),
+            });
+          }
+        });
+      }
+    });
   }
 
   // 4. Starters: unique ids, every choice an option of its step.
