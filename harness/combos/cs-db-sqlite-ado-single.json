@@ -1,0 +1,55 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Sqlite Ado Single",
+    "artifactId": "cs-db-sqlite-ado-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbsqliteadosingle",
+    "version": "0.1.0",
+    "description": "ADO.NET on SQLite in memory, no migration tool",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "sqlite"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Postgresql Ef Fluentmigrator Tc Single",
+    "artifactId": "cs-db-postgresql-ef-fluentmigrator-tc-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbpostgresqleffluentmigratortcsingle",
+    "version": "0.1.0",
+    "description": "Entity Framework Core on PostgreSQL with FluentMigrator, tested in a Testcontainers container",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ef-core",
+      "postgresql",
+      "fluentmigrator",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 5,
+    "fullTestsMax": 5,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

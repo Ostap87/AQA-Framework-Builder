@@ -1,0 +1,56 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Sqlite Ef Fluentmigrator Single",
+    "artifactId": "cs-db-sqlite-ef-fluentmigrator-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbsqliteeffluentmigratorsingle",
+    "version": "0.1.0",
+    "description": "Entity Framework Core on SQLite in memory with FluentMigrator migrations",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ef-core",
+      "sqlite",
+      "fluentmigrator"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

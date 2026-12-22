@@ -42,6 +42,18 @@ export const LICENCE_FILES = {
   'allure.nunit': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
   bogus: { '1fab9d14e83e0f391a1eb6e2de18e0c765eec61cf79e9c84fc45d71211f89e48': 'MIT' }, // 35.6.5
   dotnetenv: { '9ab3a3fef75e67f4181deacce686585dbc552cb80ed5c692ce86ce2344df5bf6': 'MIT' }, // 3.2.0
+  // Free, not OSI: only the restrictive (non-default, licence-noted) db options bring these.
+  // The native Windows SNI of Microsoft.Data.SqlClient 8 (option mssql): Microsoft Software License Terms.
+  'microsoft.data.sqlclient.sni.runtime': {
+    '581a363f21a2f1befe12f91ab0c72cd38d3da2509b1081a2e99c17428f84e642': 'LicenseRef-Microsoft-SNI', // 8.0.0
+  },
+  // Oracle Free Use Terms and Conditions (option oracle, as ojdbc in Java).
+  'oracle.entityframeworkcore': {
+    '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-FUTC', // 10.23.26400
+  },
+  'oracle.manageddataaccess.core': {
+    '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-FUTC', // 23.26.401
+  },
   // The native SQLite of EF Core Sqlite 11 on net11.0 (SQLitePCLRaw 3.x): public domain, the one exception (D-17).
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
 };

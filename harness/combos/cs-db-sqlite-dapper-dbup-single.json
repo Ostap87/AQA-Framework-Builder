@@ -1,0 +1,58 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Sqlite Dapper Dbup Single",
+    "artifactId": "cs-db-sqlite-dapper-dbup-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbsqlitedapperdbupsingle",
+    "version": "0.1.0",
+    "description": "Dapper on SQLite in memory with DbUp migrations and AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "db": [
+      "dapper",
+      "sqlite",
+      "dbup"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

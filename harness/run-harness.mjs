@@ -194,8 +194,11 @@
 //   Firefox and WebKit of the browsers step run a further smoke run each, after the project's `playwright.ps1 install`
 //   (pwsh; into HARNESS_PLAYWRIGHT_BROWSERS when set), only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1; a
 //   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
-//   HARNESS_DOCKER=1 the compose file and the image are checked as for TypeScript combos. `expect` keys: smokeTestsMin/Max,
-//   fullTestsMin/Max, fullRunExceedsSmoke, container.
+//   HARNESS_DOCKER=1 the compose file and the image are checked as for TypeScript combos. Plan 10d: `docker` must be set
+//   exactly when the db step has Testcontainers (its tests are explicit, in the Docker category, out of the smoke and the
+//   full run); with HARNESS_DOCKER=1 a further run `dotnet test --filter Category=Docker` must pass and execute at least
+//   one test (none without examples); without HARNESS_DOCKER it prints that the docker run was skipped. `expect` keys:
+//   smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke, container, docker.
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -1564,6 +1567,22 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     } else {
       console.log(`  ${downloads.join(', ')} runs skipped (downloads only on CI or with HARNESS_PLAYWRIGHT_INSTALL=1)`);
       counts.push(`${downloads.join(', ')} runs skipped`);
+    }
+  }
+  const testcontainers = (selection.choices?.db ?? []).includes('testcontainers');
+  if (Boolean(expect?.docker) !== testcontainers) {
+    return fail(`expect.docker must be set exactly when the db step has Testcontainers (testcontainers: ${testcontainers ? 'yes' : 'no'})`);
+  }
+  if (testcontainers) {
+    if (RUN_DOCKER) {
+      const docker = await countedRun('docker', { filter: 'Category=Docker' });
+      if (docker.failed) return docker.failed;
+      counts.push(`docker: ${docker.executed} tests`);
+      const runProblem = taggedRunCountProblem('docker', docker.executed, selection.project?.includeExamples !== false);
+      if (runProblem) return fail(runProblem);
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
     }
   }
   const containerFiles = existsSync(join(projectDir, 'Dockerfile'));

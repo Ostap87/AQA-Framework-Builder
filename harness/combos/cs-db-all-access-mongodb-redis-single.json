@@ -1,0 +1,59 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db All Access Mongodb Redis Single",
+    "artifactId": "cs-db-all-access-mongodb-redis-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdballaccessmongodbredissingle",
+    "version": "0.1.0",
+    "description": "ADO.NET, Dapper and Entity Framework Core on SQLite with MongoDB and Redis, no containers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "dapper",
+      "ef-core",
+      "sqlite",
+      "mongodb",
+      "redis"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 17,
+    "fullTestsMax": 17,
+    "fullRunExceedsSmoke": true
+  }
+}
