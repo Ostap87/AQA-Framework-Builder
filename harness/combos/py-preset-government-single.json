@@ -37,8 +37,12 @@
     "config": [
       "python-dotenv"
     ],
-    "logging": [],
-    "reports": [],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "allure-pytest"
+    ],
     "utilities": [
       "pypdf",
       "cryptography",
@@ -49,14 +53,20 @@
       "zap",
       "pip-audit"
     ],
-    "quality": [],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "government",
   "expect": {

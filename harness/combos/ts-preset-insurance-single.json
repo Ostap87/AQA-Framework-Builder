@@ -41,15 +41,25 @@
       "playwright-web"
     ],
     "data": [
+      "faker",
       "data-excel",
-      "data-csv",
-      "faker"
+      "data-csv"
     ],
     "utilities": [
       "pdfjs-dist"
     ],
     "protocols": [
       "soap"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "reports": [
+      "allure-playwright"
     ]
   },
   "preset": "insurance",

@@ -136,7 +136,7 @@ export function StepView(props: StepViewProps) {
           </details>
         </section>
       )}
-      <CompareTable stepTitle={step.title[lang]} options={visible} optionName={optionName} criteria={step.criteria} metrics={catalog.metrics} />
+      <CompareTable stepTitle={step.title[lang]} options={visible} optionName={optionName} language={catalog.language} criteria={step.criteria} metrics={catalog.metrics} />
       <div
         className={groups.length > 0 ? 'card-groups' : 'cards'}
         role={single ? 'radiogroup' : 'group'}

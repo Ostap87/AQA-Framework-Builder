@@ -4,6 +4,27 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.34
+    date: 2026-12-22
+    source: Audit quick fixes (P1-3, P1-4, P1-6)
+    summary:
+      en: "New defaults, as in the Java catalog: a selection that keeps the defaults now gets Allure Playwright reports, pino logging, Faker test data, ESLint and Prettier. The Playwright Test description no longer calls it the only runner: Vitest and Jest are in the runner step, and Cypress is not offered."
+      uk: "Нові значення за замовчуванням, як у каталозі Java: вибір, що лишає типові значення, тепер отримує звіти Allure Playwright, логування pino, тестові дані Faker, ESLint і Prettier. Опис Playwright Test більше не називає його єдиним раннером: Vitest і Jest є на кроці раннера, а Cypress каталог не пропонує."
+    notes:
+      - en: The Web UI + API starter lists the new defaults explicitly; the other starters and the presets keep their own choices, and an existing project keeps its selection on fb upgrade.
+        uk: Стартер Web UI + API явно містить нові значення за замовчуванням; інші стартери й пресети зберігають свій вибір, а наявний проєкт під час fb upgrade зберігає свій.
+      - en: "allure-playwright needs Playwright Test: with Vitest or Jest the wizard says to choose Playwright Test or to untick allure-playwright in the Reports step."
+        uk: "allure-playwright потребує Playwright Test: з Vitest чи Jest майстер пропонує обрати Playwright Test або зняти allure-playwright на кроці «Звіти»."
+      - en: "The wizard shows the npm packages of an option in the comparison table and the summary and counts them in the complexity estimate (TypeScript: Lean up to 13 points, Moderate up to 32); the build time was re-measured on 26 harness combos (npm, pnpm, Yarn), so the Heavy level has its own estimate."
+        uk: "Майстер показує npm-пакети опції в таблиці порівняння й підсумку та враховує їх в оцінці складності (TypeScript: «Легкий» до 13 балів, «Помірний» до 32); час збирання переміряно на 26 контрольних комбінаціях (npm, pnpm, Yarn), тож рівень «Важкий» має власну оцінку."
+      - en: For an existing selection only the Playwright Test description changes, in README.md, TUTORIAL.md and the runner ADR (docs/adr/0002-runner.md, which also lists it as the alternative to Vitest and Jest); no versions change.
+        uk: Для наявного вибору змінюється лише опис Playwright Test у README.md, TUTORIAL.md і ADR про раннер (docs/adr/0002-runner.md, який називає його й альтернативою для Vitest і Jest); версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: playwright-test
+            name: Playwright Test
+            output: true
   - catalogVersion: 2026.12.33
     date: 2026-12-21
     source: Design patterns parity across Java, TypeScript and Python

@@ -40,8 +40,12 @@
     "config": [
       "python-dotenv"
     ],
-    "logging": [],
-    "reports": [],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "allure-pytest"
+    ],
     "utilities": [
       "joserfc",
       "tenacity"
@@ -49,14 +53,20 @@
     "nonfunctional": [
       "locust"
     ],
-    "quality": [],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "gaming",
   "expect": {

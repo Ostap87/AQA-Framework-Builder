@@ -45,6 +45,16 @@
     ],
     "utilities": [
       "mailpit"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "reports": [
+      "allure-playwright"
     ]
   },
   "preset": "ecommerce",

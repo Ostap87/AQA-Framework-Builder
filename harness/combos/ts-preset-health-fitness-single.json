@@ -42,6 +42,16 @@
     ],
     "data": [
       "faker"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "reports": [
+      "allure-playwright"
     ]
   },
   "preset": "health-fitness",

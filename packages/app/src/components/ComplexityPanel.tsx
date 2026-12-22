@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { buildTimeFor, complexity, staleness, STALE_AFTER_DAYS, verifiedRange } from '@fb/engine';
-import type { BuildTimePackageManager, OptionId, ResolvedProject, StepId } from '@fb/engine';
+import type { BuildTimePackageManager, Language, OptionId, ResolvedProject, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { TodayContext } from '../model/today.ts';
 import { WhatsNew } from './WhatsNew.tsx';
@@ -8,6 +8,20 @@ import { WhatsNew } from './WhatsNew.tsx';
 export interface ComplexityPanelProps {
   resolved: ResolvedProject;
   stepTitle: (stepId: StepId) => string;
+}
+
+/** The package manager a catalog's build time assumes when no option pins one; Java measures Maven only. */
+const DEFAULT_PACKAGE_MANAGER: Readonly<Record<Language, string>> = { java: 'maven', typescript: 'npm', python: 'uv' };
+
+/** The measuring host (`win32-x64, 22 CPUs, Node.js v24`) in the interface language: 22 ядра, 21 ядро, 25 ядер. */
+function localHost(host: string, lang: string): string {
+  if (lang !== 'uk') return host;
+  return host.replace(/\b(\d+) CPUs?\b/, (_, digits: string) => {
+    const n = Number(digits);
+    const [one, few] = [n % 10, n % 100];
+    const word = one === 1 && few !== 11 ? 'ядро' : one >= 2 && one <= 4 && (few < 12 || few > 14) ? 'ядра' : 'ядер';
+    return `${n} ${word}`;
+  });
 }
 
 /**
@@ -25,7 +39,7 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
   const buildTime = resolved.catalog.buildTime;
   // Plan 7i2: an npm catalog measures each package manager; npm (no packageManager option) is the default. Plan 9i: in
   // the Python catalog the build option pins uv, and uv is also the default when no option pins a package manager.
-  const fallback = resolved.catalog.language === 'python' ? 'uv' : 'npm';
+  const fallback = DEFAULT_PACKAGE_MANAGER[resolved.catalog.language];
   const manager = buildTime?.packageManagers === undefined ? undefined : (packageManagerOf(resolved) ?? fallback);
   const time = buildTimeFor(buildTime, c.level, manager);
   const ownTime = manager !== undefined && buildTime?.packageManagers?.[manager as BuildTimePackageManager]?.[c.level] !== undefined;
@@ -41,7 +55,8 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
     ['complexity.chosen', c.chosen],
     ['complexity.auto', c.auto],
     ['complexity.dependencies', c.dependencies],
-    ['complexity.plugins', c.plugins],
+    // Build plugins are Maven artifacts only: npm and PyPI tools (ESLint, Ruff) are packages, counted as dependencies.
+    ...(resolved.language === 'java' ? [['complexity.plugins', c.plugins] as [Parameters<typeof t>[0], number]] : []),
     ['complexity.modules', c.modules],
   ];
 
@@ -65,7 +80,7 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
               {ownTime && ` ${managerNote}`}
             </p>
             <p className="field-hint">
-              {t('complexity.buildTimeBasis', { basis: buildTime.basis[lang], date: buildTime.measuredAt, host: buildTime.host })}
+              {t('complexity.buildTimeBasis', { basis: buildTime.basis[lang], date: buildTime.measuredAt, host: localHost(buildTime.host, lang) })}
             </p>
           </div>
         )}

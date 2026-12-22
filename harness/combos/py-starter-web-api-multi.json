@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pystarterwebapimulti",
     "version": "0.1.0",
-    "description": "Starter web-api: Playwright browser and API tests with python-dotenv and GitHub Actions as a uv workspace on Python 3.14",
+    "description": "Starter web-api: Playwright browser and API tests with Faker, python-dotenv, Loguru, Allure, Ruff, ADRs, AGENTS.md and GitHub Actions as a uv workspace on Python 3.14",
     "environments": [
       "dev",
       "stage"
@@ -33,17 +33,28 @@
     "db": [],
     "hardware": [],
     "assertions": [],
-    "data": [],
+    "data": [
+      "faker"
+    ],
     "config": [
       "python-dotenv"
     ],
-    "logging": [],
-    "reports": [],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "allure-pytest"
+    ],
     "utilities": [],
     "tms": [],
     "nonfunctional": [],
-    "patterns": [],
-    "quality": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],

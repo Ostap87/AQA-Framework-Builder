@@ -4,6 +4,25 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.33
+    date: 2026-12-22
+    source: Audit quick fixes (P1-3, P1-4, P1-6)
+    summary:
+      en: "README (ReportPortal): the ReportPortal server is not part of the project; run it separately, as the ReportPortal documentation describes (Docker or Kubernetes). The old text promised it in a later release of the generator."
+      uk: "README (ReportPortal): сервер ReportPortal не входить до проєкту; запустіть його окремо, як описує документація ReportPortal (Docker або Kubernetes). Старий текст обіцяв його в наступному випуску генератора."
+    notes:
+      - en: fb validate rejects promises of later releases ("planned for later", "a later release", "заплановано на потім" and similar) in catalog texts and templates.
+        uk: fb validate відхиляє обіцянки наступних випусків («planned for later», «a later release», «заплановано на потім» тощо) у текстах каталогу й шаблонах.
+      - en: "The wizard estimates the complexity from all direct dependencies with limits per language (Java: Lean up to 20 points, Moderate up to 51 instead of 45, so the default selection keeps a margin and half of the domain presets stay Moderate); the build time was re-measured on 24 harness combos with JDK 21, so the Heavy level has its own estimate."
+        uk: "Майстер оцінює складність за всіма прямими залежностями з порогами для кожної мови (Java: «Легкий» до 20 балів, «Помірний» до 51 замість 45, тож типовий вибір має запас, а половина доменних пресетів лишається «Помірною»); час збирання переміряно на 24 контрольних комбінаціях з JDK 21, тож рівень «Важкий» має власну оцінку."
+      - en: Only README.md changes, in projects with ReportPortal; no versions change.
+        uk: Змінюється лише README.md у проєктах із ReportPortal; версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: reportportal
+            name: ReportPortal
+            output: true
   - catalogVersion: 2026.12.32
     date: 2026-12-21
     source: Design patterns parity across Java, TypeScript and Python

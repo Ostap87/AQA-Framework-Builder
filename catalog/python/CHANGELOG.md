@@ -12,6 +12,14 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.13 - 2026-12-22
+
+New defaults, as in the Java catalog: a selection that keeps the defaults now gets Allure reports (allure-pytest), Faker test data, Loguru logging, Ruff, ADRs and AGENTS.md. _(Audit quick fixes (P1-3, P1-4, P1-6))_
+
+- The Web UI + API starter lists the new defaults explicitly; the other starters and the presets keep their own choices, and an existing project keeps its selection on fb upgrade.
+- The wizard shows the PyPI packages of an option in the comparison table and the summary and counts them in the complexity estimate (Python: Lean up to 10 points, Moderate up to 30); the build time was re-measured on 20 harness combos with uv, with Poetry and pip estimated from 4 paired combos.
+- No generated file changes for an existing selection; no versions change.
+
 ## 2026.12.12 - 2026-12-21
 
 The option page-object is now called Page fixtures (its id is unchanged): its Pages helper caches one page object per class for a test. The examples get a Page Component (LoginForm, which LoginPage uses) for Playwright and Selenium. The README gets an "Architecture and patterns" section: the built-in patterns, the chosen ones and the ones deliberately not used, with the reason. _(Design patterns parity across Java, TypeScript and Python)_

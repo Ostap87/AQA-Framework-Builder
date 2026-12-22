@@ -1,9 +1,10 @@
 import { Fragment, useId } from 'react';
-import type { I18n, MavenArtifact, OptionId, ResolvedOption } from '@fb/engine';
+import { assertNever, variantDependencies } from '@fb/engine';
+import type { I18n, Language, MavenArtifact, OptionId, ResolvedOption, VariantDependency } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import { CaveatBadges } from './Badges.tsx';
 
-/** The catalog's version placeholder for an option that adds no library; shown as a dash only when there are no artifacts. */
+/** The catalog's version placeholder for an option that adds no library; shown as a dash only when there are no dependencies. */
 const NO_VERSION_PLACEHOLDER = 'n/a';
 const DASH = '—';
 
@@ -19,9 +20,38 @@ export function coordinates(artifact: MavenArtifact, variantVersion: string, bom
   return notes.length > 0 ? `${gav} (${notes.join(', ')})` : gav;
 }
 
-/** Coordinates with line-break opportunities after each ':', so a narrow column wraps between parts. */
+/** The notes of `dependencyCoordinates`, translated. */
+export interface CoordinateNotes {
+  bom: string;
+  plugin: string;
+  dev: string;
+}
+
+/**
+ * One dependency as its build file writes it: a Maven artifact as `coordinates` does, an npm package as `name@version`
+ * (`dev dependency` noted), a PyPI package as `name[extras]==version`. Every PyPI package of the catalog is in the `dev`
+ * dependency group of `pyproject.toml`, so it carries no note. A new ecosystem fails to compile until it has a case.
+ */
+export function dependencyCoordinates(dependency: VariantDependency, variantVersion: string, notes: CoordinateNotes): string {
+  switch (dependency.ecosystem) {
+    case 'maven':
+      return coordinates(dependency.artifact, variantVersion, notes.bom, notes.plugin);
+    case 'npm': {
+      const { name, version, dev } = dependency.pkg;
+      return dev === true ? `${name}@${version} (${notes.dev})` : `${name}@${version}`;
+    }
+    case 'pypi': {
+      const { name, version, extras } = dependency.pkg;
+      return `${name}${extras?.length ? `[${extras.join(',')}]` : ''}==${version}`;
+    }
+    default:
+      return assertNever(dependency);
+  }
+}
+
+/** Coordinates with line-break opportunities after each ':' or '/', so a narrow column wraps between parts. */
 function Breakable({ text }: { text: string }) {
-  const parts = text.split(/(?<=:)/);
+  const parts = text.split(/(?<=[:/])/);
   return (
     <>
       {parts.map((part, i) => (
@@ -41,13 +71,17 @@ function Breakable({ text }: { text: string }) {
 export function Summary({
   options,
   warnings = {},
+  language,
 }: {
   options: ResolvedOption[];
+  /** The catalog language: which ecosystem the artifacts or packages belong to and how they are written. */
+  language: Language;
   /** `warnWith` reasons of each option that apply to the current selection. */
   warnings?: Record<OptionId, I18n[] | undefined>;
 }) {
   const t = useT();
   const captionId = useId();
+  const notes: CoordinateNotes = { bom: t('summary.bomManaged'), plugin: t('summary.plugin'), dev: t('summary.devDependency') };
   return (
     <div className="table-scroll" role="region" aria-labelledby={captionId} tabIndex={0}>
       <table className="summary">
@@ -57,36 +91,39 @@ export function Summary({
             <th scope="col">{t('summary.option')}</th>
             <th scope="col">{t('summary.version')}</th>
             <th scope="col">{t('summary.added')}</th>
-            <th scope="col">{t('summary.coordinates')}</th>
+            <th scope="col">{t('summary.dependencies')}</th>
           </tr>
         </thead>
         <tbody>
-          {options.map(({ option, variant, auto }) => (
-            <tr key={option.id}>
-              <th scope="row">{option.name}</th>
-              <td>{variant.version === NO_VERSION_PLACEHOLDER && variant.artifacts.length === 0 ? DASH : variant.version}</td>
-              <td>
-                {t(auto ? 'summary.auto' : 'summary.chosen')}
-                {/* Caveats live in a cell, not in the row header: screen readers repeat the header on every cell. */}
-                <CaveatBadges warnings={warnings[option.id] ?? []} />
-              </td>
-              <td>
-                {variant.artifacts.length === 0 ? (
-                  DASH
-                ) : (
-                  <ul className="coordinates">
-                    {variant.artifacts.map((a) => (
-                      <li key={`${a.groupId}:${a.artifactId}`}>
-                        <code>
-                          <Breakable text={coordinates(a, variant.version, t('summary.bomManaged'), t('summary.plugin'))} />
-                        </code>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </td>
-            </tr>
-          ))}
+          {options.map(({ option, variant, auto }) => {
+            const dependencies = variantDependencies(variant, language);
+            return (
+              <tr key={option.id}>
+                <th scope="row">{option.name}</th>
+                <td>{variant.version === NO_VERSION_PLACEHOLDER && dependencies.length === 0 ? DASH : variant.version}</td>
+                <td>
+                  {t(auto ? 'summary.auto' : 'summary.chosen')}
+                  {/* Caveats live in a cell, not in the row header: screen readers repeat the header on every cell. */}
+                  <CaveatBadges warnings={warnings[option.id] ?? []} />
+                </td>
+                <td>
+                  {dependencies.length === 0 ? (
+                    DASH
+                  ) : (
+                    <ul className="coordinates">
+                      {dependencies.map((d) => (
+                        <li key={`${d.ecosystem}:${d.key}`}>
+                          <code>
+                            <Breakable text={dependencyCoordinates(d, variant.version, notes)} />
+                          </code>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

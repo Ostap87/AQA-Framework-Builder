@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tsstarterwebapimulti",
     "version": "0.1.0",
-    "description": "Starter web-api: the catalog defaults with every step listed (Playwright web and request client, dotenv, ADRs, AGENTS.md, GitHub Actions) as npm workspaces on Node.js 24",
+    "description": "Starter web-api: the catalog defaults with every step listed (Playwright web and request client, Faker, dotenv, pino, Allure, ESLint, Prettier, ADRs, AGENTS.md, GitHub Actions) as npm workspaces on Node.js 24",
     "environments": [
       "dev",
       "stage"
@@ -33,12 +33,18 @@
     "db": [],
     "hardware": [],
     "assertions": [],
-    "data": [],
+    "data": [
+      "faker"
+    ],
     "config": [
       "dotenv"
     ],
-    "logging": [],
-    "reports": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [
+      "allure-playwright"
+    ],
     "utilities": [],
     "tms": [],
     "nonfunctional": [],
@@ -46,7 +52,10 @@
       "adr",
       "agents-md"
     ],
-    "quality": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
     "vcs": [
       "github"
     ],

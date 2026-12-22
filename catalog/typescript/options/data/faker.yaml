@@ -21,6 +21,7 @@ pricing:
   model: free
 license:
   spdx: MIT
+default: true
 depth: full
 module: core
 versions:

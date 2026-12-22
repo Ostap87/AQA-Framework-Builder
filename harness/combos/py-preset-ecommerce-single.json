@@ -34,8 +34,12 @@
     "config": [
       "python-dotenv"
     ],
-    "logging": [],
-    "reports": [],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "allure-pytest"
+    ],
     "utilities": [
       "mailpit"
     ],
@@ -44,14 +48,20 @@
       "locust",
       "visual-comparator"
     ],
-    "quality": [],
+    "quality": [
+      "ruff"
+    ],
     "vcs": [
       "github"
     ],
     "ci": [
       "github-actions"
     ],
-    "learning": []
+    "learning": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ]
   },
   "preset": "ecommerce",
   "expect": {
