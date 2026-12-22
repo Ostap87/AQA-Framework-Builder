@@ -78,17 +78,17 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     write(dir, 'pyproject.toml', `${pyproject}\n[tool.our-team]\nowner = "qa"\n`);
     write(dir, 'tests/test_our_own.py', OWN_TEST);
 
-    const result = await upgrade([dir, '--add', 'faker']);
+    const result = await upgrade([dir, '--add', 'hypothesis']);
     expect(result.code, result.err).toBe(0);
     const merged = read(dir, 'pyproject.toml');
-    expect(merged).toMatch(/"faker==[^"]+"/i);
+    expect(merged).toMatch(/"hypothesis==[^"]+"/i);
     expect(merged).toContain('[tool.our-team]');
     expect(merged).not.toContain('<<<<<<<');
     expect(read(dir, 'tests/test_our_own.py')).toBe(OWN_TEST);
     expect(read(dir, 'uv.lock')).toBe(LOCK_TEXT);
-    expect(JSON.parse(read(dir, 'framework-builder.json')).selection.choices.data).toContain('faker');
+    expect(JSON.parse(read(dir, 'framework-builder.json')).selection.choices.data).toContain('hypothesis');
     const report = read(dir, 'UPGRADE.md');
-    expect(report).toContain('Options added: Faker (faker)');
+    expect(report).toContain('Options added: Hypothesis (property-based tests) (hypothesis)');
     expect(report).toContain('fb upgrade does not edit `uv.lock`');
     expect(report).toContain('run `uv lock`');
     expect(report).not.toContain('tests/test_our_own.py');
@@ -120,8 +120,8 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect([0, 3], result.err).toContain(result.code);
     const report = read(dir, 'UPGRADE.md');
     expect(report).toContain('- 2026.12.10 (');
-    // 2026.12.12 (design patterns parity) changed the output of Playwright browser tests too.
-    expect(report).toMatch(/Your options changed in these releases:\n\n- Playwright browser tests \(playwright-web\)\n- SNMP \(pysnmp\) \(snmp\)\n/);
+    // 2026.12.12 (design patterns parity) changed the output of Playwright browser tests and of the ADRs (a default since 2026.12.13) too.
+    expect(report).toMatch(/Your options changed in these releases:\n\n- Playwright browser tests \(playwright-web\)\n- Architecture decision records \(ADRs\) \(adr\)\n- SNMP \(pysnmp\) \(snmp\)\n/);
   });
 
   it('uv: a new Python version updates .python-version and pyproject.toml', async () => {
@@ -189,21 +189,22 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect(own).toContain('"our-dev-tool==2.0"');
     write(dir, 'pyproject.toml', own);
 
-    const result = await upgrade([dir, '--add', 'faker']);
+    const result = await upgrade([dir, '--add', 'hypothesis']);
     expect(result.code, result.err).toBe(0);
     const merged = read(dir, 'pyproject.toml');
     expect(merged).not.toContain('<<<<<<<');
     expect(merged).toContain('dependencies = ["our-lib==1.0"]');
-    expect(merged).toMatch(/dev = \[\n {4}"faker==[^"]+",\n[\s\S]*"python-dotenv==[^"]+",\n {4}"our-dev-tool==2\.0",\n\]/i);
+    expect(merged).toMatch(/dev = \[\n[\s\S]*"hypothesis==[^"]+",\n[\s\S]*"python-dotenv==[^"]+",\n {4}"our-dev-tool==2\.0",\n/i);
     expect(read(dir, 'UPGRADE.md')).toContain('`pyproject.toml` changed: run `uv lock` to refresh `uv.lock`');
   });
 
   it('a conflict in pyproject.toml: the note says to resolve it before `uv lock`', async () => {
     const dir = project(UV_SINGLE);
     write(dir, 'uv.lock', LOCK_TEXT);
-    write(dir, 'pyproject.toml', read(dir, 'pyproject.toml').replace(/"playwright==[^"]+"/, '"playwright==1.0.0"'));
+    // A local edit next to where the added package goes (the dev group is sorted: faker, hypothesis, loguru, ...).
+    write(dir, 'pyproject.toml', read(dir, 'pyproject.toml').replace(/"faker==[^"]+"/, '"faker==1.0.0"'));
 
-    const result = await upgrade([dir, '--add', 'faker']);
+    const result = await upgrade([dir, '--add', 'hypothesis']);
     expect(result.code, result.err).toBe(3);
     expect(read(dir, 'pyproject.toml')).toContain('<<<<<<<');
     expect(read(dir, 'uv.lock')).toBe(LOCK_TEXT);
@@ -229,10 +230,10 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     const stamp = JSON.parse(read(dir, 'framework-builder.json'));
     write(dir, 'framework-builder.json', `${JSON.stringify({ ...stamp, catalogVersion: '2099.01.1' }, null, 2)}\n`);
 
-    const result = await upgrade([dir, '--add', 'faker']);
+    const result = await upgrade([dir, '--add', 'hypothesis']);
     expect(result.code, result.err).toBe(3);
     expect(read(dir, 'pyproject.toml')).toBe(pyproject);
-    expect(read(dir, 'pyproject.toml.fb-new')).toMatch(/"faker==/i);
+    expect(read(dir, 'pyproject.toml.fb-new')).toMatch(/"hypothesis==/i);
     expect(read(dir, 'uv.lock')).toBe(LOCK_TEXT);
     const note = /^- Lockfile: .+$/m.exec(read(dir, 'UPGRADE.md'))?.[0];
     expect(note).toContain('The new version of `pyproject.toml` is in `pyproject.toml.fb-new`');

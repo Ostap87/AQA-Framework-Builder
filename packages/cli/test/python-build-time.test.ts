@@ -15,12 +15,12 @@ const t = (packageManager: Entry['packageManager'], installSeconds: number, smok
 const run = (python: PythonTimingsFile['python'], host = HOST): PythonTimingsFile => ({ host, python });
 
 const UV_RUNS = [
-  run({ 'py-defaults-single': t('uv', 6, 4), 'py-poetry-gitlab-single': t('uv', 8, 2), 'py-pip-jenkins-single': t('uv', 15, 5) }),
+  run({ 'py-defaults-single': t('uv', 6, 4), 'py-poetry-gitlab-single': t('uv', 8, 2), 'py-protocols-pip-multi': t('uv', 15, 5) }),
   run({ 'py-poetry-gitlab-single': t('uv', 9, 3) }),
   run({ 'py-poetry-gitlab-single': t('uv', 25, 5) }),
 ];
 const POETRY_RUNS = [run({ 'py-poetry-gitlab-single': t('poetry', 25, 5) }), run({ 'py-poetry-gitlab-single': t('poetry', 37, 5) })];
-const PIP_RUN = run({ 'py-pip-jenkins-single': t('pip', 130, 10) });
+const PIP_RUN = run({ 'py-protocols-pip-multi': t('pip', 130, 10) });
 const build = (files: PythonTimingsFile[], allowUnpaired?: boolean) =>
   pythonBuildTime({ catalog, files, selectionOf, measuredAt: '2026-12-20', allowUnpaired });
 
@@ -32,17 +32,27 @@ describe('pythonBuildTime', () => {
     // uv: 10, median(10, 12, 30) = 12, 20; poetry median(30, 42) = 36 = 12 + 24; pip 140 = 7 × 20.
     expect(estimates).toEqual({ pip: { from: 'uv', model: 'factor', factor: 7, pairs: 1 }, poetry: { from: 'uv', model: 'offset', seconds: 24, pairs: 1 } });
     expect(buildTime.estimates).toEqual(estimates);
-    expect(buildTime.levels).toEqual({ lean: { combos: 3, minSeconds: 10, medianSeconds: 12, maxSeconds: 20 } });
+    // The complexity counts PyPI packages (audit P1-3): the defaults and the Poetry combo are moderate, the pip one heavy.
+    expect(buildTime.levels).toEqual({
+      moderate: { combos: 2, minSeconds: 10, medianSeconds: 11, maxSeconds: 12 },
+      heavy: { combos: 1, minSeconds: 20, medianSeconds: 20, maxSeconds: 20 },
+    });
     // Additive, not ×3: 10 + 24, 12 + 24, 20 + 24 (a factor would give 30, 36, 60).
-    expect(buildTime.packageManagers?.poetry).toEqual({ lean: { combos: 3, minSeconds: 34, medianSeconds: 36, maxSeconds: 44 } });
-    expect(buildTime.packageManagers?.pip).toEqual({ lean: { combos: 3, minSeconds: 70, medianSeconds: 84, maxSeconds: 140 } });
+    expect(buildTime.packageManagers?.poetry).toEqual({
+      moderate: { combos: 2, minSeconds: 34, medianSeconds: 35, maxSeconds: 36 },
+      heavy: { combos: 1, minSeconds: 44, medianSeconds: 44, maxSeconds: 44 },
+    });
+    expect(buildTime.packageManagers?.pip).toEqual({
+      moderate: { combos: 2, minSeconds: 70, medianSeconds: 77, maxSeconds: 84 },
+      heavy: { combos: 1, minSeconds: 140, medianSeconds: 140, maxSeconds: 140 },
+    });
     expect(buildTime.host).toBe('win32 x64, 8 CPUs, Node.js v24.0.0');
     expect(buildTime.basis.en).toContain('of 3 Python harness combos with uv');
     expect(buildTime.basis.en).toContain('a single run for 2 combos, the median of 3 runs for 1 combos');
     expect(buildTime.basis.en).toContain(
       'pip = uv time × 7.00 (median ratio over 1 paired combos); poetry = uv time + 24 s (median difference over 1 paired combos).',
     );
-    expect(buildTime.basis.uk).toContain('pip = час uv × 7.00 (медіана відношення на 1 парних комбінаціях); poetry = час uv + 24 с (медіана різниці на 1 парних комбінаціях).');
+    expect(buildTime.basis.uk).toContain('pip = час uv × 7,00 (медіана відношення на 1 парних комбінаціях); poetry = час uv + 24 с (медіана різниці на 1 парних комбінаціях).');
     expect(buildTime.basis.en).not.toContain('Not paired');
   });
 

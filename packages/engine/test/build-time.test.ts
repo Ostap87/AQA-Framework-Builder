@@ -43,7 +43,7 @@ describe('buildTimeFor per package manager (plan 7i2)', () => {
   const level = (median: number) => ({ combos: 1, minSeconds: median, medianSeconds: median, maxSeconds: median });
   const buildTime: CatalogBuildTime = {
     measuredAt: '2026-12-14',
-    command: '<package manager> install + <package manager> run test:smoke',
+    command: 'npm install + npm run test:smoke',
     host: 'test',
     basis: { en: 'b', uk: 'b' },
     levels: { lean: level(30), moderate: level(60) },

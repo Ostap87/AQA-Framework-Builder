@@ -6,8 +6,8 @@
     "uk": "Web UI + API"
   },
   "summary": {
-    "en": "The catalog defaults: Playwright Test for the web and its request client for the API on Node.js 24 as npm workspaces, with dotenv, ADRs, AGENTS.md and GitHub Actions.",
-    "uk": "Типовий вибір каталогу: Playwright Test для вебу і його клієнт запитів для API на Node.js 24 як npm workspaces, із dotenv, ADR, AGENTS.md і GitHub Actions."
+    "en": "The catalog defaults: Playwright Test for the web and its request client for the API on Node.js 24 as npm workspaces, with Allure Playwright reports, Faker test data, pino logging, ESLint, Prettier, dotenv, ADRs, AGENTS.md and GitHub Actions.",
+    "uk": "Типовий вибір каталогу: Playwright Test для вебу і його клієнт запитів для API на Node.js 24 як npm workspaces, зі звітами Allure Playwright, тестовими даними Faker, логуванням pino, ESLint, Prettier, dotenv, ADR, AGENTS.md і GitHub Actions."
   },
   "harnessCombo": "ts-starter-web-api-multi",
   "structure": "multi",
@@ -30,12 +30,18 @@
     "db": [],
     "hardware": [],
     "assertions": [],
-    "data": [],
+    "data": [
+      "faker"
+    ],
     "config": [
       "dotenv"
     ],
-    "logging": [],
-    "reports": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [
+      "allure-playwright"
+    ],
     "utilities": [],
     "tms": [],
     "nonfunctional": [],
@@ -43,7 +49,10 @@
       "adr",
       "agents-md"
     ],
-    "quality": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
     "vcs": [
       "github"
     ],

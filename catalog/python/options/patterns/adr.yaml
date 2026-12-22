@@ -33,6 +33,7 @@ license:
   note:
     en: No library is added; the Markdown records are generated into your project. The MADR template is licensed MIT OR CC0-1.0.
     uk: Жодна бібліотека не додається; Markdown-записи генеруються у ваш проєкт. Шаблон MADR має ліцензію MIT OR CC0-1.0.
+default: true
 depth: full
 module: root
 versions:

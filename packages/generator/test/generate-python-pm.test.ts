@@ -5,7 +5,7 @@ import { resolve } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
-import { readCombo } from '../../../harness/combo.mjs';
+import { coreSelection, readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import { pythonCatalogText, pythonPackageManagerOf } from '../src/python/package-manager.ts';
@@ -20,7 +20,7 @@ let catalog: Catalog;
 let defaults: Selection;
 beforeAll(async () => {
   catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
-  defaults = readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection;
+  defaults = coreSelection(readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection);
 });
 
 const selection = (choices: Record<string, string[]>): Selection => ({ ...defaults, choices: { ...defaults.choices, ...choices } });

@@ -1,7 +1,7 @@
 import { appendFile, readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
-import { applyRequiredDefaults, resolve, selectionLanguage, validateCatalog, validateChangelog, validateSelection } from '@fb/engine';
+import { applyRequiredDefaults, findStalePhrases, resolve, selectionLanguage, validateCatalog, validateChangelog, validateSelection } from '@fb/engine';
 import type { Catalog, CatalogEntity, CatalogIssue, Selection } from '@fb/engine';
 import { checkChangelogFiles } from '../changelog/command.ts';
 import { formatIssue } from '../format-issue.ts';
@@ -192,6 +192,23 @@ export async function validateCatalogDir(o: ValidateOptions): Promise<ValidateRe
       if (!(await isDir(join(o.templatesDir, name)))) {
         const file = fileOf('option', option.id);
         problems.push(at(file, file && abs(file.path), `/templates/${k}`, `template folder '${name}' does not exist in the templates directory.`));
+      }
+    }
+  }
+
+  // Audit P1-6: the generated files describe the project as it is, like the catalog texts. Third-party files are
+  // copied verbatim and keep their own wording.
+  if (await isDir(o.templatesDir)) {
+    for (const path of await listFiles(o.templatesDir)) {
+      if (/(?:^|\/)vendor\//.test(path) || /(?:^|\/)LICEN[CS]E[^/]*$/i.test(path)) continue;
+      const bytes = await readFile(join(o.templatesDir, ...path.split('/')));
+      if (bytes.includes(0)) continue; // binary
+      // The whole file at once, so a promise wrapped across lines is found; the line and column come from the offset.
+      const text = bytes.toString('utf8');
+      for (const { phrase, index } of findStalePhrases(text)) {
+        const lineStart = text.lastIndexOf('\n', index - 1) + 1;
+        const line = text.slice(0, index).split('\n').length;
+        problems.push({ file: join(o.templatesDir, ...path.split('/')), line, col: index - lineStart + 1, message: `roadmap promise in a template ("${phrase}"): describe what exists today.` });
       }
     }
   }

@@ -45,6 +45,19 @@
     ],
     "protocols": [
       "kafka"
+    ],
+    "data": [
+      "faker"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "reports": [
+      "allure-playwright"
     ]
   },
   "preset": "automotive",

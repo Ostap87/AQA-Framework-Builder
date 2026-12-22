@@ -23,6 +23,7 @@ pricing:
   model: free
 license:
   spdx: MIT
+default: true
 depth: wired
 module: root
 versions:

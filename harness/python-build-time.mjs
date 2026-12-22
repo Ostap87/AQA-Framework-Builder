@@ -3,7 +3,7 @@
 import { applyRequiredDefaults, complexity, pairedBuildTimes, resolve, selectionLanguage } from '../packages/engine/src/index.ts';
 import { withPythonPackageManager } from './python-combo.mjs';
 
-const COMMAND = 'uv sync | poetry sync | pip install + pytest -m smoke';
+const COMMAND = 'uv sync + pytest -m smoke; poetry sync + pytest -m smoke; pip install + pytest -m smoke';
 
 /**
  * Plan 9i (R-P577, user decision): how each Python package manager is estimated from uv on the paired combos. Poetry adds
@@ -85,7 +85,7 @@ export function pythonBuildTime({ catalog, files, selectionOf, measuredAt, allow
         (unpaired.length > 0 ? `Not paired with uv, shown with the uv time: ${unpaired.join(', ')}. ` : '') +
         'Excludes the static checks, Docker images and browsers; a first install on a new machine takes longer.',
       uk:
-        `Тривалість встановлення залежностей і першого smoke-запуску (${COMMAND}) ${uvCombos} Python-комбінацій harness з uv, ` +
+        `Тривалість встановлення залежностей і першого smoke-запуску (${COMMAND}) ${uvCombos} контрольних Python-комбінацій з uv, ` +
         'згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем пакетів ' +
         `(кеш uv, після прогрівального запуску): ${runs((c) => `один запуск для ${c} комбінацій`, (n, c) => `медіана ${n} запусків для ${c} комбінацій`)}. ` +
         'Розкид між запусками — приблизно ±15–30 %. ' +
@@ -93,7 +93,7 @@ export function pythonBuildTime({ catalog, files, selectionOf, measuredAt, allow
           ? 'Оцінено з часу uv, а не виміряно на кожній комбінації: ' +
             `${derived(
               (pm, s, n) => `${pm} = час uv + ${s} с (медіана різниці на ${n} парних комбінаціях)`,
-              (pm, f, n) => `${pm} = час uv × ${f} (медіана відношення на ${n} парних комбінаціях)`,
+              (pm, f, n) => `${pm} = час uv × ${f.replace('.', ',')} (медіана відношення на ${n} парних комбінаціях)`,
             )}. `
           : '') +
         (unpaired.length > 0 ? `Без пари з uv, показано час uv: ${unpaired.join(', ')}. ` : '') +

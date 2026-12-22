@@ -107,7 +107,7 @@ describe('complexity', () => {
     const level = { lean: 'Lean', moderate: 'Moderate', heavy: 'Heavy' }[expected.level];
     expect(section.textContent).toContain(`Complexity: ${level} (score ${expected.score}:`);
     expect(within(section).getByText('Chosen options').nextElementSibling?.textContent).toBe(String(expected.chosen));
-    expect(within(section).getByText('Direct Maven dependencies').nextElementSibling?.textContent).toBe(
+    expect(within(section).getByText('Direct dependencies').nextElementSibling?.textContent).toBe(
       String(expected.dependencies),
     );
     expect(section.textContent).toContain('Paid or freemium: ');
@@ -144,11 +144,10 @@ describe("what's new in the catalog (plan 5b)", () => {
     await user.click(summary);
     expect(details.open).toBe(true);
     expect(details.textContent).toContain(latest.summary.en);
-    // The newest release (design patterns parity) added Loadable Component and changed the output of Page Factory.
-    expect(within(details).getByText('New options').nextElementSibling?.textContent).toContain('Loadable Component');
+    // The newest release (audit quick fixes) added no option and changed the README of ReportPortal.
+    expect(within(details).queryByText('New options')).toBeNull();
     const output = within(details).getByText('Generated output changed (see the notes)').nextElementSibling?.textContent;
-    expect(output).toContain('Page Factory');
-    expect(output).toContain('Architecture decision records (ADRs)');
+    expect(output).toContain('ReportPortal');
     expect(details.textContent).not.toContain('No options, steps or presets changed in this release.');
   });
 

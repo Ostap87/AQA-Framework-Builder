@@ -7,6 +7,8 @@ import { openStep, renderWizard, setupCleanWizard } from './helpers.tsx';
 /** The fixture with npm metrics (plan 7i2): Allure names its repository, ChainTest only has an npm package. */
 const npmCompared: Catalog = {
   ...fixtureCatalog,
+  // The dependencies column reads npm packages in an npm catalog only (audit P1-3: one function per language).
+  language: 'typescript',
   options: fixtureCatalog.options.map((o) => {
     if (o.id === 'allure') {
       return { ...o, githubRepo: 'allure-framework/allure-js', versions: [{ label: 'current', version: '3.0.0', artifacts: [], packages: [{ name: 'allure-playwright', version: '3.0.0' }] }] };
@@ -50,5 +52,18 @@ describe('npm metrics in the comparison (plan 7i2)', () => {
     expect(extent!.textContent).toContain('not on GitHub');
     expect(within(chaintest!).getByRole('link', { name: /chain\/test/ }).getAttribute('href')).toBe('https://github.com/chain/test');
     expect(chaintest!.textContent).toContain('@chain/test: 42 downloads a week');
+  });
+
+  it('lists the npm packages of the default variant as the dependencies (audit P1-3)', async () => {
+    const { user } = renderWizard({ catalog: npmCompared });
+    await openStep(user, /Reports/);
+    await user.click(screen.getByRole('button', { name: 'Compare options' }));
+    const table = screen.getByRole('table', { name: 'Options of the step Reports' });
+    const column = within(table).getAllByRole('columnheader').findIndex((h) => h.textContent === 'Dependencies');
+    expect(column).toBeGreaterThan(0);
+    const [allure, , chaintest] = within(table).getAllByRole('row').slice(1);
+    // Column 0 is the row header; the data cells start at column 1.
+    expect(within(allure!).getAllByRole('cell')[column - 1]!.textContent).toBe('allure-playwright');
+    expect(within(chaintest!).getAllByRole('cell')[column - 1]!.textContent).toBe('@chain/test');
   });
 });

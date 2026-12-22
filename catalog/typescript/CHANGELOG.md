@@ -12,6 +12,19 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.34 - 2026-12-22
+
+New defaults, as in the Java catalog: a selection that keeps the defaults now gets Allure Playwright reports, pino logging, Faker test data, ESLint and Prettier. The Playwright Test description no longer calls it the only runner: Vitest and Jest are in the runner step, and Cypress is not offered. _(Audit quick fixes (P1-3, P1-4, P1-6))_
+
+- The Web UI + API starter lists the new defaults explicitly; the other starters and the presets keep their own choices, and an existing project keeps its selection on fb upgrade.
+- allure-playwright needs Playwright Test: with Vitest or Jest the wizard says to choose Playwright Test or to untick allure-playwright in the Reports step.
+- The wizard shows the npm packages of an option in the comparison table and the summary and counts them in the complexity estimate (TypeScript: Lean up to 13 points, Moderate up to 32); the build time was re-measured on 26 harness combos (npm, pnpm, Yarn), so the Heavy level has its own estimate.
+- For an existing selection only the Playwright Test description changes, in README.md, TUTORIAL.md and the runner ADR (docs/adr/0002-runner.md, which also lists it as the alternative to Vitest and Jest); no versions change.
+
+### Changed
+
+- **Playwright Test** (`playwright-test`): generated output changed (see the notes).
+
 ## 2026.12.33 - 2026-12-21
 
 New option Page fixtures (Playwright Test with Playwright browser tests): test.extend hands a test its opened page objects through a cached Pages helper. The examples get a Page Component (LoginForm, which LoginPage uses) for Playwright, Selenium WebDriver and WebdriverIO, and a BasePage for Selenium WebDriver and WebdriverIO. The README gets an "Architecture and patterns" section: the built-in patterns, the chosen ones and the ones deliberately not used, with the reason, naming only the files the project has. _(Design patterns parity across Java, TypeScript and Python)_

@@ -24,6 +24,7 @@ pricing:
   model: free
 license:
   spdx: Apache-2.0
+default: true
 depth: wired
 module: core
 versions:

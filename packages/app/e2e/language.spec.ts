@@ -45,7 +45,7 @@ async function expectSteps(page: Page, titles: readonly string[]): Promise<void>
   await expect(stepNav(page).locator('ol > li .step-title')).toHaveText([...titles, 'Project']);
 }
 
-test('TypeScript: pick the language, step through, choose Allure + ESLint + GitHub Actions, and the ZIP matches the CLI', async ({ page }) => {
+test('TypeScript: pick the language, step through with the defaults (Allure, ESLint, GitHub Actions), and the ZIP matches the CLI', async ({ page }) => {
   await openApp(page);
   await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
   // The defaults are unchanged, so the switch needs no confirmation.
@@ -66,18 +66,16 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
     'Web with containers and infrastructure',
   ]);
 
-  const choose: Record<string, RegExp> = {
+  // Audit P1-4: Allure and ESLint are TypeScript defaults, so pressing Next keeps them chosen.
+  const defaults: Record<string, RegExp> = {
     Reports: /^Allure Report \(allure-playwright\)/,
     'Code quality': /^ESLint \+ typescript-eslint/,
   };
   for (const title of TS_STEP_TITLES.slice(1)) {
     await nextButton(page).click();
     await expect(stepHeading(page)).toHaveText(title);
-    const option = choose[title];
-    if (option !== undefined) {
-      await page.locator('label.card-label', { hasText: option }).click();
-      await expect(page.getByRole('checkbox', { name: option })).toBeChecked();
-    }
+    const option = defaults[title];
+    if (option !== undefined) await expect(page.getByRole('checkbox', { name: option })).toBeChecked();
     // GitHub Actions is the CI default; it stays chosen.
     if (title === 'CI/CD') await expect(page.getByRole('checkbox', { name: /^GitHub Actions/ })).toBeChecked();
   }
@@ -171,7 +169,7 @@ test('TypeScript (plan 7i1b): a domain preset pre-selects its options, the READM
   await openApp(page);
   await picker(page).getByText('TypeScript', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
-  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client), Faker (@faker-js/faker).');
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client).');
   await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
   await navButton(page, 'Project').click();
   const uiBytes = await downloadBytes(await download(page, buildButton(page)));
@@ -360,7 +358,7 @@ test('Python (plan 9i): a domain preset pre-selects its options, the README gets
   await openApp(page);
   await picker(page).getByText('Python', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
-  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir.resources), Faker');
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir.resources), axe-core for Playwright, ZAP (dynamic security scan), pip-audit (dependency audit).');
   await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
   await navButton(page, 'Project').click();
   const uiBytes = await downloadBytes(await download(page, buildButton(page)));

@@ -170,7 +170,7 @@ export function ProjectStep({
         <h3 id="project-summary-title">{t('summary.title')}</h3>
         {domain !== undefined && <p className="summary-domain">{t('summary.domain', { name: domain.title[lang] })}</p>}
         {summaryOptions !== null ? (
-          <Summary options={summaryOptions} warnings={warnings} />
+          <Summary options={summaryOptions} warnings={warnings} language={selectionLanguage(selection)} />
         ) : (
           <p className="field-hint">{t('summary.unavailable')}</p>
         )}

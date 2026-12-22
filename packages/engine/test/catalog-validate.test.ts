@@ -88,6 +88,71 @@ describe('validateCatalog', () => {
     for (const spec of ['uv@0.13', 'pnpm@12.29', 'pip@27', 'pip@27.0.1.2']) expect(messages(named(spec)), spec).toMatch(/packageManager|pattern/);
   });
 
+  it('reports roadmap promises in option and step texts (audit P1-6)', () => {
+    const issues = validateCatalog(
+      catalog({
+        steps: [step({ learn: { en: 'Build tools', uk: 'Інші інструменти заплановано на потім.' } })],
+        options: [option({ details: { en: 'When not: Gradle is planned for later releases.', uk: 'details' } })],
+      }),
+      schemas,
+    );
+    expect(issues.map((i) => [i.optionId ?? i.stepId, i.pointer])).toEqual([
+      ['java-21', '/details/en'],
+      ['build', '/learn/uk'],
+    ]);
+    expect(issues[0]?.message).toContain('roadmap promise');
+  });
+
+  it('reports roadmap promises across line breaks, double spaces, NBSP and Ukrainian word forms (audit P1-6, QA F4)', () => {
+    const flagged = [
+      'Gradle is planned for\nlater.',
+      'Gradle is planned  for a later release.',
+      'Gradle is planned\u00a0for future releases.',
+      'Gradle support is coming soon.',
+      'Gradle will be added later.',
+      'Інші раннери заплановані на потім.',
+      'Gradle запланований\nна потім.',
+      'Gradle заплановано в наступних версіях.',
+      'Gradle буде додано пізніше.',
+      'Gradle arrives in step 18 (a later release).',
+      'Gradle ships in the next version.',
+      'Gradle з’явиться у наступному випуску.',
+      'Gradle is planned for an upcoming release.',
+      'Gradle will be supported soon.',
+      'Gradle is offered in an upcoming release.',
+      'Інші раннери будуть додані пізніше.',
+      'Gradle буде додано згодом.',
+      "Gradle з'явиться незабаром.",
+      'У майбутніх версіях додамо Gradle.',
+      'Gradle (у наступному релізі).',
+    ];
+    for (const text of flagged) {
+      const issues = validateCatalog(catalog({ options: [option({ details: { en: text, uk: 'details' } })] }), schemas);
+      expect(issues.map((i) => i.pointer), text).toEqual(['/details/en']);
+    }
+    const clean = [
+      'The test plan is planned for each sprint.',
+      'Results come back soon after the run.',
+      'Заплановані запуски виконує CI щоночі.',
+      'Пізніше можна додати власні кроки.',
+      'A later rule wins over an earlier one.',
+      'Use any later version of the licence.',
+      'Наступний крок налаштовує CI.',
+      // QA-2 Q1: ordinary upgrade wording about other products' releases.
+      'Use a later version of Java if you need it.',
+      'Requires the next version of Playwright.',
+      'When the next release of Node ships, run fb upgrade.',
+      'Pin the version: a future release may break tests.',
+      'The old API is removed in a future release of Selenium.',
+      'У наступному випуску Playwright змінився API — fb upgrade це врахує.',
+      'У майбутніх версіях Java API може змінитися.',
+      'Звіт згодом можна відкрити в браузері.',
+    ];
+    for (const text of clean) {
+      expect(validateCatalog(catalog({ options: [option({ details: { en: text, uk: 'details' } })] }), schemas), text).toEqual([]);
+    }
+  });
+
   it('reports an option missing summary.uk', () => {
     const o = option();
     delete (o.summary as Partial<Record<string, string>>).uk;

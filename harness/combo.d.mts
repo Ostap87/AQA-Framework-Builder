@@ -14,3 +14,6 @@ export interface ComboExpect {
 
 /** The combo at `path` split into the selection (without `expect`) and its `expect` block (or undefined). */
 export function readCombo(path: string): { selection: Selection; expect: ComboExpect | undefined };
+
+/** The selection with the add-on steps (data, logging, reports, quality, patterns) emptied. */
+export function coreSelection(selection: Selection): Selection;

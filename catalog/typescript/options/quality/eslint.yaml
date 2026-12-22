@@ -32,6 +32,7 @@ constraints:
       en: Biome lints and formats the code itself; choose either Biome or ESLint and Prettier.
       uk: Biome сам перевіряє й форматує код; оберіть або Biome, або ESLint і Prettier.
     fixStep: quality
+default: true
 depth: wired
 module: root
 versions:

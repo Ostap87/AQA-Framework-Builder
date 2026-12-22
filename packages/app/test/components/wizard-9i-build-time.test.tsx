@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { complexity, resolve } from '@fb/engine';
 import type { Catalog, CatalogBuildTime, Selection } from '@fb/engine';
@@ -73,6 +73,20 @@ describe('build-time estimate per Python package manager (plan 9i)', () => {
 
   it('labels the estimate in Ukrainian', () => {
     expect(complexityText(python, buildtool([buildtoolOf(python, 'poetry')]), 'uk')).toContain('Оцінка на основі вимірів uv.');
+  });
+
+  it('writes the measuring host and the combos in Ukrainian, not "22 CPUs" and "harness"', () => {
+    const hosted = { ...python, buildTime: { ...python.buildTime!, host: 'win32-x64, 22 CPUs, Node.js v24.24.0' } };
+    const text = complexityText(hosted, buildtool([]), 'uk');
+    expect(text).toContain('на 3 контрольних комбінаціях цього рівня');
+    expect(text).toContain('на win32-x64, 22 ядра, Node.js v24.24.0.');
+    expect(text).not.toMatch(/harness|CPUs/);
+    cleanup();
+    expect(complexityText({ ...hosted, buildTime: { ...hosted.buildTime, host: 'linux-x64, 21 CPUs' } }, buildtool([]), 'uk')).toContain('21 ядро');
+    cleanup();
+    expect(complexityText({ ...hosted, buildTime: { ...hosted.buildTime, host: 'linux-x64, 16 CPUs' } }, buildtool([]), 'uk')).toContain('16 ядер');
+    cleanup();
+    expect(complexityText(hosted, buildtool([]))).toContain('on win32-x64, 22 CPUs, Node.js v24.24.0.');
   });
 
   it('keeps \"Measured with poetry.\" for a catalog that measured Poetry itself (no estimates)', () => {

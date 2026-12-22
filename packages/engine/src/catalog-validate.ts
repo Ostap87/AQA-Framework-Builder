@@ -43,6 +43,53 @@ export interface CatalogSchemas {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A release or version alone is ordinary upgrade wording ("Use a later version of Java", «У наступному випуску
+// Playwright змінився API»); only a promise verb, a plan or a bare "(a later release)" makes it a roadmap promise.
+// `\s+` also matches line breaks, double spaces and NBSP; `\p{L}*` covers every Ukrainian word form.
+const EN_RELEASE = String.raw`(?:a|an|the)\s+(?:later|future|next|upcoming)\s+(?:release|version)s?\b(?!\s+of\b)`;
+const UK_RELEASE = String.raw`(?<!\p{L})(?:в|у)\s+(?:наступн|майбутн)\p{L}*\s+(?:випуск|верс|реліз)\p{L}*`;
+const UK_PROMISE = String.raw`(?<!\p{L})(?:з['’]яв(?:иться|ляться)|буд(?:е|уть)\s+додан\p{L}*|додамо|додадуть)`;
+const UK_LATER = String.raw`(?:(?<!\p{L})(?:пізніше|згодом|незабаром)(?!\p{L})|${UK_RELEASE})`;
+const STALE_PHRASES = [
+  /planned\s+for\s+(?:an?\s+|the\s+)?(?:later|future|upcoming|next)/i,
+  /\bcoming\s+soon\b/i,
+  /\bwill\s+be\s+(?:added|supported)\s+(?:later|soon)\b/i,
+  new RegExp(String.raw`\b(?:ships?|arrives?|comes?|lands?|added|supported|offered|planned)\s+in\s+${EN_RELEASE}`, 'i'),
+  /\(\s*(?:in\s+)?(?:a|an|the)\s+(?:later|future|next|upcoming)\s+release\s*\)/i,
+  /запланован\p{L}*\s+на\s+(?:потім|майбутнє)/iu,
+  new RegExp(String.raw`запланован\p{L}*\s+(?:(?:в|у)\s+|на\s+)(?:наступн|майбутн)\p{L}*\s+(?:випуск|верс|реліз)`, 'iu'),
+  new RegExp(String.raw`${UK_PROMISE}\s+${UK_LATER}`, 'iu'),
+  new RegExp(String.raw`${UK_LATER}\s+${UK_PROMISE}`, 'iu'),
+  new RegExp(String.raw`\(\s*(?:(?:в|у)\s+)?(?:наступн|майбутн)\p{L}*\s+(?:випуск|реліз)\p{L}*\s*\)`, 'iu'),
+];
+
+/** A roadmap promise found in a text: the phrase with its whitespace collapsed, and its offset in the text. */
+export interface StalePhrase {
+  phrase: string;
+  index: number;
+}
+
+/**
+ * Every roadmap promise in `text` ("planned for later", "ships in a later release", «буде додано згодом»), in text
+ * order (audit P1-6): catalog texts and generated files describe what exists today, and a promise goes stale the day it
+ * ships. The patterns run over the whole text, so a promise split across lines is found too.
+ */
+export function findStalePhrases(text: string): StalePhrase[] {
+  const found: StalePhrase[] = [];
+  for (const phrase of STALE_PHRASES) {
+    for (const match of text.matchAll(new RegExp(phrase.source, `${phrase.flags}g`))) {
+      const lead = match[0].length - match[0].trimStart().length;
+      found.push({ phrase: match[0].trim().replace(/\s+/g, ' '), index: match.index + lead });
+    }
+  }
+  found.sort((a, b) => a.index - b.index);
+  return found.filter((f, k) => k === 0 || f.index !== found[k - 1]!.index);
+}
+
+/** The first roadmap promise in `text`, as written with its whitespace collapsed, or undefined. */
+export function findStalePhrase(text: string): string | undefined {
+  return findStalePhrases(text)[0]?.phrase;
+}
 
 /** A JSON pointer from path segments (RFC 6901 escaping). */
 export function jsonPointer(...segments: (string | number)[]): string {
@@ -818,6 +865,19 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
 
   // 7. Changelog (plan 5b, C4): when the catalog has one, it records every release up to catalogVersion.
   for (const message of validateChangelog(catalog)) issues.push({ message: `changelog: ${message}`, ...at('changelog', undefined) });
+
+  // 8. Roadmap promises (audit P1-6): option, step, preset and starter texts describe the catalog as it is; a promise
+  // such as "planned for later" goes stale the day the feature ships. The changelog is history and is not checked.
+  const checkStale = (entity: CatalogEntity, id: string | undefined, value: unknown, ids: { optionId?: string; stepId?: string }) => {
+    for (const [text, path] of strings(value)) {
+      const phrase = findStalePhrase(text);
+      if (phrase !== undefined) issues.push({ ...ids, message: `roadmap promise in a catalog text ("${phrase}"): describe what exists today`, ...at(entity, id, jsonPointer(...path)) });
+    }
+  };
+  for (const option of catalog.options) checkStale('option', option.id, option, { optionId: option.id });
+  for (const step of catalog.steps) checkStale('step', step.id, step, { stepId: step.id });
+  for (const preset of catalog.presets ?? []) checkStale('preset', preset?.id, preset, {});
+  for (const starter of catalog.starters ?? []) checkStale('starter', starter?.id, starter, {});
 
   return issues;
 }
