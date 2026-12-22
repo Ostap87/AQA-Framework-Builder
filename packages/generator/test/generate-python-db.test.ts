@@ -4,7 +4,7 @@ import { resolve } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
-import { readCombo } from '../../../harness/combo.mjs';
+import { coreSelection, readCombo } from '../../../harness/combo.mjs';
 import type { FileTree } from '../src/generate.ts';
 import { generatePython } from '../src/python/generate-py.ts';
 
@@ -19,7 +19,7 @@ beforeAll(async () => {
   const loaded = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
   // catalog/python offers only `single` until the coordinator enables `multi` (plan 9b, stream G).
   catalog = { ...loaded, structures: ['single', 'multi'] };
-  defaults = readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection;
+  defaults = coreSelection(readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection);
 });
 
 const selection = (

@@ -144,7 +144,9 @@ test('a copied link opens the same selection, and a reload restores saved progre
   await page.getByRole('button', { name: 'Copy link', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'The link to this selection was copied.' })).toBeVisible();
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toMatch(/^http:\/\/localhost:4173\/AQA-Framework-Builder\/#cfg=/);
+  // The link is the app's own address (playwright.config.ts baseURL), not a hardcoded port.
+  const base = test.info().project.use.baseURL!;
+  expect(link.startsWith(`${base}#cfg=`)).toBe(true);
   const original = await exportSelection(page);
 
   // A separate context has empty storage, so only the link can carry the selection.
@@ -154,7 +156,7 @@ test('a copied link opens the same selection, and a reload restores saved progre
     await shared.goto(link);
     await expect(stepHeading(shared)).toHaveText('Project');
     await expect(shared.getByRole('status').filter({ hasText: 'The selection from the link was opened.' })).toBeVisible();
-    await expect(shared).toHaveURL('http://localhost:4173/AQA-Framework-Builder/');
+    await expect(shared).toHaveURL(base);
     await expect(shared.getByLabel('Project name', { exact: true })).toHaveValue('Shop Checks');
     const opened = await exportSelection(shared);
     expect(opened.fileName).toBe('shop-checks-selection.json');

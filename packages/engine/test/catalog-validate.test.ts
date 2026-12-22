@@ -103,6 +103,39 @@ describe('validateCatalog', () => {
     expect(issues[0]?.message).toContain('roadmap promise');
   });
 
+  it('reports roadmap promises across line breaks, double spaces, NBSP and Ukrainian word forms (audit P1-6, QA F4)', () => {
+    const flagged = [
+      'Gradle is planned for\nlater.',
+      'Gradle is planned  for a later release.',
+      'Gradle is planned\u00a0for future releases.',
+      'Gradle support is coming soon.',
+      'Gradle will be added later.',
+      'Інші раннери заплановані на потім.',
+      'Gradle запланований\nна потім.',
+      'Gradle заплановано в наступних версіях.',
+      'Gradle буде додано пізніше.',
+      'Gradle arrives in step 18 (a later release).',
+      'Gradle ships in the next version.',
+      'Gradle з’явиться у наступному випуску.',
+    ];
+    for (const text of flagged) {
+      const issues = validateCatalog(catalog({ options: [option({ details: { en: text, uk: 'details' } })] }), schemas);
+      expect(issues.map((i) => i.pointer), text).toEqual(['/details/en']);
+    }
+    const clean = [
+      'The test plan is planned for each sprint.',
+      'Results come back soon after the run.',
+      'Заплановані запуски виконує CI щоночі.',
+      'Пізніше можна додати власні кроки.',
+      'A later rule wins over an earlier one.',
+      'Use any later version of the licence.',
+      'Наступний крок налаштовує CI.',
+    ];
+    for (const text of clean) {
+      expect(validateCatalog(catalog({ options: [option({ details: { en: text, uk: 'details' } })] }), schemas), text).toEqual([]);
+    }
+  });
+
   it('reports an option missing summary.uk', () => {
     const o = option();
     delete (o.summary as Partial<Record<string, string>>).uk;

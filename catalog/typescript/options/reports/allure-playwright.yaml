@@ -30,8 +30,8 @@ constraints:
   - type: requiresAnyOf
     options: [playwright-test]
     reason:
-      en: allure-playwright is a reporter of Playwright Test; choose Playwright Test in the Test runner step. Vitest and Jest write JUnit XML for the CI server.
-      uk: allure-playwright — репортер Playwright Test; оберіть Playwright Test на кроці Test runner. Vitest і Jest пишуть JUnit XML для CI-сервера.
+      en: allure-playwright is a reporter of Playwright Test; choose Playwright Test in the Test runner step, or untick allure-playwright in the Reports step to keep Vitest or Jest. Vitest and Jest write JUnit XML for the CI server.
+      uk: allure-playwright — репортер Playwright Test; оберіть Playwright Test на кроці Test runner або зніміть allure-playwright на кроці Reports, щоб лишити Vitest чи Jest. Vitest і Jest пишуть JUnit XML для CI-сервера.
     fixStep: runner
 default: true
 depth: wired

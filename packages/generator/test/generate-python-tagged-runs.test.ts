@@ -4,7 +4,7 @@ import { resolve } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
-import { readCombo } from '../../../harness/combo.mjs';
+import { coreSelection, readCombo } from '../../../harness/combo.mjs';
 import type { FileTree } from '../src/generate.ts';
 import { generatePython } from '../src/python/generate-py.ts';
 import { taggedRunsDeselect } from '../src/tagged-runs.ts';
@@ -126,7 +126,7 @@ describe('generatePython tagged runs (plan 9b)', () => {
 
   it('pytest-xdist: the tagged runs use one process (-n 0)', async () => {
     const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
-    const defaults = readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection;
+    const defaults = coreSelection(readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection);
     const selection: Selection = {
       ...defaults,
       choices: { ...defaults.choices, runner: ['pytest', 'pytest-xdist'], data: ['containers-demo'] },
@@ -138,7 +138,7 @@ describe('generatePython tagged runs (plan 9b)', () => {
 
   it('multi: the helper is in the core module, the README names its placed path', async () => {
     const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
-    const defaults = readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection;
+    const defaults = coreSelection(readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection);
     const selection: Selection = { ...defaults, structure: 'multi', choices: { ...defaults.choices, data: ['containers-demo'] } };
     const tree = generateWith(withOptions(catalog, [DOCKER]), selection);
     const helper = 'framework/framework-core/src/py_defaults_single_core/docker/docker_runtime.py';

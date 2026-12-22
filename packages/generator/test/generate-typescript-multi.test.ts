@@ -4,7 +4,7 @@ import { resolve } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
-import { readCombo } from '../../../harness/combo.mjs';
+import { coreSelection, readCombo } from '../../../harness/combo.mjs';
 import type { FileTree } from '../src/generate.ts';
 import { generateTypeScript } from '../src/typescript/generate-ts.ts';
 import { tsLayoutOf } from '../src/typescript/layout.ts';
@@ -17,7 +17,7 @@ let catalog: Catalog;
 let defaults: Selection;
 beforeAll(async () => {
   catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'typescript'));
-  defaults = readCombo(join(ROOT, 'harness', 'combos', 'ts-defaults-node24-single.json')).selection as Selection;
+  defaults = coreSelection(readCombo(join(ROOT, 'harness', 'combos', 'ts-defaults-node24-single.json')).selection as Selection);
 });
 
 const multi = (choices: Record<string, string[]> = {}, moduleRenames?: Record<string, string>): Selection => ({

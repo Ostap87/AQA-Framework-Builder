@@ -4,7 +4,7 @@ import { defaultSelection, evaluate, parseSelectionDocument, resolve } from '@fb
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
-import { readCombo } from '../../../harness/combo.mjs';
+import { coreSelection, readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import { generateTypeScript, ormDialectOf, tsTemplateFlags } from '../src/typescript/generate-ts.ts';
@@ -23,7 +23,7 @@ let catalog: Catalog;
 let defaults: Selection;
 beforeAll(async () => {
   catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'typescript'));
-  defaults = readCombo(join(ROOT, 'harness', 'combos', 'ts-defaults-node24-single.json')).selection as Selection;
+  defaults = coreSelection(readCombo(join(ROOT, 'harness', 'combos', 'ts-defaults-node24-single.json')).selection as Selection);
 });
 
 const withChoices = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}): Selection => ({
@@ -40,7 +40,7 @@ const text = (tree: FileTree, path: string): string => {
 const pkg = (selection: Selection): Record<string, unknown> => JSON.parse(buildPackageJson(resolveTs(selection)));
 
 describe('buildPackageJson (plan 7a)', () => {
-  it('writes the defaults project manifest: exact versions, sorted, 2 spaces and a trailing newline', () => {
+  it('writes the manifest of the defaults core: exact versions, sorted, 2 spaces and a trailing newline', () => {
     expect(buildPackageJson(resolveTs(defaults))).toBe(
       `${JSON.stringify(
         {
@@ -181,7 +181,7 @@ describe('TypeScript template flags (plan 7a)', () => {
 });
 
 describe('generateTypeScript (plan 7a)', () => {
-  it('generates the file list of ts-defaults-node24-single', () => {
+  it('generates the file list of the core of ts-defaults-node24-single', () => {
     const tree = generate(resolveTs(defaults), TEMPLATES, META);
     expect([...tree.keys()]).toEqual([
       'package.json',

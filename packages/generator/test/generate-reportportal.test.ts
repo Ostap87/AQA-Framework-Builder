@@ -208,12 +208,13 @@ describe('ReportPortal: generated project', () => {
     expect(testng).toContain('<artifactId>logger-java-log4j</artifactId>');
   });
 
-  it('README: the ReportPortal section names the environment variables and says the server is a later step', () => {
+  it('README: the ReportPortal section names the environment variables and says the server runs separately', () => {
     const readme = text(treeOf(RP), 'README.md');
     expect(readme).toContain('## ReportPortal');
     for (const name of ['RP_ENABLE', 'RP_ENDPOINT', 'RP_API_KEY', 'RP_PROJECT', '-Drp.enable=true']) expect(readme).toContain(name);
     expect(readme).toContain('rp.enable=false');
-    expect(readme).toMatch(/step 18/);
+    expect(readme).toContain('The ReportPortal server itself is not part of this project: run it separately');
+    expect(readme).not.toMatch(/step 18|a later release/);
   });
 
   it('multi-module: every tests module gets the properties file and the smoke test', () => {

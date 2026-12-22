@@ -1210,7 +1210,7 @@ To report to your ReportPortal, set these environment variables (or the same val
 | `RP_PROJECT` | `-Drp.project=...` | the ReportPortal project that receives the launch |
 
 A system property wins over an environment variable, and an environment variable wins over the file. `rp.launch` (the launch name) is `{{project.artifactId}}`.
-The ReportPortal server itself is not part of this project; the generator offers it in step 18 (a later release).
+The ReportPortal server itself is not part of this project: run it separately (the ReportPortal documentation describes the installation with Docker or Kubernetes).
 When reporting is on, the ReportPortal Java client sends anonymous usage statistics to Google Analytics after a launch starts; its documentation names no opt-out switch.
 {{#if has.junit6}}
 JUnit 6: the agent is built for JUnit 5 and ReportPortal does not document JUnit 6; check the results of your first launch.

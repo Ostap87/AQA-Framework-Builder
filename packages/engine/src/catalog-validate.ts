@@ -42,7 +42,30 @@ export interface CatalogSchemas {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const STALE_PHRASES = [/planned for (?:a )?later/i, /заплановано на потім/i, /заплановані в наступних випусках/i];
+// `\s+` also matches line breaks of `|` blocks, double spaces and NBSP; `запланован\p{L}*` covers every gender and number.
+const STALE_PHRASES = [
+  /planned\s+for\s+(?:a\s+)?(?:later|future)/i,
+  /\bcoming\s+soon\b/i,
+  /\bwill\s+be\s+added\s+later\b/i,
+  /\b(?:a|the)\s+(?:later|future|next)\s+(?:release|version)\b/i,
+  /запланован\p{L}*\s+на\s+потім/iu,
+  /запланован\p{L}*\s+(?:в|у|на)\s+наступн\p{L}*\s+(?:випуск|верс)/iu,
+  /(?:^|\s)(?:в|у)\s+наступн\p{L}*\s+(?:випуск|верс)\p{L}*/iu,
+  /буде\s+додан\p{L}*\s+пізніше/iu,
+];
+
+/**
+ * The roadmap promise in `text` ("planned for later", "in a later release", «заплановано на потім»), as written, or
+ * undefined (audit P1-6): catalog texts and generated files describe what exists today, and a promise goes stale the
+ * day it ships.
+ */
+export function findStalePhrase(text: string): string | undefined {
+  for (const phrase of STALE_PHRASES) {
+    const match = phrase.exec(text);
+    if (match !== null) return match[0].trim().replace(/\s+/g, ' ');
+  }
+  return undefined;
+}
 
 /** A JSON pointer from path segments (RFC 6901 escaping). */
 export function jsonPointer(...segments: (string | number)[]): string {
@@ -710,11 +733,10 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
 
   // 8. Roadmap promises (audit P1-6): option, step, preset and starter texts describe the catalog as it is; a promise
   // such as "planned for later" goes stale the day the feature ships. The changelog is history and is not checked.
-  const stalePhrase = (text: string) => STALE_PHRASES.find((p) => p.test(text));
   const checkStale = (entity: CatalogEntity, id: string | undefined, value: unknown, ids: { optionId?: string; stepId?: string }) => {
     for (const [text, path] of strings(value)) {
-      const phrase = stalePhrase(text);
-      if (phrase !== undefined) issues.push({ ...ids, message: `roadmap promise in a catalog text (${phrase.source}): describe what exists today`, ...at(entity, id, jsonPointer(...path)) });
+      const phrase = findStalePhrase(text);
+      if (phrase !== undefined) issues.push({ ...ids, message: `roadmap promise in a catalog text ("${phrase}"): describe what exists today`, ...at(entity, id, jsonPointer(...path)) });
     }
   };
   for (const option of catalog.options) checkStale('option', option.id, option, { optionId: option.id });
