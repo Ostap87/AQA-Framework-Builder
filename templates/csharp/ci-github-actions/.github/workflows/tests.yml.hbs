@@ -269,12 +269,12 @@ jobs:
         run: |
           set -euo pipefail
           token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
-            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+            | curl -fsS --connect-timeout 30 --max-time 300 -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
             | jq -r 'strings')
           if [ -z "$token" ]; then echo '::error::Xray returned no token.'; exit 1; fi
           echo "::add-mask::$token"
           printf 'Authorization: Bearer %s\n' "$token" \
-            | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/{{cs.testsProject}}.junit.xml \
+            | curl -fsS --connect-timeout 30 --max-time 300 -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/{{cs.testsProject}}.junit.xml \
               "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
           echo
 {{/if}}
@@ -293,7 +293,7 @@ jobs:
           set -euo pipefail
           zip -j -q "$RUNNER_TEMP/zephyr-results.zip" test-results/{{cs.testsProject}}.junit.xml
           printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
-            | curl --fail-with-body -sS -H @- -F "file=@$RUNNER_TEMP/zephyr-results.zip;type=application/zip" \
+            | curl --fail-with-body -sS --connect-timeout 30 --max-time 300 -H @- -F "file=@$RUNNER_TEMP/zephyr-results.zip;type=application/zip" \
               "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
 {{/if}}
 {{#if has.testrail}}

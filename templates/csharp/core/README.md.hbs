@@ -275,13 +275,16 @@ every network interface of the computer).
 
 ReportPortal (ReportPortal.NUnit): `{{cs.testsDir}}/ReportPortal.json` keeps the extension off (`"enabled": false`), so the
 tests need no server, names the launch `{{cs.name}}` and turns off the usage statistics of the client. Environment
-variables override the file: `RP_ENABLED=true` with `RP_SERVER_URL`, `RP_SERVER_PROJECT` and `RP_SERVER_APIKEY` sends every
-result to your ReportPortal while the tests run (`RP_LAUNCH_NAME` renames the launch); with `RP_ENABLED=true` and no
+variables override the file: `RP_ENABLED=true` with `RP_SERVER_URL` (an `https://` address, so the key is not sent in
+clear text), `RP_SERVER_PROJECT` and `RP_SERVER_APIKEY` sends every result to your ReportPortal while the tests run
+(`RP_LAUNCH_NAME` renames the launch); with `RP_ENABLED=true` and no
 `RP_SERVER_URL` the run fails at start (`Property 'Server:Url' not found`). `Directory.Build.targets` copies
 the extension to `NUnit.Extension.ReportPortal/tools/` of the test output after the build: NUnit Engine 3.22+ ignores the
 `.addins` file of the package ([agent-net-nunit#100](https://github.com/reportportal/agent-net-nunit/issues/100)).{{#if has.githubActions}}
 The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual runs once the RP_API_KEY secret exists
-(RP_ENDPOINT and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}
+(RP_ENDPOINT, an `https://` address, and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}{{#if has.web}}
+The launch also gets the screenshot and Playwright trace of a failed test (NUnit attachments), which record the values
+typed into the page: run the tests against test accounts, not real credentials.{{/if}}
 {{/if}}
 {{#if has.tms}}
 
@@ -344,6 +347,7 @@ The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual run
   first):
 
   ```bash
+  # TR_CLI_HOST: an https:// address, so the key is not sent in clear text
   export TR_CLI_HOST=https://<you>.testrail.io TR_CLI_USERNAME=<user> TR_CLI_PROJECT='<project>'
   # TR_CLI_KEY: the API key, from your secret store
   pipx run --spec trcli=={{cs.tools.trcli}} trcli -y parse_junit -f {{cs.testsDir}}/TestResults/{{cs.testsProject}}.junit.xml \
@@ -352,7 +356,8 @@ The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual run
 {{#if has.githubActions}}
 
   The GitHub Actions workflow runs it in its tms-upload job after the nightly and manual runs (never for a pull
-  request) once the TESTRAIL_API_KEY secret and the TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT variables exist.
+  request) once the TESTRAIL_API_KEY secret and the TESTRAIL_URL (an `https://` address), TESTRAIL_USER and TESTRAIL_PROJECT
+  variables exist.
 {{/if}}
 {{/if}}
 {{#if has.qase}}
@@ -360,7 +365,10 @@ The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual run
   your Qase project.{{#if project.includeExamples}} Example: `Tests/Tms/QaseLinkTests.cs`.{{/if}} The reporter sends nothing while
   `QASE_MODE` is not set or `off`; with `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` (the project code) and
   `QASE_TESTOPS_API_TOKEN` it sends every result to a new test run of that project while the tests run. The namespace
-  has an `IgnoreAttribute` of its own: in a file that uses both, write NUnit's as `[NUnit.Framework.Ignore("...")]`.{{#if has.githubActions}}
+  has an `IgnoreAttribute` of its own: in a file that uses both, write NUnit's as `[NUnit.Framework.Ignore("...")]`.
+  The reporter sends no files unless `QASE_NATIVE_ATTACHMENTS=true`{{#if has.web}}; with it, the screenshot and Playwright
+  trace of a failed test (NUnit attachments) go to Qase too, which record the values typed into the page: run the tests
+  against test accounts, not real credentials{{/if}}.{{#if has.githubActions}}
   The GitHub Actions workflow sets `QASE_MODE=testops` once the QASE_TESTOPS_API_TOKEN secret exists, on the nightly
   and manual runs only (never for a pull request; the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}
 {{/if}}
@@ -368,10 +376,12 @@ The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual run
 - **Allure TestOps**: `allurectl watch --results {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results -- dotnet test` (allurectl
   {{cs.tools.allurectl}} from https://github.com/allure-framework/allurectl/releases; check the SHA-256 of the downloaded
   binary against the digest GitHub shows for the release asset) runs the tests and streams the Allure results to Allure
-  TestOps; set `ALLURE_ENDPOINT`, `ALLURE_PROJECT_ID` and `ALLURE_TOKEN`. `[AllureId(123)]` (Allure.NUnit) links a test
-  to its TestOps case.{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and manual test runs (never a
-  pull request) in allurectl once the ALLURE_TOKEN secret exists (ALLURE_ENDPOINT and ALLURE_PROJECT_ID are variables);
-  it checks the binary's SHA-256 before it runs it.{{/if}}
+  TestOps; set `ALLURE_ENDPOINT` (an `https://` address, so the token is not sent in clear text), `ALLURE_PROJECT_ID` and
+  `ALLURE_TOKEN`. `[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
+  screenshot and Playwright trace of a failed test, which record the values typed into the page: run the tests against
+  test accounts, not real credentials.{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
+  manual test runs (never a pull request) in allurectl once the ALLURE_TOKEN secret exists (ALLURE_ENDPOINT, an
+  `https://` address, and ALLURE_PROJECT_ID are variables); it checks the binary's SHA-256 before it runs it.{{/if}}
 {{/if}}
 {{#if has.azureTestPlans}}
 - **Azure Test Plans**: every run already writes a TRX file to `{{cs.testsDir}}/TestResults/`. In an Azure Pipelines
