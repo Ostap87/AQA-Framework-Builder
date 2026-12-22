@@ -1,0 +1,53 @@
+id: protobuf
+step: protocols
+group: formats
+name: Protocol Buffers (Google.Protobuf)
+summary:
+  en: >-
+    Protocol Buffers with Google.Protobuf 3.37.1: Protos/order.proto is compiled by Grpc.Tools at build time, and tests
+    check the binary and the JSON form of a message.
+  uk: >-
+    Protocol Buffers через Google.Protobuf 3.37.1: Protos/order.proto компілюється Grpc.Tools під час збірки, а тести
+    перевіряють двійкову й JSON-форму повідомлення.
+details:
+  en: >-
+    Why chosen: Google.Protobuf is the official runtime of Protocol Buffers for C#, and Grpc.Tools 2.86.0 bundles protoc,
+    so the build generates the message classes without a separate install. Tests that read or write the messages of a
+    queue or a file use the same classes as the services. What is generated: Protos/order.proto (a message with a
+    nested enum and repeated lines; a csproj Protobuf item without services) and, with the examples,
+    Tests/Protocols/ProtobufTests.cs (a binary round trip, the JSON form with JsonFormatter and JsonParser).
+    BSD-3-Clause (Grpc.Tools: Apache-2.0). When not: the product does not use protobuf messages; for gRPC calls choose
+    gRPC, which includes this package.
+  uk: >-
+    Чому обирають: Google.Protobuf — офіційне середовище виконання Protocol Buffers для C#, а Grpc.Tools 2.86.0 містить
+    protoc, тож збірка генерує класи повідомлень без окремого встановлення. Тести, що читають чи пишуть повідомлення з
+    черги або файлу, використовують ті самі класи, що й сервіси. Що генерується: Protos/order.proto (повідомлення з
+    вкладеним enum і повторюваними рядками; елемент Protobuf у csproj без сервісів), з прикладами —
+    Tests/Protocols/ProtobufTests.cs (двійковий цикл запису й читання, JSON-форма через JsonFormatter і JsonParser).
+    BSD-3-Clause (Grpc.Tools: Apache-2.0). Коли не підходить: продукт не використовує protobuf-повідомлень; для
+    gRPC-викликів оберіть gRPC, який містить цей пакет.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+default: false
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 3.37.1
+    artifacts: []
+    nuget:
+      - id: Google.Protobuf
+        version: 3.37.1
+      - id: Grpc.Tools
+        version: 2.86.0
+templates:
+  - protocols-protobuf
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Google.Protobuf/3.37.1
+  - https://protobuf.dev/getting-started/csharptutorial/
+docsUrl: https://protobuf.dev/getting-started/csharptutorial/
+githubRepo: protocolbuffers/protobuf

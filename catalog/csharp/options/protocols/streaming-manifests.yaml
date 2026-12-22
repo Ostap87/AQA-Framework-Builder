@@ -1,0 +1,50 @@
+id: streaming-manifests
+step: protocols
+group: industry
+name: Streaming manifests (HLS and DASH)
+summary:
+  en: >-
+    Checks of video streaming manifests without an extra package: Protocols/HlsPlaylist.cs parses HLS playlists,
+    Protocols/DashManifest.cs reads DASH MPD files, and tests fetch them over HTTP from a local stub.
+  uk: >-
+    Перевірки маніфестів відеостримінгу без додаткового пакета: Protocols/HlsPlaylist.cs розбирає HLS-плейлисти,
+    Protocols/DashManifest.cs читає DASH MPD-файли, а тести отримують їх по HTTP з локальної заглушки.
+details:
+  en: >-
+    Why chosen: a streaming test checks the manifests a player gets (the variants and their bandwidth, the segment
+    durations, the end of a playlist) before any video plays. HLS playlists are lines of text and DASH manifests are XML,
+    so a small parser on .NET is enough; no maintained OSS .NET library covers both. What is generated:
+    Protocols/HlsPlaylist.cs (master and media playlists: variants with bandwidth and resolution, segments, target
+    duration, ENDLIST), Protocols/DashManifest.cs (duration, adaptation sets and representations) and, with the
+    examples, Protocols/StubHttpServer.cs and Tests/Protocols/StreamingManifestTests.cs (an HLS master and media
+    playlist, every variant reachable, a DASH manifest). MIT (part of .NET). When not: the product streams no video, or
+    you need to check the media segments themselves (use ffprobe).
+  uk: >-
+    Чому обирають: тест стримінгу перевіряє маніфести, які отримує плеєр (варіанти та їхню пропускну здатність,
+    тривалість сегментів, кінець плейлиста), ще до відтворення відео. HLS-плейлисти — це рядки тексту, а DASH-маніфести
+    — XML, тож невеликого парсера на .NET досить; підтримуваної OSS-бібліотеки .NET для обох форматів немає. Що
+    генерується: Protocols/HlsPlaylist.cs (головний і медіаплейлист: варіанти з пропускною здатністю й роздільністю,
+    сегменти, цільова тривалість, ENDLIST), Protocols/DashManifest.cs (тривалість, набори адаптації й представлення), з
+    прикладами — Protocols/StubHttpServer.cs і Tests/Protocols/StreamingManifestTests.cs (головний і медіаплейлист HLS,
+    доступність кожного варіанта, маніфест DASH). MIT (частина .NET). Коли не підходить: продукт не транслює відео або
+    треба перевіряти самі медіасегменти (використовуйте ffprobe).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - protocols-support
+  - protocols-streaming-manifests
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://datatracker.ietf.org/doc/html/rfc8216
+  - https://www.iso.org/standard/83314.html
+docsUrl: https://datatracker.ietf.org/doc/html/rfc8216

@@ -1,0 +1,54 @@
+id: httpclient
+step: api
+name: HttpClient (IHttpClientFactory)
+summary:
+  en: >-
+    HttpClient of .NET through IHttpClientFactory (Microsoft.Extensions.Http 11.0.1): Api/ApiServices.cs registers the
+    clients once per run, Api/HttpUsersClient.cs is a typed client, and API tests run against the demo service.
+  uk: >-
+    HttpClient з .NET через IHttpClientFactory (Microsoft.Extensions.Http 11.0.1): Api/ApiServices.cs реєструє клієнти
+    один раз на запуск, Api/HttpUsersClient.cs — типізований клієнт, а API-тести працюють із демосервісом.
+details:
+  en: >-
+    Why chosen: HttpClient is part of .NET, and IHttpClientFactory is the supported way to use it: the factory pools and
+    recycles the message handlers (no socket exhaustion, DNS changes are picked up), and a typed client gets its base
+    address once. System.Net.Http.Json sends and reads JSON bodies with System.Text.Json. What is generated:
+    Api/ApiServices.cs (a ServiceCollection built once per run with AddHttpClient: a named client "api" for any test and,
+    with the examples, the typed client), plus, with the examples, Api/HttpUsersClient.cs and the tests under Tests/Api. The packages are
+    Microsoft.Extensions.Http and Microsoft.Extensions.DependencyInjection 11.0.1, which also run on net10.0. MIT. When
+    not: you prefer a declared interface per service (choose Refit) or a fluent request builder (choose RestSharp).
+  uk: >-
+    Чому обирають: HttpClient входить до .NET, а IHttpClientFactory — підтримуваний спосіб ним користуватися: фабрика
+    тримає пул обробників повідомлень і оновлює їх (сокети не вичерпуються, зміни DNS враховуються), а типізований клієнт
+    отримує базову адресу один раз. System.Net.Http.Json надсилає й читає JSON-тіла через System.Text.Json. Що
+    генерується: Api/ApiServices.cs (ServiceCollection, яку один раз на запуск будує AddHttpClient: іменований клієнт
+    "api" для будь-якого тесту і, з прикладами, типізований клієнт), а з прикладами — Api/HttpUsersClient.cs і тести в Tests/Api. Пакети —
+    Microsoft.Extensions.Http і Microsoft.Extensions.DependencyInjection 11.0.1, які працюють і на net10.0. MIT. Коли не
+    підходить: вам зручніший оголошений інтерфейс для кожного сервісу (оберіть Refit) або текучий будівник запитів
+    (оберіть RestSharp).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: api
+versions:
+  - label: current
+    version: 11.0.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Extensions.DependencyInjection
+        version: 11.0.1
+      - id: Microsoft.Extensions.Http
+        version: 11.0.1
+templates:
+  - api-services
+  - api-httpclient
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.Extensions.Http/11.0.1
+  - https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory
+docsUrl: https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory
+githubRepo: dotnet/runtime

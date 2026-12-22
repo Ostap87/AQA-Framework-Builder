@@ -1,0 +1,49 @@
+id: graphql
+step: protocols
+group: graphql
+name: GraphQL (HttpClient)
+summary:
+  en: >-
+    GraphQL over HttpClient and System.Text.Json, no extra package: Protocols/GraphQlClient.cs posts a query with
+    variables and returns the data and the errors, with tests against a local stub endpoint.
+  uk: >-
+    GraphQL поверх HttpClient і System.Text.Json, без додаткового пакета: Protocols/GraphQlClient.cs надсилає запит зі
+    змінними й повертає дані та помилки, з тестами проти локальної заглушки ендпойнта.
+details:
+  en: >-
+    Why chosen: a GraphQL call is an HTTP POST of a JSON body {query, variables}; HttpClient and System.Text.Json of .NET
+    are enough, and a test sees the raw response, including the errors array that a GraphQL server returns with HTTP
+    200. GraphQL.Client is not offered: it adds little for tests and its releases are rare. What is generated:
+    Protocols/GraphQlClient.cs (PostAsync with a query and variables, the data as a JsonObject and the error messages)
+    and, with the examples, Protocols/StubHttpServer.cs (an HttpListener stub on a free local port) and
+    Tests/Protocols/GraphQlTests.cs (a query with data, a query with an error). MIT (part of .NET). When not: the
+    product has no GraphQL API, or you want typed queries generated from the schema (StrawberryShake).
+  uk: >-
+    Чому обирають: виклик GraphQL — це HTTP POST із JSON-тілом {query, variables}; HttpClient і System.Text.Json з .NET
+    цього досить, а тест бачить сиру відповідь, разом із масивом errors, який сервер GraphQL повертає з HTTP 200.
+    GraphQL.Client не пропонується: для тестів він додає мало, а випуски в нього рідкі. Що генерується:
+    Protocols/GraphQlClient.cs (PostAsync із запитом і змінними, дані як JsonObject і повідомлення про помилки), з
+    прикладами — Protocols/StubHttpServer.cs (заглушка на HttpListener на вільному локальному порту) і
+    Tests/Protocols/GraphQlTests.cs (запит із даними, запит із помилкою). MIT (частина .NET). Коли не підходить: у
+    продукту немає GraphQL API або вам потрібні типізовані запити, згенеровані зі схеми (StrawberryShake).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: api
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - protocols-support
+  - protocols-graphql
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://graphql.org/learn/serving-over-http/
+  - https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient
+docsUrl: https://graphql.org/learn/serving-over-http/
+githubRepo: graphql/graphql-spec

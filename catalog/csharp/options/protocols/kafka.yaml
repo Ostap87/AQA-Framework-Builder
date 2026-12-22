@@ -1,0 +1,51 @@
+id: kafka
+step: protocols
+group: messaging
+name: Apache Kafka (Confluent.Kafka)
+summary:
+  en: >-
+    Confluent.Kafka 2.16.0, the .NET client of Kafka on librdkafka: Protocols/KafkaSettings.cs and a JSON serializer,
+    smoke tests without a broker, and a produce-and-consume test that runs when KAFKA_BOOTSTRAP_SERVERS is set.
+  uk: >-
+    Confluent.Kafka 2.16.0, .NET-клієнт Kafka на librdkafka: Protocols/KafkaSettings.cs і JSON-серіалізатор, smoke-тести
+    без брокера й тест надсилання та читання, що запускається, коли задано KAFKA_BOOTSTRAP_SERVERS.
+details:
+  en: >-
+    Why chosen: Confluent.Kafka is the most used Kafka client of .NET, built on librdkafka (shipped in the package for
+    Windows, Linux and macOS). What is generated: Protocols/KafkaSettings.cs (producer and consumer settings for the
+    bootstrap servers of KAFKA_BOOTSTRAP_SERVERS, localhost:9092 by default), Protocols/JsonMessageSerializer.cs (a
+    System.Text.Json serializer and deserializer for typed messages) and, with the examples,
+    Tests/Protocols/KafkaTests.cs: the smoke tests check the serializer and build a producer without a broker; the
+    broker test produces and consumes a record on a new topic and is ignored while KAFKA_BOOTSTRAP_SERVERS is unset.
+    Apache-2.0 (librdkafka: BSD-2-Clause). When not: the product uses another broker.
+  uk: >-
+    Чому обирають: Confluent.Kafka — найуживаніший Kafka-клієнт для .NET, побудований на librdkafka (постачається в
+    пакеті для Windows, Linux і macOS). Що генерується: Protocols/KafkaSettings.cs (налаштування producer і consumer для
+    bootstrap-серверів з KAFKA_BOOTSTRAP_SERVERS, типово localhost:9092), Protocols/JsonMessageSerializer.cs
+    (серіалізатор і десеріалізатор System.Text.Json для типізованих повідомлень), з прикладами —
+    Tests/Protocols/KafkaTests.cs: smoke-тести перевіряють серіалізатор і будують producer без брокера; тест із брокером
+    надсилає й читає запис у новому топіку і пропускається, поки KAFKA_BOOTSTRAP_SERVERS не задано. Apache-2.0
+    (librdkafka: BSD-2-Clause). Коли не підходить: продукт використовує інший брокер.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: false
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 2.16.0
+    artifacts: []
+    nuget:
+      - id: Confluent.Kafka
+        version: 2.16.0
+templates:
+  - protocols-kafka
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Confluent.Kafka/2.16.0
+  - https://docs.confluent.io/kafka-clients/dotnet/current/overview.html
+docsUrl: https://docs.confluent.io/kafka-clients/dotnet/current/overview.html
+githubRepo: confluentinc/confluent-kafka-dotnet

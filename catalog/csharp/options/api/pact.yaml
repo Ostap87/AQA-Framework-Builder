@@ -1,0 +1,53 @@
+id: pact
+step: api
+name: Pact (PactNet)
+summary:
+  en: >-
+    PactNet 5.1.0 for consumer-driven contract tests: Api/UsersContract.cs describes what the tests expect from the users
+    API, a consumer test writes the pact file against Pact's mock server, and a provider test verifies the demo service
+    against it.
+  uk: >-
+    PactNet 5.1.0 для контрактних тестів, керованих споживачем: Api/UsersContract.cs описує, чого тести очікують від
+    API користувачів, тест споживача записує pact-файл через мок-сервер Pact, а тест постачальника перевіряє за ним
+    демосервіс.
+details:
+  en: >-
+    Why chosen: Pact is the standard tool for contract testing between services, and PactNet is its .NET
+    implementation on the shared Rust core (pact_ffi, shipped in the package for Windows, Linux and macOS). The consumer
+    states the requests it sends and the responses it relies on; the provider replays them, so a breaking change is
+    found before deployment without an end-to-end environment. What is generated, with the examples: Api/UsersContract.cs (a V4 pact with
+    matchers: an integer id and string fields), the consumer test that writes pacts/ApiTests-UsersApi.json to the build
+    output and the provider test that verifies the demo service against a fresh copy (PactVerifier). MIT. When not: the
+    API has no other team or service that depends on it (a JSON Schema check is simpler), or you use a Pact Broker
+    workflow that the example does not set up.
+  uk: >-
+    Чому обирають: Pact — стандартний інструмент контрактного тестування між сервісами, а PactNet — його реалізація для
+    .NET на спільному ядрі на Rust (pact_ffi постачається в пакеті для Windows, Linux і macOS). Споживач фіксує запити,
+    які надсилає, і відповіді, на які спирається; постачальник їх відтворює, тож несумісна зміна виявляється до
+    розгортання без наскрізного середовища. Що генерується з прикладами: Api/UsersContract.cs (V4-pact із матчерами: цілий id і
+    рядкові поля), тест споживача, що записує pacts/ApiTests-UsersApi.json у вихідну теку збірки, і тест постачальника,
+    що перевіряє демосервіс за свіжою копією (PactVerifier). MIT. Коли не підходить: від API не залежить інша команда чи
+    сервіс (простіше перевірити JSON Schema) або ви працюєте через Pact Broker, який приклад не налаштовує.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: api
+versions:
+  - label: current
+    version: 5.1.0
+    artifacts: []
+    nuget:
+      - id: PactNet
+        version: 5.1.0
+templates:
+  - api-pact
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/PactNet/5.1.0
+  - https://docs.pact.io/implementation_guides/net
+docsUrl: https://docs.pact.io/implementation_guides/net
+githubRepo: pact-foundation/pact-net

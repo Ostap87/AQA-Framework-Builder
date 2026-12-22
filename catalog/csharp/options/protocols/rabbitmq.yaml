@@ -1,0 +1,49 @@
+id: rabbitmq
+step: protocols
+group: messaging
+name: RabbitMQ (RabbitMQ.Client)
+summary:
+  en: >-
+    RabbitMQ.Client 7.3.1, the official .NET client of RabbitMQ: Protocols/RabbitMqSettings.cs, smoke tests without a
+    broker, and a publish-and-get test that runs when RABBITMQ_URI is set.
+  uk: >-
+    RabbitMQ.Client 7.3.1, офіційний .NET-клієнт RabbitMQ: Protocols/RabbitMqSettings.cs, smoke-тести без брокера й тест
+    публікації та отримання, що запускається, коли задано RABBITMQ_URI.
+details:
+  en: >-
+    Why chosen: RabbitMQ.Client is the client maintained by the RabbitMQ team; version 7 has a fully asynchronous API
+    (CreateConnectionAsync, CreateChannelAsync, BasicPublishAsync). What is generated: Protocols/RabbitMqSettings.cs (a
+    ConnectionFactory from the AMQP URI of RABBITMQ_URI, amqp://guest:guest@localhost:5672/ by default) and, with the
+    examples, Tests/Protocols/RabbitMqTests.cs: the smoke tests check the connection settings and the message
+    properties without a broker; the broker test declares a temporary queue, publishes a JSON message and reads it back,
+    and is ignored while RABBITMQ_URI is unset. Apache-2.0 or MPL-2.0. When not: the product uses another broker.
+  uk: >-
+    Чому обирають: RabbitMQ.Client — клієнт, який підтримує команда RabbitMQ; версія 7 має повністю асинхронний API
+    (CreateConnectionAsync, CreateChannelAsync, BasicPublishAsync). Що генерується: Protocols/RabbitMqSettings.cs
+    (ConnectionFactory з AMQP URI з RABBITMQ_URI, типово amqp://guest:guest@localhost:5672/), з прикладами —
+    Tests/Protocols/RabbitMqTests.cs: smoke-тести перевіряють налаштування з'єднання й властивості повідомлення без
+    брокера; тест із брокером оголошує тимчасову чергу, публікує JSON-повідомлення й читає його назад і пропускається,
+    поки RABBITMQ_URI не задано. Apache-2.0 або MPL-2.0. Коли не підходить: продукт використовує інший брокер.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0 OR MPL-2.0
+default: false
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 7.3.1
+    artifacts: []
+    nuget:
+      - id: RabbitMQ.Client
+        version: 7.3.1
+templates:
+  - protocols-rabbitmq
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/RabbitMQ.Client/7.3.1
+  - https://www.rabbitmq.com/client-libraries/dotnet-api-guide
+docsUrl: https://www.rabbitmq.com/client-libraries/dotnet-api-guide
+githubRepo: rabbitmq/rabbitmq-dotnet-client
