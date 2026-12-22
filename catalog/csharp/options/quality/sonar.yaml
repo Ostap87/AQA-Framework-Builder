@@ -49,9 +49,9 @@ license:
       The SonarScanner for .NET is LGPL-3.0 and runs only as a dev tool. The C# analyzer and the scanner engine it
       downloads from the server are not LGPL: they come under the terms of the server, the Sonar Source-Available
       License of a SonarQube Server (Community Build included) or the terms of service of SonarQube Cloud, a hosted
-      service. The dotnet-sonarscanner package bundles Microsoft.CodeCoverage.IO, which reads coverage files, under a proprietary
-      Microsoft licence (Microsoft Software License Terms, Microsoft .NET Library), next to MIT and BSD libraries; the
-      tool only runs locally or in CI and is not distributed with the code.
+      service. The dotnet-sonarscanner package bundles Microsoft.CodeCoverage.IO, which reads coverage files, under
+      a proprietary Microsoft licence (Microsoft Software License Terms, Microsoft .NET Library), next to MIT and BSD
+      libraries; the tool only runs locally or in CI and is not distributed with the code.
     uk: >-
       SonarScanner для .NET — LGPL-3.0 і працює лише як інструмент розробки. Аналізатор C# і рушій сканера, які він
       завантажує із сервера, не під LGPL: на них поширюються умови сервера — Sonar Source-Available License для

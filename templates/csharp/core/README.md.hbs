@@ -393,12 +393,14 @@ the build; `dotnet format` fixes most of them.
 {{/if}}
 {{#if has.sonar}}
 - **SonarQube**: `dotnet tool restore`, then `dotnet sonarscanner begin /k:<key> /d:sonar.token="$SONAR_TOKEN"`,
-  `dotnet build` and `dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"`, with the token in the `SONAR_TOKEN`
-  environment variable rather than typed into the command (and so into the shell history); the scanner does not read the
-  variable by itself{{#if has.githubActions}}. The sonar job of CI does it when the
+  `dotnet build` and `dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"` (in PowerShell `"$env:SONAR_TOKEN"`), with
+  the token in the `SONAR_TOKEN` environment variable rather than typed into the command (and so into the shell
+  history); the scanner does not read the variable by itself{{#if has.githubActions}}. The sonar job of CI does it when the
   `SONAR_TOKEN` secret exists (`SONAR_HOST_URL` for a SonarQube Server, else SonarQube Cloud with `SONAR_ORGANIZATION`){{/if}}.
   The scanner is LGPL-3.0; the analyzers it downloads from the server come under the terms of that SonarQube Server or
-  SonarQube Cloud.
+  SonarQube Cloud. The dotnet-sonarscanner package also bundles Microsoft.CodeCoverage.IO under a proprietary Microsoft
+  licence (Microsoft Software License Terms, Microsoft .NET Library); the tool only runs locally or in CI and is not
+  distributed with the code.
 {{/if}}
 {{/if}}
 {{#if has.docker}}
