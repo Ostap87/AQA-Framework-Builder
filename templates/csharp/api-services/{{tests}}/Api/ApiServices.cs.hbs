@@ -1,5 +1,8 @@
 {{#if (or has.httpclient has.refit)}}
 using Microsoft.Extensions.DependencyInjection;
+{{#if has.polly}}
+using Microsoft.Extensions.Http.Resilience;
+{{/if}}
 {{#if (and has.refit project.includeExamples)}}
 using Refit;
 {{/if}}
@@ -9,8 +12,8 @@ namespace {{cs.name}}.Api;
 /// <summary>
 /// The HTTP clients of the tests from one IHttpClientFactory (Microsoft.Extensions.Http), built on first use: the
 /// factory pools and recycles the message handlers, so a test asks for a client here instead of creating an HttpClient.
-/// Every client points at the application under test{{#if has.polly}} and retries transient failures (the standard
-/// resilience handler of Microsoft.Extensions.Http.Resilience){{/if}}.
+/// Every client points at the application under test{{#if has.polly}} and retries transient failures of idempotent
+/// requests (the standard resilience handler of Microsoft.Extensions.Http.Resilience){{/if}}.
 /// </summary>
 public static class ApiServices
 {
@@ -30,16 +33,16 @@ public static class ApiServices
     {
         var services = new ServiceCollection();
         services.AddHttpClient(ClientName, Configure){{#if has.polly}}
-            .AddStandardResilienceHandler(){{/if}};
+            .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
 {{#if project.includeExamples}}
 {{#if has.httpclient}}
         services.AddHttpClient<HttpUsersClient>(Configure){{#if has.polly}}
-            .AddStandardResilienceHandler(){{/if}};
+            .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
 {{/if}}
 {{#if has.refit}}
         services.AddRefitGeneratedClient<IUsersApi>(UsersJsonContext.Default)
             .ConfigureHttpClient(Configure){{#if has.polly}}
-            .AddStandardResilienceHandler(){{/if}};
+            .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
 {{/if}}
 {{/if}}
         return services.BuildServiceProvider();
@@ -50,5 +53,11 @@ public static class ApiServices
         client.BaseAddress = new Uri($"{TestRun.BaseUrl}/");
         client.Timeout = TimeSpan.FromSeconds(30);
     }
+{{#if has.polly}}
+
+    // Only idempotent requests (GET, HEAD, PUT, DELETE, OPTIONS) are retried: a retried POST or PATCH could apply twice.
+    private static void RetryIdempotentOnly(HttpStandardResilienceOptions options) =>
+        options.Retry.DisableFor(HttpMethod.Post, HttpMethod.Patch, HttpMethod.Connect);
+{{/if}}
 }
 {{/if}}

@@ -228,7 +228,8 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 
 {{#if (or has.httpclient has.refit)}}
 - `Api/ApiServices.cs` builds the HTTP clients from one `IHttpClientFactory`, pointed at the application under test{{#if has.polly}}
-  and with the standard resilience handler (retries, timeouts, circuit breaker){{/if}}:
+  and with the standard resilience handler (retries, timeouts, circuit breaker; only the idempotent GET, HEAD, PUT,
+  DELETE and OPTIONS requests are retried, never POST or PATCH, which could apply twice){{/if}}:
   `ApiServices.CreateClient()`{{#if project.includeExamples}}{{#if has.httpclient}},
   the typed client `ApiServices.Get<HttpUsersClient>()`{{/if}}{{#if has.refit}}, the Refit interface `ApiServices.Get<IUsersApi>()`{{/if}}{{/if}}.{{#if (and has.refit project.includeExamples)}}
   Refit's generated client reads and writes JSON through `Api/UsersJsonContext.cs` (System.Text.Json source generator):
