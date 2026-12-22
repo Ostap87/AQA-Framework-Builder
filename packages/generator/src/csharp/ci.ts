@@ -12,10 +12,14 @@ export interface CsCi {
   /** The format check (dotnet format), or empty without it. */
   format: string;
   /**
-   * The Playwright browsers and their system libraries (root in a container), or empty without Playwright's browsers.
-   * Agents without root install the libraries once (`install-deps`) and the browsers with {@link agentInstall}.
+   * The Playwright browsers and their system libraries (root in a container, sudo on a hosted agent), or empty without
+   * Playwright's browsers.
    */
   install: string;
+  /**
+   * The browsers an agent without root downloads (Jenkins, TeamCity): no system libraries and no Microsoft Edge, which
+   * the admin installs once; empty without Playwright or with Edge as the only browser.
+   */
   agentInstall: string;
   /** `bash` lines that run $SUITE (smoke or full) in every chosen browser: on an agent that has the browsers. */
   run: string[];
@@ -75,7 +79,7 @@ export function csCiOf(input: CsCiInput): CsCi {
     build: ['dotnet restore', `dotnet build --no-restore${input.dotnetFormat ? ' -warnaserror' : ''}`],
     format: input.dotnetFormat ? 'dotnet format --verify-no-changes --no-restore' : '',
     install: input.playwrightWeb ? `${script} --with-deps ${input.browsers.install}` : '',
-    agentInstall: input.playwrightWeb ? `${script} ${input.browsers.install}` : '',
+    agentInstall: input.playwrightWeb && input.browsers.download ? `${script} ${input.browsers.download}` : '',
     run,
     kotlinRun: run.map((line) => line.replaceAll('$', () => "${'$'}")),
     containerRun: input.selenium ? runs([{ id: 'chrome', prefix: 'BROWSER=chrome ', settings: '' }]) : run,

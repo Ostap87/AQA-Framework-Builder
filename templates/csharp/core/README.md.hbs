@@ -384,8 +384,9 @@ caches the NuGet packages{{#if cs.playwrightWeb}} and the browsers{{/if}}, build
 {{#if cs.playwrightWeb}}
 {{#if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.circleci has.jenkins has.teamcity)}}
 
-The jobs install the Playwright browsers{{#if (or has.jenkins has.teamcity)}} (the Jenkins and TeamCity agents need their Linux libraries once:
-`pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install-deps {{cs.browsers.install}}` as root){{/if}}{{#if cs.browsers.matrix}} and repeat the tests in each browser{{/if}}.
+The jobs install the Playwright browsers{{#if (or has.jenkins has.teamcity)}} (the Jenkins and TeamCity agents need{{#if cs.browsers.download}} their Linux libraries once:
+`pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install-deps {{cs.browsers.download}}` as root{{#if cs.browsers.edge}}, and{{/if}}{{/if}}{{#if cs.browsers.edge}} Microsoft Edge
+installed once: `sudo pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install msedge`{{/if}}){{/if}}{{#if cs.browsers.matrix}} and repeat the tests in each browser{{/if}}.
 {{/if}}
 {{/if}}
 {{#if cs.selenium}}

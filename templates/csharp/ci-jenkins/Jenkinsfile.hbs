@@ -6,8 +6,13 @@
 // - every build except the nightly one first runs the secret scan (gitleaks)
 {{/if}}
 {{#if has.playwright}}
-// The agent needs the Linux libraries of {{#if cs.browsers.chosen}}the browsers ({{cs.browsers.title}}){{else}}Playwright's Chromium{{/if}}: install them once on the agent (as root) with
-// `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install-deps {{cs.browsers.install}}` after a build. The build downloads the browsers itself.
+{{#if cs.browsers.download}}
+// The agent needs the Linux libraries of Playwright's {{cs.browsers.downloadTitle}}: install them once on the agent (as root) with
+// `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install-deps {{cs.browsers.download}}` after a build. The build downloads {{cs.browsers.downloadTitle}} itself.
+{{/if}}
+{{#if cs.browsers.edge}}
+// Microsoft Edge must be installed on the agent: run `sudo pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install msedge` once after a build.
+{{/if}}
 {{#if cs.browsers.matrix}}
 // Every build repeats the tests in each browser: {{cs.browsers.title}}.
 {{/if}}

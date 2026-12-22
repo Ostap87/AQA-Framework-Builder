@@ -5,7 +5,7 @@ import { DENIED_NUGET_PACKAGES, parseSelectionDocument, resolve, validateSelecti
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
-import { generateCsharp } from '../src/csharp/generate-cs.ts';
+import { csBrowsersOf, generateCsharp } from '../src/csharp/generate-cs.ts';
 import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
@@ -433,5 +433,28 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
       if (['gitlab-ci', 'bitbucket-pipelines', 'circleci'].includes(ci)) expect(content, ci).toContain('google-chrome-stable');
       for (const other of Object.values(files)) if (other !== path) expect(tree.has(other), `${ci}: ${other}`).toBe(false);
     }
+  });
+
+  it('installs Microsoft Edge last, and leaves it and the system libraries to the admin of an agent without root (M-1)', () => {
+    const base = combo('cs-defaults-single');
+    const config = (browsers: string[], ci: string[]): FileTree => gen({ ...base, choices: { ...base.choices, browsers, ci } });
+    // msedge last: an installed Edge without CI set ends `playwright install` before the browsers after it.
+    expect(csBrowsersOf(resolveCs({ ...base, choices: { ...base.choices, browsers: ['edge', 'firefox', 'webkit'] } }))).toMatchObject({
+      install: 'firefox webkit msedge',
+      download: 'firefox webkit',
+      edge: true,
+    });
+    expect(text(config(['edge', 'firefox'], ['azure-pipelines']), 'azure-pipelines.yml')).toMatch(/playwright\.ps1 install --with-deps firefox msedge\n/);
+    const firefoxEdge = text(config(['edge', 'firefox'], ['jenkins']), 'Jenkinsfile');
+    expect(firefoxEdge).toMatch(/sh 'pwsh \S+\/playwright\.ps1 install firefox'\n/);
+    expect(firefoxEdge).toMatch(/`pwsh \S+\/playwright\.ps1 install-deps firefox`/);
+    expect(firefoxEdge).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
+    const edge = text(config(['edge'], ['jenkins']), 'Jenkinsfile');
+    expect(edge).not.toMatch(/sh 'pwsh \S+ install/);
+    expect(edge).not.toContain('install-deps');
+    const teamcity = text(config(['edge'], ['teamcity']), '.teamcity/settings.kts');
+    expect(teamcity).not.toMatch(/^\s+pwsh \S+ install/m);
+    expect(teamcity).not.toContain('install-deps');
+    expect(teamcity).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
   });
 });

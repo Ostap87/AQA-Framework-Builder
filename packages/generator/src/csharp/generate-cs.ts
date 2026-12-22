@@ -69,8 +69,20 @@ export interface CsBrowsers {
   targets: CsBrowserTarget[];
   /** The browser of `.runsettings` (the first chosen one). */
   first: CsBrowserTarget;
-  /** The `playwright.ps1 install` arguments of every target, once each, space-separated. */
+  /**
+   * The `playwright.ps1 install` arguments of every target, once each, space-separated, where system packages may be
+   * installed (a root image, sudo); `msedge` goes last.
+   */
   install: string;
+  /**
+   * The browsers Playwright downloads into its cache, without system packages (an agent without root): `install` without
+   * Microsoft Edge, which is installed system-wide. Empty when Edge is the only browser.
+   */
+  download: string;
+  /** The browsers of `download` in prose. */
+  downloadTitle: string;
+  /** Microsoft Edge is chosen: it must be installed on the machine (`playwright.ps1 install msedge` needs admin rights). */
+  edge: boolean;
   /** The browser titles joined with ", " and "and". */
   title: string;
   /** More than one target: the CI runs the web tests once per browser. */
@@ -107,11 +119,19 @@ export function csBrowsersOf(resolved: ResolvedProject): CsBrowsers {
     if (selenium && t.webDriver === '') throw new Error(`Selenium cannot drive the browser "${id}".`);
     return target(t, selenium);
   });
+  const downloaded = targets.filter((t) => t.install !== 'msedge');
+  const edge = downloaded.length < targets.length;
+  const download = [...new Set(downloaded.map((t) => t.install))];
   return {
     chosen: chosen.length > 0,
     targets,
     first: targets[0]!,
-    install: [...new Set(targets.map((t) => t.install))].join(' '),
+    // msedge goes last: when Edge is already installed and CI is unset, `playwright install` stops at it and skips the
+    // browsers after it (the TypeScript rule, plan 7b).
+    install: [...download, ...(edge ? ['msedge'] : [])].join(' '),
+    download: download.join(' '),
+    downloadTitle: joinTitles(downloaded.map((t) => t.title)),
+    edge,
     title: joinTitles(targets.map((t) => t.title)),
     matrix: targets.length > 1,
   };
