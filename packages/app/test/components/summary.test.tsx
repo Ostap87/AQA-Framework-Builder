@@ -123,4 +123,14 @@ describe('Summary: npm and PyPI packages (audit P1-3)', () => {
     expect(code(mysql.option.name, `${pkg.name}[`)).toBe(`${pkg.name}[${pkg.extras!.join(',')}]==${pkg.version}`);
     expect(screen.queryByText(/dev dependency/)).toBeNull();
   });
+
+  it('C#: Id Version of Directory.Packages.props without a note (plan 10a, M-3)', async () => {
+    const r = await resolvedIn('csharp', {});
+    show(r);
+    const nunit = r.options.find((o) => o.option.id === 'nunit')!;
+    const pkg = nunit.variant.nuget![0]!;
+    expect(code(nunit.option.name, `${pkg.id} `)).toBe(`${pkg.id} ${pkg.version}`);
+    expect(within(row(nunit.option.name)).getAllByRole('listitem')).toHaveLength(nunit.variant.nuget!.length);
+    expect(screen.queryByText(/dev dependency/)).toBeNull();
+  });
 });

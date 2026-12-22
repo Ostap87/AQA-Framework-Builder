@@ -11,7 +11,7 @@ export interface ComplexityPanelProps {
 }
 
 /** The package manager a catalog's build time assumes when no option pins one; Java measures Maven only. */
-const DEFAULT_PACKAGE_MANAGER: Readonly<Record<Language, string>> = { java: 'maven', typescript: 'npm', python: 'uv' };
+const DEFAULT_PACKAGE_MANAGER: Readonly<Record<Language, string>> = { java: 'maven', typescript: 'npm', python: 'uv', csharp: 'dotnet' };
 
 /** The measuring host (`win32-x64, 22 CPUs, Node.js v24`) in the interface language: 22 ядра, 21 ядро, 25 ядер. */
 function localHost(host: string, lang: string): string {
