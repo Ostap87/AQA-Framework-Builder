@@ -11,22 +11,30 @@ summary:
 details:
   en: >-
     Why chosen: Microsoft's current driver (System.Data.SqlClient is deprecated), with Microsoft Entra authentication.
-    Set DbProvider to mssql and DbConnectionString (TEST_DBCONNECTIONSTRING, a user secret or .env, never Git) to a SQL
-    Server database you own: the repository tests create the users table when it is missing and delete only the users
-    they add; without the setting they are ignored. With Testcontainers they run against
+    Set DbProvider to mssql and DbConnectionString (the TEST_DBCONNECTIONSTRING variable; with
+    Microsoft.Extensions.Configuration also a user secret, with DotNetEnv also .env; never Git) to a SQL Server database
+    you own: the repository tests create the users table when it is missing and delete only the users they add;
+    without the setting they are ignored. With Testcontainers they run against
     mcr.microsoft.com/mssql/server:2022-latest in a container instead, in the Docker run. The SQL Server image is about
-    1.5 GB and its Developer edition is for development and tests only. MIT, with a native Windows part under Microsoft
-    terms (see the license note). The project also pins Microsoft.Bcl.Cryptography 10.0.16: the driver asks for 10.0.15,
-    which has a known vulnerability (CVE-2026-128145). When not: the product does not use SQL Server.
+    1.5 GB and its Developer edition is for development and tests only: Testcontainers' MsSqlBuilder sets
+    ACCEPT_EULA=Y, which accepts that license for you. Its connection string has TrustServerCertificate=True because the
+    container's certificate is self-signed; for a real server keep encryption on and trust its certificate instead of
+    copying that setting. MIT, with a native Windows part under Microsoft terms (see the license note). The project
+    also pins Microsoft.Bcl.Cryptography 10.0.16: the driver asks for 10.0.15, which has a known vulnerability
+    (CVE-2026-128145). When not: the product does not use SQL Server.
   uk: >-
     Чому обирають: актуальний драйвер Microsoft (System.Data.SqlClient застарів), з автентифікацією Microsoft Entra.
-    Задайте DbProvider = mssql і DbConnectionString (TEST_DBCONNECTIONSTRING, секрет користувача чи .env, ніколи не Git)
-    для БД SQL Server, яка вам належить: тести репозиторію створюють таблицю users, якщо її немає, і видаляють лише тих
+    Задайте DbProvider = mssql і DbConnectionString (змінна TEST_DBCONNECTIONSTRING; з
+    Microsoft.Extensions.Configuration — також секрет користувача, з DotNetEnv — також .env; ніколи не Git) для БД SQL
+    Server, яка вам належить: тести репозиторію створюють таблицю users, якщо її немає, і видаляють лише тих
     користувачів, яких додали; без налаштування вони пропускаються. З Testcontainers вони натомість виконуються на
     mcr.microsoft.com/mssql/server:2022-latest у контейнері, у запуску Docker. Образ SQL Server важить близько 1,5 ГБ, а
-    його редакція Developer призначена лише для розробки й тестів. MIT, з нативною частиною для Windows за умовами
-    Microsoft (див. примітку до ліцензії). Проєкт також фіксує Microsoft.Bcl.Cryptography 10.0.16: драйвер просить
-    10.0.15 з відомою вразливістю (CVE-2026-128145). Коли не підходить: продукт не використовує SQL Server.
+    його редакція Developer призначена лише для розробки й тестів: MsSqlBuilder з Testcontainers задає ACCEPT_EULA=Y,
+    тобто приймає цю ліцензію за вас. Його рядок підключення містить TrustServerCertificate=True, бо сертифікат
+    контейнера самопідписаний; для справжнього сервера залиште шифрування увімкненим і довіряйте його сертифікату, а не
+    копіюйте це налаштування. MIT, з нативною частиною для Windows за умовами Microsoft (див. примітку до ліцензії).
+    Проєкт також фіксує Microsoft.Bcl.Cryptography 10.0.16: драйвер просить 10.0.15 з відомою вразливістю
+    (CVE-2026-128145). Коли не підходить: продукт не використовує SQL Server.
 status: active
 pricing:
   model: free
@@ -34,8 +42,23 @@ license:
   spdx: MIT
   restrictive: true
   note:
-    en: The driver is MIT, but it always brings its native Windows network library Microsoft.Data.SqlClient.SNI.runtime, free and redistributable under the Microsoft Software License Terms (not an open-source license).
-    uk: Драйвер під MIT, але завжди приносить свою нативну мережеву бібліотеку для Windows Microsoft.Data.SqlClient.SNI.runtime — безкоштовну й дозволену до поширення за Microsoft Software License Terms (не ліцензія відкритого коду).
+    en: >-
+      The driver is MIT, but it always brings its native Windows network library Microsoft.Data.SqlClient.SNI.runtime
+      8.0.0 under the Microsoft Software License Terms, which the package asks you to accept (not an open-source
+      license). In short: you may use it to develop and test your applications and distribute it only inside your
+      applications, not on its own, under terms that protect it at least as much; you indemnify Microsoft against
+      claims about your applications; no reverse engineering, decompiling or working around its limits; if you enable
+      its data collection features, you need your users' consent and a privacy policy; export laws apply. Read the
+      terms before use: https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/8.0.0/License
+    uk: >-
+      Драйвер під MIT, але завжди приносить свою нативну мережеву бібліотеку для Windows
+      Microsoft.Data.SqlClient.SNI.runtime 8.0.0 за Microsoft Software License Terms, які пакет просить прийняти (не
+      ліцензія відкритого коду). Коротко: її можна використовувати для розробки й тестування своїх застосунків і
+      поширювати лише у складі своїх застосунків, не окремо, на умовах, що захищають її не менше; ви відшкодовуєте
+      Microsoft претензії щодо своїх застосунків; без зворотної розробки, декомпіляції й обходу її обмежень; якщо
+      вмикаєте функції збору даних, потрібні згода користувачів і політика конфіденційності; діють закони про експорт.
+      Прочитайте умови перед використанням:
+      https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/8.0.0/License
 constraints:
   - type: requiresAnyOf
     options: [ado-net, dapper, ef-core]
@@ -59,5 +82,7 @@ verifiedAt: "2026-12-22"
 sourceUrls:
   - https://www.nuget.org/packages/Microsoft.Data.SqlClient/8.0.0
   - https://github.com/dotnet/SqlClient/blob/main/LICENSE
+  - https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/8.0.0/License
+  - https://dotnet.testcontainers.org/modules/mssql/
 docsUrl: https://learn.microsoft.com/sql/connect/ado-net/introduction-microsoft-data-sqlclient-namespace
 githubRepo: dotnet/SqlClient

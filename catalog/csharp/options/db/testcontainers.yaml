@@ -17,16 +17,28 @@ details:
     Testcontainers module (Testcontainers.PostgreSql and so on) automatically. Db/DbContainers.cs starts each container
     on first use, once per run, and Tests/Db/DbTestRun.cs removes them after the run; the SQL repository fixtures, the
     MongoDB and the Redis tests use them instead of the connection settings. The first run pulls the images (Oracle and
-    SQL Server about 1-1.5 GB each). The generated CI does not run the Docker tests. MIT. When not: your database is
-    only SQLite, or Docker is not allowed on your machines and CI agents.
+    SQL Server about 1-1.5 GB each). The image tags follow a release line (postgres:17-alpine, mysql:8.4, mariadb:11.4,
+    mcr.microsoft.com/mssql/server:2022-latest, gvenzl/oracle-free:23-slim-faststart, mongo:8.0, redis:7-alpine), so a
+    new pull brings the fixes of that line, but two runs may use different builds; for repeatable runs pin a patch tag
+    (for SQL Server a cumulative update tag, 2022-CU<n>-ubuntu-22.04) or a digest (image@sha256:...) in
+    Db/DbContainers.cs. The SQL Server module accepts the Developer Edition license for you (ACCEPT_EULA=Y, tests only),
+    and the Oracle Database Free in gvenzl/oracle-free is under the Oracle Free Use Terms and Conditions. The generated
+    CI does not run the Docker tests. MIT. When not: your database is only SQLite, or Docker is not allowed on your
+    machines and CI agents.
   uk: >-
     Чому обирають: тести виконуються на справжньому рушії БД (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle Database
     Free, MongoDB чи Redis), тож відмінності діалектів видно ще до спільного середовища. Кожна обрана БД автоматично
     додає свій модуль Testcontainers (Testcontainers.PostgreSql тощо). Db/DbContainers.cs запускає кожен контейнер під
     час першого використання, один раз за запуск, а Tests/Db/DbTestRun.cs прибирає їх після запуску; фікстури
     SQL-репозиторію, тести MongoDB і Redis використовують їх замість налаштувань підключення. Перший запуск завантажує
-    образи (Oracle і SQL Server — близько 1–1,5 ГБ кожен). Згенерований CI не запускає тести Docker. MIT. Коли не
-    підходить: ваша БД — лише SQLite або Docker заборонений на ваших машинах і CI-агентах.
+    образи (Oracle і SQL Server — близько 1–1,5 ГБ кожен). Теги образів відповідають лінійці версій (postgres:17-alpine,
+    mysql:8.4, mariadb:11.4, mcr.microsoft.com/mssql/server:2022-latest, gvenzl/oracle-free:23-slim-faststart,
+    mongo:8.0, redis:7-alpine), тож нове завантаження приносить виправлення цієї лінійки, але два запуски можуть
+    використати різні збірки; для відтворюваних запусків закріпіть тег патча (для SQL Server — тег накопичувального
+    оновлення, 2022-CU<n>-ubuntu-22.04) або дайджест (image@sha256:...) у Db/DbContainers.cs. Модуль SQL Server приймає
+    ліцензію Developer Edition за вас (ACCEPT_EULA=Y, лише для тестів), а Oracle Database Free в gvenzl/oracle-free — за
+    умовами Oracle Free Use Terms and Conditions. Згенерований CI не запускає тести Docker. MIT. Коли не підходить: ваша
+    БД — лише SQLite або Docker заборонений на ваших машинах і CI-агентах.
 status: active
 pricing:
   model: free

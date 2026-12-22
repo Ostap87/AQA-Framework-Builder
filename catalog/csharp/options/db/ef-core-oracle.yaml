@@ -11,21 +11,35 @@ summary:
 details:
   en: >-
     Added automatically, not selectable. Db/EfOptions.cs selects it for the provider name of Oracle Database. Oracle's
-    own provider; it runs on Oracle.ManagedDataAccess.Core and is free to use under the Oracle Free Use Terms and
-    Conditions (FUTC), which is not an open-source license, so it is marked restrictive.
+    own provider; it runs on Oracle.ManagedDataAccess.Core and, like it, is free to use under the Oracle Free
+    Distribution, Hosting, and Use Terms and Conditions (see the license note), which is not an open-source license, so
+    it is marked restrictive.
   uk: >-
     Додається автоматично, самостійно не обирається. Db/EfOptions.cs вмикає його для назви провайдера Oracle Database.
-    Власний провайдер Oracle; працює на Oracle.ManagedDataAccess.Core і безкоштовний за умовами Oracle Free Use Terms
-    and Conditions (FUTC) — це не ліцензія відкритого коду, тому позначений як обмежувальний.
+    Власний провайдер Oracle; працює на Oracle.ManagedDataAccess.Core і, як і він, безкоштовний за умовами Oracle Free
+    Distribution, Hosting, and Use Terms and Conditions (див. примітку до ліцензії) — це не ліцензія відкритого коду,
+    тому позначений як обмежувальний.
 status: hidden
 pricing:
   model: free
 license:
-  spdx: LicenseRef-Oracle-FUTC
+  spdx: LicenseRef-Oracle-Free-Distribution-Hosting-Use
   restrictive: true
   note:
-    en: Oracle Free Use Terms and Conditions (FUTC), not an SPDX-listed license; read the terms before use.
-    uk: Oracle Free Use Terms and Conditions (FUTC) — ліцензія не з переліку SPDX; прочитайте умови перед використанням.
+    en: >-
+      Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (LICENSE.txt of the package), not an
+      SPDX-listed or open-source license. You may use, host and redistribute the unmodified provider, also inside a
+      paid product that adds substantial value, if every distribution includes a copy of the license, you charge no
+      extra fee for the provider, keep Oracle's notices, comply with export control laws and do not modify, reverse
+      engineer or decompile it. Read the terms before use:
+      https://www.nuget.org/packages/Oracle.EntityFrameworkCore/10.23.26400/License
+    uk: >-
+      Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (LICENSE.txt пакета) — не з переліку SPDX і
+      не ліцензія відкритого коду. Незмінний провайдер можна використовувати, хостити й поширювати, зокрема в платному
+      продукті, що додає суттєву цінність, якщо кожне поширення містить копію ліцензії, за провайдер не береться
+      додаткова плата, позначки Oracle збережено, дотримано законів про експортний контроль, а провайдер не змінюють,
+      не декомпілюють і не досліджують зворотною розробкою. Прочитайте умови перед використанням:
+      https://www.nuget.org/packages/Oracle.EntityFrameworkCore/10.23.26400/License
 depth: dependency
 module: root
 versions:
@@ -39,5 +53,5 @@ templates: []
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://www.nuget.org/packages/Oracle.EntityFrameworkCore/10.23.26400
-  - https://www.oracle.com/downloads/licenses/oracle-free-license.html
+  - https://www.nuget.org/packages/Oracle.EntityFrameworkCore/10.23.26400/License
 docsUrl: https://docs.oracle.com/en/database/oracle/oracle-database/23/odpnt/ODPEFCore.html

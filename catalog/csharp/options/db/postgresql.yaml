@@ -11,16 +11,18 @@ summary:
 details:
   en: >-
     Why chosen: the only maintained .NET driver of PostgreSQL, fully asynchronous. Set DbProvider to postgresql and
-    DbConnectionString (TEST_DBCONNECTIONSTRING, a user secret or .env, never Git) to a PostgreSQL database you own: the
-    repository tests create the users table when it is missing and delete only the users they add; without the setting
-    they are ignored. With Testcontainers they run against postgres:17-alpine in a container instead, in the Docker run.
-    PostgreSQL License. When not: the product does not use PostgreSQL.
+    DbConnectionString (the TEST_DBCONNECTIONSTRING variable; with Microsoft.Extensions.Configuration also a user
+    secret, with DotNetEnv also .env; never Git) to a PostgreSQL database you own: the repository tests create the users
+    table when it is missing and delete only the users they add; without the setting they are ignored. With
+    Testcontainers they run against postgres:17-alpine in a container instead, in the Docker run. PostgreSQL License.
+    When not: the product does not use PostgreSQL.
   uk: >-
     Чому обирають: єдиний підтримуваний .NET-драйвер PostgreSQL, повністю асинхронний. Задайте DbProvider = postgresql і
-    DbConnectionString (TEST_DBCONNECTIONSTRING, секрет користувача чи .env, ніколи не Git) для БД PostgreSQL, яка вам
-    належить: тести репозиторію створюють таблицю users, якщо її немає, і видаляють лише тих користувачів, яких додали;
-    без налаштування вони пропускаються. З Testcontainers вони натомість виконуються на postgres:17-alpine у контейнері,
-    у запуску Docker. Ліцензія PostgreSQL. Коли не підходить: продукт не використовує PostgreSQL.
+    DbConnectionString (змінна TEST_DBCONNECTIONSTRING; з Microsoft.Extensions.Configuration — також секрет користувача,
+    з DotNetEnv — також .env; ніколи не Git) для БД PostgreSQL, яка вам належить: тести репозиторію створюють таблицю
+    users, якщо її немає, і видаляють лише тих користувачів, яких додали; без налаштування вони пропускаються. З
+    Testcontainers вони натомість виконуються на postgres:17-alpine у контейнері, у запуску Docker. Ліцензія PostgreSQL.
+    Коли не підходить: продукт не використовує PostgreSQL.
 status: active
 pricing:
   model: free
