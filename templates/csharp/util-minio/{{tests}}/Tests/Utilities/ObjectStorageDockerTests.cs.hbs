@@ -37,6 +37,7 @@ public sealed class ObjectStorageDockerTests
             .WithEnvironment("RUSTFS_ACCESS_KEY", accessKey)
             .WithEnvironment("RUSTFS_SECRET_KEY", secretKey)
             .WithPortBinding(S3Port, assignRandomHostPort: true)
+            .WithCreateParameterModifier(LocalPorts.Only)
             // /health answers before the S3 API does (which returns 503 for a moment); /health/ready waits for the API.
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(S3Port).ForPath("/health/ready")))
             .Build();

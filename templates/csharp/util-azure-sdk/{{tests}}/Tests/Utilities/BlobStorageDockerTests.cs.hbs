@@ -29,7 +29,10 @@ public sealed class BlobStorageDockerTests
 {{/if}}
     public async Task WritesAndReadsABlob()
     {
-        await using var azurite = new AzuriteBuilder(Image).WithInMemoryPersistence().Build();
+        await using var azurite = new AzuriteBuilder(Image)
+            .WithInMemoryPersistence()
+            .WithCreateParameterModifier(LocalPorts.Only)
+            .Build();
         await azurite.StartAsync();
         var container = BlobStorage.FromConnectionString(azurite.GetConnectionString()).GetBlobContainerClient("reports");
 

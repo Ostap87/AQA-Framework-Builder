@@ -50,7 +50,7 @@ versions:
     nuget:
       - id: Testcontainers
         version: 4.17.0
-templates: [nf-toxiproxy]
+templates: [docker-local-ports, nf-toxiproxy]
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://github.com/Shopify/toxiproxy/releases

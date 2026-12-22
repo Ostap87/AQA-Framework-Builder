@@ -37,6 +37,7 @@ public sealed class CloudStorageDockerTests
         await using var emulator = new ContainerBuilder(Image)
             .WithCommand("-scheme", "http", "-port", $"{port}", "-external-url", url.ToString().TrimEnd('/'))
             .WithPortBinding(port, port)
+            .WithCreateParameterModifier(LocalPorts.Only)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort((ushort)port).ForPath("/storage/v1/b")))
             .Build();
         await emulator.StartAsync();

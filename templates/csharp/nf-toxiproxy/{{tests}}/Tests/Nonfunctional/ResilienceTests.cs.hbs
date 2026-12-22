@@ -45,6 +45,7 @@ public sealed class ResilienceTests
         container = new ContainerBuilder(Image)
             .WithPortBinding(ApiPort, assignRandomHostPort: true)
             .WithPortBinding(ProxyPort, assignRandomHostPort: true)
+            .WithCreateParameterModifier(LocalPorts.Only)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(ApiPort).ForPath("/version")))
             .Build();
         await container.StartAsync();

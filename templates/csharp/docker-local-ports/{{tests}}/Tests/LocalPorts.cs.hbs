@@ -1,0 +1,31 @@
+{{#if project.includeExamples}}
+using Docker.DotNet.Models;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>
+/// Publishes the ports of a test container on 127.0.0.1 only (Docker publishes them on every interface by default), so
+/// the emulators and their well-known keys are not reachable from the network while a test runs. A remote Docker host
+/// (DOCKER_HOST=tcp://... or ssh://...) and a run inside a container keep the default, because the tests reach the
+/// ports there through another address. Use it as <c>.WithCreateParameterModifier(LocalPorts.Only)</c>.
+/// </summary>
+public static class LocalPorts
+{
+    public static void Only(CreateContainerParameters parameters)
+    {
+        if (RemoteDocker() || File.Exists("/.dockerenv"))
+        {
+            return;
+        }
+        foreach (var binding in parameters.HostConfig?.PortBindings?.Values.SelectMany(bindings => bindings) ?? [])
+        {
+            binding.HostIP = "127.0.0.1";
+        }
+    }
+
+    private static bool RemoteDocker() =>
+        Uri.TryCreate(Environment.GetEnvironmentVariable("DOCKER_HOST"), UriKind.Absolute, out var host)
+        && host.Scheme is "tcp" or "ssh"
+        && !host.IsLoopback;
+}
+{{/if}}

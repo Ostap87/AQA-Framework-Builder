@@ -34,6 +34,7 @@ public sealed class MailpitTests
         await using var mailpit = new ContainerBuilder(Image)
             .WithPortBinding(SmtpPort, assignRandomHostPort: true)
             .WithPortBinding(ApiPort, assignRandomHostPort: true)
+            .WithCreateParameterModifier(LocalPorts.Only)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(ApiPort).ForPath("/livez")))
             .Build();
         await mailpit.StartAsync();

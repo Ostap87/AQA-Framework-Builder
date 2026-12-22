@@ -34,6 +34,7 @@ public sealed class OpcUaDeviceDockerTests
         await using var server = new ContainerBuilder(Image)
             .WithCommand($"--pn={OpcUaPort}", "--autoaccept", "--ut")
             .WithPortBinding(OpcUaPort, assignRandomHostPort: true)
+            .WithCreateParameterModifier(LocalPorts.Only)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("PLC simulation started"))
             .Build();
         await server.StartAsync();

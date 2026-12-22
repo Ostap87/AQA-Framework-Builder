@@ -247,6 +247,10 @@ them with the other reports{{/if}}.
 {{#if cs.dockerTests}}
 The tests that need a server or a tool start it in Docker with Testcontainers and carry `[Category("Docker")]`: `dotnet test`
 skips them, `dotnet test --filter Category=Docker` runs them (Docker Desktop or Docker Engine must run).
+{{#if (or has.awsSdk has.azureSdk has.googleCloud has.minio has.mailpit has.sshNet has.opcua has.toxiproxy)}}
+With a local Docker engine their servers publish their ports on 127.0.0.1 only (`Tests/LocalPorts.cs`), not on every network
+interface of the machine.
+{{/if}}
 
 {{/if}}
 {{#if has.anglesharp}}
@@ -393,12 +397,12 @@ the build; `dotnet format` fixes most of them.
   environment variable rather than typed into the command (and so into the shell history); the scanner does not read the
   variable by itself{{#if has.githubActions}}. The sonar job of CI does it when the
   `SONAR_TOKEN` secret exists (`SONAR_HOST_URL` for a SonarQube Server, else SonarQube Cloud with `SONAR_ORGANIZATION`){{/if}}.
+  The scanner is LGPL-3.0; the analyzers it downloads from the server come under the terms of that SonarQube Server or
+  SonarQube Cloud.
 {{/if}}
 {{/if}}
 {{#if has.docker}}
 
-  The scanner is LGPL-3.0; the analyzers it downloads from the server come under the terms of that SonarQube Server or
-  SonarQube Cloud.
 ## Containers
 
 `Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `docker compose run --rm tests` runs the

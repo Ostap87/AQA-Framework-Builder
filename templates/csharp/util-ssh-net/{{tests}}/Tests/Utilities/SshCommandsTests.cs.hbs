@@ -40,39 +40,39 @@ public sealed class SshCommandsTests
             .WithEnvironment("USER_NAME", User)
             .WithEnvironment("USER_PASSWORD", password)
             .WithPortBinding(SshPort, assignRandomHostPort: true)
+            .WithCreateParameterModifier(LocalPorts.Only)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(@"\[ls\.io-init\] done\."))
             .Build();
         await server.StartAsync();
-
         var host = server.Hostname;
         var port = server.GetMappedPublicPort(SshPort);
         var hostKey = await HostKeySha256Async(server);
+
         using var client = await SshCommands.ConnectAsync(host, port, User, password, hostKey);
         var output = SshCommands.Run(client, "echo hello from $(whoami)");
-
         using (var sftp = await SshCommands.ConnectSftpAsync(host, port, User, password, hostKey))
         {
             sftp.WriteAllText("report.txt", "42 passed");
         }
         var copied = SshCommands.Run(client, "cat report.txt");
+
 {{#if has.awesomeAssertions}}
         output.Trim().Should().Be($"hello from {User}");
-        FluentActions.Invoking(() => SshCommands.Run(client, "exit 3")).Should().Throw<InvalidOperationException>().WithMessage("*exit status 3*");
         copied.Should().Be("42 passed");
-{{else}}
+        FluentActions.Invoking(() => SshCommands.Run(client, "exit 3")).Should().Throw<InvalidOperationException>().WithMessage("*exit status 3*");
         await FluentActions.Awaiting(() => SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43)))
             .Should().ThrowAsync<InvalidOperationException>().WithMessage("*not the expected*");
         await FluentActions.Awaiting(() => SshCommands.ConnectAsync(host, port, User, password, "")).Should().ThrowAsync<ArgumentException>();
+{{else}}
         Assert.That(output.Trim(), Is.EqualTo($"hello from {User}"));
-        Assert.That(() => SshCommands.Run(client, "exit 3"), Throws.InvalidOperationException.With.Message.Contains("exit status 3"));
         Assert.That(copied, Is.EqualTo("42 passed"));
-{{/if}}
+        Assert.That(() => SshCommands.Run(client, "exit 3"), Throws.InvalidOperationException.With.Message.Contains("exit status 3"));
         Assert.That(
             async () => await SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43)),
             Throws.InvalidOperationException.With.Message.Contains("not the expected"));
         Assert.That(async () => await SshCommands.ConnectAsync(host, port, User, password, ""), Throws.ArgumentException);
+{{/if}}
     }
-}
 
     /// <summary>The fingerprint of the Ed25519 host key, the key type SSH.NET negotiates first.</summary>
     private static async Task<string> HostKeySha256Async(IContainer server)
@@ -82,4 +82,5 @@ public sealed class SshCommandsTests
             ? result.Stdout.Split(' ')[1]
             : throw new InvalidOperationException($"ssh-keygen ended with the exit status {result.ExitCode}: {result.Stderr}");
     }
+}
 {{/if}}

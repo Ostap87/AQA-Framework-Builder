@@ -44,7 +44,7 @@ versions:
     nuget:
       - id: Testcontainers
         version: 4.17.0
-templates: [util-mailpit]
+templates: [docker-local-ports, util-mailpit]
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://hub.docker.com/r/axllent/mailpit/tags
