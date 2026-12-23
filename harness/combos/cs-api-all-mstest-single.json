@@ -1,0 +1,69 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Api All Mstest Single",
+    "artifactId": "cs-api-all-mstest-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csapiallmstestsingle",
+    "version": "0.1.0",
+    "description": "Every API option and Polly on MSTest in one test project, MSTest assertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "restsharp",
+      "httpclient",
+      "refit",
+      "newtonsoft-json",
+      "njsonschema",
+      "pact",
+      "wiremock"
+    ],
+    "protocols": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "utilities": [
+      "polly"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 27,
+    "fullTestsMax": 27,
+    "fullRunExceedsSmoke": true
+  }
+}

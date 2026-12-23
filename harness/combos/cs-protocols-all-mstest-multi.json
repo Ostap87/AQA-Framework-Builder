@@ -1,0 +1,75 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Protocols All Mstest Multi",
+    "artifactId": "cs-protocols-all-mstest-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csprotocolsallmstestmulti",
+    "version": "0.1.0",
+    "description": "Playwright with every protocol option on MSTest in a framework library and two test projects, no API client",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [],
+    "protocols": [
+      "graphql",
+      "grpc",
+      "protobuf",
+      "avro",
+      "soap",
+      "websocket",
+      "playwright-websocket",
+      "kafka",
+      "rabbitmq",
+      "streaming-manifests",
+      "fhir"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "retries"
+    ],
+    "infrastructure": [],
+    "utilities": [
+      "polly"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullTestsMin": 36,
+    "fullTestsMax": 36,
+    "fullRunExceedsSmoke": true
+  }
+}
