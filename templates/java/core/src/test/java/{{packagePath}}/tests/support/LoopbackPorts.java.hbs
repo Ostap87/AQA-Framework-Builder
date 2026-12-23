@@ -15,14 +15,15 @@ import org.testcontainers.containers.ContainerState;
 import org.testcontainers.core.CreateContainerCmdModifier;
 
 /**
- * Publishes the ports of every Testcontainers container on 127.0.0.1 only, so that other machines in the network cannot
- * reach the databases, brokers and servers of the tests (most have a well-known password or none). Docker would publish
- * them on every network interface.
+ * Publishes the ports of every Testcontainers container on 127.0.0.1 only. Docker would publish them on every network
+ * interface, where other machines can reach the databases, brokers and servers of the tests (most have a well-known
+ * password or none). Before Docker Engine 28.0.0 machines in the same network segment can reach a port on 127.0.0.1 too.
  *
  * <p>There is nothing to call: Testcontainers finds the class through
  * {@code META-INF/services/org.testcontainers.core.CreateContainerCmdModifier} and applies it to each container it
  * creates, your own and its helpers (Ryuk, sshd) included. A port that already names a host address keeps it. With a
- * remote Docker engine nothing changes: the tests reach the ports from another machine.
+ * remote Docker engine, Testcontainers Cloud or tests that run in a container nothing changes: the tests do not reach
+ * 127.0.0.1 of the engine, so the ports stay on every interface there.
  *
  * <p>A modifier that a test adds with {@code withCreateContainerCmdModifier} runs after this class. If it sets port
  * bindings, they replace the ones made here, so name the address there too:
@@ -53,9 +54,23 @@ public final class LoopbackPorts implements CreateContainerCmdModifier {
     /**
      * The address for a client that is not a Java one or gets a URL built by the test: 127.0.0.1 when the ports are
      * published there ({@code localhost} may mean ::1 to such a client), otherwise the address of the Docker engine.
+     *
+     * @throws IllegalStateException if the engine is local and a port of the container is published on another address
      */
     public static String host(ContainerState container) {
-        return localEngine() ? LOOPBACK : container.getHost();
+        if (!localEngine()) {
+            return container.getHost();
+        }
+        container.getContainerInfo().getNetworkSettings().getPorts().getBindings().forEach((port, bindings) -> {
+            // null: the port is not published.
+            for (Ports.Binding binding : bindings == null ? new Ports.Binding[0] : bindings) {
+                if (!LOOPBACK.equals(binding.getHostIp())) {
+                    throw new IllegalStateException("Port " + port + " is published on " + binding.getHostIp()
+                        + ", not on 127.0.0.1: LoopbackPorts was not applied");
+                }
+            }
+        });
+        return LOOPBACK;
     }
 
     private static Ports.Binding onLoopback(Ports.Binding binding) {
@@ -71,7 +86,7 @@ public final class LoopbackPorts implements CreateContainerCmdModifier {
     private static boolean localEngine() {
         DockerClientFactory docker = DockerClientFactory.instance();
         String host = docker.dockerHostIpAddress();
-        return ("localhost".equals(host) || LOOPBACK.equals(host))
+        return ("localhost".equalsIgnoreCase(host) || LOOPBACK.equals(host))
             && !String.valueOf(docker.getInfo().getServerVersion()).contains("testcontainerscloud")
             && CONTAINER_MARKERS.stream().map(Path::of).noneMatch(Files::exists);
     }

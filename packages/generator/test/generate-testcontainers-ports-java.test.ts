@@ -69,9 +69,11 @@ const text = (tree: FileTree, path: string): string => {
 const paths = (tree: FileTree, end: string): string[] => [...tree.keys()].filter((p) => p.endsWith(end));
 /** The module directory (with a trailing slash, empty for the project root) of a test source or test resource. */
 const moduleOf = (path: string): string => path.slice(0, path.indexOf('src/test/'));
-/** The test sources that create a container: `new <Something>Container(...)` or `new <Something>Container<>(...)`. */
+/** Code that starts a container: `new <Something>Container(...)`, also with `<>`, a class of its own or a `jdbc:tc:` URL. */
+const STARTS_CONTAINER = /\bnew \w*Container\s*(?:<[^>]*>)?\s*\(|\bextends \w*Container\b|jdbc:tc:/;
+/** The test sources that start a container. */
 const containerTests = (tree: FileTree): string[] =>
-  [...tree].filter(([p, f]) => p.endsWith('.java') && /\bnew \w*Container(?:<>)?\(/.test(String(f.content))).map(([p]) => p);
+  [...tree].filter(([p, f]) => p.endsWith('.java') && STARTS_CONTAINER.test(String(f.content))).map(([p]) => p);
 
 const DB = ['jdbc', 'postgresql', 'mysql', 'mariadb', 'oracle', 'mssql', 'mongodb', 'jedis'];
 const DB_TESTS = ['Postgresql', 'Mysql', 'Mariadb', 'Oracle', 'Mssql', 'Mongo', 'Redis'].map((n) => `${n}ContainerTest.java`);
@@ -112,6 +114,16 @@ const CASES: [string, Choices, string[], Variants?][] = [
   ],
 ];
 
+// The cases prove that LoopbackPorts comes with each of their tests; this proves that no container start is without a case.
+describe('Java Testcontainers ports: every container start of the templates', () => {
+  it('has a case in CASES', () => {
+    const files = (readdirSync(TEMPLATES, { recursive: true }) as string[]).filter((name) => statSync(join(TEMPLATES, name)).isFile());
+    const starts = files.filter((name) => STARTS_CONTAINER.test(readFileSync(join(TEMPLATES, name), 'utf8')));
+    const names = starts.map((name) => name.split(sep).pop()!.replace(/\.hbs$/, '')).sort();
+    expect(names).toEqual([...new Set(CASES.flatMap(([, , tests]) => tests))].sort());
+  });
+});
+
 describe.each(['single', 'multi'] as const)('Java Testcontainers ports, %s', (structure) => {
   describe.each(['junit6', 'testng'])('%s', (runner) => {
     it.each(CASES)('%s: each module that starts a container registers LoopbackPorts', (_, choices, tests, variants) => {
@@ -132,6 +144,7 @@ describe.each(['single', 'multi'] as const)('Java Testcontainers ports, %s', (st
       expect(text(tree, 'README.md')).toContain('`tests.support.LoopbackPorts`');
       // An own withCreateContainerCmdModifier runs after the class and can replace its bindings.
       expect(text(tree, 'README.md')).toContain('`Ports.Binding.bindIpAndPort("127.0.0.1", port)`');
+      expect(text(tree, 'README.md')).toContain('tests that run in a container');
       // The decision is written once per module, not in the test classes.
       for (const path of started) {
         expect(text(tree, path), path).not.toMatch(/PortBinding|localEngine|dockerenv/);
@@ -178,7 +191,7 @@ describe('Java Testcontainers ports: LoopbackPorts', () => {
 // compiles them and runs every case of RUNS.
 const STUBS: Record<string, string> = {
   'com/github/dockerjava/api/model/ExposedPort.java': `package com.github.dockerjava.api.model;
-public record ExposedPort(String name) { }`,
+public record ExposedPort(String name) { @Override public String toString() { return name; } }`,
   // As in docker-java: a second binding of a port is added to the first, and a port can have null instead of bindings.
   'com/github/dockerjava/api/model/Ports.java': `package com.github.dockerjava.api.model;
 import java.util.*;
@@ -216,7 +229,17 @@ public interface CreateContainerCmd { com.github.dockerjava.api.model.HostConfig
 import com.github.dockerjava.api.command.CreateContainerCmd;
 public interface CreateContainerCmdModifier { CreateContainerCmd modify(CreateContainerCmd command); }`,
   'org/testcontainers/containers/ContainerState.java': `package org.testcontainers.containers;
-public interface ContainerState { String getHost(); }`,
+public interface ContainerState {
+  String getHost();
+  com.github.dockerjava.api.command.InspectContainerResponse getContainerInfo();
+}`,
+  'com/github/dockerjava/api/model/NetworkSettings.java': `package com.github.dockerjava.api.model;
+public record NetworkSettings(Ports ports) { public Ports getPorts() { return ports; } }`,
+  'com/github/dockerjava/api/command/InspectContainerResponse.java': `package com.github.dockerjava.api.command;
+import com.github.dockerjava.api.model.*;
+public record InspectContainerResponse(Ports ports) {
+  public NetworkSettings getNetworkSettings() { return new NetworkSettings(ports); }
+}`,
   'org/testcontainers/DockerClientFactory.java': `package org.testcontainers;
 public class DockerClientFactory {
   public static String host;
@@ -227,11 +250,12 @@ public class DockerClientFactory {
 }`,
 };
 const CASES_JAVA = (calls: string): string => `import com.example.demo.tests.support.LoopbackPorts;
-import com.github.dockerjava.api.command.CreateContainerCmd;
+import com.github.dockerjava.api.command.*;
 import com.github.dockerjava.api.model.*;
 import java.nio.file.*;
 import java.util.*;
 import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.ContainerState;
 public class Cases {
   static void engine(String host, String version) { DockerClientFactory.host = host; DockerClientFactory.version = version; }
   static Ports ports(String... specs) {
@@ -254,7 +278,12 @@ public class Cases {
     return result.toString();
   }
   static String modify(String... specs) { return modify(new HostConfig().withPortBindings(ports(specs))); }
-  static String host(String containerHost) { return LoopbackPorts.host(() -> containerHost); }
+  static String host(String containerHost, String... published) {
+    return LoopbackPorts.host(new ContainerState() {
+      @Override public String getHost() { return containerHost; }
+      @Override public InspectContainerResponse getContainerInfo() { return new InspectContainerResponse(ports(published)); }
+    });
+  }
   interface Case { String run() throws Exception; }
   static void run(int number, Case body) {
     String result;
@@ -310,6 +339,7 @@ const OPEN = 'modify("5432/tcp=null:null")';
 const RUNS: [string, string, string][] = [
   ['a local engine on localhost', `${LOCAL} return ${OPEN};`, '5432/tcp=127.0.0.1:null'],
   ['a local engine on 127.0.0.1', `engine("127.0.0.1", "29.1.0"); return ${OPEN};`, '5432/tcp=127.0.0.1:null'],
+  ['a local engine on LOCALHOST', `engine("LOCALHOST", "29.1.0"); return ${OPEN};`, '5432/tcp=127.0.0.1:null'],
   ['a local engine that does not tell its version', `engine("localhost", null); return ${OPEN};`, '5432/tcp=127.0.0.1:null'],
   [
     'several ports, UDP, a fixed host port and two bindings of one port',
@@ -329,9 +359,14 @@ const RUNS: [string, string, string][] = [
   ['Testcontainers Cloud', `${CLOUD} return ${OPEN};`, '5432/tcp=null:null'],
   ['tests in a Docker container', `${LOCAL} return inContainer(DOCKER, () -> ${OPEN});`, '5432/tcp=null:null'],
   ['tests in a Podman container', `${LOCAL} return inContainer(PODMAN, () -> ${OPEN});`, '5432/tcp=null:null'],
-  ['host() with a local engine', `${LOCAL} return host("localhost");`, '127.0.0.1'],
-  ['host() with a remote engine', `${REMOTE} return host("docker.example.com");`, 'docker.example.com'],
-  ['host() with Testcontainers Cloud', `${CLOUD} return host("localhost");`, 'localhost'],
+  ['host() with a local engine', `${LOCAL} return host("localhost", "4444/tcp=127.0.0.1:4444", "5900/tcp=null");`, '127.0.0.1'],
+  [
+    'host() with a local engine fails when a port is open: the class was not applied',
+    `${LOCAL} return host("localhost", "80/tcp=127.0.0.1:80", "4444/tcp=0.0.0.0:4444");`,
+    'java.lang.IllegalStateException: Port 4444/tcp is published on 0.0.0.0, not on 127.0.0.1: LoopbackPorts was not applied',
+  ],
+  ['host() with a remote engine', `${REMOTE} return host("docker.example.com", "4444/tcp=0.0.0.0:4444");`, 'docker.example.com'],
+  ['host() with Testcontainers Cloud', `${CLOUD} return host("localhost", "4444/tcp=0.0.0.0:4444");`, 'localhost'],
 ];
 
 // Without a JDK 17 or later on a developer's machine the cases are skipped; the GitHub runners have one.

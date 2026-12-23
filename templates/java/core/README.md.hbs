@@ -1016,11 +1016,13 @@ Parallel execution is off; enable it in `src/test/resources/junit-platform.prope
 {{#if project.includeExamples}}
 {{#if (or has.dockerTests has.zap)}}
 
-With a local Docker engine the containers of the tests publish their ports on 127.0.0.1 only: Testcontainers applies
-`tests.support.LoopbackPorts` to every container that the module creates. With a remote engine or Testcontainers Cloud
-the ports stay on every interface of that engine. A `withCreateContainerCmdModifier` of your own runs after that class:
-if it sets port bindings, name the address there too, `Ports.Binding.bindIpAndPort("127.0.0.1", port)`; a binding
-without an address is published on every interface.
+With a local Docker engine the containers of the tests publish their ports on 127.0.0.1 only, not on every network
+interface: Testcontainers applies `tests.support.LoopbackPorts` to every container that the module creates. (Before Docker
+Engine 28.0.0 machines in the same network segment can reach such a port too.) With a remote engine, Testcontainers Cloud
+or tests that run in a container the ports stay on every interface of the machine with the engine.
+
+A `withCreateContainerCmdModifier` of your own runs after that class: if it sets port bindings, name the address there
+too, `Ports.Binding.bindIpAndPort("127.0.0.1", port)`; a binding without an address is published on every interface.
 {{/if}}
 {{/if}}
 {{/unless}}
