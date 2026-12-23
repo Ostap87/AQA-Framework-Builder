@@ -166,6 +166,12 @@ A test that needs Docker calls `require_docker()` of `{{dockerHelper.path}}` in 
 answers, and fails it instead on CI or with `REQUIRE_DOCKER=1` (`REQUIRE_DOCKER=0` turns that off), so a CI job
 without Docker cannot pass unnoticed.{{#if has.pytestXdist}} The docker tests run in one process (`-n 0`): a run that gives them to
 more pytest-xdist workers stops with a usage error before a container starts (`{{py.conftest}}`).{{/if}}
+{{#if dockerHelper.testcontainers}}
+
+Start a container of your own `with publish_port(container, port):` and reach it at `container_url(container, port)`, both
+from the same module: with a local Docker engine its port is then published on 127.0.0.1 only, while Testcontainers'
+`with_exposed_ports` opens it to the network.
+{{/if}}
 
 {{/if}}
 Run one {{#if py.oneTest}}file or one {{/if}}test: {{#if py.oneTest}}`{{py.pm.run}}pytest {{py.oneTest}}`, {{/if}}`{{py.pm.run}}pytest -k "<part of a test name>"`.

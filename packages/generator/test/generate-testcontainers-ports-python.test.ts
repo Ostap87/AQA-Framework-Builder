@@ -170,6 +170,21 @@ describe('every option of the catalog that brings testcontainers', () => {
     expect(text(gen({ db: ['postgresql'] }), 'README.md')).not.toMatch(sentence);
   });
 
+  it('the README tells how to publish the port of a container of your own, only next to the helper', () => {
+    const readmes = [
+      gen({ protocols: ['kafka'] }),
+      gen({ protocols: ['kafka'] }, { includeExamples: false }),
+      gen({ infrastructure: ['keycloak'] }),
+      gen({ db: ['redis', 'testcontainers'] }, { structure: 'multi' }),
+    ].map((tree) => text(tree, 'README.md'));
+    for (const readme of readmes) {
+      expect(readme).toContain('`with publish_port(container, port):`');
+      expect(readme).toContain('`container_url(container, port)`');
+      expect(readme.match(/with_exposed_ports/g)).toHaveLength(1);
+    }
+    for (const tree of [gen({ nonfunctional: ['zap'] }), gen({})]) expect(text(tree, 'README.md')).not.toMatch(/publish_port|with_exposed_ports/);
+  });
+
   it('a project without testcontainers keeps docker_runtime.py without the port helpers', () => {
     expect(text(gen({ nonfunctional: ['zap'] }), RUNTIME)).not.toMatch(/publish_port|container_host|testcontainers\.core/);
     expect(gen({}).has(RUNTIME)).toBe(false);
