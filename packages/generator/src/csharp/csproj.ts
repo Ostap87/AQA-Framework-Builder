@@ -177,7 +177,11 @@ export function buildCsproj(input: CsprojInput, project: CsProject, runner: stri
   if (!framework) lines.push('    <RunSettingsFilePath>$(MSBuildProjectDirectory)/.runsettings</RunSettingsFilePath>');
   if (has['ms-configuration'] && project.dir === layout.frameworkDir) lines.push(`    <UserSecretsId>${layout.name}.Tests</UserSecretsId>`);
   lines.push('  </PropertyGroup>');
-  if (KESTREL_HOST_FILES.some((f) => files.has(f))) {
+  // A test project of `multi` declares the framework of the library it references too: NuGet prunes the shared
+  // packages by the project's own framework references, so without it a transitive floor (DotNetEnv ->
+  // Microsoft.Extensions.Configuration 1.1.2) would resolve where the library dropped the package (net11.0).
+  const library = layout.multi && !framework ? layout.projects[0]! : project;
+  if (hostsKestrel(library, paths)) {
     lines.push('  <ItemGroup>', '    <FrameworkReference Include="Microsoft.AspNetCore.App" />', '  </ItemGroup>');
   }
   const references = csProjectPackages(layout, project, packages, has, paths, runtimeVersion);

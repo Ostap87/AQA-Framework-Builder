@@ -225,6 +225,10 @@ describe('in-process servers (R-C37)', () => {
     const shared = new Set(ASPNETCORE_SHARED_PACKAGES.map((id) => id.toLowerCase()));
     expect(packageReferences(library).filter((id) => shared.has(id.toLowerCase()))).toEqual([]);
     expect(packageVersions(text(tree, 'Directory.Packages.props')).filter((p) => shared.has(p.id.toLowerCase()))).toEqual([]);
+    // The test projects declare it too, or their restore resolves the floor of a transitive dependency of a dropped package.
+    for (const project of csLayoutOf(resolveCs(net11)).projects.slice(1)) {
+      expect(text(tree, project.csproj), project.csproj).toContain('<FrameworkReference Include="Microsoft.AspNetCore.App" />');
+    }
     const noServer = gen(combo('cs-no-examples-single'));
     for (const [path, file] of noServer) if (path.endsWith('.csproj')) expect(String(file.content), path).not.toContain('FrameworkReference');
   });
