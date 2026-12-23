@@ -1,7 +1,7 @@
 # Plan y4a: wizard quick wins for beginners (audit P2-3 and P2-8)
 
-> **Resume note:** Tasks 1 to 5 are done. Open in Task 6: the rerun of `e2e/beginner.spec.ts`, because its Java ZIP test
-> hit the 30 s limit in the full e2e run (172 of 173 passed).
+> **Resume note:** Tasks 1 to 5 and 7 are done. The rerun of `e2e/beginner.spec.ts` at `a525bab`, before the merge with
+> y4b, passed (10 of 10, Java in 10.0 s). Open in Task 6: the full e2e on the merged tree, run by the main session.
 
 **Goal:** a first-time visitor sees the explanations without looking for a switch, can pick the tutorial next to the
 starters, and sees in the step list which steps they opened, skipped or have not seen yet. Generated output does not
@@ -10,7 +10,7 @@ change.
 **Scope:** `packages/app`, `README.md`, `docs/decisions.md`. Nothing in `catalog/`, `templates/`, `harness/`,
 `packages/engine`, `packages/generator` or `packages/cli`. P2-7 (the implicit build tool) is stream y4b.
 
-**Records:** decisions R-U100 to R-U108 in `docs/decisions.md`.
+**Records:** decisions R-U100 to R-U109 in `docs/decisions.md`.
 
 ## Design
 
@@ -39,7 +39,7 @@ ignores the tutorial step.
 | `issue` | a problem on the step | `!` | Needs attention / Потребує уваги |
 | `requiredEmpty` | required, nothing chosen | `○` | Required, not chosen / Обов’язковий, нічого не вибрано |
 | `current` | the step on screen | `►` | Current step / Поточний крок |
-| `skipped` | optional, nothing chosen, left or passed | `»` | Skipped / Пропущено |
+| `skipped` | optional, nothing chosen, no `implicitDefault`; left or passed | `»` | Skipped / Пропущено |
 | `visited` | opened | `✓` | Visited / Відвідано |
 | `notVisited` | the rest | `–` | Not visited / Не відвідано |
 
@@ -68,6 +68,9 @@ ignores the tutorial step.
   `privacy.spec.ts` (storage keys, link and export); existing specs follow the new defaults.
 - [x] **Task 5: docs.** `README.md`, `docs/decisions.md`.
 - [ ] **Task 6: verification.** Typecheck, unit tests of `packages/app`, `app:build`, full `app:e2e`.
+- [x] **Task 7: merge with y4b and QA findings.** A step with `implicitDefault` is never skipped (`App.tsx`,
+  `step-nav.test.tsx`, `beginner.spec.ts`); the wide step list scrolls inside the window (`Layout.tsx`, `StepNav.tsx`,
+  `styles.css`, `e2e/step-list.spec.ts`, R-U109).
 
 ## Checks
 
