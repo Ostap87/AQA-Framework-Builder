@@ -9,21 +9,17 @@ import os
 import shutil
 import subprocess  # nosec B404  # runs the docker CLI with fixed arguments, no shell
 from functools import cache
-{{#if (or has.keycloak has.hashicorpVault has.awsSecretsManager has.seleniumGrid has.playwrightServer)}}
+{{#if dockerHelper.testcontainers}}
 from typing import cast
 from urllib.parse import urlsplit
 {{/if}}
 
 import pytest
-{{#if (or has.keycloak has.hashicorpVault has.awsSecretsManager has.seleniumGrid has.playwrightServer)}}
+{{#if dockerHelper.testcontainers}}
 from testcontainers.core.config import ConnectionMode, testcontainers_config
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.docker_client import DockerClient, get_docker_host
 from testcontainers.core.utils import inside_container
-{{else}}
-{{#if dockerHelper.testcontainers}}
-from testcontainers.core.docker_client import DockerClient
-{{/if}}
 {{/if}}
 
 _OFF = ("", "0", "false", "no")
@@ -86,7 +82,7 @@ def require_docker(*, cli: bool = False) -> None:
     if _required():
         pytest.fail(f"Docker is required here (CI or REQUIRE_DOCKER is set), but {problem}", pytrace=False)
     pytest.skip(f"Docker is not available ({problem}); start Docker or set DOCKER_HOST")
-{{#if (or has.keycloak has.hashicorpVault has.awsSecretsManager has.seleniumGrid has.playwrightServer)}}
+{{#if dockerHelper.testcontainers}}
 
 
 # The tests reach a port published on 127.0.0.1 through these names; not ::1, an IPv6 address the IPv4 binding misses.

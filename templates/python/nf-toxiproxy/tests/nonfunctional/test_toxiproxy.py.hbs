@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from testcontainers.core.container import DockerContainer
 
-from {{dockerHelper.module}} import require_docker
+{{pyImport dockerHelper.module "container_url, publish_port, require_docker"}}
 
 pytestmark = pytest.mark.docker
 
@@ -73,9 +73,9 @@ def call(url: str, timeout: float = 5.0) -> str:
 def toxiproxy() -> Iterator[tuple[Toxiproxy, str]]:
     """The Toxiproxy client and the URL of the proxy "service", for the tests of this module."""
     require_docker()
-    with DockerContainer(TOXIPROXY_IMAGE).with_exposed_ports(API_PORT, PROXY_PORT) as container:
-        host = container.get_container_host_ip()
-        api = Toxiproxy(f"http://{host}:{container.get_exposed_port(API_PORT)}")
+    container = DockerContainer(TOXIPROXY_IMAGE)
+    with publish_port(publish_port(container, API_PORT), PROXY_PORT):
+        api = Toxiproxy(container_url(container, API_PORT))
         deadline = time.monotonic() + 30
         while True:
             try:
@@ -87,7 +87,7 @@ def toxiproxy() -> Iterator[tuple[Toxiproxy, str]]:
                 time.sleep(0.2)
         listen = f"0.0.0.0:{PROXY_PORT}"  # inside the container, reached through the mapped port
         api.create_proxy("service", listen, f"localhost:{API_PORT}")
-        yield api, f"http://{host}:{container.get_exposed_port(PROXY_PORT)}"
+        yield api, container_url(container, PROXY_PORT)
 
 
 def test_a_call_through_the_proxy_reaches_the_service(toxiproxy: tuple[Toxiproxy, str]) -> None:

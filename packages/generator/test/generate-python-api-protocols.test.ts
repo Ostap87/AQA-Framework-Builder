@@ -73,7 +73,7 @@ describe('Python protocols step (plan 9c, stream H)', () => {
       expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(true);
       expect(paths(tree).filter((p) => p.endsWith('/protocols/docker_runtime.py'))).toEqual([]);
       const test = text(tree, `tests/protocols/test_${protocol}.py`);
-      expect(test).toContain(`from ${PKG}.docker.docker_runtime import (\n    require_docker,\n)\n`);
+      expect(test).toContain(`from ${PKG}.docker.docker_runtime import (\n    publish_port,\n    require_docker,\n)\n`);
       expect(test).toContain('    require_docker()\n');
     }
     const multi = generatePy(select({ protocols: ['kafka', 'rabbitmq'] }, { structure: 'multi' }));
