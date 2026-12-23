@@ -1018,7 +1018,9 @@ Parallel execution is off; enable it in `src/test/resources/junit-platform.prope
 
 With a local Docker engine the containers of the tests publish their ports on 127.0.0.1 only: Testcontainers applies
 `tests.support.LoopbackPorts` to every container that the module creates. With a remote engine or Testcontainers Cloud
-the ports stay on every interface of that engine.
+the ports stay on every interface of that engine. A `withCreateContainerCmdModifier` of your own runs after that class:
+if it sets port bindings, name the address there too, `Ports.Binding.bindIpAndPort("127.0.0.1", port)`; a binding
+without an address is published on every interface.
 {{/if}}
 {{/if}}
 {{/unless}}

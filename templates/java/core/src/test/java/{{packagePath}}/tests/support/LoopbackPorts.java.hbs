@@ -23,6 +23,10 @@ import org.testcontainers.core.CreateContainerCmdModifier;
  * {@code META-INF/services/org.testcontainers.core.CreateContainerCmdModifier} and applies it to each container it
  * creates, your own and its helpers (Ryuk, sshd) included. A port that already names a host address keeps it. With a
  * remote Docker engine nothing changes: the tests reach the ports from another machine.
+ *
+ * <p>A modifier that a test adds with {@code withCreateContainerCmdModifier} runs after this class. If it sets port
+ * bindings, they replace the ones made here, so name the address there too:
+ * {@code Ports.Binding.bindIpAndPort("127.0.0.1", port)}.
  */
 public final class LoopbackPorts implements CreateContainerCmdModifier {
 
@@ -36,7 +40,8 @@ public final class LoopbackPorts implements CreateContainerCmdModifier {
         if (hostConfig != null && hostConfig.getPortBindings() != null && localEngine()) {
             Ports ports = new Ports();
             hostConfig.getPortBindings().getBindings().forEach((exposedPort, bindings) -> {
-                for (Ports.Binding binding : bindings) {
+                // docker-java allows null here: the engine then chooses the address, so it counts as a binding without one.
+                for (Ports.Binding binding : bindings == null ? new Ports.Binding[] {Ports.Binding.empty()} : bindings) {
                     ports.bind(exposedPort, onLoopback(binding));
                 }
             });

@@ -1,6 +1,8 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join, sep } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { defaultSelection, resolve } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
@@ -128,6 +130,8 @@ describe.each(['single', 'multi'] as const)('Java Testcontainers ports, %s', (st
         );
       }
       expect(text(tree, 'README.md')).toContain('`tests.support.LoopbackPorts`');
+      // An own withCreateContainerCmdModifier runs after the class and can replace its bindings.
+      expect(text(tree, 'README.md')).toContain('`Ports.Binding.bindIpAndPort("127.0.0.1", port)`');
       // The decision is written once per module, not in the test classes.
       for (const path of started) {
         expect(text(tree, path), path).not.toMatch(/PortBinding|localEngine|dockerenv/);
@@ -167,6 +171,203 @@ describe('Java Testcontainers ports: LoopbackPorts', () => {
     const java = text(tree, paths(tree, file)[0]!);
     expect(java).toContain(call);
     expect(java).toContain('import com.example.demo.tests.support.LoopbackPorts;');
+  });
+});
+
+// The rendered class runs against stand-ins with the signatures of docker-java and Testcontainers that it uses. One JVM
+// compiles them and runs every case of RUNS.
+const STUBS: Record<string, string> = {
+  'com/github/dockerjava/api/model/ExposedPort.java': `package com.github.dockerjava.api.model;
+public record ExposedPort(String name) { }`,
+  // As in docker-java: a second binding of a port is added to the first, and a port can have null instead of bindings.
+  'com/github/dockerjava/api/model/Ports.java': `package com.github.dockerjava.api.model;
+import java.util.*;
+public class Ports {
+  private final Map<ExposedPort, Binding[]> ports = new LinkedHashMap<>();
+  public void bind(ExposedPort port, Binding binding) {
+    Binding[] old = ports.get(port);
+    if (old == null) { ports.put(port, binding == null ? null : new Binding[] {binding}); return; }
+    Binding[] all = Arrays.copyOf(old, old.length + 1);
+    all[old.length] = binding;
+    ports.put(port, all);
+  }
+  public Map<ExposedPort, Binding[]> getBindings() { return ports; }
+  public static class Binding {
+    private final String hostIp;
+    private final String hostPortSpec;
+    public Binding(String hostIp, String hostPortSpec) { this.hostIp = hostIp; this.hostPortSpec = hostPortSpec; }
+    public static Binding empty() { return new Binding(null, null); }
+    public String getHostIp() { return hostIp; }
+    public String getHostPortSpec() { return hostPortSpec; }
+    @Override public String toString() { return hostIp + ":" + hostPortSpec; }
+  }
+}`,
+  'com/github/dockerjava/api/model/HostConfig.java': `package com.github.dockerjava.api.model;
+public class HostConfig {
+  private Ports ports;
+  public Ports getPortBindings() { return ports; }
+  public HostConfig withPortBindings(Ports value) { ports = value; return this; }
+}`,
+  'com/github/dockerjava/api/model/Info.java': `package com.github.dockerjava.api.model;
+public record Info(String version) { public String getServerVersion() { return version; } }`,
+  'com/github/dockerjava/api/command/CreateContainerCmd.java': `package com.github.dockerjava.api.command;
+public interface CreateContainerCmd { com.github.dockerjava.api.model.HostConfig getHostConfig(); }`,
+  'org/testcontainers/core/CreateContainerCmdModifier.java': `package org.testcontainers.core;
+import com.github.dockerjava.api.command.CreateContainerCmd;
+public interface CreateContainerCmdModifier { CreateContainerCmd modify(CreateContainerCmd command); }`,
+  'org/testcontainers/containers/ContainerState.java': `package org.testcontainers.containers;
+public interface ContainerState { String getHost(); }`,
+  'org/testcontainers/DockerClientFactory.java': `package org.testcontainers;
+public class DockerClientFactory {
+  public static String host;
+  public static String version;
+  public static DockerClientFactory instance() { return new DockerClientFactory(); }
+  public String dockerHostIpAddress() { return host; }
+  public com.github.dockerjava.api.model.Info getInfo() { return new com.github.dockerjava.api.model.Info(version); }
+}`,
+};
+const CASES_JAVA = (calls: string): string => `import com.example.demo.tests.support.LoopbackPorts;
+import com.github.dockerjava.api.command.CreateContainerCmd;
+import com.github.dockerjava.api.model.*;
+import java.nio.file.*;
+import java.util.*;
+import org.testcontainers.DockerClientFactory;
+public class Cases {
+  static void engine(String host, String version) { DockerClientFactory.host = host; DockerClientFactory.version = version; }
+  static Ports ports(String... specs) {
+    Ports ports = new Ports();
+    for (String spec : specs) {
+      String[] s = spec.split("=");
+      String[] b = s[1].split(":", -1);
+      ports.bind(new ExposedPort(s[0]), s[1].equals("null") ? null
+          : new Ports.Binding(b[0].equals("null") ? null : b[0], b[1].equals("null") ? null : b[1]));
+    }
+    return ports;
+  }
+  static String modify(HostConfig config) {
+    CreateContainerCmd command = () -> config;
+    if (new LoopbackPorts().modify(command) != command) return "another command";
+    if (config == null || config.getPortBindings() == null) return "null";
+    StringJoiner result = new StringJoiner(" ");
+    config.getPortBindings().getBindings().forEach((port, bindings) ->
+        result.add(port.name() + "=" + (bindings == null ? "null" : String.join(",", Arrays.stream(bindings).map(String::valueOf).toList()))));
+    return result.toString();
+  }
+  static String modify(String... specs) { return modify(new HostConfig().withPortBindings(ports(specs))); }
+  static String host(String containerHost) { return LoopbackPorts.host(() -> containerHost); }
+  interface Case { String run() throws Exception; }
+  static void run(int number, Case body) {
+    String result;
+    try { result = body.run(); } catch (Throwable e) { result = e.toString(); }
+    System.out.println(number + "\\t" + result);
+  }
+  static String inContainer(String marker, Case body) throws Exception {
+    Path file = Files.createFile(Path.of(marker));
+    try { return body.run(); } finally { Files.delete(file); }
+  }
+  public static void main(String[] args) {
+${calls}
+  }
+}`;
+const MAIN = `import java.net.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.Stream;
+import javax.tools.ToolProvider;
+public class Main {
+  public static void main(String[] args) throws Exception {
+    List<String> options = new ArrayList<>(List.of("-proc:none", "-encoding", "UTF-8", "-d", "out"));
+    try (Stream<Path> files = Files.walk(Path.of("src"))) { files.filter(Files::isRegularFile).map(Path::toString).forEach(options::add); }
+    if (ToolProvider.getSystemJavaCompiler().run(null, null, null, options.toArray(String[]::new)) != 0) System.exit(1);
+    try (URLClassLoader loader = new URLClassLoader(new URL[] {Path.of("out").toUri().toURL()})) {
+      loader.loadClass("Cases").getMethod("main", String[].class).invoke(null, (Object) args);
+    }
+  }
+}`;
+
+/** The home of a JDK 17 or later (JAVA_HOME, the variables of the GitHub runners, PATH), found without starting a JVM. */
+function findJdk(): string | undefined {
+  const exe = process.platform === 'win32' ? '.exe' : '';
+  const homes = ['JAVA_HOME', 'JAVA_HOME_17_X64', 'JAVA_HOME_21_X64', 'JAVA_HOME_25_X64'].flatMap((name) => process.env[name] ?? []);
+  for (const dir of (process.env['PATH'] ?? '').split(delimiter)) {
+    const javac = join(dir, `javac${exe}`);
+    if (dir !== '' && existsSync(javac)) homes.push(dirname(dirname(realpathSync(javac))));
+  }
+  return homes.find((home) => {
+    const release = join(home, 'release');
+    if (!existsSync(join(home, 'bin', `javac${exe}`)) || !existsSync(release)) return false;
+    return Number(/^JAVA_VERSION="(\d+)/m.exec(readFileSync(release, 'utf8'))?.[1]) >= 17;
+  });
+}
+const JDK = findJdk();
+
+const LOCAL = 'engine("localhost", "29.1.0");';
+const REMOTE = 'engine("docker.example.com", "29.1.0");';
+// The version in the log of the Testcontainers Cloud documentation (https://testcontainers.com/cloud/docs/).
+const CLOUD = 'engine("127.0.0.1", "70+testcontainerscloud");';
+const OPEN = 'modify("5432/tcp=null:null")';
+/** Name, Java statements that return the result, expected result: `port=host address:host port` of every binding. */
+const RUNS: [string, string, string][] = [
+  ['a local engine on localhost', `${LOCAL} return ${OPEN};`, '5432/tcp=127.0.0.1:null'],
+  ['a local engine on 127.0.0.1', `engine("127.0.0.1", "29.1.0"); return ${OPEN};`, '5432/tcp=127.0.0.1:null'],
+  ['a local engine that does not tell its version', `engine("localhost", null); return ${OPEN};`, '5432/tcp=127.0.0.1:null'],
+  [
+    'several ports, UDP, a fixed host port and two bindings of one port',
+    `${LOCAL} return modify("5671/tcp=null:null", "5672/tcp=null:15672", "53/udp=null:null", "80/tcp=null:8080", "80/tcp=null:8081");`,
+    '5671/tcp=127.0.0.1:null 5672/tcp=127.0.0.1:15672 53/udp=127.0.0.1:null 80/tcp=127.0.0.1:8080,127.0.0.1:8081',
+  ],
+  ['an empty host address', `${LOCAL} return modify("5432/tcp=:5432");`, '5432/tcp=127.0.0.1:5432'],
+  [
+    'a binding that names a host address keeps it',
+    `${LOCAL} return modify("80/tcp=0.0.0.0:8080", "81/tcp=192.0.2.7:null", "82/tcp=null:null");`,
+    '80/tcp=0.0.0.0:8080 81/tcp=192.0.2.7:null 82/tcp=127.0.0.1:null',
+  ],
+  ['a port with null instead of bindings', `${LOCAL} return modify("80/tcp=null", "81/tcp=null:null");`, '80/tcp=127.0.0.1:null 81/tcp=127.0.0.1:null'],
+  ['no port bindings', `${LOCAL} return modify(new HostConfig());`, 'null'],
+  ['no host configuration', `${LOCAL} return modify((HostConfig) null);`, 'null'],
+  ['a remote engine', `${REMOTE} return ${OPEN};`, '5432/tcp=null:null'],
+  ['Testcontainers Cloud', `${CLOUD} return ${OPEN};`, '5432/tcp=null:null'],
+  ['tests in a Docker container', `${LOCAL} return inContainer(DOCKER, () -> ${OPEN});`, '5432/tcp=null:null'],
+  ['tests in a Podman container', `${LOCAL} return inContainer(PODMAN, () -> ${OPEN});`, '5432/tcp=null:null'],
+  ['host() with a local engine', `${LOCAL} return host("localhost");`, '127.0.0.1'],
+  ['host() with a remote engine', `${REMOTE} return host("docker.example.com");`, 'docker.example.com'],
+  ['host() with Testcontainers Cloud', `${CLOUD} return host("localhost");`, 'localhost'],
+];
+
+// Without a JDK 17 or later on a developer's machine the cases are skipped; the GitHub runners have one.
+describe.skipIf(JDK === undefined && !process.env['CI'])('Java Testcontainers ports: LoopbackPorts at work', () => {
+  let dir: string;
+  let results: Map<number, string>;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'fb-loopback-ports-'));
+    const write = (path: string, content: string): void => {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), content);
+    };
+    const tree = treeOf('single', { infrastructure: ['hashicorp-vault'] });
+    let helper = text(tree, paths(tree, HELPER)[0]!);
+    // The files that mark a container are replaced by files of this directory, so that the cases can create them.
+    const markers = { '/.dockerenv': join(dir, 'dockerenv'), '/run/.containerenv': join(dir, 'containerenv') };
+    for (const [marker, file] of Object.entries(markers)) {
+      expect(helper.split(`"${marker}"`)).toHaveLength(2);
+      helper = helper.replace(`"${marker}"`, () => JSON.stringify(file));
+    }
+    const calls = RUNS.map(([, body], i) => `    run(${i}, () -> { ${body} });`)
+      .join('\n')
+      .replaceAll('DOCKER,', () => `${JSON.stringify(markers['/.dockerenv'])},`)
+      .replaceAll('PODMAN,', () => `${JSON.stringify(markers['/run/.containerenv'])},`);
+    for (const [path, content] of Object.entries(STUBS)) write(`src/${path}`, content);
+    write('src/com/example/demo/tests/support/LoopbackPorts.java', helper);
+    write('src/Cases.java', CASES_JAVA(calls));
+    write('Main.java', MAIN);
+    const child = spawnSync(JDK === undefined ? 'java' : join(JDK, 'bin', 'java'), ['-XX:TieredStopAtLevel=1', 'Main.java'], { cwd: dir, encoding: 'utf8' });
+    if (child.status !== 0) throw new Error(child.stderr || String(child.error));
+    results = new Map(child.stdout.trim().split(/\r?\n/).map((line) => [Number(line.split('\t')[0]), line.slice(line.indexOf('\t') + 1)]));
+  }, 60_000);
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it.each(RUNS.map(([name, , expected], i) => [name, expected, i] as const))('%s', (_, expected, i) => {
+    expect(results.get(i)).toBe(expected);
   });
 });
 
