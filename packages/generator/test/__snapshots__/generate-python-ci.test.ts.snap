@@ -3,7 +3,7 @@
 exports[`Python CI templates (plan 9a) > Jenkinsfile and TeamCity settings (snapshot) 1`] = `
 "// Jenkins declarative pipeline for PY Defaults (Linux agents).
 // - every build of a branch or pull request (Multibranch Pipeline): lint, format check, type check, the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): the full suite (uv run pytest)
+// - nightly around 02:00 on the main branch (timer trigger): the full suite (uv run pytest)
 // - "Build with Parameters": the chosen suite against the chosen environment
 // The build installs uv 0.13.15 into the workspace (.uv/bin, with the official installer: the agent needs curl), and uv
 // installs Python 3.14 of .python-version when the agent does not have it.
@@ -22,7 +22,8 @@ pipeline {
   }
 
   triggers {
-    cron('H 2 * * *')
+    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer.
+    cron(env.BRANCH_NAME == 'main' ? 'H 2 * * *' : '')
   }
 
   parameters {

@@ -1,7 +1,7 @@
 {{#cmd}}
 // Jenkins declarative pipeline for {{project.name}} (Linux agents; the Maven Wrapper downloads Maven).
 // - every build of a branch or pull request (Multibranch Pipeline): the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): regression suite
+// - nightly around 02:00 on the main branch (timer trigger): regression suite
 // - "Build with Parameters": chosen suite against the chosen environment
 {{#if has.gitleaks}}
 // - every build except the nightly one first runs the secret scan (gitleaks)
@@ -33,7 +33,8 @@ pipeline {
   }
 
   triggers {
-    cron('H 2 * * *')
+    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer.
+    cron(env.BRANCH_NAME == 'main' ? 'H 2 * * *' : '')
   }
 
   parameters {

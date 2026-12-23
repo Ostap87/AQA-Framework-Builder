@@ -3,7 +3,7 @@
 exports[`TypeScript CI templates (plan 7a Task 5) > Jenkinsfile and TeamCity settings (snapshot) 1`] = `
 "// Jenkins declarative pipeline for TS Defaults Node24 Single (Linux agents).
 // - every build of a branch or pull request (Multibranch Pipeline): type check, lint, format check and the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): the full suite (npm test)
+// - nightly around 02:00 on the main branch (timer trigger): the full suite (npm test)
 // - "Build with Parameters": the chosen suite against the chosen environment
 // The agent needs Node.js 24 or newer on the PATH (the major of .nvmrc) and the Linux libraries of Playwright's
 // Chromium: run \`sudo npx playwright install-deps chromium\` on the agent once. The build downloads Chromium itself.
@@ -20,7 +20,8 @@ pipeline {
   }
 
   triggers {
-    cron('H 2 * * *')
+    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer.
+    cron(env.BRANCH_NAME == 'main' ? 'H 2 * * *' : '')
   }
 
   parameters {

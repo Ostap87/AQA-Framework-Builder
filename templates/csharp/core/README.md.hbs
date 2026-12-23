@@ -375,7 +375,8 @@ caches the NuGet packages{{#if cs.playwrightWeb}} and the browsers{{/if}}, build
 {{/if}}
 {{#if has.jenkins}}
 - **Jenkins** (`Jenkinsfile`, a Multibranch Pipeline on a Linux agent with the .NET SDK{{#if cs.playwrightWeb}} and PowerShell{{/if}}): the chosen suite
-  (smoke by default) on every branch and pull request build, the full suite nightly, "Build with Parameters" to choose.
+  (smoke by default) on every branch and pull request build, the full suite nightly on main, "Build with Parameters" to
+  choose.
 {{/if}}
 {{#if has.teamcity}}
 - **TeamCity** (`.teamcity/settings.kts`, Kotlin DSL; turn on Versioned Settings): the smoke tests on every commit, the
