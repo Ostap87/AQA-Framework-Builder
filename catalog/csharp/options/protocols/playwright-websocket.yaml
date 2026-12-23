@@ -44,11 +44,28 @@ versions:
     nuget:
       - id: Microsoft.Playwright.NUnit
         version: 1.66.1
+    requiresAnyOf: [nunit]
+  - label: current
+    version: 1.66.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Playwright.Xunit.v3
+        version: 1.66.1
+    requiresAnyOf: [xunit-v3]
+  - label: current
+    version: 1.66.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Playwright.MSTest.v4
+        version: 1.66.1
+    requiresAnyOf: [mstest]
 templates:
   - protocols-playwright-websocket
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://playwright.dev/dotnet/docs/api/class-websocketroute
   - https://www.nuget.org/packages/Microsoft.Playwright.NUnit/1.66.1
+  - https://www.nuget.org/packages/Microsoft.Playwright.Xunit.v3/1.66.1
+  - https://www.nuget.org/packages/Microsoft.Playwright.MSTest.v4/1.66.1
 docsUrl: https://playwright.dev/dotnet/docs/api/class-websocketroute
 githubRepo: microsoft/playwright-dotnet
