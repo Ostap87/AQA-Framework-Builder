@@ -4,6 +4,112 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.3
+    date: 2026-12-23
+    source: plan 10c
+    summary:
+      en: API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly and eleven protocols (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, HLS/DASH manifests, FHIR) for every runner and both layouts (plan 10c).
+      uk: API-клієнти (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly та одинадцять протоколів (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, маніфести HLS/DASH, FHIR) для кожного раннера й обох розкладок (план 10c).
+    notes:
+      - en: With the multi layout the clients, protocol helpers, schemas and .proto files live in the framework library (Grpc.Tools only as a build tool there); the protocol tests go to the API test project, which is created for any protocol other than Playwright WebSocket.
+        uk: У розкладці multi клієнти, допоміжні класи протоколів, схеми й файли .proto лежать у бібліотеці фреймворку (Grpc.Tools — лише як інструмент збирання там); тести протоколів — у проєкті API-тестів, який створюється для будь-якого протоколу, крім Playwright WebSocket.
+      - en: Playwright WebSocket adds the Playwright package of the chosen runner (NUnit, xUnit v3 or MSTest). The complexity limits for C# stay Lean up to 19 points and Moderate up to 47.
+        uk: "Playwright WebSocket додає пакет Playwright обраного раннера (NUnit, xUnit v3 або MSTest). Межі складності для C# не змінюються: «Легкий» до 19 балів, «Помірний» до 47."
+    changes:
+      steps:
+        added: [ protocols, utilities ]
+      options:
+        added:
+          - id: avro
+            name: Apache Avro
+            step: protocols
+            status: active
+            versions: [ 1.12.2 ]
+          - id: fhir
+            name: HL7 FHIR (Firely .NET SDK)
+            step: protocols
+            status: active
+            versions: [ 6.10.0 ]
+          - id: graphql
+            name: GraphQL (HttpClient)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: grpc
+            name: gRPC (Grpc.Net.Client)
+            step: protocols
+            status: active
+            versions: [ 2.85.0 ]
+          - id: httpclient
+            name: HttpClient (IHttpClientFactory)
+            step: api
+            status: active
+            versions: [ 11.0.1 ]
+          - id: kafka
+            name: Apache Kafka (Confluent.Kafka)
+            step: protocols
+            status: active
+            versions: [ 2.16.0 ]
+          - id: newtonsoft-json
+            name: Newtonsoft.Json (Json.NET)
+            step: api
+            status: active
+            versions: [ 13.0.4 ]
+          - id: njsonschema
+            name: NJsonSchema
+            step: api
+            status: active
+            versions: [ 11.6.2 ]
+          - id: pact
+            name: Pact (PactNet)
+            step: api
+            status: active
+            versions: [ 5.1.0 ]
+          - id: playwright-websocket
+            name: Playwright WebSocket
+            step: protocols
+            status: active
+            versions: [ 1.66.1 ]
+          - id: polly
+            name: Polly
+            step: utilities
+            status: active
+            versions: [ 8.9.1 ]
+          - id: protobuf
+            name: Protocol Buffers (Google.Protobuf)
+            step: protocols
+            status: active
+            versions: [ 3.37.1 ]
+          - id: rabbitmq
+            name: RabbitMQ (RabbitMQ.Client)
+            step: protocols
+            status: active
+            versions: [ 7.3.1 ]
+          - id: refit
+            name: Refit
+            step: api
+            status: active
+            versions: [ 18.2.1 ]
+          - id: soap
+            name: SOAP (HttpClient and XDocument)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: streaming-manifests
+            name: Streaming manifests (HLS and DASH)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: websocket
+            name: WebSocket (ClientWebSocket)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: wiremock
+            name: WireMock.Net
+            step: api
+            status: active
+            versions: [ 2.38.0 ]
   - catalogVersion: 2026.12.2
     date: 2026-12-23
     source: plan 10b

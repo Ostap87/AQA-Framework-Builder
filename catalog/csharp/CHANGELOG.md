@@ -12,6 +12,36 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.3 - 2026-12-23
+
+API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly and eleven protocols (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, HLS/DASH manifests, FHIR) for every runner and both layouts (plan 10c). _(plan 10c)_
+
+- With the multi layout the clients, protocol helpers, schemas and .proto files live in the framework library (Grpc.Tools only as a build tool there); the protocol tests go to the API test project, which is created for any protocol other than Playwright WebSocket.
+- Playwright WebSocket adds the Playwright package of the chosen runner (NUnit, xUnit v3 or MSTest). The complexity limits for C# stay Lean up to 19 points and Moderate up to 47.
+
+### Added
+
+- Wizard step `protocols`.
+- Wizard step `utilities`.
+- **Apache Avro** (`avro`), step `protocols`: 1.12.2.
+- **HL7 FHIR (Firely .NET SDK)** (`fhir`), step `protocols`: 6.10.0.
+- **GraphQL (HttpClient)** (`graphql`), step `protocols`: n/a.
+- **gRPC (Grpc.Net.Client)** (`grpc`), step `protocols`: 2.85.0.
+- **HttpClient (IHttpClientFactory)** (`httpclient`), step `api`: 11.0.1.
+- **Apache Kafka (Confluent.Kafka)** (`kafka`), step `protocols`: 2.16.0.
+- **Newtonsoft.Json (Json.NET)** (`newtonsoft-json`), step `api`: 13.0.4.
+- **NJsonSchema** (`njsonschema`), step `api`: 11.6.2.
+- **Pact (PactNet)** (`pact`), step `api`: 5.1.0.
+- **Playwright WebSocket** (`playwright-websocket`), step `protocols`: 1.66.1.
+- **Polly** (`polly`), step `utilities`: 8.9.1.
+- **Protocol Buffers (Google.Protobuf)** (`protobuf`), step `protocols`: 3.37.1.
+- **RabbitMQ (RabbitMQ.Client)** (`rabbitmq`), step `protocols`: 7.3.1.
+- **Refit** (`refit`), step `api`: 18.2.1.
+- **SOAP (HttpClient and XDocument)** (`soap`), step `protocols`: n/a.
+- **Streaming manifests (HLS and DASH)** (`streaming-manifests`), step `protocols`: n/a.
+- **WebSocket (ClientWebSocket)** (`websocket`), step `protocols`: n/a.
+- **WireMock.Net** (`wiremock`), step `api`: 2.38.0.
+
 ## 2026.12.2 - 2026-12-23
 
 Two more runners (xUnit.net v3, MSTest), Selenium WebDriver, .NET 11, the multi layout (framework library plus web and API test projects), six more CI systems with their VCS hosts, Dependabot, gitleaks, retries of failed tests and the web-api starter (plan 10b). _(plan 10b)_
