@@ -370,5 +370,10 @@ object SecretScan : BuildType({
         vcs {
         }
     }
+
+    // A hung scan stops here instead of running on.
+    failureConditions {
+        executionTimeoutMin = 10
+    }
 })
 {{/if}}

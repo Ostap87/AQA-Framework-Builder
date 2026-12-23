@@ -112,6 +112,8 @@ sonar:
 # not own the clone, so Git is told to trust it first.
 secrets:
   stage: test
+  # A hung scan stops here instead of after the project's job timeout.
+  timeout: 10 minutes
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
   variables:

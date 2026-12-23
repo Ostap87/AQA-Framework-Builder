@@ -92,6 +92,8 @@ tests:
 # image user may not own it).
 secrets:
   stage: test
+  # A hung scan stops here instead of after the project's job timeout.
+  timeout: 10 minutes
   image: {{cs.sdkImage}}
   interruptible: true
   rules:

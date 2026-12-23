@@ -127,6 +127,8 @@ jobs:
       - checkout
       - run:
           name: Scan the git history for secrets (gitleaks 8.30.1)
+          # A scan that prints nothing for 10 minutes stops here.
+          no_output_timeout: 10m
           command: |
             set -eu
             dir="$(mktemp -d)"
