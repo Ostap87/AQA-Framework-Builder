@@ -197,12 +197,14 @@ describe('Protocol Buffers items (plan 10c)', () => {
 describe('option texts (QA 10c M-2)', () => {
   it('names only C# files that a combo with the option and its examples generates', () => {
     const missing: string[] = [];
+    const generated = new Map<Selection, string[]>();
+    const pathsOf = (s: Selection): string[] => generated.get(s) ?? generated.set(s, [...gen(s).keys()]).get(s)!;
     for (const option of catalog.options) {
       const named = new Set([option.details.en, option.details.uk].flatMap((t) => [...t.matchAll(/[\w./]*\w\.cs\b/g)].map((m) => m[0])));
       if (named.size === 0) continue;
       const paths = [...combos.values()]
         .filter((s) => s.project.includeExamples !== false && (s.choices[option.step] ?? []).includes(option.id))
-        .flatMap((s) => [...gen(s).keys()]);
+        .flatMap(pathsOf);
       if (paths.length === 0) missing.push(`${option.id}: no combo with the examples`);
       for (const file of named) if (!paths.some((p) => p === file || p.endsWith(`/${file}`))) missing.push(`${option.id}: ${file}`);
     }
@@ -548,5 +550,58 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     expect(teamcity).not.toMatch(/^\s+pwsh \S+ install/m);
     expect(teamcity).not.toContain('install-deps');
     expect(teamcity).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
+  });
+});
+describe('API clients and protocols with every runner and multi (plan 10c after 10b)', () => {
+  const NUNIT_API = /\[(Test|TestFixture|SetUp|TearDown|OneTimeSetUp|OneTimeTearDown|Category|AllureNUnit)\b|Assert\.(That|Ignore|Catch)\b|Is\.EqualTo|TestContext\.CurrentContext/;
+  const examples = (tree: FileTree): [string, string][] =>
+    textFiles(tree).filter(([path]) => /\/Tests\/(Api|Protocols)\/\w+Tests\.cs$|\/ResilienceTests\.cs$/.test(path));
+
+  it('keeps the protocol code, schemas and .proto files in the framework library and the protocol tests in Api.Tests', () => {
+    const selection = combo('cs-protocols-all-mstest-multi');
+    expect(selection.choices['api']).toEqual([]);
+    const layout = csLayoutOf(resolveCs(selection));
+    expect(layout.projects.map((p) => p.role)).toEqual(['framework', 'web', 'api']);
+    const tree = gen(selection);
+    const framework = 'src/CsProtocolsAllMstestMulti.Framework';
+    const api = 'tests/CsProtocolsAllMstestMulti.Api.Tests';
+    const library = text(tree, `${framework}/CsProtocolsAllMstestMulti.Framework.csproj`);
+    expect(library).toContain('<Protobuf Include="Protos/users.proto" GrpcServices="Both" />');
+    expect(library).toContain('<PackageReference Include="Grpc.Tools" PrivateAssets="all" />');
+    const apiProject = text(tree, `${api}/CsProtocolsAllMstestMulti.Api.Tests.csproj`);
+    expect(apiProject).not.toMatch(/<Protobuf |Grpc\.Tools/);
+    expect(tree.has(`${framework}/Protocols/GrpcStubServer.cs`)).toBe(true);
+    expect(tree.has(`${framework}/Schemas/user-created.avsc`)).toBe(true);
+    expect(tree.has(`${api}/Tests/Protocols/GrpcUsersTests.cs`)).toBe(true);
+    expect(tree.has('tests/CsProtocolsAllMstestMulti.Web.Tests/Tests/Web/WebSocketPageTests.cs')).toBe(true);
+    expect([...tree.keys()].filter((p) => p.includes('/Tests/Protocols/') && !p.startsWith(api))).toEqual([]);
+
+    const pageOnly = { ...selection, choices: { ...selection.choices, protocols: ['playwright-websocket'] } };
+    expect(csLayoutOf(resolveCs(pageOnly)).projects.map((p) => p.role)).toEqual(['framework', 'web']);
+  });
+
+  it('writes the API and protocol examples of xUnit v3 and MSTest without NUnit, and gives xUnit calls the test token', () => {
+    for (const name of ['cs-api-all-xunit-multi', 'cs-protocols-all-xunit-single', 'cs-api-all-mstest-single', 'cs-protocols-all-mstest-multi']) {
+      const files = examples(gen(combo(name)));
+      expect(files.length, name).toBeGreaterThan(5);
+      for (const [path, code] of files) {
+        expect(code, path).not.toMatch(NUNIT_API);
+        expect(code, path).toMatch(name.includes('xunit') ? /\[(Fact|RetryFact\(\d+\))\]/ : /\[TestMethod\]/);
+      }
+    }
+    const token = 'cancellationToken: TestContext.Current.CancellationToken';
+    expect(text(gen(combo('cs-protocols-all-xunit-single')), 'tests/CsProtocolsAllXunitSingle.Tests/Tests/Protocols/GraphQlTests.cs')).toContain(token);
+    for (const [path, code] of examples(gen(combo('cs-protocols-all-single')))) expect(code, path).not.toContain(token);
+  });
+
+  it('adds the Playwright package of the chosen runner for the page WebSocket tests', () => {
+    const base = combo('cs-playwright-websocket-single');
+    const adapters = (runner: string): string[] =>
+      packageVersions(text(gen({ ...base, choices: { ...base.choices, runner: [runner] } }), 'Directory.Packages.props'))
+        .map((p) => p.id)
+        .filter((id) => id.startsWith('Microsoft.Playwright.'));
+    expect(adapters('nunit')).toEqual(['Microsoft.Playwright.NUnit']);
+    expect(adapters('xunit-v3')).toEqual(['Microsoft.Playwright.Xunit.v3']);
+    expect(adapters('mstest')).toEqual(['Microsoft.Playwright.MSTest.v4']);
   });
 });
