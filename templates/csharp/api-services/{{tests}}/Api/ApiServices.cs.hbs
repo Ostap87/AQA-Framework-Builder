@@ -35,23 +35,31 @@ public static class ApiServices
     private static ServiceProvider Build()
     {
         var services = new ServiceCollection();
-        services.AddHttpClient(ClientName, Configure)
-            .ConfigurePrimaryHttpMessageHandler(WithoutCookies){{#if has.polly}}
-            .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
+        services.AddHttpClient(ClientName, Configure).AddTestHandlers();
 {{#if project.includeExamples}}
 {{#if has.httpclient}}
-        services.AddHttpClient<HttpUsersClient>(Configure)
-            .ConfigurePrimaryHttpMessageHandler(WithoutCookies){{#if has.polly}}
-            .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
+        services.AddHttpClient<HttpUsersClient>(Configure).AddTestHandlers();
 {{/if}}
 {{#if has.refit}}
         services.AddRefitGeneratedClient<IUsersApi>(UsersJsonContext.Default)
             .ConfigureHttpClient(Configure)
-            .ConfigurePrimaryHttpMessageHandler(WithoutCookies){{#if has.polly}}
-            .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
+            .AddTestHandlers();
 {{/if}}
 {{/if}}
         return services.BuildServiceProvider();
+    }
+
+    /// <summary>
+    /// Adds the message handlers every client here has: a primary handler that keeps no cookies{{#if has.polly}} and the resilience
+    /// handler{{/if}}. Call it on a client you register in your own service collection, so it behaves like these.
+    /// </summary>
+    public static IHttpClientBuilder AddTestHandlers(this IHttpClientBuilder builder)
+    {
+        builder.ConfigurePrimaryHttpMessageHandler(WithoutCookies);
+{{#if has.polly}}
+        builder.AddStandardResilienceHandler(RetryIdempotentOnly);
+{{/if}}
+        return builder;
     }
 
     private static void Configure(HttpClient client)

@@ -9,6 +9,8 @@ using AwesomeAssertions;
 {{/if}}
 using {{cs.name}}.Api;
 using {{cs.name}}.Data;
+using {{cs.name}}.DemoSut;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace {{cs.name}}.Tests.Api;
 
@@ -122,28 +124,42 @@ public sealed class HttpClientUsersApiTests
 {{/if}}
     public async Task ACookieOfOneRequestIsNotSentWithTheNext()
     {
-        // The factory pools the message handlers, so a cookie jar would carry a session from one test to another:
-        // ApiServices turns cookies off, and the cookie the demo application sets here must not come back.
-        using (var setCookie = await ApiServices.CreateClient().GetAsync(new Uri("api/cookies/set", UriKind.Relative){{{cs.ctArg}}}))
-        {
-            setCookie.EnsureSuccessStatusCode();
-        }
+        // The factory pools the message handlers, so a cookie jar would carry a session from one test to another, and
+        // ApiServices.AddTestHandlers turns cookies off. The check needs routes only the demo application has, so it
+        // runs against a private demo server, whatever TEST_BASEURL points at, with a client registered the same way.
+        using var demo = new DemoServer();
+        var services = new ServiceCollection();
+        services.AddHttpClient("cookies", client => client.BaseAddress = new Uri($"{demo.Url}/")).AddTestHandlers();
+        using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
 
-        using var response = await ApiServices.CreateClient().GetAsync(new Uri("api/cookies", UriKind.Relative){{{cs.ctArg}}});
+        using var setCookie = await factory.CreateClient("cookies").GetAsync(new Uri("api/cookies/set", UriKind.Relative){{{cs.ctArg}}});
+        var setCookieHeader = setCookie.Headers.TryGetValues("Set-Cookie", out var values) ? string.Join("; ", values) : string.Empty;
+        using var response = await factory.CreateClient("cookies").GetAsync(new Uri("api/cookies", UriKind.Relative){{{cs.ctArg}}});
         var echo = await response.Content.ReadFromJsonAsync<CookieEcho>({{{cs.ctOnlyArg}}});
 
 {{#if has.awesomeAssertions}}
+        setCookie.StatusCode.Should().Be(HttpStatusCode.OK);
+        setCookieHeader.Should().Contain("demo-session=", "the first answer sets the cookie");
         echo.Should().NotBeNull();
-        echo!.Cookie.Should().BeEmpty();
+        echo!.Cookie.Should().BeEmpty("the next request does not send it back");
 {{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.OK, setCookie.StatusCode);
+        Assert.Contains("demo-session=", setCookieHeader, StringComparison.Ordinal);
         Assert.Equal(string.Empty, echo?.Cookie);
 {{else if cs.mstest}}
-        Assert.AreEqual(string.Empty, echo?.Cookie);
+        Assert.AreEqual(HttpStatusCode.OK, setCookie.StatusCode);
+        Assert.Contains("demo-session=", setCookieHeader, "the first answer sets the cookie");
+        Assert.AreEqual(string.Empty, echo?.Cookie, "the next request does not send it back");
 {{else}}
-        Assert.That(echo?.Cookie, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(setCookie.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(setCookieHeader, Does.Contain("demo-session="), "the first answer sets the cookie");
+            Assert.That(echo?.Cookie, Is.Empty, "the next request does not send it back");
+        }
 {{/if}}
     }
-
     /// <summary>The answer of GET /api/cookies of the demo application: the Cookie header it received.</summary>
     private sealed record CookieEcho(string Cookie);
 }

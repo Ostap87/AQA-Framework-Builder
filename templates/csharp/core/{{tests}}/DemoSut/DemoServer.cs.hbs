@@ -14,7 +14,7 @@ namespace {{cs.name}}.DemoSut;
 /// runs never race for a port. <see cref="TestRun"/> starts it when no base URL is configured. Routes: GET / and the
 /// pages, GET /health, GET /api/users/{id} (user 1 exists) and POST /api/users (echoes the user with a new id and
 /// status 201){{#if has.httpclient}}, GET /api/cookies/set (sets the demo-session cookie) and GET /api/cookies (echoes
-/// the Cookie header it received){{/if}}.
+/// the Cookie header it received; the cookie test starts a server of its own for them, whatever the base URL){{/if}}.
 /// </summary>
 public sealed class DemoServer : IDisposable
 {
