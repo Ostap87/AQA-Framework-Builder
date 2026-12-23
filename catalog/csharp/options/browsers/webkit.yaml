@@ -34,8 +34,12 @@ constraints:
   - type: requiresAnyOf
     options: [playwright]
     reason:
-      en: A browser runs the web tests; choose Playwright for .NET in the Web UI step.
-      uk: Браузер запускає вебтести; оберіть Playwright for .NET на кроці Web UI.
+      en: >-
+        WebKit runs through Playwright for .NET only (Selenium has no WebKit driver on Windows and Linux; safaridriver
+        runs Safari on macOS only); choose Playwright for .NET in the Web UI step.
+      uk: >-
+        WebKit запускається лише через Playwright for .NET (Selenium не має драйвера WebKit для Windows і Linux;
+        safaridriver запускає Safari лише на macOS); оберіть Playwright for .NET на кроці Web UI.
     fixStep: web
 default: false
 depth: wired

@@ -17,3 +17,5 @@ secrets/
 .vs/
 .idea/
 .vscode/
+.nuget/
+.ms-playwright/

@@ -31,10 +31,10 @@ import type { TemplateSource } from '../template-source.ts';
 import { adrRecords, LEARNING_STEP } from '../adr.ts';
 import type { AdrOption, AdrRecord } from '../adr.ts';
 import { taggedRunsDeselect, taggedRunsOf } from '../tagged-runs.ts';
-import { tsTemplateFlags } from '../typescript/generate-ts.ts';
+import { tsTemplateFlags } from '../shared/template-context.ts';
 import { PACKAGE_MANAGER_STEP, pythonCatalogText, pythonPackageManagerOf } from './package-manager.ts';
 import type { PythonPackageManager } from './package-manager.ts';
-import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../typescript/generate-ts.ts';
+import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../shared/template-context.ts';
 import {
   pep440VersionOf,
   pinnedRequirement,

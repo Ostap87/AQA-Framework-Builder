@@ -1,0 +1,70 @@
+id: mstest
+step: runner
+name: MSTest
+summary:
+  en: >-
+    MSTest 4.5.3 (MSTest.TestFramework, MSTest.TestAdapter and MSTest.Analyzers, without the MSTest metapackage) with
+    the Microsoft.NET.Test.Sdk 18.13.0: test classes under Tests/, a Smoke category (dotnet test --filter
+    TestCategory=Smoke), test classes in parallel and, with web or API examples, an offline demo app that starts on a
+    free local port before the tests.
+  uk: >-
+    MSTest 4.5.3 (MSTest.TestFramework, MSTest.TestAdapter і MSTest.Analyzers, без метапакета MSTest) з
+    Microsoft.NET.Test.Sdk 18.13.0: тестові класи в Tests/, категорія Smoke (dotnet test --filter TestCategory=Smoke),
+    паралельні тестові класи й, з прикладами web або API, офлайн демозастосунок, який стартує на вільному локальному
+    порту перед тестами.
+details:
+  en: >-
+    Why chosen: MSTest is Microsoft's own test framework, built into Visual Studio and Azure DevOps, and the usual
+    choice of teams on the Microsoft stack; version 4 has a built-in [Retry] and the official Playwright adapter
+    Microsoft.Playwright.MSTest.v4. What is generated: the test project with [TestClass], [TestMethod] and
+    [TestCategory("Smoke")] on the fast checks, MSTestSettings.cs with [assembly: Parallelize(Scope =
+    ExecutionScope.ClassLevel)] (test classes in parallel, the scope Playwright supports), with web or API tests
+    [AssemblyInitialize] and [AssemblyCleanup] that set the base URL (and start the demo app of the examples), with the
+    Retries option [Retry] on every test, and JunitXml.TestLogger 8.1.0, so every run writes TRX and JUnit XML results.
+    The packages are referenced one by one: the MSTest metapackage also brings Microsoft.Testing.Extensions.CodeCoverage,
+    which is not open source. MIT. When not: you need Allure (it has no MSTest integration; choose NUnit), or your team
+    already uses NUnit or xUnit.
+  uk: >-
+    Чому обирають: MSTest — власний тестовий фреймворк Microsoft, вбудований у Visual Studio й Azure DevOps, і звичний
+    вибір команд на стеку Microsoft; версія 4 має вбудований [Retry] і офіційний адаптер Playwright
+    Microsoft.Playwright.MSTest.v4. Що генерується: тестовий проєкт із [TestClass], [TestMethod] і
+    [TestCategory("Smoke")] на швидких перевірках, MSTestSettings.cs з [assembly: Parallelize(Scope =
+    ExecutionScope.ClassLevel)] (паралельні тестові класи, область, яку підтримує Playwright), з web- або API-тестами
+    [AssemblyInitialize] і [AssemblyCleanup], які задають базову URL-адресу (і запускають демозастосунок прикладів), з
+    опцією Retries — [Retry] на кожному тесті, і JunitXml.TestLogger 8.1.0, тож кожен запуск пише результати TRX і
+    JUnit XML. Пакети підключено окремо: метапакет MSTest приносить ще Microsoft.Testing.Extensions.CodeCoverage, який
+    не є відкритим кодом. MIT. Коли не підходить: потрібен Allure (інтеграції з MSTest він не має; оберіть NUnit) або
+    команда вже використовує NUnit чи xUnit.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.5.3
+    artifacts: []
+    nuget:
+      - id: MSTest.TestFramework
+        version: 4.5.3
+      - id: MSTest.TestAdapter
+        version: 4.5.3
+      - id: MSTest.Analyzers
+        version: 4.5.3
+      - id: Microsoft.NET.Test.Sdk
+        version: 18.13.0
+      - id: JunitXml.TestLogger
+        version: 8.1.0
+templates: [runner-mstest]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/MSTest.TestFramework/4.5.3
+  - https://www.nuget.org/packages/MSTest.TestAdapter/4.5.3
+  - https://www.nuget.org/packages/MSTest.Analyzers/4.5.3
+  - https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-intro
+  - https://playwright.dev/dotnet/docs/test-runners
+docsUrl: https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-intro
+githubRepo: microsoft/testfx

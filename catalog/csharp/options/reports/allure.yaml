@@ -29,6 +29,17 @@ license:
   note:
     en: The NuGet package declares its licence as a file (Apache-2.0), not as an SPDX expression.
     uk: Пакет NuGet оголошує ліцензію файлом (Apache-2.0), а не SPDX-виразом.
+constraints:
+  - type: conflictsWith
+    options: [xunit-v3, mstest]
+    reason:
+      en: >-
+        Allure.NUnit works with NUnit only (Allure has no stable release for xUnit v3, only previews, and no MSTest
+        integration); choose NUnit.
+      uk: >-
+        Allure.NUnit працює лише з NUnit (для xUnit v3 в Allure немає стабільного релізу, лише preview, а інтеграції з
+        MSTest немає); оберіть NUnit.
+    fixStep: runner
 default: true
 depth: full
 module: root
