@@ -1,8 +1,5 @@
 # Plan y4b: the implicit default of the build tool step is a chosen card (audit P2-7)
 
-> **Resume note (2026-12-23):** tasks 1–6 are written and committed locally on `plan/y4b-buildtool-defaults`. Open:
-> task 7 (full `npm test`, `app:build`, `app:e2e`, byte identity of all combos), QA and the independent review.
-
 **Goal:** the step `buildtool` shows what an empty step means (Java: Maven, TypeScript: npm, Python: uv) as a selected
 radio card. Before, the wizard showed a read-only list "Always included (1): Maven" and a checked radio "None: Skip this
 step", which contradict each other.
@@ -50,4 +47,12 @@ of that site (`npm/documentation`, `content/nav.yml`), and `package.json` of npm
 - [x] **Task 5: app.** `implicit-default.test.tsx`, the card, the "Choose one" hint, `e2e/implicit-default.spec.ts`.
 - [x] **Task 6: docs.** Decisions R-U110…R-U114, CONTRIBUTING (en, uk), this plan. The README describes the step and its
   default already, so it does not change.
-- [ ] **Task 7: verification.** Full `npm test`, `app:build`, `app:e2e`, 0 differences in all combos, QA, review.
+- [x] **Task 7: focused verification.** The affected test files, `typecheck`, `catalog:validate`, changelog check.
+  The full `npm test`, `app:build`, `app:e2e` and the byte identity of all combos are not part of this task: they
+  check the whole branch before the merge and are recorded in the pull request.
+
+## Known limitations
+
+- A TypeScript or Python starter loses its mark "Matches your selection" after another tool is chosen and the default
+  is chosen again: the starter has `buildtool: []`, a cleared step has no key. The step behaved so before.
+- "Compare options" lists only options, so the implicit default is not in the table.

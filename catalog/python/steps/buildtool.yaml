@@ -27,11 +27,11 @@ implicitDefault:
     uk: uv
   summary:
     en: >-
-      The project uses uv: uv sync installs Python and the packages into .venv and pins the whole dependency tree in
-      uv.lock, uv run starts the tests and tools in that environment.
+      The project uses uv, installed once per machine. uv sync installs Python when the machine does not have it, puts
+      the packages into .venv and pins the whole dependency tree in uv.lock; uv run starts the tests and tools.
     uk: >-
-      Проєкт використовує uv: uv sync встановлює Python і пакети в .venv та фіксує все дерево залежностей в uv.lock,
-      uv run запускає тести й інструменти в цьому середовищі.
+      Проєкт використовує uv, який встановлюють один раз на машині. uv sync встановлює Python, якщо його немає на
+      машині, додає пакети в .venv і фіксує все дерево залежностей в uv.lock; uv run запускає тести й інструменти.
   license:
     spdx: MIT OR Apache-2.0
   docsUrl: https://docs.astral.sh/uv/

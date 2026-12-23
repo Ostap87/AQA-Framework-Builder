@@ -62,6 +62,8 @@ const CASES: Case[] = [
     spdx: 'MIT OR Apache-2.0',
     isDefault: (tree) => text(tree, 'pyproject.toml').includes('[tool.uv]'),
     named: [
+      ['Python', (tree) => /it installs Python [\d.]+ \(`\.python-version`\) when the machine\s+does not have it/.test(text(tree, 'README.md'))],
+      ['.venv', (tree) => text(tree, 'README.md').includes('.venv')],
       ['uv sync', (tree) => text(tree, 'README.md').includes('\nuv sync\n')],
       ['uv run', (tree) => text(tree, 'README.md').includes('uv run ')],
       ['uv.lock', (tree) => text(tree, 'README.md').includes('uv.lock')],
