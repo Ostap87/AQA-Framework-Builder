@@ -22,5 +22,6 @@ changelogs (raised at integration).
       final numbers of R-T450 and R-T453 of the TypeScript branch); the limitations closed by R-P680 are marked.
 - [x] Read the auto-merged templates: the `docker` jobs of #79 use no secret, so R-J541 and R-T443 hold for them.
 - [x] Decision numbers are unique; typecheck, catalog validation, changelog check and the tests of the touched files.
-- [ ] Output of all 424 combos against `main`; harness of the changed combos with `HARNESS_DOCKER=1`; actionlint.
-- [ ] Full `npm test`, `app:build`; QA; security review of the merged diff.
+- [x] Output of all 424 combos against `main`; actionlint on the generated workflows; `app:build`.
+- [x] QA; security review of the merged diff; their findings fixed (R-T700, R-T701, R-P800) and rechecked.
+- Harness of the changed combos with `HARNESS_DOCKER=1`, the full `npm test` and CI: numbers in the report of the PR.
