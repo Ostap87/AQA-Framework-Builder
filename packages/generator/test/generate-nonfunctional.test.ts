@@ -260,6 +260,15 @@ describe('Non-functional testing step (plan 3j)', () => {
     const perfOnly = text(treeOf('single', { nonfunctional: ['gatling'], ci: ['github-actions'] }), CI_FILES['github-actions']!);
     expect(perfOnly).toContain('-B verify -Pperf -Denv=dev');
     expect(perfOnly).not.toMatch(/-Pa11y|-Pvisual|-Psecurity|NVD_API_KEY/);
+    // FU-4: the NVD key reaches the Dependency-Check step alone, not the job.
+    const gha = parse(text(treeOf('single', { ...choices, ci: ['github-actions'] }), CI_FILES['github-actions']!)) as {
+      jobs: Record<string, { env?: object; steps: { name?: string; env?: object }[] }>;
+    };
+    const nonfunctional = gha.jobs['nonfunctional']!;
+    expect(nonfunctional.env).toBeUndefined();
+    expect(nonfunctional.steps.filter((s) => s.env).map((s) => [s.name, s.env])).toEqual([
+      ['Run the security checks', { NVD_API_KEY: '${{ secrets.NVD_API_KEY }}' }],
+    ]);
     // Fifteen projects: more than the default 5 s while the other test files run in parallel.
   }, 60_000);
 
