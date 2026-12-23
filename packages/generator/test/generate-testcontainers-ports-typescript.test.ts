@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -101,7 +101,8 @@ describe('the containers of a TypeScript project', () => {
     expect(readme).toContain('with a remote engine and with Testcontainers Cloud the ports stay on every interface');
     expect(words(HELPER)).not.toContain('out of reach of the network');
     expect(words(HELPER)).toContain('Docker Engine before 28.0.0');
-    expect(words('tests/nonfunctional/toxiproxy.spec.ts')).toContain('on every interface with the fixed login root/root');
+    expect(words('tests/nonfunctional/toxiproxy.spec.ts')).toContain('the fixed login root/root');
+    expect(readme).toContain('Ryuk');
   });
 
   it('a project without containers has no helper', () => {
@@ -109,37 +110,75 @@ describe('the containers of a TypeScript project', () => {
   });
 });
 
-// A stand-in for the testcontainers package: the lifecycle of GenericContainer.start() of 12.2.2 without an engine.
-const FAKE = `
+// The state of the stand-in engine, shared by both copies of the stand-in testcontainers package.
+const ENGINE = `
 export const calls = [];
-const created = {};
-export const engine = { host: 'localhost', modem: { socketPath: '//./pipe/docker_engine' }, version: '29.1.0', skip: [], publishAll: false };
+export const containers = [];
+export const engine = { host: 'localhost', modem: { socketPath: '//./pipe/docker_engine' }, version: '29.1.0', skip: [], skipRyuk: [], publishAll: false,
+  ryukLabel: 'org.testcontainers.ryuk', sessionLabel: 'org.testcontainers.session-id' };
+`;
+// A stand-in for the testcontainers package: the lifecycle of GenericContainer.start() of 12.2.2 without an engine, with
+// the containers that the package creates itself: Ryuk (found again by its labels) and the SSH server.
+const FAKE = `
+import { calls, containers, engine } from 'fake-engine';
+const byId = (id) => containers.find((container) => container.id === id);
 export async function getContainerRuntimeClient() {
   return {
     info: { containerRuntime: { host: engine.host, serverVersion: engine.version } },
     container: {
       dockerode: { modem: engine.modem },
       getById: (id) => id,
-      inspect: async (id) => ({ HostConfig: created[id] }),
-      remove: async () => { calls.push('remove'); },
+      list: async () => containers.filter(({ state }) => state === 'running').map(({ id, labels }) => ({ Id: id, Labels: labels })),
+      inspect: async (id) => ({ Config: { Image: byId(id).image }, HostConfig: byId(id).hostConfig }),
+      remove: async (id) => { byId(id).state = 'removed'; if (!byId(id).helper) calls.push('remove'); },
     },
   };
 }
+let session;
+async function getSession() {
+  if (session) return session;
+  const running = containers.find(({ state, labels }) => state === 'running' && labels[engine.ryukLabel] === 'true');
+  if (process.env.TESTCONTAINERS_RYUK_DISABLED === 'true') return (session = 'without-ryuk');
+  if (running) return (session = running.labels[engine.sessionLabel]);
+  const ryuk = new GenericContainer('testcontainers/ryuk:0.14.0').withExposedPorts(8080);
+  ryuk.labels = { [engine.ryukLabel]: 'true', [engine.sessionLabel]: 'session-1' };
+  await ryuk.start();
+  return (session = 'session-1');
+}
+export class TestContainers {
+  static async exposeHostPorts() {
+    await getSession();
+    await new GenericContainer('testcontainers/sshd:1.4.0').withExposedPorts(22).start();
+  }
+}
 export class GenericContainer {
   hostConfig = {};
+  labels = {};
+  autoCleanup = true;
+  reuse = false;
   constructor(image) { this.image = image; }
+  withAutoCleanup(autoCleanup) { this.autoCleanup = autoCleanup; return this; }
   withExposedPorts(...ports) {
     this.hostConfig.PortBindings = { ...this.hostConfig.PortBindings,
       ...Object.fromEntries(ports.map((port) => [port + '/tcp', [{ HostPort: '0' }]])) };
     return this;
   }
   async start() {
-    if (!engine.skip.includes('beforeContainerCreated')) await this.beforeContainerCreated?.();
-    created.c1 = { ...structuredClone(this.hostConfig), PublishAllPorts: engine.publishAll };
-    calls.push('create');
-    if (!engine.skip.includes('containerCreated')) await this.containerCreated?.('c1');
-    calls.push('start');
-    const started = { getId: () => 'c1', getHost: () => engine.host, stop: async () => { calls.push('stop'); } };
+    const ryuk = this.image.startsWith('testcontainers/ryuk');
+    const helper = this.image.startsWith('testcontainers/');
+    const skip = ryuk ? [...engine.skip, ...engine.skipRyuk] : engine.skip;
+    if (!skip.includes('beforeContainerCreated')) await this.beforeContainerCreated?.();
+    if (!ryuk && this.autoCleanup) this.labels[engine.sessionLabel] = await getSession();
+    const id = 'c' + (containers.length + 1);
+    const created = { id, image: this.image, helper, labels: this.labels, state: 'created',
+      hostConfig: { ...structuredClone(this.hostConfig), PublishAllPorts: engine.publishAll } };
+    containers.push(created);
+    if (!helper) calls.push('create');
+    if (!skip.includes('containerCreated')) await this.containerCreated?.(id);
+    created.state = 'running';
+    if (!helper) calls.push('start');
+    const started = { getId: () => id, getHost: () => engine.host, getLabels: () => this.labels,
+      stop: async () => { created.state = 'stopped'; calls.push('stop'); } };
     await this.containerStarted?.(started, {}, false);
     return started;
   }
@@ -152,26 +191,53 @@ export class ModuleContainer extends GenericContainer {
   async start() { this.withExposedPorts(3); const started = await super.start(); return { ...started, module: true, getHost: () => started.getHost() }; }
 }
 `;
+const NESTED = `
+import { GenericContainer } from 'testcontainers';
+export const NestedBase = GenericContainer;
+export class NestedContainer extends GenericContainer { constructor(image) { super(image); this.withExposedPorts(1); } }
+`;
 // The version in the log of the Testcontainers Cloud documentation (https://testcontainers.com/cloud/docs/).
 const CLOUD = '70+testcontainerscloud';
 // existsSync is replaced, so that the result does not depend on whether this test itself runs in a container.
 const RUN = `
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
-import { calls, engine, GenericContainer, ModuleContainer } from 'testcontainers';
+import { calls, engine } from 'fake-engine';
+import { GenericContainer, ModuleContainer } from 'testcontainers';
 import { isLocalEngine, localContainer } from './localContainer.ts';
-const { connection, containerFile, ...changes } = JSON.parse(process.argv[2]);
+const { connection, containerFile, disableRyuk, ...changes } = JSON.parse(process.argv[2]);
 fs.existsSync = (path) => path === containerFile;
 syncBuiltinESMExports();
 if (connection) {
   console.log(JSON.stringify({ local: isLocalEngine(connection) }));
 } else {
   Object.assign(engine, changes);
+  if (disableRyuk) process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
   const container = localContainer(ModuleContainer, 'image:1');
   const result = await container.start().then((started) => ({ module: started.module, host: started.getHost(), advertised: container.advertised }), (error) => ({ error: error.message }));
   const base = container instanceof ModuleContainer && container instanceof GenericContainer && container.image === 'image:1';
   console.log(JSON.stringify({ ...result, base, calls, bindings: container.hostConfig.PortBindings }));
 }
+`;
+// Runs a few lines of test code, then prints what is left: the address of each container's ports, and its state.
+const SCRIPT = (code: string, before: string): string => `
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { containers, engine } from 'fake-engine';
+import { GenericContainer, ModuleContainer, TestContainers } from 'testcontainers';
+import { NestedBase, NestedContainer } from 'nested-module';
+fs.existsSync = (path) => path === engine.containerFile;
+syncBuiltinESMExports();
+const log = [];
+const warnings = [];
+process.on('warning', ({ message }) => { if (message.includes('localContainer')) warnings.push(message); });
+${before}
+const { localContainer } = await import('./localContainer.ts');
+const start = (container) => container.start().then(() => 'started', (error) => error.message);
+${code}
+await new Promise((resolve) => setImmediate(resolve));
+const address = ({ hostConfig }) => [...new Set(Object.values(hostConfig.PortBindings).flat().map(({ HostIp }) => HostIp ?? 'every interface'))].join();
+console.log(JSON.stringify({ log, warnings, containers: containers.map((container) => container.image + ' ' + address(container) + ' ' + container.state) }));
 `;
 
 describe('localContainer', () => {
@@ -183,6 +249,14 @@ describe('localContainer', () => {
     writeFileSync(join(dir, 'package.json'), '{ "type": "module" }');
     writeFileSync(join(fake, 'package.json'), '{ "name": "testcontainers", "type": "module", "exports": "./index.js" }');
     writeFileSync(join(fake, 'index.js'), FAKE);
+    // Yarn gives a module a testcontainers package of its own.
+    const nested = join(dir, 'node_modules', 'nested-module');
+    cpSync(fake, join(nested, 'node_modules', 'testcontainers'), { recursive: true });
+    for (const [path, name, source] of [[nested, 'nested-module', NESTED], [join(dir, 'node_modules', 'fake-engine'), 'fake-engine', ENGINE]] as const) {
+      mkdirSync(path, { recursive: true });
+      writeFileSync(join(path, 'package.json'), `{ "name": "${name}", "type": "module", "exports": "./index.js" }`);
+      writeFileSync(join(path, 'index.js'), source);
+    }
     writeFileSync(join(dir, 'localContainer.ts'), text(gen({ protocols: ['kafka'] }), HELPER));
     writeFileSync(join(dir, 'run.ts'), RUN);
   });
@@ -226,19 +300,19 @@ describe('localContainer', () => {
   });
 
   it('removes the container before it starts when Testcontainers ignores the binding hook', () => {
-    const { output } = run({ skip: ['beforeContainerCreated'] });
+    const { output } = run({ disableRyuk: true, skip: ['beforeContainerCreated'] });
     expect(output['error']).toContain('beyond 127.0.0.1');
     expect(output['calls']).toEqual(['create', 'remove']);
   });
 
   it('removes the container before it starts when the engine would publish all exposed ports', () => {
-    const { output } = run({ publishAll: true });
+    const { output } = run({ disableRyuk: true, publishAll: true });
     expect(output['error']).toContain('would publish all exposed ports beyond 127.0.0.1');
     expect(output['calls']).toEqual(['create', 'remove']);
   });
 
   it('stops the container and fails when Testcontainers ignores both hooks', () => {
-    const { output } = run({ skip: ['beforeContainerCreated', 'containerCreated'] });
+    const { output } = run({ disableRyuk: true, skip: ['beforeContainerCreated', 'containerCreated'] });
     expect(output['error']).toContain('beyond 127.0.0.1');
     expect(output['calls']).toEqual(['create', 'start', 'stop']);
   });
@@ -266,5 +340,114 @@ describe('localContainer', () => {
     expect(output['error']).toContain('Cannot tell whether the container engine is local');
     expect(output['calls']).toEqual([]);
     expect(run({ connection: { containerHost: 'localhost', serverVersion: '29.1.0', inContainer: false } }).status).not.toBe(0);
+  });
+
+  const RYUK = 'testcontainers/ryuk:0.14.0';
+  const FOREIGN = `containers.push({ id: 'old', image: '${RYUK}', helper: true, state: 'running', labels: { 'org.testcontainers.ryuk': 'true', 'org.testcontainers.session-id': 'old' }, hostConfig: { PortBindings: { '8080/tcp': [ADDRESS] } } });`;
+  const script = (code: string, before = ''): { log: unknown[]; warnings: string[]; containers: string[] } => {
+    writeFileSync(join(dir, 'script.ts'), SCRIPT(code, before));
+    const child = spawnSync(process.execPath, ['script.ts'], { cwd: dir, encoding: 'utf8' });
+    if (child.status !== 0) throw new Error(child.stderr);
+    return JSON.parse(child.stdout) as { log: unknown[]; warnings: string[]; containers: string[] };
+  };
+
+  it.each([
+    ['the imported testcontainers', 'ModuleContainer'],
+    ['a second copy that a module brings', 'NestedContainer'],
+  ])('publishes Ryuk on 127.0.0.1 too: %s', (_name, container) => {
+    expect(script(`log.push(await start(localContainer(${container}, 'a:1')));`)).toEqual({
+      log: ['started'],
+      warnings: [],
+      containers: [`${RYUK} 127.0.0.1 running`, 'a:1 127.0.0.1 running'],
+    });
+  });
+
+  it.each([
+    ['a remote engine', `Object.assign(engine, { host: 'build.example.com', modem: { host: 'build.example.com' } });`],
+    ['Testcontainers Cloud', `engine.version = '${CLOUD}';`],
+    ['tests in a container', `engine.containerFile = '/.dockerenv';`],
+  ])('leaves Ryuk and the containers as they are: %s', (_name, before) => {
+    const { log, containers } = script(`log.push(await start(localContainer(ModuleContainer, 'a:1')), await start(new GenericContainer('b:1').withExposedPorts(1)));`, before);
+    expect(log).toEqual(['started', 'started']);
+    expect(containers).toEqual([RYUK, 'a:1', 'b:1'].map((image) => `${image} every interface running`));
+  });
+
+  it('publishes the SSH server of exposeHostPorts on 127.0.0.1, also before the first container', () => {
+    expect(script('await TestContainers.exposeHostPorts(8080);').containers).toEqual([
+      `${RYUK} 127.0.0.1 running`,
+      'testcontainers/sshd:1.4.0 127.0.0.1 running',
+    ]);
+  });
+
+  it('covers a container created directly, and leaves one whose class has a hook of its own as it is', () => {
+    const { log, containers } = script(`log.push(await start(new GenericContainer('a:1').withExposedPorts(1)), await start(new ModuleContainer('b:1')));`);
+    expect(log).toEqual(['started', 'started']);
+    expect(containers).toEqual([`${RYUK} 127.0.0.1 running`, 'a:1 127.0.0.1 running', 'b:1 every interface running']);
+  });
+
+  it('keeps the hooks of a class of the user, with localContainer and without', () => {
+    const { log, containers } = script(`
+      class Own extends GenericContainer {
+        async beforeContainerCreated() { log.push('before'); this.withExposedPorts(7); }
+        async containerCreated() { log.push('created'); }
+      }
+      log.push(await start(localContainer(Own, 'a:1')), await start(new Own('b:1')));`);
+    expect(log).toEqual(['before', 'created', 'before', 'created', 'started', 'started']);
+    expect(containers).toEqual([`${RYUK} 127.0.0.1 running`, 'a:1 127.0.0.1 running', 'b:1 every interface running']);
+  });
+
+  const PATCH = `GenericContainer.prototype.beforeContainerCreated = async function () { log.push('before ' + this.image); };
+    GenericContainer.prototype.containerCreated = async function () { log.push('created ' + this.image); };`;
+  it.each([
+    ['before the import', '', PATCH],
+    ['after the import', PATCH, ''],
+  ])('keeps hooks that the user set on GenericContainer itself: %s', (_name, first, before) => {
+    const { log, containers } = script(`${first}
+      log.push(await start(localContainer(GenericContainer, 'a:1').withExposedPorts(1)));`, before);
+    expect(log).toEqual(['before a:1', `before ${RYUK}`, `created ${RYUK}`, 'created a:1', 'started']);
+    expect(containers).toEqual([`${RYUK} 127.0.0.1 running`, 'a:1 127.0.0.1 running']);
+  });
+
+  it('removes Ryuk before it starts when Testcontainers ignores the binding hook for it', () => {
+    const { log, containers } = script(`log.push(await start(localContainer(ModuleContainer, 'a:1')));`, `engine.skipRyuk = ['beforeContainerCreated'];`);
+    expect(log[0]).toContain(`(${RYUK}) would publish 8080/tcp beyond 127.0.0.1; check localContainer.ts`);
+    expect(containers).toEqual([`${RYUK} every interface removed`]);
+  });
+
+  it('fails on every start when Testcontainers ignores both hooks for Ryuk', () => {
+    const { log, containers, warnings } = script(`
+      log.push(await start(localContainer(ModuleContainer, 'a:1')), await start(localContainer(ModuleContainer, 'b:1')));`,
+      `engine.skipRyuk = ['beforeContainerCreated', 'containerCreated'];`);
+    for (const message of log) expect(message).toContain(`(${RYUK}) would publish 8080/tcp beyond 127.0.0.1; check localContainer.ts`);
+    expect(log).toHaveLength(2);
+    expect(containers.slice(1)).toEqual(['a:1 127.0.0.1 stopped', 'b:1 127.0.0.1 stopped']);
+    expect(warnings).toEqual([]);
+  });
+
+  it.each([
+    ['the label of Ryuk', `engine.ryukLabel = 'new.ryuk';`],
+    ['the label of the session', `engine.sessionLabel = 'new.session';`],
+  ])('fails when it cannot find Ryuk to check it: Testcontainers renamed %s', (_name, before) => {
+    const { log, containers } = script(`log.push(await start(localContainer(ModuleContainer, 'a:1')));`, before);
+    expect(log[0]).toMatch(/Cannot find the Ryuk container .*check localContainer\.ts/);
+    expect(containers[1]).toBe('a:1 127.0.0.1 stopped');
+  });
+
+  it('uses an open Ryuk that another run started, with one warning; a closed one without', () => {
+    const code = `log.push(await start(localContainer(ModuleContainer, 'a:1')), await start(localContainer(ModuleContainer, 'b:1')));`;
+    const open = script(code, FOREIGN.replace('ADDRESS', '{}'));
+    expect(open.log).toEqual(['started', 'started']);
+    expect(open.warnings).toHaveLength(1);
+    expect(open.warnings[0]).toContain('was already running');
+    const closed = script(code, FOREIGN.replace('ADDRESS', "{ HostIp: '127.0.0.1' }"));
+    expect(closed.log).toEqual(['started', 'started']);
+    expect(closed.warnings).toEqual([]);
+  });
+
+  it.each([
+    ['TESTCONTAINERS_RYUK_DISABLED', `localContainer(ModuleContainer, 'a:1')`, `process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';`],
+    ['withAutoCleanup(false)', `localContainer(ModuleContainer, 'a:1').withAutoCleanup(false)`, ''],
+  ])('works without Ryuk: %s', (_name, container, before) => {
+    expect(script(`log.push(await start(${container}));`, before)).toEqual({ log: ['started'], warnings: [], containers: ['a:1 127.0.0.1 running'] });
   });
 });
