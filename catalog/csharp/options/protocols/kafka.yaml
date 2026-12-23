@@ -14,18 +14,21 @@ details:
     Why chosen: Confluent.Kafka is the most used Kafka client of .NET, built on librdkafka (shipped in the package for
     Windows, Linux and macOS). What is generated: Protocols/KafkaSettings.cs (producer and consumer settings for the
     bootstrap servers of KAFKA_BOOTSTRAP_SERVERS, such as localhost:9092), Protocols/JsonMessageSerializer.cs (a
-    System.Text.Json serializer and deserializer for typed messages) and, with the examples,
+    System.Text.Json serializer and deserializer for typed messages), Protocols/KafkaTopic.cs (a topic of its own for a
+    test, created through the admin client and deleted on dispose) and, with the examples,
     Tests/Protocols/KafkaMessageTests.cs: the smoke tests check the serializer and build a producer without a broker;
-    the broker test produces and consumes a record on a new topic and is ignored while KAFKA_BOOTSTRAP_SERVERS is unset.
-    Apache-2.0 (librdkafka: BSD-2-Clause). When not: the product uses another broker.
+    the broker test produces and consumes a record on a topic of its own within the test's cancellation token and a
+    30-second bound, and is ignored while KAFKA_BOOTSTRAP_SERVERS is unset. Apache-2.0 (librdkafka: BSD-2-Clause). When
+    not: the product uses another broker.
   uk: >-
     Чому обирають: Confluent.Kafka — найуживаніший Kafka-клієнт для .NET, побудований на librdkafka (постачається в
     пакеті для Windows, Linux і macOS). Що генерується: Protocols/KafkaSettings.cs (налаштування producer і consumer для
     bootstrap-серверів з KAFKA_BOOTSTRAP_SERVERS, наприклад localhost:9092), Protocols/JsonMessageSerializer.cs
-    (серіалізатор і десеріалізатор System.Text.Json для типізованих повідомлень), з прикладами —
-    Tests/Protocols/KafkaMessageTests.cs: smoke-тести перевіряють серіалізатор і будують producer без брокера; тест із
-    брокером надсилає й читає запис у новому топіку і пропускається, поки KAFKA_BOOTSTRAP_SERVERS не задано. Apache-2.0
-    (librdkafka: BSD-2-Clause). Коли не підходить: продукт використовує інший брокер.
+    (серіалізатор і десеріалізатор System.Text.Json для типізованих повідомлень), Protocols/KafkaTopic.cs (власний топік
+    тесту, який створює admin-клієнт і видаляє під час звільнення), з прикладами — Tests/Protocols/KafkaMessageTests.cs:
+    smoke-тести перевіряють серіалізатор і будують producer без брокера; тест із брокером надсилає й читає запис у
+    власному топіку в межах токена скасування тесту й 30 секунд і пропускається, поки KAFKA_BOOTSTRAP_SERVERS не задано.
+    Apache-2.0 (librdkafka: BSD-2-Clause). Коли не підходить: продукт використовує інший брокер.
 status: active
 pricing:
   model: free

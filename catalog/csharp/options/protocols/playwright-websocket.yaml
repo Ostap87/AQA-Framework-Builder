@@ -13,13 +13,15 @@ details:
   en: >-
     Why chosen: Playwright intercepts the WebSockets a page opens: a test answers the page's messages and pushes its own,
     so the UI is checked against any server behaviour without a backend; the same API can also pass the traffic to the
-    real server and inspect it. It is part of Playwright, so no package is added. What is generated, with the examples:
+    real server and inspect it. It is part of Playwright: the package is the Playwright adapter of the chosen runner,
+    the same one Playwright as the web engine adds. What is generated, with the examples:
     Tests/Web/WebSocketPageTests.cs on BaseTest (a page that sends ping and shows the reply, a message pushed by the
     mocked server). MIT. When not: you test the WebSocket API itself without a browser (choose WebSocket).
   uk: >-
     Чому обирають: Playwright перехоплює WebSocket, які відкриває сторінка: тест відповідає на повідомлення сторінки й
     надсилає власні, тож UI перевіряється за будь-якої поведінки сервера без бекенда; той самий API вміє й передати
-    трафік справжньому серверу та переглянути його. Це частина Playwright, тож пакет не додається. Що генерується з прикладами:
+    трафік справжньому серверу та переглянути його. Це частина Playwright: пакет — адаптер Playwright для обраного
+    раннера, той самий, що додає Playwright як вебрушій. Що генерується з прикладами:
     Tests/Web/WebSocketPageTests.cs на BaseTest (сторінка, що надсилає ping і показує відповідь, повідомлення від
     підміненого сервера). MIT. Коли не підходить: ви тестуєте сам WebSocket API без браузера (оберіть WebSocket).
 status: active

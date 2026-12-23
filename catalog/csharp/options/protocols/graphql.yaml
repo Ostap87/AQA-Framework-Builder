@@ -15,7 +15,7 @@ details:
     are enough, and a test sees the raw response, including the errors array that a GraphQL server returns with HTTP
     200. GraphQL.Client is not offered: it adds little for tests and its releases are rare. What is generated:
     Protocols/GraphQlClient.cs (PostAsync with a query and variables, the data as a JsonObject and the error messages)
-    and, with the examples, Protocols/StubHttpServer.cs (an HttpListener stub on a free local port) and
+    and, with the examples, Protocols/StubHttpServer.cs (a Kestrel stub that binds loopback port 0) and
     Tests/Protocols/GraphQlTests.cs (a query with data, a query with an error). MIT (part of .NET). When not: the
     product has no GraphQL API, or you want typed queries generated from the schema (StrawberryShake).
   uk: >-
@@ -23,7 +23,7 @@ details:
     цього досить, а тест бачить сиру відповідь, разом із масивом errors, який сервер GraphQL повертає з HTTP 200.
     GraphQL.Client не пропонується: для тестів він додає мало, а випуски в нього рідкі. Що генерується:
     Protocols/GraphQlClient.cs (PostAsync із запитом і змінними, дані як JsonObject і повідомлення про помилки), з
-    прикладами — Protocols/StubHttpServer.cs (заглушка на HttpListener на вільному локальному порту) і
+    прикладами — Protocols/StubHttpServer.cs (заглушка на Kestrel, що займає loopback-порт 0) і
     Tests/Protocols/GraphQlTests.cs (запит із даними, запит із помилкою). MIT (частина .NET). Коли не підходить: у
     продукту немає GraphQL API або вам потрібні типізовані запити, згенеровані зі схеми (StrawberryShake).
 status: active

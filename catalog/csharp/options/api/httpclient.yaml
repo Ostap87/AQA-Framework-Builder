@@ -14,7 +14,8 @@ details:
     recycles the message handlers (no socket exhaustion, DNS changes are picked up), and a typed client gets its base
     address once. System.Net.Http.Json sends and reads JSON bodies with System.Text.Json. What is generated:
     Api/ApiServices.cs (a ServiceCollection built once per run with AddHttpClient: a named client "api" for any test and,
-    with the examples, the typed client), plus, with the examples, Api/HttpUsersClient.cs and the tests under Tests/Api. The packages are
+    with the examples, the typed client; their handlers keep no cookies, so one test's cookie never reaches another,
+    and a test of a login session builds its own HttpClient over a CookieContainer), plus, with the examples, Api/HttpUsersClient.cs and the tests under Tests/Api. The packages are
     Microsoft.Extensions.Http and Microsoft.Extensions.DependencyInjection 11.0.1, which also run on net10.0. MIT. When
     not: you prefer a declared interface per service (choose Refit) or a fluent request builder (choose RestSharp).
   uk: >-
@@ -22,7 +23,8 @@ details:
     тримає пул обробників повідомлень і оновлює їх (сокети не вичерпуються, зміни DNS враховуються), а типізований клієнт
     отримує базову адресу один раз. System.Net.Http.Json надсилає й читає JSON-тіла через System.Text.Json. Що
     генерується: Api/ApiServices.cs (ServiceCollection, яку один раз на запуск будує AddHttpClient: іменований клієнт
-    "api" для будь-якого тесту і, з прикладами, типізований клієнт), а з прикладами — Api/HttpUsersClient.cs і тести в Tests/Api. Пакети —
+    "api" для будь-якого тесту і, з прикладами, типізований клієнт; їхні обробники не зберігають cookies, тож cookie
+    одного тесту не потрапляє до іншого, а тест сесії входу будує власний HttpClient із CookieContainer), а з прикладами — Api/HttpUsersClient.cs і тести в Tests/Api. Пакети —
     Microsoft.Extensions.Http і Microsoft.Extensions.DependencyInjection 11.0.1, які працюють і на net10.0. MIT. Коли не
     підходить: вам зручніший оголошений інтерфейс для кожного сервісу (оберіть Refit) або текучий будівник запитів
     (оберіть RestSharp).
