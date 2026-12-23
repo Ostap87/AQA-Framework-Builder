@@ -12,15 +12,17 @@ through a socket or named pipe), they do not run in a container and the server v
 
 - [x] Inventory of every Testcontainers container in `templates/java`, `templates/python` and `templates/typescript`.
 - [x] Java: `tests.support.LoopbackPorts`, registered through `META-INF/services` (R-J610…R-J613).
-- [x] Python: every container goes through `publish_port` of `docker_runtime.py` (R-P810 and following).
+- [x] Python: every container goes through `publish_port` of `docker_runtime.py` (R-P810…R-P816).
 - [x] TypeScript: `localContainer(Class, image)` in `src/docker/localContainer.ts` (R-T710…R-T715).
+- [x] Ryuk in Python and TypeScript, an exception the user approved (R-P817, R-T716, R-T717). A new Testcontainers version
+  needs this checked again.
 - [x] A generator test per language, `packages/generator/test/generate-testcontainers-ports-*.test.ts`, red first.
 - [x] Live check of the published address of each kind of container before and after the change.
+- [ ] Live check of Ryuk in Python and TypeScript: address, clean-up after a killed run.
 - [ ] Byte identity of all harness combos against the base; `cs-*` without differences.
 - [ ] Harness of the changed combos with `HARNESS_DOCKER=1`.
 - [ ] QA and an independent security review.
 
 ## Not in this plan
 
-- Ryuk in Python and TypeScript: the library starts it and has no setting for the address (see `docs/decisions.md`).
 - The startup limit of the Oracle container tests.
