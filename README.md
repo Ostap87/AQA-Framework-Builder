@@ -287,10 +287,11 @@ What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
   explains why and links to the step that fixes it.
-- **Step statuses.** The step list says in words, with an icon, where you are: "Current step", "Visited", "Skipped" (an
-  optional step you left or passed without choosing anything) and "Not visited" (also for a step whose defaults you have
-  not looked at yet). A step with a built-in default, such as Maven on the Build tool step, is never "Skipped". A problem comes first: "Required, not chosen" or "Needs attention". The statuses are kept in this
-  browser only; links, exports and ZIPs do not carry them.
+- **Step statuses.** The step list says in words, with an icon, where you are: "Current step", "Visited", "Skipped"
+  (an optional step you left or passed without choosing anything) and "Not visited" (also for a step whose defaults
+  you have not looked at yet). A step with a built-in default, such as Maven on the Build tool step, is never
+  "Skipped". A problem comes first: "Required, not chosen" or "Needs attention". The statuses are kept in this browser
+  only; links, exports and ZIPs do not carry them.
 - **Domain.** The first step also asks for the domain of the system under test: Generic (default, changes
   nothing) or one of fourteen domain presets (Medical / Healthcare, Health & Fitness, Finance / Banking / FinTech,
   Insurance, Automotive, Sport / Betting, E-commerce / Retail, Telecom, Logistics, EdTech, Government / Public sector,
