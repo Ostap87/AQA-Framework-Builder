@@ -20,6 +20,11 @@ namespace {{cs.name}}.Tests.Api;
 {{/if}}
 public sealed class RefitUsersApiTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
@@ -27,7 +32,7 @@ public sealed class RefitUsersApiTests
     {{{cs.attrs.smoke}}}
     public async Task GetsAnExistingUserWithRefit()
     {
-        using var response = await ApiServices.Get<IUsersApi>().GetUserAsync(1);
+        using var response = await ApiServices.Get<IUsersApi>().GetUserAsync(1{{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -60,7 +65,7 @@ public sealed class RefitUsersApiTests
     {
         var user = new UserBuilder().Build();
 
-        using var response = await ApiServices.Get<IUsersApi>().CreateUserAsync(user);
+        using var response = await ApiServices.Get<IUsersApi>().CreateUserAsync(user{{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -91,7 +96,7 @@ public sealed class RefitUsersApiTests
 {{/if}}
     public async Task UnknownUserIsAnUnsuccessfulResponseWithRefit()
     {
-        using var response = await ApiServices.Get<IUsersApi>().GetUserAsync(404);
+        using var response = await ApiServices.Get<IUsersApi>().GetUserAsync(404{{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         response.IsSuccessStatusCode.Should().BeFalse();

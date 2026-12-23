@@ -10,10 +10,14 @@ namespace {{cs.name}}.Protocols;
 
 /// <summary>
 /// An in-process gRPC server (Kestrel, HTTP/2 without TLS on a free local port) hosting one service implementation, so
-/// the gRPC examples run without a deployed service. Point the channel at your service instead.
+/// the gRPC examples run without a deployed service. Kestrel binds port 0 itself, so servers started in parallel never
+/// race for a port; disposing waits at most five seconds for the calls in flight. Point the channel at your service
+/// instead.
 /// </summary>
 public sealed class GrpcStubServer : IAsyncDisposable
 {
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
+
     private readonly WebApplication app;
 
     private GrpcStubServer(WebApplication app)
@@ -25,7 +29,7 @@ public sealed class GrpcStubServer : IAsyncDisposable
     /// <summary>The address of the server, such as <c>http://127.0.0.1:50123</c>.</summary>
     public Uri Address { get; }
 
-    public static async Task<GrpcStubServer> StartAsync<TService>()
+    public static async Task<GrpcStubServer> StartAsync<TService>(CancellationToken cancellationToken = default)
         where TService : class
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -35,13 +39,17 @@ public sealed class GrpcStubServer : IAsyncDisposable
         builder.Services.AddGrpc();
         var app = builder.Build();
         app.MapGrpcService<TService>();
-        await app.StartAsync();
+        await app.StartAsync(cancellationToken);
         return new GrpcStubServer(app);
     }
 
     public async ValueTask DisposeAsync()
     {
-        await app.StopAsync();
+        using (var stop = new CancellationTokenSource(StopTimeout))
+        {
+            await app.StopAsync(stop.Token);
+        }
+
         await app.DisposeAsync();
     }
 }

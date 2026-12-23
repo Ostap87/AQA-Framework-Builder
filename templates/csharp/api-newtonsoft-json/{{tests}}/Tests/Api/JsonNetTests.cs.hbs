@@ -19,6 +19,11 @@ namespace {{cs.name}}.Tests.Api;
 {{/if}}
 public sealed class JsonNetTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     private static readonly HttpClient Http = new();
 
     {{{cs.attrs.test}}}

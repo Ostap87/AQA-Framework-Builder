@@ -1,21 +1,25 @@
 {{#if cs.demoSut}}
 using System.Net;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 
 namespace {{cs.name}}.DemoSut;
 
 /// <summary>
 /// The offline demo application the example tests run against: the HTML pages of this folder and a small users API
-/// on a free port of 127.0.0.1 (HttpListener of .NET, no dependency). <see cref="TestRun"/> starts it when no base URL
-/// is configured. Routes: GET / and the pages, GET /health, GET /api/users/{id} (user 1 exists) and POST /api/users
-/// (echoes the user with a new id and status 201).
+/// served by Kestrel on 127.0.0.1. Kestrel binds port 0 itself and the server reads the port it got, so parallel test
+/// runs never race for a port. <see cref="TestRun"/> starts it when no base URL is configured. Routes: GET / and the
+/// pages, GET /health, GET /api/users/{id} (user 1 exists) and POST /api/users (echoes the user with a new id and
+/// status 201){{#if has.httpclient}}, GET /api/cookies/set (sets the demo-session cookie) and GET /api/cookies (echoes
+/// the Cookie header it received){{/if}}.
 /// </summary>
 public sealed class DemoServer : IDisposable
 {
-    private const string Host = "127.0.0.1";
     private const string UsersPath = "/api/users";
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly Dictionary<string, string> Pages = new(StringComparer.Ordinal)
     {
@@ -24,103 +28,101 @@ public sealed class DemoServer : IDisposable
         ["/login.html"] = "login.html",
     };
 
-    private readonly HttpListener listener = new();
+    private readonly WebApplication app;
     private int lastUserId = 100;
 
     public DemoServer()
     {
-        Url = $"http://{Host}:{FreePort()}";
-        listener.Prefixes.Add($"{Url}/");
-        listener.Start();
-        _ = Task.Run(ServeAsync);
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
+        app = builder.Build();
+        app.Run(HandleAsync);
+        app.StartAsync().GetAwaiter().GetResult();
+        Url = app.Urls.First().TrimEnd('/');
     }
 
     /// <summary>The base URL of the demo application, without a trailing slash.</summary>
     public string Url { get; }
 
-    public void Dispose() => listener.Close();
-
-    private static int FreePort()
+    public void Dispose()
     {
-        using var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        return ((IPEndPoint)probe.LocalEndpoint).Port;
-    }
-
-    private async Task ServeAsync()
-    {
-        while (listener.IsListening)
+        using (var stop = new CancellationTokenSource(StopTimeout))
         {
-            HttpListenerContext context;
-            try
-            {
-                context = await listener.GetContextAsync().ConfigureAwait(false);
-            }
-            catch (Exception error) when (error is HttpListenerException or ObjectDisposedException or InvalidOperationException)
-            {
-                return;
-            }
-            _ = Task.Run(() => Handle(context));
+            app.StopAsync(stop.Token).GetAwaiter().GetResult();
         }
+
+        app.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
-    private void Handle(HttpListenerContext context)
+    private async Task HandleAsync(HttpContext context)
     {
-        using var response = context.Response;
-        response.Headers["Cache-Control"] = "no-store";
-        var method = context.Request.HttpMethod;
-        var path = context.Request.Url?.AbsolutePath ?? "/";
+        var request = context.Request;
+        var response = context.Response;
+        var token = context.RequestAborted;
+        response.Headers.CacheControl = "no-store";
+        var path = request.Path.Value ?? "/";
         try
         {
-            if (method == "GET" && Pages.TryGetValue(path, out var page))
+            if (HttpMethods.IsGet(request.Method) && Pages.TryGetValue(path, out var page))
             {
-                var html = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DemoSut", page));
-                Send(response, HttpStatusCode.OK, html, "text/html; charset=utf-8");
+                var html = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "DemoSut", page), token);
+                await SendAsync(response, HttpStatusCode.OK, html, "text/html; charset=utf-8", token);
             }
-            else if (method == "GET" && path == "/health")
+            else if (HttpMethods.IsGet(request.Method) && path == "/health")
             {
-                SendJson(response, HttpStatusCode.OK, new { status = "UP" });
+                await SendJsonAsync(response, HttpStatusCode.OK, new { status = "UP" }, token);
             }
-            else if (method == "GET" && path == $"{UsersPath}/1")
+            else if (HttpMethods.IsGet(request.Method) && path == $"{UsersPath}/1")
             {
-                SendJson(response, HttpStatusCode.OK, new { id = 1, username = "demo-user", email = "demo-user@example.com" });
+                await SendJsonAsync(response, HttpStatusCode.OK, new { id = 1, username = "demo-user", email = "demo-user@example.com" }, token);
             }
-            else if (method == "GET" && path.StartsWith($"{UsersPath}/", StringComparison.Ordinal))
+            else if (HttpMethods.IsGet(request.Method) && path.StartsWith($"{UsersPath}/", StringComparison.Ordinal))
             {
-                SendJson(response, HttpStatusCode.NotFound, new { error = $"User {path[(UsersPath.Length + 1)..]} not found" });
+                await SendJsonAsync(response, HttpStatusCode.NotFound, new { error = $"User {path[(UsersPath.Length + 1)..]} not found" }, token);
             }
-            else if (method == "POST" && path == UsersPath)
+            else if (HttpMethods.IsPost(request.Method) && path == UsersPath)
             {
-                var user = JsonNode.Parse(context.Request.InputStream) as JsonObject
+                var user = await JsonSerializer.DeserializeAsync<JsonNode>(request.Body, JsonOptions, token) as JsonObject
                     ?? throw new JsonException("The request body must be a JSON object.");
                 user["id"] = Interlocked.Increment(ref lastUserId);
-                response.Headers["Location"] = $"{UsersPath}/{user["id"]}";
-                SendJson(response, HttpStatusCode.Created, user);
+                response.Headers.Location = $"{UsersPath}/{user["id"]}";
+                await SendJsonAsync(response, HttpStatusCode.Created, user, token);
             }
+{{#if has.httpclient}}
+            else if (HttpMethods.IsGet(request.Method) && path == "/api/cookies/set")
+            {
+                response.Headers.SetCookie = "demo-session=1; Path=/; HttpOnly";
+                await SendJsonAsync(response, HttpStatusCode.OK, new { cookie = "demo-session" }, token);
+            }
+            else if (HttpMethods.IsGet(request.Method) && path == "/api/cookies")
+            {
+                await SendJsonAsync(response, HttpStatusCode.OK, new { cookie = request.Headers.Cookie.ToString() }, token);
+            }
+{{/if}}
             else
             {
-                SendJson(response, HttpStatusCode.NotFound, new { error = $"No route for {method} {path}" });
+                await SendJsonAsync(response, HttpStatusCode.NotFound, new { error = $"No route for {request.Method} {path}" }, token);
             }
         }
         catch (JsonException error)
         {
-            SendJson(response, HttpStatusCode.BadRequest, new { error = error.Message });
+            await SendJsonAsync(response, HttpStatusCode.BadRequest, new { error = error.Message }, token);
         }
-        catch (HttpListenerException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // The client closed the connection: nothing left to answer.
         }
     }
 
-    private static void SendJson(HttpListenerResponse response, HttpStatusCode status, object body) =>
-        Send(response, status, JsonSerializer.SerializeToUtf8Bytes(body, JsonOptions), "application/json; charset=utf-8");
+    private static Task SendJsonAsync(HttpResponse response, HttpStatusCode status, object body, CancellationToken cancellationToken) =>
+        SendAsync(response, status, JsonSerializer.SerializeToUtf8Bytes(body, JsonOptions), "application/json; charset=utf-8", cancellationToken);
 
-    private static void Send(HttpListenerResponse response, HttpStatusCode status, byte[] body, string contentType)
+    private static async Task SendAsync(HttpResponse response, HttpStatusCode status, byte[] body, string contentType, CancellationToken cancellationToken)
     {
         response.StatusCode = (int)status;
         response.ContentType = contentType;
-        response.ContentLength64 = body.Length;
-        response.OutputStream.Write(body);
+        response.ContentLength = body.Length;
+        await response.Body.WriteAsync(body, cancellationToken);
     }
 }
 {{/if}}

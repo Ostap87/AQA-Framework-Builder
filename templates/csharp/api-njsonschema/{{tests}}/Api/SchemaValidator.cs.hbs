@@ -12,15 +12,18 @@ public static class SchemaValidator
 {
     private static readonly ConcurrentDictionary<string, Lazy<Task<JsonSchema>>> Schemas = new(StringComparer.Ordinal);
 
-    /// <summary>The schema in <c>Schemas/&lt;fileName&gt;</c>.</summary>
-    public static Task<JsonSchema> LoadAsync(string fileName) =>
+    /// <summary>
+    /// The schema in <c>Schemas/&lt;fileName&gt;</c>. The load is shared by every test, so a cancelled test stops waiting
+    /// for it without cancelling it for the others.
+    /// </summary>
+    public static Task<JsonSchema> LoadAsync(string fileName, CancellationToken cancellationToken = default) =>
         Schemas.GetOrAdd(fileName, name => new Lazy<Task<JsonSchema>>(
-            () => JsonSchema.FromFileAsync(Path.Combine(AppContext.BaseDirectory, "Schemas", name)))).Value;
+            () => JsonSchema.FromFileAsync(Path.Combine(AppContext.BaseDirectory, "Schemas", name)))).Value.WaitAsync(cancellationToken);
 
     /// <summary>The violations of a document against a schema; empty when the document is valid.</summary>
-    public static async Task<IReadOnlyList<ValidationError>> ValidateAsync(string json, string schemaFile)
+    public static async Task<IReadOnlyList<ValidationError>> ValidateAsync(string json, string schemaFile, CancellationToken cancellationToken = default)
     {
-        var schema = await LoadAsync(schemaFile);
+        var schema = await LoadAsync(schemaFile, cancellationToken);
         return [.. schema.Validate(json)];
     }
 }

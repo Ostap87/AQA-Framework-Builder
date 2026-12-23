@@ -6,6 +6,7 @@ import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { csBrowsersOf, generateCsharp } from '../src/csharp/generate-cs.ts';
+import { ASPNETCORE_SHARED_PACKAGES } from '../src/csharp/csproj.ts';
 import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
@@ -177,20 +178,55 @@ describe('generateCsharp (plan 10a)', () => {
 });
 
 describe('Protocol Buffers items (plan 10c)', () => {
-  it('compiles every .proto file with Grpc.Tools, with gRPC stubs only when gRPC is chosen, and never copies it', () => {
+  it('compiles every .proto file with Grpc.Tools: messages only without a service, the server base classes only next to the stub (R-C41)', () => {
     const selection = combo('cs-grpc-protobuf-single');
     const path = csLayoutOf(resolveCs(selection)).testsCsproj;
-    const csproj = (protocols: string[]): string => text(gen({ ...selection, choices: { ...selection.choices, protocols } }), path);
+    const csproj = (protocols: string[], includeExamples = true): string =>
+      text(gen({ ...selection, project: { ...selection.project, includeExamples }, choices: { ...selection.choices, protocols } }), path);
     const both = csproj(['grpc', 'protobuf']);
     expect(both).toContain('<Protobuf Include="Protos/users.proto" GrpcServices="Both" />');
-    expect(both).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="Both" />');
+    expect(both).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="None" />');
     expect(both).not.toMatch(/<None [^>]*\.proto"/);
     expect(both).toContain('<PackageReference Include="Grpc.Tools" PrivateAssets="all" />');
     expect(both).toContain('<PackageReference Include="Google.Protobuf" />');
+    expect(both).toContain('<PackageReference Include="Grpc.AspNetCore.Server" />');
+    const clientOnly = csproj(['grpc', 'protobuf'], false);
+    expect(clientOnly).toContain('<Protobuf Include="Protos/users.proto" GrpcServices="Client" />');
+    expect(clientOnly).not.toContain('Grpc.AspNetCore.Server');
+    expect(clientOnly).not.toContain('Microsoft.AspNetCore.App');
     const messagesOnly = csproj(['protobuf']);
     expect(messagesOnly).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="None" />');
     expect(messagesOnly).not.toContain('users.proto');
     expect(csproj(['websocket'])).not.toContain('<Protobuf ');
+  });
+
+  it('lists the gRPC server package only when a project hosts the example stub server (R-C41)', () => {
+    const selection = combo('cs-api-protocols-no-examples-single');
+    expect(selection.choices['protocols']).toContain('grpc');
+    const tree = gen(selection);
+    expect(text(tree, 'Directory.Packages.props')).not.toContain('Grpc.AspNetCore.Server');
+    expect(text(tree, csLayoutOf(resolveCs(selection)).testsCsproj)).toContain('GrpcServices="Client"');
+    const multi = gen(combo('cs-protocols-all-mstest-multi'));
+    const owners = [...multi].filter(([p, f]) => p.endsWith('.csproj') && String(f.content).includes('Grpc.AspNetCore.Server')).map(([p]) => p);
+    expect(owners).toEqual(['src/CsProtocolsAllMstestMulti.Framework/CsProtocolsAllMstestMulti.Framework.csproj']);
+  });
+});
+
+describe('in-process servers (R-C37)', () => {
+  it('gives the project that hosts Kestrel the ASP.NET Core framework and drops the packages it already contains', () => {
+    const net10 = gen(combo('cs-defaults-single'));
+    const [net10Csproj] = [...net10].filter(([p]) => p.endsWith('.csproj')).map(([, f]) => String(f.content));
+    expect(net10Csproj).toContain('<FrameworkReference Include="Microsoft.AspNetCore.App" />');
+    const net11 = combo('cs-dotnet11-nunit-multi');
+    const tree = gen(net11);
+    const framework = csLayoutOf(resolveCs(net11)).projects[0]!;
+    const library = text(tree, framework.csproj);
+    expect(library).toContain('<FrameworkReference Include="Microsoft.AspNetCore.App" />');
+    const shared = new Set(ASPNETCORE_SHARED_PACKAGES.map((id) => id.toLowerCase()));
+    expect(packageReferences(library).filter((id) => shared.has(id.toLowerCase()))).toEqual([]);
+    expect(packageVersions(text(tree, 'Directory.Packages.props')).filter((p) => shared.has(p.id.toLowerCase()))).toEqual([]);
+    const noServer = gen(combo('cs-no-examples-single'));
+    for (const [path, file] of noServer) if (path.endsWith('.csproj')) expect(String(file.content), path).not.toContain('FrameworkReference');
   });
 });
 
@@ -284,6 +320,8 @@ describe('runner attributes (R-C30)', () => {
       smoke: '[Category("Smoke")]',
       smokeFilter: 'Category=Smoke',
       retries: 0,
+      token: 'TestContext.CurrentContext.CancellationToken',
+      contextProperty: '',
     });
     expect(() => runnerAttrsOf('junit5', 0, 'playwright')).toThrow(/No runner attributes/);
   });
@@ -580,7 +618,7 @@ describe('API clients and protocols with every runner and multi (plan 10c after 
     expect(csLayoutOf(resolveCs(pageOnly)).projects.map((p) => p.role)).toEqual(['framework', 'web']);
   });
 
-  it('writes the API and protocol examples of xUnit v3 and MSTest without NUnit, and gives xUnit calls the test token', () => {
+  it('writes the API and protocol examples of xUnit v3 and MSTest without NUnit, and gives every call the test token (R-C40)', () => {
     for (const name of ['cs-api-all-xunit-multi', 'cs-protocols-all-xunit-single', 'cs-api-all-mstest-single', 'cs-protocols-all-mstest-multi']) {
       const files = examples(gen(combo(name)));
       expect(files.length, name).toBeGreaterThan(5);
@@ -589,9 +627,21 @@ describe('API clients and protocols with every runner and multi (plan 10c after 
         expect(code, path).toMatch(name.includes('xunit') ? /\[(Fact|RetryFact\(\d+\))\]/ : /\[TestMethod\]/);
       }
     }
-    const token = 'cancellationToken: TestContext.Current.CancellationToken';
-    expect(text(gen(combo('cs-protocols-all-xunit-single')), 'tests/CsProtocolsAllXunitSingle.Tests/Tests/Protocols/GraphQlTests.cs')).toContain(token);
-    for (const [path, code] of examples(gen(combo('cs-protocols-all-single')))) expect(code, path).not.toContain(token);
+    const tokens: [string, string, string][] = [
+      ['cs-protocols-all-xunit-single', 'tests/CsProtocolsAllXunitSingle.Tests', 'TestContext.Current.CancellationToken'],
+      ['cs-protocols-all-single', 'tests/CsProtocolsAllSingle.Tests', 'TestContext.CurrentContext.CancellationToken'],
+      ['cs-protocols-all-mstest-multi', 'tests/CsProtocolsAllMstestMulti.Api.Tests', 'TestContext.CancellationToken'],
+    ];
+    for (const [name, dir, token] of tokens) {
+      const tree = gen(combo(name));
+      for (const file of ['GraphQlTests', 'WebSocketTests', 'KafkaMessageTests', 'StubHttpServerTests']) {
+        const code = text(tree, `${dir}/Tests/Protocols/${file}.cs`);
+        expect(code, `${name}: ${file}`).toContain(token);
+        expect(code, `${name}: ${file}`).not.toContain('CancellationToken.None');
+      }
+      const mstest = name.includes('mstest');
+      expect(text(tree, `${dir}/Tests/Protocols/GraphQlTests.cs`).includes('public TestContext TestContext { get; set; }'), name).toBe(mstest);
+    }
   });
 
   it('adds the Playwright package of the chosen runner for the page WebSocket tests', () => {

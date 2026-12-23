@@ -6,6 +6,7 @@ using Allure.NUnit;
 {{#if has.awesomeAssertions}}
 using AwesomeAssertions;
 {{/if}}
+using Microsoft.AspNetCore.Http;
 using {{cs.name}}.Protocols;
 
 namespace {{cs.name}}.Tests.Protocols;
@@ -22,6 +23,11 @@ namespace {{cs.name}}.Tests.Protocols;
 {{/if}}
 public sealed class StreamingManifestTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     private static readonly string[] Resolutions = ["640x360", "1280x720"];
 
     private const string Master = """
@@ -68,7 +74,7 @@ public sealed class StreamingManifestTests
     {{{cs.attrs.smoke}}}
     public async Task TheMasterPlaylistOffersEveryQuality()
     {
-        using var server = new StubHttpServer(ServeAsync);
+        await using var server = await StubHttpServer.StartAsync(ServeAsync{{{cs.ctArg}}});
         using var http = new HttpClient();
 
         var master = await HlsPlaylist.LoadAsync(http, new Uri(server.Url, "hls/master.m3u8"){{{cs.ctArg}}});
@@ -99,7 +105,7 @@ public sealed class StreamingManifestTests
 {{/if}}
     public async Task EveryVariantIsAPlayableMediaPlaylist()
     {
-        using var server = new StubHttpServer(ServeAsync);
+        await using var server = await StubHttpServer.StartAsync(ServeAsync{{{cs.ctArg}}});
         using var http = new HttpClient();
         var master = await HlsPlaylist.LoadAsync(http, new Uri(server.Url, "hls/master.m3u8"){{{cs.ctArg}}});
 
@@ -136,7 +142,7 @@ public sealed class StreamingManifestTests
 {{/if}}
     public async Task TheDashManifestDescribesVideoAndAudio()
     {
-        using var server = new StubHttpServer(ServeAsync);
+        await using var server = await StubHttpServer.StartAsync(ServeAsync{{{cs.ctArg}}});
         using var http = new HttpClient();
 
         var manifest = await DashManifest.LoadAsync(http, new Uri(server.Url, "dash/manifest.mpd"){{{cs.ctArg}}});
@@ -165,12 +171,12 @@ public sealed class StreamingManifestTests
     }
 
     /// <summary>The stub origin: a master playlist, two media playlists and a DASH manifest.</summary>
-    private static Task ServeAsync(HttpListenerContext context) => context.Request.Url?.AbsolutePath switch
+    private static Task ServeAsync(HttpContext context, CancellationToken cancellationToken) => context.Request.Path.Value switch
     {
-        "/hls/master.m3u8" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/vnd.apple.mpegurl", Master),
-        "/hls/360p/index.m3u8" or "/hls/720p/index.m3u8" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/vnd.apple.mpegurl", Media),
-        "/dash/manifest.mpd" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/dash+xml", Mpd),
-        _ => StubHttpServer.RespondAsync(context, HttpStatusCode.NotFound, "text/plain", "not found"),
+        "/hls/master.m3u8" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/vnd.apple.mpegurl", Master, cancellationToken),
+        "/hls/360p/index.m3u8" or "/hls/720p/index.m3u8" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/vnd.apple.mpegurl", Media, cancellationToken),
+        "/dash/manifest.mpd" => StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/dash+xml", Mpd, cancellationToken),
+        _ => StubHttpServer.RespondAsync(context, HttpStatusCode.NotFound, "text/plain", "not found", cancellationToken),
     };
 }
 {{/if}}

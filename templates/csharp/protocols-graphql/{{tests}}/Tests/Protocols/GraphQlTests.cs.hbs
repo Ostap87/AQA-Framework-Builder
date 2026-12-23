@@ -7,6 +7,7 @@ using Allure.NUnit;
 {{#if has.awesomeAssertions}}
 using AwesomeAssertions;
 {{/if}}
+using Microsoft.AspNetCore.Http;
 using {{cs.name}}.Protocols;
 
 namespace {{cs.name}}.Tests.Protocols;
@@ -20,6 +21,11 @@ namespace {{cs.name}}.Tests.Protocols;
 {{/if}}
 public sealed class GraphQlTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     private const string UserQuery = "query User($id: ID!) { user(id: $id) { id username } }";
 
     {{{cs.attrs.test}}}
@@ -29,7 +35,7 @@ public sealed class GraphQlTests
     {{{cs.attrs.smoke}}}
     public async Task AQueryReturnsData()
     {
-        using var server = new StubHttpServer(AnswerAsync);
+        await using var server = await StubHttpServer.StartAsync(AnswerAsync{{{cs.ctArg}}});
         using var http = new HttpClient();
         var client = new GraphQlClient(http, new Uri(server.Url, "graphql"));
 
@@ -60,7 +66,7 @@ public sealed class GraphQlTests
 {{/if}}
     public async Task AnUnknownUserIsReportedAsAnError()
     {
-        using var server = new StubHttpServer(AnswerAsync);
+        await using var server = await StubHttpServer.StartAsync(AnswerAsync{{{cs.ctArg}}});
         using var http = new HttpClient();
         var client = new GraphQlClient(http, new Uri(server.Url, "graphql"));
 
@@ -87,14 +93,14 @@ public sealed class GraphQlTests
     }
 
     /// <summary>The stub GraphQL endpoint: knows user 1 only.</summary>
-    private static async Task AnswerAsync(HttpListenerContext context)
+    private static async Task AnswerAsync(HttpContext context, CancellationToken cancellationToken)
     {
-        var request = JsonNode.Parse(await StubHttpServer.ReadBodyAsync(context));
+        var request = JsonNode.Parse(await StubHttpServer.ReadBodyAsync(context, cancellationToken));
         var id = request?["variables"]?["id"]?.GetValue<string>();
         var answer = id == "1"
             ? """{"data": {"user": {"id": "1", "username": "demo-user"}}}"""
             : """{"data": {"user": null}, "errors": [{"message": "user not found", "path": ["user"]}]}""";
-        await StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/json", answer);
+        await StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/json", answer, cancellationToken);
     }
 }
 {{/if}}

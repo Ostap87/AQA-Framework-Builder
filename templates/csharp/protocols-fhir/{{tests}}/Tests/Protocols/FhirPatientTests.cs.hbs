@@ -6,6 +6,7 @@ using Allure.NUnit;
 {{#if has.awesomeAssertions}}
 using AwesomeAssertions;
 {{/if}}
+using Microsoft.AspNetCore.Http;
 using {{cs.name}}.Protocols;
 using Hl7.Fhir.Model;
 using Hl7.Fhir.Rest;
@@ -25,6 +26,11 @@ namespace {{cs.name}}.Tests.Protocols;
 {{/if}}
 public sealed class FhirPatientTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     private const string Patient1 = """
         {"resourceType": "Patient", "id": "1", "active": true,
          "name": [{"family": "Doe", "given": ["Jane"]}], "birthDate": "1990-04-01"}
@@ -69,10 +75,10 @@ public sealed class FhirPatientTests
 {{/if}}
     public async Task AClientReadsAPatient()
     {
-        using var server = new StubHttpServer(ServeAsync);
+        await using var server = await StubHttpServer.StartAsync(ServeAsync{{{cs.ctArg}}});
         using var client = new FhirClient(new Uri(server.Url, "fhir/"), new FhirClientSettings { PreferredFormat = ResourceFormat.Json });
 
-        var patient = await client.ReadAsync<Patient>("Patient/1");
+        var patient = await client.ReadAsync<Patient>("Patient/1", ct: {{{cs.testToken}}});
 
 {{#if has.awesomeAssertions}}
         patient!.Name.Single().Family.Should().Be("Doe");
@@ -91,13 +97,13 @@ public sealed class FhirPatientTests
 {{/if}}
     public async Task AnUnknownPatientIsNotFound()
     {
-        using var server = new StubHttpServer(ServeAsync);
+        await using var server = await StubHttpServer.StartAsync(ServeAsync{{{cs.ctArg}}});
         using var client = new FhirClient(new Uri(server.Url, "fhir/"), new FhirClientSettings { PreferredFormat = ResourceFormat.Json });
 
         FhirOperationException? error = null;
         try
         {
-            await client.ReadAsync<Patient>("Patient/404");
+            await client.ReadAsync<Patient>("Patient/404", ct: {{{cs.testToken}}});
         }
         catch (FhirOperationException caught)
         {
@@ -117,8 +123,8 @@ public sealed class FhirPatientTests
     }
 
     /// <summary>The stub FHIR server: knows Patient/1 only.</summary>
-    private static Task ServeAsync(HttpListenerContext context) => context.Request.Url?.AbsolutePath == "/fhir/Patient/1"
-        ? StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/fhir+json", Patient1)
-        : StubHttpServer.RespondAsync(context, HttpStatusCode.NotFound, "application/fhir+json", NotFound);
+    private static Task ServeAsync(HttpContext context, CancellationToken cancellationToken) => context.Request.Path.Value == "/fhir/Patient/1"
+        ? StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/fhir+json", Patient1, cancellationToken)
+        : StubHttpServer.RespondAsync(context, HttpStatusCode.NotFound, "application/fhir+json", NotFound, cancellationToken);
 }
 {{/if}}

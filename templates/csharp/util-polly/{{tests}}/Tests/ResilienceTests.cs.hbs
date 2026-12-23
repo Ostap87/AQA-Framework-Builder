@@ -22,10 +22,10 @@ namespace {{cs.name}}.Tests;
 public sealed class ResilienceTests
 {
     private static readonly TimeSpan FastPoll = TimeSpan.FromMilliseconds(10);
-{{#if cs.mstest}}
+{{#if cs.attrs.contextProperty}}
 
     /// <summary>The context of the running test (MSTest sets it): its cancellation token stops a wait.</summary>
-    public TestContext TestContext { get; set; } = null!;
+    {{{cs.attrs.contextProperty}}}
 {{/if}}
 
     {{{cs.attrs.test}}}

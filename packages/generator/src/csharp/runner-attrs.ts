@@ -16,6 +16,9 @@
  * - MSTest: `[TestClass]` on every test class, `[TestMethod]`, `[TestCategory("Smoke")]`; the classes run in parallel
  *   through `[assembly: Parallelize(Scope = ExecutionScope.ClassLevel)]` (`MSTestSettings.cs`). MSTest's `[Retry(N)]`
  *   counts repeats and repeats any failure.
+ *
+ * The cancellation token of the running test (R-C40) is written here too: NUnit's and xUnit's static test context, and
+ * MSTest's `TestContext` property, which every MSTest class that passes the token declares (`contextProperty`).
  */
 
 /** The exception types a NUnit `[Retry]` repeats besides assertion failures, in this order. */
@@ -49,6 +52,13 @@ export interface CsRunnerAttrs {
   smokeFilter: string;
   /** The number of repeats (`retries`). */
   retries: number;
+  /** The cancellation token of the running test, as a C# expression. */
+  token: string;
+  /**
+   * The member a test class declares to reach `token`: MSTest's `TestContext` property (set by MSTest), empty with
+   * NUnit and xUnit (static contexts). A class deriving from a base test that declares it (Selenium, Playwright) must not.
+   */
+  contextProperty: string;
 }
 
 function checkRetries(retries: number): void {
@@ -80,6 +90,8 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[Category("Smoke")]',
         smokeFilter: 'Category=Smoke',
         retries,
+        token: 'TestContext.CurrentContext.CancellationToken',
+        contextProperty: '',
       };
     }
     case 'xunit-v3':
@@ -92,6 +104,8 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[Trait("Category", "Smoke")]',
         smokeFilter: 'Category=Smoke',
         retries,
+        token: 'TestContext.Current.CancellationToken',
+        contextProperty: '',
       };
     case 'mstest':
       return {
@@ -103,6 +117,8 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[TestCategory("Smoke")]',
         smokeFilter: 'TestCategory=Smoke',
         retries,
+        token: 'TestContext.CancellationToken',
+        contextProperty: 'public TestContext TestContext { get; set; } = null!;',
       };
     default:
       throw new Error(`No runner attributes for "${runner}".`);

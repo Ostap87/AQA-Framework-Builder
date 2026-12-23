@@ -35,16 +35,29 @@ public sealed class TextWebSocket : IAsyncDisposable
     public Task SendAsync(string message, CancellationToken cancellationToken = default) =>
         socket.SendAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
 
-    /// <summary>Waits for the next text message.</summary>
-    public async Task<string> ReceiveAsync(TimeSpan? timeout = null)
+    /// <summary>
+    /// Waits for the next text message, at most <paramref name="timeout"/> (a <see cref="TimeoutException"/>) and while
+    /// <paramref name="cancellationToken"/> (the test's) is not cancelled.
+    /// </summary>
+    public async Task<string> ReceiveAsync(TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
-        using var deadline = new CancellationTokenSource(timeout ?? DefaultTimeout);
+        var limit = timeout ?? DefaultTimeout;
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(limit);
         using var message = new MemoryStream();
         var buffer = new byte[4096];
         ValueWebSocketReceiveResult result;
         do
         {
-            result = await socket.ReceiveAsync(buffer.AsMemory(), deadline.Token);
+            try
+            {
+                result = await socket.ReceiveAsync(buffer.AsMemory(), deadline.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                throw new TimeoutException($"No WebSocket message within {limit.TotalSeconds} s.");
+            }
+
             if (result.MessageType == WebSocketMessageType.Close)
             {
                 throw new WebSocketException(WebSocketError.ConnectionClosedPrematurely, "The server closed the connection.");

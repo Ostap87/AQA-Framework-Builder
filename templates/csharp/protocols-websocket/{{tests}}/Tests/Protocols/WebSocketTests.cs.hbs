@@ -2,6 +2,7 @@
 using System.Net;
 using System.Net.WebSockets;
 using System.Text;
+using Microsoft.AspNetCore.Http;
 {{#if has.allure}}
 using Allure.NUnit;
 {{/if}}
@@ -21,6 +22,11 @@ namespace {{cs.name}}.Tests.Protocols;
 {{/if}}
 public sealed class WebSocketTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
@@ -28,11 +34,11 @@ public sealed class WebSocketTests
     {{{cs.attrs.smoke}}}
     public async Task TheServerEchoesAMessage()
     {
-        using var server = new StubHttpServer(EchoAsync);
+        await using var server = await StubHttpServer.StartAsync(EchoAsync{{{cs.ctArg}}});
         await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl{{{cs.ctArg}}});
 
         await socket.SendAsync("ping"{{{cs.ctArg}}});
-        var answer = await socket.ReceiveAsync();
+        var answer = await socket.ReceiveAsync({{{cs.ctOnlyArg}}});
 
 {{#if has.awesomeAssertions}}
         answer.Should().Be("echo: ping");
@@ -51,12 +57,12 @@ public sealed class WebSocketTests
 {{/if}}
     public async Task TheServerPushesEventsAfterSubscribing()
     {
-        using var server = new StubHttpServer(EchoAsync);
+        await using var server = await StubHttpServer.StartAsync(EchoAsync{{{cs.ctArg}}});
         await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl{{{cs.ctArg}}});
 
         await socket.SendAsync("subscribe"{{{cs.ctArg}}});
-        var first = await socket.ReceiveAsync();
-        var second = await socket.ReceiveAsync();
+        var first = await socket.ReceiveAsync({{{cs.ctOnlyArg}}});
+        var second = await socket.ReceiveAsync({{{cs.ctOnlyArg}}});
 
 {{#if has.awesomeAssertions}}
         new[] { first, second }.Should().Equal("event: 1", "event: 2");
@@ -76,22 +82,22 @@ public sealed class WebSocketTests
     }
 
     /// <summary>The stub WebSocket service: echoes messages and pushes two events on <c>subscribe</c>.</summary>
-    private static async Task EchoAsync(HttpListenerContext context)
+    private static async Task EchoAsync(HttpContext context, CancellationToken cancellationToken)
     {
-        if (!context.Request.IsWebSocketRequest)
+        if (!context.WebSockets.IsWebSocketRequest)
         {
-            await StubHttpServer.RespondAsync(context, HttpStatusCode.BadRequest, "text/plain", "WebSocket only");
+            await StubHttpServer.RespondAsync(context, HttpStatusCode.BadRequest, "text/plain", "WebSocket only", cancellationToken);
             return;
         }
 
-        using var socket = (await context.AcceptWebSocketAsync(subProtocol: null)).WebSocket;
+        using var socket = await context.WebSockets.AcceptWebSocketAsync();
         var buffer = new byte[4096];
         while (socket.State == WebSocketState.Open)
         {
-            var received = await socket.ReceiveAsync(buffer, CancellationToken.None);
+            var received = await socket.ReceiveAsync(buffer, cancellationToken);
             if (received.MessageType == WebSocketMessageType.Close)
             {
-                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", cancellationToken);
                 break;
             }
 
@@ -99,7 +105,7 @@ public sealed class WebSocketTests
             var answers = message == "subscribe" ? new[] { "event: 1", "event: 2" } : [$"echo: {message}"];
             foreach (var answer in answers)
             {
-                await socket.SendAsync(Encoding.UTF8.GetBytes(answer), WebSocketMessageType.Text, endOfMessage: true, CancellationToken.None);
+                await socket.SendAsync(Encoding.UTF8.GetBytes(answer), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
             }
         }
     }

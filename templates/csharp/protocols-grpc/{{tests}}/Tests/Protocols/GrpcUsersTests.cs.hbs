@@ -21,6 +21,11 @@ namespace {{cs.name}}.Tests.Protocols;
 {{/if}}
 public sealed class GrpcUsersTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
@@ -28,7 +33,7 @@ public sealed class GrpcUsersTests
     {{{cs.attrs.smoke}}}
     public async Task AKnownUserIsReturned()
     {
-        await using var server = await GrpcStubServer.StartAsync<StubUserService>();
+        await using var server = await GrpcStubServer.StartAsync<StubUserService>({{{cs.ctOnlyArg}}});
         using var channel = GrpcChannel.ForAddress(server.Address);
         var client = new UserService.UserServiceClient(channel);
 
@@ -51,7 +56,7 @@ public sealed class GrpcUsersTests
 {{/if}}
     public async Task AnUnknownUserIsNotFound()
     {
-        await using var server = await GrpcStubServer.StartAsync<StubUserService>();
+        await using var server = await GrpcStubServer.StartAsync<StubUserService>({{{cs.ctOnlyArg}}});
         using var channel = GrpcChannel.ForAddress(server.Address);
         var client = new UserService.UserServiceClient(channel);
 
@@ -74,7 +79,7 @@ public sealed class GrpcUsersTests
 {{/if}}
     public async Task ASlowCallExceedsItsDeadline()
     {
-        await using var server = await GrpcStubServer.StartAsync<StubUserService>();
+        await using var server = await GrpcStubServer.StartAsync<StubUserService>({{{cs.ctOnlyArg}}});
         using var channel = GrpcChannel.ForAddress(server.Address);
         var client = new UserService.UserServiceClient(channel);
 

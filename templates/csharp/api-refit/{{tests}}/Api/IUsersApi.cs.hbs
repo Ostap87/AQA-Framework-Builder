@@ -12,9 +12,9 @@ namespace {{cs.name}}.Api;
 public interface IUsersApi
 {
     [Get("/api/users/{id}")]
-    Task<IApiResponse<User>> GetUserAsync(int id);
+    Task<IApiResponse<User>> GetUserAsync(int id, CancellationToken cancellationToken = default);
 
     [Post("/api/users")]
-    Task<IApiResponse<User>> CreateUserAsync([Body] User user);
+    Task<IApiResponse<User>> CreateUserAsync([Body] User user, CancellationToken cancellationToken = default);
 }
 {{/if}}

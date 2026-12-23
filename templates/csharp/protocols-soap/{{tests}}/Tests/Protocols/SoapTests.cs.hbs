@@ -8,6 +8,7 @@ using Allure.NUnit;
 {{#if has.awesomeAssertions}}
 using AwesomeAssertions;
 {{/if}}
+using Microsoft.AspNetCore.Http;
 using {{cs.name}}.Protocols;
 
 namespace {{cs.name}}.Tests.Protocols;
@@ -21,6 +22,11 @@ namespace {{cs.name}}.Tests.Protocols;
 {{/if}}
 public sealed class SoapTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     private static readonly XNamespace Calculator = "http://example.test/calculator";
 
     {{{cs.attrs.test}}}
@@ -30,7 +36,7 @@ public sealed class SoapTests
     {{{cs.attrs.smoke}}}
     public async Task AnOperationReturnsItsResult()
     {
-        using var server = new StubHttpServer(AnswerAsync);
+        await using var server = await StubHttpServer.StartAsync(AnswerAsync{{{cs.ctArg}}});
         using var http = new HttpClient();
         var client = new SoapClient(http, new Uri(server.Url, "calculator"));
 
@@ -61,13 +67,9 @@ public sealed class SoapTests
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-{{#if (or has.awesomeAssertions cs.xunit cs.mstest)}}
     public async Task AFaultBecomesAnException()
-{{else}}
-    public void AFaultBecomesAnException()
-{{/if}}
     {
-        using var server = new StubHttpServer(AnswerAsync);
+        await using var server = await StubHttpServer.StartAsync(AnswerAsync{{{cs.ctArg}}});
         using var http = new HttpClient();
         var client = new SoapClient(http, new Uri(server.Url, "calculator"));
 
@@ -91,9 +93,9 @@ public sealed class SoapTests
     }
 
     /// <summary>The stub calculator: adds, and refuses to divide.</summary>
-    private static async Task AnswerAsync(HttpListenerContext context)
+    private static async Task AnswerAsync(HttpContext context, CancellationToken cancellationToken)
     {
-        var request = XDocument.Parse(await StubHttpServer.ReadBodyAsync(context));
+        var request = XDocument.Parse(await StubHttpServer.ReadBodyAsync(context, cancellationToken));
         var operation = request.Root!.Element(SoapClient.Envelope + "Body")!.Elements().First();
         var a = (int)operation.Element(Calculator + "a")!;
         var b = (int)operation.Element(Calculator + "b")!;
@@ -106,7 +108,7 @@ public sealed class SoapTests
         var envelope = new XElement(SoapClient.Envelope + "Envelope",
             new XAttribute(XNamespace.Xmlns + "soap", SoapClient.Envelope),
             new XElement(SoapClient.Envelope + "Body", body));
-        await StubHttpServer.RespondAsync(context, status, "text/xml; charset=utf-8", envelope.ToString(SaveOptions.DisableFormatting));
+        await StubHttpServer.RespondAsync(context, status, "text/xml; charset=utf-8", envelope.ToString(SaveOptions.DisableFormatting), cancellationToken);
     }
 }
 {{/if}}

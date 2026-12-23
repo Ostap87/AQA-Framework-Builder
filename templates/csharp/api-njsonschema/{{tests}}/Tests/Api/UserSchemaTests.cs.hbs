@@ -19,6 +19,11 @@ namespace {{cs.name}}.Tests.Api;
 {{/if}}
 public sealed class UserSchemaTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     private const string UserSchema = "user.schema.json";
     private static readonly HttpClient Http = new();
 
@@ -31,7 +36,7 @@ public sealed class UserSchemaTests
     {
         const string Document = """{"id": 7, "username": "ann", "email": "ann@example.com"}""";
 
-        var errors = await SchemaValidator.ValidateAsync(Document, UserSchema);
+        var errors = await SchemaValidator.ValidateAsync(Document, UserSchema{{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         errors.Should().BeEmpty();
@@ -52,7 +57,7 @@ public sealed class UserSchemaTests
     {
         const string Document = """{"id": "seven", "username": "ann"}""";
 
-        var errors = await SchemaValidator.ValidateAsync(Document, UserSchema);
+        var errors = await SchemaValidator.ValidateAsync(Document, UserSchema{{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         errors.Should().Contain(e => e.Kind == ValidationErrorKind.PropertyRequired && e.Property == "email");
@@ -81,7 +86,7 @@ public sealed class UserSchemaTests
     {
         var json = await Http.GetStringAsync(new Uri($"{TestRun.BaseUrl}/api/users/1"){{{cs.ctArg}}});
 
-        var errors = await SchemaValidator.ValidateAsync(json, UserSchema);
+        var errors = await SchemaValidator.ValidateAsync(json, UserSchema{{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         errors.Should().BeEmpty();

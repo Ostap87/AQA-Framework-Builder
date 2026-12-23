@@ -29,7 +29,7 @@ import { tsTemplateFlags } from '../shared/template-context.ts';
 import type { TsLearnContext, TsLearnStep, TsOptionEntry, TsStamp } from '../shared/template-context.ts';
 import { buildGlobalJson } from './global-json.ts';
 import { buildPackagesProps, csPackagesOf } from './packages-props.ts';
-import { buildCsprojs } from './csproj.ts';
+import { buildCsprojs, csReferencedPackages } from './csproj.ts';
 import { buildSlnx } from './solution.ts';
 import { csLayoutOf, csRouteOf } from './layout.ts';
 import type { CsLayout, CsProject } from './layout.ts';
@@ -139,14 +139,6 @@ export function csBrowsersOf(resolved: ResolvedProject): CsBrowsers {
 
 const RUNNER_TITLES: Record<string, string> = { nunit: 'NUnit', 'xunit-v3': 'xUnit v3', mstest: 'MSTest' };
 
-const XUNIT_TOKEN_ARG = 'cancellationToken: TestContext.Current.CancellationToken';
-
-const TEST_TOKENS: Record<string, string> = {
-  nunit: 'TestContext.CurrentContext.CancellationToken',
-  'xunit-v3': 'TestContext.Current.CancellationToken',
-  mstest: 'TestContext.CancellationToken',
-};
-
 /** The C# facts of a project (`CsTemplateContext.cs`). */
 export interface CsFacts extends CsLayout {
   /** The target framework (`net10.0`) and the SDK feature band of `global.json`. */
@@ -173,14 +165,14 @@ export interface CsFacts extends CsLayout {
   /** The name of the runner in the texts: NUnit, xUnit v3 or MSTest. */
   runnerTitle: string;
   /**
-   * The cancellation token of the running test, as a C# expression: NUnit's and xUnit's static test context, MSTest's
-   * `TestContext` property (the test class declares it).
+   * The cancellation token of the running test, as a C# expression (`attrs.token`): NUnit's and xUnit's static test
+   * context, MSTest's `TestContext` property (the test class declares it: `attrs.contextProperty`).
    */
   testToken: string;
   /**
-   * The cancellation token argument of a call in a test, with xUnit v3 only: its analyzer (xUnit1051, an error with
-   * `-warnaserror`) asks every call that takes a token for the test's own; empty with NUnit and MSTest. `ctArg` follows
-   * other arguments (`, cancellationToken: …`), `ctOnlyArg` is the only one.
+   * The cancellation token argument of a call in a test, with every runner (R-C40): a stopped or timed-out test cancels
+   * its I/O (xUnit's analyzer xUnit1051 also requires it). `ctArg` follows other arguments (`, cancellationToken: …`),
+   * `ctOnlyArg` is the only one.
    */
   ctArg: string;
   ctOnlyArg: string;
@@ -400,9 +392,9 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',
     runnerTitle: RUNNER_TITLES[resolved.runner] ?? resolved.runner,
-    testToken: TEST_TOKENS[resolved.runner] ?? TEST_TOKENS['nunit']!,
-    ctArg: resolved.runner === 'xunit-v3' ? `, ${XUNIT_TOKEN_ARG}` : '',
-    ctOnlyArg: resolved.runner === 'xunit-v3' ? XUNIT_TOKEN_ARG : '',
+    testToken: attrs.token,
+    ctArg: `, cancellationToken: ${attrs.token}`,
+    ctOnlyArg: `cancellationToken: ${attrs.token}`,
     nunitSingle: resolved.runner === 'nunit' && !layout.multi,
     selenium,
     testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),
@@ -492,7 +484,6 @@ export function generateCsharp(
   const files: FileTree = new Map();
   const built = new Set(['global.json', 'Directory.Packages.props', cs.solution, ...cs.projects.map((p) => p.csproj)]);
   files.set('global.json', { content: buildGlobalJson(resolved.runtimeVersion) });
-  files.set('Directory.Packages.props', { content: buildPackagesProps(cs.packages) });
   files.set(cs.solution, { content: buildSlnx(cs) });
 
   const emit = (path: string, content: string, source: string): void => {
@@ -548,9 +539,14 @@ export function generateCsharp(
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
   }
   // A project file copies the non-C# files of its project to the build output, so it is built after the templates.
-  for (const [path, content] of buildCsprojs({ layout: cs, packages: cs.packages, has, paths: files.keys() }, resolved.runner)) {
+  const serviceProtos = new Set(
+    [...files].filter(([path, file]) => path.endsWith('.proto') && typeof file.content === 'string' && /^service\s/m.test(file.content)).map(([path]) => path),
+  );
+  const csprojInput = { layout: cs, packages: cs.packages, has, paths: [...files.keys()], runtimeVersion: resolved.runtimeVersion, serviceProtos };
+  for (const [path, content] of buildCsprojs(csprojInput, resolved.runner)) {
     files.set(path, { content });
   }
+  files.set('Directory.Packages.props', { content: buildPackagesProps(csReferencedPackages(csprojInput)) });
   if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(shown, producedBy);
   for (const { option } of resolved.options) {
     if (!deferred(option)) continue;

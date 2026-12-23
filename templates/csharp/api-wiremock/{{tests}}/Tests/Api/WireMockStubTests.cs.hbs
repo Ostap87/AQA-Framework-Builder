@@ -26,6 +26,11 @@ namespace {{cs.name}}.Tests.Api;
 {{/if}}
 public sealed class WireMockStubTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     // Loopback only: WireMockServer.Start() without a URL listens on every network interface.
     private const string LoopbackUrl = "http://127.0.0.1:0";
 

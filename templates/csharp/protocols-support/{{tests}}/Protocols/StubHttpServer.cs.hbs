@@ -1,126 +1,161 @@
 {{#if project.includeExamples}}
+using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 
 namespace {{cs.name}}.Protocols;
 
 /// <summary>
-/// A tiny in-process HTTP (and WebSocket) server for the protocol examples: it listens on a free local port and hands
-/// every request to <c>handler</c>. Replace it with the real service when you point the tests at an environment.
+/// A tiny in-process HTTP and WebSocket server for the protocol examples. Kestrel binds port 0 of 127.0.0.1 itself and
+/// the server reads the port it got, so stubs started in parallel never race for a port. Every request goes to the
+/// handler with a token that is cancelled when the client goes away or the server stops. <see cref="DisposeAsync"/>
+/// stops the server, waits (bounded) for the requests in flight and rethrows what a handler failed with, so a broken
+/// stub fails the test instead of answering a silent 500. Replace it with the real service when you point the tests at
+/// an environment.
 /// </summary>
-public sealed class StubHttpServer : IDisposable
+public sealed class StubHttpServer : IAsyncDisposable
 {
-    private const int StartAttempts = 5;
-    private readonly HttpListener listener;
-    private readonly Func<HttpListenerContext, Task> handler;
-    private readonly Task loop;
+    private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
 
-    public StubHttpServer(Func<HttpListenerContext, Task> handler)
+    private readonly Func<HttpContext, CancellationToken, Task> handler;
+    private readonly CancellationTokenSource shutdown = new();
+    private readonly ConcurrentDictionary<Task, bool> inFlight = new();
+    private readonly ConcurrentQueue<Exception> failures = new();
+    private readonly WebApplication app;
+    private int disposed;
+
+    private StubHttpServer(Func<HttpContext, CancellationToken, Task> handler)
     {
         this.handler = handler;
-        (listener, Url) = Start();
-        loop = Task.Run(AcceptAsync);
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
+        app = builder.Build();
+        app.UseWebSockets();
+        app.Run(ServeAsync);
     }
 
     /// <summary>The base address of the server, with a trailing slash.</summary>
-    public Uri Url { get; }
+    public Uri Url { get; private set; } = null!;
 
     /// <summary>The same address with the <c>ws</c> scheme.</summary>
     public Uri WebSocketUrl => new UriBuilder(Url) { Scheme = "ws" }.Uri;
 
+    /// <summary>Starts a server that hands every request to <paramref name="handler"/>.</summary>
+    public static async Task<StubHttpServer> StartAsync(Func<HttpContext, CancellationToken, Task> handler, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        var server = new StubHttpServer(handler);
+        try
+        {
+            await server.app.StartAsync(cancellationToken);
+        }
+        catch
+        {
+            await server.app.DisposeAsync();
+            server.shutdown.Dispose();
+            throw;
+        }
+
+        server.Url = new Uri($"{server.app.Urls.First().TrimEnd('/')}/");
+        return server;
+    }
+
     /// <summary>Writes a complete response with a text body.</summary>
-    public static async Task RespondAsync(HttpListenerContext context, HttpStatusCode status, string contentType, string body)
+    public static async Task RespondAsync(HttpContext context, HttpStatusCode status, string contentType, string body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var bytes = Encoding.UTF8.GetBytes(body);
         context.Response.StatusCode = (int)status;
         context.Response.ContentType = contentType;
-        context.Response.ContentLength64 = bytes.Length;
-        await context.Response.OutputStream.WriteAsync(bytes);
-        context.Response.Close();
+        context.Response.ContentLength = bytes.Length;
+        await context.Response.Body.WriteAsync(bytes, cancellationToken);
     }
 
     /// <summary>Reads the request body as text.</summary>
-    public static async Task<string> ReadBodyAsync(HttpListenerContext context)
+    public static async Task<string> ReadBodyAsync(HttpContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-        return await reader.ReadToEndAsync();
+        using var reader = new StreamReader(context.Request.Body, Encoding.UTF8);
+        return await reader.ReadToEndAsync(cancellationToken);
     }
 
-    public void Dispose()
+    /// <summary>
+    /// Stops the server: cancels the handlers, waits up to five seconds for the requests in flight and throws an
+    /// <see cref="AggregateException"/> with every unexpected handler failure (or a request that did not finish).
+    /// </summary>
+    public async ValueTask DisposeAsync()
     {
-        listener.Close();
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+        {
+            return;
+        }
+
+        await shutdown.CancelAsync();
+        using (var stop = new CancellationTokenSource(ShutdownTimeout))
+        {
+            await app.StopAsync(stop.Token);
+        }
+
+        var pending = inFlight.Keys.ToArray();
         try
         {
-            loop.Wait(TimeSpan.FromSeconds(5));
+            await Task.WhenAll(pending).WaitAsync(ShutdownTimeout);
         }
-        catch (AggregateException)
+        catch (TimeoutException)
         {
-            // The accept loop ends with the listener; its failures are not the test's.
+            var stuck = pending.Count(task => !task.IsCompleted);
+            failures.Enqueue(new TimeoutException($"{stuck} stub request(s) did not finish within {ShutdownTimeout.TotalSeconds} s of the shutdown."));
+        }
+
+        await app.DisposeAsync();
+        shutdown.Dispose();
+        if (!failures.IsEmpty)
+        {
+            throw new AggregateException("The stub server failed while serving the test.", failures);
         }
     }
 
-    private async Task AcceptAsync()
+    private async Task ServeAsync(HttpContext context)
     {
-        while (listener.IsListening)
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token, context.RequestAborted);
+        var work = HandleAsync(context, request.Token);
+        inFlight.TryAdd(work, true);
+        try
         {
-            HttpListenerContext context;
-            try
-            {
-                context = await listener.GetContextAsync();
-            }
-            catch (Exception error) when (error is HttpListenerException or ObjectDisposedException or InvalidOperationException)
-            {
-                return;
-            }
-
-            _ = Task.Run(() => ServeAsync(context));
+            await work;
+        }
+        finally
+        {
+            inFlight.TryRemove(work, out _);
         }
     }
 
-    private async Task ServeAsync(HttpListenerContext context)
+    private async Task HandleAsync(HttpContext context, CancellationToken cancellationToken)
     {
         try
         {
-            await handler(context);
+            await handler(context, cancellationToken);
         }
-        catch (Exception error) when (error is HttpListenerException or ObjectDisposedException or InvalidOperationException or IOException)
+        catch (Exception error) when (IsDisconnect(error, cancellationToken))
         {
-            // The client went away; nothing to answer.
+            // The client went away or the server is stopping: nothing left to answer.
         }
-    }
-
-    // Another test (or process) can take the probed port before HttpListener binds it, so a few fresh ports are tried.
-    private static (HttpListener Listener, Uri Url) Start()
-    {
-        for (var attempt = 1; ; attempt++)
+        catch (Exception error)
         {
-            var url = new Uri($"http://127.0.0.1:{FreePort()}/");
-            var candidate = new HttpListener();
-            candidate.Prefixes.Add(url.ToString());
-            try
+            failures.Enqueue(error);
+            if (!context.Response.HasStarted)
             {
-                candidate.Start();
-                return (candidate, url);
-            }
-            catch (HttpListenerException)
-            {
-                candidate.Close();
-                if (attempt == StartAttempts)
-                {
-                    throw;
-                }
+                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
             }
         }
     }
 
-    private static int FreePort()
-    {
-        using var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        return ((IPEndPoint)probe.LocalEndpoint).Port;
-    }
+    private static bool IsDisconnect(Exception error, CancellationToken cancellationToken) =>
+        error is WebSocketException { WebSocketErrorCode: WebSocketError.ConnectionClosedPrematurely }
+        || (cancellationToken.IsCancellationRequested && error is OperationCanceledException or IOException or WebSocketException);
 }
 {{/if}}

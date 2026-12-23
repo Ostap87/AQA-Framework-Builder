@@ -1,0 +1,156 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.WebSockets;
+using System.Text;
+using Microsoft.AspNetCore.Http;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>
+/// The stub server itself: many stubs started at once each get a port of their own and serve both HTTP and WebSocket,
+/// and a handler that breaks fails the test when the stub is disposed.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class StubHttpServerTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    private const int StubCount = 32;
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task StubsStartedTogetherServeHttpAndWebSocketOnPortsOfTheirOwn()
+    {
+        var cancellationToken = {{{cs.testToken}}};
+        var ports = await Task.WhenAll(Enumerable.Range(0, StubCount).Select(index => ServeOnceAsync(index, cancellationToken)));
+
+{{#if has.awesomeAssertions}}
+        ports.Should().OnlyHaveUniqueItems();
+{{else if cs.xunit}}
+        Assert.Equal(StubCount, ports.Distinct().Count());
+{{else if cs.mstest}}
+        Assert.AreEqual(StubCount, ports.Distinct().Count());
+{{else}}
+        Assert.That(ports, Is.Unique);
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AHandlerFailureFailsTheTest()
+    {
+        var cancellationToken = {{{cs.testToken}}};
+        var server = await StubHttpServer.StartAsync((_, _) => throw new InvalidOperationException("broken stub"), cancellationToken);
+        HttpStatusCode status;
+        using (var client = new HttpClient { BaseAddress = server.Url })
+        using (var response = await client.GetAsync(new Uri("anything", UriKind.Relative), cancellationToken))
+        {
+            status = response.StatusCode;
+        }
+
+        AggregateException? failure = null;
+        try
+        {
+            await server.DisposeAsync();
+        }
+        catch (AggregateException error)
+        {
+            failure = error;
+        }
+
+{{#if has.awesomeAssertions}}
+        status.Should().Be(HttpStatusCode.InternalServerError);
+        failure.Should().NotBeNull();
+        failure!.InnerExceptions.Should().ContainSingle().Which.Message.Should().Be("broken stub");
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.InternalServerError, status);
+        Assert.Equal("broken stub", Assert.Single(failure?.InnerExceptions ?? []).Message);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.InternalServerError, status);
+        Assert.IsNotNull(failure);
+        Assert.HasCount(1, failure.InnerExceptions);
+        Assert.AreEqual("broken stub", failure.InnerExceptions[0].Message);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status, Is.EqualTo(HttpStatusCode.InternalServerError));
+            Assert.That(failure?.InnerExceptions, Has.Count.EqualTo(1));
+            Assert.That(failure?.InnerExceptions[0].Message, Is.EqualTo("broken stub"));
+        }
+{{/if}}
+    }
+
+    /// <summary>Starts a stub, sends it one HTTP request and one WebSocket message and returns the port it served on.</summary>
+    private static async Task<int> ServeOnceAsync(int index, CancellationToken cancellationToken)
+    {
+        await using var server = await StubHttpServer.StartAsync(EchoAsync, cancellationToken);
+
+        using (var client = new HttpClient { BaseAddress = server.Url })
+        {
+            var body = await client.GetStringAsync(new Uri($"ping/{index}", UriKind.Relative), cancellationToken);
+            if (body != $"/ping/{index}")
+            {
+                throw new InvalidOperationException($"Stub {index} answered '{body}' over HTTP.");
+            }
+        }
+
+        using var socket = new ClientWebSocket();
+        await socket.ConnectAsync(server.WebSocketUrl, cancellationToken);
+        var sent = Encoding.UTF8.GetBytes($"hello {index}");
+        await socket.SendAsync(sent, WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+        var buffer = new byte[64];
+        var received = await socket.ReceiveAsync(buffer, cancellationToken);
+        await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", cancellationToken);
+        var text = Encoding.UTF8.GetString(buffer, 0, received.Count);
+        if (text != $"hello {index}")
+        {
+            throw new InvalidOperationException($"Stub {index} answered '{text}' over WebSocket.");
+        }
+
+        return server.Url.Port;
+    }
+
+    /// <summary>Answers an HTTP request with its path and echoes WebSocket messages until the client closes.</summary>
+    private static async Task EchoAsync(HttpContext context, CancellationToken cancellationToken)
+    {
+        if (!context.WebSockets.IsWebSocketRequest)
+        {
+            await StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "text/plain", context.Request.Path.Value ?? string.Empty, cancellationToken);
+            return;
+        }
+
+        using var socket = await context.WebSockets.AcceptWebSocketAsync();
+        var buffer = new byte[64];
+        while (true)
+        {
+            var received = await socket.ReceiveAsync(buffer, cancellationToken);
+            if (received.MessageType == WebSocketMessageType.Close)
+            {
+                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", cancellationToken);
+                return;
+            }
+
+            await socket.SendAsync(buffer.AsMemory(0, received.Count), WebSocketMessageType.Text, received.EndOfMessage, cancellationToken);
+        }
+    }
+}
+{{/if}}

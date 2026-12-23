@@ -12,10 +12,10 @@ namespace {{cs.name}}.Api;
 /// </summary>
 public sealed class HttpUsersClient(HttpClient client)
 {
-    public Task<HttpResponseMessage> GetUserAsync(int id) =>
-        client.GetAsync(new Uri("api/users/" + id.ToString(CultureInfo.InvariantCulture), UriKind.Relative));
+    public Task<HttpResponseMessage> GetUserAsync(int id, CancellationToken cancellationToken = default) =>
+        client.GetAsync(new Uri("api/users/" + id.ToString(CultureInfo.InvariantCulture), UriKind.Relative), cancellationToken);
 
-    public Task<HttpResponseMessage> CreateUserAsync(User user) =>
-        client.PostAsJsonAsync(new Uri("api/users", UriKind.Relative), user);
+    public Task<HttpResponseMessage> CreateUserAsync(User user, CancellationToken cancellationToken = default) =>
+        client.PostAsJsonAsync(new Uri("api/users", UriKind.Relative), user, cancellationToken);
 }
 {{/if}}
