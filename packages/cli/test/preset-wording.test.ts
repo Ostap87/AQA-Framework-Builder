@@ -76,7 +76,7 @@ const DRM_AFTER: Text = {
   en: "Measure start-up time and rebuffering with the player's events or a real-device service, not with unit tests.",
   uk: [
     'Час запуску відтворення й повторну буферизацію вимірюйте за подіями плеєра або через сервіс із реальними',
-    'пристроями, а не модульними тестами.',
+    'пристроями, а не за допомогою модульних тестів.',
   ].join(' '),
 };
 /** Media, the webkit reason (F4). */
@@ -108,11 +108,12 @@ const EDTECH: Text = {
   uk: [
     'Які закони про доступність застосовуються, залежить від того, хто керує платформою: державні й комунальні',
     'університети та школи в ЄС підпадають під директиву 2016/2102 (WCAG 2.1 AA через EN 301 549; держави-члени',
-    'можуть виключити школи з її дії, крім контенту основних адміністративних онлайн-функцій), а в США — під ADA',
-    "Title II (WCAG 2.1 AA з квітня 2027 або 2028 року, залежно від чисельності населення). Section 508 зобов'язує",
-    'лише федеральні відомства США. Європейський акт про доступність не має окремої категорії для освіти, але може',
-    'застосовуватися залежно від продукту чи послуги (наприклад, електронна комерція, електронні книги).',
-    'Автоматичні перевірки axe знаходять лише частину проблем, тож плануйте й ручні перевірки зі зчитувачем екрана.',
+    "можуть виключити школи з її дії, але не контент, пов'язаний з основними адміністративними онлайн-функціями), а",
+    'в США — під ADA Title II (WCAG 2.1 AA з квітня 2027 або 2028 року, залежно від чисельності населення). Section',
+    "508 зобов'язує лише федеральні відомства США. Європейський акт про доступність не має окремої категорії для",
+    'освіти, але може застосовуватися залежно від продукту чи послуги (наприклад, електронна комерція, електронні',
+    'книги). Автоматичні перевірки axe знаходять лише частину проблем, тож плануйте й ручні перевірки зі зчитувачем',
+    'екрана.',
   ].join(' '),
 };
 /** Medical, note 2 (F8). */
@@ -157,8 +158,8 @@ const DRM_HOW_TO: Record<Language, Text> = {
     ].join(' '),
     uk: [
       'У цьому проєкті -Dbrowser.name=edge запускає встановлений Microsoft Edge, а chrome — це Chromium від',
-      'Playwright. Через типовий аргумент Playwright --disable-component-update Widevine може бути недоступним',
-      'навіть у фірмових Chrome і Edge: для перевірок Widevine вилучіть його через setIgnoreDefaultArgs у',
+      'Playwright. Widevine може бути недоступним навіть у фірмових Chrome і Edge через типовий аргумент Playwright',
+      '--disable-component-update: для перевірок Widevine вилучіть цей аргумент за допомогою setIgnoreDefaultArgs у',
       'PlaywrightFactory.',
     ].join(' '),
   },
@@ -170,10 +171,10 @@ const DRM_HOW_TO: Record<Language, Text> = {
       'of that project.',
     ].join(' '),
     uk: [
-      "Для Chrome чи Edge додайте проєкт Playwright із channel: 'chrome' або channel: 'msedge'. Через типовий",
-      'аргумент Playwright --disable-component-update Widevine може бути недоступним навіть у фірмових Chrome і',
-      "Edge: для перевірок Widevine задайте launchOptions: { ignoreDefaultArgs: ['--disable-component-update'] } у",
-      'секції use цього проєкту.',
+      "Для Chrome чи Edge додайте проєкт Playwright із channel: 'chrome' або channel: 'msedge'. Widevine може бути",
+      'недоступним навіть у фірмових Chrome і Edge через типовий аргумент Playwright --disable-component-update:',
+      "для перевірок Widevine задайте launchOptions: { ignoreDefaultArgs: ['--disable-component-update'] } у секції",
+      'use цього проєкту.',
     ].join(' '),
   },
   python: {
@@ -184,10 +185,10 @@ const DRM_HOW_TO: Record<Language, Text> = {
       'browser_type_launch_args fixture returns for chromium.',
     ].join(' '),
     uk: [
-      'Для Chrome чи Edge запускайте pytest --browser chromium --browser-channel chrome (або msedge). Через типовий',
-      'аргумент Playwright --disable-component-update Widevine може бути недоступним навіть у фірмових Chrome і',
-      'Edge: для перевірок Widevine додайте "ignore_default_args": ["--disable-component-update"] до словника, який',
-      'фікстура browser_type_launch_args повертає для chromium.',
+      'Для Chrome чи Edge запускайте pytest --browser chromium --browser-channel chrome (або msedge). Widevine може',
+      'бути недоступним навіть у фірмових Chrome і Edge через типовий аргумент Playwright',
+      '--disable-component-update: для перевірок Widevine додайте "ignore_default_args":',
+      '["--disable-component-update"] до словника, який фікстура browser_type_launch_args повертає для chromium.',
     ].join(' '),
   },
 };
@@ -229,8 +230,6 @@ describe.each(LANGUAGES)('%s preset wording (plan y2)', (language) => {
         uk: `${DRM_BEFORE.uk} ${howTo.uk} ${DRM_AFTER.uk}`,
       },
     ]);
-    expect(howTo.en).toContain('--disable-component-update');
-    expect(howTo.uk).toContain('--disable-component-update');
   });
 
   it('media recommends macOS for WebKit video and limits the Accessibility Act to access services (F4, F8)', () => {
@@ -252,7 +251,7 @@ describe.each(LANGUAGES)('%s preset wording (plan y2)', (language) => {
     }
   });
 
-  it('no other text of the four presets names these laws or repeats the old claims', () => {
+  it('no other text of the four presets names Section 504, Section 508 or ADA Title II', () => {
     const known = [GOV, GOV_AXE, MEDIA_AXE, EDTECH, MEDICAL, MEDICAL_AXE].map((t) => t.en);
     const others = IDS.flatMap((id) => [
       ...notes(language, id),
@@ -305,7 +304,7 @@ describe('sources of the preset wording (plan y2)', () => {
     expect(preset(language, 'government').verifiedAt).toBe('2026-12-23');
     expect(preset(language, 'edtech').verifiedAt).toBe('2026-12-23');
     expect(preset(language, 'medical').verifiedAt).toBe(language === 'typescript' ? undefined : '2026-12-23');
-    // Not every media source opened on that day (R-J627).
-    expect(preset(language, 'media').verifiedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // The earlier dates stay: not every media source opened on 2026-12-23 (R-J627).
+    expect(preset(language, 'media').verifiedAt).toBe(language === 'python' ? '2026-12-19' : '2026-12-20');
   });
 });

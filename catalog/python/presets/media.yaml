@@ -33,11 +33,11 @@ notes:
       відтворення з Widevine, PlayReady чи FairPlay. Перевірки Widevine запускайте у фірмових збірках (каналах) Chrome
       чи Edge, PlayReady — в Edge на Windows, FairPlay — у Safari на macOS чи iOS. Інший варіант — справжні пристрої.
       Щоразу працюйте з тестовим сервером ліцензій постачальника DRM. Для Chrome чи Edge запускайте pytest --browser
-      chromium --browser-channel chrome (або msedge). Через типовий аргумент Playwright --disable-component-update
-      Widevine може бути недоступним навіть у фірмових Chrome і Edge: для перевірок Widevine додайте
+      chromium --browser-channel chrome (або msedge). Widevine може бути недоступним навіть у фірмових Chrome і Edge
+      через типовий аргумент Playwright --disable-component-update: для перевірок Widevine додайте
       "ignore_default_args": ["--disable-component-update"] до словника, який фікстура browser_type_launch_args повертає
       для chromium. Час запуску відтворення й повторну буферизацію вимірюйте за подіями плеєра або через сервіс із
-      реальними пристроями, а не модульними тестами.
+      реальними пристроями, а не за допомогою модульних тестів.
   - en: >-
       Smart TVs and set-top boxes (Tizen, webOS, Roku, tvOS) need the vendors' SDKs and tools and are not covered here;
       Android TV and Fire TV apps need Appium, which is not part of the Python catalog.
