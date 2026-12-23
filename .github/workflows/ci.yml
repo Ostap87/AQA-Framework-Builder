@@ -1,7 +1,9 @@
 name: ci
 
 on:
+  # A pull request branch runs once, through pull_request; push runs only for main (the merge result).
   push:
+    branches: [main]
   pull_request:
 
 permissions:

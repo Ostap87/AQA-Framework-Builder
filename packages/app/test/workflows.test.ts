@@ -35,6 +35,12 @@ describe('pages workflow', () => {
 });
 
 describe('ci workflow', () => {
+  it('runs a pull request branch once: push only for main, every pull request (C-12)', () => {
+    const on = (workflow('ci.yml') as unknown as { on: Record<string, unknown> }).on;
+    expect(on['push']).toEqual({ branches: ['main'] });
+    expect(on).toHaveProperty('pull_request');
+  });
+
   it('runs the TypeScript combos of the harness with Chrome on ubuntu and Edge on windows (plan 7a R-T8)', () => {
     const harness = workflow('ci.yml').jobs['harness']!.steps.find(runsHarness) as { env?: Record<string, string> };
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
