@@ -2166,6 +2166,7 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 
 Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs and Surefire reports{{#if has.serenity}} and the
 Serenity results{{/if}}{{#if has.extentreports}}{{#if has.chaintest}}, the ExtentReports and ChainTest reports{{else}}, the ExtentReports report{{/if}}{{else if has.chaintest}}, the ChainTest report{{/if}}{{#unless has.serenity}}{{#if (or has.playwright has.selenium has.selenide)}} and the failure screenshots and page sources{{/if}}{{/unless}} (`test-logs`) as artifacts.
+The summary page of each run shows the passed, failed and skipped counts of the Surefire reports and the names of the failed tests.
 {{#if has.qualityChecks}}
 The `quality` job runs the code checks on pull requests and manual runs.
 {{/if}}

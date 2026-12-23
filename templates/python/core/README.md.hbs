@@ -1488,7 +1488,8 @@ On every change the CI configuration:
 
 Every night it runs the full suite (`{{py.pm.ciRun}}pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
 CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/if}}{{#if has.allurePytest}}, `allure-results/`{{/if}} are kept as artifacts. The first lines of
-each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
+each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.{{#if has.githubActions}} On GitHub Actions the summary
+page of a run also shows the passed, failed and skipped counts of the JUnit results and the names of the failed tests.{{/if}}
 {{#if py.ciPythonPinText}}
 Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there too when you change `.python-version`.
 {{/if}}

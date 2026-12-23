@@ -1816,7 +1816,8 @@ otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the brow
 `{{@root.pm.run}} format:check`{{/if}}{{#if checks.knip}}, `{{@root.pm.run}} knip`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
 results (`test-results/junit.xml`) go to the CI's test view, and {{#if has.playwrightTest}}`playwright-report/`, {{/if}}`test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
-Chosen CI: {{stepOptions.ci}}.
+Chosen CI: {{stepOptions.ci}}.{{#if has.githubActions}} On GitHub Actions the summary page of a run also shows the passed, failed and
+skipped counts of the JUnit results and the names of the failed tests.{{/if}}
 {{#if has.githubActions}}
 {{#if (or has.docker has.podman dockerTagged)}}
 
