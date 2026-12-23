@@ -405,7 +405,7 @@ GitLab, Bitbucket and CircleCI, `latest_logs/` artifacts with SeleniumBase). The
 Python combo with `"expect.a11y": true` and fails when it executes no test. Combos: `py-selenium-axe-single`,
 `py-seleniumbase-axe-poetry-multi`.
 
-**C# plan 10a.** An option of `catalog/csharp/` has `artifacts: []` and lists its NuGet packages in `nuget: [{ id,
+**C# plans 10a and 10b.** An option of `catalog/csharp/` has `artifacts: []` and lists its NuGet packages in `nuget: [{ id,
 version }]` of its variant, with exact NuGet ids; `fb validate` rejects an id of the deny-list in
 `packages/engine/src/nuget.ts` (for example FluentAssertions, Moq or the MSTest metapackage), and the generator rejects
 a package of the .NET shared framework and two versions of one id. The generator (`packages/generator/src/csharp/`)
@@ -414,10 +414,11 @@ without versions), the `.csproj` and the `.slnx` in code; everything else comes 
 Generated code must build with `-warnaserror` and pass `dotnet format --verify-no-changes`: the harness runs both on every
 `cs-*` combo, then the NuGet licence audit (`harness/nuget-licence-audit.mjs`: SPDX expressions of the allow-list, a
 licence file only with the SHA-256 of a known text in `LICENCE_FILES`, a licence URL only when `LICENCE_URLS` lists it),
-a smoke run (`Category=Smoke`) and a full run, counted from the JUnit XML. A new package with a licence file needs its
-hash there, after reading the text. Plan 10a supports single-structure projects, NUnit 4, GitHub and GitHub Actions
-only; `fb freshness`, `fb metrics`, `fb status` and `fb upgrade` refuse C# until plan 10i (NuGet). Run the combos
-locally with a .NET 10 SDK (`dotnet` on PATH or `HARNESS_DOTNET`) and an installed browser (`PW_CHANNEL=msedge`; never
+a smoke run (`Category=Smoke`, with MSTest `TestCategory=Smoke`) and a full run, counted from the JUnit XML. A new package with a licence file needs its
+hash there, after reading the text. Plan 10b adds the `multi` structure (one licence audit per test project, Allure results summed over them), xUnit.net v3,
+MSTest, Selenium, .NET 11 (combos `cs-dotnet11-*`, `cs-selenium-mstest-single` need the .NET 11 SDK) and the other
+CI and VCS hosts; `fb freshness`, `fb metrics`, `fb status` and `fb upgrade` refuse C# until plan 10i (NuGet). Run the combos
+locally with a .NET 10 and 11 SDK (`dotnet` on PATH or `HARNESS_DOTNET`) and an installed browser (`PW_CHANNEL=msedge`; never
 `playwright install`); the Firefox and WebKit runs need CI or `HARNESS_PLAYWRIGHT_INSTALL=1`.
 `generate-csharp.test.ts`, `csharp-combo.test.ts` and `nuget-licence-audit.test.ts` cover the generator and the harness
 helpers.

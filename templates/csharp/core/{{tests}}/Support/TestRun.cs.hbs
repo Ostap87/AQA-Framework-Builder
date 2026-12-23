@@ -9,6 +9,7 @@ using {{cs.name}}.DemoSut;
 
 namespace {{cs.name}};
 
+{{#if cs.nunitSingle}}
 /// <summary>
 /// Runs once around all tests of the project (a set-up fixture in the root namespace): it fixes the base URL of the
 /// application under test{{#if cs.demoSut}} and, when none is configured, starts the offline demo application for the run{{/if}}{{#if has.restsharp}};
@@ -60,4 +61,52 @@ public sealed class TestRun
     public static void Stop() => demo?.Dispose();
 {{/if}}
 }
+{{else}}
+/// <summary>
+/// The run of the tests{{#if cs.multi}} of a test project{{/if}}: Support/TestRunHooks.cs of {{#if cs.multi}}every{{else}}the{{/if}} test project starts it before the first
+/// test{{#if (or has.restsharp cs.demoSut)}} and stops it after the last{{/if}}. It fixes the base URL of the application under test{{#if cs.demoSut}} and, when none is
+/// configured, starts the offline demo application for the run{{/if}}{{#if has.restsharp}}; afterwards it disposes the shared RestSharp client{{/if}}.
+/// </summary>
+public static class TestRun
+{
+{{#if cs.demoSut}}
+    private static DemoServer? demo;
+
+{{/if}}
+    /// <summary>The base URL of the application under test, without a trailing slash.</summary>
+    public static string BaseUrl { get; private set; } = "";
+
+    public static void Start()
+    {
+        var configured = TestSettings.Current.BaseUrl.TrimEnd('/');
+{{#if cs.demoSut}}
+        if (configured.Length == 0)
+        {
+            demo = new DemoServer();
+            configured = demo.Url;
+        }
+{{else}}
+        if (configured.Length == 0)
+        {
+            throw new InvalidOperationException("Set BaseUrl in appsettings.json or the TEST_BASEURL variable.");
+        }
+{{/if}}
+        BaseUrl = configured;
+    }
+{{#if (and has.restsharp cs.demoSut)}}
+
+    public static void Stop()
+    {
+        RestClientFactory.DisposeShared();
+        demo?.Dispose();
+    }
+{{else if has.restsharp}}
+
+    public static void Stop() => RestClientFactory.DisposeShared();
+{{else if cs.demoSut}}
+
+    public static void Stop() => demo?.Dispose();
+{{/if}}
+}
+{{/if}}
 {{/if}}

@@ -1,0 +1,70 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Xunit Api Multi",
+    "artifactId": "cs-xunit-api-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csxunitapimulti",
+    "version": "0.1.0",
+    "description": "API tests only on xUnit v3 in a framework library and a test project, with the English tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dependabot"
+    ],
+    "infrastructure": [],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 2,
+    "smokeTestsMax": 2,
+    "fullTestsMin": 6,
+    "fullTestsMax": 6,
+    "fullRunExceedsSmoke": true
+  }
+}

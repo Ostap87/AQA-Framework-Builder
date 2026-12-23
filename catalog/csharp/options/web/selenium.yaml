@@ -1,0 +1,68 @@
+id: selenium
+step: web
+name: Selenium WebDriver
+summary:
+  en: >-
+    Browser tests with Selenium.WebDriver and Selenium.Support 4.55.0: a DriverFactory that starts Chrome, Edge or
+    Firefox through Selenium Manager, a base test with a new driver per test, page objects and a page component for the
+    demo pages, a login test in the Smoke category and a screenshot with the page source when a test fails.
+  uk: >-
+    Браузерні тести з Selenium.WebDriver і Selenium.Support 4.55.0: DriverFactory, який запускає Chrome, Edge чи Firefox
+    через Selenium Manager, базовий тест із новим драйвером на кожен тест, page object і компонент сторінки для
+    демосторінок, тест входу в категорії Smoke і знімок екрана з кодом сторінки, коли тест падає.
+details:
+  en: >-
+    Why chosen: Selenium WebDriver is the W3C standard of browser automation, drives the real Chrome, Edge and Firefox,
+    and is what most existing UI suites, Selenium Grid and the cloud browser farms speak. Selenium Manager, built into
+    the package, finds the installed browser and downloads the matching driver on the first run. What is generated:
+    Support/DriverFactory.cs (the BROWSER variable picks chrome, edge or firefox; headless, the window size and locale of the settings, the CI
+    flags of Chrome in containers), Support/BaseTest.cs (a new driver per test, a screenshot and the page source on
+    failure), Pages/BasePage.cs with explicit waits (WebDriverWait), Pages/HomePage.cs, Pages/LoginPage.cs,
+    Pages/Components/LoginForm.cs, Steps/LoginSteps.cs and the web tests. Apache-2.0. When not: you start a new suite
+    (Playwright waits automatically and needs no installed browser), you need WebKit, or the project tests APIs only.
+  uk: >-
+    Чому обирають: Selenium WebDriver — стандарт W3C для автоматизації браузерів, керує справжніми Chrome, Edge і
+    Firefox, і саме його розуміє більшість наявних UI-наборів, Selenium Grid і хмарні ферми браузерів. Selenium Manager,
+    вбудований у пакет, знаходить встановлений браузер і на першому запуску завантажує відповідний драйвер. Що
+    генерується: Support/DriverFactory.cs (змінна BROWSER обирає chrome, edge чи firefox; headless, розмір вікна й локаль з налаштувань,
+    прапорці CI для Chrome у контейнерах), Support/BaseTest.cs (новий драйвер на кожен тест, знімок екрана й код
+    сторінки при падінні), Pages/BasePage.cs з явними очікуваннями (WebDriverWait), Pages/HomePage.cs,
+    Pages/LoginPage.cs, Pages/Components/LoginForm.cs, Steps/LoginSteps.cs і вебтести. Apache-2.0. Коли не підходить:
+    ви починаєте новий набір (Playwright чекає автоматично й не потребує встановленого браузера), потрібен WebKit або
+    проєкт тестує лише API.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: Selenium is Apache-2.0; Google Chrome and Microsoft Edge, which it drives, are proprietary freeware.
+    uk: Selenium — Apache-2.0; Google Chrome і Microsoft Edge, якими він керує, — пропрієтарне безкоштовне ПЗ.
+constraints:
+  - type: conflictsWith
+    options: [playwright]
+    reason:
+      en: One web engine per project; Selenium and Playwright both drive the browser of the web tests.
+      uk: Один вебрушій на проєкт; і Selenium, і Playwright керують браузером вебтестів.
+    fixStep: web
+default: false
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.55.0
+    artifacts: []
+    nuget:
+      - id: Selenium.WebDriver
+        version: 4.55.0
+      - id: Selenium.Support
+        version: 4.55.0
+templates: [web-selenium]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/Selenium.WebDriver/4.55.0
+  - https://www.nuget.org/packages/Selenium.Support/4.55.0
+  - https://www.selenium.dev/documentation/selenium_manager/
+  - https://www.selenium.dev/documentation/test_practices/encouraged/page_object_models/
+docsUrl: https://www.selenium.dev/documentation/webdriver/
+githubRepo: SeleniumHQ/selenium

@@ -1,7 +1,13 @@
-# Runs the NUnit suite on .NET {{runtimeVersion}} (global.json):
-# - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter Category=Smoke)
+# Runs the {{cs.runnerTitle}} suite on .NET {{runtimeVersion}} (global.json):
+# - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
 # - nightly at 02:00 UTC: the full suite (dotnet test)
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
+{{#if has.gitleaks}}
+# - pull requests and manually: the secret scan of the git history with gitleaks (the secrets job)
+{{/if}}
+{{#if has.docker}}
+# - nightly and manually: docker compose config, docker build (the docker job)
+{{/if}}
 {{#if cs.browsers.matrix}}
 # Every run repeats the tests in each browser: {{cs.browsers.title}}.
 {{/if}}
@@ -22,7 +28,7 @@ on:
 {{/each}}
         default: '{{defaultEnv}}'
       suite:
-        description: 'Test suite: smoke (dotnet test --filter Category=Smoke) or full (dotnet test)'
+        description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test)'
         type: choice
         options:
           - smoke
@@ -52,8 +58,10 @@ jobs:
         include:
 {{#each cs.browsers.targets}}
           - browser: {{id}}
+{{#if @root.cs.playwrightWeb}}
             install: {{install}}
             settings: '{{runSettings}}'
+{{/if}}
 {{/each}}
 {{/if}}
     env:
@@ -62,6 +70,10 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_NOLOGO: '1'
       TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
+{{#if cs.selenium}}
+      # The browser of DriverFactory: the runner image has it and its driver, Selenium Manager finds both.
+      BROWSER: {{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.id}}{{/if}}
+{{/if}}
 {{#if has.playwright}}
       PLAYWRIGHT_BROWSERS_PATH: $\{{ github.workspace }}/.ms-playwright
 {{/if}}
@@ -87,8 +99,10 @@ jobs:
       - name: Restore the packages
         run: dotnet restore
 
+      # Only the nightly and manual runs fill the caches (the browser cache too): a pull request, whose code may be untrusted,
+      # reads them but does not write them.
       - name: Save the NuGet cache
-        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        if: steps.nuget-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
         uses: actions/cache/save@v6
         with:
           path: ~/.nuget/packages
@@ -104,20 +118,21 @@ jobs:
 {{/if}}
 {{#if has.playwright}}
 
-      # The browsers of Microsoft.Playwright {{cs.playwrightVersion}}: a new version needs new browsers, hence the version in the key.
+      # The browsers of the Microsoft.Playwright version of Directory.Packages.props: a new version needs new browsers,
+      # hence the hash of that file in the key (an update of another package downloads the browsers once more).
       - name: Restore the browser cache
         id: browser-cache
         uses: actions/cache/restore@v6
         with:
           path: .ms-playwright
-          key: playwright-$\{{ runner.os }}-{{cs.playwrightVersion}}-{{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.id}}{{/if}}
+          key: playwright-$\{{ runner.os }}-$\{{ hashFiles('Directory.Packages.props') }}-{{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.id}}{{/if}}
 
       - name: Install {{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.title}}{{/if}} and its system libraries
         shell: pwsh
         run: ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
 
       - name: Save the browser cache
-        if: steps.browser-cache.outputs.cache-hit != 'true'
+        if: steps.browser-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
         uses: actions/cache/save@v6
         with:
           path: .ms-playwright
@@ -128,9 +143,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$SUITE" = full ]; then set --; else set -- --filter Category=Smoke; fi
+          if [ "$SUITE" = full ]; then set --; else set -- --filter {{cs.attrs.smokeFilter}}; fi
           # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the job.
-          dotnet test --no-build --blame-hang-timeout 5m "$@"{{#if cs.browsers.matrix}} -- $\{{ matrix.settings }}{{/if}}
+          dotnet test --no-build --blame-hang-timeout 5m "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}} -- $\{{ matrix.settings }}{{/if}}{{/if}}
 
       - name: Upload the reports
         if: always()
@@ -138,12 +153,55 @@ jobs:
         with:
           name: test-reports{{#if cs.browsers.matrix}}-$\{{ matrix.browser }}{{/if}}
           path: |
-            **/TestResults/
-{{#if has.allure}}
-            **/allure-results/
-{{/if}}
-            **/logs/
+{{#each cs.ci.reports}}
+            {{this}}
+{{/each}}
           if-no-files-found: ignore
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.
           retention-days: 7
+{{#if has.docker}}
+
+  # The Docker checks run nightly and on manual runs, not on pull requests. docker compose config validates compose.yaml
+  # and docker build builds the image of the Dockerfile under a local tag (never pushed): a project file the Dockerfile
+  # does not copy, or a base image Playwright cannot install the browsers on, fails here.
+  docker:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate compose.yaml
+        run: docker compose config -q
+
+      - name: Build the image of the Dockerfile
+        run: docker build -t {{cs.imageName}}:ci .
+{{/if}}
+{{#if has.gitleaks}}
+
+  # The secret scan reads the whole git history with gitleaks (the pinned release binary, checksum checked; .gitleaks.toml
+  # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
+  secrets:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan the git history for secrets (gitleaks 8.30.1)
+        run: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+          "$dir/gitleaks" git --redact --verbose --no-banner .
+{{/if}}

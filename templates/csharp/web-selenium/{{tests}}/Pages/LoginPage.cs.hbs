@@ -1,0 +1,18 @@
+{{#if project.includeExamples}}
+using {{cs.name}}.Pages.Components;
+using OpenQA.Selenium;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>The login page of the demo application (Page Object) with its form as a page component.</summary>
+public sealed class LoginPage(IWebDriver driver) : BasePage(driver)
+{
+    protected override string RelativeUrl => "/login.html";
+
+    public LoginForm Form => new(Visible(By.Id("login-form")));
+
+    /// <summary>The result of the last submit, a welcome or an error message, once the page shows it.</summary>
+    public string Message =>
+        Wait.Until(d => d.FindElement(By.CssSelector("[role='status']")).Text is { Length: > 0 } text ? text : null)!;
+}
+{{/if}}

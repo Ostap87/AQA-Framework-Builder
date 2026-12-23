@@ -1,0 +1,129 @@
+# Bitbucket Pipelines for {{project.name}}; the steps run in the .NET {{runtimeVersion}} SDK image (global.json).
+# - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
+# - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
+# - custom pipeline "nightly-full": the full suite (dotnet test{{#if has.dotnetFormat}}, without the format check{{/if}}); schedule it in Pipelines > Schedules (for example daily)
+{{#if has.gitleaks}}
+# - pull requests: the secret scan of the git history with gitleaks (a parallel step)
+{{/if}}
+{{#if has.playwright}}
+{{#if cs.browsers.matrix}}
+# Every run repeats the tests in each browser: {{cs.browsers.title}}.
+{{/if}}
+{{/if}}
+{{#if cs.selenium}}
+# The WebDriver tests run in the Google Chrome the step installs (BROWSER=chrome); the other browsers run locally.
+{{/if}}
+image: {{cs.sdkImage}}
+
+definitions:
+  caches:
+    # The NuGet packages, a new cache when the package versions or the SDK change.
+    nuget:
+      key:
+        files:
+          - Directory.Packages.props
+          - global.json
+      path: ~/.nuget/packages
+  steps:
+    - step: &tests
+        name: Tests
+        # A hung run stops here instead of after Bitbucket's 120 minutes.
+        max-time: 30
+        caches:
+          - nuget
+        script:
+          # SUITE and ENV come from the custom pipelines; pull requests use the defaults.
+          - if [ -z "${SUITE:-}" ]; then export SUITE=smoke; fi
+          - if [ -z "${ENV:-}" ]; then export ENV={{defaultEnv}}; fi
+          - export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 TESTINGPLATFORM_TELEMETRY_OPTOUT=1
+{{#each cs.ci.build}}
+          - {{this}}
+{{/each}}
+{{#if cs.ci.format}}
+          - {{cs.ci.format}}
+{{/if}}
+{{#if cs.ci.install}}
+          # {{#if cs.browsers.chosen}}The browsers ({{cs.browsers.title}}){{else}}Playwright's Chromium{{/if}} and the Linux libraries they need (the image runs as root).
+          - {{cs.ci.install}}
+{{/if}}
+{{#if cs.ci.chrome}}
+          # Google Chrome for the WebDriver tests (Selenium Manager downloads its driver; the image runs as root).
+          - {{cs.ci.chrome}}
+{{/if}}
+          # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the step.
+          - |
+{{#each cs.ci.containerRun}}
+            {{this}}
+{{/each}}
+        # Bitbucket shows the JUnit results of the TestResults folders by itself (it reads **/TestResults/**/*.xml). It
+        # keeps the artifacts 14 days, a fixed period: traces and screenshots can hold the values the tests typed (passwords).
+        artifacts:
+{{#each cs.ci.reports}}
+          - '{{this}}**'
+{{/each}}
+{{#if has.gitleaks}}
+    # The secret scan reads the whole git history with gitleaks (the pinned release binary, checksum checked;
+    # .gitleaks.toml holds the rules). Git is told to trust the clone first, whoever owns it.
+    - step: &secrets
+        name: Secret scan
+        clone:
+          depth: full
+        script:
+          - git config --global --add safe.directory "$BITBUCKET_CLONE_DIR"
+          - |
+            (
+              set -eu
+              dir="$(mktemp -d)"
+              trap 'rm -rf "$dir"' EXIT
+              curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+              echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+              tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+              "$dir/gitleaks" git --redact --verbose --no-banner .
+            )
+{{/if}}
+
+pipelines:
+  pull-requests:
+    '**':
+{{#if has.gitleaks}}
+      - parallel:
+          - step: *tests
+          - step: *secrets
+{{else}}
+      - step: *tests
+{{/if}}
+  custom:
+    run-tests:
+      - variables:
+          - name: SUITE
+            default: smoke
+            allowed-values:
+              - smoke
+              - full
+          - name: ENV
+            default: '{{defaultEnv}}'
+            allowed-values:
+{{#each project.environments}}
+              - '{{this}}'
+{{/each}}
+      - step: *tests
+    nightly-full:
+      - step:
+          <<: *tests
+          name: Nightly full run
+          # SUITE=full is set in the script, so a scheduled run needs no variables{{#if cs.ci.format}}; the format check is left to the pull requests{{/if}}.
+          script:
+            - export SUITE=full ENV={{defaultEnv}} DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 TESTINGPLATFORM_TELEMETRY_OPTOUT=1
+{{#each cs.ci.build}}
+            - {{this}}
+{{/each}}
+{{#if cs.ci.install}}
+            - {{cs.ci.install}}
+{{/if}}
+{{#if cs.ci.chrome}}
+            - {{cs.ci.chrome}}
+{{/if}}
+            - |
+{{#each cs.ci.containerRun}}
+              {{this}}
+{{/each}}
