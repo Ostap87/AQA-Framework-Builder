@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import {{project.basePackage}}.core.DemoSut;
 import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.tests.support.LoopbackPorts;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
@@ -100,7 +101,8 @@ class PlaywrightServerContainerTest {
     @DisplayName("a browser on the Playwright server opens the demo login page")
     void remoteBrowserOpensLoginPage() {
 {{/if}}
-        String endpoint = "ws://" + server.getHost() + ":" + server.getMappedPort(SERVER_PORT) + "/";
+        // The server starts a browser for anyone: with a local Docker engine its port is on 127.0.0.1 only (LoopbackPorts).
+        String endpoint = "ws://" + LoopbackPorts.host(server) + ":" + server.getMappedPort(SERVER_PORT) + "/";
         try (Playwright playwright = Playwright.create()) {
             Browser browser = playwright.chromium().connect(endpoint);
             Page page = browser.newPage();

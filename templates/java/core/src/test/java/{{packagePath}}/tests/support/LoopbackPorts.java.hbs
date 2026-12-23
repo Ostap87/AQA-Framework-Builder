@@ -1,0 +1,76 @@
+{{!-- Only in the tests modules that start a container; the condition is the same as in the registration (META-INF/services). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if (or here.testcontainers here.[kafka-clients] here.rabbitmq here.toxiproxy here.zap here.[selenium-grid] here.[playwright-server] (and primaryTests (or has.keycloak has.hashicorpVault)))}}
+package {{project.basePackage}}.tests.support;
+
+import com.github.dockerjava.api.command.CreateContainerCmd;
+import com.github.dockerjava.api.model.HostConfig;
+import com.github.dockerjava.api.model.Ports;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.ContainerState;
+import org.testcontainers.core.CreateContainerCmdModifier;
+
+/**
+ * Publishes the ports of every Testcontainers container on 127.0.0.1 only, so that other machines in the network cannot
+ * reach the databases, brokers and servers of the tests (most have a well-known password or none). Docker would publish
+ * them on every network interface.
+ *
+ * <p>There is nothing to call: Testcontainers finds the class through
+ * {@code META-INF/services/org.testcontainers.core.CreateContainerCmdModifier} and applies it to each container it
+ * creates, your own and its helpers (Ryuk, sshd) included. A port that already names a host address keeps it. With a
+ * remote Docker engine nothing changes: the tests reach the ports from another machine.
+ */
+public final class LoopbackPorts implements CreateContainerCmdModifier {
+
+    private static final String LOOPBACK = "127.0.0.1";
+    /** Files that Docker and Podman create in every container. */
+    private static final List<String> CONTAINER_MARKERS = List.of("/.dockerenv", "/run/.containerenv");
+
+    @Override
+    public CreateContainerCmd modify(CreateContainerCmd command) {
+        HostConfig hostConfig = command.getHostConfig();
+        if (hostConfig != null && hostConfig.getPortBindings() != null && localEngine()) {
+            Ports ports = new Ports();
+            hostConfig.getPortBindings().getBindings().forEach((exposedPort, bindings) -> {
+                for (Ports.Binding binding : bindings) {
+                    ports.bind(exposedPort, onLoopback(binding));
+                }
+            });
+            hostConfig.withPortBindings(ports);
+        }
+        return command;
+    }
+
+    /**
+     * The address for a client that is not a Java one or gets a URL built by the test: 127.0.0.1 when the ports are
+     * published there ({@code localhost} may mean ::1 to such a client), otherwise the address of the Docker engine.
+     */
+    public static String host(ContainerState container) {
+        return localEngine() ? LOOPBACK : container.getHost();
+    }
+
+    private static Ports.Binding onLoopback(Ports.Binding binding) {
+        String hostIp = binding.getHostIp();
+        return hostIp == null || hostIp.isEmpty() ? new Ports.Binding(LOOPBACK, binding.getHostPortSpec()) : binding;
+    }
+
+    /**
+     * Whether the Docker engine runs on this machine, so that 127.0.0.1 of the engine is this machine: Testcontainers
+     * reaches it on localhost, it is not Testcontainers Cloud (whose agent also listens on localhost, while the containers
+     * run elsewhere), and these tests do not run in a container.
+     */
+    private static boolean localEngine() {
+        DockerClientFactory docker = DockerClientFactory.instance();
+        String host = docker.dockerHostIpAddress();
+        return ("localhost".equals(host) || LOOPBACK.equals(host))
+            && !String.valueOf(docker.getInfo().getServerVersion()).contains("testcontainerscloud")
+            && CONTAINER_MARKERS.stream().map(Path::of).noneMatch(Files::exists);
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}

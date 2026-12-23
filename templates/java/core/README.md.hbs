@@ -1012,6 +1012,16 @@ the IDE. Parallel execution is off.
 {{else}}
 Parallel execution is off; enable it in `src/test/resources/junit-platform.properties`.
 {{/if}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if (or has.dockerTests has.zap)}}
+
+With a local Docker engine the containers of the tests publish their ports on 127.0.0.1 only: Testcontainers applies
+`tests.support.LoopbackPorts` to every container that the module creates. With a remote engine or Testcontainers Cloud
+the ports stay on every interface of that engine.
+{{/if}}
+{{/if}}
+{{/unless}}
 {{#if has.cucumber}}
 
 ## BDD with Cucumber
