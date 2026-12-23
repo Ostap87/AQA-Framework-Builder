@@ -1,5 +1,9 @@
+import lzString from 'lz-string';
 import { expect, test } from '@playwright/test';
 import { buildButton, download, exportSelection, nextToProject, openApp } from './helpers.ts';
+
+// lz-string is CommonJS: Node (the test runner) gives it as the default export only.
+const { decompressFromEncodedURIComponent } = lzString;
 
 /**
  * D2: the app runs entirely in the browser. Every request made during a full session must go to the
@@ -27,6 +31,21 @@ test('a full session makes no request outside the app origin', async ({ page, co
   expect(exported.fileName).toBe('privacy-check-selection.json');
   await page.getByRole('button', { name: 'Copy link', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'The link to this selection was copied.' })).toBeVisible();
+
+  // Plan y4a: what stays in this browser (three localStorage entries, nothing else), and what leaves it on request (the
+  // link and the export): the selection only, without the visited steps and the learning-mode preference.
+  expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(['fb.languages.v1', 'fb.learning.v1', 'fb.state.v1']);
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+  expect(await context.cookies()).toEqual([]);
+  const saved = await page.evaluate(() => localStorage.getItem('fb.state.v1'));
+  expect((JSON.parse(saved!) as { visited: string[] }).visited).toContain('project');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const shared = JSON.parse(decompressFromEncodedURIComponent(link.slice(link.indexOf('#cfg=') + '#cfg='.length))) as object;
+  expect(Object.keys(shared).sort()).toEqual(['choices', 'project', 'structure']);
+  expect(shared).toEqual(exported.selection);
+  const envelope = JSON.parse(exported.bytes.toString('utf8')) as object;
+  expect(Object.keys(envelope).sort()).toEqual(['catalogVersion', 'format', 'formatVersion', 'selection']);
+  for (const text of [JSON.stringify(shared), exported.bytes.toString('utf8')]) expect(text).not.toMatch(/visited|"learning"|fb\.learning/);
 
   const local = (url: string) => url.startsWith('data:') || url.startsWith('blob:');
   const network = requests.filter((url) => !local(url));
