@@ -9,14 +9,16 @@ using {{cs.name}}.Support;
 namespace {{cs.name}}.Tests.Api;
 
 /// <summary>API tests of the users endpoints through the Playwright request API (no browser).</summary>
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class PlaywrightUsersApiTests : ApiBaseTest
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task GetsAnExistingUser()
     {
         var response = await new PlaywrightUsersClient(Request).GetUserAsync(1);
@@ -26,6 +28,12 @@ public sealed class PlaywrightUsersApiTests : ApiBaseTest
         response.Status.Should().Be(200);
         user.Should().NotBeNull();
         user!.Username.Should().Be("demo-user");
+{{else if cs.xunit}}
+        Assert.Equal(200, response.Status);
+        Assert.Equal("demo-user", user?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(200, response.Status);
+        Assert.AreEqual("demo-user", user?.Username);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -35,7 +43,7 @@ public sealed class PlaywrightUsersApiTests : ApiBaseTest
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -51,6 +59,14 @@ public sealed class PlaywrightUsersApiTests : ApiBaseTest
         created.Should().NotBeNull();
         created!.Id.Should().BePositive();
         created.Username.Should().Be(user.Username);
+{{else if cs.xunit}}
+        Assert.Equal(201, response.Status);
+        Assert.True(created?.Id > 0, "the new user gets a positive id");
+        Assert.Equal(user.Username, created?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(201, response.Status);
+        Assert.IsTrue(created?.Id > 0, "the new user gets a positive id");
+        Assert.AreEqual(user.Username, created?.Username);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -61,7 +77,7 @@ public sealed class PlaywrightUsersApiTests : ApiBaseTest
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -71,6 +87,10 @@ public sealed class PlaywrightUsersApiTests : ApiBaseTest
 
 {{#if has.awesomeAssertions}}
         response.Status.Should().Be(404);
+{{else if cs.xunit}}
+        Assert.Equal(404, response.Status);
+{{else if cs.mstest}}
+        Assert.AreEqual(404, response.Status);
 {{else}}
         Assert.That(response.Status, Is.EqualTo(404));
 {{/if}}

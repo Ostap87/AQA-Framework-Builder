@@ -1,0 +1,23 @@
+{{#if project.includeExamples}}
+using OpenQA.Selenium;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>The home page of the demo application (Page Object).</summary>
+public sealed class HomePage(IWebDriver driver) : BasePage(driver)
+{
+    protected override string RelativeUrl => "/";
+
+    public IWebElement Title => Visible(By.Id("title"));
+
+    public IWebElement LoginLink => Visible(By.Id("login-link"));
+
+    public LoginPage OpenLogin()
+    {
+        LoginLink.Click();
+        var login = new LoginPage(Driver);
+        login.WaitUntilOpen();
+        return login;
+    }
+}
+{{/if}}

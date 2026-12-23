@@ -1,0 +1,52 @@
+id: retries
+step: quality
+group: retries
+name: Retries of failed tests
+summary:
+  en: >-
+    A failed test runs again, up to two more times, through the retry attribute of the runner: NUnit [Retry(3)] with
+    the exceptions of a flaky browser or network, xRetry.v3 [RetryFact(3)] with xUnit, [Retry(2)] with MSTest. Off by
+    default, so the template hides no flaky test.
+  uk: >-
+    Тест, що впав, запускається знову, ще до двох разів, через атрибут повтору раннера: NUnit [Retry(3)] з винятками
+    нестабільного браузера чи мережі, xRetry.v3 [RetryFact(3)] з xUnit, [Retry(2)] з MSTest. За замовчуванням вимкнено,
+    щоб шаблон не ховав нестабільних тестів.
+details:
+  en: >-
+    Why chosen: UI and end-to-end tests meet slow pages and short network failures that are not bugs of the
+    application; a retry keeps such a failure from failing the whole run while the test is fixed. What is generated:
+    every test method of the examples gets the retry attribute of the chosen runner, normalised to 2 repeats (3
+    attempts): NUnit [Retry(3, RetryExceptions = ...)] (NUnit retries only its assertion failures, so the attribute
+    adds PlaywrightException or WebDriverException and TimeoutException), xUnit v3 [RetryFact(3)] and [RetryTheory(3)]
+    of xRetry.v3 instead of [Fact] and [Theory], MSTest [Retry(2)]. Copy the attribute onto your new tests. When not:
+    a flaky test should fail the build until it is fixed, or the tests have no browser or network.
+  uk: >-
+    Чому обирають: UI- і наскрізні тести натрапляють на повільні сторінки й короткі збої мережі, які не є помилками
+    застосунку; повтор не дає такому збою провалити весь запуск, поки тест виправляють. Що генерується: кожен тестовий
+    метод прикладів отримує атрибут повтору обраного раннера, зведений до 2 повторів (3 спроб): NUnit [Retry(3,
+    RetryExceptions = ...)] (NUnit повторює лише провали своїх асерцій, тому атрибут додає PlaywrightException чи
+    WebDriverException і TimeoutException), xUnit v3 [RetryFact(3)] і [RetryTheory(3)] з xRetry.v3 замість [Fact] і
+    [Theory], MSTest [Retry(2)]. Копіюйте атрибут на нові тести. Коли не підходить: нестабільний тест має валити
+    збірку, доки його не виправлять, або тести не мають браузера чи мережі.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: Part of the chosen runner (xUnit v3 through xRetry.v3, MIT); no package is added.
+    uk: Частина обраного раннера (xUnit v3 — через xRetry.v3, MIT); пакет не додається.
+default: false
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://docs.nunit.org/articles/nunit/writing-tests/attributes/retry.html
+  - https://github.com/JoshKeegan/xRetry
+  - https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-writing-tests-attributes
+docsUrl: https://docs.nunit.org/articles/nunit/writing-tests/attributes/retry.html

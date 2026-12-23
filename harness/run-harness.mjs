@@ -196,6 +196,11 @@
 //   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
 //   HARNESS_DOCKER=1 the compose file and the image are checked as for TypeScript combos. `expect` keys: smokeTestsMin/Max,
 //   fullTestsMin/Max, fullRunExceedsSmoke, container.
+//   Plan 10b: the smoke filter is TestCategory=Smoke with MSTest; with `multi` the licence audit covers every test project,
+//   the runs of the solution count the tests of all of them and their allure-results together, and the browser runs use the
+//   test project that has `playwright.ps1`. Selenium combos run with BROWSER (DriverFactory) from PW_CHANNEL (msedge: edge,
+//   else chrome) unless BROWSER is set; their Firefox smoke run (BROWSER=firefox, Selenium Manager downloads the browser
+//   when it is missing) follows the download rule above.
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -204,7 +209,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
-  csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
@@ -1482,7 +1487,9 @@ async function runCsharpCombo(name) {
 /** The dotnet part of `runCsharpCombo`, in the generated project `projectDir`. */
 async function runCsharpProject({ name, expect, selection, sdk, baseEnv, projectDir, logPath, browsersDir, fail }) {
   const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
-  const env = { ...baseEnv, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir };
+  const selenium = usesSelenium(selection.choices);
+  const webDriver = selenium ? seleniumBrowser({ ...process.env, PW_CHANNEL: channel }) : undefined;
+  const env = { ...baseEnv, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir, ...(webDriver ? { BROWSER: webDriver } : {}) };
   const exec = async (args, run, runEnv = env) => {
     const outcome = await runLogged(sdk.dotnet, args, { cwd: projectDir, env: runEnv }, logPath);
     const problem = dotnetExitProblem(outcome, run);
@@ -1524,12 +1531,15 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       return { failed: fail(`the ${run} run's JUnit XML report: ${error instanceof Error ? error.message : error}`) };
     }
   };
-  const playwright = existsSync(join(projectDir, testDirs[0], 'bin', 'Debug', tfm, 'playwright.ps1'));
+  // The test project with Playwright's script: the main one, or with multi the API tests of Playwright's request API.
+  const playwrightDir = testDirs.find((dir) => existsSync(join(projectDir, dir, 'bin', 'Debug', tfm, 'playwright.ps1')));
+  const playwright = playwrightDir !== undefined;
+  const smokeFilter = csharpSmokeFilter(selection.choices);
   // The main runs use Playwright's chromium name with the PW_CHANNEL channel (Directory.Build.props), whatever the first
   // browser of the browsers step is; the other browsers get runs of their own below.
   const mainSettings = playwright ? ['Playwright.BrowserName=chromium'] : [];
   const smokeStarted = performance.now();
-  const smoke = await countedRun('smoke', { filter: 'Category=Smoke', settings: mainSettings });
+  const smoke = await countedRun('smoke', { filter: smokeFilter, settings: mainSettings });
   const smokeSeconds = Number(((performance.now() - smokeStarted) / 1000).toFixed(1));
   if (smoke.failed) return smoke.failed;
   const allure = (selection.choices?.reports ?? []).includes('allure');
@@ -1542,21 +1552,33 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   if (countProblem) return fail(countProblem);
   if (allure && full.executed > 0) {
     // Allure.NUnit writes a result per test, also for the descendants of BaseTest without an attribute of their own;
-    // without tests (no examples) it writes no folder.
-    const empty = allureDirs.find((dir) => !existsSync(dir) || readdirSync(dir).filter((f) => f.endsWith('-result.json')).length < full.executed);
-    if (empty) return fail(`allure-results holds fewer results than the ${full.executed} tests of the full run (${empty})`);
+    // without tests (no examples) it writes no folder. With multi every test project writes its own (plan 10b).
+    const results = allureDirs.reduce((sum, dir) => sum + (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('-result.json')).length : 0), 0);
+    if (results < full.executed) return fail(`allure-results holds ${results} results, fewer than the ${full.executed} tests of the full run (${allureDirs.join(', ')})`);
     counts.push('allure-results');
   }
   const downloads = csharpBrowserRuns(selection.choices);
-  if (downloads.length > 0 && playwright) {
+  if (downloads.length > 0 && selenium) {
     if (playwrightDownloadsAllowed(process.env)) {
-      const script = join(projectDir, testDirs[0], 'bin', 'Debug', tfm, 'playwright.ps1');
+      for (const other of downloads) {
+        const run = await countedRun(other, { filter: smokeFilter, runEnv: { ...env, BROWSER: other } });
+        if (run.failed) return run.failed;
+        if (run.executed !== smoke.executed) return fail(`the ${other} smoke run executed ${run.executed} tests, the smoke run ${smoke.executed}`);
+      }
+      counts.push(`smoke in ${downloads.join(', ')}`);
+    } else {
+      console.log(`  ${downloads.join(', ')} runs skipped (downloads only on CI or with HARNESS_PLAYWRIGHT_INSTALL=1)`);
+      counts.push(`${downloads.join(', ')} runs skipped`);
+    }
+  } else if (downloads.length > 0 && playwright) {
+    if (playwrightDownloadsAllowed(process.env)) {
+      const script = join(projectDir, playwrightDir, 'bin', 'Debug', tfm, 'playwright.ps1');
       // Playwright's own browsers, no channel; in the CI cache folder when there is one.
       const browserEnv = { ...env, PW_CHANNEL: '', PLAYWRIGHT_BROWSERS_PATH: downloadedBrowsersPath(process.env, browsersDir) };
       const installed = await runLogged('pwsh', playwrightInstallArgs(script, downloads), { cwd: projectDir, env: browserEnv }, logPath);
       if (installed.code !== 0) return fail(installed.error ? `pwsh: ${installed.error}` : `playwright.ps1 install ${downloads.join(' ')}: exit code ${installed.code}`);
       for (const browser of downloads) {
-        const run = await countedRun(browser, { filter: 'Category=Smoke', settings: [`Playwright.BrowserName=${browser}`], runEnv: browserEnv });
+        const run = await countedRun(browser, { filter: smokeFilter, settings: [`Playwright.BrowserName=${browser}`], runEnv: browserEnv });
         if (run.failed) return run.failed;
         if (run.executed !== smoke.executed) return fail(`the ${browser} smoke run executed ${run.executed} tests, the smoke run ${smoke.executed}`);
       }
@@ -1584,7 +1606,7 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       counts.push('container check skipped');
     }
   }
-  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, smokeSeconds } };
+  return { result: 'PASS', note: `${webDriver ? `BROWSER=${webDriver}` : channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, smokeSeconds } };
 }
 
 function allCombos() {

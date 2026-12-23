@@ -1,0 +1,76 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Xunit Playwright Single",
+    "artifactId": "cs-xunit-playwright-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csxunitplaywrightsingle",
+    "version": "0.1.0",
+    "description": "Playwright on xUnit v3 with Chrome and Firefox, RestSharp, retries, Dependabot and gitleaks",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "dependabot",
+      "gitleaks",
+      "retries"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
+  }
+}
