@@ -222,6 +222,14 @@ a {
   }
 }
 
+/* Paper does not scroll: print the whole step list. */
+@media print {
+  .step-nav-wrap > .step-nav {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
 .lang-switch {
   display: inline-flex;
 }

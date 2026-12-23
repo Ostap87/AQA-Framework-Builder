@@ -45,12 +45,11 @@ function StatusText({ status }: { status: StepStatus }) {
 }
 
 /**
- * Scrolls the step list, and only it, so that the current step is inside it with a neighbour next to it. `scrollIntoView`
+ * Scrolls the step list, and only it, so that the step is inside it with a neighbour next to it. `scrollIntoView`
  * would move the page as well. The jump is instant, so there is no motion to reduce. Does nothing when the list does not
  * scroll (narrow screens) or the step is already fully inside.
  */
-function revealCurrent(list: HTMLElement): void {
-  const item = list.querySelector('[aria-current="step"]');
+function reveal(list: HTMLElement, item = list.querySelector('[aria-current="step"]')): void {
   if (item === null || list.scrollHeight <= list.clientHeight) return;
   const box = list.getBoundingClientRect();
   const { top, bottom, height } = item.getBoundingClientRect();
@@ -74,13 +73,13 @@ export function StepNav({ items, current, visited, issues, onGo }: StepNavProps)
   const listRef = useRef<HTMLElement>(null);
   const currentId = items[current]?.id;
   useEffect(() => {
-    if (listRef.current !== null) revealCurrent(listRef.current);
+    if (listRef.current !== null) reveal(listRef.current);
   }, [current, currentId]);
-  // The window or the header changed the height of the list.
+  // The window or the header changed the height of the list: a step that has the focus must not leave the view.
   useEffect(() => {
     const list = listRef.current;
     if (list === null || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => revealCurrent(list));
+    const observer = new ResizeObserver(() => reveal(list, list.querySelector(':focus') ?? undefined));
     observer.observe(list);
     return () => observer.disconnect();
   }, []);

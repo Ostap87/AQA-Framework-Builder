@@ -60,7 +60,7 @@ test('Tab brings every step fully into view, with its focus outline', async ({ p
   }
 });
 
-test('Next, Back and a reload keep the current step visible in the list; focus stays on the heading', async ({ page }) => {
+test('Next and a reload keep the current step visible in the list; focus stays on the heading', async ({ page }) => {
   await openApp(page);
   for (const title of [...STEP_TITLES.slice(1), 'Project']) {
     await nextButton(page).click();
@@ -75,7 +75,11 @@ test('Next, Back and a reload keep the current step visible in the list; focus s
   await expect(stepHeading(page)).toHaveText('Project');
   await expectCurrentVisible(page);
   expect(await page.evaluate(() => [scrollY, document.activeElement === document.body])).toEqual([0, true]);
+});
 
+test('Back keeps the current step visible in the list; focus stays on the heading', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Project').click();
   for (const title of [...STEP_TITLES].reverse()) {
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(stepHeading(page)).toHaveText(title);
@@ -90,6 +94,27 @@ test('a lower window keeps the current step visible', async ({ page }) => {
   await page.evaluate(() => scrollTo(0, 0));
   await page.setViewportSize({ width: 1280, height: 480 });
   await expectCurrentVisible(page);
+});
+
+test('a lower window keeps the focused step visible rather than the current one', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Project').click();
+  await page.evaluate(() => scrollTo(0, 0));
+  await navButton(page, STEP_TITLES[2]!).focus();
+  const height = () => stepNav(page).evaluate((el) => el.clientHeight);
+  const before = await height();
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await expect.poll(height).toBeLessThan(before);
+  // Two frames: the resize observer has run by then.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(navButton(page, STEP_TITLES[2]!)).toBeFocused();
+  expect(await position(page, ':focus')).toMatchObject({ inList: true, inWindow: true });
+});
+
+test('print shows the whole list', async ({ page }) => {
+  await openApp(page);
+  await page.emulateMedia({ media: 'print' });
+  expect(await stepNav(page).evaluate((el) => [el.scrollHeight - el.clientHeight, getComputedStyle(el).maxHeight])).toEqual([0, 'none']);
 });
 
 test('on a narrow screen the open list has its full height', async ({ page }) => {
