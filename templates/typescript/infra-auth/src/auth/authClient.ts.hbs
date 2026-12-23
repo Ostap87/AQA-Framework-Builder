@@ -198,7 +198,7 @@ export class AuthClient {
     this.#now = now;
   }
 
-  /** The provider's discovery document (fetched once; fetched again after a failure). */
+  /** The provider's discovery document (fetched once; fetched again after a failure). Frozen: its URLs were checked. */
   discovery(): Promise<Discovery> {
     this.#discovery ??= this.#fetchDiscovery().catch((error: unknown) => {
       this.#discovery = undefined;
@@ -300,14 +300,14 @@ export class AuthClient {
     // An https issuer keeps the credentials on TLS: no http endpoint, not even to a loopback host (AUTH_ALLOW_HTTP is
     // for an http test provider).
     const httpsOnly = new URL(issuer).protocol === 'https:';
-    return {
+    return Object.freeze({
       issuer: announced,
       token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`, true, httpsOnly),
       // A test sends the bearer token to it: the same rules as for the token endpoint.
       ...(typeof userinfo === 'string' && userinfo !== ''
         ? { userinfo_endpoint: this.#checkedUrl(userinfo, `the userinfo_endpoint of ${url}`, true, httpsOnly) }
         : {}),
-    };
+    });
   }
 
   async #requestToken(): Promise<CachedToken> {

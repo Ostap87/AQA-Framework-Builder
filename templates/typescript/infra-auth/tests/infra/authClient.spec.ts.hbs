@@ -359,9 +359,13 @@ test.describe('AuthClient (OIDC stub)', () => {
       userinfo_endpoint: `${issuer}/me`,
     };
     routes.set('/userinfo2/.well-known/openid-configuration', (res) => json(res, 200, JSON.stringify(valid)));
-    const discovery = await new AuthClient(settings({ issuer: `${issuer}/userinfo2` })).discovery();
+    const client = new AuthClient(settings({ issuer: `${issuer}/userinfo2` }));
+    const discovery = await client.discovery();
 
     expect(discovery.userinfo_endpoint).toBe(`${issuer}/me`);
+    // Frozen: a caller cannot replace a checked endpoint of the client.
+    expect(() => Object.assign(discovery, { token_endpoint: 'http://idp.example.test/token' })).toThrow(TypeError);
+    expect(await client.tokenEndpoint()).toBe(`${issuer}/token`);
     expect(tokenRequests).toHaveLength(0);
 
     // An https issuer does not send the credentials to http: not to another host with allowHttp (AUTH_ALLOW_HTTP), not

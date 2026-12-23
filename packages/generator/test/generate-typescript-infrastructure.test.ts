@@ -380,6 +380,16 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");
   });
 
+  it('discovery() returns a frozen document: a caller cannot replace a checked endpoint (R-T701)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain('    return Object.freeze({\n      issuer: announced,\n');
+    expect(client).toContain('Frozen: its URLs were checked. */\n  discovery(): Promise<Discovery> {');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("{ token_endpoint: 'http://idp.example.test/token' })).toThrow(TypeError);");
+    expect(spec).toContain('expect(await client.tokenEndpoint()).toBe(`${issuer}/token`);');
+  });
+
   it('errors and describeAuthSettings() show a URL up to its path, its query masked (S-3)', () => {
     const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
     const client = text(tree, 'src/auth/authClient.ts');
