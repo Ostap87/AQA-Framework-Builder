@@ -29,6 +29,8 @@ const settings = (overrides: Partial<AuthSettings> = {}): AuthSettings => ({
   audience: '',
   username: '',
   password: '',
+  // Plain http: Keycloak in development mode has no TLS, and a remote Docker engine is not localhost.
+  allowHttp: true,
   ...overrides,
 });
 
@@ -69,10 +71,12 @@ test.describe('Keycloak (container)', { tag: '@docker' }, () => {
     );
     const { userinfo_endpoint: userinfo } = await client.discovery();
 
-    const response = await fetch(userinfo!, { headers: { authorization: await client.authorization() } });
+    // A redirect is not followed: it must not take the token to another URL.
+    const authorization = await client.authorization();
+    const response = await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ preferred_username: 'tester', email: 'tester@example.com' });
-    const anonymous = await fetch(userinfo!);
+    const anonymous = await fetch(userinfo!, { redirect: 'manual' });
     expect(anonymous.status).toBe(401);
   });
 });

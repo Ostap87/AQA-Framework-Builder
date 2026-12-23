@@ -294,6 +294,114 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(tree.has(`${UI_LIB}/ui/remote/RemoteBrowser.java`)).toBe(false);
   });
 
+  it('AuthClient: an @ in the query of a URL is refused as in its path, without showing the URL (FU-6)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).toContain('|| (uri.getRawQuery() != null && uri.getRawQuery().contains("@"))');
+    expect(client).toContain('must be a plain URL, without user info, an @ after its host"');
+    const smoke = text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`);
+    expect(smoke.slice(smoke.indexOf('void urlWithUserInfoIsRefused'), smoke.indexOf('void httpOnlyToLocalhost'))).toContain(
+      '"https://svc:12?" + fake + "@idp.example.test/realms/x",',
+    );
+    expect(text(tree, 'README.md')).toContain('or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`)');
+  });
+
+  it('AuthClient: the error for an @ after the host tells how to keep a literal @ (Q-3)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    expect(text(tree, `${MAIN}/core/auth/AuthClient.java`)).toContain(
+      '+ " (percent-encode a literal @ as %40), a backslash, whitespace or control characters");',
+    );
+    expect(text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`)).toContain(
+      'assertTrue(message.contains("percent-encode a literal @ as %40"), message);',
+    );
+    expect(text(tree, 'README.md')).toContain('is refused without being echoed (percent-encode a literal `@` as `%40`)');
+  });
+
+  it('AuthClient: errors and Settings.toString() show a URL up to its path, its query masked (S-3)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).toContain('return end.find() ? url.substring(0, end.start() + 1) + "***" : url;');
+    expect(client).toContain('throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL');
+    expect(client).toContain('"Settings[issuer=" + masked(issuer) + ", tokenUrl=" + masked(tokenUrl)');
+    expect(client).not.toContain('masked(url, ');
+    const smoke = text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`);
+    expect(smoke).toContain('"/realms/stub/token?code=fake-key";');
+    expect(smoke).toContain('assertFalse(message.contains("fake-key"), message);');
+    expect(smoke).toContain('assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?***"), withQuery.toString());');
+  });
+
+  it('the README tells that only the query of a URL is masked, so a key never goes in a path segment (R2-S2)', () => {
+    expect(text(treeOf('single', { infrastructure: ['okta'] }), 'README.md')).toContain(
+      'Errors and the printed settings (`Settings.toString()`) show a URL up to its path, with the query masked: a key goes in ' +
+        'the query of `auth.token.url` (`AUTH_TOKEN_URL`) or in `AUTH_CLIENT_SECRET`, never in a path segment ' +
+        '(`https://idp/<key>/token`), which is shown as is.',
+    );
+  });
+
+  it('AuthClient: AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint elsewhere (FU-7)', () => {
+    const client = text(treeOf('single', { infrastructure: ['okta'] }), `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).toContain('URI issuer = checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);');
+    expect(client).toContain('boolean httpsOnly = "https".equalsIgnoreCase(issuer.getScheme());');
+    expect(client).toContain(
+      'return checkedUrl(endpoint, "the token_endpoint of " + url, true, httpsOnly).toString();',
+    );
+    expect(client).toContain('(LOOPBACK_HOSTS.contains(host) || settings.allowHttp())');
+  });
+
+  it('AuthClient: an https issuer cannot discover an http token endpoint, not even on a loopback host (S-4)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    expect(text(tree, 'README.md')).toContain('discovered from an https issuer stays https, even to a loopback host)');
+    const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).toContain(`        if (httpsOnly) {
+            throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL, as the issuer is");
+        }
+        if ("http".equals(scheme)`);
+    expect(client).not.toContain('an http issuer');
+  });
+
+  it('AuthClient: a network failure is not chained, its stack trace cannot print what reason() leaves out (FU-8)', () => {
+    for (const runner of ['junit6', 'testng']) {
+      const tree = treeOf('single', { runner: [runner], infrastructure: ['okta'] });
+      const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+      expect(client).toContain('"The identity provider is not reachable: " + reason(e, request.uri()));');
+      expect(client).not.toContain('reason(e, request.uri()), e)');
+      const smoke = text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`);
+      expect(smoke, runner).toContain('assertNull(error.getCause(), message);');
+      expect(smoke, runner).toMatch(/^import static org\.(?:testng\.Assert|junit\.jupiter\.api\.Assertions)\.assertNull;$/m);
+    }
+  });
+
+  it('AuthClient: the docs do not claim that the secret is read only from the environment (FU-13)', () => {
+    const tree = treeOf('single', { infrastructure: ['okta'] });
+    const client = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    expect(client).not.toContain('are read only from the environment');
+    expect(client).toContain('{@link ConfigLoader} would also read them from a system property or a {@code config/<env>} file.');
+    const readme = text(tree, 'README.md');
+    expect(readme).not.toContain('come from environment variables only');
+    expect(readme).toContain('from a `config/<env>` file, so never put them there.');
+  });
+
+  it('compose passes every AUTH_* setting of AuthClient through to the tests service (FU-14)', () => {
+    const tree = treeOf('single', { infrastructure: ['docker', 'okta'] });
+    const env = composeOf(tree).services['tests']!.environment as string[];
+    expect(env.filter((e) => e.startsWith('AUTH_'))).toEqual([
+      'AUTH_ISSUER',
+      'AUTH_TOKEN_URL',
+      'AUTH_CLIENT_ID',
+      'AUTH_CLIENT_SECRET',
+      'AUTH_SCOPE',
+      'AUTH_AUDIENCE',
+      'AUTH_USERNAME',
+      'AUTH_PASSWORD',
+      'AUTH_ALLOW_HTTP',
+    ]);
+    const settings = text(tree, `${MAIN}/core/auth/AuthClient.java`);
+    for (const key of [...settings.matchAll(/ConfigLoader\.get\("(auth\.[\w.]+)"/g)].map((m) => m[1]!)) {
+      expect(env, key).toContain(key.toUpperCase().replace(/\./g, '_'));
+    }
+    expect(composeOf(treeOf('single', { infrastructure: ['docker'] })).services['tests']!.environment).not.toContainEqual(expect.stringMatching(/^AUTH_/));
+  });
+
   it('Keycloak: the realm in infra/ and the test resources is the same file; a Docker check', () => {
     const tree = treeOf('single', { runner: ['testng'], infrastructure: ['docker', 'keycloak'] });
     const realm = text(tree, 'infra/keycloak/aqa-realm.json');
