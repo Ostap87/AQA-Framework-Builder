@@ -317,7 +317,8 @@ with warnings.catch_warnings(record=True) as caught:
             Reaper.delete_instance()
             docker_runtime.publish_port(container, 1)
     except RuntimeError:
-        assert not CREATED, CREATED
+        if CREATED:  # SystemExit prints no traceback, which would still show the RuntimeError the test looks for
+            raise SystemExit(f"still running: {CREATED}")
         raise
 assert DockerClient.create is create
 print(json.dumps({
