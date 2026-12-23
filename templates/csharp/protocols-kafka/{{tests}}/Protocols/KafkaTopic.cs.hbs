@@ -7,11 +7,17 @@ namespace {{cs.name}}.Protocols;
 /// A topic of its own for one test: <see cref="CreateAsync"/> creates it under a unique name through the admin client,
 /// <see cref="DisposeAsync"/> deletes it. Tests running in parallel never read each other's messages, the test does not
 /// depend on the broker creating topics on first use (<c>auto.create.topics.enable</c> is off on many clusters), and
-/// the broker is left as it was.
+/// the broker is left as it was. On a cluster with ACLs the test user needs Create and Delete on the topics of the
+/// prefix (a prefixed ACL such as <c>--resource-pattern-type prefixed --topic user-events-</c>), besides Write and
+/// Read on them and Read on the consumer groups.
 /// </summary>
 public sealed class KafkaTopic : IAsyncDisposable
 {
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
+
+    // The budget of a cleanup: the admin request's own timeout and a margin. A cleanup never uses the test's token,
+    // because it has to run after the test was cancelled too.
+    private static readonly TimeSpan CleanupTimeout = OperationTimeout + TimeSpan.FromSeconds(5);
 
     private readonly IAdminClient admin;
 
@@ -24,39 +30,121 @@ public sealed class KafkaTopic : IAsyncDisposable
     /// <summary>The name of the topic: the prefix and a new GUID.</summary>
     public string Name { get; }
 
-    /// <summary>Creates a topic with one partition and the broker's default replication factor.</summary>
+    /// <summary>
+    /// Creates a topic with one partition and the broker's default replication factor. If the test is cancelled or
+    /// the request fails or times out, the topic is deleted again before the error is rethrown; when that cannot be
+    /// confirmed, the error names the topic, so it can be deleted by hand.
+    /// </summary>
     public static async Task<KafkaTopic> CreateAsync(string bootstrapServers, string prefix, CancellationToken cancellationToken = default)
     {
+        // Nothing has reached the broker yet, so a test cancelled by now leaves nothing behind.
+        cancellationToken.ThrowIfCancellationRequested();
         var name = $"{prefix}-{Guid.NewGuid():N}";
         var admin = new AdminClientBuilder(new AdminClientConfig { BootstrapServers = bootstrapServers })
             .SetLogHandler((_, _) => { })
             .Build();
+
+        // A sent request cannot be called back: the broker may create the topic even after the test stops waiting.
+        var create = admin.CreateTopicsAsync(
+            [new TopicSpecification { Name = name, NumPartitions = 1, ReplicationFactor = -1 }],
+            new CreateTopicsOptions { OperationTimeout = OperationTimeout, RequestTimeout = OperationTimeout });
         try
         {
-            await admin.CreateTopicsAsync(
-                    [new TopicSpecification { Name = name, NumPartitions = 1, ReplicationFactor = -1 }],
-                    new CreateTopicsOptions { OperationTimeout = OperationTimeout, RequestTimeout = OperationTimeout })
-                .WaitAsync(OperationTimeout, cancellationToken);
+            await create.WaitAsync(OperationTimeout, cancellationToken);
             return new KafkaTopic(admin, name);
         }
-        catch
+        catch (Exception failure)
         {
-            admin.Dispose();
+            try
+            {
+                await CleanUpAfterFailedCreateAsync(admin, create, name, failure);
+            }
+            finally
+            {
+                admin.Dispose();
+            }
+
             throw;
         }
     }
 
-    /// <summary>Deletes the topic (waiting at most 30 seconds).</summary>
+    /// <summary>Deletes the topic (waiting at most 35 seconds); the error names the topic if it could not.</summary>
     public async ValueTask DisposeAsync()
     {
         try
         {
-            await admin.DeleteTopicsAsync([Name], new DeleteTopicsOptions { OperationTimeout = OperationTimeout, RequestTimeout = OperationTimeout })
-                .WaitAsync(OperationTimeout);
+            await DeleteAsync(admin, Name);
+        }
+        catch (Exception error)
+        {
+            throw new InvalidOperationException($"Could not delete the Kafka topic '{Name}': delete it by hand.", error);
         }
         finally
         {
             admin.Dispose();
+        }
+    }
+
+    // CreateAsync did not return the topic, but the create request may still have made it. Waits for the request's own
+    // answer and deletes the topic unless the broker refused to create it; throws, naming the topic, when the topic may
+    // be left behind.
+    private static async Task CleanUpAfterFailedCreateAsync(IAdminClient admin, Task create, string name, Exception failure)
+    {
+        bool? created; // null: the request had no answer in time, so nobody knows
+        try
+        {
+            await create.WaitAsync(CleanupTimeout);
+            created = true;
+        }
+        catch (CreateTopicsException)
+        {
+            created = false;
+        }
+        catch (Exception)
+        {
+            created = null;
+        }
+
+        if (created == false)
+        {
+            return;
+        }
+
+        Exception? deleteError = null;
+        var deleted = false;
+        try
+        {
+            deleted = await DeleteAsync(admin, name);
+        }
+        catch (Exception error)
+        {
+            deleteError = error;
+        }
+
+        // Clean when the topic was deleted now, or was created and is gone already. An unknown outcome with no topic
+        // to delete stays unknown: the broker may still create it.
+        if (deleted || (created == true && deleteError is null))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"Creating the Kafka topic '{name}' did not finish ({failure.Message}) and the topic may be left behind: delete it by hand if it exists.",
+            deleteError is null ? failure : new AggregateException(failure, deleteError));
+    }
+
+    // Deletes the topic within the cleanup budget; false when the broker has no such topic.
+    private static async Task<bool> DeleteAsync(IAdminClient admin, string name)
+    {
+        try
+        {
+            await admin.DeleteTopicsAsync([name], new DeleteTopicsOptions { OperationTimeout = OperationTimeout, RequestTimeout = OperationTimeout })
+                .WaitAsync(CleanupTimeout);
+            return true;
+        }
+        catch (DeleteTopicsException error) when (error.Results.TrueForAll(result => result.Error.Code == ErrorCode.UnknownTopicOrPart))
+        {
+            return false;
         }
     }
 }
