@@ -185,6 +185,19 @@ describe('every option of the catalog that brings testcontainers', () => {
     for (const tree of [gen({ nonfunctional: ['zap'] }), gen({})]) expect(text(tree, 'README.md')).not.toMatch(/publish_port|with_exposed_ports/);
   });
 
+  it('the README and publish_port say when a port stays open', () => {
+    const tree = gen({ protocols: ['kafka'] });
+    expect(text(tree, 'README.md').replace(/\s+/g, ' ')).toContain(
+      'With a remote engine, with Testcontainers Cloud, or when the tests themselves run in a container, the ports stay open on every network interface',
+    );
+    expect(text(gen({ nonfunctional: ['zap'] }), 'README.md')).not.toContain('Testcontainers Cloud');
+    const runtime = text(tree, RUNTIME).replace(/\s+/g, ' ');
+    expect(text(tree, 'README.md').replace(/\s+/g, ' ')).toContain('`publish_port` closes the port of Ryuk, the clean-up container of Testcontainers, too');
+    expect(runtime).toContain('before 28.0.0');
+    expect(runtime).toContain('A later with_exposed_ports of the same port opens it again');
+    expect(runtime).not.toContain('out of reach of the network');
+  });
+
   it('a project without testcontainers keeps docker_runtime.py without the port helpers', () => {
     expect(text(gen({ nonfunctional: ['zap'] }), RUNTIME)).not.toMatch(/publish_port|container_host|testcontainers\.core/);
     expect(gen({}).has(RUNTIME)).toBe(false);
@@ -192,9 +205,30 @@ describe('every option of the catalog that brings testcontainers', () => {
 });
 
 // docker_runtime.py runs against stand-ins of pytest and testcontainers: only the decision is under test here.
+// What docker-py 7.2.0 makes of each engine address (`DockerClient().client.api.base_url`, recorded from the real library
+// with testcontainers 4.15.0); it refuses an address that is not here.
+const ADDRESSES: Record<string, string> = {
+  '': 'http+docker://localnpipe', // Windows; http+docker://localhost elsewhere
+  'npipe:////./pipe/docker_engine': 'http+docker://localnpipe',
+  'unix:///var/run/docker.sock': 'http+docker://localhost',
+  'UNIX:///var/run/docker.sock': 'http+docker://localhost',
+  'http+unix:///var/run/docker.sock': 'http+docker://localhost',
+  'tcp://127.0.0.1:2375': 'http://127.0.0.1:2375',
+  'tcp://127.0.0.1:50321': 'http://127.0.0.1:50321',
+  'tcp://LOCALHOST:2375': 'http://LOCALHOST:2375',
+  'https://localhost:2376': 'https://localhost:2376',
+  '127.0.0.1:2375': 'http://127.0.0.1:2375',
+  'tcp://:2375': 'http://127.0.0.1:2375',
+  ':2375': 'http://127.0.0.1:2375',
+  'tcp://10.0.0.5:2376': 'http://10.0.0.5:2376',
+  '10.0.0.5:2375': 'http://10.0.0.5:2375',
+  'tcp://localhost.example:2375': 'http://localhost.example:2375',
+  'ssh://user@localhost': 'http+docker://ssh',
+  'SSH://user@127.0.0.1': 'http+docker://ssh',
+};
 const FAKES: Record<string, string> = {
   'pytest.py': '',
-  'fake.py': 'import json, os\nCASE = json.loads(os.environ["CASE"])\nCALLS = []\n',
+  'fake.py': 'import json, os\nCASE = json.loads(os.environ["CASE"])\nCALLS = []\nCREATED = {}\n',
   'testcontainers/__init__.py': '',
   'testcontainers/core/__init__.py': '',
   'testcontainers/core/config.py': `from enum import Enum
@@ -205,14 +239,46 @@ class ConnectionMode(Enum):
     gateway_ip = "gateway_ip"
     docker_host = "docker_host"
 mode = CASE.get("mode")
-testcontainers_config = SimpleNamespace(connection_mode_override=mode and ConnectionMode(mode), tc_host_override=CASE.get("override"))
+testcontainers_config = SimpleNamespace(connection_mode_override=mode and ConnectionMode(mode), tc_host_override=CASE.get("override"), ryuk_disabled=CASE.get("ryuk") == "disabled")
 `,
-  'testcontainers/core/container.py': 'class DockerContainer:\n    def __init__(self):\n        self.ports = {}\n    def get_container_host_ip(self):\n        return "ENGINE"\n',
+  'testcontainers/core/labels.py': 'SESSION_ID = "s1"\n',
+  // Reaper as in testcontainers 4.15.0: one Ryuk per process, started with a port on every interface.
+  'testcontainers/core/container.py': `from fake import CASE, CREATED
+from testcontainers.core.docker_client import DockerClient
+class DockerContainer:
+    def __init__(self):
+        self.ports = {}
+    def get_container_host_ip(self):
+        return "ENGINE"
+class Reaper:
+    _instance = None
+    @classmethod
+    def get_instance(cls):
+        if Reaper._instance is None:
+            name = "renamed" if CASE.get("ryuk") == "renamed" else "testcontainers-ryuk-s1"
+            if CASE.get("ryuk") == "past the hook":
+                CREATED[name] = {"8080": None}
+            else:
+                DockerClient.create(None, "ryuk", ports={"8080": None}, name=name)
+            DockerClient.create(None, "other", ports={"1": None}, name="other")
+            Reaper._instance = Reaper()
+        return Reaper._instance
+    @classmethod
+    def delete_instance(cls):
+        CREATED.clear()
+        Reaper._instance = None
+`,
   'testcontainers/core/utils.py': 'from fake import CASE\ndef inside_container():\n    return CASE.get("inside", False)\n',
   'testcontainers/core/docker_client.py': `from types import SimpleNamespace
-from fake import CALLS, CASE
-def get_docker_host():
-    return CASE.get("host")
+from fake import CALLS, CASE, CREATED
+def running(filters):
+    CALLS.append("list")
+    host = lambda binding: binding[0] if binding else "0.0.0.0"
+    return [
+        SimpleNamespace(ports={f"{port}/tcp": [{"HostIp": host(binding), "HostPort": "1"}] for port, binding in ports.items()})
+        for name, ports in CREATED.items()
+        if filters["name"] in name
+    ]
 def info():
     CALLS.append("info")
     if "version" not in CASE:
@@ -220,15 +286,49 @@ def info():
     return {"ServerVersion": CASE["version"]}
 class DockerClient:
     def __init__(self):
-        self.client = SimpleNamespace(info=info)
+        host = CASE.get("host", "")
+        if host not in CASE["addresses"]:
+            raise ValueError(f"Invalid bind address: {host}")
+        CALLS.append("open")
+        self.client = SimpleNamespace(
+            info=info,
+            close=lambda: CALLS.append("close"),
+            api=SimpleNamespace(base_url=CASE["addresses"][host]),
+            containers=SimpleNamespace(list=running),
+        )
+    def create(self, image, command=None, environment=None, ports=None, labels=None, name=None):
+        CREATED[name] = ports
 `,
   'run.py': `import json
+import warnings
 import docker_runtime
-from fake import CALLS
-from testcontainers.core.container import DockerContainer
+from fake import CALLS, CASE, CREATED
+from testcontainers.core.container import DockerContainer, Reaper
+from testcontainers.core.docker_client import DockerClient
+create = DockerClient.create
+if CASE.get("ryuk") == "running":
+    Reaper.get_instance()
 container = DockerContainer()
-docker_runtime.publish_port(docker_runtime.publish_port(container, 1), 2)
-print(json.dumps({"ports": container.ports, "host": docker_runtime.container_host(container), "asked": len(CALLS)}))
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    try:
+        docker_runtime.publish_port(docker_runtime.publish_port(container, 1), 2)
+        if CASE.get("ryuk") == "started again":
+            Reaper.delete_instance()
+            docker_runtime.publish_port(container, 1)
+    except RuntimeError:
+        assert not CREATED, CREATED
+        raise
+assert DockerClient.create is create
+print(json.dumps({
+    "ports": container.ports,
+    "host": docker_runtime.container_host(container),
+    "asked": CALLS.count("info"),
+    "containers": CREATED,
+    "checks": CALLS.count("list"),
+    "warnings": [str(warning.message) for warning in caught],
+}))
+assert CALLS.count("open") == CALLS.count("close"), CALLS
 `,
 };
 const PYTHON = ['python3', 'python', 'py'].find(
@@ -246,10 +346,14 @@ describe.skipIf(PYTHON === undefined && !process.env['CI'])('_local_engine', () 
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  const run = (input: object): unknown => {
-    const child = spawnSync(PYTHON ?? 'python3', ['-B', 'run.py'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CASE: JSON.stringify(input) } });
+  const run = (input: object): Record<string, unknown> => {
+    const child = spawnSync(PYTHON ?? 'python3', ['-B', 'run.py'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CASE: JSON.stringify({ addresses: ADDRESSES, ...input }) } });
     if (child.status !== 0) throw new Error(child.stderr || String(child.error));
     return JSON.parse(child.stdout);
+  };
+  const decision = (input: object): unknown => {
+    const { ports, host, asked } = run(input);
+    return { ports, host, asked };
   };
   const loopback = { '1': ['127.0.0.1', null], '2': ['127.0.0.1', null] };
   const everyInterface = { '1': null, '2': null };
@@ -261,9 +365,16 @@ describe.skipIf(PYTHON === undefined && !process.env['CI'])('_local_engine', () 
     ['a named pipe', { host: 'npipe:////./pipe/docker_engine' }],
     ['a socket', { host: 'unix:///var/run/docker.sock' }],
     ['TCP on 127.0.0.1', { host: 'tcp://127.0.0.1:2375' }],
+    ['TCP on LOCALHOST', { host: 'tcp://LOCALHOST:2375' }],
+    ['https on localhost', { host: 'https://localhost:2376' }],
+    ['an address without a scheme', { host: '127.0.0.1:2375' }],
+    ['TCP without a host', { host: 'tcp://:2375' }],
+    ['a port only', { host: ':2375' }],
+    ['a socket with http+unix', { host: 'http+unix:///var/run/docker.sock' }],
+    ['a socket in capitals', { host: 'UNIX:///var/run/docker.sock' }],
     ['TC_HOST=localhost', { override: 'localhost' }],
   ])('%s is local and is asked for its version once', (_, input) => {
-    expect(run({ ...input, version: '29.1.3' })).toEqual({ ports: loopback, host: '127.0.0.1', asked: 1 });
+    expect(decision({ ...input, version: '29.1.3' })).toEqual({ ports: loopback, host: '127.0.0.1', asked: 1 });
   });
 
   it.each([
@@ -271,20 +382,58 @@ describe.skipIf(PYTHON === undefined && !process.env['CI'])('_local_engine', () 
     ['a socket', { host: 'unix:///var/run/docker.sock' }],
     ['the default engine', {}],
   ])('Testcontainers Cloud is not local, reached through %s', (_, input) => {
-    expect(run({ ...input, version: CLOUD })).toEqual({ ports: everyInterface, host: 'ENGINE', asked: 1 });
+    expect(decision({ ...input, version: CLOUD })).toEqual({ ports: everyInterface, host: 'ENGINE', asked: 1 });
   });
 
   it.each([
     ['a TCP engine elsewhere', { host: 'tcp://10.0.0.5:2376' }],
+    ['an engine elsewhere without a scheme', { host: '10.0.0.5:2375' }],
+    ['a name that only starts with localhost', { host: 'tcp://localhost.example:2375' }],
     ['ssh', { host: 'ssh://user@localhost' }],
+    ['ssh in capitals', { host: 'SSH://user@127.0.0.1' }],
     ['another TC_HOST', { override: 'docker.example' }],
     ['another connection mode', { mode: 'gateway_ip' }],
     ['tests in a container', { inside: true }],
   ])('%s is not local and is not asked', (_, input) => {
-    expect(run({ ...input, version: '29.1.3' })).toEqual({ ports: everyInterface, host: 'ENGINE', asked: 0 });
+    expect(decision({ ...input, version: '29.1.3' })).toEqual({ ports: everyInterface, host: 'ENGINE', asked: 0 });
+  });
+
+  it('an address that docker-py refuses is an error, not an open port', () => {
+    expect(() => run({ host: 'localhost:2375', version: '29.1.3' })).toThrow('Invalid bind address: localhost:2375');
   });
 
   it('an engine on this machine that does not tell its version counts as local: the ports stay closed to the network', () => {
-    expect(run({ host: 'tcp://127.0.0.1:2375' })).toEqual({ ports: loopback, host: '127.0.0.1', asked: 1 });
+    expect(decision({ host: 'tcp://127.0.0.1:2375' })).toEqual({ ports: loopback, host: '127.0.0.1', asked: 1 });
+  });
+
+  // Ryuk, the clean-up container of Testcontainers, holds the Docker socket and has no login (R-P817).
+  const open = { other: { '1': null } };
+  const ryukOn = (binding: unknown): object => ({ containers: { 'testcontainers-ryuk-s1': { '8080': binding }, ...open } });
+
+  it('publish_port starts Ryuk on 127.0.0.1, checks it once and leaves every other container alone', () => {
+    expect(run({ version: '29.1.3' })).toMatchObject({ ...ryukOn(['127.0.0.1', null]), checks: 1, warnings: [] });
+  });
+
+  it('a Ryuk started again in the same process is on 127.0.0.1 and checked too', () => {
+    expect(run({ version: '29.1.3', ryuk: 'started again' })).toMatchObject({ ...ryukOn(['127.0.0.1', null]), checks: 2, warnings: [] });
+  });
+
+  it.each([
+    ['TESTCONTAINERS_RYUK_DISABLED', { ryuk: 'disabled', version: '29.1.3' }],
+    ['a remote engine', { host: 'tcp://10.0.0.5:2376', version: '29.1.3' }],
+    ['Testcontainers Cloud', { version: CLOUD }],
+    ['tests in a container', { inside: true, version: '29.1.3' }],
+  ])('%s: publish_port does not touch Ryuk', (_, input) => {
+    expect(run(input)).toMatchObject({ containers: {}, checks: 0, warnings: [] });
+  });
+
+  it.each(['past the hook', 'renamed'])('a library version that starts Ryuk %s is an error, and that Ryuk is stopped', (ryuk) => {
+    expect(() => run({ version: '29.1.3', ryuk })).toThrow(/RuntimeError: .*Ryuk.*docker_runtime\.py/);
+  });
+
+  it('a Ryuk that a container without publish_port started before stays as it is, with a warning', () => {
+    const result = run({ version: '29.1.3', ryuk: 'running' });
+    expect(result).toMatchObject({ ...ryukOn(null), ports: loopback, checks: 1 });
+    expect(result['warnings']).toEqual(Array(2).fill(expect.stringMatching(/Ryuk.*publish_port/))); // one per call; pytest groups them
   });
 });

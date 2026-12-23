@@ -8,17 +8,24 @@ off). Never call it at import time: the default run imports every test module, a
 import os
 import shutil
 import subprocess  # nosec B404  # runs the docker CLI with fixed arguments, no shell
+{{#if dockerHelper.testcontainers}}
+import warnings
+from collections.abc import Callable, Mapping
+from contextlib import closing
+{{/if}}
 from functools import cache
 {{#if dockerHelper.testcontainers}}
 from typing import cast
+from unittest.mock import patch
 from urllib.parse import urlsplit
 {{/if}}
 
 import pytest
 {{#if dockerHelper.testcontainers}}
 from testcontainers.core.config import ConnectionMode, testcontainers_config
-from testcontainers.core.container import DockerContainer
-from testcontainers.core.docker_client import DockerClient, get_docker_host
+from testcontainers.core.container import DockerContainer, Reaper
+from testcontainers.core.docker_client import DockerClient
+from testcontainers.core.labels import SESSION_ID
 from testcontainers.core.utils import inside_container
 {{/if}}
 
@@ -89,11 +96,11 @@ def require_docker(*, cli: bool = False) -> None:
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1"})
 
 
-def _is_testcontainers_cloud() -> bool:
+def _is_testcontainers_cloud(engine: DockerClient) -> bool:
     """Whether the engine is Testcontainers Cloud: its agent listens on this machine, its containers run elsewhere. Its
     server version tells it apart, for example `70+testcontainerscloud`."""
     try:
-        return "testcontainerscloud" in str(DockerClient().client.info().get("ServerVersion"))
+        return "testcontainerscloud" in str(engine.client.info().get("ServerVersion"))
     except Exception:
         # An engine on localhost that does not tell its version counts as a local one: the ports stay closed.
         return False
@@ -103,11 +110,10 @@ def _is_testcontainers_cloud() -> bool:
 def _local_engine() -> bool:
     """Whether the tests run on the machine of the Docker engine and reach its ports on localhost: not in a container,
     Testcontainers' default connection mode (TESTCONTAINERS_CONNECTION_MODE unset or docker_host), TC_HOST /
-    TESTCONTAINERS_HOST_OVERRIDE unset or localhost, and the engine (Testcontainers' get_docker_host(): tc.host of
-    ~/.testcontainers.properties, DOCKER_HOST, or the host of the current docker context other than `default`) unset,
-    on a socket, a named pipe or a TCP port of localhost, and not Testcontainers Cloud; an `ssh:` engine is another
-    machine. A tunnel of your own from localhost to a remote engine looks local. Asked once per run, so publish_port
-    and container_host always agree."""
+    TESTCONTAINERS_HOST_OVERRIDE unset or localhost, and the engine (tc.host of ~/.testcontainers.properties,
+    DOCKER_HOST, the current docker context, or the default one) on a socket, a named pipe or a TCP port of localhost,
+    and not Testcontainers Cloud; an `ssh:` engine is another machine. A tunnel of your own from localhost to a remote
+    engine looks local. Asked once per run, so publish_port and container_host always agree."""
     if inside_container():
         return False
     if testcontainers_config.connection_mode_override not in (None, ConnectionMode.docker_host):
@@ -115,18 +121,69 @@ def _local_engine() -> bool:
     override = testcontainers_config.tc_host_override
     if override and override.strip().lower() not in _LOOPBACK_HOSTS:
         return False
-    host = get_docker_host()
-    if host and not host.startswith(("unix:", "npipe:")):
-        parts = urlsplit(host)
-        if parts.scheme not in ("tcp", "http", "https") or (parts.hostname or "").lower() not in _LOOPBACK_HOSTS:
-            return False
-    return not _is_testcontainers_cloud()
+    # The address the client connected to, not DOCKER_HOST as written: docker-py also takes `127.0.0.1:2375`,
+    # `tcp://:2375` and `http+unix://`. An address it refuses raises here, so no port opens.
+    engine = DockerClient()
+    with closing(engine.client):
+        address = urlsplit(engine.client.api.base_url)
+        if address.scheme == "http+docker":  # docker-py's name for a socket, a named pipe or ssh
+            on_this_machine = address.hostname != "ssh"
+        else:
+            on_this_machine = (address.hostname or "").lower() in _LOOPBACK_HOSTS
+        return on_this_machine and not _is_testcontainers_cloud(engine)
+
+
+# Ryuk, the container with which Testcontainers cleans up: one per process (also per pytest-xdist worker).
+_RYUK = f"testcontainers-ryuk-{SESSION_ID}"
+
+
+@cache
+def _ryuk_hosts(_ryuk: Reaper) -> frozenset[str]:
+    """The addresses the engine publishes the port of this running Ryuk on (asked once for each Ryuk)."""
+    engine = DockerClient()
+    with closing(engine.client):
+        ports = [ryuk.ports for ryuk in engine.client.containers.list(filters={"name": _RYUK})]
+    return frozenset(binding["HostIp"] for port in ports for bindings in port.values() for binding in bindings or [])
+
+
+def _start_ryuk_on_loopback() -> None:
+    """Starts Ryuk before the first container does, with its port on 127.0.0.1 only. Ryuk holds the Docker socket and
+    has no login: whoever reaches its port can have containers, networks, volumes and images of this machine deleted.
+    Testcontainers 4.15.0 publishes the port on every interface and has no setting for it, so DockerClient.create gets
+    another binding, for Ryuk alone and only while it starts."""
+    if testcontainers_config.ryuk_disabled:
+        return
+    create = cast(Callable[..., object], DockerClient.create)
+
+    def create_on_loopback(*args: object, **options: object) -> object:
+        if options.get("name") == _RYUK:
+            ports = cast(Mapping[str, object], options.get("ports") or {})
+            options["ports"] = dict.fromkeys(ports, ("127.0.0.1", None))
+        return create(*args, **options)
+
+    started_before = Reaper._instance is not None
+    with patch.object(DockerClient, "create", create_on_loopback):
+        hosts = _ryuk_hosts(Reaper.get_instance())
+    if hosts == {"127.0.0.1"}:
+        return
+    found = f"Ryuk, the clean-up container of Testcontainers, is published on {sorted(hosts) or 'no known address'}"
+    if started_before:
+        warnings.warn(f"{found}: a container started without publish_port before; use publish_port there", stacklevel=3)
+        return
+    Reaper.delete_instance()
+    raise RuntimeError(
+        f"{found}, not on 127.0.0.1 only: this testcontainers version starts it in another way. Adapt "
+        "_start_ryuk_on_loopback in docker_runtime.py, or set TESTCONTAINERS_RYUK_DISABLED=true (no clean-up then)"
+    )
 
 
 def publish_port(container: DockerContainer, port: int) -> DockerContainer:
-    """Publishes `port` of `container` on a free host port: on 127.0.0.1 only, out of reach of the network, with a
-    local engine; on every interface otherwise (a remote engine, Testcontainers Cloud, tests in a container, another
-    TC_HOST or connection mode), where the tests reach it."""
+    """Publishes `port` of `container` on a free host port: on 127.0.0.1 only with a local engine; on every
+    interface otherwise (a remote engine, Testcontainers Cloud, tests in a container, another TC_HOST or connection
+    mode), where the tests reach it. With Docker Engine before 28.0.0, machines of the same network segment can reach a
+    port on 127.0.0.1 too. A later with_exposed_ports of the same port opens it again."""
+    if _local_engine():
+        _start_ryuk_on_loopback()
     # docker-py takes (host IP, host port) for one interface, a host port (None: a free one) for all of them.
     binding = ("127.0.0.1", None) if _local_engine() else None
     cast(dict[str, object], container.ports)[str(port)] = binding

@@ -170,7 +170,10 @@ more pytest-xdist workers stops with a usage error before a container starts (`{
 
 Start a container of your own `with publish_port(container, port):` and reach it at `container_url(container, port)`, both
 from the same module: with a local Docker engine its port is then published on 127.0.0.1 only, while Testcontainers'
-`with_exposed_ports` opens it to the network.
+`with_exposed_ports` opens it to the network. `publish_port` closes the port of Ryuk, the clean-up container of
+Testcontainers, too, unless a container started without `publish_port` came first. With a remote engine, with
+Testcontainers Cloud, or when the tests themselves run in a container, the ports stay open on every network interface,
+where the tests reach them.
 {{/if}}
 
 {{/if}}
