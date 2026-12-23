@@ -2455,13 +2455,13 @@
   не додано: жоден пакет 10c не є адаптером тестового фреймворку і не залежить від раннера (крім Playwright WebSocket,
   R-C36) — ціна помилки: середня (новий приклад лише під NUnit зламає збирання xUnit / MSTest; ловлять тест генератора і
   комбо harness).
-- ✅ **Рішення R-C35:** з xUnit v3 кожен виклик у тесті, що приймає `CancellationToken`, отримує
-  `TestContext.Current.CancellationToken`: аналізатор xUnit1051 з `-warnaserror` (R-C28) інакше валить збирання. Факти
-  `cs.ctArg` (`, cancellationToken: …`) і `cs.ctOnlyArg` порожні для NUnit і MSTest, тож їхній вивід від цього не
-  змінюється; так само 10b передає токен лише з xUnit (`ConfigTests`). Допоміжні класи 10c (`SoapClient`,
-  `GraphQlClient`, `HlsPlaylist`, `DashManifest`) уже мали параметр `cancellationToken`; `TextWebSocket.ReceiveAsync`
-  його не мав (QA 10c) — додано в R-C40, яке замінює це рішення: токен тесту тепер отримують виклики з усіма раннерами
-  — ціна помилки: низька.
+- ✅ **Рішення R-C35 (замінено R-C40, план 10c):** початково з xUnit v3 кожен
+  виклик у тесті, що приймає `CancellationToken`, отримував `TestContext.Current.CancellationToken` (аналізатор
+  xUnit1051 з `-warnaserror`, R-C28, інакше валить збирання), а факти `cs.ctArg` і `cs.ctOnlyArg` були порожні для
+  NUnit і MSTest. Тепер чинне R-C40: ці факти непорожні для всіх трьох раннерів, і токен тесту отримує кожен I/O-виклик
+  прикладів; `TextWebSocket.ReceiveAsync`, якому параметра `cancellationToken` бракувало (QA 10c), його отримав.
+  Допоміжні класи 10c (`SoapClient`, `GraphQlClient`, `HlsPlaylist`, `DashManifest`) мали цей параметр від
+  початку — ціна помилки: низька.
 - ✅ **Рішення R-C36:** опція `playwright-websocket` має три варіанти версії, як `web/playwright.yaml`:
   `Microsoft.Playwright.NUnit`, `Microsoft.Playwright.Xunit.v3` і `Microsoft.Playwright.MSTest.v4` 1.66.1, кожен з
   `requiresAnyOf` свого раннера. До злиття опція 10c додавала адаптер NUnit за будь-якого раннера, тож з xUnit v3 чи
