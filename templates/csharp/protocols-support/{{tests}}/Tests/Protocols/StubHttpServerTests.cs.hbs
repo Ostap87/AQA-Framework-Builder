@@ -15,7 +15,8 @@ namespace {{cs.name}}.Tests.Protocols;
 
 /// <summary>
 /// The stub server itself: many stubs started at once each get a port of their own and serve both HTTP and WebSocket,
-/// and a handler that breaks fails the test when the stub is disposed.
+/// a handler that breaks fails the test when the stub is disposed, and disposing cancels the requests in flight and
+/// waits for them.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
@@ -38,20 +39,94 @@ public sealed class StubHttpServerTests
 {{/if}}
     public async Task StubsStartedTogetherServeHttpAndWebSocketOnPortsOfTheirOwn()
     {
-        var cancellationToken = {{{cs.testToken}}};
-        var ports = await Task.WhenAll(Enumerable.Range(0, StubCount).Select(index => ServeOnceAsync(index, cancellationToken)));
+        // A deadline of its own, so a stuck stub fails this test instead of hanging the run.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource({{{cs.testToken}}});
+        deadline.CancelAfter(TimeSpan.FromSeconds(60));
+        var cancellationToken = deadline.Token;
+
+        // Every start waits at the same gate; opening it lets them all run at once, so the starts really overlap.
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var starts = Enumerable.Range(0, StubCount).Select(async _ =>
+        {
+            await gate.Task;
+            return await StubHttpServer.StartAsync(EchoAsync, cancellationToken);
+        }).ToArray();
+        gate.SetResult();
+        try
+        {
+            var servers = await Task.WhenAll(starts);
+
+            // All the stubs are running at the same time here: each owns its port and answers on it.
+            var ports = servers.Select(server => server.Url.Port).ToArray();
+            await Task.WhenAll(servers.Select((server, index) => ExchangeAsync(server, index, cancellationToken)));
 
 {{#if has.awesomeAssertions}}
-        ports.Should().OnlyHaveUniqueItems();
+            ports.Should().OnlyHaveUniqueItems();
 {{else if cs.xunit}}
-        Assert.Equal(StubCount, ports.Distinct().Count());
+            Assert.Equal(StubCount, ports.Distinct().Count());
 {{else if cs.mstest}}
-        Assert.AreEqual(StubCount, ports.Distinct().Count());
+            Assert.AreEqual(StubCount, ports.Distinct().Count());
 {{else}}
-        Assert.That(ports, Is.Unique);
+            Assert.That(ports, Is.Unique);
 {{/if}}
+        }
+        finally
+        {
+            // Task.WhenAll above waited for every start, so this stops each stub that started, even if another failed.
+            await Task.WhenAll(starts.Where(start => start.IsCompletedSuccessfully).Select(start => start.Result.DisposeAsync().AsTask()));
+        }
     }
 
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task DisposingCancelsTheRequestInFlightAndWaitsForIt()
+    {
+        var cancellationToken = {{{cs.testToken}}};
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = await StubHttpServer.StartAsync(
+            async (_, token) =>
+            {
+                started.TrySetResult();
+                try
+                {
+                    // A handler that never answers on its own: only the server's cancellation ends it.
+                    await Task.Delay(Timeout.Infinite, token);
+                }
+                finally
+                {
+                    finished.TrySetResult();
+                }
+            },
+            cancellationToken);
+        using var client = new HttpClient { BaseAddress = server.Url };
+        var request = client.GetAsync(new Uri("slow", UriKind.Relative), cancellationToken);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+
+        // Throws if the handler failed or did not finish within the shutdown budget.
+        await server.DisposeAsync();
+        var finishedBeforeDisposeReturned = finished.Task.IsCompleted;
+        try
+        {
+            (await request).Dispose();
+        }
+        catch (HttpRequestException)
+        {
+            // The server went away in the middle of the request: the client may see the connection drop.
+        }
+
+{{#if has.awesomeAssertions}}
+        finishedBeforeDisposeReturned.Should().BeTrue("disposing waits for the cancelled handler");
+{{else if cs.xunit}}
+        Assert.True(finishedBeforeDisposeReturned, "disposing waits for the cancelled handler");
+{{else if cs.mstest}}
+        Assert.IsTrue(finishedBeforeDisposeReturned, "disposing waits for the cancelled handler");
+{{else}}
+        Assert.That(finishedBeforeDisposeReturned, Is.True, "disposing waits for the cancelled handler");
+{{/if}}
+    }
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
@@ -99,11 +174,9 @@ public sealed class StubHttpServerTests
 {{/if}}
     }
 
-    /// <summary>Starts a stub, sends it one HTTP request and one WebSocket message and returns the port it served on.</summary>
-    private static async Task<int> ServeOnceAsync(int index, CancellationToken cancellationToken)
+    /// <summary>Sends a running stub one HTTP request and one WebSocket message and checks the answers.</summary>
+    private static async Task ExchangeAsync(StubHttpServer server, int index, CancellationToken cancellationToken)
     {
-        await using var server = await StubHttpServer.StartAsync(EchoAsync, cancellationToken);
-
         using (var client = new HttpClient { BaseAddress = server.Url })
         {
             var body = await client.GetStringAsync(new Uri($"ping/{index}", UriKind.Relative), cancellationToken);
@@ -125,8 +198,6 @@ public sealed class StubHttpServerTests
         {
             throw new InvalidOperationException($"Stub {index} answered '{text}' over WebSocket.");
         }
-
-        return server.Url.Port;
     }
 
     /// <summary>Answers an HTTP request with its path and echoes WebSocket messages until the client closes.</summary>

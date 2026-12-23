@@ -17,7 +17,7 @@ details:
     cancellation token, a normal close on dispose) and, with the examples, Protocols/StubHttpServer.cs (a Kestrel stub on
     loopback port 0 that also accepts WebSocket connections), Tests/Protocols/WebSocketTests.cs (an echo and messages
     pushed by the server) and Tests/Protocols/StubHttpServerTests.cs (many stubs in parallel, a failing handler fails
-    the test). MIT (part of .NET).
+    the test, disposing cancels the requests in flight and waits for them). MIT (part of .NET).
     When not: you check the WebSocket traffic of a web page (choose Playwright WebSocket), or the product uses SignalR
     (use its client).
   uk: >-
@@ -26,8 +26,8 @@ details:
     генерується: Protocols/TextWebSocket.cs (ConnectAsync, SendAsync, ReceiveAsync з тайм-аутом і токеном скасування
     тесту, звичайне закриття під час звільнення), з прикладами — Protocols/StubHttpServer.cs (заглушка на Kestrel на
     loopback-порту 0, що приймає й WebSocket-з'єднання), Tests/Protocols/WebSocketTests.cs (відлуння й повідомлення від
-    сервера) і Tests/Protocols/StubHttpServerTests.cs (багато заглушок паралельно, збій обробника провалює тест). MIT
-    (частина .NET).
+    сервера) і Tests/Protocols/StubHttpServerTests.cs (багато заглушок паралельно, збій обробника провалює тест,
+    звільнення скасовує запити в польоті й чекає на них). MIT (частина .NET).
     Коли не підходить: ви перевіряєте WebSocket-трафік вебсторінки (оберіть Playwright WebSocket) або продукт працює на
     SignalR (використовуйте його клієнт).
 status: active

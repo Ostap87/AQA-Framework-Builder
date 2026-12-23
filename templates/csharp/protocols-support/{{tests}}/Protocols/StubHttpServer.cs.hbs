@@ -55,7 +55,16 @@ public sealed class StubHttpServer : IAsyncDisposable
         }
         catch
         {
-            await server.app.DisposeAsync();
+            // A failed or cancelled start still releases the host; `throw;` keeps the original error.
+            try
+            {
+                await server.app.DisposeAsync();
+            }
+            catch (Exception)
+            {
+                // The start error is what the test needs to see, not a follow-up failure of the cleanup.
+            }
+
             server.shutdown.Dispose();
             throw;
         }
@@ -84,8 +93,9 @@ public sealed class StubHttpServer : IAsyncDisposable
     }
 
     /// <summary>
-    /// Stops the server: cancels the handlers, waits up to five seconds for the requests in flight and throws an
-    /// <see cref="AggregateException"/> with every unexpected handler failure (or a request that did not finish).
+    /// Stops the server within five seconds in all: cancels the handlers, stops Kestrel and waits for the requests in
+    /// flight. The server is released even when a step fails or runs out of time, and then an
+    /// <see cref="AggregateException"/> reports every unexpected handler failure and every failed shutdown step.
     /// </summary>
     public async ValueTask DisposeAsync()
     {
@@ -94,31 +104,54 @@ public sealed class StubHttpServer : IAsyncDisposable
             return;
         }
 
-        await shutdown.CancelAsync();
-        using (var stop = new CancellationTokenSource(ShutdownTimeout))
-        {
-            await app.StopAsync(stop.Token);
-        }
-
-        var pending = inFlight.Keys.ToArray();
+        // One time budget for the whole shutdown, so a stuck step cannot hang the test run.
+        using var deadline = new CancellationTokenSource(ShutdownTimeout);
+        var teardown = new List<Exception>();
         try
         {
-            await Task.WhenAll(pending).WaitAsync(ShutdownTimeout);
+            // Each step records its failure and lets the next one run. Once the budget is spent the later steps still
+            // run, but do not wait: StopAsync with a cancelled token aborts the open connections at once.
+            await RunStepAsync("cancel the handlers", () => shutdown.CancelAsync(), teardown, deadline.Token);
+            await RunStepAsync("stop the server", () => app.StopAsync(deadline.Token), teardown, deadline.Token);
+            await RunStepAsync("finish the requests in flight", () => Task.WhenAll(inFlight.Keys), teardown, deadline.Token);
         }
-        catch (TimeoutException)
+        finally
         {
-            var stuck = pending.Count(task => !task.IsCompleted);
-            failures.Enqueue(new TimeoutException($"{stuck} stub request(s) did not finish within {ShutdownTimeout.TotalSeconds} s of the shutdown."));
+            // Always release the port and the token source, whatever happened above.
+            try
+            {
+                await app.DisposeAsync();
+            }
+            catch (Exception error)
+            {
+                teardown.Add(error);
+            }
+
+            shutdown.Dispose();
         }
 
-        await app.DisposeAsync();
-        shutdown.Dispose();
-        if (!failures.IsEmpty)
+        Exception[] errors = [.. failures, .. teardown];
+        if (errors.Length > 0)
         {
-            throw new AggregateException("The stub server failed while serving the test.", failures);
+            throw new AggregateException("The stub server failed while serving the test or shutting down.", errors);
         }
     }
 
+    private static async Task RunStepAsync(string step, Func<Task> action, List<Exception> errors, CancellationToken deadline)
+    {
+        try
+        {
+            await action().WaitAsync(deadline);
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            errors.Add(new TimeoutException($"The stub server could not {step} within {ShutdownTimeout.TotalSeconds} s."));
+        }
+        catch (Exception error)
+        {
+            errors.Add(error);
+        }
+    }
     private async Task ServeAsync(HttpContext context)
     {
         using var request = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token, context.RequestAborted);

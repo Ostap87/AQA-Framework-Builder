@@ -39,7 +39,17 @@ public sealed class GrpcStubServer : IAsyncDisposable
         builder.Services.AddGrpc();
         var app = builder.Build();
         app.MapGrpcService<TService>();
-        await app.StartAsync(cancellationToken);
+        try
+        {
+            await app.StartAsync(cancellationToken);
+        }
+        catch
+        {
+            // A failed or cancelled start still releases the host; `throw;` keeps the original error.
+            await DisposeQuietlyAsync(app);
+            throw;
+        }
+
         return new GrpcStubServer(app);
     }
 
@@ -51,6 +61,18 @@ public sealed class GrpcStubServer : IAsyncDisposable
         }
 
         await app.DisposeAsync();
+    }
+
+    private static async Task DisposeQuietlyAsync(WebApplication app)
+    {
+        try
+        {
+            await app.DisposeAsync();
+        }
+        catch (Exception)
+        {
+            // The start error is what the test needs to see, not a follow-up failure of the cleanup.
+        }
     }
 }
 {{/if}}
