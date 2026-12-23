@@ -130,15 +130,21 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     expect(limits.moderate).toBe(Math.floor(defaults.score * 1.25));
     expect(defaults.level).toBe('moderate');
     expect(score(c.starters!.find((s) => s.id === 'minimal')!.choices).level).toBe('lean');
-    // The fullest selection of the 10a options (every option of the 10a steps, one tutorial language) stays moderate:
-    // nothing in 10a goes beyond the defaults' kind. The API clients, protocols and resilience of plan 10c go beyond the
-    // typical project, so every option together is heavy, as in the other languages.
+    // Every option the single-choice steps and the 10b incompatibilities allow, one tutorial language: heavy, and so is
+    // the same without the options of plan 10c (several CI systems, retries); the web-api starter stays moderate.
     const all: Record<string, string[]> = {};
     for (const o of c.options) (all[o.step] ??= []).push(o.id);
-    all['learning'] = ['tutorial-en'];
+    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], vcs: ['github'], learning: ['tutorial-en'] });
+    all['web'] = all['web']!.filter((id) => id !== 'selenium');
+    all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
     expect(score(all).level).toBe('heavy');
-    const of10a = { ...all, api: ['playwright-api', 'restsharp'], protocols: [], utilities: [] };
-    expect(score(of10a).score).toBe(limits.moderate);
+    expect(score({ ...all, api: ['playwright-api', 'restsharp'], protocols: [], utilities: [] }).level).toBe('heavy');
+    const webApi = c.starters!.find((s) => s.id === 'web-api')!.choices;
+    expect(score(webApi).level).toBe('moderate');
+    // Plan 10c adds no defaults: one more API client keeps the web-api starter moderate, every protocol goes beyond the
+    // typical project, as in the other languages.
+    expect(score({ ...webApi, api: [...(webApi['api'] ?? []), 'httpclient'] }).level).toBe('moderate');
+    expect(score({ ...base.choices, protocols: all['protocols']! }).level).toBe('heavy');
   });
 });
 

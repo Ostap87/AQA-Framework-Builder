@@ -58,7 +58,7 @@ describe('fb validate (plan 5c)', { timeout: 60_000 }, () => {
     const { code, lines } = await validate(REPO, []);
     expect(lines).toEqual([
       expect.stringMatching(
-        new RegExp(`^csharp: Catalog OK: \\d+ options, ${csharpSteps} steps, 1 starters, 0 presets; \\d+ harness combos\\.$`),
+        new RegExp(`^csharp: Catalog OK: \\d+ options, ${csharpSteps} steps, 2 starters, 0 presets; \\d+ harness combos\\.$`),
       ),
       expect.stringMatching(/^java: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
       expect.stringMatching(/^python: Catalog OK: \d+ options, 23 steps, 8 starters, 14 presets; \d+ harness combos\.$/),

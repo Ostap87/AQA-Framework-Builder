@@ -1,0 +1,51 @@
+id: dotnet-11
+step: build
+name: .NET 11 (STS)
+summary:
+  en: >-
+    .NET 11, the standard-term support release: the tests target net11.0 (Directory.Build.props), and global.json asks
+    for the SDK 11.0.100 or a later 11.0 feature band, so dotnet restore, build, test and format run the same way on
+    every machine and in the CI.
+  uk: >-
+    .NET 11, випуск зі стандартною підтримкою: тести розраховані на net11.0 (Directory.Build.props), а global.json
+    вимагає SDK 11.0.100 або новішу функціональну смугу 11.0, тож dotnet restore, build, test і format працюють однаково
+    на кожній машині й у CI.
+details:
+  en: >-
+    Why chosen: .NET 11 is the newest release (GA on 10 November 2026) with the newest C# and runtime; it is a
+    standard-term support (STS) release, supported until 14 November 2028, the same day as .NET 10. What is generated:
+    global.json (sdk 11.0.100 with rollForward latestFeature and allowPrerelease false, and test.runner VSTest, the
+    dotnet test mode of the project), Directory.Build.props (TargetFramework net11.0, Nullable and ImplicitUsings
+    enabled, the latest-recommended .NET analyzers), Directory.Packages.props (Central Package Management: every
+    package version in one file) and the solution file in the .slnx format. When not: your machines or images have
+    only the .NET 10 SDK, or your organisation allows LTS releases only. Free and open source (MIT).
+  uk: >-
+    Чому обирають: .NET 11 — найновіший випуск (GA 10 листопада 2026 року) з найновішими C# і середовищем виконання; це
+    випуск зі стандартною підтримкою (STS), яка триває до 14 листопада 2028 року — того ж дня, що й у .NET 10. Що
+    генерується: global.json (sdk 11.0.100 з rollForward latestFeature і allowPrerelease false та test.runner VSTest —
+    режим dotnet test проєкту), Directory.Build.props (TargetFramework net11.0, увімкнені Nullable і ImplicitUsings,
+    аналізатори .NET latest-recommended), Directory.Packages.props (Central Package Management: усі версії пакетів в
+    одному файлі) і файл рішення у форматі .slnx. Коли не підходить: на ваших машинах чи образах є лише SDK .NET 10 або
+    організація дозволяє тільки LTS-випуски. Безкоштовний і відкритий (MIT).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: "11"
+    artifacts: []
+# No template folder of its own: global.json, Directory.Build.props and Directory.Packages.props are written by the
+# generator (packages/generator/src/csharp) and templates/csharp/core.
+templates: []
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core
+  - https://learn.microsoft.com/en-us/dotnet/core/tools/global-json
+  - https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management
+docsUrl: https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview
+githubRepo: dotnet/sdk

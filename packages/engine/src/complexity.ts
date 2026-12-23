@@ -17,17 +17,20 @@ export type ComplexityLevel = 'lean' | 'moderate' | 'heavy';
  * - Java: defaults 41 → lean ≤ 20; presets 48–59, median 51 → moderate ≤ 51 (defaults + 24 %; 8 of 14 presets moderate).
  * - TypeScript: defaults 26 → lean ≤ 13; presets 26–40, median 32.5 → moderate ≤ 32 (+23 %; 7 of 14 moderate).
  * - Python: defaults 21 → lean ≤ 10; presets 23–39, median 30 → moderate ≤ 30 (+43 %; 8 of 14 moderate).
- * - C# (plan 10a, temporary): defaults 36 → lean ≤ 18. The catalog has no domain presets yet, so `moderate` ends at the
- *   defaults plus a quarter, the headroom of the Java and TypeScript defaults (+24 %, +23 %): ≤ 45, which the fullest
- *   selection of the 10a catalog (every option, 45) just reaches; the API clients, protocols and resilience of plan 10c
- *   go beyond it (heavy). Recount with the median of the presets once the C# catalog has them (R-T621).
+ * - C# (plans 10a/10b, temporary): defaults 38 (10b adds Dependabot and Gitleaks to them) → lean ≤ 19. The catalog has
+ *   no domain presets yet, so `moderate` ends at the defaults plus a quarter, the headroom of the Java and TypeScript
+ *   defaults (+24 %, +23 %): ≤ 47. The fullest 10a selection (45) stays moderate, the fullest 10b one (several CI systems,
+ *   retries; 52) is heavy. The API clients, protocols and resilience of plan 10c add no defaults: the web-api starter
+ *   with one more API client (HttpClient, 41) stays moderate, the defaults with every protocol (57) and every option
+ *   (88) go beyond the typical project (heavy). Recount with the median of the presets once the C# catalog has them
+ *   (R-T621).
  * The approximate build time of each level (`catalog/<language>/build-time.json`) is measured with these limits.
  */
 export const COMPLEXITY_LIMITS_BY_LANGUAGE: Readonly<Record<Language, { lean: number; moderate: number }>> = {
   java: { lean: 20, moderate: 51 },
   typescript: { lean: 13, moderate: 32 },
   python: { lean: 10, moderate: 30 },
-  csharp: { lean: 18, moderate: 45 },
+  csharp: { lean: 19, moderate: 47 },
 };
 
 /** The Java limits (plan 3f R-P8), the first catalog's. */

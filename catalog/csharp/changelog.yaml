@@ -4,6 +4,117 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.2
+    date: 2026-12-23
+    source: plan 10b
+    summary:
+      en: Two more runners (xUnit.net v3, MSTest), Selenium WebDriver, .NET 11, the multi layout (framework library plus web and API test projects), six more CI systems with their VCS hosts, Dependabot, gitleaks, retries of failed tests and the web-api starter (plan 10b).
+      uk: Ще два раннери (xUnit.net v3, MSTest), Selenium WebDriver, .NET 11, розкладка multi (бібліотека фреймворку плюс веб- і API-проєкти тестів), ще шість CI-систем з їхніми VCS-хостами, Dependabot, gitleaks, повтори впалих тестів і стартер web-api (план 10b).
+    notes:
+      - en: Dependabot and gitleaks are on by default; Dependabot also keeps the .NET SDK of global.json up to date within its major version. With a VCS host other than GitHub, untick Dependabot.
+        uk: Dependabot і gitleaks увімкнено за замовчуванням; Dependabot також оновлює .NET SDK у global.json у межах мажорної версії. Якщо VCS-хост не GitHub, зніміть позначку Dependabot.
+      - en: Every CI keeps the Playwright traces or the Selenium screenshots of failed tests; GitHub Actions keys the browser cache by Directory.Packages.props, saves caches only outside pull requests and, with Docker, builds the image nightly. Container CIs and the Dockerfile name the Ubuntu release of the SDK image (10.0-noble, 11.0-resolute).
+        uk: Кожен CI зберігає трейси Playwright або скріншоти Selenium упалих тестів; GitHub Actions прив'язує кеш браузерів до Directory.Packages.props, зберігає кеші лише поза pull request і з Docker щоночі збирає образ. Контейнерні CI і Dockerfile називають реліз Ubuntu образу SDK (10.0-noble, 11.0-resolute).
+      - en: Microsoft Edge is installed last; Jenkins and TeamCity agents without root leave Edge and the system libraries to the administrator, as in TypeScript and Python. The complexity limits for C# become Lean up to 19 points and Moderate up to 47.
+        uk: "Microsoft Edge встановлюється останнім; агенти Jenkins і TeamCity без root залишають Edge і системні бібліотеки адміністраторові, як у TypeScript і Python. Межі складності для C#: «Легкий» до 19 балів, «Помірний» до 47."
+    changes:
+      starters:
+        added: [ web-api ]
+      options:
+        added:
+          - id: azure-pipelines
+            name: Azure Pipelines
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: azure-repos
+            name: Azure DevOps Repos
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: bitbucket
+            name: Bitbucket Cloud
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: circleci
+            name: CircleCI
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: dependabot
+            name: Dependabot
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: dotnet-11
+            name: .NET 11 (STS)
+            step: build
+            status: active
+            versions: [ "11" ]
+          - id: gitlab
+            name: GitLab
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: gitleaks
+            name: gitleaks
+            step: quality
+            status: active
+            versions: [ 8.30.1 ]
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            step: ci
+            status: active
+            versions: [ 2.580.3 ]
+          - id: mstest
+            name: MSTest
+            step: runner
+            status: active
+            versions: [ 4.5.3 ]
+          - id: retries
+            name: Retries of failed tests
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: selenium
+            name: Selenium WebDriver
+            step: web
+            status: active
+            versions: [ 4.55.0 ]
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            step: ci
+            status: active
+            versions: [ "2026.03" ]
+          - id: xunit-v3
+            name: xUnit.net v3
+            step: runner
+            status: active
+            versions: [ 4.0.4 ]
+        changed:
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: github-actions
+            name: GitHub Actions
+            output: true
+          - id: nunit
+            name: NUnit
+            output: true
+          - id: playwright
+            name: Playwright for .NET
+            output: true
   - catalogVersion: 2026.12.1
     date: 2026-12-22
     source: plan 10a
