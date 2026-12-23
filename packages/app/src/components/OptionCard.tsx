@@ -4,6 +4,7 @@ import type { I18n, Option, OptionState, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { TodayContext } from '../model/today.ts';
 import { Badges } from './Badges.tsx';
+import { OptionReasons } from './OptionReasons.tsx';
 
 export interface OptionCardProps {
   option: Option;
@@ -80,24 +81,7 @@ export function OptionCard(props: OptionCardProps) {
         </p>
       )}
       {state.state === 'disabled' && (
-        <div className="card-reasons" id={reasonsId}>
-          <p className="card-reasons-title">{t('option.unavailable')}</p>
-          <ul>
-            {state.reasons.map((r, i) => (
-              <li key={i}>
-                <span>{r.reason[lang]}</span>{' '}
-                <button type="button" className="link-button" onClick={() => onGoToStep(r.fixStep)}>
-                  {t('option.goToStep', { title: stepTitle(r.fixStep) })}
-                </button>
-                {r.alternatives.length > 0 && (
-                  <span className="card-alternatives">
-                    {t('option.alternatives', { names: r.alternatives.map(optionName).join(', ') })}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <OptionReasons id={reasonsId} reasons={state.reasons} onGoToStep={onGoToStep} stepTitle={stepTitle} optionName={optionName} />
       )}
       {/* Keyed by the mode, so switching it re-applies the default even after the user toggled the disclosure. */}
       <details className="card-details" open={detailsOpen} key={detailsOpen ? 'learning' : 'default'}>

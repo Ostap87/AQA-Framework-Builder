@@ -6,6 +6,15 @@ import { LangContext, useT } from '../i18n/useT.ts';
 import { CompareTable } from './CompareTable.tsx';
 import { OptionCard } from './OptionCard.tsx';
 
+/** The options of `step` the user can see, each with its state: not hidden by the catalog or by the selection. */
+export function visibleOptions(catalog: Catalog, step: Step, states: Record<OptionId, OptionState>) {
+  return catalog.options.flatMap((option) => {
+    const state = states[option.id];
+    if (option.step !== step.id || option.status === 'hidden' || state === undefined || state.state === 'hidden') return [];
+    return [{ option, state }];
+  });
+}
+
 export interface StepViewProps {
   catalog: Catalog;
   step: Step;
@@ -23,6 +32,8 @@ export interface StepViewProps {
   selected?: OptionId[];
   /** Whether the project includes example tests; some always-included items exist only in the examples. */
   includeExamples?: boolean;
+  /** A sentence after the selection hint (plan y4a: the tutorial is the same choice as on the first step). */
+  note?: string | undefined;
 }
 
 /** An "Always included" list this long starts collapsed (outside learning mode), so the options stay near the top. */
@@ -30,7 +41,7 @@ const COLLAPSE_DEFAULTS_FROM = 4;
 
 /** A catalog step: heading, selection hint, what every project already includes, the comparison disclosure, then one card per visible option. */
 export function StepView(props: StepViewProps) {
-  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false, selected, includeExamples = true } = props;
+  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false, selected, includeExamples = true, note } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -40,10 +51,7 @@ export function StepView(props: StepViewProps) {
   const hint = !single ? t('hint.multi') : step.required ? t('hint.single') : t('hint.singleOptional');
   const optionName = (optionId: string) => catalog.options.find((o) => o.id === optionId)?.name ?? optionId;
 
-  const visible = catalog.options.filter((option) => {
-    const state = states[option.id];
-    return option.step === step.id && option.status !== 'hidden' && state !== undefined && state.state !== 'hidden';
-  });
+  const visible = visibleOptions(catalog, step, states).map(({ option }) => option);
   const card = (option: Option) => {
     const state = states[option.id];
     if (state === undefined || state.state === 'hidden') return null;
@@ -115,7 +123,7 @@ export function StepView(props: StepViewProps) {
         </p>
       )}
       <p className="step-hint" id={hintId}>
-        {hint}
+        {note === undefined ? hint : `${hint}. ${note}`}
       </p>
       {defaults.length > 0 && (
         <section className="step-defaults" aria-labelledby={`${id}-defaults`}>

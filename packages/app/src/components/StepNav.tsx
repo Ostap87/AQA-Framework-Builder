@@ -2,25 +2,19 @@ import { useId, useRef, useState } from 'react';
 import type { SelectionIssue } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
-
-export type StepStatus = 'complete' | 'requiredEmpty' | 'issue';
-
-/** Status of one step (a catalog step id or `'project'`) from the current selection issues. */
-export function stepStatus(stepId: string, issues: SelectionIssue[]): StepStatus {
-  const own = issues.filter((i) => i.stepId === stepId);
-  if (own.some((i) => i.code !== 'REQUIRED_STEP_EMPTY')) return 'issue';
-  if (own.length > 0) return 'requiredEmpty';
-  return 'complete';
-}
+import { stepStatuses } from '../model/step-status.ts';
+import type { StepStatus, StepStatusItem } from '../model/step-status.ts';
 
 const STATUS: Record<StepStatus, { icon: string; key: UiKey }> = {
-  complete: { icon: '✓', key: 'status.complete' },
-  requiredEmpty: { icon: '○', key: 'status.requiredEmpty' },
   issue: { icon: '!', key: 'status.issue' },
+  requiredEmpty: { icon: '○', key: 'status.requiredEmpty' },
+  current: { icon: '►', key: 'status.current' },
+  skipped: { icon: '»', key: 'status.skipped' },
+  visited: { icon: '✓', key: 'status.visited' },
+  notVisited: { icon: '–', key: 'status.notVisited' },
 };
 
-export interface StepNavItem {
-  id: string;
+export interface StepNavItem extends StepStatusItem {
   title: string;
 }
 
@@ -28,19 +22,25 @@ export interface StepNavProps {
   /** Catalog steps in order, then the Project step. */
   items: StepNavItem[];
   current: number;
+  /** The steps the user has opened (`AppState.visited`). */
+  visited: readonly string[];
   issues: SelectionIssue[];
   onGo: (index: number) => void;
 }
 
 function StatusText({ status }: { status: StepStatus }) {
   const t = useT();
+  // The leading space separates the status from the title in the button's accessible name.
   return (
-    <span className="step-status">
-      <span className="step-status-icon" aria-hidden="true">
-        {STATUS[status].icon}
-      </span>{' '}
-      {t(STATUS[status].key)}
-    </span>
+    <>
+      {' '}
+      <span className="step-status">
+        <span className="step-status-icon" aria-hidden="true">
+          {STATUS[status].icon}
+        </span>{' '}
+        {t(STATUS[status].key)}
+      </span>
+    </>
   );
 }
 
@@ -49,20 +49,23 @@ function StatusText({ status }: { status: StepStatus }) {
  * On narrow screens (CSS) the list is collapsed behind a "Step N of M" toggle button with
  * `aria-expanded`; on wide screens the toggle is hidden and the list is always shown. Choosing another
  * step moves focus to its heading (App); choosing the current one returns focus to the toggle.
+ * The toggle already names the current step, so it adds a status only for a problem (plan y4a).
  */
-export function StepNav({ items, current, issues, onGo }: StepNavProps) {
+export function StepNav({ items, current, visited, issues, onGo }: StepNavProps) {
   const t = useT();
   const navId = useId();
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const statuses = stepStatuses(items, current, visited, issues);
   const currentItem = items[current];
+  const currentStatus = statuses[current];
   return (
     <div className={open ? 'step-nav-wrap is-open' : 'step-nav-wrap'}>
-      {currentItem !== undefined && (
+      {currentItem !== undefined && currentStatus !== undefined && (
         <button
           ref={toggleRef}
           type="button"
-          className={`step-nav-toggle status-${stepStatus(currentItem.id, issues)}`}
+          className={`step-nav-toggle status-${currentStatus}`}
           aria-expanded={open}
           aria-controls={navId}
           onClick={() => setOpen(!open)}
@@ -71,7 +74,7 @@ export function StepNav({ items, current, issues, onGo }: StepNavProps) {
             <span className="step-title">
               {t('nav.compact', { current: current + 1, total: items.length, title: currentItem.title })}
             </span>
-            <StatusText status={stepStatus(currentItem.id, issues)} />
+            {(currentStatus === 'issue' || currentStatus === 'requiredEmpty') && <StatusText status={currentStatus} />}
           </span>
           <span className="step-nav-chevron" aria-hidden="true">
             ▾
@@ -81,7 +84,7 @@ export function StepNav({ items, current, issues, onGo }: StepNavProps) {
       <nav className="step-nav" id={navId} aria-label={t('nav.steps')}>
         <ol>
           {items.map((item, index) => {
-            const status = stepStatus(item.id, issues);
+            const status = statuses[index]!;
             return (
               <li key={item.id}>
                 <button

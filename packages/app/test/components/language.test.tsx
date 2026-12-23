@@ -229,3 +229,52 @@ describe('Python starters (plan 9i, N2, bundled catalog)', () => {
     expect(stored().selection.choices).toEqual(starter.choices);
   });
 });
+describe('visited steps per language (plan y4a)', () => {
+  setupCleanWizard();
+  const visited = () => (stored() as unknown as { visited: string[] }).visited;
+  const openNav = (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
+    user.click(within(stepNav()).getByRole('button', { name }));
+  const upload = async (user: ReturnType<typeof userEvent.setup>, container: HTMLElement, selection: Selection) => {
+    const file = new File([exportJson(selection, 'x')], 's.json', { type: 'application/json' });
+    await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
+    await screen.findByText(/The selection was imported\./);
+  };
+
+  it('a switch starts with the first step; switching back brings the own list of the language', async () => {
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    await openNav(user, /^API client/);
+    const javaVisited = [java.steps[0]!.id, 'api'];
+    expect(visited()).toEqual(javaVisited);
+    await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
+    expect(visited()).toEqual([ts.steps[0]!.id]);
+    await user.click(within(picker()).getByRole('radio', { name: 'Java' }));
+    expect(visited()).toEqual(javaVisited);
+  });
+
+  it('an import of the same language keeps the list; one of another language takes its saved list or the current step', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App today={FIXTURE_TODAY} />);
+    await openNav(user, /^Project/);
+    await upload(user, container, initialState(java).selection);
+    expect(visited()).toEqual([java.steps[0]!.id, 'project']);
+
+    // Java has more steps than TypeScript: its Project index opens the first TypeScript step.
+    await upload(user, container, initialState(ts).selection);
+    expect(visited()).toEqual([ts.steps[0]!.id]);
+    await openNav(user, /^Web UI/);
+    await upload(user, container, initialState(java).selection);
+    const index = ts.steps.findIndex((s) => s.id === 'web');
+    expect([...visited()].sort()).toEqual([...new Set([java.steps[0]!.id, java.steps[index]!.id, 'project'])].sort());
+  });
+
+  it('restoring the previous selection of the same language keeps the steps opened since', async () => {
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    await user.click(screen.getByRole('button', { name: 'Use API only' }));
+    await openNav(user, /^Web UI/);
+    await user.click(screen.getByRole('button', { name: 'Restore my previous selection' }));
+    expect(stored().stepIndex).toBe(0);
+    expect(visited()).toEqual([java.steps[0]!.id, 'web']);
+  });
+});
