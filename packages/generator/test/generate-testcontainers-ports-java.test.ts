@@ -361,9 +361,10 @@ const RUNS: [string, string, string][] = [
   ['tests in a Podman container', `${LOCAL} return inContainer(PODMAN, () -> ${OPEN});`, '5432/tcp=null:null'],
   ['host() with a local engine', `${LOCAL} return host("localhost", "4444/tcp=127.0.0.1:4444", "5900/tcp=null");`, '127.0.0.1'],
   [
-    'host() with a local engine fails when a port is open: the class was not applied',
+    'host() with a local engine fails when a port is on another address, and names both causes and the way out',
     `${LOCAL} return host("localhost", "80/tcp=127.0.0.1:80", "4444/tcp=0.0.0.0:4444");`,
-    'java.lang.IllegalStateException: Port 4444/tcp is published on 0.0.0.0, not on 127.0.0.1: LoopbackPorts was not applied',
+    'java.lang.IllegalStateException: Port 4444/tcp is published on 0.0.0.0, not on 127.0.0.1: either Testcontainers did not apply ' +
+      'LoopbackPorts, or the test sets this address itself; in that case use container.getHost() instead of LoopbackPorts.host()',
   ],
   ['host() with a remote engine', `${REMOTE} return host("docker.example.com", "4444/tcp=0.0.0.0:4444");`, 'docker.example.com'],
   ['host() with Testcontainers Cloud', `${CLOUD} return host("localhost", "4444/tcp=0.0.0.0:4444");`, 'localhost'],
