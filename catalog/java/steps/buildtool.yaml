@@ -29,8 +29,8 @@ implicitDefault:
       The project is built with Maven 3.9: pom.xml lists the libraries and plugins, and the Maven Wrapper (mvnw)
       downloads Maven itself, so only a JDK is needed.
     uk: >-
-      Проєкт збирає Maven 3.9: pom.xml перелічує бібліотеки й плагіни, а Maven Wrapper (mvnw) сам завантажує Maven,
-      тож потрібен лише JDK.
+      Проєкт збирається за допомогою Maven 3.9: pom.xml перелічує бібліотеки й плагіни, а Maven Wrapper (mvnw) сам
+      завантажує Maven, тож потрібен лише JDK.
   license:
     spdx: Apache-2.0
   docsUrl: https://maven.apache.org/guides/
