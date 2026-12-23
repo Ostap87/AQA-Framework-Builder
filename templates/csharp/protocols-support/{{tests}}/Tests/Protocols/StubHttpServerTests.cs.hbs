@@ -103,10 +103,17 @@ public sealed class StubHttpServerTests
             cancellationToken);
         using var client = new HttpClient { BaseAddress = server.Url };
         var request = client.GetAsync(new Uri("slow", UriKind.Relative), cancellationToken);
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        }
+        finally
+        {
+            // Always stops the stub, even if the request never reached it. Throws if the handler failed or did not
+            // finish within the shutdown budget.
+            await server.DisposeAsync();
+        }
 
-        // Throws if the handler failed or did not finish within the shutdown budget.
-        await server.DisposeAsync();
         var finishedBeforeDisposeReturned = finished.Task.IsCompleted;
         try
         {
@@ -127,6 +134,7 @@ public sealed class StubHttpServerTests
         Assert.That(finishedBeforeDisposeReturned, Is.True, "disposing waits for the cancelled handler");
 {{/if}}
     }
+
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
@@ -136,20 +144,25 @@ public sealed class StubHttpServerTests
         var cancellationToken = {{{cs.testToken}}};
         var server = await StubHttpServer.StartAsync((_, _) => throw new InvalidOperationException("broken stub"), cancellationToken);
         HttpStatusCode status;
-        using (var client = new HttpClient { BaseAddress = server.Url })
-        using (var response = await client.GetAsync(new Uri("anything", UriKind.Relative), cancellationToken))
-        {
-            status = response.StatusCode;
-        }
-
         AggregateException? failure = null;
         try
         {
-            await server.DisposeAsync();
+            using var client = new HttpClient { BaseAddress = server.Url };
+            using var response = await client.GetAsync(new Uri("anything", UriKind.Relative), cancellationToken);
+            status = response.StatusCode;
         }
-        catch (AggregateException error)
+        finally
         {
-            failure = error;
+            // Always stops the stub, even if the request itself failed. Disposing is where the stub reports the
+            // handler's failure, so this test catches it to check it.
+            try
+            {
+                await server.DisposeAsync();
+            }
+            catch (AggregateException error)
+            {
+                failure = error;
+            }
         }
 
 {{#if has.awesomeAssertions}}
