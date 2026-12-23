@@ -18,14 +18,16 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class RabbitMqMessageTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void TheBrokerAddressSetsTheConnection()
     {
         var factory = RabbitMqSettings.Factory(new Uri("amqp://tester:secret@broker.test:5673/orders"));
@@ -35,6 +37,17 @@ public sealed class RabbitMqMessageTests
         factory.Port.Should().Be(5673);
         factory.UserName.Should().Be("tester");
         factory.VirtualHost.Should().Be("orders");
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Equal("broker.test", factory.HostName),
+            () => Assert.Equal(5673, factory.Port),
+            () => Assert.Equal("tester", factory.UserName),
+            () => Assert.Equal("orders", factory.VirtualHost));
+{{else if cs.mstest}}
+        Assert.AreEqual("broker.test", factory.HostName);
+        Assert.AreEqual(5673, factory.Port);
+        Assert.AreEqual("tester", factory.UserName);
+        Assert.AreEqual("orders", factory.VirtualHost);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -46,7 +59,7 @@ public sealed class RabbitMqMessageTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -58,6 +71,15 @@ public sealed class RabbitMqMessageTests
         properties.Persistent.Should().BeTrue();
         properties.ContentType.Should().Be("application/json");
         properties.MessageId.Should().Be("order-42");
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.True(properties.Persistent),
+            () => Assert.Equal("application/json", properties.ContentType),
+            () => Assert.Equal("order-42", properties.MessageId));
+{{else if cs.mstest}}
+        Assert.IsTrue(properties.Persistent);
+        Assert.AreEqual("application/json", properties.ContentType);
+        Assert.AreEqual("order-42", properties.MessageId);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -68,7 +90,7 @@ public sealed class RabbitMqMessageTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -77,19 +99,23 @@ public sealed class RabbitMqMessageTests
         var brokerUri = RabbitMqSettings.BrokerUri;
         if (brokerUri is null)
         {
-            Assert.Ignore($"Set {RabbitMqSettings.UriVariable} to run the tests against a RabbitMQ broker.");
+            Assert.{{#if cs.xunit}}Skip{{else if cs.mstest}}Inconclusive{{else}}Ignore{{/if}}($"Set {RabbitMqSettings.UriVariable} to run the tests against a RabbitMQ broker.");
         }
 
-        await using var connection = await RabbitMqSettings.Factory(brokerUri).CreateConnectionAsync();
-        await using var channel = await connection.CreateChannelAsync();
-        var queue = (await channel.QueueDeclareAsync(queue: "", durable: false, exclusive: true, autoDelete: true)).QueueName;
+        await using var connection = await RabbitMqSettings.Factory(brokerUri).CreateConnectionAsync({{{cs.ctOnlyArg}}});
+        await using var channel = await connection.CreateChannelAsync({{{cs.ctOnlyArg}}});
+        var queue = (await channel.QueueDeclareAsync(queue: "", durable: false, exclusive: true, autoDelete: true{{{cs.ctArg}}})).QueueName;
 
-        await channel.BasicPublishAsync("", queue, mandatory: true, NewProperties("order-42"), Encoding.UTF8.GetBytes("""{"orderId": 42}"""));
-        var message = await channel.BasicGetAsync(queue, autoAck: true);
+        await channel.BasicPublishAsync("", queue, mandatory: true, NewProperties("order-42"), Encoding.UTF8.GetBytes("""{"orderId": 42}"""){{{cs.ctArg}}});
+        var message = await channel.BasicGetAsync(queue, autoAck: true{{{cs.ctArg}}});
 
         var body = message is null ? null : Encoding.UTF8.GetString(message.Body.Span);
 {{#if has.awesomeAssertions}}
         body.Should().Be("""{"orderId": 42}""");
+{{else if cs.xunit}}
+        Assert.Equal("""{"orderId": 42}""", body);
+{{else if cs.mstest}}
+        Assert.AreEqual("""{"orderId": 42}""", body);
 {{else}}
         Assert.That(body, Is.EqualTo("""{"orderId": 42}"""));
 {{/if}}

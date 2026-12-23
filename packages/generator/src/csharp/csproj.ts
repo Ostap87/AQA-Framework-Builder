@@ -12,7 +12,7 @@
  * - Every produced file of a project that is not C# (the settings, test data, demo pages) is copied to the build
  *   output, where the code reads it; a referencing test project copies the framework's files to its output too. The
  *   `.proto` files are compiled instead (Grpc.Tools `<Protobuf>` items, with the client and server stubs when gRPC is
- *   chosen) in the project that holds them: the framework library with `multi` (R-C35), whose generated types the
+ *   chosen) in the project that holds them: the framework library with `multi` (R-C32), whose generated types the
  *   test projects use through the project reference.
  * - With Microsoft.Extensions.Configuration, `UserSecretsId` names the user secrets store of the project with the settings.
  */

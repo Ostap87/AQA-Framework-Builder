@@ -7,10 +7,11 @@
  *
  * - `single`: one test project `tests/<Name>.Tests/` holds everything.
  * - `multi`: the framework code (settings, pages, steps, API clients, data, the demo application, logging) is the class
- *   library `src/<Name>.Framework/`; the tests are split into `tests/<Name>.Web.Tests/` (browser and end-to-end tests,
- *   with web tests) and `tests/<Name>.Api.Tests/` (API tests, with an API client), or one `tests/<Name>.Tests/` without
- *   either. Each test project references the framework. The templates still write every file under `{{tests}}`;
- *   {@link csRouteOf} moves it to its project.
+ *   library `src/<Name>.Framework/` (with the protocol clients and the `.proto` files of plan 10c); the tests are split
+ *   into `tests/<Name>.Web.Tests/` (browser and end-to-end tests, with web tests) and `tests/<Name>.Api.Tests/` (API
+ *   tests, with an API client, and the service-level protocol tests, with a protocol that is not a browser one), or one
+ *   `tests/<Name>.Tests/` without either. Each test project references the framework. The templates still write every
+ *   file under `{{tests}}`; {@link csRouteOf} moves it to its project.
  */
 import type { ResolvedProject } from '@fb/engine';
 
@@ -57,15 +58,15 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'BinaryDecoder', 'BinaryEncoder', 'BirthDate', 'Body', 'Bogus', 'Boolean', 'Browser', 'BrowserNewContextOptions',
   'By', 'Byte', 'CamelCasePropertyNamesContractResolver', 'CancellationToken', 'CancellationTokenSource', 'Category',
   'Char', 'ChromeDriver', 'ChromeOptions', 'ChromiumOptions', 'ClassCleanup', 'ClassInitialize', 'ClientProvidedName',
-  'ClientWebSocket', 'ConfigurationBuilder', 'Configure', 'Confluent', 'ConnectionFactory', 'Console',
-  'ConsumerBuilder', 'ConsumerConfig', 'Contains', 'ContentType', 'Context', 'Convert', 'CultureInfo', 'DashManifest',
-  'DashRepresentation', 'DataRow', 'DateTime', 'DateTimeOffset', 'Decimal', 'DefaultWait', 'Delay', 'DelayBackoffType',
-  'DeliveryMode', 'DeliveryModes', 'DemoServer', 'Description', 'Dictionary', 'Directory', 'Does', 'DotNetEnv',
-  'Double', 'Driver', 'DriverFactory', 'DynamicData', 'EdgeDriver', 'EdgeOptions', 'Email', 'EnableAutoCommit',
-  'EnableIdempotence', 'Encoding', 'Ended', 'Enumerable', 'Env', 'Envelope', 'Environment', 'Eventually', 'Exception',
-  'ExecutionScope', 'ExpectedConditions', 'Explicit', 'Fact', 'Factory', 'Faker', 'FastPoll', 'FhirClient',
-  'FhirClientSettings', 'FhirJson', 'FhirOperationException', 'File', 'FileInfo', 'FirefoxDriver', 'FirefoxOptions',
-  'FlakyHandler', 'FluentActions', 'FormatException', 'FullPage', 'Func', 'GC', 'GenericDatumReader',
+  'ClientWebSocket', 'CollectionAssert', 'ConfigurationBuilder', 'Configure', 'Confluent', 'ConnectionFactory',
+  'Console', 'ConsumerBuilder', 'ConsumerConfig', 'Contains', 'ContentType', 'Context', 'Convert', 'CultureInfo',
+  'DashManifest', 'DashRepresentation', 'DataRow', 'DateTime', 'DateTimeOffset', 'Decimal', 'DefaultWait', 'Delay',
+  'DelayBackoffType', 'DeliveryMode', 'DeliveryModes', 'DemoServer', 'Description', 'Dictionary', 'Directory', 'Does',
+  'DotNetEnv', 'Double', 'Driver', 'DriverFactory', 'DynamicData', 'EdgeDriver', 'EdgeOptions', 'Email',
+  'EnableAutoCommit', 'EnableIdempotence', 'Encoding', 'Ended', 'Enumerable', 'Env', 'Envelope', 'Environment',
+  'Eventually', 'Exception', 'ExecutionScope', 'ExpectedConditions', 'Explicit', 'Fact', 'Factory', 'Faker', 'FastPoll',
+  'FhirClient', 'FhirClientSettings', 'FhirJson', 'FhirOperationException', 'File', 'FileInfo', 'FirefoxDriver',
+  'FirefoxOptions', 'FlakyHandler', 'FluentActions', 'FormatException', 'FullPage', 'Func', 'GC', 'GenericDatumReader',
   'GenericDatumWriter', 'GenericRecord', 'Get', 'GetUserRequest', 'Given', 'Google', 'GraphQlClient', 'GraphQlResponse',
   'GroupId', 'Grpc', 'GrpcChannel', 'GrpcStubServer', 'Guid', 'Has', 'HashSet', 'Height', 'Hl7', 'HlsPlaylist',
   'HlsSegment', 'HlsVariant', 'HomePage', 'Http', 'HttpClient', 'HttpListener', 'HttpListenerContext',
@@ -75,16 +76,16 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'IAPIResponse', 'IApiResponse', 'IAsyncDisposable', 'IAsyncLifetime', 'IConsumerContext', 'IDeserializer',
   'IDisposable', 'IEnumerable', 'IHttpClientFactory', 'IJavaScriptExecutor', 'ILocator', 'ILogger', 'IPAddress',
   'IPactBuilderV4', 'IPage', 'IReadOnlyList', 'ISerializer', 'ITakesScreenshot', 'ITestOutputHelper', 'IUsersApi',
-  'IWebDriver', 'IWebElement', 'IWebSocketRoute', 'Ignore', 'Inf', 'InlineData', 'Instance', 'Int32', 'Int64',
-  'Interlocked', 'InvalidDataException', 'InvalidOperationException', 'Is', 'JToken', 'JsonArray', 'JsonConvert',
-  'JsonException', 'JsonFormatter', 'JsonMessageSerializer', 'JsonNet', 'JsonNode', 'JsonNodeOptions', 'JsonObject',
-  'JsonOptions', 'JsonParser', 'JsonSchema', 'JsonSerializable', 'JsonSerializationException', 'JsonSerializer',
-  'JsonSerializerContext', 'JsonSerializerDefaults', 'JsonSerializerOptions', 'JsonSerializerSettings',
-  'JsonSourceGenerationOptions', 'KafkaSettings', 'Lazy', 'Lines', 'List', 'Locale', 'Log', 'LogLevel',
-  'LoggerConfiguration', 'LoggerMessage', 'Logging', 'LoginForm', 'LoginLink', 'LoginPage', 'LoginSteps', 'Master',
-  'Match', 'Math', 'MaxRetryAttempts', 'Media', 'MediaTypeWithQualityHeaderValue', 'MemberData', 'MemoryStream',
-  'Message', 'MessageComponentType', 'MessageTimeoutMs', 'Microsoft', 'ModelInfo', 'Mpd', 'NJsonSchema', 'NUnit',
-  'Name', 'NewProperties', 'Newtonsoft', 'NoSuchElementException', 'NonParallelizable', 'NotFound', 'Null',
+  'IWebDriver', 'IWebElement', 'IWebSocketRoute', 'Ignore', 'Inconclusive', 'Inf', 'InlineData', 'Instance', 'Int32',
+  'Int64', 'Interlocked', 'InvalidDataException', 'InvalidOperationException', 'Is', 'JToken', 'JsonArray',
+  'JsonConvert', 'JsonException', 'JsonFormatter', 'JsonMessageSerializer', 'JsonNet', 'JsonNode', 'JsonNodeOptions',
+  'JsonObject', 'JsonOptions', 'JsonParser', 'JsonSchema', 'JsonSerializable', 'JsonSerializationException',
+  'JsonSerializer', 'JsonSerializerContext', 'JsonSerializerDefaults', 'JsonSerializerOptions',
+  'JsonSerializerSettings', 'JsonSourceGenerationOptions', 'KafkaSettings', 'Lazy', 'Lines', 'List', 'Locale', 'Log',
+  'LogLevel', 'LoggerConfiguration', 'LoggerMessage', 'Logging', 'LoginForm', 'LoginLink', 'LoginPage', 'LoginSteps',
+  'Master', 'Match', 'Math', 'MaxRetryAttempts', 'Media', 'MediaTypeWithQualityHeaderValue', 'MemberData',
+  'MemoryStream', 'Message', 'MessageComponentType', 'MessageTimeoutMs', 'Microsoft', 'ModelInfo', 'Mpd', 'NJsonSchema',
+  'NUnit', 'Name', 'NewProperties', 'Newtonsoft', 'NoSuchElementException', 'NonParallelizable', 'NotFound', 'Null',
   'NullValueHandling', 'Nullable', 'Object', 'OneTimeSetUp', 'OneTimeTearDown', 'OpenQA', 'Options', 'Order',
   'OrderLine', 'OtherRoles', 'Pact', 'PactConfig', 'PactNet', 'PactVerifier', 'PactVerifierConfig', 'Page', 'PageTest',
   'Pages', 'Parallelizable', 'Parallelize', 'Password', 'Path', 'Patient', 'Patient1', 'Playwright',
@@ -140,6 +141,10 @@ const project = (role: CsProject['role'], name: string, folder: 'src' | 'tests')
 
 const stepChosen = (resolved: ResolvedProject, step: string): boolean => resolved.options.some(({ option }) => option.step === step);
 
+/** A protocol whose tests talk to a service, not to a browser page (Playwright WebSocket is a web test). */
+const serviceProtocolChosen = (resolved: ResolvedProject): boolean =>
+  resolved.options.some(({ option }) => option.step === 'protocols' && option.module !== 'ui');
+
 export function csLayoutOf(resolved: ResolvedProject): CsLayout {
   const name = csNameOf(resolved.project.artifactId);
   const multi = resolved.structure === 'multi';
@@ -147,7 +152,7 @@ export function csLayoutOf(resolved: ResolvedProject): CsLayout {
   if (multi) {
     projects.push(project('framework', `${name}.Framework`, 'src'));
     if (stepChosen(resolved, 'web')) projects.push(project('web', `${name}.Web.Tests`, 'tests'));
-    if (stepChosen(resolved, 'api')) projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+    if (stepChosen(resolved, 'api') || serviceProtocolChosen(resolved)) projects.push(project('api', `${name}.Api.Tests`, 'tests'));
   }
   if (projects.length <= 1) projects.push(project('tests', `${name}.Tests`, 'tests'));
   const main = projects.find((p) => p.role !== 'framework')!;
@@ -175,7 +180,7 @@ const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'MSTestSe
 /**
  * The project folders a file of the test project templates (`rel`: its path under `{{tests}}`) goes to: always the test
  * project with `single`; with `multi` the web tests get the browser and end-to-end tests and their base test, the API
- * tests the API tests and their base test, the main test project the other tests, every test project its own run
+ * tests the API and protocol tests and the API base test, the main test project the other tests, every test project its own run
  * settings and hooks, and the framework library everything else.
  */
 export function csRouteOf(layout: CsLayout, rel: string): string[] {
@@ -184,7 +189,7 @@ export function csRouteOf(layout: CsLayout, rel: string): string[] {
   const dirOf = (role: CsProject['role']): string => (tests.find((p) => p.role === role) ?? tests[0]!).dir;
   if (PER_TEST_PROJECT.has(rel)) return tests.map((p) => p.dir);
   if (/^Tests\/(Web|E2e)\//.test(rel) || rel === 'Support/BaseTest.cs') return [dirOf('web')];
-  if (rel.startsWith('Tests/Api/') || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
+  if (/^Tests\/(Api|Protocols)\//.test(rel) || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
   if (rel.startsWith('Tests/')) return [layout.testsDir];
   return [layout.frameworkDir];
 }

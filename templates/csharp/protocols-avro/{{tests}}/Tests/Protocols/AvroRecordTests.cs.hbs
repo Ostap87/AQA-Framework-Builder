@@ -15,7 +15,9 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class AvroRecordTests
 {
     private const string UserCreatedSchema = "user-created.avsc";
@@ -42,11 +44,11 @@ public sealed class AvroRecordTests
         return user;
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void ARecordSurvivesTheBinaryForm()
     {
         var schema = AvroCodec.LoadSchema(UserCreatedSchema);
@@ -56,6 +58,12 @@ public sealed class AvroRecordTests
 {{#if has.awesomeAssertions}}
         copy["username"].Should().Be("ann");
         copy["id"].Should().Be(7);
+{{else if cs.xunit}}
+        Assert.Equal("ann", copy["username"]);
+        Assert.Equal(7, copy["id"]);
+{{else if cs.mstest}}
+        Assert.AreEqual("ann", copy["username"]);
+        Assert.AreEqual(7, copy["id"]);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -65,7 +73,7 @@ public sealed class AvroRecordTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -76,12 +84,16 @@ public sealed class AvroRecordTests
 
 {{#if has.awesomeAssertions}}
         FluentActions.Invoking(() => AvroCodec.Encode(user)).Should().Throw<AvroException>();
+{{else if cs.xunit}}
+        Assert.ThrowsAny<AvroException>(() => AvroCodec.Encode(user));
+{{else if cs.mstest}}
+        Assert.Throws<AvroException>(() => AvroCodec.Encode(user));
 {{else}}
         Assert.That(() => AvroCodec.Encode(user), Throws.InstanceOf<AvroException>());
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -94,6 +106,10 @@ public sealed class AvroRecordTests
 
 {{#if has.awesomeAssertions}}
         user["plan"].Should().Be("free");
+{{else if cs.xunit}}
+        Assert.Equal("free", user["plan"]);
+{{else if cs.mstest}}
+        Assert.AreEqual("free", user["plan"]);
 {{else}}
         Assert.That(user["plan"], Is.EqualTo("free"));
 {{/if}}

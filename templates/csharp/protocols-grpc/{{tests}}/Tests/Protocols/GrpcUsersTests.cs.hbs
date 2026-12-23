@@ -16,30 +16,36 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class GrpcUsersTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task AKnownUserIsReturned()
     {
         await using var server = await GrpcStubServer.StartAsync<StubUserService>();
         using var channel = GrpcChannel.ForAddress(server.Address);
         var client = new UserService.UserServiceClient(channel);
 
-        var user = await client.GetUserAsync(new GetUserRequest { Id = 1 });
+        var user = await client.GetUserAsync(new GetUserRequest { Id = 1 }{{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         user.Username.Should().Be("demo-user");
+{{else if cs.xunit}}
+        Assert.Equal("demo-user", user.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual("demo-user", user.Username);
 {{else}}
         Assert.That(user.Username, Is.EqualTo("demo-user"));
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -49,16 +55,20 @@ public sealed class GrpcUsersTests
         using var channel = GrpcChannel.ForAddress(server.Address);
         var client = new UserService.UserServiceClient(channel);
 
-        var error = await CatchAsync(() => client.GetUserAsync(new GetUserRequest { Id = 404 }).ResponseAsync);
+        var error = await {{#if cs.xunit}}Assert.ThrowsAsync<RpcException>{{else if cs.mstest}}Assert.ThrowsExactlyAsync<RpcException>{{else}}CatchAsync{{/if}}(() => client.GetUserAsync(new GetUserRequest { Id = 404 }{{{cs.ctArg}}}).ResponseAsync);
 
 {{#if has.awesomeAssertions}}
         error.StatusCode.Should().Be(StatusCode.NotFound);
+{{else if cs.xunit}}
+        Assert.Equal(StatusCode.NotFound, error.StatusCode);
+{{else if cs.mstest}}
+        Assert.AreEqual(StatusCode.NotFound, error.StatusCode);
 {{else}}
         Assert.That(error.StatusCode, Is.EqualTo(StatusCode.NotFound));
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -68,15 +78,20 @@ public sealed class GrpcUsersTests
         using var channel = GrpcChannel.ForAddress(server.Address);
         var client = new UserService.UserServiceClient(channel);
 
-        var error = await CatchAsync(() =>
-            client.GetUserAsync(new GetUserRequest { Id = 0 }, deadline: DateTime.UtcNow.AddMilliseconds(300)).ResponseAsync);
+        var error = await {{#if cs.xunit}}Assert.ThrowsAsync<RpcException>{{else if cs.mstest}}Assert.ThrowsExactlyAsync<RpcException>{{else}}CatchAsync{{/if}}(() =>
+            client.GetUserAsync(new GetUserRequest { Id = 0 }, deadline: DateTime.UtcNow.AddMilliseconds(300){{{cs.ctArg}}}).ResponseAsync);
 
 {{#if has.awesomeAssertions}}
         error.StatusCode.Should().Be(StatusCode.DeadlineExceeded);
+{{else if cs.xunit}}
+        Assert.Equal(StatusCode.DeadlineExceeded, error.StatusCode);
+{{else if cs.mstest}}
+        Assert.AreEqual(StatusCode.DeadlineExceeded, error.StatusCode);
 {{else}}
         Assert.That(error.StatusCode, Is.EqualTo(StatusCode.DeadlineExceeded));
 {{/if}}
     }
+{{#if cs.nunit}}
 
     private static async Task<RpcException> CatchAsync(Func<Task<UserReply>> call)
     {
@@ -91,5 +106,6 @@ public sealed class GrpcUsersTests
 
         throw new AssertionException("The call succeeded, an RpcException was expected.");
     }
+{{/if}}
 }
 {{/if}}

@@ -139,6 +139,14 @@ export function csBrowsersOf(resolved: ResolvedProject): CsBrowsers {
 
 const RUNNER_TITLES: Record<string, string> = { nunit: 'NUnit', 'xunit-v3': 'xUnit v3', mstest: 'MSTest' };
 
+const XUNIT_TOKEN_ARG = 'cancellationToken: TestContext.Current.CancellationToken';
+
+const TEST_TOKENS: Record<string, string> = {
+  nunit: 'TestContext.CurrentContext.CancellationToken',
+  'xunit-v3': 'TestContext.Current.CancellationToken',
+  mstest: 'TestContext.CancellationToken',
+};
+
 /** The C# facts of a project (`CsTemplateContext.cs`). */
 export interface CsFacts extends CsLayout {
   /** The target framework (`net10.0`) and the SDK feature band of `global.json`. */
@@ -164,6 +172,18 @@ export interface CsFacts extends CsLayout {
   mstest: boolean;
   /** The name of the runner in the texts: NUnit, xUnit v3 or MSTest. */
   runnerTitle: string;
+  /**
+   * The cancellation token of the running test, as a C# expression: NUnit's and xUnit's static test context, MSTest's
+   * `TestContext` property (the test class declares it).
+   */
+  testToken: string;
+  /**
+   * The cancellation token argument of a call in a test, with xUnit v3 only: its analyzer (xUnit1051, an error with
+   * `-warnaserror`) asks every call that takes a token for the test's own; empty with NUnit and MSTest. `ctArg` follows
+   * other arguments (`, cancellationToken: …`), `ctOnlyArg` is the only one.
+   */
+  ctArg: string;
+  ctOnlyArg: string;
   /**
    * NUnit with `single`: the run hooks are NUnit's own set-up fixture `TestRun` (plan 10a); otherwise `TestRun` is a
    * static class and every test project calls it from `Support/TestRunHooks.cs`.
@@ -380,6 +400,9 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',
     runnerTitle: RUNNER_TITLES[resolved.runner] ?? resolved.runner,
+    testToken: TEST_TOKENS[resolved.runner] ?? TEST_TOKENS['nunit']!,
+    ctArg: resolved.runner === 'xunit-v3' ? `, ${XUNIT_TOKEN_ARG}` : '',
+    ctOnlyArg: resolved.runner === 'xunit-v3' ? XUNIT_TOKEN_ARG : '',
     nunitSingle: resolved.runner === 'nunit' && !layout.multi,
     selenium,
     testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),

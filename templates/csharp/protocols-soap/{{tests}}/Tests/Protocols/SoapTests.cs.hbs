@@ -16,16 +16,18 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class SoapTests
 {
     private static readonly XNamespace Calculator = "http://example.test/calculator";
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task AnOperationReturnsItsResult()
     {
         using var server = new StubHttpServer(AnswerAsync);
@@ -34,12 +36,18 @@ public sealed class SoapTests
 
         var result = await client.CallAsync(
             "http://example.test/calculator/Add",
-            new XElement(Calculator + "Add", new XElement(Calculator + "a", 2), new XElement(Calculator + "b", 3)));
+            new XElement(Calculator + "Add", new XElement(Calculator + "a", 2), new XElement(Calculator + "b", 3)){{{cs.ctArg}}});
 
         var sum = (int?)result.Element(Calculator + "AddResult");
 {{#if has.awesomeAssertions}}
         result.Name.Should().Be(Calculator + "AddResponse");
         sum.Should().Be(5);
+{{else if cs.xunit}}
+        Assert.Equal(Calculator + "AddResponse", result.Name);
+        Assert.Equal(5, sum);
+{{else if cs.mstest}}
+        Assert.AreEqual(Calculator + "AddResponse", result.Name);
+        Assert.AreEqual(5, sum);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -49,11 +57,11 @@ public sealed class SoapTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-{{#if has.awesomeAssertions}}
+{{#if (or has.awesomeAssertions cs.xunit cs.mstest)}}
     public async Task AFaultBecomesAnException()
 {{else}}
     public void AFaultBecomesAnException()
@@ -65,11 +73,17 @@ public sealed class SoapTests
 
         Task Divide() => client.CallAsync(
             "http://example.test/calculator/Divide",
-            new XElement(Calculator + "Divide", new XElement(Calculator + "a", 1), new XElement(Calculator + "b", 0)));
+            new XElement(Calculator + "Divide", new XElement(Calculator + "a", 1), new XElement(Calculator + "b", 0)){{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         var fault = await FluentActions.Awaiting(Divide).Should().ThrowAsync<SoapFaultException>();
         fault.Which.FaultCode.Should().Be("soap:Client");
+{{else if cs.xunit}}
+        var fault = await Assert.ThrowsAsync<SoapFaultException>(Divide);
+        Assert.Equal("soap:Client", fault.FaultCode);
+{{else if cs.mstest}}
+        var fault = await Assert.ThrowsExactlyAsync<SoapFaultException>(Divide);
+        Assert.AreEqual("soap:Client", fault.FaultCode);
 {{else}}
         var fault = Assert.ThrowsAsync<SoapFaultException>(Divide);
         Assert.That(fault?.FaultCode, Is.EqualTo("soap:Client"));

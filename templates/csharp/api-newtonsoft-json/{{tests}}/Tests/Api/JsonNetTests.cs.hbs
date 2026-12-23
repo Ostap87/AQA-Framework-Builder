@@ -14,16 +14,18 @@ namespace {{cs.name}}.Tests.Api;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class JsonNetTests
 {
     private static readonly HttpClient Http = new();
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void SerializesWithCamelCaseNamesAndReadsBack()
     {
         var user = new UserBuilder().Build();
@@ -34,6 +36,13 @@ public sealed class JsonNetTests
 {{#if has.awesomeAssertions}}
         json.Should().Contain("\"username\":");
         copy.Should().Be(user);
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Contains("\"username\":", json, StringComparison.Ordinal),
+            () => Assert.Equal(user, copy));
+{{else if cs.mstest}}
+        Assert.Contains("\"username\":", json);
+        Assert.AreEqual(user, copy);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -43,7 +52,7 @@ public sealed class JsonNetTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -56,6 +65,12 @@ public sealed class JsonNetTests
 {{#if has.awesomeAssertions}}
         JsonNet.SameJson(Expected, Reordered).Should().BeTrue();
         JsonNet.SameJson(Expected, OtherRoles).Should().BeFalse();
+{{else if cs.xunit}}
+        Assert.True(JsonNet.SameJson(Expected, Reordered));
+        Assert.False(JsonNet.SameJson(Expected, OtherRoles));
+{{else if cs.mstest}}
+        Assert.IsTrue(JsonNet.SameJson(Expected, Reordered));
+        Assert.IsFalse(JsonNet.SameJson(Expected, OtherRoles));
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -65,7 +80,7 @@ public sealed class JsonNetTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -80,6 +95,15 @@ public sealed class JsonNetTests
         secondSku.Should().Be("B-2");
         bigItem.Should().Be("B-2");
         JsonNet.Select(Order, "$.missing").Should().BeNull();
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Equal("B-2", secondSku),
+            () => Assert.Equal("B-2", bigItem),
+            () => Assert.Null(JsonNet.Select(Order, "$.missing")));
+{{else if cs.mstest}}
+        Assert.AreEqual("B-2", secondSku);
+        Assert.AreEqual("B-2", bigItem);
+        Assert.IsNull(JsonNet.Select(Order, "$.missing"));
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -90,13 +114,13 @@ public sealed class JsonNetTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
     public async Task ReadsAnApiResponse()
     {
-        var json = await Http.GetStringAsync(new Uri($"{TestRun.BaseUrl}/api/users/1"));
+        var json = await Http.GetStringAsync(new Uri($"{TestRun.BaseUrl}/api/users/1"){{{cs.ctArg}}});
 
         var user = JsonNet.Deserialize<User>(json);
         var email = JsonNet.Select(json, "$.email")?.ToString();
@@ -104,6 +128,14 @@ public sealed class JsonNetTests
 {{#if has.awesomeAssertions}}
         user.Id.Should().Be(1);
         email.Should().Be("demo-user@example.com").And.Be(user.Email);
+{{else if cs.xunit}}
+        Assert.Equal(1, user.Id);
+        Assert.Equal("demo-user@example.com", email);
+        Assert.Equal(user.Email, email);
+{{else if cs.mstest}}
+        Assert.AreEqual(1, user.Id);
+        Assert.AreEqual("demo-user@example.com", email);
+        Assert.AreEqual(user.Email, email);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

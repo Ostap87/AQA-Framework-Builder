@@ -14,7 +14,9 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class ProtobufMessageTests
 {
     private static Order NewOrder() => new()
@@ -24,11 +26,11 @@ public sealed class ProtobufMessageTests
         Lines = { new OrderLine { Sku = "BOOK-1", Quantity = 2 }, new OrderLine { Sku = "PEN-7", Quantity = 1 } },
     };
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void AMessageSurvivesTheBinaryForm()
     {
         var order = NewOrder();
@@ -37,12 +39,16 @@ public sealed class ProtobufMessageTests
 
 {{#if has.awesomeAssertions}}
         copy.Should().Be(order);
+{{else if cs.xunit}}
+        Assert.Equal(order, copy);
+{{else if cs.mstest}}
+        Assert.AreEqual(order, copy);
 {{else}}
         Assert.That(copy, Is.EqualTo(order));
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -55,6 +61,12 @@ public sealed class ProtobufMessageTests
 {{#if has.awesomeAssertions}}
         json.Should().Contain("\"status\": \"STATUS_NEW\"");
         copy.Lines.Sum(line => line.Quantity).Should().Be(3);
+{{else if cs.xunit}}
+        Assert.Contains("\"status\": \"STATUS_NEW\"", json, StringComparison.Ordinal);
+        Assert.Equal(3, copy.Lines.Sum(line => line.Quantity));
+{{else if cs.mstest}}
+        Assert.Contains("\"status\": \"STATUS_NEW\"", json);
+        Assert.AreEqual(3, copy.Lines.Sum(line => line.Quantity));
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -64,7 +76,7 @@ public sealed class ProtobufMessageTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -76,6 +88,10 @@ public sealed class ProtobufMessageTests
 
 {{#if has.awesomeAssertions}}
         order.ToByteArray().Should().Equal(newer);
+{{else if cs.xunit}}
+        Assert.Equal(newer, order.ToByteArray());
+{{else if cs.mstest}}
+        CollectionAssert.AreEqual(newer, order.ToByteArray());
 {{else}}
         Assert.That(order.ToByteArray(), Is.EqualTo(newer));
 {{/if}}

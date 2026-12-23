@@ -8,7 +8,9 @@ namespace {{cs.name}}.Tests.Web;
 /// The WebSocket traffic of a page under Playwright's control: <c>RouteWebSocketAsync</c> replaces the server, so the
 /// test decides what the page receives and checks what it sends. The page here is inline; use your own page instead.
 /// </summary>
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class WebSocketPageTests : BaseTest
 {
     private const string SocketUrl = "wss://example.test/live";
@@ -24,11 +26,11 @@ public sealed class WebSocketPageTests : BaseTest
         </script>
         """;
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task ThePageShowsTheServerAnswer()
     {
         await Page.RouteWebSocketAsync(SocketUrl, socket => socket.OnMessage(frame =>
@@ -46,7 +48,7 @@ public sealed class WebSocketPageTests : BaseTest
         await Expect(Page.Locator("#status")).ToHaveTextAsync("pong");
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}

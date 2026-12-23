@@ -15,28 +15,36 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class GraphQlTests
 {
     private const string UserQuery = "query User($id: ID!) { user(id: $id) { id username } }";
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task AQueryReturnsData()
     {
         using var server = new StubHttpServer(AnswerAsync);
         using var http = new HttpClient();
         var client = new GraphQlClient(http, new Uri(server.Url, "graphql"));
 
-        var response = await client.PostAsync(UserQuery, new { id = "1" });
+        var response = await client.PostAsync(UserQuery, new { id = "1" }{{{cs.ctArg}}});
 
         var username = response.Data?["user"]?["username"]?.GetValue<string>();
 {{#if has.awesomeAssertions}}
         response.Errors.Should().BeEmpty();
         username.Should().Be("demo-user");
+{{else if cs.xunit}}
+        Assert.Empty(response.Errors);
+        Assert.Equal("demo-user", username);
+{{else if cs.mstest}}
+        Assert.IsEmpty(response.Errors);
+        Assert.AreEqual("demo-user", username);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -46,7 +54,7 @@ public sealed class GraphQlTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -56,12 +64,18 @@ public sealed class GraphQlTests
         using var http = new HttpClient();
         var client = new GraphQlClient(http, new Uri(server.Url, "graphql"));
 
-        var response = await client.PostAsync(UserQuery, new { id = "404" });
+        var response = await client.PostAsync(UserQuery, new { id = "404" }{{{cs.ctArg}}});
 
         var user = response.Data?["user"];
 {{#if has.awesomeAssertions}}
         user.Should().BeNull();
         response.Errors.Should().ContainSingle().Which.Should().Contain("not found");
+{{else if cs.xunit}}
+        Assert.Null(user);
+        Assert.Contains("not found", Assert.Single(response.Errors), StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.IsNull(user);
+        Assert.Contains("not found", Assert.ContainsSingle(response.Errors));
 {{else}}
         using (Assert.EnterMultipleScope())
         {

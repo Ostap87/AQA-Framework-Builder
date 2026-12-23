@@ -17,16 +17,18 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class KafkaMessageTests
 {
     private static readonly SerializationContext ValueContext = new(MessageComponentType.Value, "user-events");
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void AnEventSurvivesTheJsonSerializer()
     {
         var serializer = new JsonMessageSerializer<UserEvent>();
@@ -37,12 +39,16 @@ public sealed class KafkaMessageTests
 
 {{#if has.awesomeAssertions}}
         received.Should().Be(sent);
+{{else if cs.xunit}}
+        Assert.Equal(sent, received);
+{{else if cs.mstest}}
+        Assert.AreEqual(sent, received);
 {{else}}
         Assert.That(received, Is.EqualTo(sent));
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -57,6 +63,15 @@ public sealed class KafkaMessageTests
         config.Acks.Should().Be(Acks.All);
         config.EnableIdempotence.Should().BeTrue();
         producer.Name.Should().StartWith("rdkafka");
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Equal(Acks.All, config.Acks),
+            () => Assert.True(config.EnableIdempotence),
+            () => Assert.StartsWith("rdkafka", producer.Name, StringComparison.Ordinal));
+{{else if cs.mstest}}
+        Assert.AreEqual(Acks.All, config.Acks);
+        Assert.IsTrue(config.EnableIdempotence);
+        Assert.StartsWith("rdkafka", producer.Name);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -67,7 +82,7 @@ public sealed class KafkaMessageTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -76,7 +91,7 @@ public sealed class KafkaMessageTests
         var servers = KafkaSettings.BootstrapServers;
         if (servers is null)
         {
-            Assert.Ignore($"Set {KafkaSettings.BootstrapServersVariable} to run the tests against a Kafka broker.");
+            Assert.{{#if cs.xunit}}Skip{{else if cs.mstest}}Inconclusive{{else}}Ignore{{/if}}($"Set {KafkaSettings.BootstrapServersVariable} to run the tests against a Kafka broker.");
         }
 
         var topic = $"user-events-{Guid.NewGuid():N}";
@@ -85,7 +100,7 @@ public sealed class KafkaMessageTests
             .SetValueSerializer(new JsonMessageSerializer<UserEvent>())
             .Build())
         {
-            await producer.ProduceAsync(topic, new Message<string, UserEvent> { Key = "7", Value = sent });
+            await producer.ProduceAsync(topic, new Message<string, UserEvent> { Key = "7", Value = sent }{{{cs.ctArg}}});
         }
 
         using var consumer = new ConsumerBuilder<string, UserEvent>(KafkaSettings.Consumer(servers, topic))
@@ -98,6 +113,10 @@ public sealed class KafkaMessageTests
 
 {{#if has.awesomeAssertions}}
         received.Should().Be(sent);
+{{else if cs.xunit}}
+        Assert.Equal(sent, received);
+{{else if cs.mstest}}
+        Assert.AreEqual(sent, received);
 {{else}}
         Assert.That(received, Is.EqualTo(sent));
 {{/if}}

@@ -16,24 +16,34 @@ namespace {{cs.name}}.Tests.Api;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class HttpClientUsersApiTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task GetsAnExistingUserWithHttpClient()
     {
         using var response = await ApiServices.Get<HttpUsersClient>().GetUserAsync(1);
-        var user = await response.Content.ReadFromJsonAsync<User>();
+        var user = await response.Content.ReadFromJsonAsync<User>({{{cs.ctOnlyArg}}});
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
         user.Should().NotBeNull();
         user!.Username.Should().Be("demo-user");
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("demo-user", user?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.AreEqual("demo-user", user?.Username);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -44,7 +54,7 @@ public sealed class HttpClientUsersApiTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -53,7 +63,7 @@ public sealed class HttpClientUsersApiTests
         var user = new UserBuilder().Build();
 
         using var response = await ApiServices.Get<HttpUsersClient>().CreateUserAsync(user);
-        var created = await response.Content.ReadFromJsonAsync<User>();
+        var created = await response.Content.ReadFromJsonAsync<User>({{{cs.ctOnlyArg}}});
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -61,6 +71,16 @@ public sealed class HttpClientUsersApiTests
         created.Should().NotBeNull();
         created!.Id.Should().BePositive();
         created.Username.Should().Be(user.Username);
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.NotNull(response.Headers.Location);
+        Assert.True(created?.Id > 0, "the new user gets a positive id");
+        Assert.Equal(user.Username, created?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+        Assert.IsNotNull(response.Headers.Location);
+        Assert.IsTrue(created?.Id > 0, "the new user gets a positive id");
+        Assert.AreEqual(user.Username, created?.Username);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -72,16 +92,20 @@ public sealed class HttpClientUsersApiTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
     public async Task UnknownUserIsNotFoundWithTheNamedClient()
     {
-        using var response = await ApiServices.CreateClient().GetAsync(new Uri("api/users/404", UriKind.Relative));
+        using var response = await ApiServices.CreateClient().GetAsync(new Uri("api/users/404", UriKind.Relative){{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
 {{else}}
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 {{/if}}

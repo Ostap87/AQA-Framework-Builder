@@ -16,44 +16,56 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class WebSocketTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task TheServerEchoesAMessage()
     {
         using var server = new StubHttpServer(EchoAsync);
-        await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl);
+        await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl{{{cs.ctArg}}});
 
-        await socket.SendAsync("ping");
+        await socket.SendAsync("ping"{{{cs.ctArg}}});
         var answer = await socket.ReceiveAsync();
 
 {{#if has.awesomeAssertions}}
         answer.Should().Be("echo: ping");
+{{else if cs.xunit}}
+        Assert.Equal("echo: ping", answer);
+{{else if cs.mstest}}
+        Assert.AreEqual("echo: ping", answer);
 {{else}}
         Assert.That(answer, Is.EqualTo("echo: ping"));
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
     public async Task TheServerPushesEventsAfterSubscribing()
     {
         using var server = new StubHttpServer(EchoAsync);
-        await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl);
+        await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl{{{cs.ctArg}}});
 
-        await socket.SendAsync("subscribe");
+        await socket.SendAsync("subscribe"{{{cs.ctArg}}});
         var first = await socket.ReceiveAsync();
         var second = await socket.ReceiveAsync();
 
 {{#if has.awesomeAssertions}}
         new[] { first, second }.Should().Equal("event: 1", "event: 2");
+{{else if cs.xunit}}
+        Assert.Equal("event: 1", first);
+        Assert.Equal("event: 2", second);
+{{else if cs.mstest}}
+        Assert.AreEqual("event: 1", first);
+        Assert.AreEqual("event: 2", second);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

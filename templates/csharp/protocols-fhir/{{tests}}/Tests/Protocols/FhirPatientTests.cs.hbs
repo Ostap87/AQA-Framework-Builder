@@ -20,7 +20,9 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class FhirPatientTests
 {
     private const string Patient1 = """
@@ -33,11 +35,11 @@ public sealed class FhirPatientTests
          "issue": [{"severity": "error", "code": "not-found", "diagnostics": "Patient/404 is not known"}]}
         """;
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void APatientSurvivesTheJsonForm()
     {
         var patient = new Patient
@@ -52,12 +54,16 @@ public sealed class FhirPatientTests
 
 {{#if has.awesomeAssertions}}
         copy.IsExactly(patient).Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.True(copy.IsExactly(patient), "the copy equals the patient");
+{{else if cs.mstest}}
+        Assert.IsTrue(copy.IsExactly(patient), "the copy equals the patient");
 {{else}}
         Assert.That(copy.IsExactly(patient), Is.True);
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -70,12 +76,16 @@ public sealed class FhirPatientTests
 
 {{#if has.awesomeAssertions}}
         patient!.Name.Single().Family.Should().Be("Doe");
+{{else if cs.xunit}}
+        Assert.Equal("Doe", patient?.Name.Single().Family);
+{{else if cs.mstest}}
+        Assert.AreEqual("Doe", patient?.Name.Single().Family);
 {{else}}
         Assert.That(patient?.Name.Single().Family, Is.EqualTo("Doe"));
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -97,6 +107,10 @@ public sealed class FhirPatientTests
 {{#if has.awesomeAssertions}}
         error.Should().NotBeNull();
         error!.Status.Should().Be(HttpStatusCode.NotFound);
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.NotFound, error?.Status);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.NotFound, error?.Status);
 {{else}}
         Assert.That(error?.Status, Is.EqualTo(HttpStatusCode.NotFound));
 {{/if}}

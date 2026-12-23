@@ -17,7 +17,9 @@ namespace {{cs.name}}.Tests.Protocols;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class StreamingManifestTests
 {
     private static readonly string[] Resolutions = ["640x360", "1280x720"];
@@ -59,21 +61,29 @@ public sealed class StreamingManifestTests
         </MPD>
         """;
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task TheMasterPlaylistOffersEveryQuality()
     {
         using var server = new StubHttpServer(ServeAsync);
         using var http = new HttpClient();
 
-        var master = await HlsPlaylist.LoadAsync(http, new Uri(server.Url, "hls/master.m3u8"));
+        var master = await HlsPlaylist.LoadAsync(http, new Uri(server.Url, "hls/master.m3u8"){{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
         master.Variants.Select(variant => variant.Resolution).Should().Equal(Resolutions);
         master.Variants.Should().BeInAscendingOrder(variant => variant.Bandwidth);
+{{else if cs.xunit}}
+        var bandwidths = master.Variants.Select(variant => variant.Bandwidth).ToList();
+        Assert.Equal<string?>(Resolutions, master.Variants.Select(variant => variant.Resolution));
+        Assert.Equal(bandwidths.Order(), bandwidths);
+{{else if cs.mstest}}
+        var bandwidths = master.Variants.Select(variant => variant.Bandwidth).ToList();
+        CollectionAssert.AreEqual(Resolutions, master.Variants.Select(variant => variant.Resolution).ToList());
+        CollectionAssert.AreEqual(bandwidths.Order().ToList(), bandwidths);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -83,7 +93,7 @@ public sealed class StreamingManifestTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -91,16 +101,24 @@ public sealed class StreamingManifestTests
     {
         using var server = new StubHttpServer(ServeAsync);
         using var http = new HttpClient();
-        var master = await HlsPlaylist.LoadAsync(http, new Uri(server.Url, "hls/master.m3u8"));
+        var master = await HlsPlaylist.LoadAsync(http, new Uri(server.Url, "hls/master.m3u8"){{{cs.ctArg}}});
 
         foreach (var variant in master.Variants)
         {
-            var media = await HlsPlaylist.LoadAsync(http, variant.Uri);
+            var media = await HlsPlaylist.LoadAsync(http, variant.Uri{{{cs.ctArg}}});
 
 {{#if has.awesomeAssertions}}
             media.Segments.Should().NotBeEmpty(variant.Uri.ToString());
             media.Segments.Should().OnlyContain(segment => segment.Duration <= media.TargetDuration, "a segment never exceeds the target duration");
             media.IsEnded.Should().BeTrue();
+{{else if cs.xunit}}
+            Assert.NotEmpty(media.Segments);
+            Assert.All(media.Segments, segment => Assert.True(segment.Duration <= media.TargetDuration, "a segment never exceeds the target duration"));
+            Assert.True(media.IsEnded);
+{{else if cs.mstest}}
+            Assert.IsNotEmpty(media.Segments, variant.Uri.ToString());
+            Assert.IsTrue(media.Segments.All(segment => segment.Duration <= media.TargetDuration), "a segment never exceeds the target duration");
+            Assert.IsTrue(media.IsEnded);
 {{else}}
             using (Assert.EnterMultipleScope())
             {
@@ -112,7 +130,7 @@ public sealed class StreamingManifestTests
         }
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -121,13 +139,21 @@ public sealed class StreamingManifestTests
         using var server = new StubHttpServer(ServeAsync);
         using var http = new HttpClient();
 
-        var manifest = await DashManifest.LoadAsync(http, new Uri(server.Url, "dash/manifest.mpd"));
+        var manifest = await DashManifest.LoadAsync(http, new Uri(server.Url, "dash/manifest.mpd"){{{cs.ctArg}}});
 
         var video = manifest.Representations.Where(representation => representation.MimeType == "video/mp4").ToList();
 {{#if has.awesomeAssertions}}
         manifest.Duration.Should().Be(TimeSpan.FromSeconds(10));
         video.Select(representation => representation.Height).Should().Equal(360, 720);
         manifest.Representations.Should().ContainSingle(representation => representation.MimeType == "audio/mp4");
+{{else if cs.xunit}}
+        Assert.Equal(TimeSpan.FromSeconds(10), manifest.Duration);
+        Assert.Equal(new int?[] { 360, 720 }, video.Select(representation => representation.Height));
+        Assert.Single(manifest.Representations, representation => representation.MimeType == "audio/mp4");
+{{else if cs.mstest}}
+        Assert.AreEqual(TimeSpan.FromSeconds(10), manifest.Duration);
+        CollectionAssert.AreEqual(new int?[] { 360, 720 }, video.Select(representation => representation.Height).ToList());
+        Assert.ContainsSingle(representation => representation.MimeType == "audio/mp4", manifest.Representations);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

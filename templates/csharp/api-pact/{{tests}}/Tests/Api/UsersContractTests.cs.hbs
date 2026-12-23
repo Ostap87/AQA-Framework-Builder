@@ -21,14 +21,16 @@ namespace {{cs.name}}.Tests.Api;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class UsersContractTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task TheConsumerSideWritesThePact()
     {
         var pactDir = Path.Combine(AppContext.BaseDirectory, "pacts");
@@ -37,12 +39,16 @@ public sealed class UsersContractTests
 
 {{#if has.awesomeAssertions}}
         File.Exists(UsersContract.FileIn(pactDir)).Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.True(File.Exists(UsersContract.FileIn(pactDir)), "the pact file is written");
+{{else if cs.mstest}}
+        Assert.IsTrue(File.Exists(UsersContract.FileIn(pactDir)), "the pact file is written");
 {{else}}
         Assert.That(UsersContract.FileIn(pactDir), Does.Exist);
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -77,6 +83,15 @@ public sealed class UsersContractTests
         user!.Id.Should().Be(1);
         user.Username.Should().NotBeEmpty();
         unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Equal(1, user?.Id),
+            () => Assert.False(string.IsNullOrEmpty(user?.Username)),
+            () => Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode));
+{{else if cs.mstest}}
+        Assert.AreEqual(1, user?.Id);
+        Assert.IsFalse(string.IsNullOrEmpty(user?.Username));
+        Assert.AreEqual(HttpStatusCode.NotFound, unknown.StatusCode);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

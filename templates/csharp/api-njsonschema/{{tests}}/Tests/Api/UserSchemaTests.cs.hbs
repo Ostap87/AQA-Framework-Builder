@@ -14,17 +14,19 @@ namespace {{cs.name}}.Tests.Api;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class UserSchemaTests
 {
     private const string UserSchema = "user.schema.json";
     private static readonly HttpClient Http = new();
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task AValidUserMatchesTheSchema()
     {
         const string Document = """{"id": 7, "username": "ann", "email": "ann@example.com"}""";
@@ -33,12 +35,16 @@ public sealed class UserSchemaTests
 
 {{#if has.awesomeAssertions}}
         errors.Should().BeEmpty();
+{{else if cs.xunit}}
+        Assert.Empty(errors);
+{{else if cs.mstest}}
+        Assert.IsEmpty(errors);
 {{else}}
         Assert.That(errors, Is.Empty);
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -51,6 +57,13 @@ public sealed class UserSchemaTests
 {{#if has.awesomeAssertions}}
         errors.Should().Contain(e => e.Kind == ValidationErrorKind.PropertyRequired && e.Property == "email");
         errors.Should().Contain(e => e.Kind == ValidationErrorKind.IntegerExpected && e.Property == "id");
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Contains(errors, e => e.Kind == ValidationErrorKind.PropertyRequired && e.Property == "email"),
+            () => Assert.Contains(errors, e => e.Kind == ValidationErrorKind.IntegerExpected && e.Property == "id"));
+{{else if cs.mstest}}
+        Assert.Contains(e => e.Kind == ValidationErrorKind.PropertyRequired && e.Property == "email", errors);
+        Assert.Contains(e => e.Kind == ValidationErrorKind.IntegerExpected && e.Property == "id", errors);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -60,18 +73,22 @@ public sealed class UserSchemaTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
     public async Task TheUsersApiAnswersWithTheContract()
     {
-        var json = await Http.GetStringAsync(new Uri($"{TestRun.BaseUrl}/api/users/1"));
+        var json = await Http.GetStringAsync(new Uri($"{TestRun.BaseUrl}/api/users/1"){{{cs.ctArg}}});
 
         var errors = await SchemaValidator.ValidateAsync(json, UserSchema);
 
 {{#if has.awesomeAssertions}}
         errors.Should().BeEmpty();
+{{else if cs.xunit}}
+        Assert.Empty(errors);
+{{else if cs.mstest}}
+        Assert.IsEmpty(errors);
 {{else}}
         Assert.That(errors, Is.Empty);
 {{/if}}
