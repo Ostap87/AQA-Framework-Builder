@@ -12,7 +12,8 @@ namespace {{cs.name}}.Tests.Protocols;
 
 /// <summary>
 /// Kafka messages with Confluent.Kafka: the JSON serialization and the client settings run anywhere; the round trip
-/// through a broker runs when <c>KAFKA_BOOTSTRAP_SERVERS</c> is set and is skipped otherwise.
+/// through a broker runs when <c>KAFKA_BOOTSTRAP_SERVERS</c> is set and is skipped otherwise; it creates a topic of its
+/// own (<see cref="KafkaTopic"/>) and deletes it afterwards.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
@@ -22,7 +23,13 @@ namespace {{cs.name}}.Tests.Protocols;
 {{/if}}
 public sealed class KafkaMessageTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     private static readonly SerializationContext ValueContext = new(MessageComponentType.Value, "user-events");
+    private static readonly TimeSpan ConsumeTimeout = TimeSpan.FromSeconds(30);
 
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
@@ -94,22 +101,35 @@ public sealed class KafkaMessageTests
             Assert.{{#if cs.xunit}}Skip{{else if cs.mstest}}Inconclusive{{else}}Ignore{{/if}}($"Set {KafkaSettings.BootstrapServersVariable} to run the tests against a Kafka broker.");
         }
 
-        var topic = $"user-events-{Guid.NewGuid():N}";
+        await using var topic = await KafkaTopic.CreateAsync(servers, "user-events"{{{cs.ctArg}}});
         var sent = new UserEvent(7, "user-created");
         using (var producer = new ProducerBuilder<string, UserEvent>(KafkaSettings.Producer(servers))
             .SetValueSerializer(new JsonMessageSerializer<UserEvent>())
             .Build())
         {
-            await producer.ProduceAsync(topic, new Message<string, UserEvent> { Key = "7", Value = sent }{{{cs.ctArg}}});
+            await producer.ProduceAsync(topic.Name, new Message<string, UserEvent> { Key = "7", Value = sent }{{{cs.ctArg}}});
         }
 
-        using var consumer = new ConsumerBuilder<string, UserEvent>(KafkaSettings.Consumer(servers, topic))
+        using var consumer = new ConsumerBuilder<string, UserEvent>(KafkaSettings.Consumer(servers, topic.Name))
             .SetValueDeserializer(new JsonMessageSerializer<UserEvent>())
             .Build();
-        consumer.Subscribe(topic);
-        var result = consumer.Consume(TimeSpan.FromSeconds(30));
-        consumer.Close();
-        var received = result?.Message.Value;
+        consumer.Subscribe(topic.Name);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource({{{cs.testToken}}});
+        deadline.CancelAfter(ConsumeTimeout);
+        ConsumeResult<string, UserEvent> result;
+        try
+        {
+            result = consumer.Consume(deadline.Token);
+        }
+        catch (OperationCanceledException) when (!{{{cs.testToken}}}.IsCancellationRequested)
+        {
+            throw new TimeoutException($"No message on {topic.Name} within {ConsumeTimeout.TotalSeconds} s.");
+        }
+        finally
+        {
+            consumer.Close();
+        }
+        var received = result.Message.Value;
 
 {{#if has.awesomeAssertions}}
         received.Should().Be(sent);

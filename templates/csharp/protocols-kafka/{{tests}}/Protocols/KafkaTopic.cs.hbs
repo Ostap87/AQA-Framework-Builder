@@ -1,0 +1,62 @@
+using Confluent.Kafka;
+using Confluent.Kafka.Admin;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>
+/// A topic of its own for one test: <see cref="CreateAsync"/> creates it under a unique name through the admin client,
+/// <see cref="DisposeAsync"/> deletes it. Tests running in parallel never read each other's messages, the test does not
+/// depend on the broker creating topics on first use (<c>auto.create.topics.enable</c> is off on many clusters), and
+/// the broker is left as it was.
+/// </summary>
+public sealed class KafkaTopic : IAsyncDisposable
+{
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
+
+    private readonly IAdminClient admin;
+
+    private KafkaTopic(IAdminClient admin, string name)
+    {
+        this.admin = admin;
+        Name = name;
+    }
+
+    /// <summary>The name of the topic: the prefix and a new GUID.</summary>
+    public string Name { get; }
+
+    /// <summary>Creates a topic with one partition and the broker's default replication factor.</summary>
+    public static async Task<KafkaTopic> CreateAsync(string bootstrapServers, string prefix, CancellationToken cancellationToken = default)
+    {
+        var name = $"{prefix}-{Guid.NewGuid():N}";
+        var admin = new AdminClientBuilder(new AdminClientConfig { BootstrapServers = bootstrapServers })
+            .SetLogHandler((_, _) => { })
+            .Build();
+        try
+        {
+            await admin.CreateTopicsAsync(
+                    [new TopicSpecification { Name = name, NumPartitions = 1, ReplicationFactor = -1 }],
+                    new CreateTopicsOptions { OperationTimeout = OperationTimeout, RequestTimeout = OperationTimeout })
+                .WaitAsync(OperationTimeout, cancellationToken);
+            return new KafkaTopic(admin, name);
+        }
+        catch
+        {
+            admin.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Deletes the topic (waiting at most 30 seconds).</summary>
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await admin.DeleteTopicsAsync([Name], new DeleteTopicsOptions { OperationTimeout = OperationTimeout, RequestTimeout = OperationTimeout })
+                .WaitAsync(OperationTimeout);
+        }
+        finally
+        {
+            admin.Dispose();
+        }
+    }
+}
