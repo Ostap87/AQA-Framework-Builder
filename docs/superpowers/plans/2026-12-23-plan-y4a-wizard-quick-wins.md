@@ -1,6 +1,7 @@
 # Plan y4a: wizard quick wins for beginners (audit P2-3 and P2-8)
 
-> **Resume note:** plan written, nothing implemented yet. Next: Task 1.
+> **Resume note:** Tasks 1 to 5 are done. Open in Task 6: the rerun of `e2e/beginner.spec.ts`, because its Java ZIP test
+> hit the 30 s limit in the full e2e run (172 of 173 passed).
 
 **Goal:** a first-time visitor sees the explanations without looking for a switch, can pick the tutorial next to the
 starters, and sees in the step list which steps they opened, skipped or have not seen yet. Generated output does not
@@ -56,16 +57,16 @@ ignores the tutorial step.
 
 ## Tasks (tests first in each)
 
-- [ ] **Task 1: step statuses.** `test/model/step-status.test.ts`, `visited` in `state`, `persist`, `share-open` and
+- [x] **Task 1: step statuses.** `test/model/step-status.test.ts`, `visited` in `state`, `persist`, `share-open` and
   `languages` tests, `test/components/step-nav.test.tsx`, contrast in `styles.test.ts`; then `model/state.ts`,
   `model/step-status.ts`, `model/persist.ts`, `model/share-open.ts`, `StepNav.tsx`, `App.tsx`, `ui.ts`, `styles.css`.
-- [ ] **Task 2: first visit.** The matrix above in `test/components/first-visit.test.tsx` and `persist.test.ts`; then
+- [x] **Task 2: first visit.** The matrix above in `test/components/first-visit.test.tsx` and `persist.test.ts`; then
   `persist.ts` and `App.tsx`.
-- [ ] **Task 3: tutorial panel.** `test/components/tutorial-panel.test.tsx` over the four bundled catalogs, starter
+- [x] **Task 3: tutorial panel.** `test/components/tutorial-panel.test.tsx` over the four bundled catalogs, starter
   tests; then `TutorialPanel.tsx`, `OptionReasons.tsx` (shared with `OptionCard`), `StartersPanel.tsx`, `StepView.tsx`.
-- [ ] **Task 4: e2e.** `e2e/beginner.spec.ts` (first visit, tutorial, statuses, four languages, ZIP equals the CLI's),
+- [x] **Task 4: e2e.** `e2e/beginner.spec.ts` (first visit, tutorial, statuses, four languages, ZIP equals the CLI's),
   `privacy.spec.ts` (storage keys, link and export); existing specs follow the new defaults.
-- [ ] **Task 5: docs.** `README.md`, `docs/decisions.md`.
+- [x] **Task 5: docs.** `README.md`, `docs/decisions.md`.
 - [ ] **Task 6: verification.** Typecheck, unit tests of `packages/app`, `app:build`, full `app:e2e`.
 
 ## Checks
