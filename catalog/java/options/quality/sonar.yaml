@@ -60,11 +60,15 @@ textsWith:
       https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-gradle
     licenseNote:
       en: >-
-        The SonarScanner for Gradle (org.sonarqube) is LGPL-3.0 and runs only inside the build; SonarQube Cloud is a
-        hosted service.
+        The SonarScanner for Gradle (org.sonarqube) is LGPL-3.0 and runs only inside the build. The analyzers and the
+        scanner engine it downloads from the server are not LGPL: they come under the terms of the server, the Sonar
+        Source-Available License (SSAL v1, not an OSI-approved license) of a SonarQube Server (Community Build included)
+        or the terms of service of SonarQube Cloud, a hosted freemium service (see the pricing note).
       uk: >-
-        SonarScanner for Gradle (org.sonarqube) — LGPL-3.0 і працює лише під час збірки; SonarQube Cloud — хмарний
-        сервіс.
+        SonarScanner for Gradle (org.sonarqube) — LGPL-3.0 і працює лише під час збірки. Аналізатори й рушій сканера,
+        які він завантажує із сервера, не під LGPL: на них поширюються умови сервера — Sonar Source-Available License
+        (SSAL v1, не схвалена OSI) для SonarQube Server (зокрема Community Build) або умови обслуговування SonarQube
+        Cloud, хмарного сервісу з безкоштовним тарифом і платними планами (див. примітку до ціни).
     version: "{gradlePlugin:org.sonarqube}"
 status: active
 pricing:
@@ -75,8 +79,16 @@ pricing:
 license:
   spdx: LGPL-3.0-only
   note:
-    en: The SonarScanner for Maven is LGPL-3.0 and runs only inside the build; SonarQube Cloud is a hosted service.
-    uk: SonarScanner for Maven — LGPL-3.0 і працює лише під час збірки; SonarQube Cloud — хмарний сервіс.
+    en: >-
+      The SonarScanner for Maven is LGPL-3.0 and runs only inside the build. The analyzers and the scanner engine it
+      downloads from the server are not LGPL: they come under the terms of the server, the Sonar Source-Available
+      License (SSAL v1, not an OSI-approved license) of a SonarQube Server (Community Build included) or the terms of
+      service of SonarQube Cloud, a hosted freemium service (see the pricing note).
+    uk: >-
+      SonarScanner for Maven — LGPL-3.0 і працює лише під час збірки. Аналізатори й рушій сканера, які він завантажує із
+      сервера, не під LGPL: на них поширюються умови сервера — Sonar Source-Available License (SSAL v1, не схвалена OSI)
+      для SonarQube Server (зокрема Community Build) або умови обслуговування SonarQube Cloud, хмарного сервісу з
+      безкоштовним тарифом і платними планами (див. примітку до ціни).
 depth: wired
 module: root
 versions:
@@ -101,5 +113,6 @@ sourceUrls:
   - https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-maven
   - https://docs.sonarsource.com/sonarqube-cloud/advanced-setup/ci-based-analysis/sonarscanner-for-maven
   - https://www.sonarsource.com/plans-and-pricing/
+  - https://www.sonarsource.com/license/ssal/
 docsUrl: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-maven
 githubRepo: SonarSource/sonar-scanner-maven

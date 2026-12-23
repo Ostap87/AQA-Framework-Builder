@@ -39,8 +39,16 @@ pricing:
 license:
   spdx: LGPL-3.0-only
   note:
-    en: The SonarScanner for npm is LGPL-3.0 and runs only as a dev tool; SonarQube Cloud is a hosted service.
-    uk: SonarScanner for npm — LGPL-3.0 і працює лише як інструмент розробки; SonarQube Cloud — хмарний сервіс.
+    en: >-
+      The SonarScanner for npm is LGPL-3.0 and runs only as a dev tool. The analyzers and the scanner engine it
+      downloads from the server are not LGPL: they come under the terms of the server, the Sonar Source-Available
+      License (SSAL v1, not an OSI-approved license) of a SonarQube Server (Community Build included) or the terms of
+      service of SonarQube Cloud, a hosted freemium service (see the pricing note).
+    uk: >-
+      SonarScanner for npm — LGPL-3.0 і працює лише як інструмент розробки. Аналізатори й рушій сканера, які він
+      завантажує із сервера, не під LGPL: на них поширюються умови сервера — Sonar Source-Available License (SSAL v1, не
+      схвалена OSI) для SonarQube Server (зокрема Community Build) або умови обслуговування SonarQube Cloud, хмарного
+      сервісу з безкоштовним тарифом і платними планами (див. примітку до ціни).
 depth: wired
 module: root
 versions:
@@ -59,5 +67,6 @@ sourceUrls:
   - https://www.npmjs.com/package/@sonar/scan
   - https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/npm/introduction
   - https://www.sonarsource.com/plans-and-pricing/
+  - https://www.sonarsource.com/license/ssal/
 docsUrl: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/npm/introduction
 githubRepo: SonarSource/sonar-scanner-npm
