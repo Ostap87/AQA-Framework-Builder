@@ -151,7 +151,8 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     // Cached: publish_port and container_host always agree (R-P343).
     expect(runtime).toContain('@cache\ndef _local_engine() -> bool:');
     expect(runtime).toContain('if ":" in host and not host.startswith("["):\n        host = f"[{host}]"');
-    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient, get_docker_host\n');
+    // The address docker-py connects to decides, not the spelling of DOCKER_HOST (R-P816).
+    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient\n');
   });
 
   it('masks the access token in reprs, also inside the storage state, and proves it with a failing test', () => {
