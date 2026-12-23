@@ -12,19 +12,26 @@ summary:
     усіх браузерах і на мобільних та ТВ-пристроях, доступні плеєри й субтитри.
 notes:
   - en: >-
-      DRM depends on the browser and the device: Widevine plays in Chrome, Edge, Firefox and on Android; PlayReady in
-      Edge on Windows, on Xbox and on smart TVs; FairPlay only in Safari and on Apple devices. Playwright's bundled
-      Chromium has no Widevine CDM, and Playwright's WebKit build is not Safari and does not play FairPlay, so it
-      cannot stand in for Safari DRM: run DRM checks in branded Chrome or Edge channels, in Safari on macOS or iOS, or
-      on real devices, against the DRM vendor's test licence server. Measure start-up time and rebuffering with the
-      player's events or a real-device service, not with unit tests.
+      DRM depends on the browser and the device: Widevine works in Chrome, Edge, Firefox and on Android; PlayReady in
+      Edge on Windows, on Xbox and on smart TVs; FairPlay only in Safari and on Apple devices.
     uk: >-
-      DRM залежить від браузера й пристрою: Widevine відтворюється в Chrome, Edge, Firefox і на Android; PlayReady — в
-      Edge на Windows, на Xbox і смарт-ТВ; FairPlay — лише в Safari й на пристроях Apple. У вбудованому Chromium
-      Playwright немає Widevine CDM, а збірка WebKit від Playwright — не Safari й не відтворює FairPlay, тож не
-      замінює Safari для DRM: запускайте перевірки DRM у брендованих каналах Chrome чи Edge, у Safari на macOS чи iOS
-      або на справжніх пристроях, проти тестового ліцензійного сервера постачальника DRM. Час старту й буферизацію
-      вимірюйте подіями плеєра або сервісом справжніх пристроїв, а не модульними тестами.
+      DRM залежить від браузера й пристрою: Widevine працює в Chrome, Edge, Firefox і на Android; PlayReady — в Edge на
+      Windows, на Xbox і смарт-ТВ; FairPlay — лише в Safari й на пристроях Apple.
+  - en: >-
+      Playwright's own Chromium, Firefox and WebKit builds have no Widevine, PlayReady or FairPlay, and Playwright
+      cannot drive branded Firefox or Safari, so the default Firefox and WebKit runs do not test Widevine, PlayReady or
+      FairPlay playback. Run Widevine checks in branded Chrome or Edge, PlayReady checks in Edge on Windows and FairPlay
+      checks in Safari on macOS or iOS, or use real devices, each with the DRM vendor's test licence server. For Chrome
+      or Edge, run pytest --browser chromium --browser-channel chrome (or msedge). Measure start-up time and rebuffering
+      with the player's events or a real-device service, not with unit tests.
+    uk: >-
+      Власні збірки Chromium, Firefox і WebKit від Playwright не мають Widevine, PlayReady чи FairPlay, а фірмовими
+      Firefox і Safari Playwright керувати не може, тож прогони за замовчуванням у Firefox і WebKit не перевіряють
+      відтворення з Widevine, PlayReady чи FairPlay. Перевірки Widevine запускайте у фірмових збірках (каналах) Chrome
+      чи Edge, PlayReady — в Edge на Windows, FairPlay — у Safari на macOS чи iOS, або на справжніх пристроях, щоразу з
+      тестовим сервером ліцензій постачальника DRM. Для Chrome чи Edge запускайте pytest --browser chromium
+      --browser-channel chrome (або msedge). Час запуску відтворення й повторну буферизацію вимірюйте подіями плеєра або
+      сервісом справжніх пристроїв, а не модульними тестами.
   - en: >-
       Smart TVs and set-top boxes (Tizen, webOS, Roku, tvOS) need the vendors' SDKs and tools and are not covered here;
       Android TV and Fire TV apps need Appium, which is not part of the Python catalog.
@@ -62,16 +69,20 @@ recommends:
       uk: Плеєри поводяться по-різному в різних браузерах (Media Source Extensions, кодеки).
   - option: webkit
     reason:
-      en: Safari plays HLS natively; test the WebKit path too (FairPlay DRM still needs real Safari).
-      uk: Safari відтворює HLS нативно; перевіряйте й шлях WebKit (DRM FairPlay однаково потребує справжнього Safari).
+      en: >-
+        Safari plays HLS natively; test the WebKit path too, on macOS for video playback (FairPlay DRM still needs real
+        Safari).
+      uk: >-
+        Safari відтворює HLS нативно; перевіряйте й шлях WebKit, для відтворення відео — на macOS (DRM FairPlay однаково
+        потребує справжнього Safari).
   - option: axe-playwright
     reason:
-      en: The European Accessibility Act covers audiovisual media services.
-      uk: Європейський акт про доступність охоплює аудіовізуальні медіасервіси.
+      en: The European Accessibility Act covers services giving access to audiovisual media.
+      uk: Європейський акт про доступність охоплює сервіси доступу до аудіовізуальних медіа.
   - option: axe-selenium
     reason:
-      en: The European Accessibility Act covers audiovisual media services.
-      uk: Європейський акт про доступність охоплює аудіовізуальні медіасервіси.
+      en: The European Accessibility Act covers services giving access to audiovisual media.
+      uk: Європейський акт про доступність охоплює сервіси доступу до аудіовізуальних медіа.
   - option: playwright-request
     reason:
       en: Catalogue, entitlement and playback APIs are HTTP APIs.
@@ -91,3 +102,5 @@ sourceUrls:
   - https://developers.google.com/widevine/drm/overview
   - https://learn.microsoft.com/en-us/playready/overview/overview
   - https://developer.apple.com/streaming/fps/
+  - https://playwright.dev/docs/browsers
+  - https://playwright.dev/python/docs/test-runners
