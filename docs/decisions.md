@@ -2459,13 +2459,69 @@
   `TestContext.Current.CancellationToken`: аналізатор xUnit1051 з `-warnaserror` (R-C28) інакше валить збирання. Факти
   `cs.ctArg` (`, cancellationToken: …`) і `cs.ctOnlyArg` порожні для NUnit і MSTest, тож їхній вивід від цього не
   змінюється; так само 10b передає токен лише з xUnit (`ConfigTests`). Допоміжні класи 10c (`SoapClient`,
-  `GraphQlClient`, `TextWebSocket`, `HlsPlaylist`, `DashManifest`) уже мали параметр `cancellationToken` — ціна помилки:
-  низька.
+  `GraphQlClient`, `HlsPlaylist`, `DashManifest`) уже мали параметр `cancellationToken`; `TextWebSocket.ReceiveAsync`
+  його не мав (QA 10c) — додано в R-C40, яке замінює це рішення: токен тесту тепер отримують виклики з усіма раннерами
+  — ціна помилки: низька.
 - ✅ **Рішення R-C36:** опція `playwright-websocket` має три варіанти версії, як `web/playwright.yaml`:
   `Microsoft.Playwright.NUnit`, `Microsoft.Playwright.Xunit.v3` і `Microsoft.Playwright.MSTest.v4` 1.66.1, кожен з
   `requiresAnyOf` свого раннера. До злиття опція 10c додавала адаптер NUnit за будь-якого раннера, тож з xUnit v3 чи
   MSTest у проєкті було два адаптери тестів — ціна помилки: низька.
 
+**C#: виправлення етапу 10c після експертного рев'ю і QA (2026-12-23, гілка `plan/cs-10c-fix` від `plan/cs-10c-int` 355b14b)**
+
+- ✅ **Рішення R-C37:** HTTP-сервери в процесі тестів (демозастосунок `DemoSut/DemoServer.cs`, заглушка протоколів
+  `Protocols/StubHttpServer.cs`) — Kestrel (`WebApplication.CreateEmptyBuilder` + `UseKestrelCore`), що сам займає
+  порт 0 адреси 127.0.0.1 (`Listen(IPAddress.Loopback, 0)`), а адресу сервер читає з `app.Urls` після старту, як уже
+  робила gRPC-заглушка `GrpcStubServer` (вона отримала лише обмежену зупинку й токен старту). Раніше `HttpListener` займав порт, який перед тим знайшов і відпустив пробний
+  `TcpListener`: між пробою й прив'язкою порт міг зайняти інший процес чи паралельний тест (гонка), а повтор
+  перехоплював і непоправні помилки (відмова в доступі). Повторів більше немає: сокет, що обслуговує запити, і є
+  сокетом, який отримав порт. Проєкт, де лежить такий сервер (`KESTREL_HOST_FILES` у `csproj.ts`), має
+  `<FrameworkReference Include="Microsoft.AspNetCore.App" />` і не посилається на пакети, які цей фреймворк уже містить
+  для цільового .NET (`ASPNETCORE_SHARED_PACKAGES`: з net11.0 це `Microsoft.Extensions.*` 11.x — інакше NU1510 з
+  `-warnaserror`; на net10.0 пакет 11.x новіший і лишається). Регресійна перевірка — згенерований
+  `Tests/Protocols/StubHttpServerTests.cs` (32 заглушки паралельно, кожна відповідає на HTTP і WebSocket, порти
+  різні). Альтернатива — `TcpListener` із власним розбором HTTP і WebSocket — означала б сотні рядків протоколу в
+  прикладі — ціна помилки: низька (Kestrel входить до .NET, MIT; змінено вивід усіх `cs-*` з демозастосунком).
+- ✅ **Рішення R-C38:** `StubHttpServer` — `IAsyncDisposable`: власний `CancellationTokenSource` зупинки,
+  зв'язаний з `RequestAborted` кожного запиту, передається обробнику; `DisposeAsync` скасовує обробники, зупиняє
+  Kestrel (5 с), чекає незавершені запити (5 с, зависання — `TimeoutException`) і кидає `AggregateException` з усіма
+  неочікуваними помилками обробників, тож зламана заглушка валить тест, а не тихо відповідає 500. Відключення клієнта
+  чи скасування під час зупинки — не помилка. WebSocket-I/O заглушок отримує токен запиту, а не
+  `CancellationToken.None`. Другий тест `StubHttpServerTests` перевіряє, що збій обробника дає 500 і виняток під час
+  звільнення — ціна помилки: низька.
+- ✅ **Рішення R-C39:** клієнти `IHttpClientFactory` (`Api/ApiServices.cs`: іменований `api`, типізований,
+  Refit) не зберігають cookies: `ConfigurePrimaryHttpMessageHandler` дає `SocketsHttpHandler { UseCookies = false }`.
+  Обробники фабрики живуть у пулі й спільні для тестів, тож зі спільним `CookieContainer` cookie одного тесту
+  (сесія входу) потрапляв би до іншого, а результат залежав би від порядку тестів. Тест сесії входу будує власний
+  `HttpClient` із `CookieContainer` (описано в коментарі `ApiServices`). Перевірка — приклад
+  `ACookieOfOneRequestIsNotSentWithTheNext` (демозастосунок отримав `/api/cookies/set` і `/api/cookies`, лише з
+  HttpClient); без налаштування обробника тест падає — ціна помилки: низька.
+- ✅ **Рішення R-C40 (замінює R-C35):** токен скасування тесту отримує кожен I/O-виклик у прикладах з усіма
+  раннерами: NUnit `TestContext.CurrentContext.CancellationToken`, xUnit v3 `TestContext.Current.CancellationToken`,
+  MSTest — `TestContext.CancellationToken` властивості `TestContext` класу (MSTest 4; клас оголошує властивість через
+  `attrs.contextProperty`). Вираз токена — `attrs.token` у `runner-attrs.ts`, факти `cs.testToken`, `cs.ctArg`,
+  `cs.ctOnlyArg` тепер непорожні для всіх раннерів. Кожен метод згенерованих клієнтів і допоміжних класів, що робить
+  I/O (`UsersClient`, `HttpUsersClient`, `IUsersApi`, `SchemaValidator`, `TextWebSocket.ReceiveAsync`,
+  `GrpcStubServer.StartAsync`, `StubHttpServer`), приймає `CancellationToken cancellationToken = default` і передає
+  його далі; дедлайни операцій (тайм-аут читання WebSocket, споживання Kafka) зв'язуються з токеном тесту
+  (`CreateLinkedTokenSource` + `CancelAfter`), а спрацьований дедлайн стає `TimeoutException`. Виняток —
+  `PlaywrightUsersClient`: `IAPIRequestContext` Playwright не приймає `CancellationToken` (лише `Timeout`) — ціна
+  помилки: низька (зупинений чи прострочений тест інакше лишав би I/O, що висить).
+- ✅ **Рішення R-C41:** `GrpcServices` кожного `.proto` — за вмістом і місцем: без `service` (`order.proto`) —
+  `None`; із сервісом (`users.proto`) — `Client`, а `Both` лише в проєкті, де лежить приклад
+  `Protocols/GrpcStubServer.cs` (без прикладів — `Client`). `Grpc.AspNetCore.Server` (`SERVER_PACKAGES` у `csproj.ts`)
+  посилається лише цей проєкт; у `multi` кожен `.proto` компілюється в одному проєкті — бібліотеці (R-C32).
+  `Directory.Packages.props` перелічує лише пакети, на які посилається хоч один проєкт (`csReferencedPackages`), тож
+  серверного пакета без заглушки й пакетів, які вже дає спільний фреймворк ASP.NET Core (R-C37), там немає; списки
+  пакетів опцій у README / ADR лишаються за каталогом — ціна помилки: низька.
+- ✅ **Рішення R-C42:** тест Kafka з брокером створює власний топік: `Protocols/KafkaTopic.cs`
+  (`IAsyncDisposable`) через `AdminClientBuilder.CreateTopicsAsync` створює `<префікс>-<GUID>` (1 розділ,
+  `ReplicationFactor = -1` — типовий для брокера) і видаляє його в `DisposeAsync` (`DeleteTopicsAsync`, обидва кроки
+  обмежено 30 с). Раніше тест покладався на автостворення топіка брокером (`auto.create.topics.enable`, вимкнене в
+  продакшен-кластерах) і лишав топіки після себе. Читання обмежене токеном тесту й 30 с (R-C40), `consumer.Close()` —
+  у `finally`. Перевірено вручну з `apache/kafka:4.4.0` для NUnit, xUnit v3 і MSTest `multi`: після тестів лишився
+  лише `__consumer_offsets` — ціна помилки: низька (на брокері без прав на створення топіків тест падає з
+  `CreateTopicsException`, і це видно одразу).
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
 - ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).
