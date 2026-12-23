@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -85,6 +85,14 @@ describe('the containers of a TypeScript project', () => {
     }
   });
 
+  it('no template creates a container of its own or advises it, the README included', () => {
+    const root = join(ROOT, 'templates', 'typescript');
+    const direct = readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && /new\s+\w*Container\(/.test(readFileSync(join(entry.parentPath, entry.name), 'utf8')))
+      .map((entry) => entry.name);
+    expect(direct).toEqual(['localContainer.ts']);
+  });
+
   it('a project without containers has no helper', () => {
     expect(gen({}).has(HELPER)).toBe(false);
   });
@@ -94,7 +102,7 @@ describe('the containers of a TypeScript project', () => {
 const FAKE = `
 export const calls = [];
 const created = {};
-export const engine = { host: 'localhost', modem: { socketPath: '//./pipe/docker_engine' }, version: '29.1.0', skip: [] };
+export const engine = { host: 'localhost', modem: { socketPath: '//./pipe/docker_engine' }, version: '29.1.0', skip: [], publishAll: false };
 export async function getContainerRuntimeClient() {
   return {
     info: { containerRuntime: { host: engine.host, serverVersion: engine.version } },
@@ -116,7 +124,7 @@ export class GenericContainer {
   }
   async start() {
     if (!engine.skip.includes('beforeContainerCreated')) await this.beforeContainerCreated?.();
-    created.c1 = structuredClone(this.hostConfig);
+    created.c1 = { ...structuredClone(this.hostConfig), PublishAllPorts: engine.publishAll };
     calls.push('create');
     if (!engine.skip.includes('containerCreated')) await this.containerCreated?.('c1');
     calls.push('start');
@@ -209,6 +217,12 @@ describe('localContainer', () => {
   it('removes the container before it starts when Testcontainers ignores the binding hook', () => {
     const { output } = run({ skip: ['beforeContainerCreated'] });
     expect(output['error']).toContain('beyond 127.0.0.1');
+    expect(output['calls']).toEqual(['create', 'remove']);
+  });
+
+  it('removes the container before it starts when the engine would publish all exposed ports', () => {
+    const { output } = run({ publishAll: true });
+    expect(output['error']).toContain('would publish all exposed ports beyond 127.0.0.1');
     expect(output['calls']).toEqual(['create', 'remove']);
   });
 

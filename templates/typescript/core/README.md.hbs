@@ -1170,8 +1170,9 @@ with the header `X-Vault-Token`), so the store works with it unchanged: point `V
 `VAULT_TOKEN` to an OpenBao token. For a dev server use the image `openbao/openbao:2.7.4` and the variables
 `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS` instead of `VAULT_DEV_ROOT_TOKEN_ID` and `VAULT_DEV_LISTEN_ADDRESS`:
 the OpenBao image reads only the `BAO_` names{{#if (or has.docker has.podman)}} (the `vault` service of `compose.yaml`){{/if}}.{{#if project.includeExamples}} In `{{pathOf "tests/infra/vaultSecretStore.spec.ts"}}`,
-start `new VaultContainer('openbao/openbao:2.7.4')` and add `.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next
-to `.withVaultToken(ROOT_TOKEN)`, which sets only the `VAULT_` names.{{/if}}
+start `localContainer(VaultContainer, 'openbao/openbao:2.7.4')` and add
+`.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next to `.withVaultToken(ROOT_TOKEN)`, which sets only the
+`VAULT_` names.{{/if}}
 {{#if has.githubActions}}
 
 Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request
