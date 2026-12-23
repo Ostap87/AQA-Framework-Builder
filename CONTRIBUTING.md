@@ -405,7 +405,7 @@ GitLab, Bitbucket and CircleCI, `latest_logs/` artifacts with SeleniumBase). The
 Python combo with `"expect.a11y": true` and fails when it executes no test. Combos: `py-selenium-axe-single`,
 `py-seleniumbase-axe-poetry-multi`.
 
-**C# plans 10a and 10b.** An option of `catalog/csharp/` has `artifacts: []` and lists its NuGet packages in `nuget: [{ id,
+**C# plans 10a to 10c.** An option of `catalog/csharp/` has `artifacts: []` and lists its NuGet packages in `nuget: [{ id,
 version }]` of its variant, with exact NuGet ids; `fb validate` rejects an id of the deny-list in
 `packages/engine/src/nuget.ts` (for example FluentAssertions, Moq or the MSTest metapackage), and the generator rejects
 a package of the .NET shared framework and two versions of one id. The generator (`packages/generator/src/csharp/`)
@@ -419,7 +419,8 @@ for that package version, native binaries only as `NATIVE_FILES` lists them), a 
 there, after reading the text. Plan 10b adds the `multi` structure (one licence audit per test project, Allure results
 summed over them), xUnit.net v3, MSTest, Selenium, .NET 11 (combos `cs-dotnet11-*`, `cs-selenium-mstest-single` need the
 .NET 11 SDK) and the other CI and VCS hosts; plan 10c the API clients, the protocols and Polly (with `multi` the
-framework library holds their clients, helpers, schemas and `.proto` files, the test projects their tests).
+framework library holds their clients, helpers, schemas and `.proto` files, the test projects their tests; their
+examples take attributes from `runner-attrs.ts` and work with every runner).
 `fb freshness`, `fb metrics`, `fb status` and `fb upgrade` refuse C# until plan 10i (NuGet). Run the combos locally
 with a .NET 10 and 11 SDK (`dotnet` on PATH or `HARNESS_DOTNET`) and an installed browser (`PW_CHANNEL=msedge`; never
 `playwright install`); the Firefox and WebKit runs need CI or `HARNESS_PLAYWRIGHT_INSTALL=1`.

@@ -2426,6 +2426,46 @@
 - ✅ **Рішення R-T620:** (QA 10a M-3) `variantDependencies` / `directDependencies` мають гілку `csharp`: кожен NuGet-пакет варіанта (`nuget`) — пряма залежність з екосистемою `nuget` і ключем `id` у нижньому регістрі (ідентифікатори NuGet нечутливі до регістру). Оцінка складності рахує їх, таблиця порівняння показує `Id` пакетів типового варіанта, а підсумок — `Id Version`, як `<PackageVersion>` у `Directory.Packages.props`. Позначки test/dev немає: усі пакети каталогу 10a посилаються лише з тестового проєкту, як усі PyPI-пакети Python лежать у групі `dev`. Рядок «Плагіни» для C# не показується (лише Java) — ціна помилки: низька.
 - ✅ **Рішення R-T621:** (QA 10a I-1) пороги складності C# — тимчасові 18/45. `lean` за правилом R-T615: половина бала типового вибору (36 = 15 опцій + 21 NuGet-пакет → 18). Доменних пресетів у каталозі C# ще немає, тож медіану пресетів не порахувати; `moderate` закінчується на типовому виборі плюс чверть (⌊36 × 1,25⌋ = 45) — це запас типового вибору Java і TypeScript (+24 %, +23 %). Найповніший вибір каталогу 10a (усі опції, один мовний варіант посібника) дає 45 і лишається `moderate`: у 10a немає протоколів, кількох рушіїв чи інших інструментів понад типовий проєкт; стартер `minimal` — 10 (`lean`), комбінації harness — 10–37. Коли каталог C# отримає доменні пресети, пороги перерахувати за медіаною їхніх балів; тест `complexity.test.ts` перевіряє правило і те, що пресетів ще немає (тест впаде, щойно вони з'являться) — ціна помилки: рівні C# до появи пресетів суб'єктивні.
 
+**C#: злиття етапу 10b в етап 10c (2026-12-23, гілка `plan/cs-10c-int`: `plan/cs-10c` 989ab12 + `plan/cs-10b` 3b5d833)**
+
+- ✅ **Рішення R-C32:** у розкладці `multi` код 10c лежить у бібліотеці фреймворку (`src/<Name>.Framework`): клієнти API,
+  допоміжні класи протоколів (`Protocols/`), схеми (`Schemas/`) і файли `.proto` (`Protos/`) — за правилом 10b «код
+  фреймворку в бібліотеці, тести в проєктах тестів». Елементи `<Protobuf>` (`GrpcServices="Both"` з gRPC, `None` лише з
+  Protobuf) і `Grpc.Tools` з `PrivateAssets="all"` (`BUILD_ONLY_PACKAGES` у `csproj.ts`) потрапляють у той проєкт, де
+  лежать `.proto`: у `single` — у проєкт тестів, у `multi` — у бібліотеку. Згенеровані типи (`GetUserRequest`,
+  `UserService.UserServiceClient`) тести бачать через `ProjectReference`, а `Grpc.Tools` як інструмент збирання не
+  переходить у проєкти тестів транзитивно. Альтернатива — `.proto` в `Api.Tests` — лишила б без згенерованого базового
+  класу `StubUserService` і `GrpcStubServer` бібліотеки — ціна помилки: низька (перенесення — зміна маршруту в
+  `layout.ts` і `csproj.ts`).
+- ✅ **Рішення R-C33:** тести протоколів (`Tests/Protocols/`) у `multi` йдуть до `Api.Tests`, як і тести API
+  (`Tests/Api/`); проєкт `Api.Tests` створюється, коли обрано крок API або будь-який протокол, модуль якого не `ui`
+  (`serviceProtocolChosen` у `layout.ts`). Playwright WebSocket (модуль `ui`) лишається у `Web.Tests` поруч із
+  `BaseTest`, а `ResilienceTests` (Polly, крок утиліт) — там, куди 10b кладе `ConfigTests` і `DataTests` (у `Web.Tests`,
+  без вебу — в `Api.Tests`). Без цього вибір «лише протоколи» в `multi` поклав би тести брокерів і gRPC у веб-проєкт із
+  налаштуваннями Playwright — ціна помилки: низька.
+- ✅ **Рішення R-C34:** приклади 10c не містять атрибутів і асертів NUnit, коли раннер — xUnit v3 чи MSTest: атрибути
+  беруться з `runner-attrs.ts` (`cs.attrs`, R-C30), асерти мають гілки `cs.xunit` / `cs.mstest` (AwesomeAssertions
+  однакові для всіх раннерів). Пропуск без брокера: NUnit `Assert.Ignore`, xUnit `Assert.Skip`, MSTest
+  `Assert.Inconclusive`; очікуваний виняток: NUnit `CatchAsync` / `ThrowsAsync`, xUnit `Assert.ThrowsAsync`, MSTest
+  `Assert.ThrowsExactlyAsync`; токен тесту — факт `cs.testToken` (NUnit `TestContext.CurrentContext.CancellationToken`,
+  xUnit `TestContext.Current.CancellationToken`, MSTest — властивість `TestContext` класу). Заглушки (WireMock, gRPC,
+  Pact, HTTP-сервери) живуть у межах тесту (`using` / `await using`), тож атрибути життєвого циклу раннерів
+  (`[OneTimeSetUp]`, `IClassFixture`, `[ClassInitialize]`) не потрібні. MSTest 4 має власний `DelayBackoffType`, тож у
+  `Eventually` тип Polly кваліфіковано (`Polly.DelayBackoffType`, інакше CS0104). Обмежень `conflictsWith` / `requires`
+  не додано: жоден пакет 10c не є адаптером тестового фреймворку і не залежить від раннера (крім Playwright WebSocket,
+  R-C36) — ціна помилки: середня (новий приклад лише під NUnit зламає збирання xUnit / MSTest; ловлять тест генератора і
+  комбо harness).
+- ✅ **Рішення R-C35:** з xUnit v3 кожен виклик у тесті, що приймає `CancellationToken`, отримує
+  `TestContext.Current.CancellationToken`: аналізатор xUnit1051 з `-warnaserror` (R-C28) інакше валить збирання. Факти
+  `cs.ctArg` (`, cancellationToken: …`) і `cs.ctOnlyArg` порожні для NUnit і MSTest, тож їхній вивід від цього не
+  змінюється; так само 10b передає токен лише з xUnit (`ConfigTests`). Допоміжні класи 10c (`SoapClient`,
+  `GraphQlClient`, `TextWebSocket`, `HlsPlaylist`, `DashManifest`) уже мали параметр `cancellationToken` — ціна помилки:
+  низька.
+- ✅ **Рішення R-C36:** опція `playwright-websocket` має три варіанти версії, як `web/playwright.yaml`:
+  `Microsoft.Playwright.NUnit`, `Microsoft.Playwright.Xunit.v3` і `Microsoft.Playwright.MSTest.v4` 1.66.1, кожен з
+  `requiresAnyOf` свого раннера. До злиття опція 10c додавала адаптер NUnit за будь-якого раннера, тож з xUnit v3 чи
+  MSTest у проєкті було два адаптери тестів — ціна помилки: низька.
+
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
 - ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).

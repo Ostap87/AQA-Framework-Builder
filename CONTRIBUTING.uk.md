@@ -403,7 +403,7 @@ Bitbucket і CircleCI, артефакт `latest_logs/` із SeleniumBase). Harne
 `"expect.a11y": true` і падає, якщо запуск не виконав жодного тесту. Combos: `py-selenium-axe-single`,
 `py-seleniumbase-axe-poetry-multi`.
 
-**C#, плани 10a і 10b.** Опція `catalog/csharp/` має `artifacts: []` і перелічує свої NuGet-пакети в `nuget: [{ id,
+**C#, плани 10a–10c.** Опція `catalog/csharp/` має `artifacts: []` і перелічує свої NuGet-пакети в `nuget: [{ id,
 version }]` свого варіанта, з точними id NuGet; `fb validate` відхиляє id зі списку заборонених у
 `packages/engine/src/nuget.ts` (наприклад, FluentAssertions, Moq чи метапакет MSTest), а генератор відхиляє пакет
 спільного фреймворку .NET і дві версії одного id. Генератор (`packages/generator/src/csharp/`) будує в коді `global.json`,
@@ -417,7 +417,8 @@ NuGet (`harness/nuget-licence-audit.mjs`: SPDX-вирази з дозволен�
 структуру `multi` (аудит ліцензій для кожного тестового проєкту, результати Allure сумуються), xUnit.net v3, MSTest,
 Selenium, .NET 11 (комбінаціям `cs-dotnet11-*` і `cs-selenium-mstest-single` потрібен SDK .NET 11) та інші CI- і
 VCS-хости; план 10c — API-клієнти, протоколи і Polly (з `multi` їхні клієнти, хелпери, схеми і `.proto`-файли лежать у
-бібліотеці фреймворку, тести — у тестових проєктах). `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
+бібліотеці фреймворку, тести — у тестових проєктах; їхні приклади беруть атрибути з `runner-attrs.ts` і
+працюють з кожним раннером). `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
 відмовляють для C# до плану 10i (NuGet). Локально запускайте комбінації з SDK .NET 10 і 11 (`dotnet` у PATH або
 `HARNESS_DOTNET`) і встановленим браузером (`PW_CHANNEL=msedge`; ніколи `playwright install`); запуски у Firefox і WebKit
 потребують CI або `HARNESS_PLAYWRIGHT_INSTALL=1`. `generate-csharp.test.ts`, `csharp-combo.test.ts` і
