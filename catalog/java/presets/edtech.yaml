@@ -13,19 +13,19 @@ summary:
 notes:
   - en: >-
       Which accessibility law applies depends on who runs the platform: public universities and schools fall under
-      Directive 2016/2102 in the EU (WCAG 2.1 AA via EN 301 549; Member States may exempt schools) and under ADA Title
-      II in the US (WCAG 2.1 AA from April 2027 or 2028, depending on population). Section 508 binds only US federal
-      agencies. The European Accessibility Act has no education category but may apply depending on the product or
-      service (e.g. e-commerce, e-books). Automated axe checks find only part of the issues, so plan manual
-      screen-reader checks too.
+      Directive 2016/2102 in the EU (WCAG 2.1 AA via EN 301 549; Member States may exempt schools, except for essential
+      online administrative functions) and under ADA Title II in the US (WCAG 2.1 AA from April 2027 or 2028, depending
+      on population). Section 508 binds only US federal agencies. The European Accessibility Act has no education
+      category but may apply depending on the product or service (e.g. e-commerce, e-books). Automated axe checks find
+      only part of the issues, so plan manual screen-reader checks too.
     uk: >-
-      Які закони про доступність діють, залежить від того, хто керує платформою: державні університети й школи в ЄС
-      підпадають під директиву 2016/2102 (WCAG 2.1 AA через EN 301 549; держави-члени можуть виключити школи з її дії),
-      а в США — під ADA Title II (WCAG 2.1 AA з квітня 2027 або 2028 року, залежно від чисельності населення). Section
-      508 зобов'язує лише федеральні відомства США. Європейський акт про доступність не має окремої категорії для
-      освіти, але може застосовуватися залежно від продукту чи послуги (наприклад, електронна комерція, електронні
-      книги). Автоматичні перевірки axe знаходять лише частину проблем, тож плануйте й ручні перевірки зі зчитувачем
-      екрана.
+      Які закони про доступність застосовуються, залежить від того, хто керує платформою: державні й комунальні
+      університети та школи в ЄС підпадають під директиву 2016/2102 (WCAG 2.1 AA через EN 301 549; держави-члени можуть
+      виключити школи з її дії, крім контенту основних адміністративних онлайн-функцій), а в США — під ADA Title II
+      (WCAG 2.1 AA з квітня 2027 або 2028 року, залежно від чисельності населення). Section 508 зобов'язує лише
+      федеральні відомства США. Європейський акт про доступність не має окремої категорії для освіти, але може
+      застосовуватися залежно від продукту чи послуги (наприклад, електронна комерція, електронні книги). Автоматичні
+      перевірки axe знаходять лише частину проблем, тож плануйте й ручні перевірки зі зчитувачем екрана.
   - en: >-
       LMS integrations use LTI 1.3 (OAuth 2.0 with signed JWTs) and learning records use xAPI; children's data falls
       under COPPA, FERPA and GDPR, so use synthetic learners only.
@@ -64,3 +64,4 @@ sourceUrls:
   - https://eur-lex.europa.eu/eli/dir/2019/882/oj
   - https://www.ada.gov/resources/2024-03-08-web-rule/
   - https://www.section508.gov/develop/applicability-conformance/
+  - https://www.section508.gov/manage/laws-and-policies/

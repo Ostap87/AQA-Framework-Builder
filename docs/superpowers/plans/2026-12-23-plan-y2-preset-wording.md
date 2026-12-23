@@ -19,7 +19,9 @@ really be tested. Only the texts, `sourceUrls` and `verifiedAt` of these presets
 - [x] F2, F3, F11: the media DRM note split in two, with a branded-browser how-to per language.
 - [x] F4, F5: the WebKit reason; the Ukrainian wording.
 - [x] F8: edtech note 1, the medical accessibility note and axe reasons, the media axe reasons, sources.
-- [x] Decisions R-J620 to R-J628, R-T720, R-P820.
+- [x] QA and review round 1: the Widevine flag, the schools exemption, Ukrainian wording, two sources, full expected
+  texts in the test.
+- [x] Decisions R-J620 to R-J632, R-T720, R-P820.
 
 ## Checks
 
