@@ -315,8 +315,9 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit has.toxiproxy has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
 - `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running,
   and `localContainer(Class, image)`, which creates a Testcontainers container that publishes its ports on 127.0.0.1 only
-  when the Docker engine is on this machine (with a remote engine: on every interface, as Testcontainers does); create
-  your own containers with it too
+  when the Docker engine is on this machine. When the tests themselves run in a container (a dev container, a container
+  job in CI), with a remote engine and with Testcontainers Cloud the ports stay on every interface, as Testcontainers
+  publishes them. Create your own containers with `localContainer` too
 {{/if}}
 {{#if project.includeExamples}}
 {{#if has.webdriverio}}

@@ -93,6 +93,17 @@ describe('the containers of a TypeScript project', () => {
     expect(direct).toEqual(['localContainer.ts']);
   });
 
+  it('names the cases in which ports stay open, and the login of the sshd helper', () => {
+    const tree = gen({ nonfunctional: ['toxiproxy'] });
+    const words = (path: string): string => text(tree, path).replace(/\n(?:\/\/| \*)?\s*/g, ' ');
+    const readme = words('README.md');
+    expect(readme).toContain('When the tests themselves run in a container');
+    expect(readme).toContain('with a remote engine and with Testcontainers Cloud the ports stay on every interface');
+    expect(words(HELPER)).not.toContain('out of reach of the network');
+    expect(words(HELPER)).toContain('Docker Engine before 28.0.0');
+    expect(words('tests/nonfunctional/toxiproxy.spec.ts')).toContain('on every interface with the fixed login root/root');
+  });
+
   it('a project without containers has no helper', () => {
     expect(gen({}).has(HELPER)).toBe(false);
   });

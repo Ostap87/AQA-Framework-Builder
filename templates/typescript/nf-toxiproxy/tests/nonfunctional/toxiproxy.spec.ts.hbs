@@ -17,6 +17,8 @@ const TOXIPROXY_IMAGE = `ghcr.io/shopify/toxiproxy:${TOXIPROXY_VERSION}`;
 // The service here is the HTTP API of Toxiproxy itself (port 8474 in the same container), so the example needs nothing
 // but Docker; point createProxy's upstream at a database, a broker or an API the project calls instead. A service on
 // this machine needs TestContainers.exposeHostPorts and the same testcontainers package as @testcontainers/toxiproxy.
+// Mind the network then: that call starts an SSH server whose port Testcontainers publishes on every interface with the
+// fixed login root/root, and whoever logs in can reach the services you exposed.
 // The tests run through `{{@root.pm.run}} test:docker`.
 test.describe('resilience through Toxiproxy', { tag: '@docker' }, () => {
   test.describe.configure({ mode: 'default' });

@@ -66,8 +66,9 @@ async function assertLoopbackOnly(containerId: string): Promise<void> {
 
 /**
  * Creates a container of a Testcontainers class (GenericContainer or one of a module) that publishes its ports on
- * 127.0.0.1 only, out of reach of the network, when the engine is local. Testcontainers itself publishes them on every
- * interface, which stays so with a remote engine: the tests could not reach the ports otherwise.
+ * 127.0.0.1 only when the engine is local. Testcontainers itself publishes them on every interface, which stays so with
+ * a remote engine, with Testcontainers Cloud and when the tests run in a container: they could not reach the ports
+ * otherwise. With Docker Engine before 28.0.0, hosts in the same network segment can reach ports on 127.0.0.1 too.
  *
  * Testcontainers has no option for the address, so a subclass sets it in the `beforeContainerCreated` hook, after the
  * module has added its ports. The result is checked before the container starts and again afterwards: if a new version
