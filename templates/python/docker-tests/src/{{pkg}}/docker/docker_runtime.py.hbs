@@ -89,14 +89,25 @@ def require_docker(*, cli: bool = False) -> None:
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1"})
 
 
+def _is_testcontainers_cloud() -> bool:
+    """Whether the engine is Testcontainers Cloud: its agent listens on this machine, its containers run elsewhere. Its
+    server version tells it apart, for example `70+testcontainerscloud`."""
+    try:
+        return "testcontainerscloud" in str(DockerClient().client.info().get("ServerVersion"))
+    except Exception:
+        # An engine on localhost that does not tell its version counts as a local one: the ports stay closed.
+        return False
+
+
 @cache
 def _local_engine() -> bool:
     """Whether the tests run on the machine of the Docker engine and reach its ports on localhost: not in a container,
     Testcontainers' default connection mode (TESTCONTAINERS_CONNECTION_MODE unset or docker_host), TC_HOST /
     TESTCONTAINERS_HOST_OVERRIDE unset or localhost, and the engine (Testcontainers' get_docker_host(): tc.host of
     ~/.testcontainers.properties, DOCKER_HOST, or the host of the current docker context other than `default`) unset,
-    on a socket, a named pipe or a TCP port of localhost; an `ssh:` engine is another machine. Asked once per run, so
-    publish_port and container_host always agree."""
+    on a socket, a named pipe or a TCP port of localhost, and not Testcontainers Cloud; an `ssh:` engine is another
+    machine. A tunnel of your own from localhost to a remote engine looks local. Asked once per run, so publish_port
+    and container_host always agree."""
     if inside_container():
         return False
     if testcontainers_config.connection_mode_override not in (None, ConnectionMode.docker_host):
@@ -105,16 +116,17 @@ def _local_engine() -> bool:
     if override and override.strip().lower() not in _LOOPBACK_HOSTS:
         return False
     host = get_docker_host()
-    if not host or host.startswith(("unix:", "npipe:")):
-        return True
-    parts = urlsplit(host)
-    return parts.scheme in ("tcp", "http", "https") and (parts.hostname or "").lower() in _LOOPBACK_HOSTS
+    if host and not host.startswith(("unix:", "npipe:")):
+        parts = urlsplit(host)
+        if parts.scheme not in ("tcp", "http", "https") or (parts.hostname or "").lower() not in _LOOPBACK_HOSTS:
+            return False
+    return not _is_testcontainers_cloud()
 
 
 def publish_port(container: DockerContainer, port: int) -> DockerContainer:
     """Publishes `port` of `container` on a free host port: on 127.0.0.1 only, out of reach of the network, with a
-    local engine; on every interface otherwise (a remote engine, tests in a container, another TC_HOST or connection
-    mode), where the tests reach it."""
+    local engine; on every interface otherwise (a remote engine, Testcontainers Cloud, tests in a container, another
+    TC_HOST or connection mode), where the tests reach it."""
     # docker-py takes (host IP, host port) for one interface, a host port (None: a free one) for all of them.
     binding = ("127.0.0.1", None) if _local_engine() else None
     cast(dict[str, object], container.ports)[str(port)] = binding

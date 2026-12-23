@@ -1,5 +1,8 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolve } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
@@ -170,5 +173,103 @@ describe('every option of the catalog that brings testcontainers', () => {
   it('a project without testcontainers keeps docker_runtime.py without the port helpers', () => {
     expect(text(gen({ nonfunctional: ['zap'] }), RUNTIME)).not.toMatch(/publish_port|container_host|testcontainers\.core/);
     expect(gen({}).has(RUNTIME)).toBe(false);
+  });
+});
+
+// docker_runtime.py runs against stand-ins of pytest and testcontainers: only the decision is under test here.
+const FAKES: Record<string, string> = {
+  'pytest.py': '',
+  'fake.py': 'import json, os\nCASE = json.loads(os.environ["CASE"])\nCALLS = []\n',
+  'testcontainers/__init__.py': '',
+  'testcontainers/core/__init__.py': '',
+  'testcontainers/core/config.py': `from enum import Enum
+from types import SimpleNamespace
+from fake import CASE
+class ConnectionMode(Enum):
+    bridge_ip = "bridge_ip"
+    gateway_ip = "gateway_ip"
+    docker_host = "docker_host"
+mode = CASE.get("mode")
+testcontainers_config = SimpleNamespace(connection_mode_override=mode and ConnectionMode(mode), tc_host_override=CASE.get("override"))
+`,
+  'testcontainers/core/container.py': 'class DockerContainer:\n    def __init__(self):\n        self.ports = {}\n    def get_container_host_ip(self):\n        return "ENGINE"\n',
+  'testcontainers/core/utils.py': 'from fake import CASE\ndef inside_container():\n    return CASE.get("inside", False)\n',
+  'testcontainers/core/docker_client.py': `from types import SimpleNamespace
+from fake import CALLS, CASE
+def get_docker_host():
+    return CASE.get("host")
+def info():
+    CALLS.append("info")
+    if "version" not in CASE:
+        raise ConnectionError("no answer")
+    return {"ServerVersion": CASE["version"]}
+class DockerClient:
+    def __init__(self):
+        self.client = SimpleNamespace(info=info)
+`,
+  'run.py': `import json
+import docker_runtime
+from fake import CALLS
+from testcontainers.core.container import DockerContainer
+container = DockerContainer()
+docker_runtime.publish_port(docker_runtime.publish_port(container, 1), 2)
+print(json.dumps({"ports": container.ports, "host": docker_runtime.container_host(container), "asked": len(CALLS)}))
+`,
+};
+const PYTHON = ['python3', 'python', 'py'].find(
+  (command) => spawnSync(command, ['-c', 'import sys; sys.exit(sys.version_info < (3, 10))']).status === 0,
+);
+
+// Without Python on a developer's machine the cases are skipped; CI has one.
+describe.skipIf(PYTHON === undefined && !process.env['CI'])('_local_engine', () => {
+  let dir: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'fb-docker-runtime-'));
+    mkdirSync(join(dir, 'testcontainers', 'core'), { recursive: true });
+    for (const [path, content] of Object.entries(FAKES)) writeFileSync(join(dir, path), content);
+    writeFileSync(join(dir, 'docker_runtime.py'), text(gen({ protocols: ['kafka'] }), RUNTIME));
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const run = (input: object): unknown => {
+    const child = spawnSync(PYTHON ?? 'python3', ['-B', 'run.py'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CASE: JSON.stringify(input) } });
+    if (child.status !== 0) throw new Error(child.stderr || String(child.error));
+    return JSON.parse(child.stdout);
+  };
+  const loopback = { '1': ['127.0.0.1', null], '2': ['127.0.0.1', null] };
+  const everyInterface = { '1': null, '2': null };
+  // The version in the log of the Testcontainers Cloud documentation (https://testcontainers.com/cloud/docs/).
+  const CLOUD = '70+testcontainerscloud';
+
+  it.each([
+    ['the default engine', {}],
+    ['a named pipe', { host: 'npipe:////./pipe/docker_engine' }],
+    ['a socket', { host: 'unix:///var/run/docker.sock' }],
+    ['TCP on 127.0.0.1', { host: 'tcp://127.0.0.1:2375' }],
+    ['TC_HOST=localhost', { override: 'localhost' }],
+  ])('%s is local and is asked for its version once', (_, input) => {
+    expect(run({ ...input, version: '29.1.3' })).toEqual({ ports: loopback, host: '127.0.0.1', asked: 1 });
+  });
+
+  it.each([
+    ['tc.host or DOCKER_HOST', { host: 'tcp://127.0.0.1:50321' }],
+    ['a socket', { host: 'unix:///var/run/docker.sock' }],
+    ['the default engine', {}],
+  ])('Testcontainers Cloud is not local, reached through %s', (_, input) => {
+    expect(run({ ...input, version: CLOUD })).toEqual({ ports: everyInterface, host: 'ENGINE', asked: 1 });
+  });
+
+  it.each([
+    ['a TCP engine elsewhere', { host: 'tcp://10.0.0.5:2376' }],
+    ['ssh', { host: 'ssh://user@localhost' }],
+    ['another TC_HOST', { override: 'docker.example' }],
+    ['another connection mode', { mode: 'gateway_ip' }],
+    ['tests in a container', { inside: true }],
+  ])('%s is not local and is not asked', (_, input) => {
+    expect(run({ ...input, version: '29.1.3' })).toEqual({ ports: everyInterface, host: 'ENGINE', asked: 0 });
+  });
+
+  it('an engine on this machine that does not tell its version counts as local: the ports stay closed to the network', () => {
+    expect(run({ host: 'tcp://127.0.0.1:2375' })).toEqual({ ports: loopback, host: '127.0.0.1', asked: 1 });
   });
 });
