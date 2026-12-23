@@ -110,6 +110,8 @@ test('step statuses: current, visited, skipped and not visited are in the access
     await expect(step(page, 'Mobile Skipped')).toBeVisible();
     // Passed without being opened: Web UI holds a default the user has not looked at.
     await expect(step(page, 'Web UI Not visited')).toBeVisible();
+    // Nothing chosen, but the project uses Maven (plan y4b), so it is not skipped.
+    await expect(step(page, 'Build tool Not visited')).toBeVisible();
     await expect(step(page, 'Project Not visited')).toBeVisible();
     await expect(stepNav(page).locator('[aria-current="step"]')).toHaveAccessibleName(/ Current step$/);
   };
@@ -121,6 +123,10 @@ test('step statuses: current, visited, skipped and not visited are in the access
   await page.locator('label.card-label', { hasText: 'Appium — Android' }).click();
   await navButton(page, 'Project').click();
   await expect(step(page, 'Mobile Visited')).toBeVisible();
+
+  await step(page, 'Build tool Not visited').click();
+  await navButton(page, 'Project').click();
+  await expect(step(page, 'Build tool Visited')).toBeVisible();
 });
 
 test('on a narrow screen the toggle names the step and adds a status only for a problem', async ({ page }) => {

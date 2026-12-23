@@ -12,6 +12,16 @@ const catalog: Catalog = {
   ...fixtureCatalog,
   options: fixtureCatalog.options.map((o) => ({ ...o, versions: [{ label: 'current', version: '1.0', artifacts: [] }] })),
 };
+/** Web UI has nothing pre-selected; with `implicit`, an empty step uses a tool of its own (plan y4b). */
+const emptyWeb = (implicit: boolean): Catalog => ({
+  ...catalog,
+  steps: catalog.steps.map((s) =>
+    s.id === 'web' && implicit
+      ? { ...s, implicitDefault: { title: { en: 'Plain', uk: 'Звичайний' }, summary: { en: 'Plain.', uk: 'Звичайний.' }, license: { spdx: 'MIT' }, docsUrl: 'https://example.com/' } }
+      : s,
+  ),
+  options: catalog.options.map((o) => (o.step === 'web' ? { ...o, default: false } : o)),
+});
 const renderWizard = () => render({ catalog });
 const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
 /** The accessible names of the step buttons without the title and the step number. */
@@ -57,6 +67,24 @@ describe('step statuses in the step navigation (plan y4a)', () => {
     const { user } = renderWizard();
     await openStep(user, /Project/);
     expect(statuses()).toEqual(['Visited', 'Not visited', 'Not visited', 'Not visited', 'Skipped', 'Current step']);
+  });
+
+  it('an empty step with an implicit default is never skipped: passed it is not visited, opened it is visited', async () => {
+    const { user } = render({ catalog: emptyWeb(true) });
+    await openStep(user, /Project/);
+    expect(nav('Web UI Not visited')).toBeTruthy();
+    await openStep(user, /Web UI/);
+    await openStep(user, /Project/);
+    expect(nav('Web UI Visited')).toBeTruthy();
+  });
+
+  it('the same empty step without an implicit default is skipped, passed or opened', async () => {
+    const { user } = render({ catalog: emptyWeb(false) });
+    await openStep(user, /Project/);
+    expect(nav('Web UI Skipped')).toBeTruthy();
+    await openStep(user, /Web UI/);
+    await openStep(user, /Project/);
+    expect(nav('Web UI Skipped')).toBeTruthy();
   });
 
   it('a reload keeps the statuses; both stored entries hold the list', async () => {

@@ -229,6 +229,7 @@ describe('Python starters (plan 9i, N2, bundled catalog)', () => {
     expect(stored().selection.choices).toEqual(starter.choices);
   });
 });
+
 describe('visited steps per language (plan y4a)', () => {
   setupCleanWizard();
   const visited = () => (stored() as unknown as { visited: string[] }).visited;

@@ -341,7 +341,8 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     ...shown.steps.map((s) => ({
       id: s.id,
       title: s.title[lang],
-      skippable: !s.required && (selection.choices[s.id] ?? []).length === 0,
+      // An empty step with an implicit default still uses that tool (plan y4b), so nothing is skipped there.
+      skippable: !s.required && s.implicitDefault === undefined && (selection.choices[s.id] ?? []).length === 0,
     })),
     { id: PROJECT_STEP, title: t('step.project') },
   ];
