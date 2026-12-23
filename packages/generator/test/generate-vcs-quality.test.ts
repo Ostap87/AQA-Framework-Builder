@@ -94,6 +94,19 @@ describe('Version control step', () => {
     expect(hostFiles).toEqual(files);
   });
 
+  it('CODEOWNERS lists the root CI files of the chosen CI next to the host folder', () => {
+    const gitlab = text(treeOf({ vcs: ['gitlab'], ci: ['gitlab-ci', 'jenkins'] }), '.gitlab/CODEOWNERS');
+    expect(gitlab).toContain('# /.gitlab/                  @your-group/qa-leads');
+    expect(gitlab).toContain('# /.gitlab-ci.yml            @your-group/qa-leads');
+    expect(gitlab).toContain('# /Jenkinsfile               @your-group/qa-leads');
+    expect(gitlab).not.toContain('/.teamcity/');
+    const bitbucket = text(treeOf({ vcs: ['bitbucket'], ci: ['bitbucket-pipelines'] }), '.bitbucket/CODEOWNERS');
+    expect(bitbucket).toContain('# /.bitbucket/               @your-workspace/qa-leads');
+    expect(bitbucket).toContain('# /bitbucket-pipelines.yml   @your-workspace/qa-leads');
+    const github = text(treeOf({ vcs: ['github'], ci: ['github-actions'] }), '.github/CODEOWNERS');
+    expect(github.match(/\/\.github\//g)).toHaveLength(1);
+  });
+
   it('GitHub Actions and Dependabot need GitHub; the fix points at the Version control step', () => {
     for (const id of ['github-actions', 'dependabot']) {
       const state = stateOf({ vcs: ['gitlab'], ci: [], quality: [] }, id);

@@ -2316,7 +2316,8 @@ default description in Repository settings > Default description. Protect the ma
 {{#if has.azureRepos}}
 The repository is meant for Azure Repos. `.azuredevops/pull_request_template.md` fills every new pull request with a
 checklist. Reviewers by path are set as branch policies (Project settings > Repositories > Policies > Automatically
-included reviewers), not in a file; require a minimum number of reviewers on the main branch there as well.
+included reviewers), not in a file{{#if has.anyCi}}: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) too{{/if}};
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
 `init-git.sh` (Windows: `init-git.ps1`) creates the local repository with a first commit{{#if has.gitleaks}} and enables the secret-scanning
