@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { SelectionIssue } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
@@ -45,10 +45,25 @@ function StatusText({ status }: { status: StepStatus }) {
 }
 
 /**
+ * Scrolls the step list, and only it, so that the current step is inside it with a neighbour next to it. `scrollIntoView`
+ * would move the page as well. The jump is instant, so there is no motion to reduce. Does nothing when the list does not
+ * scroll (narrow screens) or the step is already fully inside.
+ */
+function revealCurrent(list: HTMLElement): void {
+  const item = list.querySelector('[aria-current="step"]');
+  if (item === null || list.scrollHeight <= list.clientHeight) return;
+  const box = list.getBoundingClientRect();
+  const { top, bottom, height } = item.getBoundingClientRect();
+  if (top < box.top) list.scrollTop -= box.top - top + height;
+  else if (bottom > box.bottom) list.scrollTop += bottom - box.bottom + height;
+}
+
+/**
  * Ordered step list. Status is shown as an icon plus visible text, never by colour alone.
  * On narrow screens (CSS) the list is collapsed behind a "Step N of M" toggle button with
  * `aria-expanded`; on wide screens the toggle is hidden and the list is always shown. Choosing another
  * step moves focus to its heading (App); choosing the current one returns focus to the toggle.
+ * The wide list scrolls on its own inside the window and keeps the current step in view (plan y4a).
  * The toggle already names the current step, so it adds a status only for a problem (plan y4a).
  */
 export function StepNav({ items, current, visited, issues, onGo }: StepNavProps) {
@@ -56,6 +71,19 @@ export function StepNav({ items, current, visited, issues, onGo }: StepNavProps)
   const navId = useId();
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  const currentId = items[current]?.id;
+  useEffect(() => {
+    if (listRef.current !== null) revealCurrent(listRef.current);
+  }, [current, currentId]);
+  // The window or the header changed the height of the list.
+  useEffect(() => {
+    const list = listRef.current;
+    if (list === null || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => revealCurrent(list));
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
   const statuses = stepStatuses(items, current, visited, issues);
   const currentItem = items[current];
   const currentStatus = statuses[current];
@@ -81,7 +109,7 @@ export function StepNav({ items, current, visited, issues, onGo }: StepNavProps)
           </span>
         </button>
       )}
-      <nav className="step-nav" id={navId} aria-label={t('nav.steps')}>
+      <nav className="step-nav" ref={listRef} id={navId} aria-label={t('nav.steps')}>
         <ol>
           {items.map((item, index) => {
             const status = statuses[index]!;
