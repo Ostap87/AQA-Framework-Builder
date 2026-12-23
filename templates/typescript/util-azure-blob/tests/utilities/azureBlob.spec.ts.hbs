@@ -15,6 +15,7 @@ import type { ContainerClient } from '@azure/storage-blob';
 import { AzuriteContainer } from '@testcontainers/azurite';
 import type { StartedAzuriteContainer } from '@testcontainers/azurite';
 import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "localContainer" "src/docker/localContainer.ts"}}
 
 // Azurite, Microsoft's local emulator of Azure Storage.
 const AZURITE_IMAGE = 'mcr.microsoft.com/azure-storage/azurite:3.38.0';
@@ -44,7 +45,7 @@ test.describe('Azure Blob Storage (container)', { tag: '@docker' }, () => {
   test.beforeAll(async () => {
     test.skip(!(await dockerAvailable()), 'Docker is not available');
     test.setTimeout(300_000);
-    azurite = await new AzuriteContainer(AZURITE_IMAGE).withInMemoryPersistence().start();
+    azurite = await localContainer(AzuriteContainer, AZURITE_IMAGE).withInMemoryPersistence().start();
     // In the project: BlobServiceClient.fromConnectionString(process.env['AZURE_STORAGE_CONNECTION_STRING']).
     const service = BlobServiceClient.fromConnectionString(azurite.getConnectionString());
     container = service.getContainerClient('test-data');

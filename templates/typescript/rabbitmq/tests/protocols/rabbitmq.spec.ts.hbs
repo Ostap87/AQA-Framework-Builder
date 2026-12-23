@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test';
 import { RabbitMQContainer } from '@testcontainers/rabbitmq';
 import type { StartedRabbitMQContainer } from '@testcontainers/rabbitmq';
 import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "localContainer" "src/docker/localContainer.ts"}}
 {{fitImport "encodeBody, fromRabbitMessage, RabbitConnection" "src/protocols/rabbitmq/rabbitClient.ts"}}
 
 const RABBITMQ_IMAGE = 'rabbitmq:4.4.1-management-alpine';
@@ -51,7 +52,7 @@ test.describe('RabbitMQ broker (container)', { tag: '@docker' }, () => {
     test.skip(!(await dockerAvailable()), 'Docker is not available');
     // The first run pulls the image.
     test.setTimeout(300_000);
-    broker = await new RabbitMQContainer(RABBITMQ_IMAGE).start();
+    broker = await localContainer(RabbitMQContainer, RABBITMQ_IMAGE).start();
     amqpUrl = broker.getAmqpUrl();
     rabbit = await RabbitConnection.open(amqpUrl);
   });

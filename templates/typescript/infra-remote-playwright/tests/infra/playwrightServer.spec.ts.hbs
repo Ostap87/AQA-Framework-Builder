@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test';
 {{/if}}
 import { env } from '{{importOf "src/config/env.ts"}}';
 import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "localContainer" "src/docker/localContainer.ts"}}
 import { PLAYWRIGHT_IMAGE, PLAYWRIGHT_VERSION, remoteConnectOptions } from '{{importOf "src/infra/remoteBrowser.ts"}}';
 
 test.describe('Remote browser settings', () => {
@@ -34,7 +35,7 @@ test.describe('Playwright server (container)', { tag: '@docker' }, () => {
     test.skip(!(await dockerAvailable()), 'Docker is not available');
     // The first run pulls the image (about 2 GB) and the server downloads the playwright package from npm.
     test.setTimeout(600_000);
-    server = await new GenericContainer(PLAYWRIGHT_IMAGE)
+    server = await localContainer(GenericContainer, PLAYWRIGHT_IMAGE)
       .withCommand(['/bin/sh', '-c', `npx -y playwright@${PLAYWRIGHT_VERSION} run-server --port 3000 --host 0.0.0.0`])
       .withUser('pwuser')
       .withWorkingDir('/home/pwuser')
