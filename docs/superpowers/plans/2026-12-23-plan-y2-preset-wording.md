@@ -21,6 +21,7 @@ really be tested. Only the texts, `sourceUrls` and `verifiedAt` of these presets
 - [x] F8: edtech note 1, the medical accessibility note and axe reasons, the media axe reasons, sources.
 - [x] QA and review round 1: the Widevine flag, the schools exemption, Ukrainian wording, two sources, full expected
   texts in the test.
+- [x] QA and review round 2: Ukrainian word order in the Widevine and schools sentences, the media dates pinned.
 - [x] Decisions R-J620 to R-J632, R-T720, R-P820.
 
 ## Checks
