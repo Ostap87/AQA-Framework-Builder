@@ -318,9 +318,10 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
   when the Docker engine is on this machine. When the tests themselves run in a container (a dev container, a container
   job in CI), with a remote engine and with Testcontainers Cloud the ports stay on every interface, as Testcontainers
   publishes them. Create your own containers with `localContainer` too: with a plain `new`, the ports of Kafka, LocalStack
-  and the Google Cloud emulators stay on every interface. The rule also covers the containers that Testcontainers starts
-  itself: Ryuk, which removes what a killed run leaves behind, and the SSH server of `exposeHostPorts`. A Ryuk that
-  another project has already started is used as it is, with a warning if its port is open
+  and the Google Cloud emulators stay on every interface. Once a test process has imported `localContainer`, the rule
+  also covers the containers that Testcontainers starts itself: Ryuk, which removes what a killed run leaves behind, and
+  the SSH server of `exposeHostPorts`. A Ryuk that another project has already started is used as it is, with a warning
+  if its port is open
 {{/if}}
 {{#if project.includeExamples}}
 {{#if has.webdriverio}}

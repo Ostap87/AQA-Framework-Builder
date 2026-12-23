@@ -115,7 +115,7 @@ async function checkRyuk(session: string | undefined, runningBefore: Map<string,
   reportedRyuks.add(ryuk);
   process.emitWarning(
     `localContainer.ts: Ryuk, the clean-up container of Testcontainers, was already running (${ryuk.slice(0, 12)}) ` +
-      'and its port is open on every interface. It ends by itself after the run that started it.',
+      'and its port is open on every interface. It ends by itself after the last run that uses it.',
   );
 }
 
