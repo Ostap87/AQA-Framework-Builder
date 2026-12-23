@@ -17,3 +17,15 @@ groups:
     title:
       en: "Code checks (formatters, analyzers)"
       uk: "Перевірки коду (форматери, аналізатори)"
+  - id: updates
+    title:
+      en: "Dependency updates"
+      uk: "Оновлення залежностей"
+  - id: secrets
+    title:
+      en: "Secret scanning (git hook and CI job)"
+      uk: "Пошук секретів (git hook і завдання CI)"
+  - id: retries
+    title:
+      en: "Test retries (flaky tests)"
+      uk: "Повтори тестів (нестабільні тести)"

@@ -57,7 +57,8 @@ jobs:
   # R-P671, after a whole Ubuntu run took 221 min against its 320). The harness step stops 15 min before the job limit,
   # so a hung run still FAILs and uploads its logs, and the harness limits every combo to 20 min
   # (HARNESS_COMBO_TIMEOUT_MINUTES; the longest combo takes about 5 min).
-  # Plan 10a (section 8.4): the C# combos add about 0.6-1.2 min each, so both platforms run in three shards.
+  # Plan 10a (section 8.4): the C# combos add about 0.6-1.2 min each, so both platforms run in three shards; the ten C#
+  # combos of plan 10b (runners, multi, Selenium, CI) add about 10-15 min, spread over the same three shards.
   harness:
     name: harness (${{ matrix.os }}, ${{ matrix.shard }})
     strategy:
@@ -173,14 +174,16 @@ jobs:
         run: uv python install 3.12 3.13 3.14 3.15
 
       # C# combos (cs-*, plan 10a section 5.3) run with the .NET SDK on PATH. The generated global.json pins the feature
-      # band 10.0.100 with rollForward latestFeature, so any 10.0.x SDK builds them; setup-dotnet has no major-version tag
-      # and is pinned by commit. continue-on-error: the runner images already have a .NET 10 SDK, and without one the C#
+      # band 10.0.100 (11.0.100 with dotnet-11, plan 10b) with rollForward latestFeature, so any 10.0.x (11.0.x) SDK builds
+      # them; both SDKs are installed side by side. setup-dotnet has no major-version tag and is pinned by commit. continue-on-error: the runner images already have a .NET 10 SDK, and without one the C#
       # combos FAIL (HARNESS_REQUIRE_ALL) instead of blocking the other languages.
       - name: Set up the .NET SDK
         continue-on-error: true
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
       # QA 10a L-7: with setup-dotnet failed (continue-on-error) the image's SDK runs the C# combos; the summary names it.
       - name: Show the .NET SDK of the C# combos
         shell: bash

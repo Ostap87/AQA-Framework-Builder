@@ -145,7 +145,9 @@ export function ProjectStep({
           <h3 id={MODULES_ID} tabIndex={-1}>
             {t('modules.title')}
           </h3>
-          {defaultModules !== null ? (
+          {selectionLanguage(selection) === 'csharp' ? (
+            <p className="field-hint">{t('modules.csharp')}</p>
+          ) : defaultModules !== null ? (
             <ModuleEditor
               tree={defaultModules}
               rootName={selection.project.artifactId}

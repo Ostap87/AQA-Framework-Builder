@@ -1,4 +1,4 @@
-{{#if (and has.web project.includeExamples)}}
+{{#if (and cs.playwrightWeb project.includeExamples)}}
 using {{cs.name}}.Data;
 using {{cs.name}}.Pages;
 using {{cs.name}}.Steps;
@@ -7,14 +7,16 @@ using {{cs.name}}.Support;
 namespace {{cs.name}}.Tests.Web;
 
 /// <summary>Browser tests of the login of the demo application (pages, a page component and a steps facade).</summary>
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class LoginTests : BaseTest
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task HomePageLinksToTheLoginPage()
     {
         var home = new HomePage(Page);
@@ -26,11 +28,11 @@ public sealed class LoginTests : BaseTest
         await Expect(login.Form.Submit).ToBeVisibleAsync();
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task ValidUserIsWelcomed()
     {
         var user = new UserBuilder().Build();
@@ -40,7 +42,7 @@ public sealed class LoginTests : BaseTest
         await Expect(login.Message).ToHaveTextAsync($"Welcome, {user.Username}!");
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}

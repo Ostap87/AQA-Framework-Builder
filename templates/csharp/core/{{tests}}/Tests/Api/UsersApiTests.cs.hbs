@@ -15,14 +15,16 @@ namespace {{cs.name}}.Tests.Api;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class UsersApiTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task GetsAnExistingUser()
     {
         var response = await new UsersClient(RestClientFactory.Shared).GetUserAsync(1);
@@ -31,6 +33,12 @@ public sealed class UsersApiTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Data.Should().NotBeNull();
         response.Data!.Username.Should().Be("demo-user");
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("demo-user", response.Data?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual("demo-user", response.Data?.Username);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -40,7 +48,7 @@ public sealed class UsersApiTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -55,6 +63,14 @@ public sealed class UsersApiTests
         response.Data.Should().NotBeNull();
         response.Data!.Id.Should().BePositive();
         response.Data.Username.Should().Be(user.Username);
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.True(response.Data?.Id > 0, "the new user gets a positive id");
+        Assert.Equal(user.Username, response.Data?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+        Assert.IsTrue(response.Data?.Id > 0, "the new user gets a positive id");
+        Assert.AreEqual(user.Username, response.Data?.Username);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -65,7 +81,7 @@ public sealed class UsersApiTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -75,6 +91,10 @@ public sealed class UsersApiTests
 
 {{#if has.awesomeAssertions}}
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
 {{else}}
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 {{/if}}

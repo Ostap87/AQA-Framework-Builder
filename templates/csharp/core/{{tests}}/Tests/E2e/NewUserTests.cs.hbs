@@ -1,4 +1,4 @@
-{{#if cs.e2e}}
+{{#if (and cs.e2e cs.playwrightWeb)}}
 {{#if has.awesomeAssertions}}
 using AwesomeAssertions;
 {{/if}}
@@ -10,10 +10,12 @@ using {{cs.name}}.Support;
 namespace {{cs.name}}.Tests.E2e;
 
 /// <summary>An end-to-end flow: a user created through the API logs in through the browser.</summary>
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class NewUserTests : BaseTest
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -29,6 +31,10 @@ public sealed class NewUserTests : BaseTest
 {{/if}}
 {{#if has.awesomeAssertions}}
         created.Should().NotBeNull();
+{{else if cs.xunit}}
+        Assert.NotNull(created);
+{{else if cs.mstest}}
+        Assert.IsNotNull(created);
 {{else}}
         Assert.That(created, Is.Not.Null);
 {{/if}}

@@ -27,6 +27,25 @@ details:
     Directory.Build.props. Браузери встановлює скрипт playwright.ps1 зі збірки (pwsh bin/Debug/net10.0/playwright.ps1
     install chromium). MIT. Коли не підходить: проєкт тестує лише API; зніміть цю опцію: сторінки й вебтести не
     генеруються.
+textsWith:
+  xunit-v3:
+    summary:
+      en: >-
+        Browser tests with Microsoft.Playwright.Xunit.v3 1.66.1: a base test on Playwright's PageTest, page objects and a
+        page component for the demo pages, a login test with the Smoke trait and a trace with a screenshot when a test
+        fails.
+      uk: >-
+        Браузерні тести з Microsoft.Playwright.Xunit.v3 1.66.1: базовий тест на PageTest від Playwright, page object і
+        компонент сторінки для демосторінок, тест входу з трейтом Smoke і трейс зі знімком екрана, коли тест падає.
+  mstest:
+    summary:
+      en: >-
+        Browser tests with Microsoft.Playwright.MSTest.v4 1.66.1: a base test on Playwright's PageTest, page objects and a
+        page component for the demo pages, a login test in the Smoke category and a trace with a screenshot when a test
+        fails.
+      uk: >-
+        Браузерні тести з Microsoft.Playwright.MSTest.v4 1.66.1: базовий тест на PageTest від Playwright, page object і
+        компонент сторінки для демосторінок, тест входу в категорії Smoke і трейс зі знімком екрана, коли тест падає.
 status: active
 pricing:
   model: free
@@ -42,11 +61,28 @@ versions:
     nuget:
       - id: Microsoft.Playwright.NUnit
         version: 1.66.1
+    requiresAnyOf: [nunit]
+  - label: current
+    version: 1.66.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Playwright.Xunit.v3
+        version: 1.66.1
+    requiresAnyOf: [xunit-v3]
+  - label: current
+    version: 1.66.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Playwright.MSTest.v4
+        version: 1.66.1
+    requiresAnyOf: [mstest]
 # No template folder of its own: the pages, steps and web tests are part of templates/csharp/core (has.web).
 templates: []
 verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.nuget.org/packages/Microsoft.Playwright.NUnit/1.66.1
+  - https://www.nuget.org/packages/Microsoft.Playwright.Xunit.v3/1.66.1
+  - https://www.nuget.org/packages/Microsoft.Playwright.MSTest.v4/1.66.1
   - https://playwright.dev/dotnet/docs/test-runners
   - https://playwright.dev/dotnet/docs/pom
   - https://playwright.dev/dotnet/docs/browsers

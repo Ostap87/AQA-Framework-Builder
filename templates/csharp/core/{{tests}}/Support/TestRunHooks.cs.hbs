@@ -1,0 +1,60 @@
+{{#if cs.testRun}}
+{{#unless cs.nunitSingle}}
+{{#if cs.xunit}}
+[assembly: AssemblyFixture(typeof({{cs.name}}.TestRunHooks))]
+
+{{/if}}
+namespace {{cs.name}};
+
+/// <summary>
+{{#if cs.nunit}}
+/// A set-up fixture in the root namespace: it starts the run (TestRun) before the first test of this project{{#if (or has.restsharp cs.demoSut)}} and stops
+/// it after the last{{/if}}.
+{{else if cs.xunit}}
+/// An assembly fixture: xUnit creates it before the first test of this project and starts the run (TestRun){{#if (or has.restsharp cs.demoSut)}}; it
+/// disposes it after the last test and stops the run{{/if}}.
+{{else}}
+/// Starts the run (TestRun) before the first test of this project{{#if (or has.restsharp cs.demoSut)}} and stops it after the last{{/if}}.
+{{/if}}
+/// </summary>
+{{#if cs.nunit}}
+[SetUpFixture]
+public sealed class TestRunHooks
+{
+    [OneTimeSetUp]
+    public static void Start() => TestRun.Start();
+{{#if (or has.restsharp cs.demoSut)}}
+
+    [OneTimeTearDown]
+    public static void Stop() => TestRun.Stop();
+{{/if}}
+}
+{{else if cs.xunit}}
+{{#if (or has.restsharp cs.demoSut)}}
+public sealed class TestRunHooks : IDisposable
+{
+    public TestRunHooks() => TestRun.Start();
+
+    public void Dispose() => TestRun.Stop();
+}
+{{else}}
+public sealed class TestRunHooks
+{
+    public TestRunHooks() => TestRun.Start();
+}
+{{/if}}
+{{else}}
+[TestClass]
+public static class TestRunHooks
+{
+    [AssemblyInitialize]
+    public static void Start(TestContext context) => TestRun.Start();
+{{#if (or has.restsharp cs.demoSut)}}
+
+    [AssemblyCleanup]
+    public static void Stop() => TestRun.Stop();
+{{/if}}
+}
+{{/if}}
+{{/unless}}
+{{/if}}

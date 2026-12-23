@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DENIED_NUGET_PACKAGES, parseSelectionDocument, resolve } from '@fb/engine';
+import { DENIED_NUGET_PACKAGES, parseSelectionDocument, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
-import { generateCsharp } from '../src/csharp/generate-cs.ts';
+import { csBrowsersOf, generateCsharp } from '../src/csharp/generate-cs.ts';
 import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
 import { CS_DB_RESERVED_NAMES } from '../src/csharp/db-names.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
@@ -111,6 +111,16 @@ describe('generateCsharp (plan 10a)', () => {
       testsProject: 'CsDefaultsSingle.Tests',
       testsDir: 'tests/CsDefaultsSingle.Tests',
       testsCsproj: 'tests/CsDefaultsSingle.Tests/CsDefaultsSingle.Tests.csproj',
+      multi: false,
+      frameworkDir: 'tests/CsDefaultsSingle.Tests',
+      projects: [
+        {
+          role: 'tests',
+          name: 'CsDefaultsSingle.Tests',
+          dir: 'tests/CsDefaultsSingle.Tests',
+          csproj: 'tests/CsDefaultsSingle.Tests/CsDefaultsSingle.Tests.csproj',
+        },
+      ],
     });
   });
 
@@ -143,10 +153,31 @@ describe('generateCsharp (plan 10a)', () => {
     expect(missing).toEqual([]);
   });
 
-  it('refuses the multi structure, which comes in plan 10b', () => {
-    expect(() => resolveCs({ ...combo('cs-defaults-single'), structure: 'multi' })).toThrow(/UNSUPPORTED_STRUCTURE/);
-    const resolved = resolveCs(combo('cs-defaults-single'));
-    expect(() => generateCsharp({ ...resolved, structure: 'multi' }, TEMPLATES, META)).toThrow(/single structure only/);
+  it('splits a multi project into the framework library and a web and an API test project that reference it (plan 10b)', () => {
+    const selection: Selection = { ...combo('cs-defaults-single'), structure: 'multi' };
+    const resolved = resolveCs(selection);
+    const layout = csLayoutOf(resolved);
+    expect(layout.projects.map((p) => `${p.role} ${p.dir}`)).toEqual([
+      'framework src/CsDefaultsSingle.Framework',
+      'web tests/CsDefaultsSingle.Web.Tests',
+      'api tests/CsDefaultsSingle.Api.Tests',
+    ]);
+    const tree = gen(selection);
+    expect(text(tree, layout.solution)).toContain('<Folder Name="/src/">');
+    const framework = text(tree, 'src/CsDefaultsSingle.Framework/CsDefaultsSingle.Framework.csproj');
+    expect(framework).not.toMatch(/NUnit|Microsoft\.NET\.Test\.Sdk|RunSettingsFilePath/);
+    expect(framework).toContain('<PackageReference Include="Microsoft.Playwright" />');
+    for (const tests of ['Web', 'Api']) {
+      const csproj = text(tree, `tests/CsDefaultsSingle.${tests}.Tests/CsDefaultsSingle.${tests}.Tests.csproj`);
+      expect(csproj).toContain('<ProjectReference Include="../../src/CsDefaultsSingle.Framework/CsDefaultsSingle.Framework.csproj" />');
+      expect(tree.has(`tests/CsDefaultsSingle.${tests}.Tests/.runsettings`), tests).toBe(true);
+      expect(tree.has(`tests/CsDefaultsSingle.${tests}.Tests/Support/TestRunHooks.cs`), tests).toBe(true);
+    }
+    expect(tree.has('src/CsDefaultsSingle.Framework/Pages/LoginPage.cs')).toBe(true);
+    expect(tree.has('tests/CsDefaultsSingle.Web.Tests/Tests/Web/LoginTests.cs')).toBe(true);
+    expect(tree.has('tests/CsDefaultsSingle.Api.Tests/Tests/Api/UsersApiTests.cs')).toBe(true);
+    expect([...tree.keys()].filter((p) => p.endsWith('.cs') && !/^(src|tests)\//.test(p))).toEqual([]);
+    expect(() => generateCsharp({ ...resolved, structure: 'modular' as 'multi' }, TEMPLATES, META)).toThrow(/single and multi/);
   });
 });
 
@@ -158,9 +189,13 @@ describe('Central Package Management (plan 10a)', () => {
       const ids = versions.map((p) => p.id.toLowerCase());
       expect(ids, name).toEqual([...new Set(ids)].sort());
       const layout = csLayoutOf(resolveCs(selection));
-      const csproj = text(tree, layout.testsCsproj);
-      expect(csproj, name).not.toMatch(/<PackageReference [^>]*Version=/);
-      expect(packageReferences(csproj).map((id) => id.toLowerCase()).sort(), name).toEqual(ids);
+      const referenced = new Set<string>();
+      for (const { csproj: path } of layout.projects) {
+        const csproj = text(tree, path);
+        expect(csproj, name).not.toMatch(/<PackageReference [^>]*Version=/);
+        for (const id of packageReferences(csproj)) referenced.add(id.toLowerCase());
+      }
+      expect([...referenced].sort(), name).toEqual(ids);
     }
   });
 
@@ -189,11 +224,12 @@ describe('Central Package Management (plan 10a)', () => {
     expect(shared.has('microsoft.extensions.options')).toBe(true);
     for (const [name, selection] of combos) {
       const tree = gen(selection);
-      const csproj = text(tree, csLayoutOf(resolveCs(selection)).testsCsproj);
       for (const { id } of packageVersions(text(tree, 'Directory.Packages.props'))) {
         expect(shared.has(id.toLowerCase()), `${name}: ${id}`).toBe(false);
       }
-      for (const id of packageReferences(csproj)) expect(shared.has(id.toLowerCase()), `${name}: ${id}`).toBe(false);
+      for (const { csproj } of csLayoutOf(resolveCs(selection)).projects) {
+        for (const id of packageReferences(text(tree, csproj))) expect(shared.has(id.toLowerCase()), `${name}: ${id}`).toBe(false);
+      }
     }
     const resolved = resolveCs(combo('cs-defaults-single'));
     const withPackage = (id: string, version: string): ResolvedProject => ({
@@ -208,20 +244,40 @@ describe('Central Package Management (plan 10a)', () => {
 
 describe('runner attributes (R-C30)', () => {
   it('runs NUnit test classes in parallel with ParallelScope.Self and writes no retry with retries 0', () => {
-    expect(runnerAttrsOf('nunit', 0, true)).toEqual({ parallel: '[Parallelizable(ParallelScope.Self)]', retry: '', retries: 0 });
-    expect(() => runnerAttrsOf('mstest', 0, true)).toThrow(/No runner attributes/);
+    expect(runnerAttrsOf('nunit', 0, 'playwright')).toEqual({
+      parallel: '[Parallelizable(ParallelScope.Self)]',
+      testClass: '[Parallelizable(ParallelScope.Self)]',
+      test: '[Test]',
+      theory: '',
+      retry: '',
+      smoke: '[Category("Smoke")]',
+      smokeFilter: 'Category=Smoke',
+      retries: 0,
+    });
+    expect(() => runnerAttrsOf('junit5', 0, 'playwright')).toThrow(/No runner attributes/);
+  });
+
+  it('counts the retries of every runner its own way: xRetry and NUnit attempts, MSTest repeats (plan 10b)', () => {
+    expect(runnerAttrsOf('xunit-v3', 0, 'playwright')).toMatchObject({ testClass: '', test: '[Fact]', theory: '[Theory]', retry: '' });
+    expect(runnerAttrsOf('xunit-v3', 2, 'playwright')).toMatchObject({ test: '[RetryFact(3)]', theory: '[RetryTheory(3)]', retry: '' });
+    expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ smoke: '[Trait("Category", "Smoke")]', smokeFilter: 'Category=Smoke' });
+    expect(runnerAttrsOf('mstest', 0, 'other')).toMatchObject({ testClass: '[TestClass]', test: '[TestMethod]', retry: '' });
+    expect(runnerAttrsOf('mstest', 2, 'selenium')).toMatchObject({ retry: '[Retry(2)]', smoke: '[TestCategory("Smoke")]', smokeFilter: 'TestCategory=Smoke' });
+    expect(nunitRetryAttribute(2, 'selenium')).toBe(
+      '[Retry(3, RetryExceptions = new[] { typeof(global::OpenQA.Selenium.WebDriverException), typeof(global::System.TimeoutException) })]',
+    );
   });
 
   it('turns retries N into NUnit [Retry(N + 1)] with the flaky browser and network exceptions, fully qualified', () => {
-    expect(nunitRetryAttribute(2, true)).toBe(
+    expect(nunitRetryAttribute(2, 'playwright')).toBe(
       '[Retry(3, RetryExceptions = new[] { typeof(global::Microsoft.Playwright.PlaywrightException), typeof(global::System.TimeoutException) })]',
     );
-    expect(nunitRetryAttribute(1, false)).toBe(
+    expect(nunitRetryAttribute(1, 'other')).toBe(
       '[Retry(2, RetryExceptions = new[] { typeof(global::System.TimeoutException), typeof(global::System.Net.Http.HttpRequestException) })]',
     );
     for (const types of Object.values(NUNIT_RETRY_EXCEPTIONS)) for (const t of types) expect(t).toMatch(/^global::/);
-    expect(() => nunitRetryAttribute(-1, true)).toThrow(/whole number/);
-    expect(() => nunitRetryAttribute(1.5, true)).toThrow(/whole number/);
+    expect(() => nunitRetryAttribute(-1, 'playwright')).toThrow(/whole number/);
+    expect(() => nunitRetryAttribute(1.5, 'playwright')).toThrow(/whole number/);
   });
 
   it('puts the retry attribute on every test method with retries > 0, and no Playwright type without Playwright', () => {
@@ -273,7 +329,11 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
         const files = [...item.summary.en.matchAll(/\b([A-Z]\w*\/(?:[A-Z]\w*\/)?[A-Z]\w*\.cs)\b/g)].map((m) => m[1]!);
         if (files.length === 0) continue;
         const present = files.some((f) => paths.some((p) => p.endsWith(`/${f}`)));
-        expect(shown, `${name}: ${item.id} (${files.join(', ')})`).toBe(present);
+        // Support/BaseTest.cs exists with Playwright and with Selenium (plan 10b): the web engine decides which item applies.
+        const chosen = Object.values(selection.choices).flat();
+        const applies = item.appliesWhen.anyOf.filter((id) => chosen.includes(id)).length >= (item.appliesWhen.min ?? 1);
+        if (shown) expect(present, `${name}: ${item.id} lists missing ${files.join(', ')}`).toBe(true);
+        else expect(present && applies, `${name}: ${item.id} (${files.join(', ')})`).toBe(false);
       }
     }
   });
@@ -441,5 +501,169 @@ describe('databases (plan 10d)', () => {
     const web = text(gen(combo('cs-defaults-single')), '.env.example');
     expect(keys(web)).toEqual(['ENV=', 'TEST_BASEURL=', 'TEST_LOCALE=', 'TEST_VIEWPORTWIDTH=', 'TEST_VIEWPORTHEIGHT=']);
     expect(web).not.toMatch(/TEST_DB|MONGO|REDIS/);
+  });
+});
+
+describe('runners, Selenium, multi and CI (plan 10b)', () => {
+  it('runs xUnit v3 on VSTest with xRetry and MaxParallelThreads, and MSTest from its own packages with class-level parallelism', () => {
+    const xunit = gen(combo('cs-xunit-playwright-single'));
+    const xunitProject = text(xunit, 'tests/CsXunitPlaywrightSingle.Tests/CsXunitPlaywrightSingle.Tests.csproj');
+    expect(packageReferences(xunitProject)).toEqual(expect.arrayContaining(['xunit.v3.mtp-off', 'xRetry.v3', 'Microsoft.Playwright.Xunit.v3']));
+    expect(xunitProject).toContain('<Using Include="xRetry.v3" />');
+    expect(text(xunit, 'tests/CsXunitPlaywrightSingle.Tests/.runsettings')).toContain('<MaxParallelThreads>4</MaxParallelThreads>');
+    expect(text(xunit, 'tests/CsXunitPlaywrightSingle.Tests/Tests/Web/LoginTests.cs')).toContain('[RetryFact(3)]');
+
+    const mstest = gen(combo('cs-mstest-playwright-multi'));
+    const web = 'tests/CsMstestPlaywrightMulti.Web.Tests';
+    expect(packageReferences(text(mstest, `${web}/CsMstestPlaywrightMulti.Web.Tests.csproj`))).toEqual(
+      expect.arrayContaining(['MSTest.TestFramework', 'MSTest.TestAdapter', 'MSTest.Analyzers', 'Microsoft.Playwright.MSTest.v4']),
+    );
+    for (const dir of [web, 'tests/CsMstestPlaywrightMulti.Api.Tests']) {
+      expect(text(mstest, `${dir}/MSTestSettings.cs`)).toContain('[assembly: Parallelize(Workers = 4, Scope = ExecutionScope.ClassLevel)]');
+    }
+  });
+
+  it('drives Selenium through the DriverFactory of the framework library, without a Playwright package', () => {
+    const tree = gen(combo('cs-selenium-xunit-multi'));
+    const framework = 'src/CsSeleniumXunitMulti.Framework';
+    expect(tree.has(`${framework}/Support/DriverFactory.cs`)).toBe(true);
+    expect(packageReferences(text(tree, `${framework}/CsSeleniumXunitMulti.Framework.csproj`))).toEqual(
+      expect.arrayContaining(['Selenium.WebDriver', 'Selenium.Support']),
+    );
+    expect(text(tree, 'Directory.Packages.props')).not.toContain('Microsoft.Playwright');
+    const baseTest = text(tree, 'tests/CsSeleniumXunitMulti.Web.Tests/Support/BaseTest.cs');
+    expect(baseTest).toContain('DriverFactory');
+    expect(baseTest).toContain('ITakesScreenshot');
+    expect(text(tree, 'README.md')).toContain('Selenium');
+  });
+
+  it('rejects WebKit with Selenium and Allure with xUnit v3 or MSTest (G-8), and no C# module name clashes with the artifact id', () => {
+    const base = combo('cs-selenium-nunit-single');
+    const codes = (selection: Selection): string[] => validateSelection(catalog, selection).map((issue) => issue.code);
+    expect(codes(base)).toEqual([]);
+    expect(codes({ ...base, choices: { ...base.choices, browsers: ['webkit'] } })).toHaveLength(1);
+    for (const runner of ['xunit-v3', 'mstest']) {
+      expect(codes({ ...base, choices: { ...base.choices, runner: [runner] } }), runner).not.toEqual([]);
+    }
+    const multi = combo('cs-starter-web-api-multi');
+    for (const artifactId of ['framework', 'tests', 'ui-tests', 'api-tests']) {
+      expect(codes({ ...multi, project: { ...multi.project, artifactId } }), artifactId).toEqual([]);
+    }
+  });
+
+  it('targets .NET 11 with dotnet-11 and copies every project file into the Docker image before the restore', () => {
+    const tree = gen(combo('cs-dotnet11-nunit-multi'));
+    expect((JSON.parse(text(tree, 'global.json')) as { sdk: { version: string } }).sdk.version).toBe('11.0.100');
+    expect(text(tree, 'Directory.Build.props')).toContain('<TargetFramework>net11.0</TargetFramework>');
+    const dockerfile = text(tree, 'Dockerfile');
+    // S-6: the SDK image names its Ubuntu release (MCR has no 11.0-noble; Playwright knows Ubuntu 26.04).
+    expect(dockerfile).toContain('FROM mcr.microsoft.com/dotnet/sdk:11.0-resolute\n');
+    expect(text(gen(combo('cs-docker-single')), 'Dockerfile')).toContain('FROM mcr.microsoft.com/dotnet/sdk:10.0-noble\n');
+    const restore = dockerfile.indexOf('dotnet restore');
+    expect(restore).toBeGreaterThan(0);
+    for (const project of csLayoutOf(resolveCs(combo('cs-dotnet11-nunit-multi'))).projects) {
+      const copy = dockerfile.indexOf(`COPY ${project.csproj} ${project.dir}/`);
+      expect(copy, project.csproj).toBeGreaterThan(0);
+      expect(copy, project.csproj).toBeLessThan(restore);
+    }
+  });
+
+  it('writes the file of every CI with the smoke filter of the runner, and Google Chrome for Selenium in a container', () => {
+    const files: Record<string, string> = {
+      'github-actions': '.github/workflows/tests.yml',
+      'gitlab-ci': '.gitlab-ci.yml',
+      'azure-pipelines': 'azure-pipelines.yml',
+      'bitbucket-pipelines': 'bitbucket-pipelines.yml',
+      circleci: '.circleci/config.yml',
+      jenkins: 'Jenkinsfile',
+      teamcity: '.teamcity/settings.kts',
+    };
+    const base = combo('cs-selenium-mstest-single');
+    for (const [ci, path] of Object.entries(files)) {
+      const vcs = ci === 'github-actions' ? ['github'] : ci === 'gitlab-ci' ? ['gitlab'] : base.choices.vcs!;
+      const tree = gen({ ...base, choices: { ...base.choices, ci: [ci], vcs } });
+      const content = text(tree, path);
+      expect(content, ci).toContain('TestCategory=Smoke');
+      // The evidence of the failed web tests (S-3): the Selenium screenshots are kept with the reports.
+      expect(content, ci).toMatch(/\*\*\/screenshots\/|-name screenshots/);
+      // Jenkins and TeamCity do not set CI, which turns off the Chrome sandbox under root in DriverFactory (S-4).
+      if (ci === 'jenkins') expect(content).toContain("CI = 'true'");
+      if (ci === 'teamcity') expect(content.match(/param\("env\.CI", "true"\)/g)).toHaveLength(2);
+      if (['gitlab-ci', 'bitbucket-pipelines', 'circleci'].includes(ci)) expect(content, ci).toContain('google-chrome-stable');
+      // C-1: the nightly run of Bitbucket skips the format check, as the other CIs do.
+      if (ci === 'bitbucket-pipelines') expect(content.slice(content.indexOf('nightly-full:'))).not.toContain('dotnet format');
+      // R-2: the scheduled run sets the full suite in its script, not through a variable default.
+      if (ci === 'bitbucket-pipelines') expect(content.slice(content.indexOf('nightly-full:'))).toContain('- export SUITE=full ENV=');
+      // R-3: the nightly workflow of CircleCI turns the format check off.
+      if (ci === 'circleci') {
+        expect(content).toContain('condition: << parameters.format >>');
+        expect(content.slice(content.indexOf('  nightly-full:'))).toContain('format: false');
+      }
+      // C-2: a new NuGet cache with new package versions.
+      if (ci === 'bitbucket-pipelines') expect(content).toMatch(/nuget:\n\s+key:\n\s+files:\n\s+- Directory\.Packages\.props\n/);
+      // C-3: a new push to the merge request cancels the running jobs.
+      if (ci === 'gitlab-ci') expect(content).toContain('  interruptible: true\n');
+      for (const other of Object.values(files)) if (other !== path) expect(tree.has(other), `${ci}: ${other}`).toBe(false);
+    }
+  });
+
+  it('keys the browser cache of GitHub Actions by Directory.Packages.props and saves no cache from a pull request (S-1, S-2)', () => {
+    const workflow = text(gen(combo('cs-defaults-single')), '.github/workflows/tests.yml');
+    expect(workflow).toContain("key: playwright-${{ runner.os }}-${{ hashFiles('Directory.Packages.props') }}-");
+    const saves = workflow.match(/- name: Save the \w+ cache\n\s+if: .+/g) ?? [];
+    expect(saves).toHaveLength(2);
+    for (const save of saves) expect(save).toContain("github.event_name != 'pull_request'");
+  });
+
+  it('Dependabot updates the NuGet packages and the SDK of global.json, without a new major .NET (S-5)', () => {
+    const dependabot = text(gen(combo('cs-defaults-single')), '.github/dependabot.yml');
+    expect(dependabot.match(/package-ecosystem: \S+/g)).toEqual([
+      'package-ecosystem: nuget',
+      'package-ecosystem: dotnet-sdk',
+      'package-ecosystem: github-actions',
+    ]);
+    const sdk = dependabot.indexOf('package-ecosystem: dotnet-sdk');
+    const major = dependabot.indexOf('- version-update:semver-major', sdk);
+    expect(major).toBeGreaterThan(sdk);
+    expect(major).toBeLessThan(dependabot.indexOf('package-ecosystem: github-actions'));
+    // R-5: the agents of Jenkins and TeamCity need the SDK of such a pull request first.
+    const base = combo('cs-defaults-single');
+    for (const [ci, path] of [['jenkins', 'Jenkinsfile'], ['teamcity', '.teamcity/settings.kts']] as const) {
+      const pipeline = text(gen({ ...base, choices: { ...base.choices, ci: [ci] } }), path);
+      expect(pipeline, ci).toContain('to a new feature band (for example 10.0.100 to 10.0.200)');
+    }
+  });
+
+  it('checks compose.yaml and builds the image under a lowercase tag in the nightly docker job of GitHub Actions (S-7)', () => {
+    const tree = gen(combo('cs-docker-single'));
+    const workflow = text(tree, '.github/workflows/tests.yml');
+    expect(workflow).toMatch(/\n {2}docker:\n {4}if: github\.event_name != 'pull_request'\n/);
+    expect(workflow).toContain('run: docker compose config -q');
+    expect(workflow).toContain('run: docker build -t cs-docker-single-tests:ci .');
+    expect(text(tree, 'Dockerfile')).toContain('docker build -t cs-docker-single-tests . &&');
+    expect(text(gen(combo('cs-defaults-single')), '.github/workflows/tests.yml')).not.toMatch(/\n {2}docker:/);
+  });
+
+  it('installs Microsoft Edge last, and leaves it and the system libraries to the admin of an agent without root (M-1)', () => {
+    const base = combo('cs-defaults-single');
+    const config = (browsers: string[], ci: string[]): FileTree => gen({ ...base, choices: { ...base.choices, browsers, ci } });
+    // msedge last: an installed Edge without CI set ends `playwright install` before the browsers after it.
+    expect(csBrowsersOf(resolveCs({ ...base, choices: { ...base.choices, browsers: ['edge', 'firefox', 'webkit'] } }))).toMatchObject({
+      install: 'firefox webkit msedge',
+      download: 'firefox webkit',
+      edge: true,
+    });
+    expect(text(config(['edge', 'firefox'], ['azure-pipelines']), 'azure-pipelines.yml')).toMatch(/playwright\.ps1 install --with-deps firefox msedge\n/);
+    const firefoxEdge = text(config(['edge', 'firefox'], ['jenkins']), 'Jenkinsfile');
+    expect(firefoxEdge).toMatch(/sh 'pwsh \S+\/playwright\.ps1 install firefox'\n/);
+    expect(firefoxEdge).toMatch(/`pwsh \S+\/playwright\.ps1 install-deps firefox`/);
+    expect(firefoxEdge).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
+    const edge = text(config(['edge'], ['jenkins']), 'Jenkinsfile');
+    expect(edge).not.toMatch(/sh 'pwsh \S+ install/);
+    expect(edge).not.toContain('install-deps');
+    const teamcity = text(config(['edge'], ['teamcity']), '.teamcity/settings.kts');
+    expect(teamcity).not.toMatch(/^\s+pwsh \S+ install/m);
+    expect(teamcity).not.toContain('install-deps');
+    expect(teamcity).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
   });
 });
