@@ -1,0 +1,73 @@
+id: xunit-v3
+step: runner
+name: xUnit.net v3
+summary:
+  en: >-
+    xUnit.net v3 4.0.4 (xunit.v3.mtp-off, the package for dotnet test through VSTest) with xunit.runner.visualstudio
+    4.0.2, xRetry.v3 1.0.0 and the Microsoft.NET.Test.Sdk 18.13.0: test classes under Tests/, a Smoke trait (dotnet test
+    --filter Category=Smoke), test classes in parallel and, with web or API examples, an offline demo app that starts on
+    a free local port before the tests.
+  uk: >-
+    xUnit.net v3 4.0.4 (xunit.v3.mtp-off, пакет для dotnet test через VSTest) з xunit.runner.visualstudio 4.0.2,
+    xRetry.v3 1.0.0 і Microsoft.NET.Test.Sdk 18.13.0: тестові класи в Tests/, трейт Smoke (dotnet test --filter
+    Category=Smoke), паралельні тестові класи й, з прикладами web або API, офлайн демозастосунок, який стартує на
+    вільному локальному порту перед тестами.
+details:
+  en: >-
+    Why chosen: xUnit.net is the test framework of the .NET team itself and of many open-source .NET projects; v3 runs
+    every test assembly as its own process, has async set-up and clean-up (IAsyncLifetime), a TestContext and the
+    official Playwright adapter Microsoft.Playwright.Xunit.v3. What is generated: the test project (an executable, as
+    v3 requires) with [Fact], [Theory] and [Trait("Category", "Smoke")] on the fast checks, a new instance of the test
+    class per test (the constructor and InitializeAsync prepare, DisposeAsync cleans up), MaxParallelThreads in
+    .runsettings, with web or API tests an assembly fixture that sets the base URL (and starts the demo app of the
+    examples), with the Retries option [RetryFact] of xRetry.v3, and JunitXml.TestLogger 8.1.0, so every run writes
+    TRX and JUnit XML results. The mtp-off package keeps dotnet test on VSTest like the other runners of this catalog.
+    Apache-2.0 (xRetry.v3: MIT). When not: you need Allure (it has no stable release for xUnit v3, only previews;
+    choose NUnit), or your team already uses NUnit or MSTest.
+  uk: >-
+    Чому обирають: xUnit.net — тестовий фреймворк самої команди .NET і багатьох open-source проєктів .NET; v3 запускає
+    кожну тестову збірку окремим процесом, має асинхронні підготовку й прибирання (IAsyncLifetime), TestContext і
+    офіційний адаптер Playwright Microsoft.Playwright.Xunit.v3. Що генерується: тестовий проєкт (виконуваний файл, як
+    вимагає v3) з [Fact], [Theory] і [Trait("Category", "Smoke")] на швидких перевірках, новий екземпляр тестового
+    класу на кожен тест (конструктор і InitializeAsync готують, DisposeAsync прибирає), MaxParallelThreads у
+    .runsettings, з web- або API-тестами фікстура збірки, яка задає базову URL-адресу (і запускає демозастосунок
+    прикладів), з опцією Retries — [RetryFact] з xRetry.v3, і JunitXml.TestLogger 8.1.0, тож кожен запуск пише
+    результати TRX і JUnit XML. Пакет mtp-off лишає dotnet test на VSTest, як і інші раннери цього каталогу.
+    Apache-2.0 (xRetry.v3 — MIT). Коли не підходить: потрібен Allure (для xUnit v3 у нього немає стабільного релізу,
+    лише preview; оберіть NUnit) або команда вже використовує NUnit чи MSTest.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: xUnit.net and its VSTest adapter are Apache-2.0; xRetry.v3 is MIT.
+    uk: xUnit.net і його VSTest-адаптер — Apache-2.0; xRetry.v3 — MIT.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.0.4
+    artifacts: []
+    nuget:
+      - id: xunit.v3.mtp-off
+        version: 4.0.4
+      - id: xunit.runner.visualstudio
+        version: 4.0.2
+      - id: xRetry.v3
+        version: 1.0.0
+      - id: Microsoft.NET.Test.Sdk
+        version: 18.13.0
+      - id: JunitXml.TestLogger
+        version: 8.1.0
+templates: [runner-xunit-v3]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://www.nuget.org/packages/xunit.v3.mtp-off/4.0.4
+  - https://www.nuget.org/packages/xunit.runner.visualstudio/4.0.2
+  - https://www.nuget.org/packages/xRetry.v3/1.0.0
+  - https://xunit.net/docs/getting-started/v3/whats-new
+  - https://playwright.dev/dotnet/docs/test-runners
+docsUrl: https://xunit.net/docs/getting-started/v3/getting-started
+githubRepo: xunit/xunit

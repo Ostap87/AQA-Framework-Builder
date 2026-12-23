@@ -1,0 +1,103 @@
+/**
+ * The shell commands the CI templates other than GitHub Actions share (plan 10b, 3.24): GitLab CI, Azure Pipelines,
+ * Bitbucket Pipelines, CircleCI, Jenkins and TeamCity build the solution, install the browsers and run the suite the
+ * same way, so the commands are written once here. GitHub Actions runs the browsers as a matrix of jobs and keeps its own
+ * template.
+ */
+import type { CsBrowsers } from './generate-cs.ts';
+
+export interface CsCi {
+  /** Restores and builds the solution; the analyzers are errors with dotnet format. */
+  build: string[];
+  /** The format check (dotnet format), or empty without it. */
+  format: string;
+  /**
+   * The Playwright browsers and their system libraries (root in a container, sudo on a hosted agent), or empty without
+   * Playwright's browsers.
+   */
+  install: string;
+  /**
+   * The browsers an agent without root downloads (Jenkins, TeamCity): no system libraries and no Microsoft Edge, which
+   * the admin installs once; empty without Playwright or with Edge as the only browser.
+   */
+  agentInstall: string;
+  /** `bash` lines that run $SUITE (smoke or full) in every chosen browser: on an agent that has the browsers. */
+  run: string[];
+  /** {@link run} in a Kotlin string (TeamCity): every dollar sign written `${'$'}`. */
+  kotlinRun: string[];
+  /**
+   * The same in a container job: with Selenium in the Google Chrome the job installs ({@link chrome}), whatever the
+   * chosen browsers; with Playwright in every chosen browser.
+   */
+  containerRun: string[];
+  /** The command that installs Google Chrome in a Debian or Ubuntu container (Selenium only), or empty. */
+  chrome: string;
+  /**
+   * The folder names of the reports the CI keeps: the test results, Allure's results, the evidence of the failed web
+   * tests (Playwright traces, Selenium screenshots) and the logs.
+   */
+  reportDirs: string[];
+  /** {@link reportDirs} as globs relative to the repository. */
+  reports: string[];
+  /** The JUnit XML files of the runs. */
+  junit: string;
+}
+
+const CHROME_DEB =
+  'curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update && apt-get install -y /tmp/chrome.deb';
+
+export interface CsCiInput {
+  testsDir: string;
+  tfm: string;
+  smokeFilter: string;
+  browsers: CsBrowsers;
+  /** Playwright drives the web tests (its browsers need installing). */
+  playwrightWeb: boolean;
+  selenium: boolean;
+  dotnetFormat: boolean;
+  allure: boolean;
+}
+
+export function csCiOf(input: CsCiInput): CsCi {
+  const test = 'dotnet test --no-build --blame-hang-timeout 5m';
+  const suite = `if [ "$SUITE" = full ]; then set --; else set -- --filter ${input.smokeFilter}; fi`;
+  const runs = (targets: { id: string; prefix: string; settings: string }[]): string[] =>
+    targets.length === 1
+      ? [suite, `${targets[0]!.prefix}${test} "$@"${targets[0]!.settings}`]
+      : [
+          suite,
+          'status=0',
+          ...targets.map(({ id, prefix, settings }) => `${prefix}${test} --results-directory TestResults/${id} "$@"${settings} || status=1`),
+          'exit "$status"',
+        ];
+  const web = input.playwrightWeb || input.selenium;
+  const targets = web
+    ? input.browsers.targets.map((t) => ({
+        id: t.id,
+        prefix: input.selenium && input.browsers.matrix ? `BROWSER=${t.id} ` : '',
+        settings: input.playwrightWeb && input.browsers.matrix ? ` -- ${t.runSettings}` : '',
+      }))
+    : [{ id: '', prefix: '', settings: '' }];
+  const script = `pwsh ${input.testsDir}/bin/Debug/${input.tfm}/playwright.ps1 install`;
+  const run = runs(targets);
+  const reportDirs = [
+    'TestResults',
+    ...(input.allure ? ['allure-results'] : []),
+    ...(input.playwrightWeb ? ['playwright-traces'] : []),
+    ...(input.selenium ? ['screenshots'] : []),
+    'logs',
+  ];
+  return {
+    build: ['dotnet restore', `dotnet build --no-restore${input.dotnetFormat ? ' -warnaserror' : ''}`],
+    format: input.dotnetFormat ? 'dotnet format --verify-no-changes --no-restore' : '',
+    install: input.playwrightWeb ? `${script} --with-deps ${input.browsers.install}` : '',
+    agentInstall: input.playwrightWeb && input.browsers.download ? `${script} ${input.browsers.download}` : '',
+    run,
+    kotlinRun: run.map((line) => line.replaceAll('$', () => "${'$'}")),
+    containerRun: input.selenium ? runs([{ id: 'chrome', prefix: 'BROWSER=chrome ', settings: '' }]) : run,
+    chrome: input.selenium ? CHROME_DEB : '',
+    reportDirs,
+    reports: reportDirs.map((dir) => `**/${dir}/`),
+    junit: '**/TestResults/**/*.junit.xml',
+  };
+}

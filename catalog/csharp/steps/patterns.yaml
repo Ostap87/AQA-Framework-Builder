@@ -18,6 +18,8 @@ required: false
 # read-only and the README of the project names the classes ("Architecture and patterns"). appliesWhen lists an item
 # only while the project has the files its summary names: playwright is the web library, playwright-api and restsharp
 # the API clients, nunit the runner (so the Builder needs only the example tests). Without it the item always applies.
+# Plan 10b: selenium has its own items (the -selenium ids); the Builder and the steps apply with every runner, the
+# Template Method and the Observer are written per runner and library.
 defaults:
   - id: page-object
     title:
@@ -48,6 +50,35 @@ defaults:
     summary:
       en: "A reusable part of a page (Pages/Components/LoginForm.cs) with its own locators, searched inside its root ILocator."
       uk: "Повторно використовувана частина сторінки (Pages/Components/LoginForm.cs) з власними локаторами, які шукаються всередині її кореневого ILocator."
+  - id: page-object-selenium
+    title:
+      en: Page Object
+      uk: Page Object
+    appliesWhen:
+      anyOf: [selenium]
+      examples: true
+    summary:
+      en: "With Selenium WebDriver, one class per page (Pages/LoginPage.cs) keeps its By locators and actions; tests never touch the IWebDriver directly."
+      uk: "З Selenium WebDriver один клас на сторінку (Pages/LoginPage.cs) тримає її локатори By і дії; тести не звертаються до IWebDriver напряму."
+  - id: base-page-selenium
+    title:
+      en: Base Page
+      uk: Base Page
+    appliesWhen:
+      anyOf: [selenium]
+    summary:
+      en: "Pages/BasePage.cs holds what every page shares: the IWebDriver, an explicit WebDriverWait and Open(path) against the configured base URL."
+      uk: "Pages/BasePage.cs містить те, що спільне для всіх сторінок: IWebDriver, явне очікування WebDriverWait і Open(path) відносно налаштованої базової URL-адреси."
+  - id: page-component-selenium
+    title:
+      en: Page Component
+      uk: Page Component
+    appliesWhen:
+      anyOf: [selenium]
+      examples: true
+    summary:
+      en: "A reusable part of a page (Pages/Components/LoginForm.cs) with its own locators, searched inside its root IWebElement."
+      uk: "Повторно використовувана частина сторінки (Pages/Components/LoginForm.cs) з власними локаторами, які шукаються всередині її кореневого IWebElement."
   - id: driver-factory
     title:
       en: Browser factory
@@ -57,6 +88,15 @@ defaults:
     summary:
       en: "Support/BaseTest.cs derives from Playwright's PageTest and overrides ContextOptions() from the settings (base URL, viewport, locale); the browser comes from the run settings."
       uk: "Support/BaseTest.cs успадковує PageTest від Playwright і перевизначає ContextOptions() з налаштувань (базова URL-адреса, viewport, локаль); браузер задають параметри запуску."
+  - id: driver-factory-selenium
+    title:
+      en: DriverFactory
+      uk: DriverFactory
+    appliesWhen:
+      anyOf: [selenium]
+    summary:
+      en: "Support/DriverFactory.cs creates the IWebDriver of the BROWSER variable (chrome, edge or firefox; headless with HEADLESS unset or true, the configured window size); Selenium Manager finds or downloads its driver."
+      uk: "Support/DriverFactory.cs створює IWebDriver зі змінної BROWSER (chrome, edge чи firefox; без вікна, якщо HEADLESS не задано або true, з налаштованим розміром вікна); Selenium Manager знаходить або завантажує його драйвер."
   - id: test-isolation
     title:
       en: Isolation per test
@@ -66,6 +106,15 @@ defaults:
     summary:
       en: "Every test gets a new browser context (and API request context), so test classes run in parallel without shared state."
       uk: "Кожен тест отримує новий контекст браузера (і контекст API-запитів), тож тестові класи йдуть паралельно без спільного стану."
+  - id: test-isolation-selenium
+    title:
+      en: Isolation per test
+      uk: Ізоляція на тест
+    appliesWhen:
+      anyOf: [selenium]
+    summary:
+      en: "Every test gets a new WebDriver session with a fresh browser profile, so test classes run in parallel without shared state."
+      uk: "Кожен тест отримує нову сесію WebDriver зі свіжим профілем браузера, тож тестові класи йдуть паралельно без спільного стану."
   - id: singleton-config
     title:
       en: Singleton (configuration only)
@@ -78,7 +127,7 @@ defaults:
       en: Test data Builder
       uk: Builder тестових даних
     appliesWhen:
-      anyOf: [nunit]
+      anyOf: [nunit, xunit-v3, mstest]
       examples: true
     summary:
       en: "Data/UserBuilder.cs on a record with with-expressions: a test sets only the fields it cares about."
@@ -98,7 +147,7 @@ defaults:
       en: Facade (steps layer)
       uk: Facade (шар кроків)
     appliesWhen:
-      anyOf: [playwright]
+      anyOf: [playwright, selenium]
       examples: true
     summary:
       en: "Steps/LoginSteps.cs combines page actions into one business step that the tests call."
@@ -107,13 +156,57 @@ defaults:
     title:
       en: Template Method
       uk: Template Method
+    appliesWhen:
+      anyOf: [nunit]
+      noneOf: [selenium]
     summary:
       en: "NUnit runs every test as one template: [SetUp], the test, [TearDown]. With browser tests the base class BaseTest (on Playwright's PageTest) prepares and cleans up the browser context around every test, so the tests only add their steps."
       uk: "NUnit виконує кожен тест за одним шаблоном: [SetUp], тест, [TearDown]. З браузерними тестами базовий клас BaseTest (на PageTest з Playwright) готує й прибирає контекст браузера довкола кожного тесту, тож тести додають лише свої кроки."
+  - id: template-method-xunit
+    title:
+      en: Template Method
+      uk: Template Method
+    appliesWhen:
+      anyOf: [xunit-v3]
+      noneOf: [selenium]
+    summary:
+      en: "xUnit v3 runs every test as one template: a new instance of the test class, InitializeAsync, the test, DisposeAsync. With browser tests the base class BaseTest (on Playwright's PageTest) prepares and cleans up the browser context around every test, so the tests only add their steps."
+      uk: "xUnit v3 виконує кожен тест за одним шаблоном: новий екземпляр тестового класу, InitializeAsync, тест, DisposeAsync. З браузерними тестами базовий клас BaseTest (на PageTest з Playwright) готує й прибирає контекст браузера довкола кожного тесту, тож тести додають лише свої кроки."
+  - id: template-method-mstest
+    title:
+      en: Template Method
+      uk: Template Method
+    appliesWhen:
+      anyOf: [mstest]
+      noneOf: [selenium]
+    summary:
+      en: "MSTest runs every test as one template: [TestInitialize], the test, [TestCleanup]. With browser tests the base class BaseTest (on Playwright's PageTest) prepares and cleans up the browser context around every test, so the tests only add their steps."
+      uk: "MSTest виконує кожен тест за одним шаблоном: [TestInitialize], тест, [TestCleanup]. З браузерними тестами базовий клас BaseTest (на PageTest з Playwright) готує й прибирає контекст браузера довкола кожного тесту, тож тести додають лише свої кроки."
+  - id: template-method-selenium
+    title:
+      en: Template Method
+      uk: Template Method
+    appliesWhen:
+      anyOf: [selenium]
+    summary:
+      en: "The runner runs every test as one template: set-up, the test, tear-down ([SetUp] and [TearDown] with NUnit, the constructor and DisposeAsync with xUnit, [TestInitialize] and [TestCleanup] with MSTest). The base class BaseTest starts a new WebDriver before every test and quits it after, so the tests only add their steps."
+      uk: "Раннер виконує кожен тест за одним шаблоном: підготовка, тест, прибирання ([SetUp] і [TearDown] з NUnit, конструктор і DisposeAsync з xUnit, [TestInitialize] і [TestCleanup] з MSTest). Базовий клас BaseTest запускає новий WebDriver перед кожним тестом і закриває його після, тож тести додають лише свої кроки."
   - id: reporters
     title:
       en: Observer (test loggers; trace and screenshot on failure)
       uk: Observer (логери тестів; трейс і знімок екрана при падінні)
+    appliesWhen:
+      anyOf: [nunit, xunit-v3, mstest]
+      noneOf: [selenium]
     summary:
       en: "The test loggers of .runsettings (TRX and JUnit XML) receive every test event. With browser tests the base test records a Playwright trace and keeps it, with a screenshot, only when a test fails, attached to the test results (and to Allure with Allure)."
       uk: "Логери тестів із .runsettings (TRX і JUnit XML) отримують кожну подію тестів. З браузерними тестами базовий тест записує трейс Playwright і зберігає його разом зі знімком екрана лише тоді, коли тест падає, як вкладення до результатів (і до Allure з Allure)."
+  - id: reporters-selenium
+    title:
+      en: Observer (test loggers; screenshot and page source on failure)
+      uk: Observer (логери тестів; знімок екрана й код сторінки при падінні)
+    appliesWhen:
+      anyOf: [selenium]
+    summary:
+      en: "The test loggers of .runsettings (TRX and JUnit XML) receive every test event. With browser tests the base test saves a screenshot and the page source only when a test fails, attached to the test results (and to Allure with Allure)."
+      uk: "Логери тестів із .runsettings (TRX і JUnit XML) отримують кожну подію тестів. З браузерними тестами базовий тест зберігає знімок екрана й код сторінки лише тоді, коли тест падає, як вкладення до результатів (і до Allure з Allure)."

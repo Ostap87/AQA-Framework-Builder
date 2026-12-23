@@ -57,7 +57,9 @@
       "github-actions"
     ],
     "quality": [
-      "dotnet-format"
+      "dotnet-format",
+      "dependabot",
+      "gitleaks"
     ],
     "infrastructure": [],
     "learning": []

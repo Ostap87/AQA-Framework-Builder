@@ -1,0 +1,85 @@
+{{#if project.includeExamples}}
+using {{cs.name}}.Data;
+using {{cs.name}}.Pages;
+using {{cs.name}}.Steps;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Web;
+
+/// <summary>Browser tests of the login of the demo application (pages, a page component and a steps facade).</summary>
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class LoginTests : BaseTest
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void HomePageLinksToTheLoginPage()
+    {
+        var home = new HomePage(Driver);
+        home.Open();
+
+        var login = home.OpenLogin();
+
+{{#if has.awesomeAssertions}}
+        Driver.Url.Should().Be($"{TestRun.BaseUrl}/login.html");
+        login.Form.SubmitButton.Displayed.Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.Equal($"{TestRun.BaseUrl}/login.html", Driver.Url);
+        Assert.True(login.Form.SubmitButton.Displayed);
+{{else if cs.mstest}}
+        Assert.AreEqual($"{TestRun.BaseUrl}/login.html", Driver.Url);
+        Assert.IsTrue(login.Form.SubmitButton.Displayed);
+{{else}}
+        Assert.That(Driver.Url, Is.EqualTo($"{TestRun.BaseUrl}/login.html"));
+        Assert.That(login.Form.SubmitButton.Displayed, Is.True);
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void ValidUserIsWelcomed()
+    {
+        var user = new UserBuilder().Build();
+
+        var login = new LoginSteps(Driver).LogIn(user);
+
+{{#if has.awesomeAssertions}}
+        login.Message.Should().Be($"Welcome, {user.Username}!");
+{{else if cs.xunit}}
+        Assert.Equal($"Welcome, {user.Username}!", login.Message);
+{{else if cs.mstest}}
+        Assert.AreEqual($"Welcome, {user.Username}!", login.Message);
+{{else}}
+        Assert.That(login.Message, Is.EqualTo($"Welcome, {user.Username}!"));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void EmptyPasswordIsRejected()
+    {
+        var user = new UserBuilder().WithPassword("").Build();
+
+        var login = new LoginSteps(Driver).LogIn(user);
+
+{{#if has.awesomeAssertions}}
+        login.Message.Should().Be("Username and password are required.");
+{{else if cs.xunit}}
+        Assert.Equal("Username and password are required.", login.Message);
+{{else if cs.mstest}}
+        Assert.AreEqual("Username and password are required.", login.Message);
+{{else}}
+        Assert.That(login.Message, Is.EqualTo("Username and password are required."));
+{{/if}}
+    }
+}
+{{/if}}

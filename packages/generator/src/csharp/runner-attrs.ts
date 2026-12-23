@@ -1,39 +1,110 @@
 /**
- * The runner attributes of the generated test classes (plan 10a, 3.3 and R-C30): parallelism and retries are written
- * only here, so every template gets the same attributes.
+ * The runner attributes of the generated test classes (plan 10a/10b, 3.3 and R-C30): the test, smoke, parallelism and
+ * retry attributes are written only here, so every template gets the same attributes for the chosen runner.
  *
- * NUnit: `[Parallelizable(ParallelScope.Self)]` on every test class (the only scope Playwright supports; the tests of a
- * class run one after another, the classes in parallel). `retries: N` means N repeats, N + 1 attempts: NUnit counts
- * attempts, so `[Retry(N + 1)]`; NUnit retries only its own assertion failures, so `RetryExceptions` adds the
- * exceptions of a flaky browser or network: with Playwright `PlaywrightException` (which `Expect(...)` throws too)
- * and `TimeoutException`, without it (RestSharp only) `TimeoutException` and `HttpRequestException`. The types are
- * written with `global::`, so no using and no name of the project can hide them. `retries` is 0 in 10a (the catalog
- * option comes in 10b): no attribute.
+ * `retries: N` (the `retries` option: 2) means N repeats, N + 1 attempts; every runner counts differently:
+ * - NUnit: `[Test]`, `[Category("Smoke")]`, `[Parallelizable(ParallelScope.Self)]` on every test class (the only scope
+ *   Playwright supports; the tests of a class run one after another, the classes in parallel). NUnit counts attempts,
+ *   so `[Retry(N + 1)]`; it retries only its own assertion failures, so `RetryExceptions` adds the exceptions of a flaky
+ *   browser or network: with Playwright `PlaywrightException` (which `Expect(...)` throws too) and `TimeoutException`,
+ *   with Selenium `WebDriverException` (its timeouts derive from it) and `TimeoutException`, without either
+ *   `TimeoutException` and `HttpRequestException`. The types are written with `global::`, so no using and
+ *   no name of the project can hide them.
+ * - xUnit v3: `[Fact]` / `[Theory]`, `[Trait("Category", "Smoke")]`; the classes run in parallel by default (test
+ *   collections, `MaxParallelThreads` in .runsettings). Retries come from xRetry.v3, which counts attempts:
+ *   `[RetryFact(N + 1)]` / `[RetryTheory(N + 1)]` instead of `[Fact]` / `[Theory]`; it repeats any failure.
+ * - MSTest: `[TestClass]` on every test class, `[TestMethod]`, `[TestCategory("Smoke")]`; the classes run in parallel
+ *   through `[assembly: Parallelize(Scope = ExecutionScope.ClassLevel)]` (`MSTestSettings.cs`). MSTest's `[Retry(N)]`
+ *   counts repeats and repeats any failure.
  */
 
 /** The exception types a NUnit `[Retry]` repeats besides assertion failures, in this order. */
 export const NUNIT_RETRY_EXCEPTIONS = {
   playwright: ['global::Microsoft.Playwright.PlaywrightException', 'global::System.TimeoutException'],
+  selenium: ['global::OpenQA.Selenium.WebDriverException', 'global::System.TimeoutException'],
   other: ['global::System.TimeoutException', 'global::System.Net.Http.HttpRequestException'],
 } as const;
 
+/** The library whose flaky failures a NUnit retry repeats: Playwright, Selenium or neither. */
+export type CsFlakyKind = keyof typeof NUNIT_RETRY_EXCEPTIONS;
+
+/** The runners of the C# catalog (the options of the runner step). */
+export const CS_RUNNERS = ['nunit', 'xunit-v3', 'mstest'] as const;
+export type CsRunner = (typeof CS_RUNNERS)[number];
+
 export interface CsRunnerAttrs {
-  /** The class attribute of parallel test classes. */
+  /** The class attribute of parallel test classes, or empty when the runner needs none (xUnit, MSTest). */
   parallel: string;
-  /** The method attribute of retries, or empty with `retries` 0. */
+  /** The attribute every test class carries: NUnit the parallel one, MSTest `[TestClass]`, xUnit none (empty). */
+  testClass: string;
+  /** The attribute of a test method (with xUnit retries `[RetryFact(N + 1)]`). */
+  test: string;
+  /** The attribute of a data-driven test method (NUnit: none, the source attribute makes the test). */
+  theory: string;
+  /** The method attribute of retries, or empty with `retries` 0 or when `test` already retries (xUnit). */
   retry: string;
+  /** The attribute of the smoke tests. */
+  smoke: string;
+  /** The `dotnet test --filter` expression of the smoke tests. */
+  smokeFilter: string;
   /** The number of repeats (`retries`). */
   retries: number;
 }
 
-export function nunitRetryAttribute(retries: number, playwright: boolean): string {
+function checkRetries(retries: number): void {
   if (!Number.isInteger(retries) || retries < 0) throw new Error(`retries must be a whole number >= 0, got ${retries}.`);
+}
+
+export function nunitRetryAttribute(retries: number, flaky: CsFlakyKind): string {
+  checkRetries(retries);
   if (retries === 0) return '';
-  const types = NUNIT_RETRY_EXCEPTIONS[playwright ? 'playwright' : 'other'].map((t) => `typeof(${t})`).join(', ');
+  const types = NUNIT_RETRY_EXCEPTIONS[flaky].map((t) => `typeof(${t})`).join(', ');
   return `[Retry(${retries + 1}, RetryExceptions = new[] { ${types} })]`;
 }
 
-export function runnerAttrsOf(runner: string, retries: number, playwright: boolean): CsRunnerAttrs {
-  if (runner !== 'nunit') throw new Error(`No runner attributes for "${runner}".`);
-  return { parallel: '[Parallelizable(ParallelScope.Self)]', retry: nunitRetryAttribute(retries, playwright), retries };
+export function isCsRunner(runner: string): runner is CsRunner {
+  return (CS_RUNNERS as readonly string[]).includes(runner);
+}
+
+export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKind): CsRunnerAttrs {
+  checkRetries(retries);
+  switch (runner) {
+    case 'nunit': {
+      const parallel = '[Parallelizable(ParallelScope.Self)]';
+      return {
+        parallel,
+        testClass: parallel,
+        test: '[Test]',
+        theory: '',
+        retry: nunitRetryAttribute(retries, flaky),
+        smoke: '[Category("Smoke")]',
+        smokeFilter: 'Category=Smoke',
+        retries,
+      };
+    }
+    case 'xunit-v3':
+      return {
+        parallel: '',
+        testClass: '',
+        test: retries === 0 ? '[Fact]' : `[RetryFact(${retries + 1})]`,
+        theory: retries === 0 ? '[Theory]' : `[RetryTheory(${retries + 1})]`,
+        retry: '',
+        smoke: '[Trait("Category", "Smoke")]',
+        smokeFilter: 'Category=Smoke',
+        retries,
+      };
+    case 'mstest':
+      return {
+        parallel: '',
+        testClass: '[TestClass]',
+        test: '[TestMethod]',
+        theory: '[TestMethod]',
+        retry: retries === 0 ? '' : `[Retry(${retries})]`,
+        smoke: '[TestCategory("Smoke")]',
+        smokeFilter: 'TestCategory=Smoke',
+        retries,
+      };
+    default:
+      throw new Error(`No runner attributes for "${runner}".`);
+  }
 }

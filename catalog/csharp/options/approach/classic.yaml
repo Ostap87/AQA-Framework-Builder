@@ -3,9 +3,11 @@ step: approach
 name: Classic tests
 summary:
   en: >-
-    Tests are C# methods in NUnit test classes that call page objects, API clients and steps; no feature files.
+    Tests are C# methods in test classes of the chosen runner that call page objects, API clients and steps; no
+    feature files.
   uk: >-
-    Тести — це C#-методи в тестових класах NUnit, які викликають page object, API-клієнти й кроки; без feature-файлів.
+    Тести — це C#-методи в тестових класах обраного раннера, які викликають page object, API-клієнти й
+    кроки; без feature-файлів.
 details:
   en: >-
     Why chosen: the simplest structure; developers and testers read and debug one language, and the IDE navigates from a

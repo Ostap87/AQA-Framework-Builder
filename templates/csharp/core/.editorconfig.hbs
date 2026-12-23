@@ -47,6 +47,6 @@ dotnet_naming_rule.private_fields_are_camel_case.style = camel_case
 dotnet_naming_rule.private_fields_are_camel_case.severity = warning
 
 [tests/**.cs]
-# Test method names may use underscores (CA1707); NUnit needs public test classes (CA1515).
+# Test method names may use underscores (CA1707); {{#if cs.xunit}}xUnit.net{{else if cs.mstest}}MSTest{{else}}NUnit{{/if}} needs public test classes (CA1515).
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1515.severity = none

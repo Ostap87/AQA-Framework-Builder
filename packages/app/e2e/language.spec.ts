@@ -296,7 +296,7 @@ test('Python (plan 9a): pick the language, step through, and the ZIP has pyproje
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 
-test('C# (plan 10a): pick the language, step through, and the ZIP has the .slnx, global.json and CPM, as the CLI builds it', async ({ page }) => {
+test('C# (plans 10a, 10b): pick the language, step through, and the ZIP has the .slnx, global.json and CPM, as the CLI builds it', async ({ page }) => {
   expect(CS_STEP_TITLES).toContain('CI/CD');
   await openApp(page);
   await picker(page).getByText('C#', { exact: true }).click();
@@ -304,7 +304,7 @@ test('C# (plan 10a): pick the language, step through, and the ZIP has the .slnx,
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expectSteps(page, CS_STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(CS_STEP_TITLES[0]!);
-  await expect(page.getByRole('region', { name: 'Start from a preset' }).getByRole('button')).toHaveText(['Minimal']);
+  await expect(page.getByRole('region', { name: 'Start from a preset' }).getByRole('button')).toHaveText(['Web UI + API', 'Minimal']);
   for (const title of CS_STEP_TITLES.slice(1)) {
     await nextButton(page).click();
     await expect(stepHeading(page)).toHaveText(title);
@@ -312,8 +312,8 @@ test('C# (plan 10a): pick the language, step through, and the ZIP has the .slnx,
   }
   await nextButton(page).click();
   await expect(stepHeading(page)).toHaveText('Project');
-  // Plan 10a: single structure only, so no structure choice; no Maven fields.
-  await expect(page.getByRole('radio', { name: 'Multi-module' })).toHaveCount(0);
+  // Plan 10b: single (default) or multi-project solution; no Maven fields.
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).not.toBeChecked();
   await expect(page.getByRole('textbox', { name: 'Group ID' })).toHaveCount(0);
   await expect(page.locator('.file-tree')).toContainText('MyTestFramework.slnx');
 
