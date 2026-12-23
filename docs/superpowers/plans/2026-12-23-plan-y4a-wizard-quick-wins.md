@@ -10,7 +10,7 @@ change.
 **Scope:** `packages/app`, `README.md`, `docs/decisions.md`. Nothing in `catalog/`, `templates/`, `harness/`,
 `packages/engine`, `packages/generator` or `packages/cli`. P2-7 (the implicit build tool) is stream y4b.
 
-**Records:** decisions R-U100 to R-U109 in `docs/decisions.md`.
+**Records:** decisions R-U100 to R-U108 in `docs/decisions.md`.
 
 ## Design
 
