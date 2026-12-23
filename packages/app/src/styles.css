@@ -519,6 +519,16 @@ a {
   margin: 0.35rem 0 0;
 }
 
+/* Licence and documentation of an implicit default (plan y4b); only the link is lifted above the stretched label. */
+.card-facts {
+  margin: 0.5rem 0 0;
+}
+
+.card-facts a {
+  position: relative;
+  z-index: 1;
+}
+
 .card-details,
 .card-reasons {
   position: relative;

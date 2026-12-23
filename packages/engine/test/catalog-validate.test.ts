@@ -525,6 +525,62 @@ describe('validateCatalog', () => {
     });
   });
 
+  describe('implicit default of a step (plan y4b)', () => {
+    const implicitDefault = { title: i18n('Maven'), summary: i18n('x'), license: { spdx: 'Apache-2.0' }, docsUrl: 'https://example.com/docs' };
+    const optional = (over: Partial<Step> = {}) => step({ id: 'tool', order: 2, required: false, implicitDefault, ...over });
+    const other = (over: Partial<Option> = {}) => option({ id: 'gradle', step: 'tool', default: false, ...over });
+    const issuesOf = (s: Step, o: Option = other()) =>
+      validateCatalog(catalog({ steps: [step(), s], options: [option(), o] }), schemas);
+
+    it('accepts one on an optional single-select step, also next to a hidden default option', () => {
+      expect(issuesOf(optional())).toEqual([]);
+      expect(issuesOf(optional(), other({ status: 'hidden', default: true }))).toEqual([]);
+    });
+
+    it('reports one on a multi-select step', () => {
+      expect(issuesOf(optional({ select: 'multi' }))).toEqual([
+        expect.objectContaining({
+          stepId: 'tool',
+          message: 'implicitDefault needs a single-select step',
+          entity: 'step',
+          entityId: 'tool',
+          pointer: '/implicitDefault',
+        }),
+      ]);
+    });
+
+    it('reports one on a required step', () => {
+      expect(issuesOf(optional({ required: true })).map((i) => i.message)).toContain(
+        'implicitDefault needs an optional step: a required step always has a chosen option',
+      );
+    });
+
+    it('reports one that competes with a pre-selected option', () => {
+      expect(issuesOf(optional(), other({ default: true }))).toEqual([
+        expect.objectContaining({
+          message: 'implicitDefault competes with the default option gradle',
+          entityId: 'tool',
+          pointer: '/implicitDefault',
+        }),
+      ]);
+    });
+
+    it.each(['title', 'summary', 'license', 'docsUrl'] as const)('the schema requires %s', (field) => {
+      const { [field]: _removed, ...rest } = implicitDefault;
+      expect(messages(catalog({ steps: [step(), optional({ implicitDefault: rest as never })], options: [option(), other()] }))).toContain(
+        `must have required property '${field}'`,
+      );
+    });
+
+    it('the schema rejects an unknown key, a text without uk and a link that is not https', () => {
+      const pointers = (over: object) => issuesOf(optional({ implicitDefault: { ...implicitDefault, ...over } as never })).map((i) => i.pointer);
+      expect(pointers({ id: 'maven' })).not.toEqual([]);
+      expect(pointers({ license: { spdx: 'MIT', restrictive: true } })).not.toEqual([]);
+      expect(pointers({ summary: { en: 'x' } })).not.toEqual([]);
+      expect(pointers({ docsUrl: 'http://example.com' })).toEqual(['/implicitDefault/docsUrl']);
+    });
+  });
+
   describe('domain presets (plan 3l)', () => {
     const preset = (over: Partial<Preset> = {}): Preset => ({
       id: 'medical',

@@ -4,12 +4,12 @@
 
 ## Checklist
 
-- [ ] The smoke suite passes locally: `dotnet test --filter Category=Smoke` (ENV={{defaultEnv}})
+- [ ] The smoke suite passes locally: `dotnet test --filter {{cs.attrs.smokeFilter}}` (ENV={{defaultEnv}})
 {{#if has.dotnetFormat}}
 - [ ] The build has no warnings: `dotnet build -warnaserror`
 - [ ] The code is formatted: `dotnet format --verify-no-changes` (`dotnet format` fixes it)
 {{/if}}
-- [ ] New tests carry `[Category("Smoke")]` only for fast, critical checks and create their own data
+- [ ] New tests carry `{{{cs.attrs.smoke}}}` only for fast, critical checks and create their own data
 - [ ] New packages are pinned in `Directory.Packages.props` and have a permissive licence
 - [ ] No secrets, tokens or real user data in code, config or logs
 - [ ] Failure evidence (report, trace, screenshot, log) is attached for a changed or flaky test

@@ -1,0 +1,56 @@
+id: gitlab-ci
+step: ci
+name: GitLab CI/CD
+summary:
+  en: >-
+    A .gitlab-ci.yml pipeline in the .NET SDK image of global.json (mcr.microsoft.com/dotnet/sdk): cached NuGet
+    packages, dotnet restore and build, the chosen browsers through playwright.ps1 or Google Chrome for Selenium when
+    browser tests are chosen, dotnet format when chosen and the smoke tests with TRX and JUnit XML results, shown in the
+    merge request and kept as artifacts.
+  uk: >-
+    Конвеєр .gitlab-ci.yml в образі .NET SDK з global.json (mcr.microsoft.com/dotnet/sdk): кешовані пакети NuGet, dotnet
+    restore і build, обрані браузери через playwright.ps1 або Google Chrome для Selenium, якщо обрано браузерні тести,
+    dotnet format, якщо його обрано, і smoke-тести з результатами TRX і JUnit XML, що показуються в merge request і
+    зберігаються як артефакти.
+details:
+  en: >-
+    Why chosen: the CI built into GitLab, configured next to the code. GitLab.com Free includes 400 compute minutes a
+    month. When not: the code is not on GitLab, or your runners use the shell executor without the .NET SDK (the job
+    image applies to the Docker and Kubernetes executors only).
+  uk: >-
+    Чому обирають: CI, вбудований у GitLab, налаштовується поруч із кодом. GitLab.com Free дає 400 хвилин обчислень на
+    місяць. Коли не підходить: код не в GitLab або ваші runners використовують shell executor без .NET SDK (образ
+    завдання діє лише для Docker і Kubernetes executors).
+status: active
+pricing:
+  model: freemium
+  note:
+    en: GitLab.com Free includes 400 compute minutes a month; self-managed runners cost only their machines.
+    uk: GitLab.com Free дає 400 хвилин обчислень на місяць; власні runners коштують лише своїх машин.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: GitLab.com is a hosted service (GitLab CE is MIT); the generated .gitlab-ci.yml belongs to your project.
+    uk: GitLab.com — хмарний сервіс (GitLab CE — MIT); згенерований .gitlab-ci.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [gitlab]
+    reason:
+      en: GitLab CI/CD runs only for repositories hosted on GitLab. With another host, use its own CI, Jenkins or TeamCity.
+      uk: GitLab CI/CD працює лише для репозиторіїв у GitLab. З іншим хостингом оберіть його CI, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [ci-gitlab]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://docs.gitlab.com/ci/yaml/
+  - https://docs.gitlab.com/ci/pipelines/compute_minutes/
+  - https://mcr.microsoft.com/en-us/artifact/mar/dotnet/sdk/about
+  - https://playwright.dev/dotnet/docs/ci
+docsUrl: https://docs.gitlab.com/ci/yaml/

@@ -18,11 +18,19 @@ learn:
     для наборів і середовищ.
 select: single
 required: false
-defaults:
-  - id: maven
-    title:
-      en: Maven
-      uk: Maven
-    summary:
-      en: Without Gradle the project is built with Maven 3.9 and the Maven Wrapper (pom.xml, mvnw).
-      uk: Без Gradle проєкт збирається Maven 3.9 з Maven Wrapper (pom.xml, mvnw).
+# Plan y4b (R-U110): shown as the first card, checked while no option is chosen; checked against the generator by
+# packages/generator/test/generate-implicit-default.test.ts.
+implicitDefault:
+  title:
+    en: Maven
+    uk: Maven
+  summary:
+    en: >-
+      The project is built with Maven 3.9: pom.xml lists the libraries and plugins, and the Maven Wrapper (mvnw)
+      downloads Maven itself, so only a JDK is needed.
+    uk: >-
+      Проєкт збирається за допомогою Maven 3.9: pom.xml перелічує бібліотеки й плагіни, а Maven Wrapper (mvnw) сам
+      завантажує Maven, тож потрібен лише JDK.
+  license:
+    spdx: Apache-2.0
+  docsUrl: https://maven.apache.org/guides/

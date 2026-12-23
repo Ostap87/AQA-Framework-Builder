@@ -4,6 +4,7 @@ import { defaultApplies } from '@fb/engine';
 import type { Catalog, I18n, Option, OptionId, OptionState, Step, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { CompareTable } from './CompareTable.tsx';
+import { ImplicitDefaultCard } from './ImplicitDefaultCard.tsx';
 import { OptionCard } from './OptionCard.tsx';
 
 /** The options of `step` the user can see, each with its state: not hidden by the catalog or by the selection. */
@@ -48,7 +49,7 @@ export function StepView(props: StepViewProps) {
   const headingId = `${id}-title`;
   const hintId = `${id}-hint`;
   const single = step.select === 'single';
-  const hint = !single ? t('hint.multi') : step.required ? t('hint.single') : t('hint.singleOptional');
+  const hint = !single ? t('hint.multi') : step.required || step.implicitDefault !== undefined ? t('hint.single') : t('hint.singleOptional');
   const optionName = (optionId: string) => catalog.options.find((o) => o.id === optionId)?.name ?? optionId;
 
   const visible = visibleOptions(catalog, step, states).map(({ option }) => option);
@@ -90,7 +91,11 @@ export function StepView(props: StepViewProps) {
   const cards = visible.map(card);
 
   const current = chosen[0];
-  const none = single && !step.required && (
+  const clear = () => {
+    if (current !== undefined) onToggle(current); // toggling the chosen option clears an optional step
+  };
+  const { implicitDefault } = step;
+  const none = single && !step.required && implicitDefault === undefined && (
     <div className={chosen.length === 0 ? 'card is-selected' : 'card'}>
       <label className="card-label">
         <input
@@ -98,9 +103,7 @@ export function StepView(props: StepViewProps) {
           name={step.id}
           value=""
           checked={chosen.length === 0}
-          onChange={() => {
-            if (current !== undefined) onToggle(current); // toggling the chosen option clears an optional step
-          }}
+          onChange={clear}
           aria-describedby={`${id}-none`}
         />
         <span className="card-name">{t('option.none')}</span>
@@ -152,6 +155,9 @@ export function StepView(props: StepViewProps) {
         aria-describedby={hintId}
         aria-required={single && step.required ? true : undefined}
       >
+        {implicitDefault !== undefined && (
+          <ImplicitDefaultCard item={implicitDefault} group={step.id} selected={chosen.length === 0} onSelect={clear} />
+        )}
         {groups.length > 0 ? (
           <>
             {sections}

@@ -13,14 +13,16 @@ namespace {{cs.name}}.Tests;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class ConfigTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void LoadsTheSelectedEnvironment()
     {
         var settings = TestSettings.Current;
@@ -29,6 +31,16 @@ public sealed class ConfigTests
         settings.EnvironmentName.Should().Be(TestSettings.SelectedEnvironment);
 {{#if cs.testRun}}
         Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute).Should().BeTrue("the base URL must be absolute");
+{{/if}}
+{{else if cs.xunit}}
+        Assert.Equal(TestSettings.SelectedEnvironment, settings.EnvironmentName);
+{{#if cs.testRun}}
+        Assert.True(Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute), "the base URL must be absolute");
+{{/if}}
+{{else if cs.mstest}}
+        Assert.AreEqual(TestSettings.SelectedEnvironment, settings.EnvironmentName);
+{{#if cs.testRun}}
+        Assert.IsTrue(Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute), "the base URL must be absolute");
 {{/if}}
 {{else}}
 {{#if cs.testRun}}
@@ -43,16 +55,24 @@ public sealed class ConfigTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
     public async Task LoadsTheSettingsOnlyOnce()
     {
+{{#if cs.xunit}}
+        var fromAnotherThread = await Task.Run(() => TestSettings.Current, TestContext.Current.CancellationToken);
+{{else}}
         var fromAnotherThread = await Task.Run(() => TestSettings.Current);
+{{/if}}
 
 {{#if has.awesomeAssertions}}
         fromAnotherThread.Should().BeSameAs(TestSettings.Current);
+{{else if cs.xunit}}
+        Assert.Same(TestSettings.Current, fromAnotherThread);
+{{else if cs.mstest}}
+        Assert.AreSame(TestSettings.Current, fromAnotherThread);
 {{else}}
         Assert.That(fromAnotherThread, Is.SameAs(TestSettings.Current));
 {{/if}}

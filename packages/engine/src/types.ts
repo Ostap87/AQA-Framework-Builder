@@ -382,6 +382,13 @@ export interface AppliesWhen {
   /** Option ids that rule the item out: with any of them chosen it is not listed. */
   noneOf?: OptionId[];
 }
+/** The tool a step falls back to when nothing in it is chosen (`Step.implicitDefault`, plan y4b). */
+export interface ImplicitDefault {
+  title: I18n;
+  summary: I18n;
+  license: { spdx: string };
+  docsUrl: string;
+}
 export interface Step {
   id: StepId;
   order: number;
@@ -402,6 +409,12 @@ export interface Step {
    * with `appliesWhen` is listed only while it applies (see `defaultApplies`), for example while a web library is chosen.
    */
   defaults?: { id: string; title: I18n; summary: I18n; appliesWhen?: AppliesWhen }[];
+  /**
+   * Plan y4b: what the generator uses when no option of the step is chosen. The wizard shows it as the first radio card,
+   * checked while nothing is chosen. It is not an option: it has no id, a selection never holds it and the generator
+   * does not read it. Only on an optional single-select step without a pre-selected option (see `validateCatalog`).
+   */
+  implicitDefault?: ImplicitDefault;
   /** Comparison criteria (plan 3f2, A3 tier 3) the options of the step fill in `Option.criteria`, in display order. */
   criteria?: Criterion[];
   /** Plan 6c: the learn text and group titles shown instead while the key option is selected (see `Option.textsWith`). */

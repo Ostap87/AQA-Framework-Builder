@@ -73,7 +73,7 @@ describe('ci workflow', () => {
     for (const name of names) expect(name).not.toMatch(/[/\\:*?"<>|]/);
   });
 
-  it('gives the cs-* combos a .NET 10 SDK and restores the NuGet cache per OS and the browsers per OS and shard, saved only on the default branch (plan 10a, 8.4)', () => {
+  it('gives the cs-* combos the .NET 10 and 11 SDKs and restores the NuGet cache per OS and the browsers per OS and shard, saved only on the default branch (plans 10a, 8.4, and 10b)', () => {
     const job = workflow('ci.yml').jobs['harness'] as unknown as {
       steps: { id?: string; if?: string; uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, string>; 'continue-on-error'?: boolean }[];
     };
@@ -81,7 +81,7 @@ describe('ci workflow', () => {
     const index = (predicate: (s: (typeof steps)[number]) => boolean): number => steps.findIndex(predicate);
     const dotnet = steps.find((s) => s.uses?.startsWith('actions/setup-dotnet@'))!;
     expect(dotnet.uses).toMatch(/^actions\/setup-dotnet@[0-9a-f]{40}$/);
-    expect(dotnet.with?.['dotnet-version']).toBe('10.0.x');
+    expect(dotnet.with?.['dotnet-version']).toBe('10.0.x\n11.0.x\n');
     expect(dotnet['continue-on-error']).toBe(true);
     const sdk = steps[index((s) => s === dotnet) + 1]!;
     expect(sdk.run).toContain('dotnet --version');

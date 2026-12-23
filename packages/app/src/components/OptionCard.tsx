@@ -24,7 +24,7 @@ export interface OptionCardProps {
 }
 
 /** Catalog links are rendered only when they are plain https URLs. */
-const isSafeUrl = (url: string | undefined): url is string => url !== undefined && /^https:\/\/[^\s]+$/.test(url);
+export const isSafeUrl = (url: string | undefined): url is string => url !== undefined && /^https:\/\/[^\s]+$/.test(url);
 
 /**
  * One option. The label covers the whole card (a stretched overlay, see `.card-label::after`) while

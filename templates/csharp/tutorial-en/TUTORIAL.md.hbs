@@ -5,11 +5,16 @@ and exercises to write your first tests. It assumes you know a little C#; you ne
 
 ## 1. What you have
 
-A test automation framework on .NET {{runtimeVersion}} with NUnit{{#if has.web}} and Playwright for .NET{{/if}}: one solution (`{{cs.solution}}`) with
-one test project (`{{cs.testsDir}}`). NUnit finds the test classes and runs them; `dotnet test` is the only command you need.
+A test automation framework on .NET {{runtimeVersion}} with {{cs.runnerTitle}}{{#if cs.playwrightWeb}} and Playwright for .NET{{/if}}{{#if cs.selenium}} and Selenium WebDriver{{/if}}: one solution (`{{cs.solution}}`) with
+{{#if cs.multi}}
+a framework library (`{{cs.frameworkDir}}`, the code all tests share) and the test projects {{#each cs.testProjects}}`{{dir}}`{{#unless @last}}, {{/unless}}{{/each}},
+which use it. {{cs.runnerTitle}} finds the test classes and runs them; `dotnet test` runs every test project.
+{{else}}
+one test project (`{{cs.testsDir}}`). {{cs.runnerTitle}} finds the test classes and runs them; `dotnet test` is the only command you need.
+{{/if}}
 {{#if project.includeExamples}}
 {{#if cs.demoSut}}
-The example tests run against a small demo application in `{{cs.testsDir}}/DemoSut/`, which the run starts by itself, so
+The example tests run against a small demo application in `{{cs.frameworkDir}}/DemoSut/`, which the run starts by itself, so
 everything works offline.
 {{else}}
 The example tests check the settings and the test data of the framework.
@@ -20,33 +25,46 @@ The example tests check the settings and the test data of the framework.
 
 1. Install the .NET {{runtimeVersion}} SDK (<https://dotnet.microsoft.com/download>) and check it: `dotnet --version`.
 2. Build the solution (it downloads the NuGet packages once): `dotnet build`.
-{{#if has.web}}
+{{#if cs.playwrightWeb}}
 3. Install the browser{{#if cs.browsers.matrix}}s{{/if}} (PowerShell 7 needed):
    `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}`; with an installed Microsoft Edge you
    can skip this and set `PW_CHANNEL=msedge` instead.
-4. Run the smoke tests: `dotnet test --filter Category=Smoke`, then all tests: `dotnet test`.
+4. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests: `dotnet test`.
+{{else if cs.selenium}}
+3. Check that {{cs.browsers.title}} {{#if cs.browsers.matrix}}are{{else}}is{{/if}} installed; Selenium Manager downloads the matching driver on the first run.
+4. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests: `dotnet test`.
 {{else}}
-3. Run the smoke tests: `dotnet test --filter Category=Smoke`, then all tests: `dotnet test`.
+3. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests: `dotnet test`.
 {{/if}}
 
-A green run ends with `Passed!` and the counts. A failed test prints its assertion message and stack trace{{#if has.web}}; a failed
-browser test also keeps a screenshot and a Playwright trace (see "Reports"){{/if}}.
+A green run ends with `Passed!` and the counts. A failed test prints its assertion message and stack trace{{#if cs.playwrightWeb}}; a failed
+browser test also keeps a screenshot and a Playwright trace (see "Reports"){{/if}}{{#if cs.selenium}}; a failed
+browser test also keeps a screenshot and the page source (see "Reports"){{/if}}.
 
 ## 3. Where everything is
 
 - `Directory.Packages.props`: every NuGet package and its exact version; the project file lists packages without versions.
-- `{{cs.testsDir}}/appsettings.json` and `appsettings.<ENV>.json`: the settings per environment, read by
+- `{{cs.frameworkDir}}/appsettings.json` and `appsettings.<ENV>.json`: the settings per environment, read by
   `Config/TestSettings.cs`.
 {{#if cs.testRun}}
-- `{{cs.testsDir}}/Support/`: what every test shares (the base URL{{#if has.web}}, the base class of browser tests{{/if}}).
+{{#if cs.multi}}
+- `{{cs.frameworkDir}}/Support/`: what every test shares (the base URL{{#if cs.selenium}}, the browser driver{{/if}}); `Support/` of every test
+  project holds its run hooks{{#if has.web}} and the base class of its tests{{/if}}.
+{{else}}
+- `{{cs.testsDir}}/Support/`: what every test shares (the base URL{{#if has.web}}, the base class of browser tests{{/if}}{{#if cs.selenium}}, the browser driver{{/if}}).
+{{/if}}
 {{/if}}
 {{#if has.web}}
-- `{{cs.testsDir}}/Pages/`: page objects, one class per page with its locators and actions.
+- `{{cs.frameworkDir}}/Pages/`: page objects, one class per page with its locators and actions.
 {{/if}}
 {{#if has.api}}
-- `{{cs.testsDir}}/Api/`: API clients, one method per endpoint.
+- `{{cs.frameworkDir}}/Api/`: API clients, one method per endpoint.
 {{/if}}
+{{#if cs.multi}}
+- `Tests/` of every test project: the test classes.
+{{else}}
 - `{{cs.testsDir}}/Tests/`: the test classes.
+{{/if}}
 
 ## 4. Your stack, step by step
 
@@ -82,12 +100,20 @@ using {{cs.name}}.Config;
 
 namespace {{cs.name}}.Tests;
 
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class MyFirstTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
     public void EnvironmentHasAName() =>
+{{#if cs.xunit}}
+        Assert.NotEmpty(TestSettings.Current.EnvironmentName);
+{{else if cs.mstest}}
+        Assert.IsFalse(string.IsNullOrEmpty(TestSettings.Current.EnvironmentName));
+{{else}}
         Assert.That(TestSettings.Current.EnvironmentName, Is.Not.Empty);
+{{/if}}
 }
 ```
 
@@ -104,7 +130,19 @@ Add a page object for the home page title and a browser test that opens the home
 <summary>Solution</summary>
 
 ```csharp
-// File: {{cs.testsDir}}/Pages/StartPage.cs
+// File: {{cs.frameworkDir}}/Pages/StartPage.cs
+{{#if cs.selenium}}
+using OpenQA.Selenium;
+
+namespace {{cs.name}}.Pages;
+
+public sealed class StartPage(IWebDriver driver) : BasePage(driver)
+{
+    protected override string RelativeUrl => "/";
+
+    public string Heading => Visible(By.TagName("h1")).Text;
+}
+{{else}}
 using Microsoft.Playwright;
 
 namespace {{cs.name}}.Pages;
@@ -115,6 +153,7 @@ public sealed class StartPage(IPage page) : BasePage(page)
 
     public ILocator Heading => Page.GetByRole(AriaRole.Heading, new() { Level = 1 });
 }
+{{/if}}
 ```
 
 ```csharp
@@ -124,16 +163,33 @@ using {{cs.name}}.Support;
 
 namespace {{cs.name}}.Tests.Web;
 
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class MyFirstWebTests : BaseTest
 {
-    [Test]
+    {{{cs.attrs.test}}}
+{{#if cs.selenium}}
+    public void StartPageHasAHeading()
+    {
+        var start = new StartPage(Driver);
+        start.Open();
+{{#if cs.xunit}}
+        Assert.Equal("Demo SUT", start.Heading);
+{{else if cs.mstest}}
+        Assert.AreEqual("Demo SUT", start.Heading);
+{{else}}
+        Assert.That(start.Heading, Is.EqualTo("Demo SUT"));
+{{/if}}
+    }
+{{else}}
     public async Task StartPageHasAHeading()
     {
         var start = new StartPage(Page);
         await start.OpenAsync();
         await Expect(start.Heading).ToHaveTextAsync("Demo SUT");
     }
+{{/if}}
 }
 ```
 
@@ -149,21 +205,34 @@ Write a test that asks the demo application for its health (`GET /health`) and c
 <summary>Solution</summary>
 
 ```csharp
-// File: {{cs.testsDir}}/Tests/Api/HealthTests.cs
+// File: {{cs.apiTestsDir}}/Tests/Api/HealthTests.cs
 using System.Net;
 using {{cs.name}}.Api;
 using RestSharp;
 
 namespace {{cs.name}}.Tests.Api;
 
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class HealthTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
     public async Task ApplicationIsUp()
     {
+{{#if cs.xunit}}
+        var response = await RestClientFactory.Shared.ExecuteGetAsync(
+            new RestRequest("health"), TestContext.Current.CancellationToken);
+{{else}}
         var response = await RestClientFactory.Shared.ExecuteGetAsync(new RestRequest("health"));
+{{/if}}
+{{#if cs.xunit}}
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+{{else}}
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+{{/if}}
     }
 }
 ```
@@ -173,18 +242,45 @@ public sealed class HealthTests
 
 ## 6. Reports
 
-`dotnet test` writes a TRX and a JUnit XML report to `{{cs.testsDir}}/TestResults/`; IDEs and CI read them.{{#if has.allure}} Allure results
-go to `allure-results/` next to the test assembly; `allure serve` shows them as a website.{{/if}}{{#if has.web}} A failed browser test keeps a
-Playwright trace: open it with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip` to replay every step.{{/if}}
-{{#if has.githubActions}}
+`dotnet test` writes a TRX and a JUnit XML report to `{{cs.testsDir}}/TestResults/`{{#if cs.multi}} (and to `TestResults/` of every other test project){{/if}}; IDEs and CI read them.{{#if has.allure}} Allure results
+go to `allure-results/` next to the test assembly; `allure serve` shows them as a website.{{/if}}{{#if cs.playwrightWeb}} A failed browser test keeps a
+Playwright trace: open it with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip` to replay every step.{{/if}}{{#if cs.selenium}} A failed browser test keeps a
+screenshot and the page source in `screenshots/` of the test output to see what the browser showed.{{/if}}
+{{#if has.ci}}
 
 ## 7. Continuous integration
 
+{{#if has.githubActions}}
 `.github/workflows/tests.yml` runs the smoke tests on every pull request and everything nightly; open the "Actions" tab of
 the repository to see the runs and download the reports.
 {{/if}}
+{{#if has.gitlabCi}}
+`.gitlab-ci.yml` runs the smoke tests on every merge request and everything in a pipeline schedule; open "Build >
+Pipelines" of the project to see the runs and download the reports.
+{{/if}}
+{{#if has.azurePipelines}}
+`azure-pipelines.yml` runs the smoke tests on pull requests and everything nightly; open the pipeline in Azure DevOps to see
+the runs, the Tests tab and the reports.
+{{/if}}
+{{#if has.bitbucketPipelines}}
+`bitbucket-pipelines.yml` runs the smoke tests on every pull request and everything in the scheduled `nightly-full`
+pipeline; open "Pipelines" of the repository to see the runs and download the reports.
+{{/if}}
+{{#if has.circleci}}
+`.circleci/config.yml` runs the smoke tests on every push and everything in a scheduled run; open the project in CircleCI
+to see the runs, the tests and the reports.
+{{/if}}
+{{#if has.jenkins}}
+`Jenkinsfile` runs the smoke tests on every branch and pull request build and everything nightly; open the job in Jenkins
+to see the runs and the test results.
+{{/if}}
+{{#if has.teamcity}}
+`.teamcity/settings.kts` runs the smoke tests on every commit and everything nightly; open the project in TeamCity to see
+the runs and the tests.
+{{/if}}
+{{/if}}
 
-## {{#if has.githubActions}}8{{else}}7{{/if}}. Next steps
+## {{#if has.ci}}8{{else}}7{{/if}}. Next steps
 
 - Read `README.md` for every command and setting.
 {{#if cs.testRun}}

@@ -878,7 +878,7 @@ test('the Build tool step: Maven by default; Gradle keeps every option (plan 6b)
   await openApp(page);
   await navButton(page, 'Build tool').click();
   await expect(stepHeading(page)).toHaveText('Build tool');
-  await expect(page.locator('main')).toContainText('Maven Wrapper (pom.xml, mvnw)');
+  await expect(page.locator('main')).toContainText('Maven Wrapper (mvnw)');
   await expect(page.getByRole('radio', { name: /Gradle \(Kotlin DSL\)/ })).not.toBeChecked();
 
   // Gatling, ticked with Maven, stays ticked and enabled when Gradle is chosen; the Gradle build applies its plugin.

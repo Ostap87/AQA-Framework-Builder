@@ -1,0 +1,50 @@
+id: gitleaks
+step: quality
+group: secrets
+name: gitleaks
+summary:
+  en: >-
+    gitleaks 8.30.1 keeps secrets out of the repository: a git pre-commit hook scans the staged changes, a CI job scans
+    the whole git history, and .gitleaks.toml holds the rules.
+  uk: >-
+    gitleaks 8.30.1 не пускає секрети в репозиторій: git-хук pre-commit сканує проіндексовані зміни, завдання CI сканує
+    всю історію git, а .gitleaks.toml містить правила.
+details:
+  en: >-
+    Why chosen: a test framework holds the most tempting secrets (the passwords of test users, the API tokens of the
+    environments), and gitleaks finds them with more than 150 built-in rules before they reach the remote. What is
+    generated: .gitleaks.toml (the default rules and an allowlist of the build and report folders: bin, obj,
+    TestResults, allure-results, playwright-traces, logs), .githooks/pre-commit with init-git.sh and init-git.ps1 (they
+    set core.hooksPath; the hook needs gitleaks on the PATH, else it warns and lets the commit through) and a CI job
+    (pull requests and manual runs) that downloads the pinned release, checks its SHA-256 checksum and scans the
+    history. Mark a false positive with a `gitleaks:allow` comment. MIT. When not: the git host already blocks pushed
+    secrets (GitHub push protection) and the team accepts the CI-only check.
+  uk: >-
+    Чому обирають: тестовий фреймворк тримає найспокусливіші секрети (паролі тестових користувачів, API-токени
+    середовищ), а gitleaks знаходить їх більш ніж 150 вбудованими правилами, перш ніж вони потраплять на віддалений
+    репозиторій. Що генерується: .gitleaks.toml (типові правила й виняток для папок збирання і звітів: bin, obj,
+    TestResults, allure-results, playwright-traces, logs), .githooks/pre-commit з init-git.sh та init-git.ps1 (вони
+    задають core.hooksPath; хуку потрібен gitleaks у PATH, інакше він попереджає й пропускає коміт) і завдання CI
+    (pull request і ручні запуски), що завантажує закріплений випуск, перевіряє його контрольну суму SHA-256 і сканує
+    історію. Хибне спрацювання позначайте коментарем `gitleaks:allow`. MIT. Коли не підходить: git-хостинг уже
+    блокує надіслані секрети (GitHub push protection), і команда погоджується лише на перевірку в CI.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 8.30.1
+    # No package: the hook and the CI job run the gitleaks release binary.
+    artifacts: []
+templates: [quality-gitleaks]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://github.com/gitleaks/gitleaks
+  - https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1
+docsUrl: https://github.com/gitleaks/gitleaks#readme
+githubRepo: gitleaks/gitleaks
