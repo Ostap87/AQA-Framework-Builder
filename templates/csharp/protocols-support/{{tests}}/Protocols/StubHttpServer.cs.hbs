@@ -11,17 +11,15 @@ namespace {{cs.name}}.Protocols;
 /// </summary>
 public sealed class StubHttpServer : IDisposable
 {
-    private readonly HttpListener listener = new();
+    private const int StartAttempts = 5;
+    private readonly HttpListener listener;
     private readonly Func<HttpListenerContext, Task> handler;
     private readonly Task loop;
 
     public StubHttpServer(Func<HttpListenerContext, Task> handler)
     {
         this.handler = handler;
-        var port = FreePort();
-        Url = new Uri($"http://127.0.0.1:{port}/");
-        listener.Prefixes.Add(Url.ToString());
-        listener.Start();
+        (listener, Url) = Start();
         loop = Task.Run(AcceptAsync);
     }
 
@@ -91,6 +89,30 @@ public sealed class StubHttpServer : IDisposable
         catch (Exception error) when (error is HttpListenerException or ObjectDisposedException or InvalidOperationException or IOException)
         {
             // The client went away; nothing to answer.
+        }
+    }
+
+    // Another test (or process) can take the probed port before HttpListener binds it, so a few fresh ports are tried.
+    private static (HttpListener Listener, Uri Url) Start()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var url = new Uri($"http://127.0.0.1:{FreePort()}/");
+            var candidate = new HttpListener();
+            candidate.Prefixes.Add(url.ToString());
+            try
+            {
+                candidate.Start();
+                return (candidate, url);
+            }
+            catch (HttpListenerException)
+            {
+                candidate.Close();
+                if (attempt == StartAttempts)
+                {
+                    throw;
+                }
+            }
         }
     }
 
