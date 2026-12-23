@@ -2368,7 +2368,9 @@ describe('browsers (plan 7b)', () => {
     // msedge last: an installed Edge without CI set ends `playwright install` before the browsers after it.
     expect(text(tree, '.github/workflows/tests.yml')).toContain('npx playwright install --with-deps chromium firefox webkit msedge\n');
     const azure = text(config(['edge', 'firefox'], { ci: ['azure-pipelines'] }), 'azure-pipelines.yml');
-    expect(azure).toContain('playwright install --with-deps firefox msedge');
+    // Azure Pipelines (R-6): the hosted image has Edge, so msedge is installed only where it is missing.
+    expect(azure).toContain('bash: npx playwright install --with-deps firefox\n');
+    expect(azure).toContain('bash: command -v microsoft-edge-stable >/dev/null || npx playwright install --with-deps msedge\n');
     const readme = text(tree, 'README.md');
     expect(readme).toContain('Chromium, Microsoft Edge, Firefox and WebKit');
     expect(readme).toContain('npx playwright install chromium firefox webkit\n');

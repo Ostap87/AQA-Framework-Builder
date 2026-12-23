@@ -21,6 +21,16 @@ export interface CsCi {
    * the admin installs once; empty without Playwright or with Edge as the only browser.
    */
   agentInstall: string;
+  /**
+   * Azure Pipelines (R-6): {@link install} without Microsoft Edge, which {@link hostedEdge} installs; empty with Edge as
+   * the only browser.
+   */
+  hostedInstall: string;
+  /**
+   * The Microsoft Edge install of a hosted agent, only where Edge is missing (the Microsoft-hosted image has it, and
+   * `install msedge` over it reinstalls it with CI set or stops with a notice without), or empty without Edge.
+   */
+  hostedEdge: string;
   /** `bash` lines that run $SUITE (smoke or full) in every chosen browser: on an agent that has the browsers. */
   run: string[];
   /** {@link run} in a Kotlin string (TeamCity): every dollar sign written `${'$'}`. */
@@ -92,6 +102,11 @@ export function csCiOf(input: CsCiInput): CsCi {
     format: input.dotnetFormat ? 'dotnet format --verify-no-changes --no-restore' : '',
     install: input.playwrightWeb ? `${script} --with-deps ${input.browsers.install}` : '',
     agentInstall: input.playwrightWeb && input.browsers.download ? `${script} ${input.browsers.download}` : '',
+    hostedInstall:
+      input.playwrightWeb && (!input.browsers.edge || input.browsers.download)
+        ? `${script} --with-deps ${input.browsers.edge ? input.browsers.download : input.browsers.install}`
+        : '',
+    hostedEdge: input.playwrightWeb && input.browsers.edge ? `command -v microsoft-edge-stable >/dev/null || ${script} --with-deps msedge` : '',
     run,
     kotlinRun: run.map((line) => line.replaceAll('$', () => "${'$'}")),
     containerRun: input.selenium ? runs([{ id: 'chrome', prefix: 'BROWSER=chrome ', settings: '' }]) : run,

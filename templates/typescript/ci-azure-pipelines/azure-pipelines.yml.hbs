@@ -65,8 +65,19 @@ jobs:
         displayName: Install the dependencies
 
 {{#if has.playwrightTest}}
+{{#if @root.browsers.edge}}
+{{#if @root.browsers.download}}
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+        displayName: Install the browsers ({{@root.browsers.downloadTitle}}) and their system libraries
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
       - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
         displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
 
 {{/if}}
       # Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}{{#if checks.knip}}, format check{{else}} and format check{{/if}}{{/if}}{{#if checks.knip}} and Knip{{/if}} run on pull requests and manual runs, not on the nightly run.
@@ -213,8 +224,19 @@ jobs:
         displayName: Install the dependencies
 {{#if (or has.axePlaywright has.playwrightVisual)}}
 
+{{#if @root.browsers.edge}}
+{{#if @root.browsers.download}}
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+        displayName: Install the browsers ({{@root.browsers.downloadTitle}}) and their system libraries
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
       - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
         displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
 {{/if}}
 
       # Each check runs even when an earlier one failed; the step fails if any did.{{#if has.playwrightVisual}} The screenshot baselines

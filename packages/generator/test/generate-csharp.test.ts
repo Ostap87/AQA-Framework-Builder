@@ -502,7 +502,13 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
       download: 'firefox webkit',
       edge: true,
     });
-    expect(text(config(['edge', 'firefox'], ['azure-pipelines']), 'azure-pipelines.yml')).toMatch(/playwright\.ps1 install --with-deps firefox msedge\n/);
+    // Azure Pipelines (R-6): the hosted image has Edge, so msedge is installed only where it is missing.
+    const azure = text(config(['edge', 'firefox'], ['azure-pipelines']), 'azure-pipelines.yml');
+    expect(azure).toMatch(/bash: pwsh \S+\/playwright\.ps1 install --with-deps firefox\n/);
+    expect(azure).toMatch(/bash: command -v microsoft-edge-stable >\/dev\/null \|\| pwsh \S+\/playwright\.ps1 install --with-deps msedge\n/);
+    const azureEdge = text(config(['edge'], ['azure-pipelines']), 'azure-pipelines.yml');
+    expect(azureEdge).not.toMatch(/install --with-deps (?!msedge)/);
+    expect(azureEdge).toContain('displayName: Install Microsoft Edge\n');
     const firefoxEdge = text(config(['edge', 'firefox'], ['jenkins']), 'Jenkinsfile');
     expect(firefoxEdge).toMatch(/sh 'pwsh \S+\/playwright\.ps1 install firefox'\n/);
     expect(firefoxEdge).toMatch(/`pwsh \S+\/playwright\.ps1 install-deps firefox`/);

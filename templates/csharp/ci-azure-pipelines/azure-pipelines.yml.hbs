@@ -79,10 +79,16 @@ jobs:
         displayName: Check the formatting and the code style
         condition: ne(variables['Build.Reason'], 'Schedule')
 {{/if}}
-{{#if cs.ci.install}}
+{{#if cs.ci.hostedInstall}}
 
-      - bash: {{cs.ci.install}}
-        displayName: Install {{#if cs.browsers.chosen}}the browsers ({{cs.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+      - bash: {{cs.ci.hostedInstall}}
+        displayName: Install {{#if cs.browsers.chosen}}the browsers ({{#if cs.browsers.edge}}{{cs.browsers.downloadTitle}}{{else}}{{cs.browsers.title}}{{/if}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+{{#if cs.ci.hostedEdge}}
+
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: {{cs.ci.hostedEdge}}
+        displayName: Install Microsoft Edge
 {{/if}}
 
       # The nightly (scheduled) run always runs the full suite. A test that hangs for 5 minutes fails with its name (and a
