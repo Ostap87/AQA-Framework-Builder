@@ -21,6 +21,11 @@ namespace {{cs.name}}.Tests.Api;
 {{/if}}
 public sealed class HttpClientUsersApiTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
@@ -28,7 +33,7 @@ public sealed class HttpClientUsersApiTests
     {{{cs.attrs.smoke}}}
     public async Task GetsAnExistingUserWithHttpClient()
     {
-        using var response = await ApiServices.Get<HttpUsersClient>().GetUserAsync(1);
+        using var response = await ApiServices.Get<HttpUsersClient>().GetUserAsync(1{{{cs.ctArg}}});
         var user = await response.Content.ReadFromJsonAsync<User>({{{cs.ctOnlyArg}}});
 
 {{#if has.awesomeAssertions}}
@@ -62,7 +67,7 @@ public sealed class HttpClientUsersApiTests
     {
         var user = new UserBuilder().Build();
 
-        using var response = await ApiServices.Get<HttpUsersClient>().CreateUserAsync(user);
+        using var response = await ApiServices.Get<HttpUsersClient>().CreateUserAsync(user{{{cs.ctArg}}});
         var created = await response.Content.ReadFromJsonAsync<User>({{{cs.ctOnlyArg}}});
 
 {{#if has.awesomeAssertions}}
@@ -110,5 +115,36 @@ public sealed class HttpClientUsersApiTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 {{/if}}
     }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ACookieOfOneRequestIsNotSentWithTheNext()
+    {
+        // The factory pools the message handlers, so a cookie jar would carry a session from one test to another:
+        // ApiServices turns cookies off, and the cookie the demo application sets here must not come back.
+        using (var setCookie = await ApiServices.CreateClient().GetAsync(new Uri("api/cookies/set", UriKind.Relative){{{cs.ctArg}}}))
+        {
+            setCookie.EnsureSuccessStatusCode();
+        }
+
+        using var response = await ApiServices.CreateClient().GetAsync(new Uri("api/cookies", UriKind.Relative){{{cs.ctArg}}});
+        var echo = await response.Content.ReadFromJsonAsync<CookieEcho>({{{cs.ctOnlyArg}}});
+
+{{#if has.awesomeAssertions}}
+        echo.Should().NotBeNull();
+        echo!.Cookie.Should().BeEmpty();
+{{else if cs.xunit}}
+        Assert.Equal(string.Empty, echo?.Cookie);
+{{else if cs.mstest}}
+        Assert.AreEqual(string.Empty, echo?.Cookie);
+{{else}}
+        Assert.That(echo?.Cookie, Is.Empty);
+{{/if}}
+    }
+
+    /// <summary>The answer of GET /api/cookies of the demo application: the Cookie header it received.</summary>
+    private sealed record CookieEcho(string Cookie);
 }
 {{/if}}

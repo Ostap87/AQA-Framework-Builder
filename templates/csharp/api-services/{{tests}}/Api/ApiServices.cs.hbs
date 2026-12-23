@@ -13,7 +13,10 @@ namespace {{cs.name}}.Api;
 /// The HTTP clients of the tests from one IHttpClientFactory (Microsoft.Extensions.Http), built on first use: the
 /// factory pools and recycles the message handlers, so a test asks for a client here instead of creating an HttpClient.
 /// Every client points at the application under test{{#if has.polly}} and retries transient failures of idempotent
-/// requests (the standard resilience handler of Microsoft.Extensions.Http.Resilience){{/if}}.
+/// requests (the standard resilience handler of Microsoft.Extensions.Http.Resilience){{/if}}. The clients keep no cookies:
+/// the factory shares a pooled handler between the tests, so its cookie jar would carry a session from one test into
+/// another (even one running in parallel). A test that needs a session builds its own client with its own jar:
+/// <c>new HttpClient(new SocketsHttpHandler { CookieContainer = new CookieContainer() }) { BaseAddress = ... }</c>.
 /// </summary>
 public static class ApiServices
 {
@@ -32,16 +35,19 @@ public static class ApiServices
     private static ServiceProvider Build()
     {
         var services = new ServiceCollection();
-        services.AddHttpClient(ClientName, Configure){{#if has.polly}}
+        services.AddHttpClient(ClientName, Configure)
+            .ConfigurePrimaryHttpMessageHandler(WithoutCookies){{#if has.polly}}
             .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
 {{#if project.includeExamples}}
 {{#if has.httpclient}}
-        services.AddHttpClient<HttpUsersClient>(Configure){{#if has.polly}}
+        services.AddHttpClient<HttpUsersClient>(Configure)
+            .ConfigurePrimaryHttpMessageHandler(WithoutCookies){{#if has.polly}}
             .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
 {{/if}}
 {{#if has.refit}}
         services.AddRefitGeneratedClient<IUsersApi>(UsersJsonContext.Default)
-            .ConfigureHttpClient(Configure){{#if has.polly}}
+            .ConfigureHttpClient(Configure)
+            .ConfigurePrimaryHttpMessageHandler(WithoutCookies){{#if has.polly}}
             .AddStandardResilienceHandler(RetryIdempotentOnly){{/if}};
 {{/if}}
 {{/if}}
@@ -53,6 +59,8 @@ public static class ApiServices
         client.BaseAddress = new Uri($"{TestRun.BaseUrl}/");
         client.Timeout = TimeSpan.FromSeconds(30);
     }
+
+    private static SocketsHttpHandler WithoutCookies() => new() { UseCookies = false };
 {{#if has.polly}}
 
     // Only idempotent requests (GET, HEAD, PUT, DELETE, OPTIONS) are retried: a retried POST or PATCH could apply twice.
