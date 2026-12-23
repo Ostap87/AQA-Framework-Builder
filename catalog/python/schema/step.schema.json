@@ -101,6 +101,36 @@
         }
       }
     },
+    "implicitDefault": {
+      "description": "Plan y4b: what the generator uses when no option of the step is chosen. The wizard shows it as the first radio card, checked while nothing is chosen; it is not an option and never gets into a selection. Only for an optional single-select step without a pre-selected option.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "summary", "license", "docsUrl"],
+      "properties": {
+        "title": {
+          "description": "Name of the tool on the card. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+          "$ref": "#/$defs/i18n"
+        },
+        "summary": {
+          "description": "What the generated project gets when the card stays chosen. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+          "$ref": "#/$defs/i18n"
+        },
+        "license": {
+          "description": "Licence of the tool.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["spdx"],
+          "properties": {
+            "spdx": { "description": "SPDX licence expression, e.g. Apache-2.0 or MIT OR Apache-2.0.", "type": "string", "minLength": 1 }
+          }
+        },
+        "docsUrl": {
+          "description": "Official documentation of the tool (https), linked from the card.",
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        }
+      }
+    },
     "criteria": {
       "description": "Plan 3f2 (A3 tier 3): comparison criteria the step's options fill in, in display order.",
       "type": "array",

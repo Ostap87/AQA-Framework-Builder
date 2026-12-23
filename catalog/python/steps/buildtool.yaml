@@ -19,11 +19,19 @@ learn:
     (poetry.lock) і pip (без lock-файла). Тести, налаштування в pyproject.toml і звіти з кожним із них однакові.
 select: single
 required: false
-defaults:
-  - id: uv
-    title:
-      en: uv
-      uk: uv
-    summary:
-      en: Without Poetry or pip the project uses uv, which also installs Python (uv.lock, uv sync, uv run).
-      uk: Без Poetry чи pip проєкт використовує uv, який також встановлює Python (uv.lock, uv sync, uv run).
+# Plan y4b (R-U110): shown as the first card, checked while no option is chosen; checked against the generator by
+# packages/generator/test/generate-implicit-default.test.ts.
+implicitDefault:
+  title:
+    en: uv
+    uk: uv
+  summary:
+    en: >-
+      The project uses uv: uv sync installs Python and the packages into .venv and pins the whole dependency tree in
+      uv.lock, uv run starts the tests and tools in that environment.
+    uk: >-
+      Проєкт використовує uv: uv sync встановлює Python і пакети в .venv та фіксує все дерево залежностей в uv.lock,
+      uv run запускає тести й інструменти в цьому середовищі.
+  license:
+    spdx: MIT OR Apache-2.0
+  docsUrl: https://docs.astral.sh/uv/
