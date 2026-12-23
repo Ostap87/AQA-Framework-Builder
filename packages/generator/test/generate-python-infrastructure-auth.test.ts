@@ -565,6 +565,15 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
   });
 
+  it('the stub reads the body of every POST before it answers, also of a redirect and a 404 (R-P818)', () => {
+    const tree = gen({ infrastructure: ['generic-oidc'] });
+    const post = /def do_POST\(self\) -> None:\n([\s\S]*?)\n\n/.exec(text(tree, `src/${PKG}/auth/oidc_stub.py`))?.[1] ?? '';
+    expect(post).toContain('"/redirect-token"');
+    expect(post).toContain('self._json(404, {})');
+    expect(post.match(/self\.rfile\.read\(/g)).toHaveLength(1);
+    expect(post.indexOf('self.rfile.read(')).toBeLessThan(post.indexOf('if self.path'));
+  });
+
   it('Vault: https or localhost, no redirect, the BUSL-1.1 licence in the README; AWS: no botocore debug log', () => {
     const tree = gen({ infrastructure: SECRETS });
     const vault = text(tree, `src/${PKG}/secrets/vault_secret_store.py`);
