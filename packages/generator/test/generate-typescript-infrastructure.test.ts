@@ -151,7 +151,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     ]);
     const compose = text(many, 'compose.yaml');
     // MySQL and MariaDB together: MariaDB moves to 3307 on the host.
-    expect(compose).toContain("'3307:3306'");
+    expect(compose).toContain("'127.0.0.1:3307:3306'");
     expect(compose).toContain('podman compose run --rm tests');
     expect(compose).not.toMatch(/\bdocker compose\b/);
     expect(compose).toContain('image: localstack/localstack:4.14.0\n');
@@ -244,6 +244,29 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
   });
 
+  it('compose.yaml publishes every port of every server on 127.0.0.1 only (FU-1, as Java R-J520)', () => {
+    const tree = gen(
+      withChoices('ts-infra-docker-single', {
+        db: ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'mongodb', 'ioredis', 'testcontainers'],
+        protocols: ['kafka', 'rabbitmq'],
+        infrastructure: ['docker', 'playwright-server', 'keycloak', 'hashicorp-vault', 'aws-secrets-manager'],
+      }),
+    );
+    const compose = text(tree, 'compose.yaml');
+    const published: string[] = [];
+    let inPorts = false;
+    for (const line of compose.split('\n')) {
+      if (line === '    ports:') inPorts = true;
+      else if (inPorts && line.startsWith('      - ')) published.push(line);
+      else inPorts = false;
+    }
+    expect(published).toHaveLength(14);
+    for (const line of published) expect(line).toMatch(/^ {6}- '127\.0\.0\.1:\d+:\d+'$/);
+    expect(compose).not.toMatch(/^ {6}- '\d+:\d+'$/m);
+    expect(compose).toContain('published on 127.0.0.1 only');
+    expect(text(tree, 'README.md')).toContain('The ports are published on 127.0.0.1 only');
+  });
+
   it('no file carries a secret: credentials come from the environment, the local containers have marked passwords', () => {
     const tree = gen(combo('ts-infra-no-examples-single'));
     const example = text(tree, '.env.example');
@@ -288,6 +311,141 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(scripts['test:smoke']).toContain('--grep-invert');
     const providers = text(tree, 'framework/framework-core/src/auth/authProviders.ts');
     for (const id of ['keycloak', "'entra-id'", 'okta', 'auth0', "'generic-oidc'"]) expect(providers).toContain(id);
+  });
+
+  it('the AuthClient refuses http to another host than localhost, URLs with user info and redirects, as Java (FU-2)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain("const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);");
+    expect(client).toContain("redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS)");
+    expect(client).toContain('export const MAX_LIFETIME_SECONDS = 86_400;');
+    expect(client).toContain('must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=true).');
+    expect(client).toContain('withoutOneSlash(announced) !== withoutOneSlash(issuer)');
+    expect(client).toContain('token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`');
+    // The errors name neither the token endpoint nor the cause of a network failure.
+    expect(client).not.toContain('the token endpoint ${endpoint}');
+    expect(client).not.toMatch(/new Error\([^)]*\{ cause/);
+    expect(text(tree, 'src/config/env.ts')).toContain(
+      "allowHttp: ['1', 'true', 'yes'].includes(read('AUTH_ALLOW_HTTP', '').toLowerCase()),",
+    );
+    expect(text(tree, 'src/auth/authProviders.ts')).toContain('allowHttp: auth.allowHttp,');
+    expect(text(tree, '.env.example')).toMatch(/^AUTH_ALLOW_HTTP=$/m);
+    expect(text(tree, 'compose.yaml')).toMatch(/^ {6}- AUTH_PASSWORD\n.*\n {6}- AUTH_ALLOW_HTTP$/m);
+    expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
+    expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
+    for (const name of [
+      'a URL that can hide a password is refused without showing it',
+      'http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set',
+      'the discovery document must name the configured issuer',
+      'a redirect of the discovery or the token endpoint is not followed',
+      'expires_in: a number only, cached for a day at most, not when not positive',
+    ])
+      expect(spec).toContain(`'${name}'`);
+  });
+
+  it('the AuthClient refuses an @ in the query of a URL as in its path, without showing the URL (FU-6)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain("parsed.search.includes('@') ||");
+    expect(client).toContain('must be a plain URL, without user info, an @ after its host (percent-encode');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    const plain = spec.slice(spec.indexOf("'a URL that can hide a password"), spec.indexOf("'http only to localhost"));
+    expect(plain).toContain("'https://svc:12?' + FAKE + '@idp.example.test/realms/x',");
+    expect(text(tree, 'README.md')).toContain('or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`)');
+  });
+
+  it('the error for an @ after the host tells how to keep a literal @ (Q-3)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    expect(text(tree, 'src/auth/authClient.ts')).toContain(
+      'an @ after its host (percent-encode a literal @ as %40), a backslash, whitespace or control characters.`,',
+    );
+    expect(text(tree, 'tests/infra/authClient.spec.ts')).toContain(
+      "expect(message, url).toContain('percent-encode a literal @ as %40');",
+    );
+    expect(text(tree, 'README.md')).toContain('is refused without being echoed\n(percent-encode a literal `@` as `%40`)');
+  });
+
+  it('the discovered userinfo_endpoint is checked as the token endpoint; the Keycloak example does not follow a redirect (S-2)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    expect(text(tree, 'src/auth/authClient.ts')).toContain(
+      '? { userinfo_endpoint: this.#checkedUrl(userinfo, `the userinfo_endpoint of ${url}`, true, httpsOnly) }',
+    );
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
+    const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
+    expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
+    expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");
+  });
+
+  it('errors and describeAuthSettings() show a URL up to its path, its query masked (S-3)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain("return end < 0 ? url : `${url.slice(0, end + 1)}***`;");
+    expect(client).toContain('`AuthClient: ${what} (${masked(url)}) must be an https URL');
+    expect(client).toContain('`AuthSettings[issuer=${masked(issuer)}, tokenUrl=${masked(tokenUrl)}');
+    expect(client).not.toContain('masked(url, ');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("const withKey = 'http://idp.example.test/token?code=' + FAKE;");
+    expect(spec).toContain("'(http://idp.example.test/token?***)',");
+    expect(spec).toContain("expect(describeAuthSettings(withQuery)).not.toContain('tenant=a');");
+  });
+
+  it('the README tells that only the query of a URL is masked, so a key never goes in a path segment (R2-S2)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    expect(text(tree, 'README.md')).toContain(
+      'Errors and the printed settings show a URL up to its path, with the query masked: a key goes in the query of\n' +
+        '`AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.\n',
+    );
+  });
+
+  it('authSettings() prints without the client secret and the password, as Settings.toString() in Java (S-5)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain('export function redactedAuthSettings(settings: AuthSettings): AuthSettings {');
+    expect(client).toContain("[Symbol.for('nodejs.util.inspect.custom')]: { value: () => describeAuthSettings(settings) },");
+    expect(client).toContain('toJSON: { value: () => redacted },');
+    const providers = text(tree, 'src/auth/authProviders.ts');
+    expect(providers).toContain("import { AuthClient, redactedAuthSettings } from './authClient.ts';");
+    expect(providers).toContain('  return redactedAuthSettings({\n    issuer: auth.issuer || example.issuer,');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("test('the settings print without the secret and the password', { tag: '@smoke' }, () => {");
+    expect(spec).toContain("expect(printed).not.toContain('stub-password');");
+    expect(text(tree, 'README.md')).toContain('`authSettings()` prints (`console.log`, `JSON.stringify`) without the client secret');
+  });
+
+  it('a copy of authSettings() is not redacted: the README says so and a spec pins it (R2-S1)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('but only when that object itself is printed or serialised: a spread or other copy, `console.table`');
+    expect(readme).toContain('and `env.auth` holds them too.\nDo not copy, tabulate or deep-compare the settings in logs or assertions.');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("test('a copy of the settings is not redacted: print the settings themselves', { tag: '@smoke' }, () => {");
+    expect(spec).toContain('expect(JSON.stringify(copy)).toContain(CLIENT_SECRET);');
+  });
+
+  it('AUTH_ALLOW_HTTP does not let an https issuer discover an http token endpoint on another host (FU-7)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain("const httpsOnly = new URL(issuer).protocol === 'https:';");
+    expect(client).toContain(
+      'token_endpoint: this.#checkedUrl(endpoint, `the token_endpoint of ${url}`, true, httpsOnly),',
+    );
+  });
+
+  it('an https issuer cannot discover an http endpoint, not even on a loopback host (S-4)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: true }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    expect(client).toContain(
+      "if (httpsOnly) throw new Error(`AuthClient: ${what} (${masked(url)}) must be an https URL, as the issuer is.`);",
+    );
+    expect(client).not.toContain('an http issuer');
+    const spec = text(tree, 'tests/infra/authClient.spec.ts');
+    expect(spec).toContain("tokenEndpoint = `${issuer}/token`;\n    expect(await viaStub(() => failure(new AuthClient(settings({ issuer: tls }))))).toContain(");
+    expect(spec).not.toContain('and an http issuer');
+    expect(text(tree, 'README.md')).toContain('discovered from an https issuer stay https, even to a loopback host)');
   });
 
   it('every option that uses Testcontainers pins the same version', () => {
