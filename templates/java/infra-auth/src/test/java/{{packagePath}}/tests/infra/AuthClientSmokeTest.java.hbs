@@ -7,11 +7,13 @@ package {{project.basePackage}}.tests.infra;
 {{#if has.testng}}
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.expectThrows;
 import static org.testng.Assert.assertTrue;
 {{else}}
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
@@ -211,7 +213,10 @@ class AuthClientSmokeTest extends BaseTest {
             "https://idp.example.test/realms/x@fake-password",
             "https://idp.example.test/realms/x#fake-password@x",
             "https://idp.example.test\\@fake-password/realms/x",
-            "https://idp.example.test/realms/x fake-password")) {
+            "https://idp.example.test/realms/x fake-password",
+            // A password that looks like a port, then a ?: https://svc:12?<password>@idp reads as the host svc.
+            "https://svc:12?" + fake + "@idp.example.test/realms/x",
+            "http://user:12/realms?" + fake + "@127.0.0.1")) {
             // As the issuer, and as the token URL without an issuer.
             for (AuthClient.Settings settings : List.of(
                 new AuthClient.Settings(url, "", "aqa-tests", "fake-secret", "", "", "", ""),
@@ -219,6 +224,7 @@ class AuthClientSmokeTest extends BaseTest {
                 String message = failure(new AuthClient(settings));
 
                 assertTrue(message.contains("plain URL") && !message.contains("fake-password"), message);
+                assertTrue(message.contains("percent-encode a literal @ as %40"), message);
                 assertFalse(settings.toString().contains("fake-password") || settings.toString().contains("fake-secret"),
                     settings.toString());
             }
@@ -238,15 +244,17 @@ class AuthClientSmokeTest extends BaseTest {
     @DisplayName("http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set")
     void httpOnlyToLocalhost() {
 {{/if}}
-        // The stub by an IPv4-mapped IPv6 address: not one of the loopback names the client trusts with http.
-        String tokenUrl = "http://[::ffff:127.0.0.1]:" + server.getAddress().getPort() + "/realms/stub/token";
+        // The stub by an IPv4-mapped IPv6 address: not one of the loopback names the client trusts with http. A key in
+        // the query of the token URL (?code=...) is not shown.
+        String tokenUrl = "http://[::ffff:127.0.0.1]:" + server.getAddress().getPort() + "/realms/stub/token?code=fake-key";
 
         String message = failure(new AuthClient(
             new AuthClient.Settings("", tokenUrl, "aqa-tests", "fake-secret", "", "", "", "", false)));
         String token = new AuthClient(
             new AuthClient.Settings("", tokenUrl, "aqa-tests", "fake-secret", "", "", "", "", true)).accessToken();
 
-        assertTrue(message.contains("must be an https URL"), message);
+        assertTrue(message.contains("must be an https URL") && message.contains("/realms/stub/token?***)"), message);
+        assertFalse(message.contains("fake-key"), message);
 {{#if has.testng}}
         assertEquals(token, "stub-token-1");
         assertEquals(tokenCalls.get(), 1);
@@ -291,13 +299,12 @@ class AuthClientSmokeTest extends BaseTest {
     void issuerWithQueryIsRefused() {
 {{/if}}
         String fake = "fake-password";
-        // A password that looks like a port, then a ?, reads as a query: https://svc:12?<password>@idp.
+        // A password that looks like a port, then a ? or #, reads as a query or a fragment: https://svc:12#<password>.
         for (String url : List.of(
             issuer + "?" + fake,
             issuer + "#" + fake,
-            "https://svc:12?" + fake + "@idp.example.test/realms/x",
-            "https://svc:12#" + fake + "-idp.example.test/realms/x",
-            "http://user:12/realms?" + fake + "@127.0.0.1")) {
+            "https://svc:12?" + fake + "-idp.example.test/realms/x",
+            "https://svc:12#" + fake + "-idp.example.test/realms/x")) {
             AuthClient.Settings settings = new AuthClient.Settings(url, "", "aqa-tests", "fake-secret", "", "", "", "");
 
             String message = failure(new AuthClient(settings));
@@ -331,7 +338,9 @@ class AuthClientSmokeTest extends BaseTest {
         assertEquals("stub-token-1", client.accessToken());
         assertEquals(issuer + "/token?tenant=a", client.tokenEndpoint());
 {{/if}}
-        assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?tenant=a"), withQuery.toString());
+        // The query is masked: it can carry a key.
+        assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?***"), withQuery.toString());
+        assertFalse(withQuery.toString().contains("tenant=a"), withQuery.toString());
     }
 
 {{#if has.testng}}
@@ -382,11 +391,19 @@ class AuthClientSmokeTest extends BaseTest {
             port = socket.getLocalPort();
         }
 
-        String message = failure(new AuthClient(new AuthClient.Settings(
-            "", "http://127.0.0.1:" + port + "/token", "aqa-tests", "fake-secret", "", "", "", "")));
+        AuthClient client = new AuthClient(new AuthClient.Settings(
+            "", "http://127.0.0.1:" + port + "/token", "aqa-tests", "fake-secret", "", "", "", ""));
+{{#if has.testng}}
+        IllegalStateException error = expectThrows(IllegalStateException.class, client::accessToken);
+{{else}}
+        IllegalStateException error = assertThrows(IllegalStateException.class, client::accessToken);
+{{/if}}
 
+        String message = error.getMessage();
         assertTrue(message.contains("not reachable: ") && message.contains("Exception") && !message.contains("null"),
             message);
+        // Not chained: a stack trace prints the cause with the message that the client leaves out.
+        assertNull(error.getCause(), message);
     }
 
 {{#if has.testng}}

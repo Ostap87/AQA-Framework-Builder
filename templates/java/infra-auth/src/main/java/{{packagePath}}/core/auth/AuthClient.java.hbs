@@ -31,12 +31,15 @@ import java.util.stream.Collectors;
  * <p>The token endpoint comes from {@code auth.token.url}, or from the discovery document of {@code auth.issuer}
  * ({@code <issuer>/.well-known/openid-configuration}). With {@code auth.username} set it uses the password grant
  * (the password comes from {@code AUTH_PASSWORD}), otherwise client credentials. The client authenticates with HTTP
- * Basic; the secret comes from the environment variable {@code AUTH_CLIENT_SECRET} (or {@code .env}), never from a
- * committed file. A client without a secret is a public client and sends only its {@code client_id}.
+ * Basic; the secret belongs in the environment variable {@code AUTH_CLIENT_SECRET} (or {@code .env}), never in a
+ * committed file: {@link ConfigLoader} would also read it, and the password, from a system property or a
+ * {@code config/<env>} file, so never put them there. A client without a secret is a public client and sends only its
+ * {@code client_id}.
  *
  * <p>The issuer, the token URL and the discovered token endpoint must be plain https URLs (no user info, no
  * fragment), the issuer without a query either; http is allowed only to localhost, 127.0.0.1 and ::1, or with
- * {@code AUTH_ALLOW_HTTP=true} for a test provider without TLS.
+ * {@code AUTH_ALLOW_HTTP=true} for a test provider without TLS; the token endpoint discovered from an https issuer must
+ * be https, even to a loopback host.
  * The issuer of the discovery document must be the configured one (OpenID Connect Discovery 1.0, section 4.3).
  * Redirects are not followed, and a token is cached for {@value #MAX_LIFETIME_SECONDS} seconds at most, whatever
  * {@code expires_in} says.
@@ -55,6 +58,7 @@ public final class AuthClient {
 
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "::1");
     private static final Pattern SCHEME = Pattern.compile("^([A-Za-z][A-Za-z0-9+.-]*)://");
+    private static final Pattern QUERY_OR_FRAGMENT = Pattern.compile("[?#]");
 
     private static AuthClient shared;
 
@@ -121,7 +125,7 @@ public final class AuthClient {
             throw new IllegalStateException("Set auth.issuer (AUTH_ISSUER) or auth.token.url (AUTH_TOKEN_URL)");
         }
         // OpenID Connect Discovery 1.0, section 3, and RFC 8414, section 2: an issuer has no query and no fragment.
-        checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);
+        URI issuer = checkedUrl(settings.issuer(), "auth.issuer (AUTH_ISSUER)", false);
         String url = settings.issuer().replaceAll("/+$", "") + "/.well-known/openid-configuration";
         HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(url)).GET());
         if (response.statusCode() != 200) {
@@ -133,13 +137,16 @@ public final class AuthClient {
         // OpenID Connect Discovery 1.0, section 4.3: the document must be the one of the configured issuer.
         if (announced == null || !withoutOneSlash(announced).equals(withoutOneSlash(settings.issuer()))) {
             throw new IllegalStateException("The discovery document " + url + " is the one of the issuer "
-                + (announced == null ? "(none)" : masked(announced, false)) + ", not of " + settings.issuer());
+                + (announced == null ? "(none)" : masked(announced)) + ", not of " + settings.issuer());
         }
         String endpoint = SimpleJson.string(document, "token_endpoint");
         if (endpoint == null || endpoint.isBlank()) {
             throw new IllegalStateException("The discovery document " + url + " has no token_endpoint");
         }
-        return checkedUrl(endpoint, "the token_endpoint of " + url).toString();
+        // An https issuer keeps the credentials on TLS: no http endpoint, not even to a loopback host (AUTH_ALLOW_HTTP is
+        // for an http test provider).
+        boolean httpsOnly = "https".equalsIgnoreCase(issuer.getScheme());
+        return checkedUrl(endpoint, "the token_endpoint of " + url, true, httpsOnly).toString();
     }
 
     private void requestToken() {
@@ -229,11 +236,19 @@ public final class AuthClient {
      * {@code query}, without a query ({@code ?}).
      */
     private URI checkedUrl(String url, String what, boolean query) {
+        return checkedUrl(url, what, query, false);
+    }
+
+    /**
+     * As {@link #checkedUrl(String, String, boolean)}; with {@code httpsOnly} (an endpoint discovered from an https
+     * issuer), with https only.
+     */
+    private URI checkedUrl(String url, String what, boolean query, boolean httpsOnly) {
         URI uri = plainUrl(url);
         if (uri == null) {
             // Not shown: the user info can hold a password.
-            throw new IllegalStateException(what + " must be a plain URL, without user info, an @ in its path, a"
-                + " backslash, whitespace or control characters");
+            throw new IllegalStateException(what + " must be a plain URL, without user info, an @ after its host"
+                + " (percent-encode a literal @ as %40), a backslash, whitespace or control characters");
         }
         if (!query && (url.indexOf('?') >= 0 || url.indexOf('#') >= 0)) {
             // Not shown either: a password that looks like a port, then a ? or # (https://svc:12?pw@idp), reads as a query.
@@ -244,18 +259,23 @@ public final class AuthClient {
         }
         String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
         String host = uri.getHost().toLowerCase(Locale.ROOT).replaceAll("^\\[|\\]$", "");
-        if ("https".equals(scheme)
-            || ("http".equals(scheme) && (LOOPBACK_HOSTS.contains(host) || settings.allowHttp()))) {
+        if ("https".equals(scheme)) {
             return uri;
         }
-        throw new IllegalStateException(what + " (" + url + ") must be an https URL (http only to localhost, or with"
-            + " AUTH_ALLOW_HTTP=true)");
+        if (httpsOnly) {
+            throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL, as the issuer is");
+        }
+        if ("http".equals(scheme) && (LOOPBACK_HOSTS.contains(host) || settings.allowHttp())) {
+            return uri;
+        }
+        throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL (http only to localhost,"
+            + " or with AUTH_ALLOW_HTTP=true)");
     }
 
     /**
      * {@code url} as a URI, or null when it may hide another host or a password: whitespace, a control character or a
-     * backslash, user info, an @ in the path or the fragment (a password with a / or # in it ends the authority
-     * early), no host, or no scheme.
+     * backslash, user info, an @ in the path, the query or the fragment (a password with a /, ? or # in it ends the
+     * authority early: https://svc:12?<password>@idp reads as the host svc), no host, or no scheme.
      */
     private static URI plainUrl(String url) {
         for (int i = 0; i < url.length(); i++) {
@@ -273,25 +293,27 @@ public final class AuthClient {
         }
         if (!uri.isAbsolute() || uri.getHost() == null || uri.getRawUserInfo() != null
             || (uri.getRawPath() != null && uri.getRawPath().contains("@"))
+            || (uri.getRawQuery() != null && uri.getRawQuery().contains("@"))
             || (uri.getRawFragment() != null && uri.getRawFragment().contains("@"))) {
             return null;
         }
         return uri;
     }
 
-    /** {@code url} for a message: a plain URL without a fragment as it is, any other value masked but for its scheme. */
+    /**
+     * {@code url} for a message: a plain URL up to its path, its query or fragment masked (a token URL can carry a key
+     * in its query: {@code ?code=...}); any other value masked but for its scheme.
+     */
     private static String masked(String url) {
-        return masked(url, true);
-    }
-
-    /** {@link #masked(String)}: a URL with a fragment ({@code #}) masked, and one with a query ({@code ?}) unless {@code query}. */
-    private static String masked(String url, boolean query) {
-        if (url == null || url.isEmpty()
-            || (plainUrl(url) != null && url.indexOf('#') < 0 && (query || url.indexOf('?') < 0))) {
+        if (url == null || url.isEmpty()) {
             return url;
         }
-        Matcher scheme = SCHEME.matcher(url);
-        return scheme.find() ? scheme.group(1) + "://***" : "***";
+        if (plainUrl(url) == null) {
+            Matcher scheme = SCHEME.matcher(url);
+            return scheme.find() ? scheme.group(1) + "://***" : "***";
+        }
+        Matcher end = QUERY_OR_FRAGMENT.matcher(url);
+        return end.find() ? url.substring(0, end.start() + 1) + "***" : url;
     }
 
     private static String withoutOneSlash(String url) {
@@ -316,7 +338,8 @@ public final class AuthClient {
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofString());
         } catch (IOException e) {
-            throw new IllegalStateException("The identity provider is not reachable: " + reason(e, request.uri()), e);
+            // Not chained: the stack trace of the cause would print the message that reason() leaves out.
+            throw new IllegalStateException("The identity provider is not reachable: " + reason(e, request.uri()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting for the identity provider", e);
@@ -343,7 +366,8 @@ public final class AuthClient {
 
     /**
      * The {@code auth.*} keys. Each one can be overridden by its environment variable ({@code AUTH_ISSUER},
-     * {@code AUTH_CLIENT_ID}...); the secret and the password are read only from the environment or {@code .env}.
+     * {@code AUTH_CLIENT_ID}...). The secret and the password belong in the environment or {@code .env} only:
+     * {@link ConfigLoader} would also read them from a system property or a {@code config/<env>} file.
      * {@code allowHttp} ({@code auth.allow.http}, {@code AUTH_ALLOW_HTTP=true}) allows http to another host than
      * localhost: for a test provider in a container, never for a real one.
      */
@@ -383,10 +407,10 @@ public final class AuthClient {
             return !clientId.isBlank() && !(issuer.isBlank() && tokenUrl.isBlank());
         }
 
-        /** The settings without the secret, the password and the user info of the URLs, for a log or a report. */
+        /** The settings without the secret, the password, the user info and the query of the URLs, for a log or a report. */
         @Override
         public String toString() {
-            return "Settings[issuer=" + masked(issuer, false) + ", tokenUrl=" + masked(tokenUrl) + ", clientId=" + clientId
+            return "Settings[issuer=" + masked(issuer) + ", tokenUrl=" + masked(tokenUrl) + ", clientId=" + clientId
                 + ", clientSecret=" + (clientSecret.isEmpty() ? "" : "***") + ", scope=" + scope + ", audience="
                 + audience + ", username=" + username + ", password=" + (password.isEmpty() ? "" : "***")
                 + ", allowHttp=" + allowHttp + "]";

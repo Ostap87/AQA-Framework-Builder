@@ -6,7 +6,8 @@
 // - every build except the nightly one first runs the secret scan (gitleaks)
 {{/if}}
 {{#if has.sonar}}
-// - every build except the nightly one ends with the Sonar analysis when SONAR_CREDENTIALS_ID is set
+// - every build except the nightly one and the pull request (change request) builds ends with the Sonar analysis when
+//   SONAR_CREDENTIALS_ID is set
 {{/if}}
 {{#if has.playwrightTest}}
 {{#if browsers.download}}
@@ -167,12 +168,14 @@ pipeline {
 
     stage('Sonar') {
       // Runs when the SONAR_CREDENTIALS_ID environment variable (Manage Jenkins > System > Global properties) names a
-      // "Secret text" credential with the Sonar token; skipped on the nightly run. SONAR_HOST_URL selects a SonarQube
-      // Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional. The scanner
-      // downloads its Java runtime from the server.
+      // "Secret text" credential with the Sonar token; skipped on the nightly run and on pull request builds (the code of
+      // a pull request, possibly from a fork, never gets the token). SONAR_HOST_URL selects a SonarQube Server (none:
+      // SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional. The scanner downloads its
+      // Java runtime from the server.
       when {
         allOf {
           not { triggeredBy 'TimerTrigger' }
+          not { changeRequest() }
           expression { env.SONAR_CREDENTIALS_ID }
         }
       }
