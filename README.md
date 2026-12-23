@@ -238,7 +238,7 @@ engine. `.editorconfig` and `.gitattributes` leave `vendor/` untouched (no line-
 `axe.min.js`); with Renovate a custom manager tracks `AXE_VERSION`. The PyPI wrappers (axe-selenium-python,
 selenium-axe-python, axe-core-python) bundle axe-core 4.10.2, 4.9.1 and 4.4.3 and are not used.
 
-**Picking C# (plan 10a).** The same way: choose C# in the wizard's header, or pass `--language csharp` (or a
+**Picking C# (plans 10a, 10b).** The same way: choose C# in the wizard's header, or pass `--language csharp` (or a
 selection with `"language": "csharp"`) to the CLI:
 
 ```sh
@@ -246,20 +246,25 @@ npm run fb -- generate --selection harness/combos/cs-defaults-single.json --out 
 npm run fb -- generate --language csharp --selection my-selection.json --out out --zip
 ```
 
-**What a C# project contains.** The generated project needs the .NET 10 SDK (`global.json` pins the 10.0.100 feature band
-with `rollForward: latestFeature`) and PowerShell 7 (`pwsh`) for Playwright's `playwright.ps1`. It is one solution
-(`<Name>.slnx`) with one test project `tests/<Name>.Tests` (single structure only in 10a; `<Name>`, also the root
+**What a C# project contains.** The generated project needs the .NET 10 SDK, or the .NET 11 SDK with the option `dotnet-11` (`global.json` pins the
+10.0.100 or 11.0.100 feature band with `rollForward: latestFeature`) and PowerShell 7 (`pwsh`) for Playwright's `playwright.ps1`. It is one solution
+(`<Name>.slnx`) with one test project `tests/<Name>.Tests`, or, with the `multi` structure, the library `src/<Name>.Framework`
+and the test projects `tests/<Name>.Web.Tests` and `tests/<Name>.Api.Tests` (`<Name>`, also the root
 namespace, is the PascalCase of the artifact id, and an id that would shadow a type or namespace the code uses, such
 as `task`, `path` or `serilog`, gets the suffix `Framework`: `TaskFramework`); every NuGet version is
 pinned once in `Directory.Packages.props` (Central Package Management), the shared build settings are in
-`Directory.Build.props` (nullable, analyzers, warnings as errors in CI) and `.editorconfig`. NUnit 4 runs the tests
-(`dotnet test`; smoke tests carry `[Category("Smoke")]`, `dotnet test --filter Category=Smoke`), Playwright for .NET
-drives the browser (page objects in `Pages/`, a base test on Playwright's `PageTest` in `Support/`), and the examples run
+`Directory.Build.props` (nullable, analyzers, warnings as errors in CI) and `.editorconfig`. NUnit 4, xUnit.net v3 or MSTest runs the tests
+(`dotnet test`; smoke tests carry the runner's category, `dotnet test --filter Category=Smoke`, with MSTest
+`TestCategory=Smoke`), Playwright for .NET or Selenium WebDriver drives the browser (page objects in `Pages/`, a
+base test in `Support/`: on Playwright's `PageTest`, or with Selenium on a `DriverFactory`), and the examples run
 against a demo application (`DemoSut/`) the run starts on a free local port. The README of the project lists the IDE
 versions that open `.slnx` (Visual Studio 2022 17.13+ or 2026, Rider 2024.3+, VS Code with C# Dev Kit). The catalog has
-25 options in 10a: .NET 10, NUnit, the classic approach, Playwright (web and API), RestSharp, AwesomeAssertions, Bogus,
+25 options from 10a: .NET 10, NUnit, the classic approach, Playwright (web and API), RestSharp, AwesomeAssertions, Bogus,
 JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, Chrome, Edge, Firefox and WebKit, `dotnet format`,
-Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; only
+Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; 10b adds .NET 11, xUnit.net v3,
+MSTest, Selenium WebDriver, retries of failed tests, Dependabot and gitleaks (both on by default), GitLab, Bitbucket and
+Azure DevOps Repos, and GitLab CI/CD, Azure Pipelines, Bitbucket Pipelines, CircleCI, Jenkins and TeamCity, with the
+starters `minimal` and `web-api`; only
 packages that pass the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
 are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
 and `fb upgrade` do not support C# yet (plan 10i adds NuGet).

@@ -24,6 +24,39 @@ details:
     [SetUp] і звільняється в [TearDown]), Api/PlaywrightUsersClient.cs і тести в Tests/Api. Версія завжди збігається з
     опцією Playwright. MIT. Коли не підходить: Playwright не використовується для вебтестів (опція доступна лише разом
     із Playwright; оберіть RestSharp).
+textsWith:
+  xunit-v3:
+    details:
+      en: >-
+        Why chosen: the same library as the Playwright web engine, so one package and one version serve UI and API
+        tests, and an API check can share cookies and login state with a browser test. An API request starts no browser.
+        What is generated: Support/ApiBaseTest.cs (an APIRequestContext with the base URL from the settings, created in
+        InitializeAsync and disposed in DisposeAsync), Api/PlaywrightUsersClient.cs and the tests under Tests/Api. The
+        version always follows the Playwright option. MIT. When not: you do not use Playwright for web tests (it is
+        offered only next to Playwright; choose RestSharp).
+      uk: >-
+        Чому обирають: та сама бібліотека, що й вебрушій Playwright, тож один пакет і одна версія обслуговують UI- та
+        API-тести, а API-перевірка може ділити cookies і стан входу з тестом у браузері. Запит до API не запускає
+        браузер. Що генерується: Support/ApiBaseTest.cs (APIRequestContext з базовою URL-адресою з налаштувань, який
+        створюється в InitializeAsync і звільняється в DisposeAsync), Api/PlaywrightUsersClient.cs і тести в Tests/Api.
+        Версія завжди збігається з опцією Playwright. MIT. Коли не підходить: Playwright не використовується для
+        вебтестів (опція доступна лише разом із Playwright; оберіть RestSharp).
+  mstest:
+    details:
+      en: >-
+        Why chosen: the same library as the Playwright web engine, so one package and one version serve UI and API
+        tests, and an API check can share cookies and login state with a browser test. An API request starts no browser.
+        What is generated: Support/ApiBaseTest.cs (an APIRequestContext with the base URL from the settings, created in
+        [TestInitialize] and disposed in [TestCleanup]), Api/PlaywrightUsersClient.cs and the tests under Tests/Api. The
+        version always follows the Playwright option. MIT. When not: you do not use Playwright for web tests (it is
+        offered only next to Playwright; choose RestSharp).
+      uk: >-
+        Чому обирають: та сама бібліотека, що й вебрушій Playwright, тож один пакет і одна версія обслуговують UI- та
+        API-тести, а API-перевірка може ділити cookies і стан входу з тестом у браузері. Запит до API не запускає
+        браузер. Що генерується: Support/ApiBaseTest.cs (APIRequestContext з базовою URL-адресою з налаштувань, який
+        створюється в [TestInitialize] і звільняється в [TestCleanup]), Api/PlaywrightUsersClient.cs і тести в
+        Tests/Api. Версія завжди збігається з опцією Playwright. MIT. Коли не підходить: Playwright не використовується
+        для вебтестів (опція доступна лише разом із Playwright; оберіть RestSharp).
 status: active
 pricing:
   model: free
@@ -46,6 +79,21 @@ versions:
     nuget:
       - id: Microsoft.Playwright.NUnit
         version: 1.66.1
+    requiresAnyOf: [nunit]
+  - label: current
+    version: 1.66.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Playwright.Xunit.v3
+        version: 1.66.1
+    requiresAnyOf: [xunit-v3]
+  - label: current
+    version: 1.66.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Playwright.MSTest.v4
+        version: 1.66.1
+    requiresAnyOf: [mstest]
 # No template folder of its own: the client and the API tests are part of templates/csharp/core (has.playwrightApi).
 templates: []
 verifiedAt: "2026-12-21"

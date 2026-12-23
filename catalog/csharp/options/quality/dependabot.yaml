@@ -1,0 +1,63 @@
+id: dependabot
+step: quality
+group: updates
+name: Dependabot
+summary:
+  en: >-
+    Dependabot opens one grouped pull request a week with the minor and patch updates of the NuGet packages of
+    Directory.Packages.props, with a 3-day cooldown, also updates the .NET SDK of global.json within its major version,
+    and the actions of the GitHub Actions workflow when it is chosen, from .github/dependabot.yml.
+  uk: >-
+    Dependabot щотижня відкриває один згрупований pull request з мінорними й патч-оновленнями пакетів NuGet з
+    Directory.Packages.props, з паузою 3 дні після випуску, оновлює .NET SDK з global.json у межах мажорної версії, а
+    також дії workflow GitHub Actions, якщо його обрано, з файлу .github/dependabot.yml.
+details:
+  en: >-
+    Why chosen: Dependabot is built into GitHub, so the updates need no app and no token; it reads Central Package
+    Management (Directory.Packages.props) and global.json. What is generated: .github/dependabot.yml with the nuget
+    ecosystem at the root, one grouped pull request a week for the minor and patch updates, major updates apart, a
+    version only 3 days after its release (cooldown); the dotnet-sdk ecosystem for the SDK of global.json, without the
+    major versions (a new .NET is a migration of its own: TargetFramework, the CI images); and with GitHub Actions the
+    updates of the actions of the workflow. When not: the repository is not on GitHub, or the team wants the finer
+    rules and the dashboard of Renovate. Free, no paid plan.
+  uk: >-
+    Чому обирають: Dependabot вбудований у GitHub, тож оновленням не потрібні ні застосунок, ні токен; він читає
+    Central Package Management (Directory.Packages.props) і global.json. Що генерується: .github/dependabot.yml з
+    екосистемою nuget у корені, один згрупований pull request на тиждень з мінорними й патч-оновленнями, мажорні
+    окремо, версія — лише через 3 дні після випуску (cooldown); екосистема dotnet-sdk для SDK з global.json, без
+    мажорних версій (новий .NET — окрема міграція: TargetFramework, образи CI); а з GitHub Actions — оновлення дій
+    workflow. Коли не підходить: репозиторій не на GitHub, або команді потрібні тонші правила й панель Renovate.
+    Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: GitHub service; the generated configuration file belongs to your project.
+    uk: Сервіс GitHub; згенерований файл конфігурації належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [github]
+    reason:
+      en: >-
+        Dependabot version updates run only for repositories hosted on GitHub. With another host, untick Dependabot
+        in the Code quality step (Renovate is not offered for C# yet).
+      uk: >-
+        Оновлення версій Dependabot працюють лише для репозиторіїв на GitHub. З іншим хостингом зніміть позначку
+        Dependabot на кроці «Якість коду» (Renovate для C# поки не пропонується).
+    fixStep: vcs
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [quality-dependabot]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+  - https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories
+docsUrl: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+githubRepo: dependabot/dependabot-core

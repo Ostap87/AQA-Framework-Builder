@@ -1,0 +1,66 @@
+using {{cs.name}}.Config;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Chrome;
+using OpenQA.Selenium.Chromium;
+using OpenQA.Selenium.Edge;
+using OpenQA.Selenium.Firefox;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// Starts the browser of a test (Factory): the BROWSER variable picks chrome, edge or firefox (default
+/// "{{cs.browsers.first.webDriver}}"), headless unless HEADLESS=false, with the window size and locale of the settings. Selenium Manager, built
+/// into Selenium.WebDriver, finds the installed browser and downloads the matching driver on the first run.
+/// </summary>
+public static class DriverFactory
+{
+    /// <summary>The browser of this run: the BROWSER variable, or "{{cs.browsers.first.webDriver}}".</summary>
+    public static string Browser =>
+        Environment.GetEnvironmentVariable("BROWSER") is { Length: > 0 } name ? name.Trim().ToLowerInvariant() : {{json cs.browsers.first.webDriver}};
+
+    /// <summary>The browser window is hidden unless HEADLESS=false.</summary>
+    public static bool Headless =>
+        !string.Equals(Environment.GetEnvironmentVariable("HEADLESS"), "false", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A new browser; the caller quits it (Support/BaseTest.cs after every test).</summary>
+    public static IWebDriver Create() => Browser switch
+    {
+        "chrome" => new ChromeDriver(Chromium(new ChromeOptions())),
+        "edge" => new EdgeDriver(Chromium(new EdgeOptions())),
+        "firefox" => new FirefoxDriver(Firefox()),
+        _ => throw new InvalidOperationException($"BROWSER must be chrome, edge or firefox, not \"{Browser}\"."),
+    };
+
+    private static T Chromium<T>(T options)
+        where T : ChromiumOptions
+    {
+        var settings = TestSettings.Current;
+        if (Headless)
+        {
+            options.AddArgument("--headless=new");
+        }
+        options.AddArgument($"--window-size={settings.ViewportWidth},{settings.ViewportHeight}");
+        options.AddArgument($"--lang={settings.Locale}");
+        if (Environment.GetEnvironmentVariable("CI") is { Length: > 0 })
+        {
+            // CI containers run as root with a small /dev/shm: Chrome and Edge need these two flags there.
+            options.AddArgument("--no-sandbox");
+            options.AddArgument("--disable-dev-shm-usage");
+        }
+        return options;
+    }
+
+    private static FirefoxOptions Firefox()
+    {
+        var settings = TestSettings.Current;
+        var options = new FirefoxOptions();
+        if (Headless)
+        {
+            options.AddArgument("-headless");
+        }
+        options.AddArgument($"--width={settings.ViewportWidth}");
+        options.AddArgument($"--height={settings.ViewportHeight}");
+        options.SetPreference("intl.accept_languages", settings.Locale);
+        return options;
+    }
+}

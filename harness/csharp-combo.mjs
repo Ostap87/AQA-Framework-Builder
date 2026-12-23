@@ -130,9 +130,33 @@ export function testProjectDirs(projectDir, list = (d) => readdirSync(d, { withF
 }
 
 /**
+ * The `dotnet test --filter` of the smoke tests (plan 10b): MSTest's `[TestCategory("Smoke")]` is the property
+ * TestCategory, NUnit's `[Category]` and xUnit's `[Trait("Category", ...)]` the property Category.
+ */
+export function csharpSmokeFilter(choices) {
+  return (choices?.runner ?? []).includes('mstest') ? 'TestCategory=Smoke' : 'Category=Smoke';
+}
+
+/** The web tests drive the browser through Selenium WebDriver (plan 10b). */
+export function usesSelenium(choices) {
+  return (choices?.web ?? []).includes('selenium');
+}
+
+/**
+ * The BROWSER of the main runs of a Selenium combo (the variable DriverFactory reads): BROWSER when set, else the
+ * installed browser of PW_CHANNEL (msedge: edge, chrome: chrome), else undefined (DriverFactory's default, the first
+ * browser of the browsers step).
+ */
+export function seleniumBrowser(env) {
+  if (env.BROWSER) return env.BROWSER;
+  return { msedge: 'edge', chrome: 'chrome' }[env.PW_CHANNEL ?? ''];
+}
+
+/**
  * The Playwright browsers the harness installs for the browser runs of a combo (firefox, webkit: the browsers step's
  * choices without an installed channel). They are downloaded only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1;
- * elsewhere the runs are skipped with a note: a developer machine runs the installed Edge only.
+ * elsewhere the runs are skipped with a note: a developer machine runs the installed Edge only. A Selenium combo runs
+ * Firefox (BROWSER=firefox) under the same rule: Selenium Manager downloads it when it is not installed.
  */
 export function csharpBrowserRuns(choices) {
   const names = { firefox: 'firefox', webkit: 'webkit' };

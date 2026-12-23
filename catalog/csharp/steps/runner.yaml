@@ -12,5 +12,29 @@ learn:
     Тестовий фреймворк знаходить тестові методи, запускає їх і повідомляє, що пройшло, а що впало. Атрибути позначають
     клас як тести ([TestFixture]), метод як тест ([Test]), а швидку перевірку як smoke ([Category("Smoke")]); dotnet
     test запускає їх через VSTest-адаптер фреймворку й пише результати у форматах TRX і JUnit XML.
+textsWith:
+  xunit-v3:
+    learn:
+      en: >-
+        A test framework finds the test methods, runs them and reports what passed and what failed. In xUnit.net a
+        method is a test ([Fact], or [Theory] with data) and a fast check carries the Smoke trait
+        ([Trait("Category", "Smoke")]); dotnet test runs them through the VSTest adapter of the framework and writes TRX
+        and JUnit XML results.
+      uk: >-
+        Тестовий фреймворк знаходить тестові методи, запускає їх і повідомляє, що пройшло, а що впало. У xUnit.net метод
+        — це тест ([Fact] або [Theory] з даними), а швидка перевірка має трейт Smoke ([Trait("Category", "Smoke")]);
+        dotnet test запускає їх через VSTest-адаптер фреймворку й пише результати у форматах TRX і JUnit XML.
+  mstest:
+    learn:
+      en: >-
+        A test framework finds the test methods, runs them and reports what passed and what failed. Attributes mark a
+        class as tests ([TestClass]), a method as a test ([TestMethod]) and a fast check as smoke
+        ([TestCategory("Smoke")]); dotnet test runs them through the VSTest adapter of the framework and writes TRX and
+        JUnit XML results.
+      uk: >-
+        Тестовий фреймворк знаходить тестові методи, запускає їх і повідомляє, що пройшло, а що впало. Атрибути
+        позначають клас як тести ([TestClass]), метод як тест ([TestMethod]), а швидку перевірку як smoke
+        ([TestCategory("Smoke")]); dotnet test запускає їх через VSTest-адаптер фреймворку й пише результати у форматах
+        TRX і JUnit XML.
 select: single
 required: true

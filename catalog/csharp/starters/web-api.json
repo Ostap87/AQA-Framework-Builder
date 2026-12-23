@@ -1,0 +1,64 @@
+{
+  "id": "web-api",
+  "order": 0,
+  "title": {
+    "en": "Web UI + API",
+    "uk": "Web UI + API"
+  },
+  "summary": {
+    "en": "The catalog defaults: Playwright browser tests and the RestSharp API client on NUnit, with AwesomeAssertions, Bogus test data, Microsoft.Extensions.Configuration and DotNetEnv settings, Serilog logging, Allure reports, dotnet format, Dependabot, gitleaks, ADRs and a GitHub Actions workflow, as a framework library and a web and an API test project on .NET 10.",
+    "uk": "Типові вибори каталогу: браузерні тести Playwright і API-клієнт RestSharp на NUnit, з AwesomeAssertions, тестовими даними Bogus, налаштуваннями Microsoft.Extensions.Configuration і DotNetEnv, логуванням Serilog, звітами Allure, dotnet format, Dependabot, gitleaks, ADR і workflow GitHub Actions, як бібліотека фреймворку та веб- і API-проєкт тестів на .NET 10."
+  },
+  "harnessCombo": "cs-starter-web-api-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "dependabot",
+      "gitleaks"
+    ],
+    "infrastructure": [],
+    "learning": []
+  }
+}

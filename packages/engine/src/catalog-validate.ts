@@ -716,6 +716,19 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         ...at('step', step.id, '/required'),
       });
     }
+    // The implicit default is what an empty step means, so the step must be able to stay empty and hold one choice, and
+    // no option may be pre-selected next to it (plan y4b).
+    if (step.implicitDefault !== undefined) {
+      const preselected = defaults.filter((o) => o.status !== 'hidden').map((o) => o.id);
+      const problems = [
+        step.select !== 'single' ? 'implicitDefault needs a single-select step' : null,
+        step.required ? 'implicitDefault needs an optional step: a required step always has a chosen option' : null,
+        preselected.length > 0 ? `implicitDefault competes with the default option ${preselected.join(', ')}` : null,
+      ];
+      for (const message of problems) {
+        if (message !== null) issues.push({ stepId: step.id, message, ...at('step', step.id, '/implicitDefault') });
+      }
+    }
     // An always-included item is listed only while its appliesWhen options are chosen, so they (and its noneOf options)
     // must exist; its min and its examples options must fit its anyOf, and noneOf must not overlap anyOf.
     (step.defaults ?? []).forEach((item, di) => {

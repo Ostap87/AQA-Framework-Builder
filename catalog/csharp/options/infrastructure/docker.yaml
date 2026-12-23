@@ -12,14 +12,14 @@ summary:
 details:
   en: >-
     Why chosen: the same image runs the tests on a laptop and in any CI. What is generated: Dockerfile (FROM
-    mcr.microsoft.com/dotnet/sdk:10.0, the restore layer cached by Directory.Packages.props, dotnet build, then pwsh
+    mcr.microsoft.com/dotnet/sdk:10.0-noble, the restore layer cached by Directory.Packages.props, dotnet build, then pwsh
     playwright.ps1 install --with-deps chromium, the smoke run by default), .dockerignore (no bin, obj, results or .env
     files in the image), compose.yaml (docker compose run --rm tests) and a README section. Docker Engine is
     Apache-2.0; Docker Desktop needs a paid subscription in larger companies. When not: the tests run only on build
     agents that already have the SDK and the browsers, or containers are not allowed.
   uk: >-
     Чому обирають: той самий образ запускає тести на ноутбуці й у будь-якому CI. Що генерується: Dockerfile (FROM
-    mcr.microsoft.com/dotnet/sdk:10.0, шар restore, кешований за Directory.Packages.props, dotnet build, далі pwsh
+    mcr.microsoft.com/dotnet/sdk:10.0-noble, шар restore, кешований за Directory.Packages.props, dotnet build, далі pwsh
     playwright.ps1 install --with-deps chromium, за замовчуванням — smoke-запуск), .dockerignore (без bin, obj,
     результатів і файлів .env в образі), compose.yaml (docker compose run --rm tests) і розділ README. Docker Engine —
     Apache-2.0; Docker Desktop у великих компаніях потребує платної підписки. Коли не підходить: тести запускаються лише

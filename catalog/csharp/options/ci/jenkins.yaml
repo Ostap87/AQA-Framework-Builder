@@ -1,0 +1,50 @@
+id: jenkins
+step: ci
+name: Jenkins (declarative pipeline)
+summary:
+  en: >-
+    A declarative Jenkinsfile for a Linux agent with the .NET SDK of global.json: dotnet restore and build, the chosen
+    browsers through playwright.ps1 when Playwright browser tests are chosen (the agent needs PowerShell and their
+    system libraries, installed once; Selenium needs Google Chrome on the agent), dotnet format when chosen and the
+    smoke tests with JUnit XML results. Reports are archived.
+  uk: >-
+    Декларативний Jenkinsfile для Linux-агента з .NET SDK з global.json: dotnet restore і build, обрані браузери через
+    playwright.ps1, якщо обрано браузерні тести Playwright (агенту потрібні PowerShell і їхні системні бібліотеки,
+    встановлені один раз; Selenium потребує Google Chrome на агенті), dotnet format, якщо його обрано, і smoke-тести з
+    результатами JUnit XML. Звіти архівуються.
+details:
+  en: >-
+    Why chosen: Jenkins is the self-hosted CI many companies already run, and it works with every code host. The agent
+    needs the .NET SDK of global.json on its PATH. When not: you have no Jenkins server (a hosted CI needs no
+    maintenance), or your agents run Windows (the steps use sh). Jenkins is free and open source; you pay for the
+    servers.
+  uk: >-
+    Чому обирають: Jenkins — CI на власних серверах, який уже працює в багатьох компаніях і підходить до будь-якого
+    хостингу коду. Агенту потрібен .NET SDK з global.json у PATH. Коли не підходить: сервера Jenkins немає (хмарний CI
+    не потребує обслуговування) або агенти працюють на Windows (кроки використовують sh). Jenkins безкоштовний і
+    відкритий; платите лише за сервери.
+status: active
+pricing:
+  model: free
+  note:
+    en: Free and open source; you run and pay for the controller and agents.
+    uk: Безкоштовний і відкритий; контролер і агенти ви запускаєте й оплачуєте самі.
+license:
+  spdx: MIT
+  note:
+    en: Jenkins core is MIT; the generated Jenkinsfile belongs to your project.
+    uk: Ядро Jenkins — MIT; згенерований Jenkinsfile належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.580.3
+    artifacts: []
+templates: [ci-jenkins]
+verifiedAt: "2026-12-21"
+sourceUrls:
+  - https://updates.jenkins.io/stable/latestCore.txt
+  - https://www.jenkins.io/doc/book/pipeline/syntax/
+  - https://learn.microsoft.com/en-us/dotnet/core/install/linux
+  - https://playwright.dev/dotnet/docs/ci
+docsUrl: https://www.jenkins.io/doc/book/pipeline/syntax/

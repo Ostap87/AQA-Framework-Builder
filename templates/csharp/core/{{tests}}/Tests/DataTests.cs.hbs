@@ -13,15 +13,23 @@ namespace {{cs.name}}.Tests;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class DataTests
 {
 {{#if has.dataJson}}
+{{#if cs.xunit}}
+    public static TheoryData<User> UsersFromJson() => new(TestDataLoader.Load<User[]>("users.json"));
+{{else if cs.mstest}}
+    public static IEnumerable<User> UsersFromJson() => TestDataLoader.Load<User[]>("users.json");
+{{else}}
     private static IEnumerable<TestCaseData> UsersFromJson() =>
         TestDataLoader.Load<User[]>("users.json").Select(user => new TestCaseData(user).SetArgDisplayNames(user.Username));
+{{/if}}
 
 {{/if}}
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -36,6 +44,19 @@ public sealed class DataTests
         first.Password.Should().NotBeEmpty();
         second.Username.Should().Be("second");
         second.Email.Should().NotBe(first.Email);
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.False(string.IsNullOrWhiteSpace(first.Username)),
+            () => Assert.Contains("@", first.Email, StringComparison.Ordinal),
+            () => Assert.NotEmpty(first.Password),
+            () => Assert.Equal("second", second.Username),
+            () => Assert.NotEqual(first.Email, second.Email));
+{{else if cs.mstest}}
+        Assert.IsFalse(string.IsNullOrWhiteSpace(first.Username));
+        Assert.Contains("@", first.Email);
+        Assert.IsFalse(string.IsNullOrEmpty(first.Password));
+        Assert.AreEqual("second", second.Username);
+        Assert.AreNotEqual(first.Email, second.Email);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -49,16 +70,36 @@ public sealed class DataTests
     }
 {{#if has.dataJson}}
 
+{{#if cs.xunit}}
+    {{{cs.attrs.theory}}}
+    [MemberData(nameof(UsersFromJson))]
+{{else if cs.mstest}}
+    {{{cs.attrs.theory}}}
+    [DynamicData(nameof(UsersFromJson))]
+{{else}}
     [TestCaseSource(nameof(UsersFromJson))]
+{{/if}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
     public void JsonUsersAreComplete(User user)
     {
+{{#unless cs.nunit}}
+        ArgumentNullException.ThrowIfNull(user);
+{{/unless}}
 {{#if has.awesomeAssertions}}
         user.Username.Should().NotBeNullOrWhiteSpace();
         user.Email.Should().EndWith("@example.com");
         user.Password.Should().NotBeEmpty();
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.False(string.IsNullOrWhiteSpace(user.Username)),
+            () => Assert.EndsWith("@example.com", user.Email, StringComparison.Ordinal),
+            () => Assert.NotEmpty(user.Password));
+{{else if cs.mstest}}
+        Assert.IsFalse(string.IsNullOrWhiteSpace(user.Username));
+        Assert.EndsWith("@example.com", user.Email);
+        Assert.IsFalse(string.IsNullOrEmpty(user.Password));
 {{else}}
         using (Assert.EnterMultipleScope())
         {
