@@ -12,7 +12,7 @@
 {{/if}}
 {{/if}}
 {{#if cs.selenium}}
-# The WebDriver tests use the browsers of the ubuntu-latest image ({{cs.browsers.title}}); Selenium Manager downloads the drivers.
+# The WebDriver tests use the browsers of the ubuntu-24.04 image ({{cs.browsers.title}}); Selenium Manager downloads the drivers.
 {{/if}}
 trigger: none
 
@@ -47,7 +47,7 @@ parameters:
       - full
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04
 
 variables:
   ENV: $\{{ parameters.env }}

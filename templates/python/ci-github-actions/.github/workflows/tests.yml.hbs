@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 {{#if (or has.xray has.zephyrScale has.testrail)}}
     outputs:
       # success when the JUnit report was uploaded for the tms-upload job.
@@ -76,7 +76,7 @@ jobs:
 {{/if}}
 {{#if py.browsers.webDriver}}
 
-      # The WebDriver tests use the Google Chrome of the ubuntu-latest image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
+      # The WebDriver tests use the Google Chrome of the ubuntu-24.04 image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 {{#if has.ruff}}
 
@@ -253,7 +253,7 @@ jobs:
   tms-upload:
     needs: tests
     if: $\{{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.tests.outputs.junit == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions: {}
     env:
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
@@ -351,7 +351,7 @@ jobs:
 {{/if}}
   nonfunctional:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
     steps:
@@ -370,7 +370,7 @@ jobs:
 {{/if}}
 {{#if ciWebDriverA11y}}
 
-      # The axe-core checks of the WebDriver tests (a11y marker) use the Google Chrome of the ubuntu-latest image.
+      # The axe-core checks of the WebDriver tests (a11y marker) use the Google Chrome of the ubuntu-24.04 image.
 {{/if}}
 {{#if has.pipAudit}}
 
@@ -408,7 +408,7 @@ jobs:
   # SonarQube Server (none: SonarQube Cloud, which also needs the SONAR_ORGANIZATION variable); SONAR_PROJECT_KEY is optional.
   sonar:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # HAS_SONAR tells the steps whether the secret exists; the token itself reaches only the analysis step.
     env:
       HAS_SONAR: $\{{ secrets.SONAR_TOKEN != '' }}
@@ -449,7 +449,7 @@ jobs:
   # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
   secrets:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # A hung scan stops here instead of after GitHub's six hours.
     timeout-minutes: 10
     steps:
@@ -480,7 +480,7 @@ jobs:
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read

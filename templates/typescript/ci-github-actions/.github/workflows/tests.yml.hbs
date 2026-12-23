@@ -48,7 +48,7 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
@@ -324,7 +324,7 @@ jobs:
   # SonarQube Server (none: SonarQube Cloud, which also needs the SONAR_ORGANIZATION variable); SONAR_PROJECT_KEY is optional.
   sonar:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
       SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
@@ -374,7 +374,7 @@ jobs:
   # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
   secrets:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # A hung scan stops here instead of after GitHub's six hours.
     timeout-minutes: 10
     steps:
@@ -399,7 +399,7 @@ jobs:
   # failed one too, and the reports of every tool are kept.
   nonfunctional:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
 {{#if (or has.lighthouse has.artillery)}}
@@ -548,7 +548,7 @@ jobs:
   # later fail the job.
   visual:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble
     env:
@@ -661,7 +661,7 @@ jobs:
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read

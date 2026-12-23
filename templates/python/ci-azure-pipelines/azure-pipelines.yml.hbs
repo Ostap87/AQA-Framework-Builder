@@ -61,7 +61,7 @@ parameters:
 {{/if}}
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04
 
 variables:
   ENV: $\{{ parameters.env }}
@@ -98,7 +98,7 @@ jobs:
 {{/if}}
 {{#if py.browsers.webDriver}}
 
-      # The WebDriver tests use the Google Chrome of the ubuntu-latest image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
+      # The WebDriver tests use the Google Chrome of the ubuntu-24.04 image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 {{#if (or has.ruff has.mypy extraChecks.length)}}
 
@@ -253,7 +253,7 @@ jobs:
 {{/if}}
 {{#if ciWebDriverA11y}}
 
-      # The axe-core checks of the WebDriver tests (a11y marker) use the Google Chrome of the ubuntu-latest image.
+      # The axe-core checks of the WebDriver tests (a11y marker) use the Google Chrome of the ubuntu-24.04 image.
 {{/if}}
 
       # Each check runs even when an earlier one failed; the step fails if any did.

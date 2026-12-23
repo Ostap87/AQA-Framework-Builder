@@ -2212,7 +2212,7 @@ when the `SONAR_TOKEN` CI/CD variable exists (mark it masked).{{/if}}
 {{/if}}
 {{#if has.azurePipelines}}
 
-Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-latest` agents with JDK {{javaVersion}} and a Maven cache.
+Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-24.04` agents with JDK {{javaVersion}} and a Maven cache.
 Create the pipeline from the existing YAML file (Pipelines > New pipeline):
 
 - every pull request into any branch: the smoke suite against `{{defaultEnv}}` (for Azure Repos add a build validation

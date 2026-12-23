@@ -48,7 +48,7 @@ jobs:
 {{#if cs.browsers.matrix}}
     name: tests ($\{{ matrix.browser }})
 {{/if}}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # A hung run stops here instead of after GitHub's six hours.
     timeout-minutes: 30
 {{#if cs.browsers.matrix}}
@@ -207,7 +207,7 @@ jobs:
   # does not copy, or a base image Playwright cannot install the browsers on, fails here.
   docker:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -228,7 +228,7 @@ jobs:
   # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
   secrets:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # A hung scan stops here instead of after GitHub's six hours.
     timeout-minutes: 10
     steps:
