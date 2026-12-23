@@ -560,7 +560,7 @@ describe('resolve', () => {
         spdx: 'GPL-2.0-only WITH Universal-FOSS-exception-1.0',
         restrictive: true,
       });
-      expect(get('oracle')?.license).toMatchObject({ spdx: 'LicenseRef-Oracle-FUTC', restrictive: true });
+      expect(get('oracle')?.license).toMatchObject({ spdx: 'LicenseRef-Oracle-Free-Distribution-Hosting-Use', restrictive: true });
     });
   });
 });

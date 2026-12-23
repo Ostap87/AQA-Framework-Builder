@@ -3,23 +3,36 @@ step: db
 name: Oracle Database
 summary:
   en: >-
-    The Oracle JDBC driver ojdbc17 23.26.4.0.0 (Java 17). Set DB_URL to an Oracle Database for stage or prod. It is free to use under the Oracle Free Use Terms and Conditions.
+    The Oracle JDBC driver ojdbc17 23.26.4.0.0 (Java 17). Set DB_URL to an Oracle Database for stage or prod. It is free to use under the Oracle Free Distribution, Hosting, and Use Terms and Conditions.
   uk: >-
-    JDBC-драйвер Oracle ojdbc17 23.26.4.0.0 (Java 17). Для stage чи prod вкажіть у DB_URL базу Oracle Database. Безкоштовний за умовами Oracle Free Use Terms and Conditions.
+    JDBC-драйвер Oracle ojdbc17 23.26.4.0.0 (Java 17). Для stage чи prod вкажіть у DB_URL базу Oracle Database. Безкоштовний за умовами Oracle Free Distribution, Hosting, and Use Terms and Conditions.
 details:
   en: >-
-    Why chosen: the official Oracle driver, published on Maven Central. It is free to use under the Oracle Free Use Terms and Conditions (FUTC), which is not an open-source license, so it is marked restrictive. All of its dependencies are optional. When not: your policy requires an OSI-approved license.
+    Why chosen: the official Oracle driver, published on Maven Central. It is free to use under the Oracle Free Distribution, Hosting, and Use Terms and Conditions, which is not an open-source license, so it is marked restrictive. All of its dependencies are optional. When not: your policy requires an OSI-approved license.
   uk: >-
-    Чому обирають: офіційний драйвер Oracle, опублікований у Maven Central. Безкоштовний за умовами Oracle Free Use Terms and Conditions (FUTC) — це не ліцензія відкритого коду, тому позначений як обмежувальний. Усі його залежності необов'язкові. Коли не підходить: ваша політика вимагає ліцензії, схваленої OSI.
+    Чому обирають: офіційний драйвер Oracle, опублікований у Maven Central. Безкоштовний за умовами Oracle Free Distribution, Hosting, and Use Terms and Conditions — це не ліцензія відкритого коду, тому позначений як обмежувальний. Усі його залежності необов'язкові. Коли не підходить: ваша політика вимагає ліцензії, схваленої OSI.
 status: active
 pricing:
   model: free
 license:
-  spdx: LicenseRef-Oracle-FUTC
+  spdx: LicenseRef-Oracle-Free-Distribution-Hosting-Use
   restrictive: true
   note:
-    en: Oracle Free Use Terms and Conditions (FUTC), not an SPDX-listed license; read the terms before use.
-    uk: Oracle Free Use Terms and Conditions (FUTC) — ліцензія не з переліку SPDX; прочитайте умови перед використанням.
+    en: >-
+      Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (META-INF/license.txt of the jar; the
+      published artifact metadata still names the Oracle Free Use Terms and Conditions), not an SPDX-listed or open-source license. You may use,
+      host and redistribute the unmodified driver, also inside a paid product that adds substantial value, if every
+      distribution includes a copy of the license, you charge no extra fee for the driver, keep Oracle's notices, comply
+      with export control laws and do not modify, reverse engineer or decompile it. Read the terms before use: META-INF/license.txt in
+      https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/23.26.4.0.0/ojdbc17-23.26.4.0.0.jar
+    uk: >-
+      Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (META-INF/license.txt у jar; опубліковані
+      метадані артефакту досі називають Oracle Free Use Terms and Conditions) — не з переліку SPDX і не ліцензія відкритого коду. Незмінний
+      драйвер можна використовувати, хостити й поширювати, зокрема в платному продукті, що додає суттєву цінність,
+      якщо кожне поширення містить копію ліцензії, за драйвер не береться додаткова плата, позначки Oracle збережено,
+      дотримано законів про експортний контроль, а драйвер не змінюють, не декомпілюють і не досліджують зворотною
+      розробкою. Прочитайте умови перед використанням:
+      META-INF/license.txt у https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/23.26.4.0.0/ojdbc17-23.26.4.0.0.jar
 constraints:
   - type: requiresAnyOf
     options: [jdbc, spring-jdbc, jdbi, mybatis, hibernate]
@@ -39,5 +52,6 @@ versions:
 verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/maven-metadata.xml
-  - https://www.oracle.com/downloads/licenses/oracle-free-license.html
+  - https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/23.26.4.0.0/ojdbc17-23.26.4.0.0.pom
+  - https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/23.26.4.0.0/ojdbc17-23.26.4.0.0.jar
 docsUrl: https://docs.oracle.com/en/database/oracle/oracle-database/23/jjdbc/
