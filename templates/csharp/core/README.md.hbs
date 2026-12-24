@@ -412,6 +412,12 @@ The WebDriver tests need installed browsers:
 The secret scan job downloads a pinned gitleaks release (checksum checked) and scans the whole git history{{#if has.githubActions}} on pull
 requests and manual runs{{/if}}.
 {{/if}}
+{{#if has.azureRepos}}
+
+Azure Repos keeps reviewers by path in branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a CODEOWNERS file: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) and
+require a minimum number of reviewers on the main branch there as well.
+{{/if}}
 {{/if}}
 
 ## Technology stack

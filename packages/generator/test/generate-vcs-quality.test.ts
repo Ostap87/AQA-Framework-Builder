@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { applyRequiredDefaults, defaultSelection, evaluate, resolve, validateSelection } from '@fb/engine';
+import { applyRequiredDefaults, defaultSelection, evaluate, parseSelectionDocument, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import { versionProperties } from '../src/pom.ts';
@@ -105,6 +106,39 @@ describe('Version control step', () => {
     expect(bitbucket).toContain('# /bitbucket-pipelines.yml   @your-workspace/qa-leads');
     const github = text(treeOf({ vcs: ['github'], ci: ['github-actions'] }), '.github/CODEOWNERS');
     expect(github.match(/\/\.github\//g)).toHaveLength(1);
+  });
+
+  // C-9, N-7, N-8 and the Azure Repos note in every language.
+  it.each([
+    ['java', 'ci-bitbucket-pipelines-java17-single'],
+    ['typescript', 'ts-defaults-node24-single'],
+    ['python', 'py-defaults-single'],
+    ['csharp', 'cs-defaults-single'],
+  ])('%s: CODEOWNERS owns the CI files and .gitleaks.toml; Azure Repos points at the reviewer policy', async (language, combo) => {
+    const root = join(import.meta.dirname, '../../..');
+    const langCatalog = await loadCatalogFromDir(join(root, 'catalog', language));
+    const parsed = parseSelectionDocument(readFileSync(join(root, 'harness', 'combos', `${combo}.json`), 'utf8'));
+    if (!parsed.ok) throw new Error(`${combo}: ${parsed.error.en}`);
+    const langTree = (choices: Record<string, string[]>) => {
+      const selection = { ...parsed.selection, choices: { ...parsed.selection.choices, ...choices } };
+      return generate(resolve(langCatalog, selection), fsTemplateSource(join(root, 'templates', language)), META);
+    };
+    const quality = (parsed.selection.choices['quality'] ?? []).filter((id) => id !== 'gitleaks' && id !== 'dependabot');
+
+    const github = text(langTree({ vcs: ['github'], ci: ['github-actions'], quality: [...quality, 'gitleaks'] }), '.github/CODEOWNERS');
+    expect(github).toContain('a private repository needs GitHub Pro, Team or Enterprise');
+    expect(github).toContain('# /.gitleaks.toml            @your-org/qa-leads');
+    const gitlab = text(langTree({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: [...quality, 'gitleaks'] }), '.gitlab/CODEOWNERS');
+    expect(gitlab).toContain('# /.gitlab-ci.yml            @your-group/qa-leads');
+    expect(gitlab).toContain('# /.gitleaks.toml            @your-group/qa-leads');
+    const bitbucket = text(langTree({ vcs: ['bitbucket'], ci: ['bitbucket-pipelines'], quality }), '.bitbucket/CODEOWNERS');
+    expect(bitbucket).toContain('# /bitbucket-pipelines.yml   @your-workspace/qa-leads');
+    expect(bitbucket).not.toContain('.gitleaks.toml');
+
+    const azure = text(langTree({ vcs: ['azure-repos'], ci: ['azure-pipelines', 'jenkins'], quality }), 'README.md');
+    expect(azure).toContain('Automatically\nincluded reviewers)');
+    expect(azure).toContain('(`/azure-pipelines.yml` and `/Jenkinsfile`)');
+    expect(text(langTree({ vcs: ['github'], ci: ['github-actions'], quality }), 'README.md')).not.toContain('included reviewers');
   });
 
   it('GitHub Actions and Dependabot need GitHub; the fix points at the Version control step', () => {

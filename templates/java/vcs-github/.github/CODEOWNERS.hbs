@@ -1,4 +1,5 @@
 # Code owners: GitHub requests a review from the owners of the paths a pull request changes.
+# They work in public repositories on GitHub Free; a private repository needs GitHub Pro, Team or Enterprise.
 # Replace the placeholders with your team's GitHub handles or teams, then remove the "#" in front of the rules.
 # The last matching line wins. https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 #
@@ -21,6 +22,9 @@
 {{/if}}
 {{#if has.circleci}}
 # /.circleci/                @your-org/qa-leads
+{{/if}}
+{{#if has.gitleaks}}
+# /.gitleaks.toml            @your-org/qa-leads
 {{/if}}
 {{#if has.gradle}}
 # *.gradle.kts               @your-org/qa-leads

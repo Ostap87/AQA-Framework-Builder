@@ -1535,6 +1535,12 @@ The nightly full run starts the Stagehand tests in Google Chrome{{#if (or has.gi
 {{#if (or has.stagehand has.browserUse)}}
 The CI never runs the `ai` tests: they call an LLM and cost tokens (see "AI browser tests").
 {{/if}}
+{{#if has.azureRepos}}
+
+Azure Repos keeps reviewers by path in branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a CODEOWNERS file: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) and
+require a minimum number of reviewers on the main branch there as well.
+{{/if}}
 
 {{/if}}
 {{#if (or has.docker has.podman)}}
