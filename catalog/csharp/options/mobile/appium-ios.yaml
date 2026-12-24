@@ -30,6 +30,16 @@ details:
     Серверу Appium з драйвером XCUITest потрібна macOS з Xcode і симулятор чи пристрій (або хмара пристроїв). CI не
     запускає тестів на пристрої. Коли не підходить: у вас немає Mac і хмари пристроїв або застосунок тестують його
     розробники через XCUITest на Swift.
+textsWith:
+  reqnroll:
+    summary:
+      en: >-
+        Appium .NET client 9.1.0 for native iOS apps through the XCUITest driver: capabilities, a driver factory and
+        screen objects in Mobile/ of the framework, ready for the steps you add (Reqnroll generates no mobile
+        scenarios).
+      uk: >-
+        .NET-клієнт Appium 9.1.0 для нативних iOS-застосунків через драйвер XCUITest: capabilities, фабрика драйвера й
+        об'єкти екранів у Mobile/ фреймворку, готові для ваших кроків (мобільних сценаріїв Reqnroll не генерує).
 status: active
 pricing:
   model: free

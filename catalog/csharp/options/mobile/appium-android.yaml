@@ -40,6 +40,17 @@ details:
     Сервер Appium (npm i -g appium) і драйвер (appium driver install uiautomator2) ви встановлюєте самі, а також
     Android SDK та емулятор чи пристрій. CI не запускає тестів на пристрої. Коли не підходить: застосунок на Flutter,
     React Native чи .NET MAUI із власними засобами тестування або лише white-box тести Espresso всередині застосунку.
+textsWith:
+  reqnroll:
+    summary:
+      en: >-
+        Appium .NET client 9.1.0 for native Android apps through the UiAutomator2 driver: capabilities, a driver
+        factory and screen objects in Mobile/ of the framework, ready for the steps you add (Reqnroll generates no
+        mobile scenarios).
+      uk: >-
+        .NET-клієнт Appium 9.1.0 для нативних Android-застосунків через драйвер UiAutomator2: capabilities, фабрика
+        драйвера й об'єкти екранів у Mobile/ фреймворку, готові для ваших кроків (мобільних сценаріїв Reqnroll не
+        генерує).
 status: active
 pricing:
   model: free
