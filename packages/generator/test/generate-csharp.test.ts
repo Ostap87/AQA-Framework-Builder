@@ -519,6 +519,11 @@ describe('databases (plan 10d)', () => {
       expect(containers.match(/\.WithPassword\(NewPassword\(\)\)/g) ?? [], name).toHaveLength(builders.length - (redis ? 1 : 0));
       expect(containers, name).toContain('binding.HostIP = address;');
       expect(containers, name).toContain('return IPAddress.Loopback;');
+      // Ryuk is not on loopback: the remarks and the README say so (10d expert round 2, S-1).
+      const ryuk = 'listens on every interface of the Docker host without authentication and can remove Docker resources';
+      expect(containers.replace(/\s*\/\/\/\s*/g, ' '), name).toContain(ryuk);
+      const [, readme = ''] = files.find(([path]) => path === 'README.md') ?? [];
+      expect(readme.replace(/\s+/g, ' '), name).toContain(`Ryuk (the Testcontainers resource reaper) ${ryuk}`);
       // The start has its own deadline, the removal a short timeout of its own (10d-int expert N-1).
       expect(containers, name).toContain('using var deadline = new CancellationTokenSource(timeout);');
       expect(containers, name).toContain('await container.DisposeAsync().AsTask().WaitAsync(StopTimeout);');
@@ -548,11 +553,20 @@ describe('databases (plan 10d)', () => {
       'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'set -- --filter TestCategory!=Docker;',
       'cs-db-postgresql-ado-configured-single': 'then set --; else',
     };
+    // The suite descriptions name the filter of the full run (10d expert round 2, N-1).
+    const described: Record<string, string> = {
+      'cs-db-postgresql-dapper-dbup-tc-single': 'or full (dotnet test --filter Category!=Docker)',
+      'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'or full (dotnet test --filter Category!=Docker)',
+      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'or full (dotnet test --filter TestCategory!=Docker)',
+      'cs-db-postgresql-ado-configured-single': 'or full (dotnet test)',
+    };
     for (const [name, run] of Object.entries(full)) {
       const base = combo(name);
       for (const [ci, path] of Object.entries(files)) {
         const vcs = ci === 'github-actions' ? ['github'] : ci === 'gitlab-ci' ? ['gitlab'] : base.choices.vcs!;
-        expect(text(gen({ ...base, choices: { ...base.choices, ci: [ci], vcs } }), path), `${name} ${ci}`).toContain(run);
+        const generated = text(gen({ ...base, choices: { ...base.choices, ci: [ci], vcs } }), path);
+        expect(generated, `${name} ${ci}`).toContain(run);
+        expect(generated, `${name} ${ci}`).toContain(described[name]);
       }
     }
     const xunit = text(gen(combo('cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single')), 'README.md').replace(/\s+/g, ' ');
