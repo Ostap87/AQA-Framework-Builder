@@ -1146,7 +1146,8 @@ and fails with a clear error if another Playwright version changed it. Not maske
 response body, and the Playwright trace. With the default `trace: 'retain-on-failure'` the `trace.zip` of every failed
 test, and an HTML or blob report that contains it, hold the request headers with the token: keep `test-results/`,
 `playwright-report/` and `blob-report/` private, or turn the trace off for these tests with `test.use({ trace: 'off' })`
-at the top of the spec file. `{{pathOf "src/auth/authProviders.ts"}}`
+at the top of the spec file. `DEBUG=pw:api` prints the token too, in the console and in every report, even with the trace
+off: do not set it for these tests in CI. `{{pathOf "src/auth/authProviders.ts"}}`
 holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
 `AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with
