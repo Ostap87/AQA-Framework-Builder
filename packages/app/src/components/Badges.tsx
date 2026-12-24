@@ -11,6 +11,8 @@ interface BadgeSpec {
   note?: string;
 }
 
+const DEFAULT_BADGE: BadgeSpec = { kind: 'default', icon: '⭐', key: 'badge.default' };
+
 /**
  * Badges for an option: default, recommended for the domain (💡, plan 3l), paid / freemium, deprecated (+ note),
  * restrictive license (+ note), stale facts (+ age).
@@ -32,7 +34,7 @@ export function Badges({
   const t = useT();
   const lang = useContext(LangContext);
   const badges: BadgeSpec[] = [];
-  if (option.default === true) badges.push({ kind: 'default', icon: '⭐', key: 'badge.default' });
+  if (option.default === true) badges.push(DEFAULT_BADGE);
   if (recommendedFor !== undefined) {
     badges.push({ kind: 'recommended', icon: '💡', key: 'badge.recommended', vars: { domain: recommendedFor } });
   }
@@ -69,6 +71,15 @@ function BadgeView({ spec }: { spec: BadgeSpec }) {
   return (
     <span className={`badge badge-${spec.kind}`} role="img" aria-label={name}>
       <span className="badge-icon">{spec.icon}</span> {label}
+    </span>
+  );
+}
+
+/** The "Default" badge alone, for a step's implicit default (plan y4b), which is not an option. */
+export function DefaultBadge() {
+  return (
+    <span className="badges">
+      <BadgeView spec={DEFAULT_BADGE} />
     </span>
   );
 }

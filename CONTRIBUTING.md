@@ -73,6 +73,12 @@ A new step also needs `learn` (en and uk): one or two sentences that explain the
 such a tool. The wizard shows it in learning mode, and the generated `TUTORIAL.md` uses it to explain the chosen stack.
 Options need no tutorial text of their own, because their `summary` is reused.
 
+If the generator uses a tool even when nothing in an optional single-select step is chosen (Maven, npm, uv), describe
+that tool in the step's `implicitDefault`: `title`, `summary` (what the project gets), `license.spdx` and `docsUrl`.
+The wizard shows it as the first card, checked instead of "None". It is not an option and never gets into a selection,
+so no visible option of the step may have `default: true`. The generator does not read the field: extend
+`packages/generator/test/generate-implicit-default.test.ts`, which checks the text against the generated project.
+
 ### 4. Versions, verifiedAt and sources
 
 - `versions`: exactly one variant labelled `current`; `previous` and `newer` are optional alternatives. Each variant
