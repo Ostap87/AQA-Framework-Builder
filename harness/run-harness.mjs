@@ -197,12 +197,16 @@
 //   (pwsh; into HARNESS_PLAYWRIGHT_BROWSERS when set), only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1; a
 //   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
 //   HARNESS_DOCKER=1 the compose file and the image are checked as for TypeScript combos. `expect` keys: smokeTestsMin/Max,
-//   fullTestsMin/Max, fullRunExceedsSmoke, container.
+//   fullTestsMin/Max, fullRunExceedsSmoke, container, docker.
 //   Plan 10b: the smoke filter is TestCategory=Smoke with MSTest; with `multi` the licence audit covers every test project,
 //   the runs of the solution count the tests of all of them and their allure-results together, and the browser runs use the
 //   test project that has `playwright.ps1`. Selenium combos run with BROWSER (DriverFactory) from PW_CHANNEL (msedge: edge,
 //   else chrome) unless BROWSER is set; their Firefox smoke run (BROWSER=firefox, Selenium Manager downloads the browser
 //   when it is missing) follows the download rule above.
+//   Plan 10h: Directory.Build.props leaves the Docker and Cloud categories out of a run without filter, so the smoke and full
+//   runs never start a container or reach a paid service. `docker` must be set exactly when it leaves Docker out; with
+//   HARNESS_DOCKER=1 a further run (filter Category=Docker, TestCategory with MSTest, REQUIRE_DOCKER=1) must pass and execute
+//   at least one test, else it prints that the docker run was skipped. The Cloud tests never run in the harness.
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -211,7 +215,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
-  csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpGatedCategories, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
@@ -1558,6 +1562,24 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     const results = allureDirs.reduce((sum, dir) => sum + (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('-result.json')).length : 0), 0);
     if (results < full.executed) return fail(`allure-results holds ${results} results, fewer than the ${full.executed} tests of the full run (${allureDirs.join(', ')})`);
     counts.push('allure-results');
+  }
+  // Plan 10h: the Docker and Cloud tests stay out of the runs above (Directory.Build.props); the Docker ones run below.
+  const gated = csharpGatedCategories(readFileSync(join(projectDir, 'Directory.Build.props'), 'utf8'));
+  if (Boolean(expect?.docker) !== gated.includes('Docker')) {
+    return fail(`expect.docker must be set exactly when Directory.Build.props leaves Docker tests out (gated: ${gated.join(', ') || 'none'})`);
+  }
+  if (expect?.docker) {
+    if (RUN_DOCKER) {
+      const docker = await countedRun('docker', {
+        filter: csharpCategoryFilter(selection.choices, 'Docker'), settings: mainSettings, runEnv: { ...env, REQUIRE_DOCKER: '1' },
+      });
+      if (docker.failed) return docker.failed;
+      if (docker.executed === 0) return fail('the docker run executed no test');
+      counts.push(`docker: ${docker.executed} tests`);
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
+    }
   }
   const downloads = csharpBrowserRuns(selection.choices);
   if (downloads.length > 0 && selenium) {

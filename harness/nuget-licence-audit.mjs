@@ -5,7 +5,8 @@
 //   is enough; AND/WITH: every id must be allowed);
 // - a licence file (<license type="file">) passes only when its id and the SHA-256 of its normalised text are in
 //   LICENCE_FILES; a changed text in a new version fails the audit instead of passing silently;
-// - a package with neither (only a licence URL) fails unless its id and URL are in LICENCE_URLS.
+// - a package with neither (only a licence URL) fails unless its id, version and URL are in LICENCE_URLS, and, when the
+//   package ships the text, that text has the hash LICENCE_URLS names;
 // The graph is the TFM's resolved target, so a dependency group of another framework (the UAP10 group of
 // MSTest.TestAdapter that lists Microsoft.Testing.Extensions.Retry) never counts: the packages section of the assets file
 // lists the packages of every target and is not read.
@@ -46,8 +47,25 @@ export const LICENCE_FILES = {
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
 };
 
-/** Packages with only a licence URL: exact id (lower case) -> URL -> SPDX id (none is allowed today). */
-export const LICENCE_URLS = {};
+/**
+ * Packages with only a licence URL: exact id (lower case) -> { version, url, spdx }, plus { file, sha256 } when the
+ * package ships the text: then that file must have the hash of the text that was read (see LICENCE_FILES), so a changed
+ * text fails. An entry holds for the one version whose licence was read: these URLs point at the master branch of their
+ * repositories, so the text behind them may change without a new package and the offline audit cannot hash it; another
+ * version fails until its licence is read again.
+ * - system.security.cryptography.protecteddata 4.5.0 (plan 10h): Azure.Identity reaches it through
+ *   Microsoft.Identity.Client.Extensions.Msal; the URL is the MIT licence of the archived dotnet/corefx repository, and
+ *   the package ships that text as LICENSE.TXT.
+ */
+export const LICENCE_URLS = {
+  'system.security.cryptography.protecteddata': {
+    version: '4.5.0',
+    url: 'https://github.com/dotnet/corefx/blob/master/LICENSE.TXT',
+    spdx: 'MIT',
+    file: 'LICENSE.TXT',
+    sha256: 'ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b',
+  },
+};
 
 /** The text of a licence file as hashed: LF line ends, no trailing spaces, no leading or trailing blank lines. */
 export function normaliseLicenceText(text) {
@@ -179,10 +197,20 @@ export function auditPackage({ id, version }, readFile) {
       ? { id, version, licence: `${spdx} (file)` }
       : { id, version, licence: 'file', problem: `${id} ${version}: licence file ${licence.value} (SHA-256 ${sha256}) is not in the allow-list` };
   }
-  const spdx = LICENCE_URLS[id.toLowerCase()]?.[licence.value];
-  return spdx
-    ? { id, version, licence: `${spdx} (URL)` }
-    : { id, version, licence: 'URL', problem: `${id} ${version}: only a licence URL (${licence.value}), not in the allow-list` };
+  const known = LICENCE_URLS[id.toLowerCase()];
+  if (known === undefined || known.url !== licence.value) {
+    return { id, version, licence: 'URL', problem: `${id} ${version}: only a licence URL (${licence.value}), not in the allow-list` };
+  }
+  if (known.version !== version) {
+    return { id, version, licence: 'URL', problem: `${id} ${version}: licence URL read for ${known.version} only (LICENCE_URLS)` };
+  }
+  if (known.file === undefined) return { id, version, licence: `${known.spdx} (URL)` };
+  const text = readFile(known.file);
+  if (text === undefined) return { id, version, licence: 'URL', problem: `${id} ${version}: licence text ${known.file} is missing` };
+  const sha256 = licenceTextSha256(text);
+  return sha256 === known.sha256
+    ? { id, version, licence: `${known.spdx} (URL, ${known.file})` }
+    : { id, version, licence: 'URL', problem: `${id} ${version}: licence text ${known.file} (SHA-256 ${sha256}) is not the one read` };
 }
 
 /** Audits every package of the resolved graph; returns { packages, problems }. */

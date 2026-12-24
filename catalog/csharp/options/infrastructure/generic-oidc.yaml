@@ -1,0 +1,64 @@
+id: generic-oidc
+step: infrastructure
+group: auth
+name: Generic OIDC provider
+summary:
+  en: >-
+    Access tokens from any OpenID Connect provider (discovery) or any OAuth 2.0 token URL through the OIDC token client
+    on Duende.IdentityModel 8.1.0; every value comes from the AUTH_* variables, and a cloud test gets a real token.
+  uk: >-
+    Токени доступу від будь-якого постачальника OpenID Connect (discovery) або будь-якої URL токенів OAuth 2.0 через
+    OIDC-клієнт токенів на Duende.IdentityModel 8.1.0; усі значення беруться зі змінних AUTH_*, а хмарний тест отримує
+    справжній токен.
+details:
+  en: >-
+    Why chosen: the identity provider of the system under test has no preset here (for example Ping, ForgeRock,
+    Authentik or a company server), but it speaks OpenID Connect or OAuth 2.0. What is generated: Infra/Auth/
+    (ITokenClient, AuthProviders with the presets of the chosen providers, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER or
+    AUTH_TOKEN_URL, AUTH_CLIENT_ID, AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME and AUTH_PASSWORD,
+    https only unless AUTH_ALLOW_HTTP=1; a TokenCache renewed 30 seconds, at most half of the lifetime, before expiry;
+    BearerTokenHandler for HttpClient) and Tests/Infra/AuthTests.cs (unit tests against an in-process stub of the token
+    endpoint, no network; a token or secret is never printed), Infra/Auth/OidcTokenClient.cs, an empty preset (fill in
+    AUTH_ISSUER or AUTH_TOKEN_URL, AUTH_CLIENT_ID and the rest) and Tests/Infra/AuthCloudTests.cs (the Cloud category: a
+    real token of the provider of AUTH_PROVIDER; it fails without a test client, because the cloud run is chosen on
+    purpose). The password grant is deprecated (RFC 9700, section 2.4), removed in OAuth 2.1 and fails for users with
+    MFA or a federated login: prefer client credentials. When not: a preset of this group fits your provider.
+  uk: >-
+    Чому обирають: постачальник ідентичності системи під тестом не має тут набору (наприклад Ping, ForgeRock, Authentik
+    або сервер компанії), але підтримує OpenID Connect або OAuth 2.0. Що генерується: Infra/Auth/ (ITokenClient,
+    AuthProviders із наборами обраних постачальників, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER або AUTH_TOKEN_URL,
+    AUTH_CLIENT_ID, AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME і AUTH_PASSWORD, лише https, якщо не
+    задано AUTH_ALLOW_HTTP=1; TokenCache, що оновлюється за 30 секунд, щонайбільше за половину строку дії, до його
+    закінчення; BearerTokenHandler для HttpClient) і Tests/Infra/AuthTests.cs (модульні тести із заглушкою endpoint
+    токенів у тому ж процесі, без мережі; токен чи секрет ніколи не друкується), Infra/Auth/OidcTokenClient.cs, порожній
+    набір (заповніть AUTH_ISSUER або AUTH_TOKEN_URL, AUTH_CLIENT_ID та інше) і Tests/Infra/AuthCloudTests.cs (категорія
+    Cloud: справжній токен постачальника AUTH_PROVIDER; без тестового клієнта падає, бо хмарний запуск обирають
+    навмисно). Password grant застарілий (RFC 9700, розділ 2.4), вилучений з OAuth 2.1 і не працює для користувачів з
+    MFA або федеративним входом: обирайте client credentials. Коли не підходить: вашому постачальнику підходить набір
+    цієї групи.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: The provider is yours; the generated code uses Duende.IdentityModel (Apache-2.0) and belongs to your project.
+    uk: Постачальник — ваш; згенерований код використовує Duende.IdentityModel (Apache-2.0) і належить вашому проєкту.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 8.1.0
+    artifacts: []
+    nuget:
+      - id: Duende.IdentityModel
+        version: 8.1.0
+    taggedRuns: [cloud]
+templates: [infra-base, infra-auth, infra-auth-oidc, infra-auth-cloud]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/Duende.IdentityModel/8.1.0
+  - https://openid.net/specs/openid-connect-discovery-1_0.html
+  - https://www.rfc-editor.org/rfc/rfc6749#section-4.4
+docsUrl: https://docs.duendesoftware.com/identitymodel/
+githubRepo: DuendeSoftware/foss
