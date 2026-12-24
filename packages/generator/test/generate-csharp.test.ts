@@ -587,4 +587,20 @@ describe('infrastructure (plan 10h)', () => {
     expect(env).not.toMatch(/^[A-Z_]+=/m);
     expect(text(gen(combo('cs-infra-playwright-nunit-single')), '.env.example')).toMatch(/^# BROWSERSTACK_ACCESS_KEY=$/m);
   });
+
+  it('documents the excluded categories, the Chromium browser of the cloud and the engine in the README (QA 10h F1, F2, F5)', () => {
+    const playwright = gen(combo('cs-infra-playwright-nunit-single'));
+    const readme = text(playwright, 'README.md');
+    expect(readme).toContain(
+      '| `dotnet test` | runs every test except the categories `Docker` and `Cloud`: run them with `dotnet test --filter Category=Docker` or `--filter Category=Cloud` (see "Docker and cloud tests") |',
+    );
+    for (const variable of ['BROWSERSTACK_BROWSER', 'TESTMU_BROWSER']) {
+      expect(readme).toContain(`\`${variable}\``);
+      expect(text(playwright, '.env.example')).toMatch(new RegExp(`^# ${variable}=$`, 'm'));
+    }
+    expect(readme).toContain('- **Engine**: Testcontainers takes the engine of `DOCKER_HOST`');
+    const selenium = gen(combo('cs-infra-selenium-xunit-single'));
+    expect(text(selenium, 'README.md')).not.toContain('BROWSERSTACK_BROWSER');
+    expect(text(selenium, '.env.example')).not.toContain('TESTMU_BROWSER');
+  });
 });

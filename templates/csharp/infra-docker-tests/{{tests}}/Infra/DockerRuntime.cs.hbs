@@ -11,7 +11,8 @@ namespace {{cs.name}}.Infra;
 /// The Docker engine of the tests that start containers (the category Docker: dotnet test --filter {{cs.attrs.category}}=Docker).
 /// Testcontainers finds the engine (DOCKER_HOST, Docker Desktop, the Podman socket). Without one a test is skipped on
 /// this machine and fails on a CI agent (CI, TF_BUILD, JENKINS_URL, TEAMCITY_VERSION or GITLAB_CI set) or with
-/// REQUIRE_DOCKER=1 (REQUIRE_DOCKER=0 skips there too), so a CI run never passes without its containers.
+/// REQUIRE_DOCKER=1 (REQUIRE_DOCKER=0 skips there too), so a CI job that runs this category never passes with every test
+/// skipped.
 /// </summary>
 public static class DockerRuntime
 {
