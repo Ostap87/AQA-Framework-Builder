@@ -129,4 +129,37 @@ describe('mergeLines (plan 8a)', () => {
       expect(result.lines).toEqual(build('both'));
     }
   });
+
+  it('merging a clean merge again changes nothing, also where repeated lines make the diff ambiguous (plan z2b)', () => {
+    // Found by the fuzz below: the diff base -> merged aligns the repeated lines differently from base -> theirs.
+    const base = L('00221110');
+    const theirs = L('02121110');
+    const merged = mergeLines(base, L('0022010'), theirs);
+    expect(merged).toEqual({ lines: L('0212010'), conflicts: 0 });
+    expect(mergeLines(base, merged.lines, theirs)).toEqual(merged);
+  });
+
+  it('is idempotent on random files with repeated lines (seeded fuzz, plan z2b)', () => {
+    const random = rng(7);
+    const line = () => `line ${Math.floor(random() * 12)}`;
+    const edit = (lines: string[]) =>
+      lines.flatMap((l) => {
+        if (random() >= 0.06) return [l];
+        const kind = Math.floor(random() * 3);
+        return kind === 0 ? [line()] : kind === 1 ? [] : [line(), l];
+      });
+    let clean = 0;
+    const changed: number[] = [];
+    for (let round = 0; round < 2000; round++) {
+      const base = Array.from({ length: 60 }, line);
+      const theirs = edit(base);
+      const first = mergeLines(base, edit(base), theirs);
+      if (first.conflicts > 0) continue;
+      clean++;
+      const second = mergeLines(base, first.lines, theirs);
+      if (second.conflicts > 0 || second.lines.join('\n') !== first.lines.join('\n')) changed.push(round);
+    }
+    expect(clean).toBeGreaterThan(1000);
+    expect(changed).toEqual([]);
+  });
 });

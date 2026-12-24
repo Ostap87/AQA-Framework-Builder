@@ -24,16 +24,18 @@ export interface BaseResult {
 /**
  * Picks the original generation among `candidates`: a candidate counts only when its framework-builder.json equals the
  * one on disk; the one with the most files equal to disk wins (the first on a tie); one with every file equal ends
- * the search.
+ * the search. Files equal to `theirs`, the generation the upgrade writes, only break ties: an upgrade that stopped
+ * half-way wrote them, so they would speak for a candidate equal to `theirs` and hide the files not updated yet.
  */
 export async function chooseBase(
   candidates: Iterable<BaseCandidate> | AsyncIterable<BaseCandidate>,
   ours: (path: string) => Promise<FileContent | undefined>,
+  theirs?: FileTree,
 ): Promise<BaseResult> {
   const stamp = await ours(STAMP_PATH);
   if (stamp === undefined) return { tree: null, source: null, reason: `${STAMP_PATH} is missing`, notes: [] };
   const notes: string[] = [];
-  let best: { tree: FileTree; label: string; score: number } | undefined;
+  let best: { tree: FileTree; label: string; old: number; score: number } | undefined;
   let tried = 0;
   for await (const candidate of candidates) {
     tried++;
@@ -50,12 +52,18 @@ export async function chooseBase(
       continue;
     }
     let score = 0;
+    let old = 0;
     for (const [path, file] of tree) {
       if (path === STAMP_PATH) continue;
       const disk = await ours(path);
-      if (disk !== undefined && equivalentContent(file.content, disk)) score++;
+      if (disk === undefined || !equivalentContent(file.content, disk)) continue;
+      score++;
+      const next = theirs?.get(path);
+      if (next === undefined || !equivalentContent(next.content, disk)) old++;
     }
-    if (best === undefined || score > best.score) best = { tree, label: candidate.label, score };
+    if (best === undefined || old > best.old || (old === best.old && score > best.score)) {
+      best = { tree, label: candidate.label, old, score };
+    }
     if (score === tree.size - 1) break;
   }
   if (best === undefined) {

@@ -24,7 +24,7 @@ export interface LockfileNoteOptions {
 /**
  * The lines of the note, empty when there is nothing to say: not a Python project, no `pyproject.toml` changed or got a
  * new version next to it, and the lockfile tool stayed the same. A `pyproject.toml` "changed" only when the upgrade
- * wrote it (updated, added, merged, removed, or text conflict markers); a `.fb-new` file (no merge base, or a binary
+ * wrote it (updated, added, merged, removed, or text conflict markers, also unresolved ones of an earlier upgrade); a `.fb-new` file (no merge base, or a binary
  * conflict) leaves it as it was, so the note says where the new version is instead.
  */
 export function upgradeLockfileNotes(after: ResolvedProject, plan: UpgradePlan, options: LockfileNoteOptions = {}): string[] {

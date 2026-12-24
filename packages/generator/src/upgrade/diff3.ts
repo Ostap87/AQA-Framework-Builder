@@ -119,6 +119,15 @@ export interface MergeLabels {
   theirs: string;
 }
 
+export const DEFAULT_LABELS: MergeLabels = { ours: 'yours', theirs: 'generated' };
+
+/** The three lines the merge writes around a conflict. */
+export const conflictMarkers = (labels: MergeLabels = DEFAULT_LABELS) => ({
+  open: `<<<<<<< ${labels.ours}`,
+  separator: '=======',
+  close: `>>>>>>> ${labels.theirs}`,
+});
+
 export interface MergeResult {
   /** Merged lines; conflicting regions are wrapped in markers. */
   lines: string[];
@@ -135,13 +144,33 @@ const same = (x: readonly string[], y: readonly string[]) => x.length === y.leng
  * Three-way merge of line arrays: `base` is the common ancestor, `ours` and `theirs` its two descendants. A region
  * changed on one side only takes that side; changed identically on both sides it is taken once; otherwise (including
  * changes touching adjacent lines, as git does) it is a conflict wrapped in `<<<<<<<` / `=======` / `>>>>>>>` lines.
+ *
+ * When `ours` already is such a merge (an upgrade that stopped half-way is run again), it is returned as it is. The
+ * plain merge does not guarantee that: with repeated lines the diff `base` -> `ours` may align them differently from
+ * `base` -> `theirs`, and the same change would be applied twice or conflict with itself. So the changes of `theirs`
+ * are taken out of `ours` first; if that is clean and merging them back gives exactly `ours`, nothing is left to merge.
  */
 export function mergeLines(
   base: readonly string[],
   ours: readonly string[],
   theirs: readonly string[],
-  labels: MergeLabels = { ours: 'yours', theirs: 'generated' },
+  labels: MergeLabels = DEFAULT_LABELS,
 ): MergeResult {
+  const merged = mergeOnce(base, ours, theirs, labels);
+  if (merged.conflicts === 0 && same(merged.lines, ours)) return merged;
+  const without = mergeOnce(theirs, ours, base, labels);
+  if (without.conflicts > 0) return merged;
+  const again = mergeOnce(base, without.lines, theirs, labels);
+  return again.conflicts === 0 && same(again.lines, ours) ? again : merged;
+}
+
+function mergeOnce(
+  base: readonly string[],
+  ours: readonly string[],
+  theirs: readonly string[],
+  labels: MergeLabels,
+): MergeResult {
+  const markers = conflictMarkers(labels);
   const hunks: SideHunk[] = [
     ...diffLines(base, ours).map((h) => ({ ...h, side: 'ours' as const })),
     ...diffLines(base, theirs).map((h) => ({ ...h, side: 'theirs' as const })),
@@ -182,7 +211,7 @@ export function mergeLines(
     else if (generated === null || same(mine, generated)) out.push(...mine);
     else {
       conflicts++;
-      out.push(`<<<<<<< ${labels.ours}`, ...mine, '=======', ...generated, `>>>>>>> ${labels.theirs}`);
+      out.push(markers.open, ...mine, markers.separator, ...generated, markers.close);
     }
   }
   for (let k = baseIndex; k < base.length; k++) out.push(base[k]!);

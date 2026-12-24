@@ -782,7 +782,12 @@ templates, new selection) and the file on disk.
   `<file>.fb-new`.
 - Files you added and generated files you deleted stay as they are. Line endings (CRLF or LF) and the executable bit
   of `mvnw`/`gradlew` are kept.
-- `framework-builder.json` gets the new selection and catalog version.
+- `framework-builder.json` gets the new selection and catalog version. It is written last, only after every other file
+  and the report. If the upgrade fails half-way (exit code 1), the error names the file: fix the cause and run the same
+  command again (with `--force` in a git work tree, which now has uncommitted changes); it continues from there.
+- Unresolved files stay reported: until you resolve the conflict markers and delete the `.fb-new` files, every later
+  `fb upgrade` lists them again, leaves your files alone and exits with code 3. Delete the `.fb-new` file when you are
+  done with it, also when you keep your own version.
 - `UPGRADE.md` lists every file by status, the option changes and the catalog changelog since your version.
 - Python: `fb upgrade` never runs or edits `uv.lock` / `poetry.lock`. When a `pyproject.toml` changes, `UPGRADE.md`
   names the command that refreshes the lockfile (`uv lock` or `poetry lock`, then `uv sync` / `poetry install`): run
@@ -799,8 +804,9 @@ from a clone with history; `--base-ref <commit>` names the commit). It is used o
 as `<file>.fb-new`, and nothing is deleted.
 
 Commit your project first: `fb upgrade` refuses a git work tree with uncommitted changes (`--force` overrides), so
-`git diff` shows the upgrade. Exit codes: 0 done, 3 done but conflicts or `.fb-new` files need you, 2 invalid selection,
-1 error. `--preset <id>` adds a domain preset's options. The web app cannot upgrade a project yet.
+`git diff` shows the upgrade. Exit codes: 0 done, 3 done but conflicts or `.fb-new` files (also from an earlier
+upgrade) need you, 2 invalid selection, 1 error. `--preset <id>` adds a domain preset's options. The web app cannot
+upgrade a project yet.
 
 ### Catalog freshness
 

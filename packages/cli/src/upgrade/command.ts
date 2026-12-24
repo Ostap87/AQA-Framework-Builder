@@ -22,6 +22,7 @@ import {
   renderUpgradeReport,
   REPORT_MARKER,
   REPORT_PATHS,
+  SIDE_FILE_SUFFIX,
   STAMP_PATH,
   summarizeUpgrade,
   decodeText,
@@ -35,7 +36,7 @@ import { rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { chooseBase, commitsWithCatalogVersion, describeCommit, gitCandidate, isGitRoot, MAX_GIT_CANDIDATES, workingTreeGenerationKey } from './base.ts';
 import type { BaseCandidate, BaseResult } from './base.ts';
-import { applyActions, gitState, readProjectFile } from './disk.ts';
+import { applyActions, ApplyError, gitState, readProjectFile } from './disk.ts';
 import { git } from './git-source.ts';
 
 export const UPGRADE_USAGE = `Usage: fb upgrade <dir> [--add <optionId>]... [--remove <optionId>]... [--preset <id>] [--selection <file>]
@@ -238,15 +239,18 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     inProcessIsRepo: values.catalog === undefined && values.templates === undefined,
     inProcess: () => generate(resolve(catalog, applyRequiredDefaults(catalog, stamp.selection)), templates, { generatorVersion: GENERATOR_VERSION }),
     ours,
+    theirs,
   });
   notes.push(...base.notes);
 
   const oursMap = new Map<string, FileContent>();
+  const sideFiles = new Set<string>();
   for (const path of new Set([...theirs.keys(), ...(base.tree?.keys() ?? [])])) {
     const content = await ours(path);
     if (content !== undefined) oursMap.set(path, content);
+    if ((await readProjectFile(dir, `${path}${SIDE_FILE_SUFFIX}`)) !== undefined) sideFiles.add(path);
   }
-  const plan = planUpgrade({ base: base.tree, theirs, ours: oursMap });
+  const plan = planUpgrade({ base: base.tree, theirs, ours: oursMap, sideFiles });
   // Python: the lockfile is not generated, so the upgrade leaves it alone and says how to refresh it.
   const previous = resolvedOrUndefined(catalog, stamp.selection);
   const lockfileNotes = upgradeLockfileNotes(resolved, plan, {
@@ -290,10 +294,21 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     return attention ? EXIT_ATTENTION : EXIT_OK;
   }
   const reportPath = await chooseReportPath(theirs, ours);
-  await applyActions(dir, [
-    ...plan.actions,
-    ...(reportPath === undefined ? [] : [{ kind: 'write' as const, path: reportPath, content: report }]),
-  ]);
+  try {
+    await applyActions(
+      dir,
+      [...plan.actions, ...(reportPath === undefined ? [] : [{ kind: 'write' as const, path: reportPath, content: report }])],
+      plan.stamp,
+    );
+  } catch (error) {
+    if (!(error instanceof ApplyError)) throw error;
+    const force = state.kind === 'none' || values.force ? '' : ' with --force (the git work tree now has uncommitted changes)';
+    throw new Error(
+      `${error.message}\nThe upgrade stopped half-way: other files may already be changed, but ${STAMP_PATH} was not updated. ` +
+        `Fix the cause, check that "${error.path}" was not cut short, and run the same command again${force}.`,
+      { cause: error },
+    );
+  }
   deps.stdout(`Upgraded ${dir}: ${summarizeUpgrade(plan)}.\n`);
   if (reportPath !== undefined) deps.stdout(`Report: ${join(dir, reportPath)}\n`);
   if (attention) deps.stdout('Some files need your attention: see the Conflicts sections of the report.\n');
@@ -335,6 +350,8 @@ interface FindBaseOptions {
   inProcessIsRepo: boolean;
   inProcess: () => FileTree;
   ours: (path: string) => Promise<FileContent | undefined>;
+  /** The new generation, see chooseBase. */
+  theirs: FileTree;
 }
 
 async function findBase(options: FindBaseOptions): Promise<BaseResult> {
@@ -384,7 +401,7 @@ async function findBase(options: FindBaseOptions): Promise<BaseResult> {
       yield gitCandidate(gitOptions, commit, await describeCommit(options.repoRoot, commit));
     }
   }
-  const result = await chooseBase(candidates(), options.ours);
+  const result = await chooseBase(candidates(), options.ours, options.theirs);
   if (result.tree === null && enumerated === 0) {
     result.reason = notes.shift() ?? `no commit of this repository has catalog version ${options.fromVersion ?? 'unknown'}`;
   }
