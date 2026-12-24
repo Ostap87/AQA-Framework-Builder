@@ -147,8 +147,9 @@ export interface CsSqlDriver {
 }
 
 /**
- * The Docker image of a Testcontainers module (R-C262, R-C263): its tag, the digest of the tag's image index that pins it
- * (`docker buildx imagetools inspect <tag>`), and the licence of the database server inside, which the README lists.
+ * The Docker image of a Testcontainers module (R-C262, R-C263): its tag, the digest of the tag that pins it (an image
+ * index, or the manifest of a single-architecture image such as SQL Server, which is linux/amd64 only; from
+ * `docker buildx imagetools inspect <tag>`), and the licence of the database server inside, which the README lists.
  */
 export interface CsDbImage {
   /** The provider name (`postgresql`, `mongodb`, `redis`). */

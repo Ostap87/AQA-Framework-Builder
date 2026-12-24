@@ -40,9 +40,14 @@ namespace {{cs.name}}.Db;
 /// every interface of the Docker host, the databases open to its whole network).
 /// </para>
 /// <para>
+/// While the tests run, the Testcontainers resource reaper (Ryuk) listens on every interface of the Docker host without
+/// authentication and can remove Docker resources: on an untrusted network, firewall the Docker host or use a private
+/// Docker host.
+/// </para>
+/// <para>
 /// A container gets <c>TESTCONTAINERS_START_TIMEOUT_MINUTES</c> (10 by default) to pull its image and start; past it the
 /// start fails with a <see cref="TimeoutException"/> instead of hanging the run. Removing a container gets a minute:
-/// the Testcontainers resource reaper (Ryuk) removes what is left when the run ends.
+/// Ryuk removes what is left when the run ends.
 /// </para>
 /// <para>
 /// The images are pinned by the digest of their tag (image@sha256:...), so every run uses the same build. A newer build

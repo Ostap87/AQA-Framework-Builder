@@ -1,6 +1,6 @@
 # Runs the {{cs.runnerTitle}} suite on .NET {{runtimeVersion}} (global.json):
 # - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
-# - nightly at 02:00 UTC: the full suite (dotnet test)
+# - nightly at 02:00 UTC: the full suite (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}})
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
 {{#if has.gitleaks}}
 # - pull requests and manually: the secret scan of the git history with gitleaks (the secrets job)
@@ -28,7 +28,7 @@ on:
 {{/each}}
         default: '{{defaultEnv}}'
       suite:
-        description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test)'
+        description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}})'
         type: choice
         options:
           - smoke

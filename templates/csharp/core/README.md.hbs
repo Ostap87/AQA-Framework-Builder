@@ -372,10 +372,10 @@ protocol{{#if has.testcontainers}} and is the server of the Docker tests{{/if}}.
 {{/if}}
 {{#if (or has.dbup has.fluentmigrator has.redis)}}
 
-{{#if project.includeExamples}}The example tests pass the test's cancellation token to the database calls, so a stopped or timed-out
-test stops its call, but{{else}}A cancellation token stops a database call, but{{/if}}
-{{#if (or has.dbup has.fluentmigrator)}}the migrations take no token: {{#if has.dbup}}DbUp{{else}}FluentMigrator{{/if}} runs them synchronously to the end{{#if has.redis}}, and {{/if}}{{/if}}{{#if has.redis}}a Redis call takes
-none either: StackExchange.Redis ends it after its own timeouts (`syncTimeout`, `asyncTimeout`, 5 s by default){{/if}}.
+{{#if project.includeExamples}}The example tests pass the test's cancellation token to the database calls, so a stopped or
+timed-out test stops its call, but {{else}}A cancellation token stops a database call, but {{/if}}{{#if (or has.dbup has.fluentmigrator)}}the migrations take no
+token: {{#if has.dbup}}DbUp{{else}}FluentMigrator{{/if}} runs them synchronously to the end{{#if has.redis}}, and {{/if}}{{/if}}{{#if has.redis}}a Redis call takes none
+either: StackExchange.Redis ends it after its own timeouts (`syncTimeout`, `asyncTimeout`, 5 s by default){{/if}}.
 {{/if}}
 {{#if (and project.includeExamples (or cs.db.sql has.mongodb))}}
 
@@ -417,14 +417,18 @@ Each image is pinned by the digest of its tag (`tag@sha256:...`), so every run u
 `docker buildx imagetools inspect <tag>` prints the tag's current digest (Dependabot does not update them).
 
 The containers publish their ports on 127.0.0.1 only, and every server{{#if has.redis}} but Valkey{{/if}} gets a new random password each
-run: nothing else on the network reaches the databases. The environment variables of the containers:
+run: nothing else on the network reaches the databases. While the tests run, though, Ryuk (the Testcontainers resource
+reaper) listens on every interface of the Docker host without authentication and can remove Docker resources: on an
+untrusted network, firewall the Docker host or use a private Docker host.
+
+The environment variables of the containers:
 
 - `TESTCONTAINERS_BIND_ADDRESS`: the address the ports are published on (default `127.0.0.1`). With a remote Docker host
   (`DOCKER_HOST` on another machine) the tests cannot reach its loopback and fail with a hint: set an address of the
   Docker host the tests reach; `0.0.0.0` opens the databases to the whole network of the Docker host.
 - `TESTCONTAINERS_START_TIMEOUT_MINUTES`: how long a container may take to pull its image and start (default `10`);
-  past it the tests that need it fail instead of hanging. Removing a container gets a minute, and Ryuk (the
-  Testcontainers resource reaper) removes what is left when the run ends.
+  past it the tests that need it fail instead of hanging. Removing a container gets a minute, and Ryuk removes what is
+  left when the run ends.
 {{/if}}
 {{/if}}
 {{#if has.dotnetFormat}}
