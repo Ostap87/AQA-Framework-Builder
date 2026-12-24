@@ -1124,7 +1124,9 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     const upload = step(workflow, 'Send the results to TestRail');
     expect(upload).toContain('pip install trcli==1.16.1');
     expect(upload).toContain('parse_junit -f test-results/junit.xml --case-matcher property');
-    secretsOnlyIn(workflow, 'Send the results to TestRail', ['TESTRAIL_API_KEY']);
+    // trcli reads the key from TR_CLI_KEY (plan z1): the secret is in the env of this step and nowhere else.
+    expect(upload).toContain('          TR_CLI_KEY: ${{ secrets.TESTRAIL_API_KEY }}');
+    expect(workflow.match(/secrets\.[A-Z_]+ \}\}/g)).toHaveLength(1);
     expect(text(files, 'README.md')).toContain('--case-matcher property');
   });
 

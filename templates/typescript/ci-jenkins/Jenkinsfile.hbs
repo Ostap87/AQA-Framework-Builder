@@ -1,4 +1,4 @@
-// Jenkins declarative pipeline for {{project.name}} (Linux agents).
+// Jenkins declarative pipeline for {{commentText project.name}} (Linux agents).
 // - every build of a branch or pull request (Multibranch Pipeline): type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): the full suite ({{@root.pm.test}})
 // - "Build with Parameters": the chosen suite against the chosen environment
