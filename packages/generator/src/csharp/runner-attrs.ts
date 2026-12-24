@@ -16,6 +16,12 @@
  * - MSTest: `[TestClass]` on every test class, `[TestMethod]`, `[TestCategory("Smoke")]`; the classes run in parallel
  *   through `[assembly: Parallelize(Scope = ExecutionScope.ClassLevel)]` (`MSTestSettings.cs`). MSTest's `[Retry(N)]`
  *   counts repeats and repeats any failure.
+ *
+ * Plan 10h (R-C100): the tests that need Docker or a cloud account carry the category `Docker` or `Cloud` (NUnit
+ * `[Category]`, xUnit `[Trait("Category", ...)]`, MSTest `[TestCategory]`); `Directory.Build.props` leaves both
+ * categories out of a `dotnet test` without `--filter`, and `--filter Category=Docker` (MSTest: `TestCategory=Docker`)
+ * runs them. A Docker test without Docker is skipped with the runner's own call: NUnit `Assert.Ignore`, xUnit v3
+ * `Assert.Skip`, MSTest `Assert.Inconclusive`.
  */
 
 /** The exception types a NUnit `[Retry]` repeats besides assertion failures, in this order. */
@@ -49,6 +55,14 @@ export interface CsRunnerAttrs {
   smokeFilter: string;
   /** The number of repeats (`retries`). */
   retries: number;
+  /** The test property of the categories in `dotnet test --filter`: `Category`, MSTest `TestCategory`. */
+  category: string;
+  /** The attribute of the tests that need Docker (category `Docker`). */
+  docker: string;
+  /** The attribute of the tests that need a cloud account (category `Cloud`). */
+  cloud: string;
+  /** The call that skips the running test with a reason (`Assert.Ignore`, `Assert.Skip`, `Assert.Inconclusive`). */
+  skip: string;
 }
 
 function checkRetries(retries: number): void {
@@ -80,6 +94,10 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[Category("Smoke")]',
         smokeFilter: 'Category=Smoke',
         retries,
+        category: 'Category',
+        docker: '[Category("Docker")]',
+        cloud: '[Category("Cloud")]',
+        skip: 'Assert.Ignore',
       };
     }
     case 'xunit-v3':
@@ -92,6 +110,10 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[Trait("Category", "Smoke")]',
         smokeFilter: 'Category=Smoke',
         retries,
+        category: 'Category',
+        docker: '[Trait("Category", "Docker")]',
+        cloud: '[Trait("Category", "Cloud")]',
+        skip: 'Assert.Skip',
       };
     case 'mstest':
       return {
@@ -103,6 +125,10 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[TestCategory("Smoke")]',
         smokeFilter: 'TestCategory=Smoke',
         retries,
+        category: 'TestCategory',
+        docker: '[TestCategory("Docker")]',
+        cloud: '[TestCategory("Cloud")]',
+        skip: 'Assert.Inconclusive',
       };
     default:
       throw new Error(`No runner attributes for "${runner}".`);

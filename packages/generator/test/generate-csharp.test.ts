@@ -248,6 +248,10 @@ describe('runner attributes (R-C30)', () => {
       smoke: '[Category("Smoke")]',
       smokeFilter: 'Category=Smoke',
       retries: 0,
+      category: 'Category',
+      docker: '[Category("Docker")]',
+      cloud: '[Category("Cloud")]',
+      skip: 'Assert.Ignore',
     });
     expect(() => runnerAttrsOf('junit5', 0, 'playwright')).toThrow(/No runner attributes/);
   });
@@ -258,6 +262,8 @@ describe('runner attributes (R-C30)', () => {
     expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ smoke: '[Trait("Category", "Smoke")]', smokeFilter: 'Category=Smoke' });
     expect(runnerAttrsOf('mstest', 0, 'other')).toMatchObject({ testClass: '[TestClass]', test: '[TestMethod]', retry: '' });
     expect(runnerAttrsOf('mstest', 2, 'selenium')).toMatchObject({ retry: '[Retry(2)]', smoke: '[TestCategory("Smoke")]', smokeFilter: 'TestCategory=Smoke' });
+    expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ category: 'Category', docker: '[Trait("Category", "Docker")]', skip: 'Assert.Skip' });
+    expect(runnerAttrsOf('mstest', 0, 'other')).toMatchObject({ category: 'TestCategory', cloud: '[TestCategory("Cloud")]', skip: 'Assert.Inconclusive' });
     expect(nunitRetryAttribute(2, 'selenium')).toBe(
       '[Retry(3, RetryExceptions = new[] { typeof(global::OpenQA.Selenium.WebDriverException), typeof(global::System.TimeoutException) })]',
     );
@@ -514,5 +520,53 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     expect(teamcity).not.toMatch(/^\s+pwsh \S+ install/m);
     expect(teamcity).not.toContain('install-deps');
     expect(teamcity).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
+  });
+});
+describe('infrastructure (plan 10h)', () => {
+  const infraCombos = (): [string, Selection][] => [...combos].filter(([name]) => name.startsWith('cs-infra-'));
+
+  it('leaves exactly the Docker and Cloud categories the tests carry out of a run without filter (R-C100)', () => {
+    expect(infraCombos().length).toBeGreaterThanOrEqual(8);
+    for (const [name, selection] of combos) {
+      const tree = gen(selection);
+      const attrs = runnerAttrsOf(selection.choices.runner![0]!, 0, 'other');
+      const code = textFiles(tree).filter(([path]) => path.endsWith('.cs')).map(([, content]) => content).join('\n');
+      const gated = [code.includes(attrs.docker) ? 'Docker' : '', code.includes(attrs.cloud) ? 'Cloud' : ''].filter((c) => c !== '');
+      const props = text(tree, 'Directory.Build.props');
+      if (gated.length === 0) expect(props, name).not.toContain('VSTestTestCaseFilter');
+      else expect(props, name).toContain(`<VSTestTestCaseFilter>${gated.map((c) => `${attrs.category}!=${c}`).join('&amp;')}</VSTestTestCaseFilter>`);
+    }
+  });
+
+  it('publishes every container port of the Docker tests on 127.0.0.1 only', () => {
+    for (const [name, selection] of infraCombos()) {
+      for (const [path, content] of textFiles(gen(selection))) {
+        if (!path.endsWith('.cs') || !content.includes('.WithPortBinding(')) continue;
+        expect(content, `${name}: ${path}`).toMatch(/DockerRuntime\.OnLoopback/);
+      }
+    }
+  });
+
+  it('lists the chosen cloud browser farms as the values of CLOUD_BROWSER, and puts the library code into the framework project', () => {
+    const cloudBrowser = (name: string): string => {
+      const [, content] = textFiles(gen(combo(name))).find(([path]) => path.endsWith('/Infra/Browsers/CloudBrowser.cs')) ?? [];
+      if (content === undefined) throw new Error(`${name}: no CloudBrowser.cs`);
+      return content;
+    };
+    expect(cloudBrowser('cs-infra-playwright-nunit-single')).toContain('Clouds = ["browserstack", "sauce-labs", "testmu-ai"];');
+    expect(cloudBrowser('cs-infra-cloud-xunit-multi')).toContain('Clouds = ["sauce-labs"];');
+    const paths = [...gen(combo('cs-infra-cloud-xunit-multi')).keys()];
+    expect(paths).toContain('src/CsInfraCloudXunitMulti.Framework/Infra/Auth/OidcTokenClient.cs');
+    expect(paths).toContain('tests/CsInfraCloudXunitMulti.Web.Tests/Tests/Infra/AuthTests.cs');
+    expect(paths.some((path) => path.startsWith('tests/') && path.includes('/Infra/') && !path.includes('/Tests/Infra/'))).toBe(false);
+  });
+
+  it('refuses Podman together with Docker', () => {
+    const base = combo('cs-infra-playwright-nunit-single');
+    const codes = (infrastructure: string[]): string[] =>
+      validateSelection(catalog, { ...base, choices: { ...base.choices, infrastructure } }).map((issue) => issue.code);
+    expect(codes(['podman'])).toEqual([]);
+    expect(codes(['docker'])).toEqual([]);
+    expect(codes(['podman', 'docker']).length).toBeGreaterThan(0);
   });
 });
