@@ -390,9 +390,14 @@ skipped or fail there, unlike in a plain `dotnet test`.
 - **Images**: the first run pulls them from Docker Hub{{#if has.keycloak}} (Keycloak from quay.io){{/if}}. Behind a mirror or a proxy
   registry, set `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` (for example `registry.example.com/dockerhub/`): it goes before
   every Docker Hub image.
-- **Ports**: every port is published on `127.0.0.1` only. With an engine on another machine (`DOCKER_HOST=tcp://…` of
-  another host, or `TESTCONTAINERS_HOST_OVERRIDE`) the ports stay on its interfaces, or the tests could not reach them:
-  use such an engine in a trusted network only.
+- **Ports**: every port of the test containers is published on `127.0.0.1` only. With an engine on another machine
+  (`DOCKER_HOST=tcp://…` of another host, or `TESTCONTAINERS_HOST_OVERRIDE`) the ports stay on its interfaces, or the
+  tests could not reach them: use such an engine in a trusted network only.
+- **Devcontainers**: in a devcontainer that uses the engine of the host (Docker outside of Docker, or the socket of the
+  host mounted into it) the test containers run next to the devcontainer, not in it, so `localhost` does not reach them.
+  Set `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` (`containerEnv` of `devcontainer.json`; on a Linux host also
+  `"runArgs": ["--add-host=host.docker.internal:host-gateway"]`): the tests then reach the containers through the host,
+  whose ports stay on its interfaces as with a remote engine (see "Ports").
 {{#if has.githubActions}}
 - **CI**: the `docker` job of `.github/workflows/tests.yml` runs `dotnet test --filter {{cs.attrs.category}}=Docker` with
   `REQUIRE_DOCKER=1` nightly and on manual runs when the repository or organisation variable `RUN_DOCKER_TESTS` is
@@ -454,7 +459,8 @@ The keys come from the environment ({{#if has.dotnetenv}}`.env` or {{/if}}the CI
   An error of `CloudBrowser` shows `***` in place of the keys{{#if (and cs.playwrightWeb (or has.browserstackWeb has.testmuAiWeb))}} and of the query of an endpoint: the Playwright endpoints
   of {{#if has.browserstackWeb}}BrowserStack{{/if}}{{#if (and has.browserstackWeb has.testmuAiWeb)}} and {{/if}}{{#if has.testmuAiWeb}}TestMu AI{{/if}} carry the keys in their query (`wss://…?caps=…`), which Playwright leaves
   out of its own errors and call logs{{/if}}. Keep the keys in masked CI secrets, and do not publish the reports, traces or
-  logs of a cloud run where people outside the team can read them.
+  logs of a cloud run where people outside the team can read them.{{#if cs.playwrightWeb}} Do not set `DEBUG=pw:*` (the debug logs of Playwright)
+  during a cloud run: they print the messages of the connection, with the endpoint and its keys.{{/if}}
 {{/if}}
 {{/if}}
 {{#if has.seleniumGrid}}

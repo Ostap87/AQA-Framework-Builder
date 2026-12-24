@@ -22,7 +22,9 @@ details:
     (the Grid when set, else the local browser, the same options), Tests/Infra/SeleniumGridTests.cs (unit tests of the
     URL rules; the Docker test: a Grid with a password, a request without it is refused, a headless Chromium on it opens a
     page; skipped without Docker locally, failing with REQUIRE_DOCKER=1 or on CI) and a README section with the docker
-    run command, bound to 127.0.0.1. Apache-2.0. When not: the browsers run on the agent itself, or in a cloud farm.
+    run command, bound to 127.0.0.1. Chromium, not Chrome: Google Chrome has no Linux arm64 build, so the multi-arch
+    image carries Chromium, whose releases lag a few days behind Chrome stable; a test that needs the exact Chrome build
+    uses selenium/standalone-chrome (amd64 only). Apache-2.0. When not: the browsers run on the agent itself, or in a cloud farm.
   uk: >-
     Чому обирають: один Grid паралельно запускає браузери багатьох агентів і тримає версії браузерів в одному місці; він
     безкоштовний і працює в Docker. Що генерується: Infra/Browsers/SeleniumGrid.cs (BROWSER_REMOTE_URL, читається під
@@ -31,8 +33,11 @@ details:
     BROWSER_REMOTE_ALLOW_HTTP=1), DriverFactory.Create (Grid, коли його задано, інакше локальний браузер з тими самими
     параметрами), Tests/Infra/SeleniumGridTests.cs (модульні тести правил URL; Docker-тест: Grid із паролем, запит без
     нього відхиляється, headless Chromium на ньому відкриває сторінку; без Docker локально пропускається, з
-    REQUIRE_DOCKER=1 або на CI падає) і розділ README з командою docker run, прив’язаною до 127.0.0.1. Apache-2.0. Коли
-    не підходить: браузери працюють на самому агенті або у хмарній фермі.
+    REQUIRE_DOCKER=1 або на CI падає) і розділ README з командою docker run, прив’язаною до 127.0.0.1. Chromium, а не
+    Chrome: Google Chrome не має збірки для Linux arm64, тому мультиархітектурний образ містить Chromium, релізи якого на
+    кілька днів відстають від стабільного Chrome; тест, якому потрібна саме збірка Chrome, використовує
+    selenium/standalone-chrome (лише amd64). Apache-2.0. Коли не підходить: браузери працюють на самому агенті або у
+    хмарній фермі.
 status: active
 pricing:
   model: free
