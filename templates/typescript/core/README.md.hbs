@@ -1140,7 +1140,8 @@ export PLAYWRIGHT_SERVICE_URL='wss://<region>.api.playwright.microsoft.com/playw
 
 `{{pathOf "src/auth/authClient.ts"}}` gets OAuth 2.0 access tokens from an OpenID Connect provider (discovery, then the client
 credentials grant, or the password grant when `AUTH_USERNAME` is set) and keeps a token until 30 seconds before it
-expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token. `{{pathOf "src/auth/authProviders.ts"}}`
+expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token and masks it in
+the text of failed requests and of `expect(response).toBeOK()` (`authorization: ***`). `{{pathOf "src/auth/authProviders.ts"}}`
 holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
 `AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with

@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
+import { errors as playwrightErrors } from '@playwright/test';
 {{#if has.logging}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
@@ -215,6 +216,36 @@ test.describe('AuthClient (OIDC stub)', () => {
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual({ subject: CLIENT_ID });
     await api.dispose();
+  });
+
+  test('the errors of the request context leave out the bearer token', { tag: '@smoke' }, async () => {
+    // Never answered: the request times out. Port 1 refuses the connection.
+    routes.set('/api/hangs', () => undefined);
+    routes.set('/api/fails', (res) => json(res, 500, '{}'));
+    const api = await authorizedRequest(new AuthClient(settings()), issuer);
+
+    const errors = [
+      await api.get('/api/hangs', { timeout: 200 }).catch((error: unknown) => error),
+      await api.post('http://127.0.0.1:1/').catch((error: unknown) => error),
+      await expect(await api.get('/api/fails'))
+        .toBeOK()
+        .catch((error: unknown) => error),
+    ];
+    await api.dispose();
+
+    for (const error of errors) {
+      // Every property: the message, the stack, the call log and the cause.
+      for (const [name, property] of Object.entries(Object.getOwnPropertyDescriptors(error as Error))) {
+        const value: unknown = property.get ? property.get.call(error) : property.value;
+        expect(inspect(value, { depth: 10 }), name).not.toContain('stub-token');
+      }
+      expect(String(error)).toContain('authorization: ***');
+    }
+    expect(errors[0]).toBeInstanceOf(playwrightErrors.TimeoutError);
+    expect(String(errors[0])).toContain('Timeout 200ms exceeded');
+    expect(String(errors[0])).toContain(`${issuer}/api/hangs`);
+    expect(String(errors[1])).toContain('ECONNREFUSED 127.0.0.1:1');
+    expect(String(errors[2])).toContain('500');
   });
 
   test('a URL that can hide a password is refused without showing it', { tag: '@smoke' }, async () => {

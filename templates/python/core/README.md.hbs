@@ -1242,7 +1242,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   The password grant is deprecated (RFC 9700, section 2.4) and removed in OAuth 2.1, and it fails for users with MFA
   or a federated login: prefer client credentials.
 - **Token endpoint checks**: the client sends its secret only over https, or over http to `localhost`, `127.0.0.1` or
-  `::1` (`AUTH_ALLOW_HTTP=1` allows http to another host: a test provider only); the token endpoint that the discovery
+  `::1` (`AUTH_ALLOW_HTTP=1`, `true` or `yes` allows http to another host: a test provider only); the token endpoint that the discovery
   document of an https issuer names must be https too, whatever `AUTH_ALLOW_HTTP` says and also on `localhost`
   (`AUTH_TOKEN_URL` is your own choice: its rules do not change). The `userinfo_endpoint` of the document, which a test
   calls with the token, follows the rules of the token endpoint (call it with `allow_redirects=False`). The client
