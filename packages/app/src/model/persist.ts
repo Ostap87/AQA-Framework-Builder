@@ -228,7 +228,7 @@ export interface UndoStack {
   records: readonly UndoRecord[];
   /** The text under `UNDO_KEY` when the stack was read or written: another text means another tab changed it. */
   text: string | null;
-  /** The stack could not be written: it lives in this tab's memory only. */
+  /** Not every record could be written: the oldest ones, or all, live in this tab's memory only. */
   volatile: boolean;
 }
 
@@ -256,17 +256,17 @@ export function loadUndo(catalogs: Catalogs, storage: StorageLike | undefined = 
 }
 
 /**
- * Saves the stack (an empty one removes the key). When it does not fit, the oldest records are dropped one by one; when
- * not even the newest fits, the key is removed, so no older stack stays behind, and the stack is `volatile`.
+ * Saves the stack (an empty one removes the key). When it does not fit, the oldest records are left out of storage one
+ * by one; when not even the newest fits, the key is removed, so no older stack stays behind. The returned stack keeps
+ * every record; it is `volatile` when some are not stored.
  */
 export function saveUndo(records: readonly UndoRecord[], storage: StorageLike | undefined = defaultStorage()): UndoStack {
   if (storage !== undefined) {
     for (let from = 0; from < records.length; from++) {
-      const kept = records.slice(from);
-      const text = JSON.stringify(kept);
+      const text = JSON.stringify(records.slice(from));
       try {
         storage.setItem(UNDO_KEY, text);
-        return { records: kept, text, volatile: false };
+        return { records, text, volatile: from > 0 };
       } catch {
         // try without the oldest record
       }
@@ -280,23 +280,53 @@ export function saveUndo(records: readonly UndoRecord[], storage: StorageLike | 
   return { records, text: undoText(storage), volatile: records.length > 0 };
 }
 
+/** Whether storage takes writes at all: rewriting a value it holds needs no room. No other key is tried. */
+function acceptsWrites(storage: StorageLike): boolean {
+  return [STORAGE_KEY, LANGUAGES_KEY, UNDO_KEY, LEARNING_KEY].some((key) => {
+    try {
+      const text = storage.getItem(key);
+      if (text === null) return false;
+      storage.setItem(key, text);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
 /**
  * Writes a restored state and the entries of other languages (`null` removes one): everything or, when a write fails,
- * nothing (`failed`). With `blocked` storage there is nothing to write to: the caller keeps the state in memory.
+ * nothing (`failed`). `needed` (the record being restored and the one of what it replaces) is stored first, with as many
+ * other `records` as fit, so the replaced work is never in memory only; the caller saves the new stack afterwards. With
+ * `blocked` storage (also one that accepts no write at all) the caller keeps the state in memory.
  */
 export function restoreStored(
   state: AppState,
   entries: Readonly<Record<string, AppState | null>>,
+  records: readonly UndoRecord[],
+  needed: readonly UndoRecord[],
   storage: StorageLike | undefined = defaultStorage(),
 ): 'written' | 'blocked' | 'failed' {
   const before: [string, string | null][] = [];
   try {
     if (storage === undefined) return 'blocked';
-    for (const key of [LANGUAGES_KEY, STORAGE_KEY]) before.push([key, storage.getItem(key)]);
+    for (const key of [UNDO_KEY, LANGUAGES_KEY, STORAGE_KEY]) before.push([key, storage.getItem(key)]);
   } catch {
     return 'blocked';
   }
   try {
+    if (needed.length > 0) {
+      const others = records.filter((record) => !needed.includes(record));
+      // A failed write leaves the stored stack as it is.
+      for (let written = false; !written; ) {
+        try {
+          storage.setItem(UNDO_KEY, JSON.stringify([...others, ...needed]));
+          written = true;
+        } catch (error) {
+          if (others.shift() === undefined) throw error;
+        }
+      }
+    }
     const languages = readLanguages(storage);
     for (const [language, entry] of Object.entries(entries)) {
       if (entry === null) delete languages[language];
@@ -310,11 +340,11 @@ export function restoreStored(
     for (const [key, text] of before) {
       try {
         if (text === null) storage.removeItem(key);
-        else storage.setItem(key, text);
+        else if (storage.getItem(key) !== text) storage.setItem(key, text);
       } catch {
         // ignore: the old text fitted before
       }
     }
-    return 'failed';
+    return acceptsWrites(storage) ? 'failed' : 'blocked';
   }
 }

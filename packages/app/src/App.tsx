@@ -36,7 +36,7 @@ import {
 } from './model/state.ts';
 import { isoDay, TodayContext } from './model/today.ts';
 import type { AppState } from './model/state.ts';
-import { bringBackTop, keepReplaced, leaveApplied, ownRecord } from './model/undo.ts';
+import { bringBack, keepReplaced, leaveApplied, ownRecord } from './model/undo.ts';
 import type { EntryOf, UndoRecord } from './model/undo.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
 import { LanguageConfirm, LanguagePicker } from './components/LanguagePicker.tsx';
@@ -224,11 +224,18 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     if (next.length === records.length && next.every((record, i) => record === records[i])) return;
     showUndo(saveUndo(next));
   };
-  // The last state of every language that could not be saved: it lives in this tab only and is newer than the stored one.
-  const unsaved = useRef(new Map<string, AppState>());
-  const languageState = (of: Catalog): AppState | null => unsaved.current.get(of.language) ?? loadLanguageState(of, undefined, latestState.current.lang);
+  // The last state of every language that could not be saved: it lives in this tab only and is newer than the stored one
+  // (`null`: the stored one was to be removed).
+  const unsaved = useRef(new Map<string, AppState | null>());
+  const languageState = (of: Catalog): AppState | null => {
+    const inMemory = unsaved.current.get(of.language);
+    return inMemory === undefined ? loadLanguageState(of, undefined, latestState.current.lang) : inMemory;
+  };
   const visitedIn = (of: Catalog): readonly StepId[] => languageState(of)?.visited ?? [];
-  const entryOf: EntryOf = (language) => unsaved.current.get(language) ?? savedEntries(catalogs)(language);
+  const entryOf: EntryOf = (language) => {
+    const inMemory = unsaved.current.get(language);
+    return inMemory === undefined ? savedEntries(catalogs)(language) : inMemory;
+  };
   // Bumped on every new notice, so the live region announces a repeated, identical message again.
   const [noticeRevision, setNoticeRevision] = useState(0);
   // Learning mode (plan 5d): a UI preference of its own, not part of AppState (share links and export stay as they are).
@@ -364,13 +371,13 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     );
     return { ...previous, lang, visited };
   };
-  const showRestored = (restored: AppState, dropped: string[] = []) => {
+  const showRestored = (restored: AppState, notice: Pick<NoticeData, 'dropped' | 'unsaved'> = {}) => {
     // The button disappears; keep focus on the step heading (moved again if the step or the language changes).
     headingRef.current?.focus();
     focusAfterSwitch.current = selectionLanguage(restored.selection) !== language;
     setPendingLanguage(null);
     dispatch({ type: 'replaceState', state: restored });
-    setNotice({ lead: 'transfer.restored', dropped });
+    setNotice({ lead: 'transfer.restored', ...notice });
   };
   /** A click on a bar that shows another tab's old stack only refreshes the bar. */
   const isStaleClick = (): boolean => {
@@ -378,31 +385,44 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     if (latestUndo.current.records.length === 0) headingRef.current?.focus();
     return true;
   };
-  /** Brings the last replaced selection back, with the saved entries of other languages; what it replaces is kept. */
-  const restoreReplaced = () => {
+  /** Brings a replaced selection back, with the saved entries of other languages; what it replaces is kept. */
+  const restoreReplaced = (record: UndoRecord) => {
     if (isStaleClick()) return;
     const { records } = latestUndo.current;
-    const opened = openRecord(catalogs, records.at(-1), lang);
+    const index = records.indexOf(record);
+    const opened = openRecord(catalogs, records[index], lang);
     if (opened === null) return;
     const restored = restoredState(opened.state);
-    const next = bringBackTop(records, replacedState(), entryOf);
-    const written = restoreStored(restored, opened.languages);
+    const { records: next, pushed } = bringBack(records, index, replacedState(), entryOf);
+    const written = restoreStored(restored, opened.languages, records, pushed === null ? [] : [record, pushed]);
     if (written === 'failed') {
       setNotice({ lead: 'undo.failed' });
       return;
     }
     for (const [of, entry] of Object.entries(opened.languages)) {
-      if (written === 'blocked' && entry !== null) unsaved.current.set(of, entry);
+      if (written === 'blocked') unsaved.current.set(of, entry);
       else unsaved.current.delete(of);
     }
     showUndo(saveUndo(next));
-    showRestored(restored, opened.dropped);
+    showRestored(restored, { dropped: opened.dropped, unsaved: written === 'blocked' });
   };
   /** The notice button of a starter or a domain: like the bar, it keeps what was done since on the stack. */
   const restorePrevious = (record: UndoRecord) => {
-    updateUndo((records) => bringBackTop([...records, record], replacedState(), entryOf));
+    updateUndo((records) => bringBack([...records, record], records.length, replacedState(), entryOf).records);
     showRestored(restoredState(record.state));
   };
+  /** The rows of the bar, newest first. */
+  const undoRows = useMemo(
+    () =>
+      undo.records
+        .map((record) => {
+          const replaced = openRecord(catalogs, record)?.state.selection;
+          const title = replaced === undefined ? undefined : catalogOf(catalogs, replaced).title;
+          return { record, project: replaced?.project.name ?? '', language: title?.[lang] ?? selectionLanguage(record.state.selection) };
+        })
+        .reverse(),
+    [undo.records, catalogs, lang],
+  );
   const discardReplaced = () => {
     if (isStaleClick()) return;
     headingRef.current?.focus();
@@ -543,7 +563,12 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
             )}
           </Notice>
           {undo.records.length > 0 && (
-            <UndoBar count={undo.records.length} volatile={undo.volatile} onRestore={restoreReplaced} onDiscard={discardReplaced} />
+            <UndoBar
+              rows={undoRows}
+              volatile={undo.volatile}
+              onRestore={(row) => restoreReplaced(undoRows[row]!.record)}
+              onDiscard={discardReplaced}
+            />
           )}
           {stepIndex === 0 && (
             <>

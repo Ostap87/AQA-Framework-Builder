@@ -285,7 +285,7 @@ describe('persist: the undo stack (plan z2a)', () => {
   it('a stack that does not fit is saved without its oldest records', () => {
     const records = [record('A'), record('B'), record('C')];
     const storage = limited(JSON.stringify(records.slice(1)).length);
-    expect(saveUndo(records, storage).records).toEqual(records.slice(1));
+    expect(saveUndo(records, storage)).toEqual({ records, text: JSON.stringify(records.slice(1)), volatile: true });
     expect(loadUndo(catalogs, storage).records).toEqual(records.slice(1));
   });
 
@@ -299,7 +299,7 @@ describe('persist: the undo stack (plan z2a)', () => {
     expect(loadUndo(catalogs, blocked)).toEqual({ records: [], text: null, volatile: false });
     expect(storedLanguageEntry(tsCatalog, blocked)).toBeNull();
     expect(saveUndo([record()], blocked)).toEqual({ records: [record()], text: null, volatile: true });
-    expect(restoreStored(named('A'), { typescript: null }, blocked)).toBe('blocked');
+    expect(restoreStored(named('A'), { typescript: null }, [], [], blocked)).toBe('blocked');
     expect(save(named('A'), blocked)).toBe(false);
   });
 
@@ -314,13 +314,13 @@ describe('persist: the undo stack (plan z2a)', () => {
   it('writes a state and entries back: null removes the entry, the others stay', () => {
     const storage = fakeStorage({ [LANGUAGES_KEY]: JSON.stringify({ python: 'p', typescript: 'link' }) });
     const state = named('Mine');
-    expect(restoreStored(state, { typescript: null }, storage)).toBe('written');
+    expect(restoreStored(state, { typescript: null }, [], [], storage)).toBe('written');
     expect(JSON.parse(storage.getItem(STORAGE_KEY)!)).toEqual(state);
     expect(JSON.parse(storage.getItem(LANGUAGES_KEY)!)).toEqual({ python: 'p', java: state });
   });
 
   it.each([STORAGE_KEY, LANGUAGES_KEY])('puts everything back when %s cannot be written', (key) => {
-    const before = { [STORAGE_KEY]: '"old state"', [LANGUAGES_KEY]: '{"typescript":"old"}' };
+    const before = { [STORAGE_KEY]: '"old state"', [LANGUAGES_KEY]: '{"typescript":"old"}', [UNDO_KEY]: '"old stack"' };
     const inner = fakeStorage(before);
     const storage = {
       ...inner,
@@ -329,8 +329,48 @@ describe('persist: the undo stack (plan z2a)', () => {
         inner.setItem(k, v);
       },
     };
-    expect(restoreStored(named('Mine'), { typescript: null }, storage)).toBe('failed');
+    expect(restoreStored(named('Mine'), { typescript: null }, [record('Old')], [record('New')], storage)).toBe('failed');
     expect(inner.getItem(STORAGE_KEY)).toBe(before[STORAGE_KEY]);
     expect(inner.getItem(LANGUAGES_KEY)).toBe(before[LANGUAGES_KEY]);
+    expect(inner.getItem(UNDO_KEY)).toBe(before[UNDO_KEY]);
+  });
+
+  it('stores the needed records first, without the older ones that do not fit; if they do not fit, nothing changes', () => {
+    const [older, chosen, replaced] = [record('Older'), record('Chosen'), record('Replaced')];
+    const run = (limit: number) => {
+      const inner = fakeStorage({ [STORAGE_KEY]: '"old"' });
+      const writes: string[] = [];
+      const storage = {
+        ...inner,
+        setItem: (k: string, v: string) => {
+          if (k === UNDO_KEY && v.length > limit) throw new Error('quota');
+          writes.push(k);
+          inner.setItem(k, v);
+        },
+      };
+      return { result: restoreStored(named('Chosen'), {}, [older, chosen], [chosen, replaced], storage), writes, inner };
+    };
+    const fits = run(JSON.stringify([chosen, replaced]).length);
+    expect(fits.result).toBe('written');
+    expect(fits.writes).toEqual([UNDO_KEY, LANGUAGES_KEY, STORAGE_KEY]);
+    expect(JSON.parse(fits.inner.getItem(UNDO_KEY)!)).toEqual([chosen, replaced]);
+    const full = run(10);
+    expect(full.result).toBe('failed');
+    expect(full.inner.getItem(STORAGE_KEY)).toBe('"old"');
+    expect(full.inner.getItem(LANGUAGES_KEY)).toBeNull();
+    expect(full.inner.getItem(UNDO_KEY)).toBeNull();
+  });
+
+  it('storage that can be read but accepts nothing counts as blocked', () => {
+    const inner = fakeStorage({ [STORAGE_KEY]: '"old"' });
+    const storage = {
+      ...inner,
+      setItem: () => {
+        throw new Error('quota');
+      },
+    };
+    expect(restoreStored(named('A'), {}, [], [], storage)).toBe('blocked');
+    expect(restoreStored(named('A'), {}, [], [record()], storage)).toBe('blocked');
+    expect(inner.getItem(STORAGE_KEY)).toBe('"old"');
   });
 });

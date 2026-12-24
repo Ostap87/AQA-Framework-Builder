@@ -664,10 +664,25 @@ a {
   flex: 1 1 16rem;
 }
 
-.undo-actions {
+.undo-list {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.undo-list li {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+}
+
+.undo-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Header transfer actions */

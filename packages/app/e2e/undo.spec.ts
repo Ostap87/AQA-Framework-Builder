@@ -27,7 +27,8 @@ const TS_LINK_SELECTION = { ...LINK_SELECTION, language: 'typescript', choices: 
 const hashOf = (selection: object) => `#cfg=${compressToEncodedURIComponent(JSON.stringify(selection))}`;
 const projectName = (page: Page) => page.getByLabel('Project name', { exact: true });
 const bar = (page: Page) => page.getByRole('group', { name: 'Replaced selection' });
-const bringBack = (page: Page) => bar(page).getByRole('button', { name: 'Bring back the replaced selection' });
+/** The button of the row `n` (1: the newest). */
+const bringBack = (page: Page, n = 1) => bar(page).getByRole('button', { name: new RegExp(`^Bring back: ${n}\\. `) });
 const language = (page: Page, name: string) => page.getByRole('group', { name: 'Programming language' }).getByText(name, { exact: true });
 
 /** The user's own work: a project name typed on the Project step, which stays open. */
@@ -154,6 +155,24 @@ test('work done after a link is kept by bringing back; doing it twice returns to
   await expect(projectName(page)).toHaveValue('My Own Work');
 });
 
+test('two links, each edited: the oldest replaced selection comes back too, also after a reload', async ({ page }) => {
+  await openApp(page);
+  await ownWork(page, 'My Own Work');
+  await visitLink(page, LINK_SELECTION);
+  await projectName(page).fill('Link one, edited');
+  await visitLink(page, TS_LINK_SELECTION);
+  await projectName(page).fill('Link two, edited');
+  await page.reload();
+  await expect(bar(page).locator('.undo-name')).toHaveText(['1. Link one, edited (Java)', '2. My Own Work (Java)']);
+
+  await bar(page).getByRole('button', { name: 'Bring back: 2. My Own Work (Java)', exact: true }).click();
+  await expect(projectName(page)).toHaveValue('My Own Work');
+  await expect(stepHeading(page)).toBeFocused();
+  await expect(bar(page).locator('.undo-name')).toHaveText(['1. Link two, edited (TypeScript)', '2. Link one, edited (Java)']);
+  await bringBack(page, 2).click();
+  await expect(projectName(page)).toHaveValue('Link one, edited');
+});
+
 test('two tabs: a discard in one removes the bar in the other', async ({ page, context }) => {
   await openApp(page);
   await ownWork(page, 'My Own Work');
@@ -207,10 +226,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} scheme`, () => {
     test.use({ colorScheme });
 
-    test('the bar next to a notice (en and uk) has no axe violations', async ({ page }) => {
+    test('the bar with several rows next to a notice (en and uk) has no axe violations', async ({ page }) => {
       await openApp(page);
       await ownWork(page, 'My Own Work');
       await importFile(page, LINK_SELECTION);
+      await projectName(page).fill('From Link, edited');
+      await importFile(page, TS_LINK_SELECTION);
+      await projectName(page).fill('A much longer project name '.repeat(6).trim());
+      await importFile(page, LINK_SELECTION);
+      await expect(bar(page).getByRole('listitem')).toHaveCount(3);
       const violations = async () => {
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         return results.violations.map((v) => ({ id: v.id, help: v.help, targets: v.nodes.map((n) => n.target.join(' ')) }));

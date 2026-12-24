@@ -73,7 +73,7 @@ test('the undo record stays in this browser: a fourth key only while it exists, 
   expect(await keys()).toEqual(threeKeys);
   await page.locator('input[type="file"]').setInputFiles({ name: 'selection.json', mimeType: 'application/json', buffer: imported });
   await expect(projectName).toHaveValue('My Test Framework');
-  const bringBack = page.getByRole('button', { name: 'Bring back the replaced selection' });
+  const bringBack = page.getByRole('button', { name: /^Bring back: 1\. / });
   await expect(bringBack).toBeVisible();
   expect(await keys()).toEqual([...threeKeys, 'fb.undo.v1']);
   expect(await page.evaluate(() => localStorage.getItem('fb.undo.v1'))).toContain('Replaced Secret');

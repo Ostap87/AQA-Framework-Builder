@@ -3,7 +3,7 @@ import type { Selection } from '@fb/engine';
 import { withCatalogLanguage } from '../../src/model/languages.ts';
 import { canonicalJson, initialState } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
-import { bringBackTop, keepReplaced, leaveApplied, MAX_UNDO } from '../../src/model/undo.ts';
+import { bringBack, keepReplaced, leaveApplied, MAX_UNDO } from '../../src/model/undo.ts';
 import type { UndoRecord } from '../../src/model/undo.ts';
 import { smallCatalog } from './fixtures.ts';
 
@@ -19,6 +19,11 @@ const now = (state: AppState) => ({ stored: state, state });
 const entries = (saved: Partial<Record<Lang, AppState>> = {}) => (language: string) => saved[language as Lang] ?? null;
 const push = (records: readonly UndoRecord[], current: AppState, next: Selection, saved: Partial<Record<Lang, AppState>> = {}) =>
   keepReplaced(records, now(current), next, entries(saved));
+
+/** The stack after the newest record is brought back. */
+const bringBackTop = (records: readonly UndoRecord[], replaced: ReturnType<typeof now>, entryOf: ReturnType<typeof entries>) =>
+  bringBack(records, records.length - 1, replaced, entryOf).records;
+const nameOf = (r: UndoRecord) => r.state.selection.project.name;
 
 const mine = named('Mine');
 const link = named('Link');
@@ -79,7 +84,52 @@ describe('keepReplaced: a link or an import (plan z2a)', () => {
   });
 });
 
-describe('bringBackTop: the stack once its newest record is brought back (plan z2a)', () => {
+describe('the untouched result of any replacement on the stack is not pushed (plan z2a)', () => {
+  // Mine -> link -> tried something else, went back to the untouched link.
+  const records = [...push([], mine, link.selection), { state: named('Tried'), languages: {}, applied: null }];
+
+  it('by a link: the record of that replacement gains the new one', () => {
+    expect(push(records, link, tsLink.selection, { typescript: ts0 })).toEqual([
+      { state: mine, languages: { typescript: ts0 }, applied: canonicalJson(tsLink.selection) },
+      records[1],
+    ]);
+  });
+
+  it('by bringing back another record', () => {
+    expect(bringBack(records, 1, now(link), entries())).toEqual({ records: [records[0]], pushed: null });
+  });
+
+  it('but a saved entry that nothing else holds is kept', () => {
+    const older = { state: named('Older'), languages: { typescript: ts0 }, applied: null };
+    const top = push([], mine, link.selection)[0]!;
+    const tsWork = named('TS work', 'typescript');
+    const { records: next, pushed } = bringBack([older, top], 0, now(link), entries({ typescript: tsWork }));
+    expect(pushed).toEqual({ state: link, languages: { typescript: tsWork }, applied: null });
+    expect(next).toEqual([top, pushed]);
+    // Held as the state of another record: nothing to keep.
+    const holder = { state: tsWork, languages: {}, applied: null };
+    expect(bringBack([older, holder, top], 0, now(link), entries({ typescript: tsWork })).records).toEqual([holder, top]);
+    // The same for a link over the untouched result of an older replacement.
+    const covered = { ...top, languages: { typescript: ts0 } };
+    expect(push([covered, older], link, tsLink.selection, { typescript: tsWork })).toHaveLength(3);
+  });
+
+  it('a language switch clears what every replacement produced', () => {
+    const two = push(push([], mine, link.selection), named('Edited'), tsLink.selection);
+    expect(leaveApplied(two).map((r) => r.applied)).toEqual([null, null]);
+  });
+});
+
+describe('bringBack: the stack once a record is brought back (plan z2a)', () => {
+  it('takes any record out and puts the replaced state on top', () => {
+    let records: readonly UndoRecord[] = [];
+    for (let i = 0; i < MAX_UNDO; i++) records = push(records, named(`Work ${i}`), named(`Link ${i}`).selection);
+    const oldest = bringBack(records, 0, now(named('Edited')), entries());
+    expect(oldest.records.map(nameOf)).toEqual(['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Edited']);
+    expect(oldest.pushed).toBe(oldest.records.at(-1));
+    expect(bringBack(records, 2, now(named('Edited')), entries()).records.map(nameOf)).toEqual(['Work 0', 'Work 1', 'Work 3', 'Work 4', 'Edited']);
+  });
+
   it('an untouched link leaves nothing behind', () => {
     const records = push(push([], named('Older'), named('Link 0').selection), mine, link.selection);
     expect(bringBackTop(records, now(link), entries())).toEqual([records[0]]);

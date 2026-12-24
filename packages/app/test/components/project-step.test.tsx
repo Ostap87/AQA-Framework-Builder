@@ -473,12 +473,12 @@ describe('Share link on load', () => {
     expect(stored().selection.project.artifactId).toBe('shared');
 
     expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Bring back the replaced selection' }));
+    await user.click(screen.getByRole('button', { name: /^Bring back: 1\. / }));
     expect(screen.getByRole('heading', { level: 2, name: bundledCatalog.steps[2]!.title.en })).toBeTruthy();
     expect(stored().selection).toEqual(saved.selection);
     expect(stored().stepIndex).toBe(2);
     await waitFor(() => expect(notice().textContent).toContain('Your previous selection was restored.'));
-    expect(screen.queryByRole('button', { name: 'Bring back the replaced selection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Bring back/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
   });
@@ -489,7 +489,7 @@ describe('Share link on load', () => {
     const shared: Selection = { ...saved.selection, project: { ...saved.selection.project, name: 'Shared', artifactId: 'shared' } };
     history.replaceState(null, '', `/${toShareHash(shared)}`);
     const { user } = renderApp();
-    await user.click(await screen.findByRole('button', { name: 'Повернути замінений вибір' }));
+    await user.click(await screen.findByRole('button', { name: /^Повернути: 1\. / }));
     expect(stored().selection).toEqual(saved.selection);
     expect(stored().lang).toBe('uk');
     await waitFor(() => expect(notice().textContent).toContain('Ваш попередній вибір відновлено.'));
@@ -500,7 +500,7 @@ describe('Share link on load', () => {
     history.replaceState(null, '', `/${toShareHash({ ...shared, project: { ...shared.project, artifactId: 'x' } })}`);
     renderApp();
     await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
-    expect(screen.queryByRole('button', { name: 'Bring back the replaced selection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Bring back/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
     cleanup();
 
@@ -508,7 +508,7 @@ describe('Share link on load', () => {
     history.replaceState(null, '', `/${toShareHash(saved.selection)}`);
     renderApp();
     await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
-    expect(screen.queryByRole('button', { name: 'Bring back the replaced selection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Bring back/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
   });
 
@@ -559,7 +559,7 @@ describe('Share link pasted into an open tab', () => {
     expect(stored().selection.project.artifactId).toBe('pasted');
 
     expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Bring back the replaced selection' }));
+    await user.click(screen.getByRole('button', { name: /^Bring back: 1\. / }));
     expect(stored().selection).toEqual(saved.selection);
     expect(stored().stepIndex).toBe(1);
   });
@@ -571,7 +571,7 @@ describe('Share link pasted into an open tab', () => {
     await waitFor(() => expect(notice().textContent).toContain('The selection from the link could not be opened.'));
     expect(stored().selection).toEqual(saved.selection);
     expect(location.hash).toBe('');
-    expect(screen.queryByRole('button', { name: 'Bring back the replaced selection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Bring back/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
   });
 

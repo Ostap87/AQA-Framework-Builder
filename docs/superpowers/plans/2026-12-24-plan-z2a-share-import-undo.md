@@ -9,8 +9,8 @@ programming language that the replacement overwrote.
 - **Storage:** a new key `fb.undo.v1` (`model/persist.ts`): a stack of at most five records `{ state, languages, applied }`,
   newest last. The shapes of `fb.state.v1`, `fb.languages.v1` and `fb.learning.v1` do not change.
 - **Rules:** `model/undo.ts`, pure functions: what a link or an import pushes (`keepReplaced`), what bringing a selection
-  back pushes (`bringBackTop`), what a language switch changes (`leaveApplied`). Decisions R-U120..R-U129.
-- **UI:** `components/UndoBar.tsx`, separate from `Notice`: "Bring back the replaced selection" and "Discard …". Starters and
+  back pushes (`bringBack`), what a language switch changes (`leaveApplied`). Decisions R-U120..R-U129.
+- **UI:** `components/UndoBar.tsx`, separate from `Notice`: a "Bring back" button for every record and one "Discard …". Starters and
   domains keep their own restore button in the notice; the edits made since go onto the stack.
 
 ## Global constraints
@@ -29,3 +29,6 @@ programming language that the replacement overwrote.
 - [x] **Task 4:** decisions in `docs/decisions.md`.
 - [x] **Task 5 (iteration 2, after review and browser QA):** the single record became a stack; failed writes, two tabs,
   validation of stored records; the last state of every language also in memory; the restore button of starters and domains.
+- [x] **Task 6 (iteration 3, after the second review):** the bar lists every record, each with its own button; the untouched
+  result of any record is not pushed; records that do not fit stay in memory; storage that accepts nothing counts as
+  blocked; a restore stores the replaced work first.

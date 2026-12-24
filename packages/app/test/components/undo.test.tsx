@@ -16,7 +16,6 @@ import { FIXTURE_TODAY, setupCleanWizard } from './helpers.tsx';
 const java = bundledCatalogFor('java')!;
 const ts = bundledCatalogFor('typescript')!;
 const py = bundledCatalogFor('python')!;
-const BRING_BACK = 'Bring back the replaced selection';
 const DISCARD = 'Discard the replaced selection';
 
 /** The defaults of `catalog` with the project called `name`. */
@@ -29,7 +28,10 @@ const stored = () => read(STORAGE_KEY) as AppState;
 const languages = () => read(LANGUAGES_KEY) as Record<string, AppState>;
 const bar = () => screen.queryByRole('group', { name: 'Replaced selection' });
 const notice = () => screen.getAllByRole('status')[0]!;
-const bringBack = () => screen.getByRole('button', { name: BRING_BACK });
+/** The labels of the rows, newest first. */
+const rows = () => within(bar()!).queryAllByRole('listitem').map((row) => row.querySelector('.undo-name')!.textContent);
+/** The button of the row `n` (1: the newest). */
+const bringBack = (n = 1) => screen.getByRole('button', { name: new RegExp(`^Bring back: ${n}\\. `) });
 
 /** Saved work, as the app stores it. */
 function seed(current: AppState, others: Record<string, unknown> = {}): void {
@@ -98,7 +100,7 @@ describe('undo of a share link and an import (plan z2a)', () => {
     seed(mine);
     const { user, unmount } = open(toShareHash(link));
     expect(bar()).not.toBeNull();
-    expect(within(notice()).queryByRole('button', { name: BRING_BACK })).toBeNull();
+    expect(within(notice()).queryByRole('button', { name: /^Bring back/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(bar()).not.toBeNull();
     await user.click(screen.getByRole('button', { name: 'Copy link' }));
@@ -229,7 +231,7 @@ describe('undo of a share link and an import (plan z2a)', () => {
     const { user } = open(toShareHash(link));
     await user.click(screen.getByRole('button', { name: /Українська/ }));
     expect(screen.getByRole('group', { name: 'Замінений вибір' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Повернути замінений вибір' }));
+    await user.click(screen.getByRole('button', { name: 'Повернути: 1. Mine (Java)' }));
     expect(stored().lang).toBe('uk');
     expect(stored().selection).toEqual(mine.selection);
   });
@@ -273,8 +275,11 @@ describe('undo of a share link and an import (plan z2a)', () => {
     const { user } = open(toShareHash(link));
     await pick(user, 'Python');
     pasteLink(named(py, 'PY link').selection);
+    // The Python state the switch made carried the project name of the link; its record comes first.
+    expect(names()).toEqual(['JAVA0', 'Link']);
     await user.click(bringBack());
-    if (shownName() !== 'JAVA0') await user.click(bringBack());
+    expect([shownName(), stored().selection.language]).toEqual(['Link', 'python']);
+    await user.click(bringBack());
     expect(shownName()).toBe('JAVA0');
     expect(languages()['typescript']!.selection.project.name).toBe('TS0');
   });
@@ -356,6 +361,143 @@ describe('undo of a share link and an import (plan z2a)', () => {
     expect(nameBox().value).toBe('Only in memory');
   });
 
+  /** Five links, each over new work: the records Work 0 to Work 4, and `Work 5` on the screen. */
+  async function fiveRecords(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+    for (let i = 1; i <= 5; i++) {
+      pasteLink(named(java, `Link ${i}`).selection);
+      await rename(user, `Work ${i}`);
+    }
+  }
+
+  it('B1: a link, an edit, a link, an edit: every record can be brought back, in any order', async () => {
+    seed(mine);
+    const { user } = open(toShareHash(link));
+    await rename(user, 'L1 edited');
+    pasteLink(tsLink);
+    await rename(user, 'L2 edited');
+    expect(names()).toEqual(['Mine', 'L1 edited']);
+    await user.click(bringBack(2));
+    expect(stored().selection).toEqual(mine.selection);
+    expect(rows()).toEqual(['1. L2 edited (TypeScript)', '2. L1 edited (Java)']);
+    expect(names()).toEqual(['L1 edited', 'L2 edited']);
+    await user.click(bringBack(2));
+    expect(shownName()).toBe('L1 edited');
+    expect(names()).toEqual(['L2 edited', 'Mine']);
+    await user.click(bringBack(2));
+    expect(shownName()).toBe('L2 edited');
+    expect(names()).toEqual(['Mine', 'L1 edited']);
+  });
+
+  it('B1: five records and an edit: the oldest one can be brought back, and nothing is pushed out', async () => {
+    seed(named(java, 'Work 0'));
+    const { user } = open();
+    await fiveRecords(user);
+    await user.click(bringBack(5));
+    expect(shownName()).toBe('Work 0');
+    expect(names()).toEqual(['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Work 5']);
+  }, 20_000);
+
+  it('B1: every row names its project and language as text; the button names are distinct', () => {
+    seed(mine);
+    const records = [
+      { state: named(java, ' '), languages: {}, applied: null },
+      { state: named(py, 'Same'), languages: {}, applied: null },
+      { state: named(py, 'Same'), languages: {}, applied: null },
+      { state: named(ts, '<b>{n}</b>'), languages: {}, applied: null },
+    ];
+    localStorage.setItem(UNDO_KEY, JSON.stringify(records));
+    open();
+    const labels = ['1. <b>{n}</b> (TypeScript)', '2. Same (Python)', '3. Same (Python)', '4. Project without a name (Java)'];
+    expect(rows()).toEqual(labels);
+    expect(bar()!.querySelector('b')).toBeNull();
+    const buttons = within(bar()!).getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    expect(buttons).toEqual([...labels.map((label) => `Bring back: ${label}`), 'Discard all replaced selections (4)']);
+  });
+
+  it('m1: the untouched state of an older link takes no slot after a starter was tried and taken back', async () => {
+    seed(mine);
+    const { user } = open(toShareHash(link));
+    const nav = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Wizard steps' })).getByRole('button', { name });
+    await user.click(within(screen.getByRole('navigation', { name: 'Wizard steps' })).getAllByRole('button')[0]!);
+    await user.click(screen.getByRole('button', { name: 'Use API only' }));
+    await user.click(nav(/^Project/));
+    await rename(user, 'Starter edited');
+    await user.click(screen.getByRole('button', { name: 'Restore my previous selection' }));
+    pasteLink(tsLink);
+    expect(names()).toEqual(['Mine', 'Starter edited']);
+  });
+
+  it('m2: records that do not fit into the storage stay in memory, and the bar warns', async () => {
+    seed(named(java, 'Work 0'));
+    const { user, unmount } = open();
+    const fits = (value: string) => (JSON.parse(value) as unknown[]).length <= 2;
+    denyWrites((key, value) => key === UNDO_KEY && !fits(value));
+    await fiveRecords(user);
+    expect(names()).toEqual(['Work 3', 'Work 4']);
+    expect(bar()!.textContent).toContain('Discard all replaced selections (5)');
+    expect(bar()!.textContent).toMatch(/will survive a reload/);
+    await user.click(bringBack(5));
+    expect(shownName()).toBe('Work 0');
+    expect(bar()!.textContent).toContain('Discard all replaced selections (5)');
+    unmount();
+    open();
+    expect(names()).toEqual(['Work 4', 'Work 5']);
+    expect(bar()!.textContent).not.toMatch(/will survive a reload/);
+  }, 20_000);
+
+  it('m3: storage that accepts nothing: the replaced work is brought back in memory, with the warning', async () => {
+    seed(named(java, 'Old stored'), { typescript: named(ts, 'TS0') });
+    denyWrites(() => true);
+    const { user } = open();
+    await user.click(within(screen.getByRole('navigation', { name: 'Wizard steps' })).getByRole('button', { name: /^Project/ }));
+    await rename(user, 'Unsaved work');
+    pasteLink(tsLink);
+    await rename(user, 'Unsaved TS');
+    await user.click(bringBack());
+    expect(nameBox().value).toBe('Unsaved work');
+    await waitFor(() => expect(notice().textContent).toContain('Your previous selection was restored.'));
+    expect(notice().textContent).toContain('not everything you do here will survive a reload');
+    await user.click(bringBack());
+    expect(nameBox().value).toBe('Unsaved TS');
+    await user.click(bringBack());
+    await pick(user, 'TypeScript');
+    await user.click(within(screen.getByRole('navigation', { name: 'Wizard steps' })).getByRole('button', { name: /^Project/ }));
+    expect(nameBox().value).toBe('TS0');
+  });
+
+  it('m4: a restore whose replaced work cannot be stored first changes nothing and says so', async () => {
+    seed(mine);
+    const { user } = open(toShareHash(link));
+    await rename(user, 'Weeks of work');
+    const before = [STORAGE_KEY, LANGUAGES_KEY, UNDO_KEY].map((key) => localStorage.getItem(key));
+    let full = true;
+    denyWrites((key) => full && key === UNDO_KEY);
+    await user.click(bringBack());
+    await waitFor(() => expect(notice().textContent).toContain('could not be brought back'));
+    expect(nameBox().value).toBe('Weeks of work');
+    expect([STORAGE_KEY, LANGUAGES_KEY, UNDO_KEY].map((key) => localStorage.getItem(key))).toEqual(before);
+    full = false;
+    await user.click(bringBack());
+    expect(shownName()).toBe('Mine');
+    expect(names()).toEqual(['Weeks of work']);
+  });
+
+  it('m4: at every write of a restore, storage holds both the chosen and the replaced selection', async () => {
+    seed(mine);
+    const { user } = open(toShareHash(link));
+    await rename(user, 'Weeks of work');
+    const held: boolean[] = [];
+    denyWrites(() => {
+      const all = [STORAGE_KEY, UNDO_KEY].map((key) => localStorage.getItem(key)).join();
+      held.push(all.includes('"Mine"') && all.includes('"Weeks of work"'));
+      return false;
+    });
+    await user.click(bringBack());
+    expect(shownName()).toBe('Mine');
+    expect(held.length).toBeGreaterThan(2);
+    expect(held).not.toContain(false);
+  });
+
   describe('two tabs', () => {
     const fromOtherTab = (records: object[] | null) => {
       if (records === null) localStorage.removeItem(UNDO_KEY);
@@ -376,12 +518,12 @@ describe('undo of a share link and an import (plan z2a)', () => {
       expect(bar()).toBeNull();
     });
 
-    it.each([BRING_BACK, DISCARD])('a click on a stale bar only refreshes it: %s', async (button) => {
+    it.each(['bring back', 'discard'])('a click on a stale bar only refreshes it: %s', async (how) => {
       seed(mine);
       const { user } = open(toShareHash(link));
       const records = [...stack()!, newer];
       fromOtherTab(records);
-      await user.click(screen.getByRole('button', { name: button }));
+      await user.click(how === 'discard' ? screen.getByRole('button', { name: DISCARD }) : bringBack());
       expect(shownName()).toBe('Link');
       expect(stack()).toEqual(records);
       expect(bar()!.textContent).toContain('(2)');

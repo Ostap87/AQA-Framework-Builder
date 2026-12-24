@@ -46,53 +46,78 @@ export const ownRecord = (state: AppState, produced: Selection): UndoRecord => (
 
 const sameSelection = (a: AppState, b: AppState) => selectionKey(a.selection) === selectionKey(b.selection);
 
-/** `replaced` is exactly what the replacement of `record` produced, and was never left: it holds no work of the user. */
-const isUntouched = (record: UndoRecord, replaced: ReplacedState): boolean =>
-  record.applied !== null && record.applied === selectionKey(replaced.state.selection);
+/** The index of the newest record whose replacement produced exactly `replaced`, never left since; -1: it is work of the user. */
+const producedBy = (records: readonly UndoRecord[], replaced: ReplacedState): number => {
+  const current = selectionKey(replaced.state.selection);
+  return records.findLastIndex((record) => record.applied === current);
+};
+
+/** Whether a record holds the selection of `entry`, or its replacement produced it: nothing is lost with the entry. */
+const isHeld = (records: readonly UndoRecord[], entry: AppState): boolean =>
+  records.some((record) => sameSelection(record.state, entry) || record.applied === selectionKey(entry.selection));
 
 /**
- * The stack (newest last) after a link or an import puts `next` in place of `replaced`. Over an untouched replacement
- * nothing is pushed: its record stays and only gains the entry of a further language (the earliest one wins).
+ * The stack (newest last) after a link or an import puts `next` in place of `replaced`. Over the untouched result of a
+ * replacement nothing is pushed: its record stays and only gains the entry of a further language (the earliest wins).
  */
 export function keepReplaced(records: readonly UndoRecord[], replaced: ReplacedState, next: Selection, entryOf: EntryOf): readonly UndoRecord[] {
   const applied = selectionKey(next);
   if (applied === selectionKey(replaced.state.selection)) return records;
-  const top = records.at(-1);
-  const untouched = top !== undefined && isUntouched(top, replaced);
-  const { state, languages }: Pick<UndoRecord, 'state' | 'languages'> = untouched ? top : { state: replaced.stored, languages: {} };
   const language = selectionLanguage(next);
-  const covered = language === selectionLanguage(state.selection) || Object.hasOwn(languages, language);
-  const record = { state, languages: covered ? languages : { ...languages, [language]: entryOf(language) }, applied };
-  return [...(untouched ? records.slice(0, -1) : records), record].slice(-MAX_UNDO);
+  const covers = ({ state, languages }: Pick<UndoRecord, 'state' | 'languages'>) =>
+    language === selectionLanguage(state.selection) || Object.hasOwn(languages, language);
+  const index = producedBy(records, replaced);
+  const record = records[index];
+  if (record !== undefined) {
+    const entry = entryOf(language);
+    // Below the top, the user may have worked in that language since: such an entry needs a record of its own.
+    const lost = index < records.length - 1 && covers(record) && language !== selectionLanguage(replaced.state.selection) && entry !== null && !isHeld(records, entry);
+    if (!lost) {
+      const languages = covers(record) ? record.languages : { ...record.languages, [language]: entry };
+      return records.map((other, i) => (i === index ? { ...record, languages, applied } : other));
+    }
+  }
+  const languages = language === selectionLanguage(replaced.state.selection) ? {} : { [language]: entryOf(language) };
+  return [...records, { state: replaced.stored, languages, applied }].slice(-MAX_UNDO);
 }
 
 /**
- * The stack after its newest record is brought back in place of `replaced`: that record leaves it, and what the restore
- * overwrites (the current state, saved entries of other languages) is pushed instead, unless nothing of the user's is
- * lost.
+ * The stack after the record at `index` is brought back in place of `replaced`: that record leaves it, and what the
+ * restore overwrites (the current state, saved entries of other languages) is pushed, unless nothing of the user's is
+ * lost. `pushed` is that new record.
  */
-export function bringBackTop(records: readonly UndoRecord[], replaced: ReplacedState, entryOf: EntryOf): readonly UndoRecord[] {
-  const top = records.at(-1);
-  const rest = records.slice(0, -1);
-  if (top === undefined || isUntouched(top, replaced)) return rest;
-  const written: Record<string, AppState | null> = { ...top.languages, [selectionLanguage(top.state.selection)]: top.state };
+export function bringBack(
+  records: readonly UndoRecord[],
+  index: number,
+  replaced: ReplacedState,
+  entryOf: EntryOf,
+): { records: readonly UndoRecord[]; pushed: UndoRecord | null } {
+  const chosen = records[index];
+  if (chosen === undefined) return { records, pushed: null };
+  const rest = records.filter((_, i) => i !== index);
+  const origin = producedBy(records, replaced);
+  if (origin === index) return { records: rest, pushed: null };
+  const written: Record<string, AppState | null> = { ...chosen.languages, [selectionLanguage(chosen.state.selection)]: chosen.state };
   const current = selectionLanguage(replaced.state.selection);
   const languages = Object.fromEntries(
     Object.keys(written)
       .filter((language) => language !== current)
       .map((language) => [language, entryOf(language)]),
   );
+  const untouched = origin !== -1;
   const lost =
-    !sameSelection(replaced.state, top.state) ||
+    (!untouched && !sameSelection(replaced.state, chosen.state)) ||
     Object.entries(languages).some(([language, entry]) => {
       const next = written[language];
-      return entry !== null && (next === null || next === undefined || !sameSelection(entry, next));
+      if (entry === null || (untouched && isHeld(rest, entry))) return false;
+      return next === null || next === undefined || !sameSelection(entry, next);
     });
-  return lost ? [...rest, { state: replaced.stored, languages, applied: null }].slice(-MAX_UNDO) : rest;
+  if (!lost) return { records: rest, pushed: null };
+  const pushed: UndoRecord = { state: replaced.stored, languages, applied: null };
+  return { records: [...rest, pushed].slice(-MAX_UNDO), pushed };
 }
 
-/** The stack after the user switches the language: what the last replacement produced no longer counts as untouched. */
+/** The stack after the user switches the language: what a replacement produced no longer counts as untouched. */
 export function leaveApplied(records: readonly UndoRecord[]): readonly UndoRecord[] {
-  const top = records.at(-1);
-  return top === undefined || top.applied === null ? records : [...records.slice(0, -1), { ...top, applied: null }];
+  return records.every((record) => record.applied === null) ? records : records.map((record) => ({ ...record, applied: null }));
 }
