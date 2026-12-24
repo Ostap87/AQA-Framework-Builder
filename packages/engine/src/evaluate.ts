@@ -199,10 +199,11 @@ function reservedEnvironmentClash(byId: Map<OptionId, Option>, selection: Select
 
 /**
  * In a multi-module project the root module is named after the artifact ID, so it must differ from
- * every other module name (defaults or renames); `buildModuleTree` rejects duplicates.
+ * every other module name (defaults or renames); `buildModuleTree` rejects duplicates. A C# solution (plan 10b) names
+ * its projects `<Name>.Framework`, `<Name>.Web.Tests` and `<Name>.Api.Tests`, never after a module.
  */
 function artifactIdModuleClash(byId: Map<OptionId, Option>, selection: Selection): I18n | null {
-  if (selection.structure !== 'multi') return null;
+  if (selection.structure !== 'multi' || selectionLanguage(selection) === 'csharp') return null;
   const options = [...effectiveSelected(byId, selection)].flatMap((id) => byId.get(id) ?? []);
   const { artifactId } = selection.project;
   if (!multiModuleNames(options, selection.moduleRenames).includes(artifactId)) return null;

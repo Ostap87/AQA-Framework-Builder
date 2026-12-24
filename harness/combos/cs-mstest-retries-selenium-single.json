@@ -1,0 +1,70 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Mstest Retries Selenium Single",
+    "artifactId": "cs-mstest-retries-selenium-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csmstestretriesseleniumsingle",
+    "version": "0.1.0",
+    "description": "MSTest with Selenium WebDriver, RestSharp and MSTest retries",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "retries",
+      "gitleaks"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
+  }
+}

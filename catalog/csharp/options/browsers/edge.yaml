@@ -31,10 +31,10 @@ license:
     uk: Microsoft Edge — пропрієтарне безкоштовне ПЗ.
 constraints:
   - type: requiresAnyOf
-    options: [playwright]
+    options: [playwright, selenium]
     reason:
-      en: A browser runs the web tests; choose Playwright for .NET in the Web UI step.
-      uk: Браузер запускає вебтести; оберіть Playwright for .NET на кроці Web UI.
+      en: A browser runs the web tests; choose Playwright for .NET or Selenium WebDriver in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright for .NET або Selenium WebDriver на кроці Web UI.
     fixStep: web
 default: false
 depth: wired

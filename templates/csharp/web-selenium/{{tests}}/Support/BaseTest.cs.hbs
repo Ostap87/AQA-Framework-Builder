@@ -1,0 +1,186 @@
+using System.Security.Cryptography;
+using System.Text;
+{{#if (and cs.nunit has.allure)}}
+using Allure.Net.Commons;
+using Allure.NUnit;
+{{/if}}
+{{#if cs.nunit}}
+using NUnit.Framework.Interfaces;
+{{/if}}
+using OpenQA.Selenium;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// The base class of browser tests: every test gets a new browser from DriverFactory and the browser is quit after the
+/// test, whatever its outcome. On a failure it keeps a screenshot and the page source (screenshots/*.png and *.html in
+/// the build output) and attaches both to the test result{{#if (and cs.nunit has.allure)}} and the Allure report{{/if}}. A failed screenshot (a closed or
+/// crashed browser) never costs the page source.
+/// </summary>
+{{#if (and cs.nunit has.allure)}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.xunit}}
+public abstract class BaseTest : IAsyncLifetime
+{{else}}
+public abstract class BaseTest
+{{/if}}
+{
+    private const string UnsafeFileNameChars = "<>:\"/\\|?*";
+    private const int MaxFileNameLength = 80;
+
+    private IWebDriver? driver;
+{{#if cs.mstest}}
+
+    /// <summary>The context of the running test, set by MSTest.</summary>
+    public TestContext TestContext { get; set; } = null!;
+{{/if}}
+
+    protected IWebDriver Driver =>
+{{#if cs.nunit}}
+        driver ?? throw new InvalidOperationException("The browser exists only while a test runs ([SetUp] starts it).");
+{{else if cs.xunit}}
+        driver ?? throw new InvalidOperationException("The browser exists only while a test runs (InitializeAsync starts it).");
+{{else}}
+        driver ?? throw new InvalidOperationException("The browser exists only while a test runs ([TestInitialize] starts it).");
+{{/if}}
+{{#if cs.nunit}}
+
+    [SetUp]
+    public void StartBrowser() => driver = DriverFactory.Create();
+
+    [TearDown]
+    public void QuitBrowser()
+    {
+        if (driver is null)
+        {
+            return;
+        }
+        try
+        {
+            if (TestContext.CurrentContext.Result.Outcome.Status == TestStatus.Failed)
+            {
+                var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "screenshots");
+                foreach (var (file, title, {{#if has.allure}}mime{{else}}_{{/if}}) in KeepEvidence(driver, folder, TestContext.CurrentContext.Test.FullName))
+                {
+                    TestContext.AddTestAttachment(file, title);
+{{#if has.allure}}
+                    AllureApi.AddAttachment(title, mime, file);
+{{/if}}
+                }
+            }
+        }
+        finally
+        {
+            // Dispose quits the browser and its driver process.
+            driver.Dispose();
+            driver = null;
+        }
+    }
+{{else if cs.xunit}}
+
+    public virtual ValueTask InitializeAsync()
+    {
+        driver = DriverFactory.Create();
+        return ValueTask.CompletedTask;
+    }
+
+    public virtual async ValueTask DisposeAsync()
+    {
+        if (driver is not null)
+        {
+            try
+            {
+                if (TestContext.Current.TestState?.Result == TestResult.Failed)
+                {
+                    var folder = Path.Combine(AppContext.BaseDirectory, "screenshots");
+                    var name = TestContext.Current.Test?.TestDisplayName ?? "test";
+                    // A retried test keeps the evidence of its last failed attempt.
+                    foreach (var (file, title, mime) in KeepEvidence(driver, folder, name))
+                    {
+                        TestContext.Current.AddAttachment(title, await File.ReadAllBytesAsync(file), true, mime);
+                    }
+                }
+            }
+            finally
+            {
+                // Dispose quits the browser and its driver process.
+                driver.Dispose();
+                driver = null;
+            }
+        }
+        GC.SuppressFinalize(this);
+    }
+{{else}}
+
+    [TestInitialize]
+    public void StartBrowser() => driver = DriverFactory.Create();
+
+    [TestCleanup]
+    public void QuitBrowser()
+    {
+        if (driver is null)
+        {
+            return;
+        }
+        try
+        {
+            if (TestContext.CurrentTestOutcome == UnitTestOutcome.Failed)
+            {
+                var folder = Path.Combine(AppContext.BaseDirectory, "screenshots");
+                var name = $"{TestContext.FullyQualifiedTestClassName}.{TestContext.TestName}";
+                foreach (var (file, _, _) in KeepEvidence(driver, folder, name))
+                {
+                    TestContext.AddResultFile(file);
+                }
+            }
+        }
+        finally
+        {
+            // Dispose quits the browser and its driver process.
+            driver.Dispose();
+            driver = null;
+        }
+    }
+{{/if}}
+
+    /// <summary>Saves a screenshot and the page source of the browser; returns the files that were written.</summary>
+    private static List<(string File, string Title, string Mime)> KeepEvidence(IWebDriver browser, string folder, string testName)
+    {
+        Directory.CreateDirectory(folder);
+        var name = EvidenceFileName(testName);
+        var screenshot = Path.Combine(folder, $"{name}.png");
+        var source = Path.Combine(folder, $"{name}.html");
+        var files = new List<(string File, string Title, string Mime)>();
+        try
+        {
+            ((ITakesScreenshot)browser).GetScreenshot().SaveAsFile(screenshot);
+            files.Add((screenshot, "Screenshot at the failure", "image/png"));
+        }
+        catch (WebDriverException)
+        {
+            // The browser is closed or crashed: no screenshot, but the page source below may still show what happened.
+        }
+        try
+        {
+            File.WriteAllText(source, browser.PageSource);
+            files.Add((source, "Page source at the failure", "text/html"));
+        }
+        catch (WebDriverException)
+        {
+            // The browser is gone: the test result keeps the error message.
+        }
+        return files;
+    }
+
+    /// <summary>
+    /// The test name as a file name that is valid on Windows, Linux and macOS: unsafe characters become "_", the name is
+    /// cut to 80 characters and ends with a short hash of the full name, so two long names never share a file.
+    /// </summary>
+    protected static string EvidenceFileName(string testName)
+    {
+        var safe = new string(testName.Select(c => c < ' ' || UnsafeFileNameChars.Contains(c) ? '_' : c).ToArray());
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(testName)))[..8];
+        return $"{(safe.Length > MaxFileNameLength ? safe[..MaxFileNameLength] : safe)}-{hash}";
+    }
+}

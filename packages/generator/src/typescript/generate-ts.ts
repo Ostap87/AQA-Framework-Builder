@@ -35,31 +35,16 @@ import type { Browsers } from './browsers.ts';
 import { tsLayoutOf } from './layout.ts';
 import type { TsLayout } from './layout.ts';
 import { testRunnerOptionOf } from './test-runner.ts';
+import { tsTemplateFlags } from '../shared/template-context.ts';
+import type { TsLearnContext, TsLearnStep, TsOptionEntry, TsStamp } from '../shared/template-context.ts';
+
+export { tsTemplateFlags } from '../shared/template-context.ts';
+export type { TsLearnContext, TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../shared/template-context.ts';
 
 /** The template folder every TypeScript project starts from. */
 export const TS_CORE_FOLDER = 'core';
 const EXECUTABLE = 0o755;
 const PATH_TOKENS = new Set(['env', 'adr']);
-
-/** A resolved option as the templates see it (README stack table, tutorials). */
-export interface TsOptionEntry {
-  id: string;
-  step: string;
-  name: string;
-  version: string;
-  auto: boolean;
-  /** The npm packages of the option's variant, `name@version`, space-separated; empty for built-ins. */
-  packages: string;
-}
-
-/** What `framework-builder.json` records. */
-export interface TsStamp {
-  generatorVersion: string;
-  catalogVersion: string;
-  language: Language;
-  /** The canonical selection (keys in a fixed order, `language` first). */
-  selection: Selection;
-}
 
 /** The code-check scripts of a project (`TsTemplateContext.checks`). */
 export interface TsChecks {
@@ -151,47 +136,8 @@ export interface TsTemplateContext {
   learn: TsLearnContext | null;
 }
 
-/** What TUTORIAL.md describes: the steps with a resolved option, in catalog order, without the Learning step. */
-export interface TsLearnContext {
-  steps: TsLearnStep[];
-}
-
-export interface TsLearnStep {
-  id: string;
-  title: I18n;
-  /** The step's beginner explanation (`learn` in the catalog), whitespace collapsed; empty when the step has none. */
-  learn: I18n;
-  options: TsLearnOption[];
-}
-
-export interface TsLearnOption {
-  id: OptionId;
-  name: string;
-  version: string;
-  /** Added automatically by another option, not chosen. */
-  auto: boolean;
-  summary: I18n;
-  /** The first files the option's template folders produced (generation order); empty for options without a folder. */
-  files: string[];
-  /** How many more files it produced. */
-  moreFiles: number;
-}
-
 /** At most this many files per option are listed in TUTORIAL.md. */
 const LEARN_FILES = 5;
-
-const camelCase = (id: string): string => id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
-
-/** The generic template flags of a resolved project (see the module comment). */
-export function tsTemplateFlags(resolved: ResolvedProject): Record<string, boolean> {
-  const has: Record<string, boolean> = {};
-  for (const { option } of resolved.options) {
-    has[option.id] = true;
-    has[camelCase(option.id)] = true;
-    has[option.step] = true;
-  }
-  return has;
-}
 
 /** See `TsTemplateContext.ormDialect`. */
 export function ormDialectOf(has: Record<string, boolean>): string | null {

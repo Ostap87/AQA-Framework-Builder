@@ -1,0 +1,4 @@
+{{#if cs.mstest}}
+// MSTest runs the test classes in parallel, at most four at a time; the tests of one class run one after another.
+[assembly: Parallelize(Workers = 4, Scope = ExecutionScope.ClassLevel)]
+{{/if}}

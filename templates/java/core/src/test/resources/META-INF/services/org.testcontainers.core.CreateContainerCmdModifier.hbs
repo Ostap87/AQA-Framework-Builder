@@ -1,0 +1,7 @@
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if (or here.testcontainers here.[kafka-clients] here.rabbitmq here.toxiproxy here.zap here.[selenium-grid] here.[playwright-server] (and primaryTests (or has.keycloak has.hashicorpVault)))}}
+{{project.basePackage}}.tests.support.LoopbackPorts
+{{/if}}
+{{/if}}
+{{/unless}}

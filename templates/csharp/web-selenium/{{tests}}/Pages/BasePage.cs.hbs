@@ -1,0 +1,30 @@
+using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>
+/// What every page object shares (Base Page): the driver, an explicit wait (WebDriverWait: Selenium never waits on its
+/// own) and opening the page by its URL relative to the base URL of the run (TestRun).
+/// </summary>
+public abstract class BasePage(IWebDriver driver)
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+
+    protected IWebDriver Driver { get; } = driver;
+
+    /// <summary>Polls a condition until it returns a value or true; WebDriverTimeoutException after 5 seconds.</summary>
+    protected WebDriverWait Wait { get; } = new(driver, Timeout);
+
+    /// <summary>The URL of the page relative to the base URL, for example "/login.html".</summary>
+    protected abstract string RelativeUrl { get; }
+
+    public void Open() => Driver.Navigate().GoToUrl($"{TestRun.BaseUrl}{RelativeUrl}");
+
+    /// <summary>Waits until the browser shows this page (after a click that navigates to it).</summary>
+    public void WaitUntilOpen() => Wait.Until(d => new Uri(d.Url).AbsolutePath == RelativeUrl);
+
+    /// <summary>The element once it is displayed (Selenium's lookups do not wait).</summary>
+    protected IWebElement Visible(By locator) =>
+        Wait.Until(d => d.FindElement(locator) is { Displayed: true } element ? element : null)!;
+}

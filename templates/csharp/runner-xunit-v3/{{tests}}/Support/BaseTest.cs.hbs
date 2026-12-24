@@ -1,0 +1,105 @@
+{{#if cs.playwrightWeb}}
+using System.Security.Cryptography;
+using System.Text;
+using {{cs.name}}.Config;
+using Microsoft.Playwright;
+using Microsoft.Playwright.Xunit.v3;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// The base class of browser tests: Playwright gives each test its own browser context and page (PageTest); this class
+/// sets the context from the settings and records a trace. On a failure it keeps a screenshot and the trace
+/// (playwright-traces/*.zip in the build output, open with "pwsh bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace &lt;file&gt;")
+/// and attaches both to the test result. A failed screenshot (a closed or crashed page) never costs the trace.
+/// </summary>
+public abstract class BaseTest : PageTest
+{
+    private const string UnsafeFileNameChars = "<>:\"/\\|?*";
+    private const int MaxFileNameLength = 80;
+
+    public override BrowserNewContextOptions ContextOptions() => new()
+    {
+        BaseURL = TestRun.BaseUrl,
+        Locale = TestSettings.Current.Locale,
+        ViewportSize = new ViewportSize
+        {
+            Width = TestSettings.Current.ViewportWidth,
+            Height = TestSettings.Current.ViewportHeight,
+        },
+    };
+
+    public override async ValueTask InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await Context.Tracing.StartAsync(new()
+        {
+            Title = TestName,
+            Screenshots = true,
+            Snapshots = true,
+            Sources = true,
+        });
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await KeepEvidenceOnFailureAsync();
+        }
+        finally
+        {
+            await base.DisposeAsync();
+        }
+        GC.SuppressFinalize(this);
+    }
+
+    private static string TestName => TestContext.Current.Test?.TestDisplayName ?? "test";
+
+    private async Task KeepEvidenceOnFailureAsync()
+    {
+        if (TestContext.Current.TestState?.Result != TestResult.Failed)
+        {
+            await Context.Tracing.StopAsync();
+            return;
+        }
+        var folder = Path.Combine(AppContext.BaseDirectory, "playwright-traces");
+        Directory.CreateDirectory(folder);
+        var name = EvidenceFileName(TestName);
+        var screenshot = Path.Combine(folder, $"{name}.png");
+        var trace = Path.Combine(folder, $"{name}.zip");
+        try
+        {
+            await Page.ScreenshotAsync(new() { Path = screenshot, FullPage = true });
+        }
+        catch (PlaywrightException)
+        {
+            // The page is closed or crashed: no screenshot, but the trace below still shows what happened.
+        }
+        finally
+        {
+            await Context.Tracing.StopAsync(new() { Path = trace });
+        }
+        // A retried test keeps the evidence of its last failed attempt.
+        if (File.Exists(screenshot))
+        {
+            TestContext.Current.AddAttachment("Screenshot at the failure", await File.ReadAllBytesAsync(screenshot), true, "image/png");
+        }
+        if (File.Exists(trace))
+        {
+            TestContext.Current.AddAttachment("Playwright trace", await File.ReadAllBytesAsync(trace), true, "application/zip");
+        }
+    }
+
+    /// <summary>
+    /// The test name as a file name that is valid on Windows, Linux and macOS: unsafe characters become "_", the name is
+    /// cut to 80 characters and ends with a short hash of the full name, so two long names never share a file.
+    /// </summary>
+    protected static string EvidenceFileName(string testName)
+    {
+        var safe = new string(testName.Select(c => c < ' ' || UnsafeFileNameChars.Contains(c) ? '_' : c).ToArray());
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(testName)))[..8];
+        return $"{(safe.Length > MaxFileNameLength ? safe[..MaxFileNameLength] : safe)}-{hash}";
+    }
+}
+{{/if}}

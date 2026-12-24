@@ -12,6 +12,41 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.2 - 2026-12-23
+
+Two more runners (xUnit.net v3, MSTest), Selenium WebDriver, .NET 11, the multi layout (framework library plus web and API test projects), six more CI systems with their VCS hosts, Dependabot, gitleaks, retries of failed tests and the web-api starter (plan 10b). _(plan 10b)_
+
+- Dependabot and gitleaks are on by default; Dependabot also keeps the .NET SDK of global.json up to date within its major version. With a VCS host other than GitHub, untick Dependabot.
+- Every CI keeps the Playwright traces or the Selenium screenshots of failed tests; GitHub Actions keys the browser cache by Directory.Packages.props, saves caches only outside pull requests and, with Docker, builds the image nightly. Container CIs and the Dockerfile name the Ubuntu release of the SDK image (10.0-noble, 11.0-resolute).
+- Microsoft Edge is installed last; Jenkins and TeamCity agents without root leave Edge and the system libraries to the administrator, as in TypeScript and Python. The complexity limits for C# become Lean up to 19 points and Moderate up to 47.
+
+### Added
+
+- Starter `web-api`.
+- **Azure Pipelines** (`azure-pipelines`), step `ci`: n/a.
+- **Azure DevOps Repos** (`azure-repos`), step `vcs`: n/a.
+- **Bitbucket Cloud** (`bitbucket`), step `vcs`: n/a.
+- **Bitbucket Pipelines** (`bitbucket-pipelines`), step `ci`: n/a.
+- **CircleCI** (`circleci`), step `ci`: n/a.
+- **Dependabot** (`dependabot`), step `quality`: n/a.
+- **.NET 11 (STS)** (`dotnet-11`), step `build`: 11.
+- **GitLab** (`gitlab`), step `vcs`: n/a.
+- **GitLab CI/CD** (`gitlab-ci`), step `ci`: n/a.
+- **gitleaks** (`gitleaks`), step `quality`: 8.30.1.
+- **Jenkins (declarative pipeline)** (`jenkins`), step `ci`: 2.580.3.
+- **MSTest** (`mstest`), step `runner`: 4.5.3.
+- **Retries of failed tests** (`retries`), step `quality`: n/a.
+- **Selenium WebDriver** (`selenium`), step `web`: 4.55.0.
+- **TeamCity (Kotlin DSL)** (`teamcity`), step `ci`: 2026.03.
+- **xUnit.net v3** (`xunit-v3`), step `runner`: 4.0.4.
+
+### Changed
+
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **NUnit** (`nunit`): generated output changed (see the notes).
+- **Playwright for .NET** (`playwright`): generated output changed (see the notes).
+
 ## 2026.12.1 - 2026-12-22
 
 C# (.NET 10) joins as the fourth language: NUnit, Playwright, RestSharp and 22 more options in a single test project, with the starter minimal (plan 10a). _(plan 10a)_
