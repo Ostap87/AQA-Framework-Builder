@@ -5,6 +5,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A new push to a pull request cancels its run still in progress. Runs of main and manual runs get a group of their own
+# (the run id): a shared group would keep only the newest pending run and cancel the others.
+concurrency:
+  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

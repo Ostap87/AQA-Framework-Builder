@@ -41,6 +41,13 @@ describe('ci workflow', () => {
     expect(on).toHaveProperty('pull_request');
   });
 
+  it('runs by hand and cancels only a superseded pull request run (N-11)', () => {
+    const ci = workflow('ci.yml') as unknown as { on: Record<string, unknown>; concurrency: { group: string; 'cancel-in-progress': string } };
+    expect(ci.on).toHaveProperty('workflow_dispatch');
+    expect(ci.concurrency.group).toBe("ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}");
+    expect(ci.concurrency['cancel-in-progress']).toBe("${{ github.event_name == 'pull_request' }}");
+  });
+
   it('runs the TypeScript combos of the harness with Chrome on ubuntu and Edge on windows (plan 7a R-T8)', () => {
     const harness = workflow('ci.yml').jobs['harness']!.steps.find(runsHarness) as { env?: Record<string, string> };
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
