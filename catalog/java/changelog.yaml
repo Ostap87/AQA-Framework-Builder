@@ -25,8 +25,10 @@ entries:
         uk: "Sonar: примітка до ліцензії пояснює, що SonarScanner має LGPL-3.0, але аналізатори мов, які він завантажує, — SSAL v1, рушій SonarQube Community Build — LGPL-3.0, а SonarQube Cloud — хмарний сервіс із безкоштовним тарифом і платними планами. Опцію позначено як обмежувальну, як драйвер Oracle."
       - en: "Oracle JDBC (ojdbc17 23.26.4.0.0): the licence is the Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 of META-INF/license.txt in the jar, not the Free Use Terms named in the Maven metadata. The note covers the nontransferable licence, the export control and sanctions clause and that a separate Oracle agreement applies instead."
         uk: "Oracle JDBC (ojdbc17 23.26.4.0.0): ліцензія — Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 з META-INF/license.txt у jar, а не Free Use Terms, які називають метадані Maven. Примітка описує непередаваність ліцензії, пункт про експортний контроль і санкції та те, що окрема угода з Oracle діє замість цих умов."
-      - en: "Only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date), plus the database record that lists Oracle (the new Oracle text); also the catalogVersion string. No versions change."
-        uk: "Змінюються лише згенеровані файли: файли CI, CODEOWNERS, README.md, а в проєктах з ADR — запис про систему контролю версій (новий текст GitLab) і запис про якість коду, якщо обрано Sonar (нова дата), а також запис про базу даних, де є Oracle (новий текст Oracle); і рядок catalogVersion. Версії не змінилися."
+      - en: 'TestRail and Xray (from plan z1a): the GitHub Actions TestRail step passes the server, user, project and API key to trcli through the `TR_CLI_*` variables, so the key is no longer on the trcli command line, and the README shows the same call; the Xray step of a Gradle project masks its token in the log. The project name reaches CI script lines only as the `PROJECT_NAME` variable or in a comment, where a backslash becomes a slash. TestNG (plan z1d): the comment in `testng-smoke.xml` and `testng-regression.xml` suggests `parallel="classes"` instead of `parallel="methods"`, because the test classes keep the page or the driver in fields.'
+        uk: 'TestRail і Xray (з плану z1a): крок TestRail у GitHub Actions передає trcli сервер, користувача, проєкт і ключ API через змінні `TR_CLI_*`, тож ключа більше немає в командному рядку trcli, а README показує той самий виклик; крок Xray у Gradle-проєкті маскує свій токен у журналі. Назва проєкту потрапляє в рядки скриптів CI лише як змінна `PROJECT_NAME` або в коментар, де зворотна скісна риска стає прямою. TestNG (план z1d): коментар у `testng-smoke.xml` і `testng-regression.xml` радить `parallel="classes"` замість `parallel="methods"`, бо тестові класи тримають сторінку чи драйвер у полях.'
+      - en: "Only generated files change: the CI files, CODEOWNERS, README.md, the TestNG suite files and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date), plus the database record that lists Oracle (the new Oracle text); also the catalogVersion string. No versions change."
+        uk: "Змінюються лише згенеровані файли: файли CI, CODEOWNERS, README.md, файли наборів TestNG, а в проєктах з ADR — запис про систему контролю версій (новий текст GitLab) і запис про якість коду, якщо обрано Sonar (нова дата), а також запис про базу даних, де є Oracle (новий текст Oracle); і рядок catalogVersion. Версії не змінилися."
     changes:
       options:
         changed:
@@ -74,6 +76,15 @@ entries:
             output: true
           - id: teamcity
             name: TeamCity (Kotlin DSL)
+            output: true
+          - id: testng
+            name: TestNG
+            output: true
+          - id: testrail
+            name: TestRail
+            output: true
+          - id: xray
+            name: Xray
             output: true
   - catalogVersion: 2026.12.33
     date: 2026-12-22

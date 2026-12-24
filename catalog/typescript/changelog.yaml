@@ -25,6 +25,8 @@ entries:
         uk: "Sonar: примітка до ліцензії пояснює, що SonarScanner має LGPL-3.0, але аналізатори мов, які він завантажує, — SSAL v1, рушій SonarQube Community Build — LGPL-3.0, а SonarQube Cloud — хмарний сервіс із безкоштовним тарифом і платними планами. Опцію позначено як обмежувальну, як драйвер Oracle."
       - en: "Starter `web-infrastructure` (plan Y3): it now also selects Chrome and Firefox (the Chromium and Firefox projects of Playwright) and the Playwright API client (`playwright-request`), and its description says what the smoke run and the Docker run check. A project generated from the same choices is unchanged."
         uk: "Стартер `web-infrastructure` (план Y3): тепер він обирає також Chrome і Firefox (проєкти Chromium і Firefox у Playwright) та API-клієнт Playwright (`playwright-request`), а його опис пояснює, що перевіряють smoke-прогін і прогін у Docker. Проєкт, згенерований з тих самих виборів, не змінюється."
+      - en: "TestRail (from plan z1a): the GitHub Actions step passes the server, user, project and API key to trcli through the `TR_CLI_*` variables, so the key is no longer on the trcli command line, and the README shows the same call. The project name reaches CI script lines only as the `PROJECT_NAME` variable or in a comment, where a backslash becomes a slash."
+        uk: "TestRail (з плану z1a): крок GitHub Actions передає trcli сервер, користувача, проєкт і ключ API через змінні `TR_CLI_*`, тож ключа більше немає в командному рядку trcli, а README показує той самий виклик. Назва проєкту потрапляє в рядки скриптів CI лише як змінна `PROJECT_NAME` або в коментар, де зворотна скісна риска стає прямою."
       - en: "Apart from the starter, only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date); also the catalogVersion string. No versions change."
         uk: "Крім стартера, змінюються лише згенеровані файли: файли CI, CODEOWNERS, README.md, а в проєктах з ADR — запис про систему контролю версій (новий текст GitLab) і запис про якість коду, якщо обрано Sonar (нова дата); і рядок catalogVersion. Версії не змінилися."
     changes:
@@ -71,6 +73,9 @@ entries:
             output: true
           - id: teamcity
             name: TeamCity (Kotlin DSL)
+            output: true
+          - id: testrail
+            name: TestRail
             output: true
   - catalogVersion: 2026.12.34
     date: 2026-12-22

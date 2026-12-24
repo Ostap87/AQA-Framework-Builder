@@ -23,6 +23,7 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. Container-based CI systems are unchanged.
 - Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver.
 - Starter `web-infrastructure` (plan Y3): it now also selects Chrome and Firefox (the Chromium and Firefox projects of Playwright) and the Playwright API client (`playwright-request`), and its description says what the smoke run and the Docker run check. A project generated from the same choices is unchanged.
+- TestRail (from plan z1a): the GitHub Actions step passes the server, user, project and API key to trcli through the `TR_CLI_*` variables, so the key is no longer on the trcli command line, and the README shows the same call. The project name reaches CI script lines only as the `PROJECT_NAME` variable or in a comment, where a backslash becomes a slash.
 - Apart from the starter, only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date); also the catalogVersion string. No versions change.
 
 ### Changed
@@ -41,6 +42,7 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
 - **SonarQube Server / SonarQube Cloud** (`sonar`): generated output changed (see the notes).
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+- **TestRail** (`testrail`): generated output changed (see the notes).
 
 ## 2026.12.34 - 2026-12-22
 

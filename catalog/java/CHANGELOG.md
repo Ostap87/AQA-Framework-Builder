@@ -23,7 +23,8 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - Microsoft Edge: as before, the GitHub Actions and Azure Pipelines jobs install it with Playwright only when the hosted image does not have it.
 - Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver.
 - Oracle JDBC (ojdbc17 23.26.4.0.0): the licence is the Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 of META-INF/license.txt in the jar, not the Free Use Terms named in the Maven metadata. The note covers the nontransferable licence, the export control and sanctions clause and that a separate Oracle agreement applies instead.
-- Only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date), plus the database record that lists Oracle (the new Oracle text); also the catalogVersion string. No versions change.
+- TestRail and Xray (from plan z1a): the GitHub Actions TestRail step passes the server, user, project and API key to trcli through the `TR_CLI_*` variables, so the key is no longer on the trcli command line, and the README shows the same call; the Xray step of a Gradle project masks its token in the log. The project name reaches CI script lines only as the `PROJECT_NAME` variable or in a comment, where a backslash becomes a slash. TestNG (plan z1d): the comment in `testng-smoke.xml` and `testng-regression.xml` suggests `parallel="classes"` instead of `parallel="methods"`, because the test classes keep the page or the driver in fields.
+- Only generated files change: the CI files, CODEOWNERS, README.md, the TestNG suite files and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date), plus the database record that lists Oracle (the new Oracle text); also the catalogVersion string. No versions change.
 
 ### Changed
 
@@ -42,6 +43,9 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **Oracle Database** (`oracle`): generated output changed (see the notes).
 - **SonarQube Server / SonarQube Cloud** (`sonar`): generated output changed (see the notes).
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+- **TestNG** (`testng`): generated output changed (see the notes).
+- **TestRail** (`testrail`): generated output changed (see the notes).
+- **Xray** (`xray`): generated output changed (see the notes).
 
 ## 2026.12.33 - 2026-12-22
 
