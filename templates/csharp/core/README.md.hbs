@@ -45,7 +45,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 ```bash
 dotnet build
 {{#if cs.playwrightWeb}}
-pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}   # or: export PW_CHANNEL=msedge
+pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}   # or: export PW_CHANNEL=msedge (PowerShell: $env:PW_CHANNEL='msedge')
 {{/if}}
 dotnet test --filter {{cs.attrs.smokeFilter}}
 dotnet test
@@ -77,21 +77,26 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | `dotnet test --filter "FullyQualifiedName~Login"` | runs the tests whose name contains `Login` |
 {{#if cs.playwrightWeb}}
 {{#if cs.reqnroll}}
-| `BROWSER=firefox dotnet test` | runs the scenarios in another browser (`chromium`, `edge`, `firefox`, `webkit`; default `{{cs.browsers.first.id}}`) |
+| `BROWSER=firefox dotnet test`<br>`$env:BROWSER='firefox'; dotnet test` | runs the scenarios in another browser (`chromium`, `edge`, `firefox`, `webkit`; default `{{cs.browsers.first.id}}`) |
 {{else}}
 | `dotnet test -- Playwright.BrowserName=firefox` | runs the web tests in another browser (`chromium`, `firefox`, `webkit`) |
 {{/if}}
-| `PW_CHANNEL=msedge dotnet test` | runs the Chromium tests in the installed Microsoft Edge (`chrome` for Google Chrome) |
-| `HEADED=1 dotnet test` | shows the browser (Playwright's `HEADED`; `PWDEBUG=1` opens the inspector) |
+| `PW_CHANNEL=msedge dotnet test`<br>`$env:PW_CHANNEL='msedge'; dotnet test` | runs the Chromium tests in the installed Microsoft Edge (`chrome` for Google Chrome) |
+| `HEADED=1 dotnet test`<br>`$env:HEADED='1'; dotnet test` | shows the browser (Playwright's `HEADED`; `PWDEBUG=1` opens the inspector) |
 {{/if}}
 {{#if cs.selenium}}
-| `BROWSER=firefox dotnet test` | runs the web tests in another installed browser (`chrome`, `edge`, `firefox`; default `{{cs.browsers.first.id}}`) |
-| `HEADLESS=false dotnet test` | shows the browser (the web tests run headless by default) |
+| `BROWSER=firefox dotnet test`<br>`$env:BROWSER='firefox'; dotnet test` | runs the web tests in another installed browser (`chrome`, `edge`, `firefox`; default `{{cs.browsers.first.id}}`) |
+| `HEADLESS=false dotnet test`<br>`$env:HEADLESS='false'; dotnet test` | shows the browser (the web tests run headless by default) |
 {{/if}}
 {{#if has.dotnetFormat}}
 | `dotnet format` | formats the code and applies the analyzer fixes (`.editorconfig`); CI runs `dotnet format --verify-no-changes` |
 {{/if}}
 | `dotnet list package --outdated` | lists the packages with newer versions (update them in `Directory.Packages.props`) |
+{{#if has.web}}
+
+A command with a variable is given for bash (first line) and PowerShell (second line). In PowerShell the variable stays
+set until the window is closed; `Remove-Item Env:BROWSER` removes it.
+{{/if}}
 
 The test settings of the run are in `{{cs.testsDir}}/.runsettings` ({{#if cs.multi}}one per test project: {{/if}}{{#if cs.nunit}}NUnit workers{{/if}}{{#if cs.xunit}}xUnit's `MaxParallelThreads`{{/if}}{{#if cs.mstest}}the loggers{{/if}}{{#if cs.playwrightSettings}}, the browser, headless and the
 `Expect` timeout{{/if}}); the command line after `--` overrides them.{{#if cs.mstest}} MSTest's workers are set in `MSTestSettings.cs`
@@ -103,10 +108,10 @@ The project targets {{cs.browsers.title}}. A run uses one browser, `{{#if cs.bro
 once per browser:
 
 {{#if cs.browserEnv}}
-| Browser | Command |
-| --- | --- |
+| Browser | bash | PowerShell |
+| --- | --- | --- |
 {{#each cs.browsers.targets}}
-| {{title}} | `BROWSER={{id}} dotnet test` |
+| {{title}} | `BROWSER={{id}} dotnet test` | `$env:BROWSER='{{id}}'; dotnet test` |
 {{/each}}
 {{else}}
 | Browser | Run settings |
@@ -389,8 +394,18 @@ A URL with credentials (`user:key@host`) is rejected, and no error message shows
 {{#unless cs.reqnroll}}
 The setup tests (category `Smoke`) check the capabilities, the URL rules and the redaction of secrets without a device.
 The device test (category `Mobile`) is opt-in: with `RUN_MOBILE=1` and `APPIUM_URL` it starts a session and checks that
-the Appium server returned a session id (`RUN_MOBILE=1 dotnet test --filter {{#if cs.mstest}}TestCategory{{else}}Category{{/if}}=Mobile`); otherwise it is skipped, so a
-plain `dotnet test` never opens a device{{#if cs.mobileCloud}} or a paid device cloud{{/if}} session.
+the Appium server returned a session id; otherwise it is skipped, so a plain `dotnet test` never opens a device{{#if cs.mobileCloud}} or a
+paid device cloud{{/if}} session:
+
+```bash
+RUN_MOBILE=1 APPIUM_URL=http://127.0.0.1:4723 MOBILE_APP=/path/to/{{#if has.appiumAndroid}}app.apk{{else}}App.app{{/if}} dotnet test --filter {{#if cs.mstest}}TestCategory{{else}}Category{{/if}}=Mobile
+```
+
+```powershell
+$env:RUN_MOBILE='1'; $env:APPIUM_URL='http://127.0.0.1:4723'; $env:MOBILE_APP='/path/to/{{#if has.appiumAndroid}}app.apk{{else}}App.app{{/if}}'
+dotnet test --filter {{#if cs.mstest}}TestCategory{{else}}Category{{/if}}=Mobile
+```
+
 {{/unless}}
 A screen object of `Mobile/Screens/` finds its elements by accessibility id, which Android and iOS both support.
 {{/if}}
