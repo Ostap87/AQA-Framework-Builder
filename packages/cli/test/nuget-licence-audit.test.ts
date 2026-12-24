@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LICENCE_FILES,
+  LICENCE_URLS,
   auditPackage,
   licenceFilePathProblem,
   licenceTextSha256,
@@ -100,6 +101,30 @@ describe('harness/nuget-licence-audit.mjs', () => {
     const none = files({ 'x.nuspec': nuspec('') });
     expect(auditPackage({ id: 'X', version: '1.0.0' }, none).problem).toMatch(/declares no licence/);
     expect(auditPackage({ id: 'X', version: '1.0.0' }, () => undefined).problem).toMatch(/no nuspec/);
+  });
+
+  it('allows a licence URL only for the version read and with the hash of the text it ships (10h fix F12)', () => {
+    const known = LICENCE_URLS['system.security.cryptography.protecteddata']!;
+    expect(known).toMatchObject({ version: '4.5.0', spdx: 'MIT', file: 'LICENSE.TXT' });
+    const mit = 'The MIT License (MIT)\n\nCopyright (c) .NET Foundation and Contributors';
+    const pkg = (text: string | undefined) =>
+      files({
+        'system.security.cryptography.protecteddata.nuspec': nuspec(`<licenseUrl>${known.url}</licenseUrl>`),
+        ...(text === undefined ? {} : { 'LICENSE.TXT': text }),
+      });
+    const id = 'System.Security.Cryptography.ProtectedData';
+    const shipped = { ...LICENCE_URLS };
+    try {
+      LICENCE_URLS['system.security.cryptography.protecteddata'] = { ...known, sha256: licenceTextSha256(mit) };
+      expect(auditPackage({ id, version: '4.5.0' }, pkg(`${mit}\r\n`))).toEqual({ id, version: '4.5.0', licence: 'MIT (URL, LICENSE.TXT)' });
+      expect(auditPackage({ id, version: '4.5.0' }, pkg('changed text')).problem).toMatch(
+        /licence text LICENSE.TXT \(SHA-256 [0-9a-f]{64}\) is not the one read/,
+      );
+      expect(auditPackage({ id, version: '4.5.0' }, pkg(undefined)).problem).toMatch(/licence text LICENSE.TXT is missing/);
+      expect(auditPackage({ id, version: '4.7.0' }, pkg(mit)).problem).toMatch(/licence URL read for 4.5.0 only/);
+    } finally {
+      Object.assign(LICENCE_URLS, shipped);
+    }
   });
 
   it('prefers <license> to <licenseUrl> and decodes XML entities', () => {

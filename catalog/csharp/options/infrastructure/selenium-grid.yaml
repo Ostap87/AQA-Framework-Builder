@@ -1,0 +1,74 @@
+id: selenium-grid
+step: infrastructure
+group: remote-browsers
+name: Selenium Grid 4
+summary:
+  en: >-
+    DriverFactory starts the browsers on a Selenium Grid 4 when BROWSER_REMOTE_URL is set (RemoteWebDriver; the user and
+    password of the URL go in the Authorization header, never in a message). A Docker test starts
+    selenium/standalone-chromium of Grid 4.55.0 (amd64 and arm64) with a password through Testcontainers 4.17.0 and opens a
+    page on it.
+  uk: >-
+    DriverFactory запускає браузери на Selenium Grid 4, коли задано BROWSER_REMOTE_URL (RemoteWebDriver; користувач і
+    пароль з URL ідуть у заголовок Authorization, ніколи в повідомлення). Docker-тест запускає
+    selenium/standalone-chromium з Grid 4.55.0 (amd64 і arm64) з паролем через Testcontainers 4.17.0 і відкриває на ньому
+    сторінку.
+details:
+  en: >-
+    Why chosen: one Grid runs the browsers of many agents in parallel and keeps the browser versions in one place; it is
+    free and runs in Docker. What is generated: Infra/Browsers/SeleniumGrid.cs (BROWSER_REMOTE_URL, read when a browser
+    starts; the Grid credentials SE_ROUTER_USERNAME/SE_ROUTER_PASSWORD may be in the URL, percent-encoded, and are sent
+    as HTTP Basic in a header; over http only to this machine unless BROWSER_REMOTE_ALLOW_HTTP=1), DriverFactory.Create
+    (the Grid when set, else the local browser, the same options), Tests/Infra/SeleniumGridTests.cs (unit tests of the
+    URL rules; the Docker test: a Grid with a password, a request without it is refused, a headless Chromium on it opens a
+    page; skipped without Docker locally, failing with REQUIRE_DOCKER=1 or on CI) and a README section with the docker
+    run command, bound to 127.0.0.1. Chromium, not Chrome: Google Chrome has no Linux arm64 build, so the multi-arch
+    image carries Chromium, whose releases lag a few days behind Chrome stable; a test that needs the exact Chrome build
+    uses selenium/standalone-chrome (amd64 only). Apache-2.0. When not: the browsers run on the agent itself, or in a cloud farm.
+  uk: >-
+    Чому обирають: один Grid паралельно запускає браузери багатьох агентів і тримає версії браузерів в одному місці; він
+    безкоштовний і працює в Docker. Що генерується: Infra/Browsers/SeleniumGrid.cs (BROWSER_REMOTE_URL, читається під
+    час запуску браузера; облікові дані Grid SE_ROUTER_USERNAME/SE_ROUTER_PASSWORD можуть бути в URL у percent-кодуванні
+    й надсилаються як HTTP Basic у заголовку; через http лише до цієї машини, якщо не задано
+    BROWSER_REMOTE_ALLOW_HTTP=1), DriverFactory.Create (Grid, коли його задано, інакше локальний браузер з тими самими
+    параметрами), Tests/Infra/SeleniumGridTests.cs (модульні тести правил URL; Docker-тест: Grid із паролем, запит без
+    нього відхиляється, headless Chromium на ньому відкриває сторінку; без Docker локально пропускається, з
+    REQUIRE_DOCKER=1 або на CI падає) і розділ README з командою docker run, прив’язаною до 127.0.0.1. Chromium, а не
+    Chrome: Google Chrome не має збірки для Linux arm64, тому мультиархітектурний образ містить Chromium, релізи якого на
+    кілька днів відстають від стабільного Chrome; тест, якому потрібна саме збірка Chrome, використовує
+    selenium/standalone-chrome (лише amd64). Apache-2.0. Коли не підходить: браузери працюють на самому агенті або у
+    хмарній фермі.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: Selenium Grid and the selenium/standalone-chromium image are Apache-2.0 (Chromium inside is BSD-3-Clause); Testcontainers is MIT.
+    uk: Selenium Grid і образ selenium/standalone-chromium мають ліцензію Apache-2.0 (Chromium у ньому — BSD-3-Clause); Testcontainers — MIT.
+constraints:
+  - type: requiresAnyOf
+    options: [selenium]
+    reason:
+      en: Selenium Grid runs the browsers of WebDriver tests; choose Selenium WebDriver in the Web UI step.
+      uk: Selenium Grid запускає браузери тестів WebDriver; оберіть Selenium WebDriver на кроці Web UI.
+    fixStep: web
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.55.0
+    artifacts: []
+    nuget:
+      - id: Testcontainers
+        version: 4.17.0
+    taggedRuns: [docker]
+templates: [infra-base, infra-docker-tests, infra-selenium-grid]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/Testcontainers/4.17.0
+  - https://hub.docker.com/r/selenium/standalone-chromium/tags
+  - https://github.com/SeleniumHQ/docker-selenium#basic-auth
+  - https://www.selenium.dev/documentation/webdriver/drivers/remote_webdriver/
+docsUrl: https://www.selenium.dev/documentation/grid/
+githubRepo: SeleniumHQ/docker-selenium

@@ -1,0 +1,92 @@
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>
+/// The settings of one client of one identity provider (see AuthProviders): a class, not a record, so the client secret
+/// and the password are never printed with it. An empty value is not sent.
+/// </summary>
+public sealed class AuthSettings
+{
+    /// <summary>The name of the provider (a key of AuthProviders.Presets).</summary>
+    public string Provider { get; init; } = "";
+
+    /// <summary>The issuer of the discovery document (&lt;issuer&gt;/.well-known/openid-configuration).</summary>
+    public string Issuer { get; init; } = "";
+
+    /// <summary>The token endpoint, instead of the one of the discovery document.</summary>
+    public string TokenUrl { get; init; } = "";
+
+    public string ClientId { get; init; } = "";
+
+    public string ClientSecret { get; init; } = "";
+
+    public string Scope { get; init; } = "";
+
+    /// <summary>The API the token is for (Auth0 needs it).</summary>
+    public string Audience { get; init; } = "";
+
+    /// <summary>
+    /// A test user: the password grant instead of client credentials, only for a test client of a test realm. It is
+    /// deprecated (RFC 9700, section 2.4), removed in OAuth 2.1 and fails for users with MFA: prefer client credentials.
+    /// </summary>
+    public string Username { get; init; } = "";
+
+    public string Password { get; init; } = "";
+
+    /// <summary>http:// to another host than this machine (AUTH_ALLOW_HTTP=1), for a test provider only.</summary>
+    public bool AllowHttp { get; init; }
+
+    /// <summary>
+    /// The token URL (AUTH_TOKEN_URL), or null when it is not set: https (http only to this machine, or with
+    /// AllowHttp), without user info or a fragment, and no example placeholder left.
+    /// </summary>
+    public Uri? CheckedTokenUrl() =>
+        TokenUrl.Length == 0 ? null : Checked(TokenUrl, "the token URL (AUTH_TOKEN_URL)", "AUTH_TOKEN_URL");
+
+    /// <summary>The issuer (AUTH_ISSUER), checked as the token URL and without a query.</summary>
+    public Uri CheckedIssuer()
+    {
+        if (Issuer.Length == 0)
+        {
+            throw new AuthException("AuthClient: set the issuer (AUTH_ISSUER) or the token URL (AUTH_TOKEN_URL).");
+        }
+        var issuer = Checked(Issuer, "the issuer (AUTH_ISSUER)", "AUTH_ISSUER");
+        if (issuer.Query.Length > 0)
+        {
+            throw new AuthException($"AuthClient: the issuer (AUTH_ISSUER) {Endpoints.Shown(issuer)} must have no query.");
+        }
+        return issuer;
+    }
+
+    /// <summary>Stops before any request when an example placeholder (&lt;tenant&gt;) is left in the client id, the scope or the audience.</summary>
+    public void CheckPlaceholders()
+    {
+        CheckPlaceholder(ClientId, "the client id (AUTH_CLIENT_ID)");
+        CheckPlaceholder(Scope, "the scope (AUTH_SCOPE)");
+        CheckPlaceholder(Audience, "the audience (AUTH_AUDIENCE)");
+    }
+
+    private Uri Checked(string value, string what, string variable)
+    {
+        CheckPlaceholder(value, what);
+        try
+        {
+            var uri = Endpoints.Parse(variable, value, [Uri.UriSchemeHttps, Uri.UriSchemeHttp]);
+            Endpoints.RequireTls(variable, uri, AllowHttp, "AUTH_ALLOW_HTTP");
+            return uri;
+        }
+        catch (ArgumentException e)
+        {
+            throw new AuthException($"AuthClient: {e.Message}");
+        }
+    }
+
+    private static void CheckPlaceholder(string value, string what)
+    {
+        if (value.Contains('<', StringComparison.Ordinal) || value.Contains('>', StringComparison.Ordinal)
+            || value.Contains("%3c", StringComparison.OrdinalIgnoreCase) || value.Contains("%3e", StringComparison.OrdinalIgnoreCase))
+        {
+            // A value with an @ may hold a password in its user info: it is not shown.
+            throw new AuthException($"AuthClient: replace the placeholder in {what}{(value.Contains('@', StringComparison.Ordinal) ? "" : $" ({value})")}.");
+        }
+    }
+}

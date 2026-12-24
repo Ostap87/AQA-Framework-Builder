@@ -1,0 +1,65 @@
+id: okta
+step: infrastructure
+group: auth
+name: Okta
+summary:
+  en: >-
+    Access tokens from an Okta authorization server through the OIDC token client on Duende.IdentityModel 8.1.0
+    (discovery, client credentials with a custom scope); a cloud test gets a real token of your org.
+  uk: >-
+    Токени доступу від сервера авторизації Okta через OIDC-клієнт токенів на Duende.IdentityModel 8.1.0 (discovery,
+    client credentials із власним scope); хмарний тест отримує справжній токен вашої організації.
+details:
+  en: >-
+    Why chosen: Okta is a common workforce and customer identity provider; its custom authorization servers are standard
+    OpenID Connect, so the generic client works. What is generated: Infra/Auth/ (ITokenClient, AuthProviders with the
+    presets of the chosen providers, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER or AUTH_TOKEN_URL, AUTH_CLIENT_ID,
+    AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME and AUTH_PASSWORD, https only unless AUTH_ALLOW_HTTP=1;
+    a TokenCache renewed 30 seconds, at most half of the lifetime, before expiry; BearerTokenHandler for HttpClient) and
+    Tests/Infra/AuthTests.cs (unit tests against an in-process stub of the token endpoint, no network; a token or secret
+    is never printed), Infra/Auth/OidcTokenClient.cs, the preset https://<your-org>.okta.com/oauth2/default with a
+    custom scope and Tests/Infra/AuthCloudTests.cs (the Cloud category: a real token of the provider of AUTH_PROVIDER;
+    it fails without a test client, because the cloud run is chosen on purpose). The password grant is deprecated (RFC
+    9700, section 2.4), removed in OAuth 2.1 and fails for users with MFA or a federated login: prefer client
+    credentials. When not: the system under test does not use Okta.
+  uk: >-
+    Чому обирають: Okta — поширений постачальник ідентичності для працівників і клієнтів; його власні сервери
+    авторизації — стандартний OpenID Connect, тож загальний клієнт працює. Що генерується: Infra/Auth/ (ITokenClient,
+    AuthProviders із наборами обраних постачальників, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER або AUTH_TOKEN_URL,
+    AUTH_CLIENT_ID, AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME і AUTH_PASSWORD, лише https, якщо не
+    задано AUTH_ALLOW_HTTP=1; TokenCache, що оновлюється за 30 секунд, щонайбільше за половину строку дії, до його
+    закінчення; BearerTokenHandler для HttpClient) і Tests/Infra/AuthTests.cs (модульні тести із заглушкою endpoint
+    токенів у тому ж процесі, без мережі; токен чи секрет ніколи не друкується), Infra/Auth/OidcTokenClient.cs, набір
+    https://<your-org>.okta.com/oauth2/default із власним scope і Tests/Infra/AuthCloudTests.cs (категорія Cloud:
+    справжній токен постачальника AUTH_PROVIDER; без тестового клієнта падає, бо хмарний запуск обирають навмисно).
+    Password grant застарілий (RFC 9700, розділ 2.4), вилучений з OAuth 2.1 і не працює для користувачів з MFA або
+    федеративним входом: обирайте client credentials. Коли не підходить: система під тестом не використовує Okta.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid per user; a free trial and a free developer plan are available.
+    uk: Оплата за користувача; є пробний період і безкоштовний план для розробників.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Duende.IdentityModel (Apache-2.0) only; Okta is a commercial service.
+    uk: Згенерований код використовує лише Duende.IdentityModel (Apache-2.0); Okta — комерційний сервіс.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 8.1.0
+    artifacts: []
+    nuget:
+      - id: Duende.IdentityModel
+        version: 8.1.0
+    taggedRuns: [cloud]
+templates: [infra-base, infra-auth, infra-auth-oidc, infra-auth-cloud]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/Duende.IdentityModel/8.1.0
+  - https://developer.okta.com/docs/guides/implement-grant-type/clientcreds/main/
+  - https://www.okta.com/pricing/
+docsUrl: https://developer.okta.com/docs/concepts/oauth-openid/
+githubRepo: DuendeSoftware/foss

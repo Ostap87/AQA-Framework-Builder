@@ -1,0 +1,141 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using System.Net;
+using System.Text.Json;
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Infra.Secrets;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// The Vault secret store against a stub of the KV version 2 API, and against a dev server in Docker (the Docker run:
+/// dotnet test --filter {{cs.attrs.category}}=Docker): in memory, unsealed, a new root token per run, the port on 127.0.0.1
+/// only. The server is OpenBao (MPL-2.0), the open-source fork of Vault with the same API; VAULT_TEST_SERVER=hashicorp
+/// runs HashiCorp Vault itself, whose image is under the Business Source License 1.1 (source-available, not open
+/// source; see the README). The tokens of the stub are fixtures, not credentials.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class VaultTests
+{
+    /// <summary>The dev server of the Docker run: OpenBao, open source (MPL-2.0).</summary>
+    private static readonly DevServer OpenBao = new("openbao/openbao:2.7.4", "BAO");
+
+    /// <summary>HashiCorp Vault (VAULT_TEST_SERVER=hashicorp): Business Source License 1.1, source-available, not open source.</summary>
+    private static readonly DevServer HashiCorpVault = new("hashicorp/vault:2.2.2", "VAULT");
+
+    private const string StubToken = "stub-only-token";
+
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
+
+    {{{cs.attrs.test}}}
+    public async Task ReadsOneKeyOrTheWholeSecret()
+    {
+        var store = Stubbed(out var stub);
+
+        Check.Equal("stub-value", await store.GetAsync("aqa/app", "password", Ct));
+        using var whole = JsonDocument.Parse(await store.GetAsync("aqa/app", cancellationToken: Ct));
+        Check.Equal("svc-tests", whole.RootElement.GetProperty("username").GetString());
+        Check.Equal("/v1/secret/data/aqa/app", stub.Requests[0].Uri!.AbsolutePath);
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task MissingKeysSecretsAndAWrongTokenAreClearErrors()
+    {
+        var store = Stubbed(out _);
+
+        var noKey = await Check.ThrowsAsync<SecretException>(() => store.GetAsync("aqa/app", "api-key", Ct));
+        Check.Equal("The secret \"aqa/app\" has no key \"api-key\".", noKey.Message);
+        var noSecret = await Check.ThrowsAsync<SecretException>(() => store.GetAsync("aqa/other", "password", Ct));
+        Check.Equal("Vault answered HTTP 404 for the secret \"aqa/other\".", noSecret.Message);
+        var wrongToken = Stubbed(out _, "wrong-token");
+        var refused = await Check.ThrowsAsync<SecretException>(() => wrongToken.GetAsync("aqa/app", "password", Ct));
+        Check.True(refused.Message.Contains("HTTP 403", StringComparison.Ordinal), refused.Message);
+        var moved = await Check.ThrowsAsync<SecretException>(() => store.GetAsync("aqa/moved", "password", Ct));
+        Check.Equal("Vault answered HTTP 307 for the secret \"aqa/moved\".", moved.Message);
+    }
+
+    {{{cs.attrs.test}}}
+    public void TheAddressIsRequiredAndHttpOnlyToThisMachine()
+    {
+        Check.Equal("VaultSecretStore: set VAULT_ADDR.", Check.Throws<ArgumentException>(() => _ = new VaultSecretStore(new VaultSettings())).Message);
+        var http = Check.Throws<ArgumentException>(() => _ = new VaultSecretStore(new VaultSettings { Address = "http://vault.example", Token = StubToken }));
+        Check.True(http.Message.Contains("VAULT_ALLOW_HTTP=1", StringComparison.Ordinal), http.Message);
+        var userInfo = Check.Throws<ArgumentException>(() => _ = new VaultSecretStore(new VaultSettings { Address = "https://user:password@vault.example" }));
+        Check.True(!userInfo.Message.Contains("password", StringComparison.Ordinal), "The message shows the user info of the address.");
+        Check.Equal("VaultSecretStore: VAULT_TOKEN is not set.", Check.Throws<ArgumentException>(() => _ = new VaultSecretStore(new VaultSettings { Address = "https://vault.example" })).Message);
+        // VAULT_ALLOW_HTTP=1, for a test server in a container; only "1" opts in. The store sends nothing until it reads.
+        _ = new VaultSecretStore(new VaultSettings { Address = "http://vault.example", Token = StubToken, AllowHttp = true });
+        Check.True(VaultSettings.FromEnvironment(name => name == "VAULT_ALLOW_HTTP" ? "1" : null).AllowHttp, "VAULT_ALLOW_HTTP=1 allows http");
+        Check.True(!VaultSettings.FromEnvironment(name => name == "VAULT_ALLOW_HTTP" ? "true" : null).AllowHttp, "only 1 allows http");
+        Check.Equal("secret", VaultSettings.FromEnvironment(_ => null).Mount);
+    }
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.docker}}}
+    public async Task WritesASecretToAVaultDevServerAndReadsItBack()
+    {
+        using var deadline = DockerRuntime.Deadline(Ct);
+        var server = string.Equals(EnvironmentVariables.Get("VAULT_TEST_SERVER")?.Trim(), "hashicorp", StringComparison.OrdinalIgnoreCase) ? HashiCorpVault : OpenBao;
+        var rootToken = DockerRuntime.NewSecret();
+        await using var vault = DockerRuntime.Build(
+            () => new ContainerBuilder(server.Image)
+                .WithEnvironment($"{server.Prefix}_DEV_ROOT_TOKEN_ID", rootToken)
+                .WithEnvironment($"{server.Prefix}_DEV_LISTEN_ADDRESS", "0.0.0.0:8200")
+                .WithPortBinding(8200, true)
+                .WithCreateParameterModifier(parameters =>
+                {
+                    DockerRuntime.OnLoopback(parameters);
+                    parameters.HostConfig ??= new();
+                    parameters.HostConfig.CapAdd = ["IPC_LOCK"];
+                })
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(8200).ForPath("/v1/sys/health")))
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await vault.StartAsync(deadline.Token);
+        var address = new UriBuilder(Uri.UriSchemeHttp, vault.Hostname, vault.GetMappedPublicPort(8200)).Uri.ToString();
+        // AllowHttp: the container is a local test server; its host may be another than localhost (a remote engine).
+        var store = new VaultSecretStore(new VaultSettings { Address = address, Token = rootToken, AllowHttp = true });
+
+        await store.PutAsync("aqa/app", new Dictionary<string, string> { ["username"] = "svc-tests", ["password"] = "container-test-value" }, deadline.Token);
+
+        Check.Equal("container-test-value", await store.GetAsync("aqa/app", "password", deadline.Token));
+    }
+
+    private static VaultSecretStore Stubbed(out StubHttpHandler stub, string token = StubToken)
+    {
+        stub = new StubHttpHandler(request =>
+        {
+            // Vault takes the token as X-Vault-Token or as a Bearer token (VaultSharp sends the Bearer token).
+            var sent = request.Headers.Authorization is { Scheme: "Bearer" } bearer ? bearer.Parameter
+                : request.Headers.TryGetValues("X-Vault-Token", out var tokens) ? tokens.Single() : null;
+            if (sent != StubToken)
+            {
+                return StubHttpHandler.Json("""{"errors":["permission denied"]}""", HttpStatusCode.Forbidden);
+            }
+            return request.RequestUri!.AbsolutePath switch
+            {
+                "/v1/secret/data/aqa/app" => StubHttpHandler.Json("""{"data":{"data":{"username":"svc-tests","password":"stub-value"},"metadata":{"version":1}}}"""),
+                "/v1/secret/data/aqa/moved" => new HttpResponseMessage(HttpStatusCode.TemporaryRedirect) { Headers = { Location = new Uri("http://127.0.0.1:1/v1/secret/data/aqa/app") } },
+                _ => StubHttpHandler.Json("""{"errors":[]}""", HttpStatusCode.NotFound),
+            };
+        });
+        return new VaultSecretStore(new VaultSettings { Address = "http://127.0.0.1:8200", Token = token }, stub);
+    }
+
+    /// <summary>An image of a Vault dev server and the prefix of its variables (BAO_DEV_ROOT_TOKEN_ID, VAULT_DEV_ROOT_TOKEN_ID).</summary>
+    private sealed record DevServer(string Image, string Prefix);
+}
+{{/if}}

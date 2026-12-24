@@ -16,6 +16,10 @@ export function dotnetExitProblem(outcome: { code?: number | null; error?: unkno
 export function junitReportsIn(dir: string, list?: (dir: string) => string[]): string[];
 /** The executed tests of a run, summed over its JUnit reports (their texts); throws on a malformed report. */
 export function csharpExecutedTests(reports: string[]): number;
+/** The `dotnet test --filter` of the tests of one category (Smoke, Docker) for the runner of `choices`. */
+export function csharpCategoryFilter(choices: Record<string, string[]> | undefined, category: string): string;
+/** The categories (Docker, Cloud) the VSTestTestCaseFilter of Directory.Build.props leaves out, none without one. */
+export function csharpGatedCategories(props: string): string[];
 /** The target framework (`net10.0`) of Directory.Build.props, or undefined. */
 export function targetFrameworkOf(props: string): string | undefined;
 /** The project-relative folders (`tests/<name>`) of the test projects, sorted. */

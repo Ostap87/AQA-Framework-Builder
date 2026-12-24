@@ -27,4 +27,13 @@
     <VSTestCLIRunSettings>$(VSTestCLIRunSettings);Playwright.LaunchOptions.Channel=$(PW_CHANNEL)</VSTestCLIRunSettings>
   </PropertyGroup>
 {{/if}}
+{{#if cs.gatedFilter}}
+  <!--
+    The {{#if cs.dockerTests}}Docker{{#if cs.cloudTests}} and {{/if}}{{/if}}{{#if cs.cloudTests}}Cloud{{/if}} tests run only when asked for: a dotnet test without filter leaves them out, and
+    the filter {{#if cs.dockerTests}}{{cs.attrs.category}}=Docker{{/if}}{{#if cs.cloudTests}}{{#if cs.dockerTests}} or {{/if}}{{cs.attrs.category}}=Cloud{{/if}} of dotnet test (any filter of the command line) replaces this one.
+  -->
+  <PropertyGroup Condition="'$(VSTestTestCaseFilter)' == ''">
+    <VSTestTestCaseFilter>{{xml cs.gatedFilter}}</VSTestTestCaseFilter>
+  </PropertyGroup>
+{{/if}}
 </Project>
