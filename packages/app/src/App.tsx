@@ -215,14 +215,16 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     showUndo(loadUndo(catalogs));
     return true;
   };
+  /** Shows and saves a changed stack; an unchanged one is not written (a value of a newer build stays). */
+  const storeUndo = (next: readonly UndoRecord[]) => {
+    const { records } = latestUndo.current;
+    if (next.length === records.length && next.every((record, i) => record === records[i])) return;
+    showUndo(saveUndo(next));
+  };
   /** Changes the stack, starting from the stored one: another tab may have changed it. */
   const updateUndo = (change: (records: readonly UndoRecord[]) => readonly UndoRecord[]) => {
     refreshUndo();
-    const { records } = latestUndo.current;
-    const next = change(records);
-    // Unchanged: nothing is written (a value of a newer build stays).
-    if (next.length === records.length && next.every((record, i) => record === records[i])) return;
-    showUndo(saveUndo(next));
+    storeUndo(change(latestUndo.current.records));
   };
   // The last state of every language that could not be saved: it lives in this tab only and is newer than the stored one
   // (`null`: the stored one was to be removed).
@@ -385,42 +387,55 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     if (latestUndo.current.records.length === 0) headingRef.current?.focus();
     return true;
   };
-  /** Brings a replaced selection back, with the saved entries of other languages; what it replaces is kept. */
-  const restoreReplaced = (record: UndoRecord) => {
-    if (isStaleClick()) return;
-    const { records } = latestUndo.current;
-    const index = records.indexOf(record);
-    const opened = openRecord(catalogs, records[index], lang);
-    if (opened === null) return;
+  /** The project name and the language of a replaced selection. */
+  const replacedName = (record: UndoRecord, of: Lang) => {
+    const replaced = openRecord(catalogs, record)?.state.selection;
+    const project = replaced?.project.name ?? '';
+    const title = replaced === undefined ? undefined : catalogOf(catalogs, replaced).title;
+    return translate(of, 'undo.name', {
+      project: project.trim() === '' ? translate(of, 'undo.unnamed') : project,
+      language: title?.[of] ?? selectionLanguage(record.state.selection),
+    });
+  };
+  /**
+   * Brings `record`, one of `records`, back, with the saved entries of other languages; what it replaces is kept.
+   * Returns false when there is no room for that: nothing has changed then.
+   */
+  const restoreRecord = (records: readonly UndoRecord[], record: UndoRecord): boolean => {
+    const opened = openRecord(catalogs, record, lang);
+    if (opened === null) return true; // Cannot happen: `loadUndo` leaves such records out.
     const restored = restoredState(opened.state);
-    const { records: next, pushed } = bringBack(records, index, replacedState(), entryOf);
+    const { records: next, pushed } = bringBack(records, records.indexOf(record), replacedState(), entryOf);
     const written = restoreStored(restored, opened.languages, records, pushed === null ? [] : [record, pushed]);
-    if (written === 'failed') {
-      setNotice({ lead: 'undo.failed' });
-      return;
-    }
+    if (written === 'failed') return false;
     for (const [of, entry] of Object.entries(opened.languages)) {
       if (written === 'blocked') unsaved.current.set(of, entry);
       else unsaved.current.delete(of);
     }
-    showUndo(saveUndo(next));
+    // Storage that accepts nothing keeps its records: they are all a reload would find.
+    if (written === 'blocked') showUndo({ records: next, text: undoText(), volatile: true });
+    else storeUndo(next);
     showRestored(restored, { dropped: opened.dropped, unsaved: written === 'blocked' });
+    return true;
   };
-  /** The notice button of a starter or a domain: like the bar, it keeps what was done since on the stack. */
+  const restoreFailed = (record: UndoRecord): NoticeData => {
+    const text = (of: Lang) => translate(of, 'undo.failed', { name: replacedName(record, of) });
+    return { detail: { en: text('en'), uk: text('uk') } };
+  };
+  const restoreReplaced = (id: string) => {
+    if (isStaleClick()) return;
+    const { records } = latestUndo.current;
+    const record = records.find((r) => r.id === id);
+    if (record !== undefined && !restoreRecord(records, record)) setNotice(restoreFailed(record));
+  };
+  /** The notice button of a starter or a domain: like the bar, it keeps what was done since; it stays after a failure. */
   const restorePrevious = (record: UndoRecord) => {
-    updateUndo((records) => bringBack([...records, record], records.length, replacedState(), entryOf).records);
-    showRestored(restoredState(record.state));
+    refreshUndo();
+    if (!restoreRecord([...latestUndo.current.records, record], record)) setNotice(restoreFailed(record), record);
   };
   /** The rows of the bar, newest first. */
   const undoRows = useMemo(
-    () =>
-      undo.records
-        .map((record) => {
-          const replaced = openRecord(catalogs, record)?.state.selection;
-          const title = replaced === undefined ? undefined : catalogOf(catalogs, replaced).title;
-          return { record, project: replaced?.project.name ?? '', language: title?.[lang] ?? selectionLanguage(record.state.selection) };
-        })
-        .reverse(),
+    () => undo.records.map((record) => ({ id: record.id, name: replacedName(record, lang) })).reverse(),
     [undo.records, catalogs, lang],
   );
   const discardReplaced = () => {
@@ -566,7 +581,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
             <UndoBar
               rows={undoRows}
               volatile={undo.volatile}
-              onRestore={(row) => restoreReplaced(undoRows[row]!.record)}
+              onRestore={restoreReplaced}
               onDiscard={discardReplaced}
             />
           )}

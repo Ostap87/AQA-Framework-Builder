@@ -211,7 +211,7 @@ describe('persist: the undo stack (plan z2a)', () => {
     const state = initialState(catalog);
     return { ...state, selection: { ...state.selection, project: { ...state.selection.project, name } } };
   };
-  const record = (name = 'Mine') => ({ state: named(name), languages: { typescript: named('TS', tsCatalog) }, applied: '{"a":1}' });
+  const record = (name = 'Mine') => ({ id: `id ${name}`, state: named(name), languages: { typescript: named('TS', tsCatalog) }, applied: '{"a":1}' });
   const stored = (value: unknown) => fakeStorage({ [UNDO_KEY]: JSON.stringify(value) });
 
   it('round-trips an array under its own key; an empty stack removes the key; the other keys are not touched', () => {
@@ -289,10 +289,22 @@ describe('persist: the undo stack (plan z2a)', () => {
     expect(loadUndo(catalogs, storage).records).toEqual(records.slice(1));
   });
 
-  it('a stack that does not fit at all leaves no older one behind and stays in memory', () => {
-    const storage = limited(10, { [UNDO_KEY]: '[]' });
-    expect(saveUndo([record()], storage)).toEqual({ records: [record()], text: null, volatile: true });
-    expect(storage.getItem(UNDO_KEY)).toBeNull();
+  it('a stack that cannot be written at all leaves the stored one as it is and stays in memory', () => {
+    const text = JSON.stringify([record('Old')]);
+    const storage = limited(10, { [UNDO_KEY]: text });
+    expect(saveUndo([record('Old'), record()], storage)).toEqual({ records: [record('Old'), record()], text, volatile: true });
+    expect(storage.getItem(UNDO_KEY)).toBe(text);
+  });
+
+  it('a record without a usable id gets the same one on every read; the ids of a stack are distinct', () => {
+    const { id: _id, ...plain } = record();
+    const ids = (records: unknown[]) => loadUndo(catalogs, stored(records)).records.map((r) => r.id);
+    const first = ids([{ ...plain, id: '' }, { ...plain, id: 7 }, record('B'), record('B')]);
+    expect(new Set(first).size).toBe(4);
+    expect(first[2]).toBe('id B');
+    expect(ids([plain, plain, record('B'), record('B'), record('Added')]).slice(0, 4)).toEqual(first);
+    // A language switch clears `applied`: still the same record.
+    expect(ids([{ ...plain, applied: null }])).toEqual([first[0]]);
   });
 
   it('never throws when storage is blocked; there is nothing to write to', () => {
@@ -335,30 +347,57 @@ describe('persist: the undo stack (plan z2a)', () => {
     expect(inner.getItem(UNDO_KEY)).toBe(before[UNDO_KEY]);
   });
 
-  it('stores the needed records first, without the older ones that do not fit; if they do not fit, nothing changes', () => {
-    const [older, chosen, replaced] = [record('Older'), record('Chosen'), record('Replaced')];
-    const run = (limit: number) => {
-      const inner = fakeStorage({ [STORAGE_KEY]: '"old"' });
-      const writes: string[] = [];
-      const storage = {
-        ...inner,
-        setItem: (k: string, v: string) => {
-          if (k === UNDO_KEY && v.length > limit) throw new Error('quota');
-          writes.push(k);
-          inner.setItem(k, v);
-        },
-      };
-      return { result: restoreStored(named('Chosen'), {}, [older, chosen], [chosen, replaced], storage), writes, inner };
+  /** Storage with a quota on the size of all keys and values. */
+  const sized = (initial: Record<string, string>, quota: number) => {
+    const inner = fakeStorage(initial);
+    const all = () => Object.fromEntries(Array.from({ length: inner.length }, (_, i) => inner.key(i)!).map((key) => [key, inner.getItem(key)!]));
+    const size = (values: Record<string, string>) => Object.entries(values).reduce((sum, [key, value]) => sum + key.length + value.length, 0);
+    const storage = {
+      ...inner,
+      setItem: (key: string, value: string) => {
+        if (size({ ...all(), [key]: value }) > quota) throw new Error('quota');
+        inner.setItem(key, value);
+      },
     };
-    const fits = run(JSON.stringify([chosen, replaced]).length);
-    expect(fits.result).toBe('written');
-    expect(fits.writes).toEqual([UNDO_KEY, LANGUAGES_KEY, STORAGE_KEY]);
-    expect(JSON.parse(fits.inner.getItem(UNDO_KEY)!)).toEqual([chosen, replaced]);
-    const full = run(10);
-    expect(full.result).toBe('failed');
-    expect(full.inner.getItem(STORAGE_KEY)).toBe('"old"');
-    expect(full.inner.getItem(LANGUAGES_KEY)).toBeNull();
-    expect(full.inner.getItem(UNDO_KEY)).toBeNull();
+    return { storage, all, size };
+  };
+
+  it('a restore writes everything or leaves every key as it was, whatever room is left', () => {
+    const padded = (name: string, length: number) => {
+      const state = named(name);
+      return { ...state, selection: { ...state.selection, project: { ...state.selection.project, description: 'x'.repeat(length) } } };
+    };
+    const [oldest, chosen, replaced] = [
+      { ...record('Oldest'), state: padded('Oldest', 900) },
+      { ...record('Chosen'), state: padded('Chosen', 700) },
+      record('Replaced'),
+    ];
+    const now = JSON.stringify(replaced.state);
+    const before = {
+      [UNDO_KEY]: JSON.stringify([oldest, chosen]),
+      [STORAGE_KEY]: now,
+      [LANGUAGES_KEY]: `{"java":${now}}`,
+    };
+    const used = sized(before, 0).size(before);
+    const results: string[] = [];
+    for (let room = 0; room <= 5000; room += 20) {
+      const { storage, all } = sized(before, used + room);
+      const result = restoreStored(chosen.state, { typescript: null }, [oldest, chosen], [chosen, replaced], storage);
+      if (results.at(-1) !== result) results.push(result);
+      if (result === 'failed') expect(all(), `room ${room}`).toEqual(before);
+      else {
+        expect(JSON.parse(all()[UNDO_KEY]!), `room ${room}`).toEqual([oldest, chosen, replaced]);
+        expect(JSON.parse(all()[STORAGE_KEY]!)).toEqual(chosen.state);
+      }
+    }
+    expect(results).toEqual(['failed', 'written']);
+  });
+
+  it('records that were in memory only are not needed in storage, except the chosen one', () => {
+    const [unstored, chosen, kept, replaced] = [record('Unstored'), record('Chosen'), record('Kept'), record('Replaced')];
+    const storage = stored([kept]);
+    expect(restoreStored(chosen.state, {}, [unstored, chosen, kept], [chosen, replaced], storage)).toBe('written');
+    expect(JSON.parse(storage.getItem(UNDO_KEY)!)).toEqual([chosen, kept, replaced]);
   });
 
   it('storage that can be read but accepts nothing counts as blocked', () => {

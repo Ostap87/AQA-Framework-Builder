@@ -131,7 +131,7 @@ describe('undo of a share link and an import (plan z2a)', () => {
     );
     expect(stack()).toHaveLength(1);
     const record = stack()![0]!;
-    expect(Object.keys(record).sort()).toEqual(['applied', 'languages', 'state']);
+    expect(Object.keys(record).sort()).toEqual(['applied', 'id', 'languages', 'state']);
     expect(record.state.selection).toEqual(mine.selection);
     expect(record.languages).toEqual({ typescript: myTs });
     expect(JSON.parse(record.applied!)).toEqual(stored().selection);
@@ -309,17 +309,19 @@ describe('undo of a share link and an import (plan z2a)', () => {
     expect(names()).toEqual(['TS link!']);
   });
 
-  it('D2: a stack that cannot be written leaves no older one in storage; the bar says it will not survive a reload', async () => {
+  it('D2: a stack that cannot be written leaves the stored one as it is; the bar says not everything will survive a reload', async () => {
     seed(named(java, 'ANCIENT'));
     const { user, unmount } = open(toShareHash(link));
     await rename(user, 'RECENT');
+    const before = localStorage.getItem(UNDO_KEY);
     denyWrites((key) => key === UNDO_KEY);
     pasteLink(named(java, 'Link 2').selection);
-    expect(localStorage.getItem(UNDO_KEY)).toBeNull();
+    expect(localStorage.getItem(UNDO_KEY)).toBe(before);
+    expect(rows()).toEqual(['1. RECENT (Java)', '2. ANCIENT (Java)']);
     expect(bar()!.textContent).toMatch(/will survive a reload/);
     unmount();
     open();
-    expect(bar()).toBeNull();
+    expect(rows()).toEqual(['1. ANCIENT (Java)']);
   });
 
   it('D2: the stack kept in memory still brings the work back', async () => {
@@ -436,12 +438,16 @@ describe('undo of a share link and an import (plan z2a)', () => {
     expect(names()).toEqual(['Work 3', 'Work 4']);
     expect(bar()!.textContent).toContain('Discard all replaced selections (5)');
     expect(bar()!.textContent).toMatch(/will survive a reload/);
+    // Bringing one back needs room for the replaced state too, and never at the cost of a stored record.
+    const before = localStorage.getItem(UNDO_KEY);
     await user.click(bringBack(5));
-    expect(shownName()).toBe('Work 0');
+    await waitFor(() => expect(notice().textContent).toContain('"Work 0 (Java)" could not be brought back: the browser storage is full. Nothing was changed.'));
+    expect(shownName()).toBe('Work 5');
+    expect(localStorage.getItem(UNDO_KEY)).toBe(before);
     expect(bar()!.textContent).toContain('Discard all replaced selections (5)');
     unmount();
     open();
-    expect(names()).toEqual(['Work 4', 'Work 5']);
+    expect(names()).toEqual(['Work 3', 'Work 4']);
     expect(bar()!.textContent).not.toMatch(/will survive a reload/);
   }, 20_000);
 
@@ -496,6 +502,72 @@ describe('undo of a share link and an import (plan z2a)', () => {
     expect(shownName()).toBe('Mine');
     expect(held.length).toBeGreaterThan(2);
     expect(held).not.toContain(false);
+  });
+
+  const everything = () => Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)]));
+  const goToProject = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(within(screen.getByRole('navigation', { name: 'Wizard steps' })).getByRole('button', { name: /^Project/ }));
+
+  it('nearly full storage: a restore that fails leaves every key as it was and says which selection and why', async () => {
+    const padded = (name: string, length: number) => {
+      const state = named(java, name);
+      return { ...state, selection: { ...state.selection, project: { ...state.selection.project, description: 'x'.repeat(length) } } };
+    };
+    seed(padded('Oldest', 2500));
+    const { user } = open(toShareHash(link));
+    await rename(user, 'In between');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(padded('Chosen', 2000)));
+    pasteLink(named(java, 'Link 2').selection);
+    await rename(user, 'Weeks of work');
+    expect(names()).toEqual(['Oldest', 'Chosen']);
+    // A quota on the size of all keys and values, 100 characters above what is stored.
+    const size = () => Object.entries(everything()).reduce((sum, [key, value]) => sum + key.length + value!.length, 0);
+    const quota = size() + 100;
+    denyWrites((key, value) => size() - (localStorage.getItem(key)?.length ?? -key.length) + value.length > quota);
+    const before = everything();
+    await user.click(bringBack());
+    expect(everything()).toEqual(before);
+    await waitFor(() => expect(notice().textContent).toContain('"Chosen (Java)" could not be brought back: the browser storage is full. Nothing was changed.'));
+    expect(notice().textContent).not.toContain('restored');
+    expect(nameBox().value).toBe('Weeks of work');
+    expect(rows()).toEqual(['1. Chosen (Java)', '2. Oldest (Java)']);
+  });
+
+  it.each(['bring back', 'a language switch', 'a link'])('storage that accepts nothing keeps the stored records: %s', async (how) => {
+    seed(mine);
+    open(toShareHash(link)).unmount();
+    const before = everything();
+    expect(names()).toEqual(['Mine']);
+    denyWrites(() => true);
+    const { user, unmount } = open();
+    if (how === 'bring back') await user.click(bringBack());
+    else if (how === 'a language switch') await pick(user, 'TypeScript');
+    else pasteLink(tsLink);
+    if (how === 'bring back') expect(screen.getByRole('heading', { level: 2, name: java.steps[2]!.title.en })).toBeTruthy();
+    expect(everything()).toEqual(before);
+    unmount();
+    open();
+    expect(rows()).toEqual(['1. Mine (Java)']);
+  });
+
+  it('the bar follows its records, not their positions: a record added by another tab does not change the focused button', async () => {
+    seed(mine);
+    const { user } = open(toShareHash(link));
+    act(() => bringBack().focus());
+    const newer = { state: named(java, 'Newer, from tab B'), languages: {}, applied: null };
+    localStorage.setItem(UNDO_KEY, JSON.stringify([...stack()!, newer]));
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: UNDO_KEY })));
+    expect(rows()).toEqual(['1. Newer, from tab B (Java)', '2. Mine (Java)']);
+    expect(document.activeElement).toBe(bringBack(2));
+    await user.keyboard('{Enter}');
+    expect(shownName()).toBe('Mine');
+  });
+
+  it('the storage warning of the bar is in a live region', () => {
+    seed(mine);
+    denyWrites((key) => key === UNDO_KEY);
+    open(toShareHash(link));
+    expect(within(bar()!).getByRole('status').textContent).toMatch(/will survive a reload/);
   });
 
   describe('two tabs', () => {
@@ -687,6 +759,34 @@ describe('undo of a share link and an import (plan z2a)', () => {
       await user.click(bringBack());
       expect(selectionKey(stored().selection)).toBe(edited);
       expect(names()).toEqual(['Mine']);
+    });
+
+    it.each(['full for the stack', 'accepting nothing'])('the edits cannot be stored: storage %s', async (how) => {
+      seed({ ...mine, stepIndex: 0 });
+      const { user } = open();
+      await user.click(screen.getByRole('button', { name: 'Use API only' }));
+      await goToProject(user);
+      await rename(user, 'Edited since');
+      let full = true;
+      denyWrites((key) => full && (how === 'accepting nothing' || key === UNDO_KEY));
+      const before = everything();
+      await user.click(screen.getByRole('button', { name: RESTORE }));
+      expect(everything()).toEqual(before);
+      if (how === 'accepting nothing') {
+        await waitFor(() => expect(notice().textContent).toContain('Your previous selection was restored.'));
+        expect(notice().textContent).toMatch(/will survive a reload/);
+        expect(rows()).toEqual(['1. Edited since (Java)']);
+        expect(bar()!.textContent).toMatch(/will survive a reload/);
+        return;
+      }
+      await waitFor(() => expect(notice().textContent).toContain('"Mine (Java)" could not be brought back: the browser storage is full.'));
+      expect(nameBox().value).toBe('Edited since');
+      expect(bar()).toBeNull();
+      // The button stays for another try.
+      full = false;
+      await user.click(screen.getByRole('button', { name: RESTORE }));
+      expect(shownName()).toBe('Mine');
+      expect(names()).toEqual(['Edited since']);
     });
 
     it('a starter without later edits is taken back as before, with nothing to keep', async () => {

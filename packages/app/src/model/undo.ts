@@ -8,6 +8,8 @@ import type { AppState } from './state.ts';
  * kept as they were stored; they are made safe against the catalog when the record is brought back.
  */
 export interface UndoRecord {
+  /** Tells the records of a stack apart, also in other tabs; not shown. */
+  id: string;
   /** The state that was current before the replacement. */
   state: AppState;
   /**
@@ -41,8 +43,16 @@ export type EntryOf = (language: string) => AppState | null;
 export const selectionKey = (selection: Selection): string =>
   canonicalJson({ ...selection, choices: Object.fromEntries(Object.entries(selection.choices ?? {}).filter(([, ids]) => !Array.isArray(ids) || ids.length > 0)) });
 
+/** Not `crypto.randomUUID`: a page served over plain http has none. */
+const newId = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2);
+
 /** The record of a replacement, not on the stack: what a starter or a domain replaced, for the button of its notice. */
-export const ownRecord = (state: AppState, produced: Selection): UndoRecord => ({ state, languages: {}, applied: selectionKey(produced) });
+export const ownRecord = (state: AppState, produced: Selection): UndoRecord => ({
+  id: newId(),
+  state,
+  languages: {},
+  applied: selectionKey(produced),
+});
 
 const sameSelection = (a: AppState, b: AppState) => selectionKey(a.selection) === selectionKey(b.selection);
 
@@ -78,7 +88,7 @@ export function keepReplaced(records: readonly UndoRecord[], replaced: ReplacedS
     }
   }
   const languages = language === selectionLanguage(replaced.state.selection) ? {} : { [language]: entryOf(language) };
-  return [...records, { state: replaced.stored, languages, applied }].slice(-MAX_UNDO);
+  return [...records, { id: newId(), state: replaced.stored, languages, applied }].slice(-MAX_UNDO);
 }
 
 /**
@@ -113,7 +123,7 @@ export function bringBack(
       return next === null || next === undefined || !sameSelection(entry, next);
     });
   if (!lost) return { records: rest, pushed: null };
-  const pushed: UndoRecord = { state: replaced.stored, languages, applied: null };
+  const pushed: UndoRecord = { id: newId(), state: replaced.stored, languages, applied: null };
   return { records: [...rest, pushed].slice(-MAX_UNDO), pushed };
 }
 

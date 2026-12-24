@@ -3,8 +3,8 @@ import { MAX_UNDO } from '../model/undo.ts';
 
 /**
  * Offers the selections that share links, imports and earlier restores replaced (plan z2a), newest first. Separate from
- * `Notice`: it stays until the stack is empty, whatever notices come and go. Not a live region: the notice announces the
- * replacement.
+ * `Notice`: it stays until the stack is empty, whatever notices come and go. Only its storage warning is a live region: the
+ * notice announces the replacement.
  */
 export function UndoBar({
   rows,
@@ -13,11 +13,11 @@ export function UndoBar({
   onDiscard,
 }: {
   /** The replaced selections, newest first (at least one). */
-  rows: readonly { project: string; language: string }[];
+  rows: readonly { id: string; name: string }[];
   /** Not all of them are in the browser's storage: a reload loses the others. */
   volatile: boolean;
-  /** Called with the index of the row. */
-  onRestore: (row: number) => void;
+  /** Called with the id of the row. */
+  onRestore: (id: string) => void;
   onDiscard: () => void;
 }) {
   const t = useT();
@@ -25,16 +25,16 @@ export function UndoBar({
     <div className="notice undo-bar" role="group" aria-label={t('undo.label')}>
       <p>
         {t('undo.text', { limit: MAX_UNDO })}
-        {volatile && ` ${t('storage.volatile')}`}
+        <span role="status">{volatile && ` ${t('storage.volatile')}`}</span>
       </p>
       <ul className="undo-list">
-        {rows.map(({ project, language }, row) => {
+        {rows.map(({ id, name: replaced }, row) => {
           // The number keeps the names apart when the project and the language are the same.
-          const name = t('undo.name', { number: row + 1, project: project.trim() === '' ? t('undo.unnamed') : project, language });
+          const name = `${row + 1}. ${replaced}`;
           return (
-            <li key={row}>
+            <li key={id}>
               <span className="undo-name">{name}</span>
-              <button type="button" aria-label={t('undo.restoreOne', { name })} onClick={() => onRestore(row)}>
+              <button type="button" aria-label={t('undo.restoreOne', { name })} onClick={() => onRestore(id)}>
                 {t('undo.restore')}
               </button>
             </li>
