@@ -12,6 +12,7 @@ import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
+import type { TemplateSource } from '../src/template-source.ts';
 
 // R-YR20..: the values of .env.<ENV> and of the shell reach the tests service of compose.yaml. `docker compose config`
 // resolves the effective values (it needs the compose CLI, not a running engine), so these tests prove values, not names.
@@ -31,10 +32,21 @@ beforeAll(async () => {
 
 const combo = (name: string): Selection =>
   readCombo(join(ROOT, 'harness', 'combos', `${name}.json`)).selection as Selection;
+/** The templates of a language, each read from the disk once: the tests generate many projects. */
+function cachedTemplates(language: Language): TemplateSource {
+  const source = fsTemplateSource(join(ROOT, 'templates', language));
+  const once = <T>(load: (key: string) => T): ((key: string) => T) => {
+    const known = new Map<string, T>();
+    return (key) => {
+      if (!known.has(key)) known.set(key, load(key));
+      return known.get(key)!;
+    };
+  };
+  return { list: once((folder) => source.list(folder)), read: once((path) => source.read(path)) };
+}
+const templates = { python: cachedTemplates('python'), typescript: cachedTemplates('typescript') };
 const gen = (language: Language, selection: Selection): FileTree =>
-  generate(resolve(catalogs[language], selection), fsTemplateSource(join(ROOT, 'templates', language)), {
-    generatorVersion: '0.1.0',
-  });
+  generate(resolve(catalogs[language], selection), templates[language], { generatorVersion: '0.1.0' });
 const starter = (language: Language, project: Partial<Selection['project']> = {}): FileTree => {
   const selection = combo(STARTER[language]);
   return gen(language, { ...selection, project: { ...selection.project, ...project } });

@@ -1582,6 +1582,10 @@ The `tests` service gets its settings from two places:
    `BASE_URL=https://test.example.com {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` (PowerShell: set `$env:BASE_URL` first).
    `compose.env` holds names only, never a value: it is committed. Add the name of a variable of your own there.
 
+The shell wins with Docker Compose 2.35 or later (`docker compose version`). An older one silently takes the value of
+`.env.<ENV>` when both set a variable; pass it with `run --rm -e BASE_URL=... tests` there. Compose also reads a file
+named `.env` next to `compose.yaml` as if it were your shell, so its values win over `.env.<ENV>` too.
+
 A variable set to an empty value in the shell also wins: unset it to use the file. Put a value of `.env.<ENV>` with a `$`
 in single quotes (`APP_PASSWORD='pa$word'`): Compose replaces `$word` with a variable otherwise.
 

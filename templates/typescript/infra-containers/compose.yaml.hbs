@@ -21,7 +21,8 @@ services:
     env_file:
       - path: .env.${ENV:-{{defaultEnv}}{{!}}}
         required: false
-      # Names only: the values come from your shell. It must stay the last file, so that they win.
+      # Names only: the values come from your shell. It must stay the last file, so that they win (Docker Compose 2.35
+      # or later; an older one takes the value of .env.<ENV> when both set a name).
       - path: compose.env
     # Only fixed values here. A name without a value (- BASE_URL) would delete the value of .env.<ENV> whenever your shell
     # does not set it; add the name to compose.env instead.
