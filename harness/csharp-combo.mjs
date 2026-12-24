@@ -169,6 +169,90 @@ export function csharpBrowserRuns(choices) {
   return (choices?.browsers ?? []).filter((id) => id in names).map((id) => names[id]);
 }
 
+/**
+ * Review 10g item 9 (R-C191): a Selenium or Atata combo with Chrome in the browsers step also runs its smoke tests with
+ * BROWSER=chrome when the main runs use another browser (Edge, from PW_CHANNEL=msedge). It needs Chrome itself: an
+ * installed one (`chromeInstalled`) or, on CI or with HARNESS_PLAYWRIGHT_INSTALL=1, the one Selenium Manager downloads.
+ */
+export function seleniumChromeRun(choices, mainBrowser) {
+  return usesSelenium(choices) && (choices?.browsers ?? []).includes('chrome') && mainBrowser !== 'chrome';
+}
+
+/** Whether Google Chrome is installed where Selenium Manager looks for it first (`exists`: a file check). */
+export function chromeInstalled(platform, env, exists) {
+  const paths = {
+    win32: [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA]
+      .filter(Boolean)
+      .map((root) => join(root, 'Google', 'Chrome', 'Application', 'chrome.exe')),
+    darwin: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'],
+    linux: ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/opt/google/chrome/chrome'],
+  }[platform] ?? [];
+  return paths.some((path) => exists(path));
+}
+
+/**
+ * Review 10g item 4 (R-C187): the failure-evidence check of a Reqnroll web combo with the examples. The harness adds
+ * EVIDENCE_CHECK_FEATURE next to Features/Login.feature, rebuilds, runs only its tag (outside the counted runs) and
+ * expects both rows to fail, each with its own evidence files in `folder` (relative to the test project) and attached
+ * to its result in the TRX report. Undefined for a combo without Reqnroll or without a web engine.
+ */
+export function reqnrollEvidenceCheck(choices, tfm) {
+  const web = choices?.web ?? [];
+  if (!usesReqnroll(choices) || web.length === 0) return undefined;
+  const playwright = web.includes('playwright');
+  return {
+    filter: (choices?.runner ?? []).includes('mstest') ? 'TestCategory=EvidenceCheck' : 'Category=EvidenceCheck',
+    folder: join('bin', 'Debug', tfm, playwright ? 'playwright-traces' : 'screenshots'),
+    extensions: playwright ? ['.png', '.zip'] : ['.png', '.html'],
+    rows: EVIDENCE_CHECK_ROWS,
+  };
+}
+
+const EVIDENCE_CHECK_ROWS = 2;
+
+/** The feature of the evidence check: one Scenario Outline (one title) whose rows fail on purpose. */
+export const EVIDENCE_CHECK_FEATURE = `@Web @EvidenceCheck
+Feature: Harness evidence check
+  Both rows fail on purpose: each must keep its own evidence files.
+
+  Scenario Outline: A failed scenario keeps its evidence
+    When a new user logs in with an empty password
+    Then the message is "<message>"
+
+    Examples:
+      | message                |
+      | not the message, row 1 |
+      | not the message, row 2 |
+`;
+
+/**
+ * Why the evidence check failed, or undefined. `files`: the file names in the evidence folder after the run; `failed`:
+ * the failed tests of its JUnit reports; `attached`: the result files of its TRX reports.
+ */
+export function evidenceCheckProblem(check, { files, failed, attached }) {
+  if (failed !== check.rows) return `the evidence check failed ${failed} tests, expected its ${check.rows} rows`;
+  for (const extension of check.extensions) {
+    const kept = new Set(files.filter((file) => file.endsWith(extension))).size;
+    if (kept !== check.rows) return `the evidence check kept ${kept} ${extension} files, expected one per failed row (${check.rows})`;
+  }
+  const expected = check.rows * check.extensions.length;
+  if (attached < expected) return `the evidence check attached ${attached} files to the TRX results, expected ${expected}`;
+  return undefined;
+}
+
+/** The result files (`<ResultFile path=...>`) of the TRX reports `trx` (their texts). */
+export function trxResultFiles(trx) {
+  return trx.reduce((sum, text) => sum + (text.match(/<ResultFile\b/g) ?? []).length, 0);
+}
+
+/** The failed tests (failures plus errors) of JUnit reports (their texts). */
+export function junitFailedTests(reports) {
+  return reports.reduce((sum, text) => {
+    const counts = junitCounts(text);
+    return sum + counts.failures + counts.errors;
+  }, 0);
+}
+
 export function playwrightDownloadsAllowed(env) {
   return env.CI === 'true' || env.HARNESS_PLAYWRIGHT_INSTALL === '1';
 }

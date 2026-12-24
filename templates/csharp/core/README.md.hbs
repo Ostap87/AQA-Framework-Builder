@@ -416,6 +416,15 @@ its result; open the trace with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playw
 A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screenshot and the page source in `screenshots/` of the test output
 (`{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/screenshots/`) and attaches them to its result.
 {{/if}}
+{{#if cs.reqnroll}}
+{{#if has.web}}
+The file names end with the scenario title and a short id of the scenario's run (`<title>-<id>.png`), so every row of a
+Scenario Outline and every run keeps its own files. Keeping them is best effort: when a capture fails, the scenario still
+fails with its own error and the output says which file was not kept. {{#if cs.xunit}}With xUnit v3 the hooks attach the
+files through `TestContext.Current.AddAttachment`; the TRX report lists them as result files.{{else}}The hooks attach
+them through Reqnroll's `IReqnrollOutputHelper.AddAttachment`{{#if cs.nunit}} (NUnit's `TestContext.AddTestAttachment`){{/if}}{{#if cs.mstest}} (MSTest's `TestContext.AddResultFile`){{/if}}; the TRX report lists them as result files.{{/if}}
+{{/if}}
+{{/if}}
 {{#if has.allure}}
 
 Allure (Allure.NUnit): the test classes carry `[AllureNUnit]`, and every run writes `allure-results/` next to the

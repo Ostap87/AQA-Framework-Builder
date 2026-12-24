@@ -20,17 +20,18 @@ namespace {{cs.name}}.Hooks;
 {{#if cs.playwrightWeb}}
 /// The browser of one web scenario: a new browser context of the shared browser (PlaywrightHost) with the base URL, the
 /// locale and the window size of the settings, recording a trace. After a failure it keeps a screenshot and the trace
-/// (playwright-traces/*.zip in the build output, open with "pwsh bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace &lt;file&gt;"); a
-/// failed screenshot (a closed or crashed page) never costs the trace.
+/// (playwright-traces/*.zip in the build output, open with "pwsh bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace &lt;file&gt;").
 {{else if cs.atata}}
 /// The browser of one web scenario: an Atata context with a WebDriver session (a new browser from DriverFactory, the base
 /// URL of the run); disposing the context quits the browser. After a failure it keeps a screenshot and the page source
-/// (screenshots/*.png and *.html in the build output); a failed screenshot never costs the page source.
+/// (screenshots/*.png and *.html in the build output).
 {{else}}
 /// The browser of one web scenario: a new browser from DriverFactory, quit at the end of the scenario. After a failure it
-/// keeps a screenshot and the page source (screenshots/*.png and *.html in the build output); a failed screenshot (a
-/// closed or crashed browser) never costs the page source.
+/// keeps a screenshot and the page source (screenshots/*.png and *.html in the build output).
 {{/if}}
+/// The evidence is best effort: a closed or crashed browser or a full disk costs that one file, never the other file or
+/// the scenario's own error. Every file name ends with an id of the execution, so the rows of a Scenario Outline (one
+/// title) and two runs of one scenario keep their own files.
 /// Reqnroll creates one per scenario and gives it to every binding class that asks for it in its constructor.
 /// </summary>
 public sealed class BrowserSession
@@ -38,6 +39,8 @@ public sealed class BrowserSession
     private const string UnsafeFileNameChars = "<>:\"/\\|?*";
     private const int MaxFileNameLength = 80;
     private const string NotStarted = "The browser exists only in a scenario tagged @Web (Hooks/BrowserHooks.cs starts it).";
+
+    private readonly string execution = Guid.NewGuid().ToString("N")[..8];
 
 {{#if cs.playwrightWeb}}
     private IBrowserContext? context;
@@ -81,37 +84,64 @@ public sealed class BrowserSession
             if (failedTestName is null)
             {
                 await context.Tracing.StopAsync();
-                return files;
             }
-            var folder = Path.Combine(AppContext.BaseDirectory, "playwright-traces");
-            Directory.CreateDirectory(folder);
-            var name = EvidenceFileName(failedTestName);
-            var screenshot = Path.Combine(folder, $"{name}.png");
-            var trace = Path.Combine(folder, $"{name}.zip");
-            try
+            else
             {
-                await Page.ScreenshotAsync(new() { Path = screenshot, FullPage = true });
-                files.Add(screenshot);
-            }
-            catch (PlaywrightException)
-            {
-                // The page is closed or crashed: no screenshot, but the trace below still shows what happened.
-            }
-            finally
-            {
-                await context.Tracing.StopAsync(new() { Path = trace });
-            }
-            if (File.Exists(trace))
-            {
-                files.Add(trace);
+                await KeepEvidenceAsync(context, failedTestName, files);
             }
             return files;
         }
         finally
         {
-            await context.CloseAsync();
+            try
+            {
+                await context.CloseAsync();
+            }
+            catch (PlaywrightException) when (failedTestName is not null)
+            {
+                // The browser went down with the scenario: the scenario's own error is the one to report.
+            }
             context = null;
             page = null;
+        }
+    }
+
+    /// <summary>Saves a screenshot and the trace of the context; adds the files that were written.</summary>
+    private async Task KeepEvidenceAsync(IBrowserContext current, string testName, List<string> files)
+    {
+        string folder;
+        try
+        {
+            folder = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "playwright-traces")).FullName;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+        var name = EvidenceFileName(testName);
+        var screenshot = Path.Combine(folder, $"{name}.png");
+        var trace = Path.Combine(folder, $"{name}.zip");
+        if (page is not null && await TryCaptureAsync(() => page.ScreenshotAsync(new() { Path = screenshot, FullPage = true })))
+        {
+            files.Add(screenshot);
+        }
+        if (await TryCaptureAsync(() => current.Tracing.StopAsync(new() { Path = trace })) && File.Exists(trace))
+        {
+            files.Add(trace);
+        }
+    }
+
+    /// <summary>Runs one capture; a closed or crashed page or a file error costs this file only.</summary>
+    private static async Task<bool> TryCaptureAsync(Func<Task> capture)
+    {
+        try
+        {
+            await capture();
+            return true;
+        }
+        catch (Exception e) when (e is PlaywrightException or IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 {{else}}
@@ -156,7 +186,14 @@ public sealed class BrowserSession
         }
         finally
         {
-            await context.DisposeAsync();
+            try
+            {
+                await context.DisposeAsync();
+            }
+            catch (WebDriverException) when (failedTestName is not null)
+            {
+                // The browser went down with the scenario: the scenario's own error is the one to report.
+            }
             context = null;
         }
     }
@@ -193,45 +230,57 @@ public sealed class BrowserSession
 {{/if}}
 
     /// <summary>Saves a screenshot and the page source of the browser; returns the files that were written.</summary>
-    private static List<string> KeepEvidence(IWebDriver browser, string testName)
+    private List<string> KeepEvidence(IWebDriver browser, string testName)
     {
-        var folder = Path.Combine(AppContext.BaseDirectory, "screenshots");
-        Directory.CreateDirectory(folder);
+        var files = new List<string>();
+        string folder;
+        try
+        {
+            folder = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "screenshots")).FullName;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return files;
+        }
         var name = EvidenceFileName(testName);
         var screenshot = Path.Combine(folder, $"{name}.png");
         var source = Path.Combine(folder, $"{name}.html");
-        var files = new List<string>();
-        try
+        if (TryCapture(() => ((ITakesScreenshot)browser).GetScreenshot().SaveAsFile(screenshot)))
         {
-            ((ITakesScreenshot)browser).GetScreenshot().SaveAsFile(screenshot);
             files.Add(screenshot);
         }
-        catch (WebDriverException)
+        if (TryCapture(() => File.WriteAllText(source, browser.PageSource)))
         {
-            // The browser is closed or crashed: no screenshot, but the page source below may still show what happened.
-        }
-        try
-        {
-            File.WriteAllText(source, browser.PageSource);
             files.Add(source);
         }
-        catch (WebDriverException)
-        {
-            // The browser is gone: the test result keeps the error message.
-        }
         return files;
+    }
+
+    /// <summary>Runs one capture; a closed or crashed browser or a file error costs this file only.</summary>
+    private static bool TryCapture(Action capture)
+    {
+        try
+        {
+            capture();
+            return true;
+        }
+        catch (Exception e) when (e is WebDriverException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 {{/if}}
 
     /// <summary>
     /// The test name as a file name that is valid on Windows, Linux and macOS: unsafe characters become "_", the name is
-    /// cut to 80 characters and ends with a short hash of the full name, so two long names never share a file.
+    /// cut to 80 characters and ends with a short hash of the full name, so two long names never share a file, and with
+    /// the id of this execution, so two executions of one scenario never share a file.
     /// </summary>
-    private static string EvidenceFileName(string testName)
+    private string EvidenceFileName(string testName)
     {
         var safe = new string(testName.Select(c => c < ' ' || UnsafeFileNameChars.Contains(c) ? '_' : c).ToArray());
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(testName)))[..8];
-        return $"{(safe.Length > MaxFileNameLength ? safe[..MaxFileNameLength] : safe)}-{hash}";
+        return $"{(safe.Length > MaxFileNameLength ? safe[..MaxFileNameLength] : safe)}-{hash}-{execution}";
     }
 }
 {{/if}}

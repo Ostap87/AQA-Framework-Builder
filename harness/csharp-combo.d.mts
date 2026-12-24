@@ -34,4 +34,27 @@ export function playwrightDownloadsAllowed(env: Record<string, string | undefine
 /** HARNESS_PLAYWRIGHT_BROWSERS when set, else `fallback`: where the Firefox and WebKit runs find their browsers. */
 export function downloadedBrowsersPath(env: Record<string, string | undefined>, fallback: string): string;
 /** The `pwsh` arguments that install `browsers` with the project's playwright.ps1. */
-export function playwrightInstallArgs(script: string, browsers: string[]): string[];
+export function playwrightInstallArgs(script: string, browsers: string[]): string[];/** Whether the smoke tests also run with BROWSER=chrome (Selenium or Atata, Chrome chosen, main runs on another browser). */
+export function seleniumChromeRun(choices: Record<string, string[]> | undefined, mainBrowser: string | undefined): boolean;
+/** Whether Google Chrome is installed where Selenium Manager looks for it first (`exists`: a file check). */
+export function chromeInstalled(
+  platform: string,
+  env: Record<string, string | undefined>,
+  exists: (path: string) => boolean,
+): boolean;
+/** The failure-evidence check of a Reqnroll web combo (plan 10g review item 4), or undefined. */
+export function reqnrollEvidenceCheck(
+  choices: Record<string, string[]> | undefined,
+  tfm: string,
+): { filter: string; folder: string; extensions: string[]; rows: number } | undefined;
+/** The feature of the evidence check: one Scenario Outline whose rows fail on purpose. */
+export const EVIDENCE_CHECK_FEATURE: string;
+/** Why the evidence check failed, or undefined. */
+export function evidenceCheckProblem(
+  check: { extensions: string[]; rows: number },
+  result: { files: string[]; failed: number; attached: number },
+): string | undefined;
+/** The number of result files (`<ResultFile path=...>`) of TRX reports (their texts). */
+export function trxResultFiles(trx: string[]): number;
+/** The failed tests (failures plus errors) of JUnit reports (their texts). */
+export function junitFailedTests(reports: string[]): number;

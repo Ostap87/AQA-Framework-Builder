@@ -201,6 +201,12 @@
 //   test project that has `playwright.ps1`. Selenium combos run with BROWSER (DriverFactory) from PW_CHANNEL (msedge: edge,
 //   else chrome) unless BROWSER is set; their Firefox smoke run (BROWSER=firefox, Selenium Manager downloads the browser
 //   when it is missing) follows the download rule above.
+//   Review 10g (R-C187, R-C191): a Reqnroll web combo with the examples then runs the evidence check: the harness adds
+//   Features/HarnessEvidenceCheck.feature (tag EvidenceCheck, two Scenario Outline rows that fail on purpose), rebuilds,
+//   runs only that tag (both rows must fail), checks that each row kept its own screenshot and trace or page source and
+//   that the TRX report holds them as result files, then removes the feature and rebuilds. A Selenium or Atata combo
+//   with Chrome in the browsers step runs its smoke tests once more with BROWSER=chrome when Chrome is installed (else
+//   under the download rule above).
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -211,6 +217,7 @@ import { readCombo } from './combo.mjs';
 import {
   csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, csharpSmokeFilter, seleniumBrowser, usesReqnroll, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
+  chromeInstalled, EVIDENCE_CHECK_FEATURE, evidenceCheckProblem, junitFailedTests, reqnrollEvidenceCheck, seleniumChromeRun, trxResultFiles,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
@@ -1594,6 +1601,24 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       counts.push(`${downloads.join(', ')} runs skipped`);
     }
   }
+  if (seleniumChromeRun(selection.choices, webDriver)) {
+    if (chromeInstalled(process.platform, process.env, existsSync) || playwrightDownloadsAllowed(process.env)) {
+      const run = await countedRun('chrome', { filter: smokeFilter, runEnv: { ...env, BROWSER: 'chrome' } });
+      if (run.failed) return run.failed;
+      if (run.executed !== smoke.executed) return fail(`the chrome smoke run executed ${run.executed} tests, the smoke run ${smoke.executed}`);
+      counts.push('smoke in chrome');
+    } else {
+      console.log('  chrome run skipped (Chrome is not installed; downloads only on CI or with HARNESS_PLAYWRIGHT_INSTALL=1)');
+      counts.push('chrome run skipped');
+    }
+  }
+  const evidenceCheck = reqnrollEvidenceCheck(selection.choices, tfm);
+  const featuresDir = testDirs.map((dir) => join(projectDir, dir, 'Features')).find((dir) => existsSync(join(dir, 'Login.feature')));
+  if (evidenceCheck && featuresDir) {
+    const failed = await runEvidenceCheck({ name, check: evidenceCheck, projectDir, featuresDir, exec, env, logPath, sdk, fail });
+    if (failed) return failed;
+    counts.push(`evidence check: ${evidenceCheck.rows} failed rows kept and attached ${evidenceCheck.extensions.join(' + ')}`);
+  }
   const containerFiles = existsSync(join(projectDir, 'Dockerfile'));
   if (Boolean(expect?.container) !== containerFiles) {
     return fail(`expect.container must be set exactly when the project has a Dockerfile (Dockerfile: ${containerFiles ? 'yes' : 'no'})`);
@@ -1613,6 +1638,41 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     }
   }
   return { result: 'PASS', note: `${webDriver ? `BROWSER=${webDriver}` : channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, smokeSeconds } };
+}
+
+/**
+ * Review 10g item 4 (R-C187): adds the feature of the evidence check next to Features/Login.feature, runs only its tag
+ * (both rows must fail) and checks the evidence; returns the failed result, or undefined. The feature is removed in any
+ * case and the project is rebuilt without it.
+ */
+async function runEvidenceCheck({ name, check, projectDir, featuresDir, exec, env, logPath, sdk, fail }) {
+  const feature = join(featuresDir, 'HarnessEvidenceCheck.feature');
+  const evidenceDir = join(dirname(featuresDir), check.folder);
+  const resultsDir = join(OUT_DIR, `${name}.evidence`);
+  rmSync(evidenceDir, { recursive: true, force: true });
+  rmSync(resultsDir, { recursive: true, force: true });
+  writeFileSync(feature, EVIDENCE_CHECK_FEATURE);
+  let problem;
+  try {
+    const built = await exec(dotnetBuildArgs(), 'dotnet build with the evidence check');
+    if (built) return built;
+    const outcome = await runLogged(sdk.dotnet, dotnetTestArgs({ filter: check.filter, resultsDir }), { cwd: projectDir, env }, logPath);
+    if (outcome.error) return fail(`the evidence check run: ${outcome.error instanceof Error ? outcome.error.message : outcome.error}`);
+    if (outcome.code === 0) return fail('the evidence check run passed: its rows must fail');
+    const reports = existsSync(resultsDir) ? readdirSync(resultsDir) : [];
+    const read = (file) => readFileSync(join(resultsDir, file), 'utf8');
+    problem = evidenceCheckProblem(check, {
+      files: existsSync(evidenceDir) ? readdirSync(evidenceDir) : [],
+      failed: junitFailedTests(reports.filter((file) => file.endsWith('.junit.xml')).map(read)),
+      attached: trxResultFiles(reports.filter((file) => file.endsWith('.trx')).map(read)),
+    });
+  } catch (error) {
+    problem = `the evidence check: ${error instanceof Error ? error.message : error}`;
+  } finally {
+    rmSync(feature, { force: true });
+  }
+  if (problem) return fail(problem);
+  return exec(dotnetBuildArgs(), 'dotnet build after the evidence check');
 }
 
 function allCombos() {

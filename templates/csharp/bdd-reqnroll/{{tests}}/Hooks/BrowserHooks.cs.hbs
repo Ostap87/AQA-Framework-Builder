@@ -6,7 +6,8 @@ namespace {{cs.name}}.Hooks;
 /// <summary>
 /// Starts the browser of every scenario tagged @Web (BrowserSession) and ends it after the scenario, whatever its
 /// outcome. After a failure it attaches the evidence BrowserSession keeps ({{#if cs.playwrightWeb}}a screenshot and the Playwright trace{{else}}a screenshot and the page source{{/if}}) to the
-/// test result.
+/// test result{{#if cs.xunit}} (the files themselves, through xUnit's TestContext: Reqnroll's xUnit output only names them){{/if}}. Attaching is
+/// best effort: it never hides the scenario's own error.
 /// </summary>
 [Binding]
 public sealed class BrowserHooks(BrowserSession browser, FeatureContext feature, ScenarioContext scenario, IReqnrollOutputHelper output)
@@ -22,8 +23,32 @@ public sealed class BrowserHooks(BrowserSession browser, FeatureContext feature,
         var files = await browser.StopAsync(scenario.TestError is null ? null : TestName);
         foreach (var file in files)
         {
-            output.AddAttachment(file);
+            try
+            {
+{{#if cs.xunit}}
+                var (title, mediaType) = Kind(file);
+                Xunit.TestContext.Current.AddAttachment(title, await File.ReadAllBytesAsync(file), true, mediaType);
+                output.WriteLine($"-> Attachment '{file}' added to the test result as {title}.");
+{{else}}
+                output.AddAttachment(file);
+{{/if}}
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                output.WriteLine($"The evidence {Path.GetFileName(file)} was not attached: {e.Message}");
+            }
         }
     }
+{{#if cs.xunit}}
+
+    /// <summary>The attachment's title (one per kind of evidence, so the files of a test never replace each other) and media type.</summary>
+    private static (string Title, string MediaType) Kind(string file) => Path.GetExtension(file) switch
+    {
+        ".png" => ("screenshot", "image/png"),
+        ".zip" => ("playwright-trace", "application/zip"),
+        ".html" => ("page-source", "text/html"),
+        _ => (Path.GetFileName(file), "application/octet-stream"),
+    };
+{{/if}}
 }
 {{/if}}

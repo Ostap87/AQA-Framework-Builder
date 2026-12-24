@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CSHARP_EXPECT_KEYS,
+  chromeInstalled,
   csharpBrowserRuns,
   csharpExecutedTests,
   csharpExpectProblems,
@@ -9,9 +10,15 @@ import {
   dotnetExitProblem,
   dotnetTestArgs,
   downloadedBrowsersPath,
+  EVIDENCE_CHECK_FEATURE,
+  evidenceCheckProblem,
+  junitFailedTests,
   junitReportsIn,
   playwrightDownloadsAllowed,
+  reqnrollEvidenceCheck,
+  seleniumChromeRun,
   targetFrameworkOf,
+  trxResultFiles,
   testProjectDirs,
   usesReqnroll,
   usesSelenium,
@@ -27,6 +34,47 @@ const DOTNET_JUNIT =
   '<testcase classname="A.Tests.Web.LoginTests" name="Opens" time="1.2" /></testsuite></testsuites>';
 
 describe('harness/csharp-combo.mjs', () => {
+  it('checks the failure evidence of a Reqnroll web combo: one file per failed row and kind, attached (review 10g, R-C187)', () => {
+    expect(reqnrollEvidenceCheck({ approach: ['classic'], web: ['playwright'] }, 'net10.0')).toBeUndefined();
+    expect(reqnrollEvidenceCheck({ approach: ['reqnroll'], web: [] }, 'net10.0')).toBeUndefined();
+    const playwright = reqnrollEvidenceCheck({ approach: ['reqnroll'], web: ['playwright'], runner: ['nunit'] }, 'net10.0')!;
+    expect(playwright).toEqual({
+      filter: 'Category=EvidenceCheck',
+      folder: join('bin', 'Debug', 'net10.0', 'playwright-traces'),
+      extensions: ['.png', '.zip'],
+      rows: 2,
+    });
+    const atata = reqnrollEvidenceCheck({ approach: ['reqnroll'], web: ['atata'], runner: ['mstest'] }, 'net10.0')!;
+    expect(atata.filter).toBe('TestCategory=EvidenceCheck');
+    expect(atata.extensions).toEqual(['.png', '.html']);
+    expect(EVIDENCE_CHECK_FEATURE).toMatch(/@EvidenceCheck[\s\S]*Scenario Outline:[\s\S]*row 1 \|\n[\s\S]*row 2 \|/);
+
+    const kept = ['a-1.png', 'a-1.zip', 'a-2.png', 'a-2.zip'];
+    expect(evidenceCheckProblem(playwright, { files: kept, failed: 2, attached: 4 })).toBeUndefined();
+    // Two rows of one title that overwrite each other's files keep one file per kind.
+    expect(evidenceCheckProblem(playwright, { files: ['a.png', 'a.zip'], failed: 2, attached: 4 })).toMatch(/kept 1 \.png files/);
+    expect(evidenceCheckProblem(playwright, { files: kept, failed: 1, attached: 4 })).toMatch(/failed 1 tests/);
+    expect(evidenceCheckProblem(playwright, { files: kept, failed: 2, attached: 2 })).toMatch(/attached 2 files/);
+  });
+
+  it('counts the failed tests of JUnit reports and the result files of TRX reports', () => {
+    const failing = DOTNET_JUNIT.replace('failures="0" errors="0"', 'failures="2" errors="1"');
+    expect(junitFailedTests([failing, DOTNET_JUNIT])).toBe(3);
+    expect(trxResultFiles(['<ResultFiles><ResultFile path="a.png" /><ResultFile path="b.zip" /></ResultFiles>', '<x/>'])).toBe(2);
+  });
+
+  it('runs a Selenium or Atata combo with Chrome once more in Chrome, when installed (review 10g, R-C191)', () => {
+    expect(seleniumChromeRun({ web: ['atata'], browsers: ['chrome'] }, 'edge')).toBe(true);
+    expect(seleniumChromeRun({ web: ['atata'], browsers: ['chrome'] }, 'chrome')).toBe(false);
+    expect(seleniumChromeRun({ web: ['selenium'], browsers: ['edge'] }, 'edge')).toBe(false);
+    expect(seleniumChromeRun({ web: ['playwright'], browsers: ['chrome'] }, undefined)).toBe(false);
+    const chrome = join('C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe');
+    expect(chromeInstalled('win32', { ProgramFiles: 'C:\\Program Files' }, (path: string) => path === chrome)).toBe(true);
+    expect(chromeInstalled('win32', {}, () => true)).toBe(false);
+    expect(chromeInstalled('linux', {}, (path: string) => path === '/usr/bin/google-chrome')).toBe(true);
+    expect(chromeInstalled('sunos', {}, () => true)).toBe(false);
+  });
+
   it('counts the executed tests of the JUnit reports of a run without the skipped ones', () => {
     expect(csharpExecutedTests([DOTNET_JUNIT, DOTNET_JUNIT])).toBe(8);
     expect(csharpExecutedTests([])).toBe(0);
