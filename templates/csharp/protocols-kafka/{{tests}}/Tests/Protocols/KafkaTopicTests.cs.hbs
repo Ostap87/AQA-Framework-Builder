@@ -1,0 +1,116 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Confluent.Kafka;
+using Confluent.Kafka.Admin;
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>
+/// The cleanup of a topic whose creation did not finish (<see cref="KafkaTopic.CleanUpAfterFailedCreateAsync"/>),
+/// driven with made-up broker answers, so these tests need no broker. A Kafka timeout does not prove the topic is
+/// absent: the topic is deleted after one, and when that cannot be confirmed the error names the topic.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class KafkaTopicTests
+{
+    private const string TopicName = "user-events-0123456789abcdef";
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ATopicWhoseCreateTimedOutIsDeleted()
+    {
+        // "Request timed out" from the broker: it may have created the topic all the same.
+        var create = Task.FromException(Answer(ErrorCode.RequestTimedOut));
+        var deletes = 0;
+
+        await KafkaTopic.CleanUpAfterFailedCreateAsync(TopicName, create, new OperationCanceledException(), () =>
+        {
+            deletes++;
+            return Task.FromResult(true);
+        });
+
+{{#if has.awesomeAssertions}}
+        deletes.Should().Be(1);
+{{else if cs.xunit}}
+        Assert.Equal(1, deletes);
+{{else if cs.mstest}}
+        Assert.AreEqual(1, deletes);
+{{else}}
+        Assert.That(deletes, Is.EqualTo(1));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ATopicTheBrokerRefusedIsNotDeleted()
+    {
+        // A refusal is definite: the broker made no topic, so there is nothing of ours to delete.
+        var create = Task.FromException(Answer(ErrorCode.PolicyViolation));
+        var deletes = 0;
+
+        await KafkaTopic.CleanUpAfterFailedCreateAsync(TopicName, create, new OperationCanceledException(), () =>
+        {
+            deletes++;
+            return Task.FromResult(true);
+        });
+
+{{#if has.awesomeAssertions}}
+        deletes.Should().Be(0);
+{{else if cs.xunit}}
+        Assert.Equal(0, deletes);
+{{else if cs.mstest}}
+        Assert.AreEqual(0, deletes);
+{{else}}
+        Assert.That(deletes, Is.EqualTo(0));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+{{#if (or has.awesomeAssertions cs.xunit cs.mstest)}}
+    public async Task AnUnknownOutcomeNamesTheTopicEvenWhenTheTestWasCancelled()
+{{else}}
+    public void AnUnknownOutcomeNamesTheTopicEvenWhenTheTestWasCancelled()
+{{/if}}
+    {
+        // The test was cancelled, the request timed out and the broker has no such topic yet: it may still create it,
+        // so the cleanup cannot confirm the topic is gone and reports its name instead of the bare cancellation.
+        var create = Task.FromException(Answer(ErrorCode.RequestTimedOut));
+        Task CleanUp() => KafkaTopic.CleanUpAfterFailedCreateAsync(TopicName, create, new OperationCanceledException(), () => Task.FromResult(false));
+
+{{#if has.awesomeAssertions}}
+        await FluentActions.Awaiting(CleanUp).Should().ThrowAsync<InvalidOperationException>().WithMessage($"*'{TopicName}'*");
+{{else if cs.xunit}}
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(CleanUp);
+        Assert.Contains(TopicName, error.Message, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(CleanUp);
+        Assert.Contains(TopicName, error.Message);
+{{else}}
+        var error = Assert.ThrowsAsync<InvalidOperationException>(CleanUp);
+        Assert.That(error?.Message, Does.Contain(TopicName));
+{{/if}}
+    }
+
+    // The broker's answer to a create request, as Confluent.Kafka reports it: one result per topic.
+    private static CreateTopicsException Answer(ErrorCode code) =>
+        new([new CreateTopicReport { Topic = TopicName, Error = new Error(code) }]);
+}
+{{/if}}

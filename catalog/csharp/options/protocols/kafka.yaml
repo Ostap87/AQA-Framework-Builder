@@ -16,10 +16,13 @@ details:
     bootstrap servers of KAFKA_BOOTSTRAP_SERVERS, such as localhost:9092), Protocols/JsonMessageSerializer.cs (a
     System.Text.Json serializer and deserializer for typed messages), Protocols/KafkaTopic.cs (a topic of its own for a
     test, created through the admin client and deleted on dispose, also when the test is cancelled while it is being
-    created; on a cluster with ACLs it needs Create and Delete on the topics of the prefix) and, with the examples,
-    Tests/Protocols/KafkaMessageTests.cs: the smoke tests check the serializer and build a producer without a broker;
+    created; a create that failed or timed out is followed by a delete unless the broker refused it, because a Kafka
+    timeout does not prove the topic is absent, and when the delete cannot be confirmed the error names the topic; on a
+    cluster with ACLs it needs Create and Delete on the topics of the prefix) and, with the examples,
+    Tests/Protocols/KafkaMessageTests.cs (the smoke tests check the serializer and build a producer without a broker;
     the broker test produces and consumes a record on a topic of its own within the test's cancellation token and a
-    30-second bound, and is ignored while KAFKA_BOOTSTRAP_SERVERS is unset. Apache-2.0 (librdkafka: BSD-2-Clause). When
+    30-second bound, and is ignored while KAFKA_BOOTSTRAP_SERVERS is unset) and Tests/Protocols/KafkaTopicTests.cs
+    (that cleanup checked with made-up broker answers, without a broker). Apache-2.0 (librdkafka: BSD-2-Clause). When
     not: the product uses another broker.
   uk: >-
     Чому обирають: Confluent.Kafka — найуживаніший Kafka-клієнт для .NET, побудований на librdkafka (постачається в
@@ -27,9 +30,12 @@ details:
     bootstrap-серверів з KAFKA_BOOTSTRAP_SERVERS, наприклад localhost:9092), Protocols/JsonMessageSerializer.cs
     (серіалізатор і десеріалізатор System.Text.Json для типізованих повідомлень), Protocols/KafkaTopic.cs (власний топік
     тесту, який створює admin-клієнт і видаляє під час звільнення, а також тоді, коли тест скасовано під час створення;
-    на кластері з ACL потрібні права Create і Delete на топіки префікса), з прикладами — Tests/Protocols/KafkaMessageTests.cs:
-    smoke-тести перевіряють серіалізатор і будують producer без брокера; тест із брокером надсилає й читає запис у
-    власному топіку в межах токена скасування тесту й 30 секунд і пропускається, поки KAFKA_BOOTSTRAP_SERVERS не задано.
+    після невдалого чи простроченого створення топік видаляється, якщо брокер не відмовив, бо тайм-аут Kafka не доводить,
+    що топіка немає, а коли видалення не підтверджено, помилка називає топік; на кластері з ACL потрібні права Create і
+    Delete на топіки префікса), з прикладами — Tests/Protocols/KafkaMessageTests.cs (smoke-тести перевіряють
+    серіалізатор і будують producer без брокера; тест із брокером надсилає й читає запис у власному топіку в межах
+    токена скасування тесту й 30 секунд і пропускається, поки KAFKA_BOOTSTRAP_SERVERS не задано) і
+    Tests/Protocols/KafkaTopicTests.cs (це прибирання перевіряється вигаданими відповідями брокера, без брокера).
     Apache-2.0 (librdkafka: BSD-2-Clause). Коли не підходить: продукт використовує інший брокер.
 status: active
 pricing:
