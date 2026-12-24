@@ -40,15 +40,17 @@ license:
   spdx: LGPL-3.0-only
   note:
     en: >-
-      The SonarScanner for npm is LGPL-3.0 and runs only as a dev tool. The analyzers and the scanner engine it
-      downloads from the server are not LGPL: they come under the terms of the server, the Sonar Source-Available
-      License (SSAL v1, not an OSI-approved license) of a SonarQube Server (Community Build included) or the terms of
-      service of SonarQube Cloud, a hosted freemium service (see the pricing note).
+      The SonarScanner for npm is LGPL-3.0 and runs only as a dev tool. It downloads the scanner engine and the language
+      analyzers from the server. The analyzers (SonarJS and the others) are under the Sonar Source-Available License
+      v1.0 (SSAL v1, not an OSI-approved license). The engine of a SonarQube Community Build is LGPL-3.0, like the
+      server; with the paid SonarQube Server editions or SonarQube Cloud, a hosted freemium service (see the pricing
+      note), it comes under their terms.
     uk: >-
-      SonarScanner for npm — LGPL-3.0 і працює лише як інструмент розробки. Аналізатори й рушій сканера, які він
-      завантажує із сервера, не під LGPL: на них поширюються умови сервера — Sonar Source-Available License (SSAL v1, не
-      схвалена OSI) для SonarQube Server (зокрема Community Build) або умови обслуговування SonarQube Cloud, хмарного
-      сервісу з безкоштовним тарифом і платними планами (див. примітку до ціни).
+      SonarScanner for npm — LGPL-3.0 і працює лише як інструмент розробки. Рушій сканера й аналізатори мов він
+      завантажує із сервера. Аналізатори (SonarJS та інші) — під Sonar Source-Available License v1.0 (SSAL v1, не
+      схвалена OSI). Рушій SonarQube Community Build, як і сам сервер, — під LGPL-3.0; з платними редакціями SonarQube
+      Server або із SonarQube Cloud, хмарним сервісом із безкоштовним тарифом і платними планами (див. примітку до
+      ціни), на нього поширюються їхні умови.
 depth: wired
 module: root
 versions:
@@ -62,11 +64,14 @@ versions:
     scripts:
       sonar: sonar-scanner-npm
 templates: [quality-sonar]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-24"
 sourceUrls:
   - https://www.npmjs.com/package/@sonar/scan
   - https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/npm/introduction
   - https://www.sonarsource.com/plans-and-pricing/
   - https://www.sonarsource.com/license/ssal/
+  - https://github.com/SonarSource/sonarqube/blob/master/LICENSE.txt
+  - https://repo1.maven.org/maven2/org/sonarsource/scanner/engine/sonar-scanner-engine-community/13.25.0.7217/sonar-scanner-engine-community-13.25.0.7217.pom
+  - https://github.com/SonarSource/SonarJS/blob/master/LICENSE.txt
 docsUrl: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/npm/introduction
 githubRepo: SonarSource/sonar-scanner-npm
