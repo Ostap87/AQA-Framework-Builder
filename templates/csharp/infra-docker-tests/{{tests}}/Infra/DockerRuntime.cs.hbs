@@ -1,0 +1,67 @@
+{{#if project.includeExamples}}
+using System.Security.Cryptography;
+using Docker.DotNet.Models;
+using DotNet.Testcontainers.Builders;
+
+namespace {{cs.name}}.Infra;
+
+/// <summary>
+/// The Docker engine of the tests that start containers (the category Docker: dotnet test --filter {{cs.attrs.category}}=Docker).
+/// Testcontainers finds the engine (DOCKER_HOST, Docker Desktop, the Podman socket). Without one a test is skipped on
+/// this machine and fails when CI or REQUIRE_DOCKER=1 is set (REQUIRE_DOCKER=0 skips there too), so a CI run never
+/// passes without its containers.
+/// </summary>
+public static class DockerRuntime
+{
+    /// <summary>A missing engine fails the test: REQUIRE_DOCKER=1, or CI set (not "false") without REQUIRE_DOCKER=0.</summary>
+    public static bool Required => EnvironmentVariables.Get("REQUIRE_DOCKER") switch
+    {
+        "1" => true,
+        "0" => false,
+        _ => EnvironmentVariables.Get("CI") is { } ci && !ci.Equals("false", StringComparison.OrdinalIgnoreCase),
+    };
+
+    /// <summary>
+    /// The container of <paramref name="build"/> (the builder's Build(), which looks for the engine), or
+    /// <paramref name="skip"/> with the reason when there is no engine and it is not <see cref="Required"/>.
+    /// </summary>
+    public static T Build<T>(Func<T> build, Action<string> skip)
+    {
+        try
+        {
+            return build();
+        }
+        catch (DockerUnavailableException e) when (!Required)
+        {
+            skip($"No Docker engine ({e.Message}); REQUIRE_DOCKER=1 fails instead of skipping.");
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Publishes the ports of a container on 127.0.0.1 only (Testcontainers publishes them on every interface): the test
+    /// servers have fixed fixtures or no authentication. A remote engine (DOCKER_HOST tcp:// of another host) keeps its
+    /// interfaces, or the tests could not reach the ports. Pass it to the builder's WithCreateParameterModifier.
+    /// </summary>
+    public static void OnLoopback(CreateContainerParameters parameters)
+    {
+        if (RemoteEngine || parameters.HostConfig?.PortBindings is not { } ports)
+        {
+            return;
+        }
+        foreach (var binding in ports.Values.SelectMany(bindings => bindings))
+        {
+            binding.HostIP = "127.0.0.1";
+        }
+    }
+
+    /// <summary>A new random password or token for a test server.</summary>
+    public static string NewSecret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+
+    private static bool RemoteEngine =>
+        EnvironmentVariables.Get("DOCKER_HOST") is { } host
+        && host.StartsWith("tcp://", StringComparison.OrdinalIgnoreCase)
+        && Uri.TryCreate(host, UriKind.Absolute, out var uri)
+        && !uri.IsLoopback;
+}
+{{/if}}

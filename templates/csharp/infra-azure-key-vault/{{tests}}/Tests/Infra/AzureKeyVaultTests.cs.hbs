@@ -1,0 +1,92 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using System.Net;
+using Azure.Core;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Infra.Secrets;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// The Azure Key Vault store against a stub of the vault (no network, a fake credential), and a real secret in the
+/// cloud run (dotnet test --filter {{cs.attrs.category}}=Cloud). The token of the stub is a fixture, not a credential.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class AzureKeyVaultTests
+{
+    private const string Vault = "https://aqa-test.vault.azure.net/";
+    private const string StubToken = "stub-only-token";
+
+    private static CancellationToken Ct => {{#if cs.xunit}}TestContext.Current.CancellationToken{{else}}CancellationToken.None{{/if}};
+
+    {{{cs.attrs.test}}}
+    public async Task ReadsOneKeyOfAJsonSecretWithTheTokenOfTheCredential()
+    {
+        var stub = Stub();
+        var store = new AzureKeyVaultSecretStore(Vault, new FakeCredential(), stub);
+
+        Check.Equal("stub-value", await store.GetAsync("aqa-app", "password", Ct));
+        Check.Equal("Bearer " + StubToken, stub.Requests[^1].Authorization);
+        var missing = await Check.ThrowsAsync<SecretException>(() => store.GetAsync("aqa-other", cancellationToken: Ct));
+        Check.Equal("Azure Key Vault answered SecretNotFound for the secret \"aqa-other\".", missing.Message);
+        var noKey = await Check.ThrowsAsync<SecretException>(() => store.GetAsync("aqa-app", "api-key", Ct));
+        Check.Equal("The secret \"aqa-app\" has no key \"api-key\".", noKey.Message);
+    }
+
+    {{{cs.attrs.test}}}
+    public void TheVaultIsRequiredAndHttpsOnly()
+    {
+        var unset = Check.Throws<ArgumentException>(() => _ = new AzureKeyVaultSecretStore(null, new FakeCredential()));
+        Check.True(unset.Message.Contains("set AZURE_KEY_VAULT_URL", StringComparison.Ordinal), unset.Message);
+        var http = Check.Throws<ArgumentException>(() => _ = new AzureKeyVaultSecretStore("http://aqa-test.vault.azure.net/", new FakeCredential()));
+        Check.True(http.Message.Contains("https://", StringComparison.Ordinal), http.Message);
+    }
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.cloud}}}
+    public async Task ReadsTheSecretOfAzureKeyVaultSecret()
+    {
+        var name = EnvironmentVariables.Get("AZURE_KEY_VAULT_SECRET");
+        Check.True(
+            EnvironmentVariables.Get("AZURE_KEY_VAULT_URL") is not null && name is not null,
+            "The cloud run needs a secret of Azure Key Vault: set AZURE_KEY_VAULT_URL and AZURE_KEY_VAULT_SECRET (and sign in with az login, or set AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_CLIENT_SECRET).");
+
+        // A boolean only: a failed assertion would print the secret.
+        var found = (await AzureKeyVaultSecretStore.FromEnvironment().GetAsync(name!, cancellationToken: Ct)).Length > 0;
+        Check.True(found, $"The secret \"{name}\" is empty.");
+    }
+
+    /// <summary>
+    /// A vault that asks for a token first (401 with the challenge of Key Vault), then answers the secrets: aqa-app holds
+    /// a JSON object, every other name is missing.
+    /// </summary>
+    private static StubHttpHandler Stub() => new(request =>
+    {
+        if (request.Headers.Authorization is null)
+        {
+            var challenge = StubHttpHandler.Json("""{"error":{"code":"Unauthorized","message":"AKV10000: Request is missing a Bearer or PoP token."}}""", HttpStatusCode.Unauthorized);
+            challenge.Headers.Add("WWW-Authenticate", "Bearer authorization=\"https://login.microsoftonline.com/00000000-0000-0000-0000-000000000001\", resource=\"https://vault.azure.net\"");
+            return challenge;
+        }
+        return request.RequestUri!.AbsolutePath.StartsWith("/secrets/aqa-app", StringComparison.Ordinal)
+            ? StubHttpHandler.Json("""{"value":"{\"username\":\"svc-tests\",\"password\":\"stub-value\"}","id":"https://aqa-test.vault.azure.net/secrets/aqa-app/0123456789abcdef","attributes":{"enabled":true}}""")
+            : StubHttpHandler.Json("""{"error":{"code":"SecretNotFound","message":"A secret with (name/id) was not found in this key vault."}}""", HttpStatusCode.NotFound);
+    });
+
+    private sealed class FakeCredential : TokenCredential
+    {
+        public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken) =>
+            new(StubToken, DateTimeOffset.UtcNow.AddHours(1));
+
+        public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(GetToken(requestContext, cancellationToken));
+    }
+}
+{{/if}}

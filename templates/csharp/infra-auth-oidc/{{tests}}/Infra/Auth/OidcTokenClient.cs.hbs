@@ -1,0 +1,124 @@
+using Duende.IdentityModel.Client;
+
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>
+/// OAuth 2.0 / OpenID Connect access tokens with Duende.IdentityModel: client credentials, or the password grant when
+/// a username is set. The token endpoint comes from AUTH_TOKEN_URL or from the provider's discovery document (whose
+/// issuer and endpoints must be the configured issuer's); https, except to this machine or with AUTH_ALLOW_HTTP=1. A
+/// redirect is an error, never followed. The client authenticates with HTTP Basic (client_secret_basic), or sends only
+/// its id when it has no secret. An error names the endpoint's scheme and host, the HTTP status and the provider's
+/// error code, never a secret.
+/// </summary>
+public sealed class OidcTokenClient : ITokenClient
+{
+    private readonly AuthSettings settings;
+    private readonly HttpClient http;
+    private readonly TokenCache cache;
+    private Uri? tokenEndpoint;
+
+    public OidcTokenClient(AuthSettings settings, HttpMessageHandler? handler = null, TimeProvider? time = null)
+    {
+        this.settings = settings;
+        http = new HttpClient(handler ?? new SocketsHttpHandler { AllowAutoRedirect = false }, handler is null) { Timeout = TimeSpan.FromSeconds(30) };
+        cache = new TokenCache(time);
+    }
+
+    public Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default) =>
+        cache.GetAsync(RequestAsync, cancellationToken);
+
+    /// <summary>The provider's discovery document (the userinfo endpoint, for example).</summary>
+    public async Task<DiscoveryDocumentResponse> DiscoverAsync(CancellationToken cancellationToken = default)
+    {
+        var issuer = settings.CheckedIssuer();
+        var document = await http.GetDiscoveryDocumentAsync(
+            new DiscoveryDocumentRequest
+            {
+                Address = issuer.ToString(),
+                Policy = { RequireHttps = !settings.AllowHttp },
+            },
+            cancellationToken).ConfigureAwait(false);
+        if (document.IsError)
+        {
+            var status = document.HttpStatusCode == 0 ? "" : $" (HTTP {(int)document.HttpStatusCode})";
+            throw new AuthException($"AuthClient: the discovery document of {Endpoints.Shown(issuer)} is not usable{status}: {document.Error}");
+        }
+        return document;
+    }
+
+    public void Dispose()
+    {
+        http.Dispose();
+        cache.Dispose();
+    }
+
+    private async Task<(string Token, double? ExpiresIn)> RequestAsync(CancellationToken cancellationToken)
+    {
+        settings.CheckPlaceholders();
+        tokenEndpoint ??= settings.CheckedTokenUrl() ?? await DiscoveredTokenEndpointAsync(cancellationToken).ConfigureAwait(false);
+        var address = tokenEndpoint.ToString();
+        var parameters = new Parameters();
+        if (settings.Audience.Length > 0)
+        {
+            parameters.Add("audience", settings.Audience);
+        }
+        var response = settings.Username.Length > 0
+            ? await http.RequestPasswordTokenAsync(
+                new PasswordTokenRequest
+                {
+                    Address = address,
+                    ClientId = settings.ClientId,
+                    ClientSecret = Optional(settings.ClientSecret),
+                    Scope = Optional(settings.Scope),
+                    UserName = settings.Username,
+                    Password = settings.Password,
+                    Parameters = parameters,
+                },
+                cancellationToken).ConfigureAwait(false)
+            : await http.RequestClientCredentialsTokenAsync(
+                new ClientCredentialsTokenRequest
+                {
+                    Address = address,
+                    ClientId = settings.ClientId,
+                    ClientSecret = Optional(settings.ClientSecret),
+                    Scope = Optional(settings.Scope),
+                    Parameters = parameters,
+                },
+                cancellationToken).ConfigureAwait(false);
+        var prefix = $"AuthClient: the token endpoint {Endpoints.Shown(tokenEndpoint)}";
+        if (response.ErrorType == ResponseErrorType.Exception)
+        {
+            // The request carries the secret: only the kind of the failure is shown.
+            throw new AuthException($"{prefix} is not reachable ({response.Exception?.GetType().Name}).");
+        }
+        var status = (int)response.HttpStatusCode;
+        if (status is >= 300 and < 400)
+        {
+            throw new AuthException($"{prefix} answered HTTP {status} (a redirect: the client does not follow it).");
+        }
+        if (response.IsError || string.IsNullOrEmpty(response.AccessToken))
+        {
+            // Error is the HTTP reason phrase of an HTTP error; the error code of OAuth is the error of the body.
+            var reason = string.Join(": ", new[] { response.TryGet("error") ?? response.Error, response.ErrorDescription }.Where(text => !string.IsNullOrEmpty(text)));
+            throw new AuthException(reason.Length > 0 ? $"{prefix} answered HTTP {status} ({reason})." : $"{prefix} answered HTTP {status}.");
+        }
+        if (!string.Equals(response.TokenType, "Bearer", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new AuthException($"{prefix} answered HTTP {status} with the token type \"{response.TokenType ?? "none"}\"; the client sends Bearer tokens only.");
+        }
+        var hasLifetime = response.Json is { } json && json.TryGetProperty("expires_in", out _);
+        return (response.AccessToken, hasLifetime ? response.ExpiresIn : null);
+    }
+
+    private async Task<Uri> DiscoveredTokenEndpointAsync(CancellationToken cancellationToken)
+    {
+        var document = await DiscoverAsync(cancellationToken).ConfigureAwait(false);
+        if (!Uri.TryCreate(document.TokenEndpoint, UriKind.Absolute, out var endpoint))
+        {
+            throw new AuthException($"AuthClient: the discovery document of {Endpoints.Shown(settings.CheckedIssuer())} has no token_endpoint.");
+        }
+        return endpoint;
+    }
+
+    private static string? Optional(string value) => value.Length > 0 ? value : null;
+}

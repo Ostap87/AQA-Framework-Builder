@@ -1,0 +1,228 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using System.Net;
+using System.Text.Json;
+using {{cs.name}}.Infra.Auth;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// The token clients of the identity providers of this project against a stub of their endpoints (no network): the
+/// presets, the AUTH_* variables, the checks before any request, the cached token and the errors without a secret.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class AuthTests
+{
+    // A test value of the stub, not a credential.
+    private const string Secret = "env-only-secret";
+
+    private static CancellationToken Ct => {{#if cs.xunit}}TestContext.Current.CancellationToken{{else}}CancellationToken.None{{/if}};
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.smoke}}}
+    public void ThePresetsOfTheSelectedProviders()
+    {
+{{#if has.keycloak}}
+        Check.True(AuthProviders.Presets.ContainsKey("keycloak"), "keycloak is a provider");
+{{/if}}
+{{#if has.entraId}}
+        Check.True(AuthProviders.Presets.ContainsKey("entra-id"), "entra-id is a provider");
+{{/if}}
+{{#if has.okta}}
+        Check.True(AuthProviders.Presets.ContainsKey("okta"), "okta is a provider");
+{{/if}}
+{{#if has.auth0}}
+        Check.True(AuthProviders.Presets.ContainsKey("auth0"), "auth0 is a provider");
+{{/if}}
+{{#if has.genericOidc}}
+        Check.True(AuthProviders.Presets.ContainsKey("generic-oidc"), "generic-oidc is a provider");
+{{/if}}
+        Check.True(AuthProviders.Presets.ContainsKey(AuthProviders.Default), "the default is a provider");
+        // The example issuers keep placeholders such as <tenant>: the URL is valid once they are filled in.
+        foreach (var (name, preset) in AuthProviders.Presets.Where(p => p.Value.Issuer.Length > 0))
+        {
+            var filled = preset.Issuer.Replace("<", "", StringComparison.Ordinal).Replace(">", "", StringComparison.Ordinal);
+            Check.True(Uri.TryCreate(filled, UriKind.Absolute, out var issuer) && issuer.Scheme.StartsWith("http", StringComparison.Ordinal), $"the issuer of {name}");
+        }
+    }
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.smoke}}}
+    public void TheAuthVariablesOverrideThePresetAndTheSecretStaysHidden()
+    {
+        var settings = AuthProviders.Settings(AuthProviders.Default, Environment(("AUTH_ISSUER", "https://issuer.example"), ("AUTH_CLIENT_SECRET", Secret)));
+
+        Check.Equal("https://issuer.example", settings.Issuer);
+        Check.Equal(Secret, settings.ClientSecret);
+        Check.True(settings.ToString()?.Contains(Secret, StringComparison.Ordinal) != true, "the settings print no secret");
+    }
+
+    {{{cs.attrs.test}}}
+    public void OnlyAuthAllowHttp1AllowsHttpToAnotherHost()
+    {
+        Check.True(AuthProviders.Settings(environment: Environment(("AUTH_ALLOW_HTTP", "1"))).AllowHttp, "AUTH_ALLOW_HTTP=1");
+        Check.True(!AuthProviders.Settings(environment: Environment(("AUTH_ALLOW_HTTP", "true"))).AllowHttp, "AUTH_ALLOW_HTTP=true");
+    }
+
+    {{{cs.attrs.test}}}
+    public void AnUnknownAuthProviderIsRejectedWithTheKnownNames()
+    {
+        var error = Check.Throws<ArgumentException>(() => AuthProviders.Settings(environment: Environment(("AUTH_PROVIDER", "no-such-provider"))));
+
+        Check.True(error.Message.StartsWith("Unknown AUTH_PROVIDER \"no-such-provider\"; expected one of: ", StringComparison.Ordinal), error.Message);
+    }
+
+    {{{cs.attrs.test}}}
+    public void HttpToAnotherHostIsRefusedAndTheUserInfoIsNotShown()
+    {
+        var plain = Check.Throws<AuthException>(() => new AuthSettings { Issuer = "http://idp.example/realms/aqa" }.CheckedIssuer());
+        var userInfo = Check.Throws<AuthException>(() => new AuthSettings { TokenUrl = $"https://user:{Secret}@idp.example/token" }.CheckedTokenUrl());
+
+        Check.True(plain.Message.Contains("needs https://", StringComparison.Ordinal), plain.Message);
+        Check.True(!userInfo.Message.Contains(Secret, StringComparison.Ordinal), "the password of the URL is not shown");
+        Check.Equal("http://localhost:8180/realms/aqa", new AuthSettings { Issuer = "http://localhost:8180/realms/aqa" }.CheckedIssuer().ToString());
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task EveryProviderGetsACachedTokenFromItsEndpoint()
+    {
+        foreach (var provider in AuthProviders.Presets.Keys)
+        {
+            var stub = new StubHttpHandler(IdentityProvider(provider, HttpStatusCode.OK));
+            using var client = AuthProviders.Client(StubSettings(provider), stub);
+
+            var first = await client.GetAccessTokenAsync(Ct);
+            var second = await client.GetAccessTokenAsync(Ct);
+
+            Check.Equal($"stub-token-{provider}", first, provider);
+            Check.Equal(first, second, provider);
+            Check.Equal(1, stub.Requests.Count(r => r.Method == HttpMethod.Post), $"{provider}: one token request");
+        }
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task ARefusedClientGivesTheProvidersErrorWithoutTheSecret()
+    {
+        foreach (var provider in AuthProviders.Presets.Keys)
+        {
+            using var client = AuthProviders.Client(StubSettings(provider), new StubHttpHandler(IdentityProvider(provider, HttpStatusCode.Unauthorized)));
+
+            var error = await Check.ThrowsAsync<AuthException>(() => client.GetAccessTokenAsync(Ct));
+
+            Check.True(error.Message.Contains("401", StringComparison.Ordinal) && error.Message.Contains("invalid_client", StringComparison.Ordinal), error.Message);
+            Check.True(!error.Message.Contains(Secret, StringComparison.Ordinal), $"{provider}: the error shows no secret");
+        }
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task APlaceholderStopsTheClientBeforeAnyRequest()
+    {
+        var stub = new StubHttpHandler(IdentityProvider(AuthProviders.Default, HttpStatusCode.OK));
+        var settings = AuthProviders.Settings(AuthProviders.Default, Environment(
+            ("AUTH_ISSUER", IssuerOf(AuthProviders.Default)), ("AUTH_CLIENT_ID", "<client-id>"), ("AUTH_CLIENT_SECRET", Secret)));
+        using var client = AuthProviders.Client(settings, stub);
+
+        var error = await Check.ThrowsAsync<AuthException>(() => client.GetAccessTokenAsync(Ct));
+
+        Check.True(error.Message.Contains("replace the placeholder in the client id", StringComparison.Ordinal), error.Message);
+        Check.Equal(0, stub.Requests.Count);
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task TheTokenIsRenewedShortlyBeforeItExpires()
+    {
+        var clock = new ManualClock();
+        using var cache = new TokenCache(clock);
+        var requests = 0;
+        Task<(string, double?)> Request(double? expiresIn) => Task.FromResult(($"token-{++requests}", expiresIn));
+
+        await cache.GetAsync(_ => Request(120), Ct);
+        clock.Advance(TimeSpan.FromSeconds(89));
+        var cached = await cache.GetAsync(_ => Request(120), Ct);
+        clock.Advance(TimeSpan.FromSeconds(2));
+        var renewed = await cache.GetAsync(_ => Request(0), Ct);
+        var notKept = await cache.GetAsync(_ => Request(null), Ct);
+
+        Check.Equal("token-1", cached, "kept until 30 seconds before it expires");
+        Check.Equal("token-2", renewed, "renewed 30 seconds before it expires");
+        Check.Equal("token-3", notKept, "a token with expires_in 0 is not kept");
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task TheBearerHandlerSendsTheToken()
+    {
+        var api = new StubHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        using var tokens = new FixedTokens();
+        using var http = new HttpClient(new BearerTokenHandler(tokens) { InnerHandler = api });
+
+        using var response = await http.GetAsync(new Uri("https://api.example/users"), Ct);
+
+        Check.Equal("Bearer fixed-token", api.Requests.Single().Authorization);
+    }
+
+    private static Func<string, string?> Environment(params (string Name, string Value)[] variables) =>
+        name => variables.FirstOrDefault(v => v.Name == name).Value;
+
+    /// <summary>An issuer of the stub: the authority of Microsoft Entra ID is the issuer without /v2.0.</summary>
+    private static string IssuerOf(string provider) =>
+        provider == "entra-id" ? "https://idp.example/00000000-0000-0000-0000-000000000001/v2.0" : "https://idp.example/";
+
+    private static AuthSettings StubSettings(string provider) => AuthProviders.Settings(provider, Environment(
+        ("AUTH_ISSUER", IssuerOf(provider)),
+        ("AUTH_CLIENT_ID", "aqa-tests"),
+        ("AUTH_CLIENT_SECRET", Secret),
+        ("AUTH_SCOPE", "api://aqa/.default"),
+        ("AUTH_AUDIENCE", "https://api.example")));
+
+    /// <summary>
+    /// The endpoints of a provider: the discovery document and its keys, and a token endpoint (any path that ends in
+    /// /token) that issues a token or answers with <paramref name="token"/> and invalid_client.
+    /// </summary>
+    private static Func<HttpRequestMessage, HttpResponseMessage> IdentityProvider(string provider, HttpStatusCode token) => request =>
+    {
+        var path = request.RequestUri!.AbsolutePath;
+        var issuer = $"{request.RequestUri.GetLeftPart(UriPartial.Authority)}{path.Replace("/.well-known/openid-configuration", "", StringComparison.Ordinal)}";
+        if (path.EndsWith("/.well-known/openid-configuration", StringComparison.Ordinal))
+        {
+            var root = issuer.TrimEnd('/');
+            return StubHttpHandler.Json(JsonSerializer.Serialize(new { issuer, token_endpoint = $"{root}/token", jwks_uri = $"{root}/jwks" }));
+        }
+        if (path.EndsWith("/jwks", StringComparison.Ordinal))
+        {
+            return StubHttpHandler.Json("{\"keys\":[]}");
+        }
+        if (path.EndsWith("/token", StringComparison.Ordinal))
+        {
+            return token == HttpStatusCode.OK
+                ? StubHttpHandler.Json(JsonSerializer.Serialize(new { access_token = $"stub-token-{provider}", token_type = "Bearer", expires_in = 3600 }))
+                : StubHttpHandler.Json(JsonSerializer.Serialize(new { error = "invalid_client", error_description = "Invalid client credentials" }), token);
+        }
+        return new HttpResponseMessage(HttpStatusCode.NotFound);
+    };
+
+    private sealed class ManualClock : TimeProvider
+    {
+        private DateTimeOffset now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        public void Advance(TimeSpan time) => now += time;
+
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class FixedTokens : ITokenClient
+    {
+        public Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default) => Task.FromResult("fixed-token");
+
+        public void Dispose()
+        {
+        }
+    }
+}
+{{/if}}

@@ -1,0 +1,83 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Infra.Browsers;
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// The Playwright server settings, and a browser of a server in a container (the Docker run: dotnet test --filter
+/// {{cs.attrs.category}}=Docker), started the way compose.yaml starts it. The server has no authentication: its port is
+/// published on 127.0.0.1 only, as compose.yaml does. The first run pulls the image (about 2 GB).
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class PlaywrightServerTests
+{
+    private static CancellationToken Ct => {{#if cs.xunit}}TestContext.Current.CancellationToken{{else}}CancellationToken.None{{/if}};
+
+    {{{cs.attrs.test}}}
+    public void ALocalServerGetsTheAddressesOfThisMachineAndNoneMeansLocalBrowsers()
+    {
+        Check.True(PlaywrightServer.FromEnvironment(" ") is null, "a blank endpoint means local browsers");
+        foreach (var local in new[] { "ws://localhost:3000/", "ws://127.0.0.1:3000/", "ws://[::1]:3000/", "ws://playwright:3000/", "wss://localhost:3000/" })
+        {
+            var (endpoint, options) = PlaywrightServer.FromEnvironment(local)!.Value;
+            Check.Equal(local, endpoint);
+            Check.Equal("<loopback>", options.ExposeNetwork, local);
+        }
+        Check.Equal(null, PlaywrightServer.FromEnvironment("wss://grid.example.com/pw")!.Value.Options.ExposeNetwork);
+    }
+
+    {{{cs.attrs.test}}}
+    public void WsIsForLocalHostsOnlyAndErrorsShowNoToken()
+    {
+        // 167772165 is 10.0.0.5 written as a number: an address, not a compose service name.
+        foreach (var remote in new[] { "ws://grid.example.com:3000/", "ws://10.0.0.5:3000/", "ws://[fe80::1]:3000/", "ws://167772165:3000/" })
+        {
+            var error = Check.Throws<ArgumentException>(() => PlaywrightServer.FromEnvironment(remote));
+            Check.True(error.Message.Contains("needs wss://", StringComparison.Ordinal), error.Message);
+        }
+        var wrong = Check.Throws<ArgumentException>(() => PlaywrightServer.FromEnvironment("http://localhost:3000/fake-path?token=fake-token"));
+        Check.True(!wrong.Message.Contains("fake-", StringComparison.Ordinal), wrong.Message);
+    }
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.docker}}}
+    public async Task ARemoteChromiumOpensTheAppOfThisMachine()
+    {
+        await using var server = DockerRuntime.Build(
+            () => new ContainerBuilder(PlaywrightServer.Image)
+                .WithCommand(PlaywrightServer.Command)
+                .WithPortBinding(3000, true)
+                .WithCreateParameterModifier(parameters =>
+                {
+                    DockerRuntime.OnLoopback(parameters);
+                    parameters.User = "pwuser";
+                    parameters.WorkingDir = "/home/pwuser";
+                    parameters.HostConfig ??= new();
+                    parameters.HostConfig.Init = true;
+                    parameters.HostConfig.ShmSize = 2L * 1024 * 1024 * 1024;
+                })
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Listening on"))
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await server.StartAsync(Ct);
+        var (endpoint, options) = PlaywrightServer.FromEnvironment($"ws://{server.Hostname}:{server.GetMappedPublicPort(3000)}/")!.Value;
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.ConnectAsync(endpoint, options);
+        var page = await browser.NewPageAsync();
+        await page.GotoAsync($"{TestRun.BaseUrl}/login.html");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Log in" })).ToBeVisibleAsync();
+    }
+}
+{{/if}}

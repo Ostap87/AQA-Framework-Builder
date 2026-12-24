@@ -1,0 +1,186 @@
+{{#if cs.playwrightWeb}}
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Playwright;
+{{/if}}
+{{#if cs.selenium}}
+using OpenQA.Selenium;
+{{/if}}
+
+namespace {{cs.name}}.Infra.Browsers;
+
+/// <summary>
+/// Sauce Labs: a {{#if cs.playwrightWeb}}Playwright{{else}}Selenium{{/if}} browser in the Sauce Labs cloud (CLOUD_BROWSER=sauce-labs), with SAUCE_USERNAME
+/// and SAUCE_ACCESS_KEY, in the data center of SAUCE_REGION (us-west-1, us-east-4 or eu-central-1; default us-west-1).
+/// SAUCE_TUNNEL_NAME names a running Sauce Connect tunnel, through which the cloud browser opens the addresses of this
+/// machine; without it, public addresses only.{{#if cs.playwrightWeb}} Its Session API starts a Playwright browser: POST
+/// /playwright/session with the capabilities answers 303 (ask again at Location) while it looks for a browser, then the
+/// WebSocket URL to connect to. Sauce Labs runs only the Playwright versions it lists: a newer one is refused until it is
+/// supported.{{/if}} A paid service (a free trial).
+/// </summary>
+public static class SauceLabs
+{
+    /// <summary>The value of CLOUD_BROWSER.</summary>
+    public const string Name = "sauce-labs";
+
+    /// <summary>The data centers of SAUCE_REGION.</summary>
+    public static readonly IReadOnlyList<string> Regions = ["us-west-1", "us-east-4", "eu-central-1"];
+{{#if cs.playwrightWeb}}
+
+    /// <summary>The Session API holds each request while it looks for a browser; the connection and the whole search wait as long.</summary>
+    public const int TimeoutSeconds = 180;
+{{/if}}
+
+    // The spellings of SAUCE_REGION other Sauce Labs tools use (Sauce Connect: us-west).
+    private static readonly Dictionary<string, string> ShortNames = new()
+    {
+        ["us-west"] = "us-west-1",
+        ["us-east"] = "us-east-4",
+        ["eu-central"] = "eu-central-1",
+    };
+
+    /// <summary>The region of SAUCE_REGION (us-west-1 when empty); case, "_" and the short names do not matter.</summary>
+    /// <exception cref="ArgumentException">An unknown region.</exception>
+    public static string Region(string? value)
+    {
+        var key = (value ?? "").Trim().ToLowerInvariant().Replace('_', '-');
+        var region = key.Length == 0 ? Regions[0] : ShortNames.GetValueOrDefault(key, key);
+        return Regions.Contains(region)
+            ? region
+            : throw new ArgumentException($"Unknown SAUCE_REGION \"{value}\"; expected one of: {string.Join(", ", Regions)}.");
+    }
+
+    /// <summary>The origin of the region of SAUCE_REGION, for example https://ondemand.us-west-1.saucelabs.com.</summary>
+    public static Uri Origin(Func<string, string?> environment) => new($"https://ondemand.{Region(environment("SAUCE_REGION"))}.saucelabs.com");
+{{#if cs.playwrightWeb}}
+
+    /// <summary>The body of POST /playwright/session: the engine on Linux with the Playwright version of this project.</summary>
+    public static Dictionary<string, object> SessionRequest(Func<string, string?> environment, string engine)
+    {
+        var build = CloudBrowser.Build(environment);
+        var options = new Dictionary<string, object> { ["name"] = $"{build} {engine}", ["build"] = build };
+        if (environment("SAUCE_TUNNEL_NAME")?.Trim() is { Length: > 0 } tunnel)
+        {
+            options["tunnelName"] = tunnel;
+        }
+        return new()
+        {
+            ["browserName"] = engine,
+            ["platformName"] = "Linux",
+            ["playwrightVersion"] = "{{minorVersion cs.playwrightVersion}}",
+            ["sauce:options"] = options,
+        };
+    }
+
+    /// <summary>
+    /// Asks the Session API for a browser of the Playwright <paramref name="engine"/>; the endpoint of that browser. The
+    /// answers 303 end after <see cref="TimeoutSeconds"/> in all, checked after each answer (<paramref name="time"/>,
+    /// default the system clock). <paramref name="handler"/> replaces the network (a stub in the tests).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No browser: the refusal of Sauce Labs, the timeout or a foreign redirect.</exception>
+    public static async Task<(string Endpoint, BrowserTypeConnectOptions Options)> ConnectOptionsAsync(
+        Func<string, string?> environment,
+        string engine,
+        HttpMessageHandler? handler = null,
+        TimeProvider? time = null,
+        CancellationToken cancellationToken = default)
+    {
+        var (username, accessKey) = Keys(environment);
+        var origin = Origin(environment);
+        var authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{accessKey}")));
+        var clock = time ?? TimeProvider.System;
+        // No automatic redirect: the code below checks each Location first.
+        using var client = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect = false }, disposeHandler: handler is null)
+        {
+            Timeout = TimeSpan.FromSeconds(TimeoutSeconds),
+        };
+        var url = new Uri(origin, "/playwright/session");
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(SessionRequest(environment, engine)) };
+        var deadline = clock.GetUtcNow().AddSeconds(TimeoutSeconds);
+        while (true)
+        {
+            request.Headers.Authorization = authorization;
+            using var answer = await client.SendAsync(request, cancellationToken);
+            request.Dispose();
+            if (answer.StatusCode != HttpStatusCode.SeeOther)
+            {
+                var endpoint = WsEndpoint(url, answer.StatusCode, await answer.Content.ReadAsStringAsync(cancellationToken));
+                return (endpoint, new BrowserTypeConnectOptions { Timeout = TimeoutSeconds * 1000 });
+            }
+            if (clock.GetUtcNow() >= deadline)
+            {
+                throw new InvalidOperationException($"Sauce Labs gave no browser within {TimeoutSeconds} s (it kept answering 303).");
+            }
+            var next = answer.Headers.Location is { } location ? new Uri(url, location) : null;
+            if (next is null || !next.AbsoluteUri.StartsWith($"{origin.GetLeftPart(UriPartial.Authority)}/", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"Sauce Labs answered 303 with a Location outside {origin.GetLeftPart(UriPartial.Authority)}.");
+            }
+            url = next;
+            request = new HttpRequestMessage(HttpMethod.Get, url);
+        }
+    }
+
+    private static string WsEndpoint(Uri url, HttpStatusCode status, string body)
+    {
+        JsonElement fields = default;
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            var value = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("value", out var inner) ? inner : root;
+            fields = value.ValueKind == JsonValueKind.Object ? value.Clone() : default;
+        }
+        catch (JsonException)
+        {
+            // Not JSON: the body itself is the message.
+        }
+        string? Field(string name) =>
+            fields.ValueKind == JsonValueKind.Object && fields.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.String
+                ? field.GetString()
+                : null;
+        if (status != HttpStatusCode.OK)
+        {
+            var message = Field("message") is { Length: > 0 } text ? text : body.Length > 0 ? body[..Math.Min(body.Length, 300)] : "no message";
+            throw new InvalidOperationException($"Sauce Labs gave no browser: {message} (HTTP {(int)status} from {url})");
+        }
+        return Field("wsEndpoint") is { } endpoint && Uri.TryCreate(endpoint, UriKind.Absolute, out var ws) && ws.Scheme == Uri.UriSchemeWss
+            ? endpoint
+            : throw new InvalidOperationException($"Sauce Labs answered no wss:// wsEndpoint ({url}).");
+    }
+{{/if}}
+{{#if cs.selenium}}
+
+    /// <summary>The hub of the WebDriver sessions in the region of SAUCE_REGION.</summary>
+    public static Uri Hub(Func<string, string?> environment) => new(Origin(environment), "/wd/hub");
+
+    /// <summary><paramref name="options"/> on Windows 11 with the sauce:options block: the keys, the build and the tunnel.</summary>
+    public static DriverOptions Capabilities(DriverOptions options, Func<string, string?> environment)
+    {
+        var (username, accessKey) = Keys(environment);
+        var sauce = new Dictionary<string, object>
+        {
+            ["username"] = username,
+            ["accessKey"] = accessKey,
+            ["build"] = CloudBrowser.Build(environment),
+            ["name"] = {{json project.name}},
+        };
+        if (environment("SAUCE_TUNNEL_NAME")?.Trim() is { Length: > 0 } tunnel)
+        {
+            sauce["tunnelName"] = tunnel;
+        }
+        options.PlatformName = "Windows 11";
+        options.AddAdditionalOption("sauce:options", sauce);
+        return options;
+    }
+{{/if}}
+
+    private static (string Username, string AccessKey) Keys(Func<string, string?> environment)
+    {
+        var keys = CloudBrowser.Required(environment, "Sauce Labs needs SAUCE_USERNAME and SAUCE_ACCESS_KEY.", "SAUCE_USERNAME", "SAUCE_ACCESS_KEY");
+        return (keys[0], keys[1]);
+    }
+}

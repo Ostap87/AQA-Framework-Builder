@@ -1,0 +1,91 @@
+{{#if cs.playwrightWeb}}
+using System.Text.Json;
+using Microsoft.Playwright;
+{{/if}}
+{{#if cs.selenium}}
+using OpenQA.Selenium;
+{{/if}}
+
+namespace {{cs.name}}.Infra.Browsers;
+
+/// <summary>
+/// TestMu AI (formerly LambdaTest): a {{#if cs.playwrightWeb}}Playwright{{else}}Selenium{{/if}} browser in the TestMu AI cloud (CLOUD_BROWSER=testmu-ai),
+/// with LT_USERNAME and LT_ACCESS_KEY; the brand changed, the hosts did not. TESTMU_TUNNEL=true lets the cloud browser
+/// open the addresses of this machine through the TestMu AI tunnel, which must run already; without it the cloud browser
+/// opens public addresses only. TESTMU_PLATFORM picks the platform (default "Windows 11"). A free plan with limited
+/// minutes; paid plans for more.
+/// </summary>
+public static class TestMuAi
+{
+    /// <summary>The value of CLOUD_BROWSER.</summary>
+    public const string Name = "testmu-ai";
+{{#if cs.playwrightWeb}}
+
+    /// <summary>The CDP endpoint of the Playwright sessions; the capabilities go JSON- and URL-encoded into its query.</summary>
+    public const string Endpoint = "wss://cdp.lambdatest.com/playwright";
+
+    /// <summary>
+    /// The endpoint of a session of the Playwright <paramref name="engine"/>: Chromium takes TESTMU_BROWSER (Chrome,
+    /// MicrosoftEdge, pw-chromium; default Chrome), Firefox and WebKit the Playwright builds of TestMu AI.
+    /// </summary>
+    public static (string Endpoint, BrowserTypeConnectOptions Options) ConnectOptions(Func<string, string?> environment, string engine)
+    {
+        var (username, accessKey) = Keys(environment);
+        var browser = engine switch
+        {
+            "firefox" => "pw-firefox",
+            "webkit" => "pw-webkit",
+            _ => environment("TESTMU_BROWSER")?.Trim() is { Length: > 0 } chosen ? chosen : "Chrome",
+        };
+        var capabilities = new Dictionary<string, object>
+        {
+            ["browserName"] = browser,
+            ["browserVersion"] = "latest",
+            ["LT:Options"] = new Dictionary<string, object>
+            {
+                ["platform"] = Platform(environment),
+                ["build"] = CloudBrowser.Build(environment),
+                ["user"] = username,
+                ["accessKey"] = accessKey,
+                ["tunnel"] = CloudBrowser.IsTrue(environment, "TESTMU_TUNNEL"),
+                ["network"] = false,
+                ["video"] = true,
+                ["console"] = true,
+                ["playwrightClientVersion"] = "{{cs.playwrightVersion}}",
+            },
+        };
+        return ($"{Endpoint}?capabilities={Uri.EscapeDataString(JsonSerializer.Serialize(capabilities))}", new BrowserTypeConnectOptions());
+    }
+{{/if}}
+{{#if cs.selenium}}
+
+    /// <summary>The hub of the WebDriver sessions.</summary>
+    public static readonly Uri Hub = new("https://hub.lambdatest.com/wd/hub");
+
+    /// <summary><paramref name="options"/> with the LT:Options block: the keys, the platform, the project and the build.</summary>
+    public static DriverOptions Capabilities(DriverOptions options, Func<string, string?> environment)
+    {
+        var (username, accessKey) = Keys(environment);
+        options.AddAdditionalOption("LT:Options", new Dictionary<string, object>
+        {
+            ["username"] = username,
+            ["accessKey"] = accessKey,
+            ["platformName"] = Platform(environment),
+            ["project"] = {{json project.name}},
+            ["build"] = CloudBrowser.Build(environment),
+            ["tunnel"] = CloudBrowser.IsTrue(environment, "TESTMU_TUNNEL"),
+            ["w3c"] = true,
+        });
+        return options;
+    }
+{{/if}}
+
+    private static string Platform(Func<string, string?> environment) =>
+        environment("TESTMU_PLATFORM")?.Trim() is { Length: > 0 } platform ? platform : "Windows 11";
+
+    private static (string Username, string AccessKey) Keys(Func<string, string?> environment)
+    {
+        var keys = CloudBrowser.Required(environment, "TestMu AI needs LT_USERNAME and LT_ACCESS_KEY.", "LT_USERNAME", "LT_ACCESS_KEY");
+        return (keys[0], keys[1]);
+    }
+}

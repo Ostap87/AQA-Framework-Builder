@@ -1,0 +1,85 @@
+using Auth0.AuthenticationApi;
+using Auth0.AuthenticationApi.Models;
+using Auth0.Core.Exceptions;
+
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>
+/// Auth0 access tokens with its Authentication API SDK (Auth0.AuthenticationApi): client credentials for the API of
+/// the audience (AUTH_AUDIENCE, the API identifier), or the password grant when a username is set (the Password grant
+/// type must be enabled for the application). The issuer is the tenant's domain (https://&lt;tenant&gt;.auth0.com/ or a
+/// custom domain). A redirect is not followed; an error names the domain, the HTTP status and Auth0's error code.
+/// </summary>
+public sealed class Auth0TokenClient : ITokenClient
+{
+    private readonly AuthSettings settings;
+    private readonly HttpClient http;
+    private readonly TokenCache cache;
+
+    public Auth0TokenClient(AuthSettings settings, HttpMessageHandler? handler = null, TimeProvider? time = null)
+    {
+        this.settings = settings;
+        http = new HttpClient(handler ?? new SocketsHttpHandler { AllowAutoRedirect = false }, handler is null) { Timeout = TimeSpan.FromSeconds(30) };
+        cache = new TokenCache(time);
+    }
+
+    public Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default) =>
+        cache.GetAsync(RequestAsync, cancellationToken);
+
+    public void Dispose()
+    {
+        http.Dispose();
+        cache.Dispose();
+    }
+
+    private async Task<(string Token, double? ExpiresIn)> RequestAsync(CancellationToken cancellationToken)
+    {
+        settings.CheckPlaceholders();
+        var domain = settings.CheckedIssuer();
+        using var connection = new HttpClientAuthenticationConnection(http);
+        using var client = new AuthenticationApiClient(domain, connection);
+        var prefix = $"AuthClient: Auth0 {Endpoints.Shown(domain)}";
+        AccessTokenResponse response;
+        try
+        {
+            response = settings.Username.Length > 0
+                ? await client.GetTokenAsync(
+                    new ResourceOwnerTokenRequest
+                    {
+                        ClientId = settings.ClientId,
+                        ClientSecret = settings.ClientSecret,
+                        Audience = settings.Audience,
+                        Scope = settings.Scope,
+                        Username = settings.Username,
+                        Password = settings.Password,
+                    },
+                    cancellationToken).ConfigureAwait(false)
+                : await client.GetTokenAsync(
+                    new ClientCredentialsTokenRequest
+                    {
+                        ClientId = settings.ClientId,
+                        ClientSecret = settings.ClientSecret,
+                        Audience = settings.Audience,
+                    },
+                    cancellationToken).ConfigureAwait(false);
+        }
+        catch (ErrorApiException e)
+        {
+            var reason = string.Join(": ", new[] { e.ApiError?.Error, e.ApiError?.Message }.Where(text => !string.IsNullOrEmpty(text)));
+            throw new AuthException(reason.Length > 0 ? $"{prefix} answered HTTP {(int)e.StatusCode} ({reason})." : $"{prefix} answered HTTP {(int)e.StatusCode}.");
+        }
+        catch (HttpRequestException e)
+        {
+            throw new AuthException($"{prefix} is not reachable ({e.GetType().Name}).");
+        }
+        if (string.IsNullOrEmpty(response.AccessToken))
+        {
+            throw new AuthException($"{prefix} answered without an access token.");
+        }
+        if (!string.Equals(response.TokenType, "Bearer", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new AuthException($"{prefix} answered with the token type \"{response.TokenType ?? "none"}\"; the client sends Bearer tokens only.");
+        }
+        return (response.AccessToken, response.ExpiresIn);
+    }
+}
