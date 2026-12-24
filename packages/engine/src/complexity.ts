@@ -22,7 +22,8 @@ export type ComplexityLevel = 'lean' | 'moderate' | 'heavy';
  *   no domain presets yet, so `moderate` ends at the defaults plus a quarter, the headroom of the Java and (then)
  *   TypeScript defaults (+24 %, +23 %): ≤ 47. The fullest 10a selection (45) stays moderate, the fullest 10b one (several CI systems,
  *   retries; 52) is heavy. Recount with the median of the presets once the C# catalog has them (R-T621).
- * The approximate build time of each level (`catalog/<language>/build-time.json`) is measured with these limits.
+ * The approximate build time of each level (`catalog/<language>/build-time.json`) is measured with these limits,
+ * except TypeScript: its times were grouped with the former limit 32 and need a new measurement (R-YR7).
  */
 export const COMPLEXITY_LIMITS_BY_LANGUAGE: Readonly<Record<Language, { lean: number; moderate: number }>> = {
   java: { lean: 20, moderate: 51 },
