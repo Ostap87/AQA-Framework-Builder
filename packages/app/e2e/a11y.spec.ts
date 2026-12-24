@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CS_STEP_TITLES, navButton, openApp, PY_STEP_TITLES, STEP_TITLES, stepHeading, TS_STEP_TITLES } from './helpers.ts';
+import { CS_STEP_TITLES, navButton, openApp, PY_STEP_TITLES, STALE_CATALOG_CLOCK, STEP_TITLES, stepHeading, TS_STEP_TITLES } from './helpers.ts';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -81,7 +81,7 @@ test('the starters (uk) and an open option comparison have no axe violations', a
 });
 
 test('freshness badges and the stale catalog note have no axe violations', async ({ page }) => {
-  await page.clock.setFixedTime(new Date(Date.now() + 365 * 86_400_000));
+  await page.clock.setFixedTime(STALE_CATALOG_CLOCK);
   await openApp(page);
   await expect(page.getByRole('img', { name: /^Check freshness/ }).first()).toBeVisible();
   expect(await violations(page)).toEqual([]);

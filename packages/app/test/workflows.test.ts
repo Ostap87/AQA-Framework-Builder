@@ -35,19 +35,6 @@ describe('pages workflow', () => {
 });
 
 describe('ci workflow', () => {
-  it('runs a pull request branch once: push only for main, every pull request (C-12)', () => {
-    const on = (workflow('ci.yml') as unknown as { on: Record<string, unknown> }).on;
-    expect(on['push']).toEqual({ branches: ['main'] });
-    expect(on).toHaveProperty('pull_request');
-  });
-
-  it('runs by hand and cancels only a superseded pull request run (N-11)', () => {
-    const ci = workflow('ci.yml') as unknown as { on: Record<string, unknown>; concurrency: { group: string; 'cancel-in-progress': string } };
-    expect(ci.on).toHaveProperty('workflow_dispatch');
-    expect(ci.concurrency.group).toBe("ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}");
-    expect(ci.concurrency['cancel-in-progress']).toBe("${{ github.event_name == 'pull_request' }}");
-  });
-
   it('runs the TypeScript combos of the harness with Chrome on ubuntu and Edge on windows (plan 7a R-T8)', () => {
     const harness = workflow('ci.yml').jobs['harness']!.steps.find(runsHarness) as { env?: Record<string, string> };
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
@@ -375,5 +362,64 @@ describe('catalog pull-request workflow (plan 5c)', () => {
     // One failing catalog does not hide the verdicts of the others; the step still fails.
     expect(validate).toContain('|| status=1');
     expect(validate.trimEnd().endsWith('exit $status')).toBe(true);
+  });
+});
+
+// Z3-9: a commit of a pull request ran `ci` twice (bare `push:` plus `pull_request:`), and a new commit never cancelled
+// the runs of the one before it.
+describe('triggers, concurrency and time limits of the pull-request workflows (Z3-9)', () => {
+  type Triggers = Record<string, { branches?: string[]; tags?: string[]; paths?: string[] } | null>;
+  type Limited = Workflow & {
+    on: Triggers;
+    concurrency?: { group: string; 'cancel-in-progress': unknown };
+    jobs: Record<string, Job & { 'timeout-minutes'?: number }>;
+  };
+  // `on:` may be one event, a list of events or a map; GitHub runs .yml and .yaml files.
+  const triggers = (on: unknown): Triggers =>
+    typeof on === 'string' ? { [on]: null } : Array.isArray(on) ? Object.fromEntries(on.map((event: string) => [event, null])) : (on as Triggers);
+  const names = readdirSync(new URL('../../../.github/workflows/', import.meta.url)).filter((name) => /\.ya?ml$/.test(name));
+  const all = names.map((name) => {
+    const w = workflow(name) as Limited;
+    return [name, { ...w, on: triggers(w.on) }] as const;
+  });
+  const onPullRequests = all.filter(([, w]) => 'pull_request' in w.on);
+
+  it('covers ci, upgrade and the catalog check', () => {
+    expect(onPullRequests.map(([name]) => name)).toEqual(expect.arrayContaining(['catalog-pr.yml', 'ci.yml', 'upgrade.yml']));
+  });
+
+  it.each(['ci.yml', 'upgrade.yml'])('%s runs on pushes to main only, on pull requests and by hand', (name) => {
+    expect((workflow(name) as Limited).on).toEqual({ push: { branches: ['main'] }, pull_request: null, workflow_dispatch: null });
+  });
+
+  it.each(all)('%s never runs on a push to a branch other than main', (_name, w) => {
+    // A push trigger names main, or tags only (a release workflow); a bare `push:` runs on every branch.
+    if ('push' in w.on && !(w.on['push'] !== null && 'tags' in w.on['push'] && !('branches' in w.on['push']))) {
+      expect(w.on['push']?.branches).toEqual(['main']);
+    }
+    expect(Object.keys(w.on)).not.toContain('pull_request_target');
+  });
+
+  it.each(onPullRequests)('%s cancels the superseded run of a pull request, and never a run on main or a manual one', (_name, w) => {
+    // One group per pull request; every other run (push to main, workflow_dispatch) gets a group of its own, so that
+    // GitHub neither cancels it nor drops it while it waits behind another run.
+    expect(w.concurrency).toEqual({
+      group: "${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}",
+      'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+    });
+  });
+
+  it.each(onPullRequests.flatMap(([name, w]) => Object.entries(w.jobs).map(([job, { 'timeout-minutes': limit }]) => [name, job, limit] as const)))(
+    '%s: the job %s has a time limit',
+    (_name, _job, limit) => {
+      expect(limit).toBeGreaterThan(0);
+      expect(limit).toBeLessThanOrEqual(240);
+    },
+  );
+
+  it('uploads the harness logs of the freshness bot from the hidden harness/.out folder', () => {
+    const steps = workflow('catalog-freshness.yml').jobs['freshness']!.steps;
+    const upload = steps.find((s) => s.uses?.startsWith('actions/upload-artifact') && String(s.with?.['path']).includes('harness/.out'));
+    expect(upload?.with?.['include-hidden-files']).toBe(true);
   });
 });
