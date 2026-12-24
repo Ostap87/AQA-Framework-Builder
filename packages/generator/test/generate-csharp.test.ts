@@ -74,6 +74,7 @@ const SIMPLE_NAME_USES: RegExp[] = [
   /\b(?:typeof|nameof|is|as|cref=")\s*\(?([A-Z]\w*)/g,
   /\busing\s+(?:static\s+)?([A-Z]\w*)/g,
   /\b([A-Z]\w*)\s*\?\s+[A-Za-z_]/g,
+  /\bcatch\s*\(\s*([A-Z]\w*)\s*\)/g,
 ];
 
 describe('generateCsharp (plan 10a)', () => {
@@ -125,7 +126,7 @@ describe('generateCsharp (plan 10a)', () => {
   });
 
   it('never names the root namespace after a type or namespace the code uses by its simple name (QA 10a M-1/M-2)', () => {
-    for (const id of ['task', 'serilog', 'logging', 'environment', 'path', 'file', 'console', 'uri', 'user', 'test-context']) {
+    for (const id of ['task', 'serilog', 'logging', 'environment', 'path', 'file', 'console', 'uri', 'user', 'test-context', 'create-topics-exception', 'stopwatch']) {
       const name = csNameOf(id);
       expect(CS_RESERVED_NAMES.has(name), id).toBe(false);
       expect(name, id).toMatch(/Framework$/);
