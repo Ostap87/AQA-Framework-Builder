@@ -67,6 +67,7 @@ public sealed class MobileSessionDeviceTests
         }
         finally
         {
+            // Fixed reasons only: the dashboard shows them, and an exception message may hold secrets of the app.
             MobileCloudStatus.Report(driver, config, passed, passed ? "Appium session started" : "No Appium session id");
         }
 {{else}}

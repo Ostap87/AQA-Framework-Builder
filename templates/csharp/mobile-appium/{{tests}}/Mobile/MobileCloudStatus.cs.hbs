@@ -10,14 +10,21 @@ namespace {{cs.name}}.Mobile;
 /// Reports a test's result to the device cloud, so that its dashboard shows passed or failed rather than only that the
 /// session ended:{{#if has.browserstack}} BrowserStack's setSessionStatus{{#if has.sauceLabs}},{{/if}}{{/if}}{{#if has.sauceLabs}} Sauce Labs' sauce:job-result (with the reason as sauce:context){{/if}}. Opt-in with
 /// MOBILE_CLOUD_STATUS=1; without it, or with MOBILE_CLOUD=none, nothing is sent. The reason is sanitized first: one
-/// line, at most 256 characters, without the cloud credentials or the user info of a URL.
+/// line, at most 256 characters, without the cloud credentials or the user info of a URL. That is all it removes: the
+/// reason is shown on the vendor's dashboard, so pass a fixed or otherwise safe text (a test name, "assertion failed"),
+/// never an exception message or a page text that may hold app passwords, tokens or personal data.
 /// </summary>
 public static partial class MobileCloudStatus
 {
     /// <summary>The longest reason sent; a longer one is cut.</summary>
     private const int MaxReasonLength = 256;
 
-    /// <summary>Sends the result when MOBILE_CLOUD_STATUS=1; a failure to send it is ignored (best effort).</summary>
+    /// <summary>
+    /// Sends the result when MOBILE_CLOUD_STATUS=1. It is best effort: an error of the session or of its answer
+    /// (WebDriver, HTTP, timeout, JSON) is ignored, so reporting never replaces the test's own result or error.
+    /// <paramref name="reason"/> must be a safe text (see <see cref="MobileCloudStatus"/>): only the credentials and the
+    /// user info of URLs are removed from it.
+    /// </summary>
     public static void Report(IJavaScriptExecutor driver, MobileConfig config, bool passed, string reason)
     {
         ArgumentNullException.ThrowIfNull(driver);
@@ -31,14 +38,18 @@ public static partial class MobileCloudStatus
             {
                 driver.ExecuteScript(script);
             }
-            catch (WebDriverException)
+            catch (Exception e) when (e is WebDriverException or HttpRequestException or JsonException
+                or InvalidOperationException or OperationCanceledException)
             {
                 // The status is a convenience: it never fails the test or hides its own result.
             }
         }
     }
 
-    /// <summary>The scripts that report the result to the device cloud of <paramref name="config"/>; none for none.</summary>
+    /// <summary>
+    /// The scripts that report the result to the device cloud of <paramref name="config"/>; none for none.
+    /// <paramref name="reason"/> must be a safe text: see <see cref="Sanitize"/> for what is removed.
+    /// </summary>
     public static IReadOnlyList<string> Scripts(MobileConfig config, bool passed, string reason)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -70,7 +81,8 @@ public static partial class MobileCloudStatus
 
     /// <summary>
     /// <paramref name="reason"/> as one line of at most 256 characters, without control characters, the cloud
-    /// credentials of <paramref name="config"/> or the user info of a URL (user:key@host).
+    /// credentials of <paramref name="config"/> or the user info of a URL (user:key@host). Nothing else is removed, so a
+    /// secret of the app under test that the caller puts in the reason is sent as it is.
     /// </summary>
     public static string Sanitize(string? reason, MobileConfig config)
     {
