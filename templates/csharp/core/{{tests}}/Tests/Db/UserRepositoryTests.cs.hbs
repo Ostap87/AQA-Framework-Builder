@@ -43,8 +43,7 @@ namespace {{cs.name}}.Tests.Db;
 {{cs.attrs.parallel}}
 public sealed class UserRepositoryTests(string access, string provider, string target)
 {
-    private static readonly SemaphoreSlim SchemaGate = new(1, 1);
-    private static readonly HashSet<string> SchemaReady = [];
+    private static readonly OnceGate SchemaGate = new();
     private readonly List<string> createdUsers = [];
 {{#if has.sqlite}}
     private DbConnection? keepAlive;
@@ -81,22 +80,15 @@ public sealed class UserRepositoryTests(string access, string provider, string t
     {
         var connectionString = await ConnectionStringAsync({{{cs.testToken}}});
         // The fixtures of one database share its schema: one of them creates it, the others wait.
-        await SchemaGate.WaitAsync({{{cs.testToken}}});
-        try
-        {
-            if (SchemaReady.Add(provider + "|" + connectionString))
-            {
+        await SchemaGate.RunOnceAsync(provider + "|" + connectionString, () =>
 {{#if (or has.dbup has.fluentmigrator)}}
-                DatabaseMigrator.MigrateUp(provider, connectionString);
-{{else}}
-                await UsersSchema.CreateAsync(provider, connectionString{{{cs.ctArg}}});
-{{/if}}
-            }
-        }
-        finally
         {
-            SchemaGate.Release();
-        }
+            DatabaseMigrator.MigrateUp(provider, connectionString);
+            return Task.CompletedTask;
+        }{{{cs.ctArg}}});
+{{else}}
+            UsersSchema.CreateAsync(provider, connectionString{{{cs.ctArg}}}){{{cs.ctArg}}});
+{{/if}}
         repository = IUserRepository.Create(access, provider, connectionString);
     }
 {{#if has.sqlite}}
@@ -259,8 +251,7 @@ namespace {{cs.name}}.Tests.Db;
 {{/if}}
 public sealed class UserRepositoryTests : IAsyncDisposable
 {
-    private static readonly SemaphoreSlim SchemaGate = new(1, 1);
-    private static readonly HashSet<string> SchemaReady = [];
+    private static readonly OnceGate SchemaGate = new();
     private readonly List<string> createdUsers = [];
 {{#if has.sqlite}}
     private DbConnection? keepAlive;
@@ -454,22 +445,15 @@ public sealed class UserRepositoryTests : IAsyncDisposable
     private async Task<IUserRepository> ConnectAsync(string access, string provider, string target)
     {
         var connectionString = await ConnectionStringAsync(provider, target);
-        await SchemaGate.WaitAsync({{{cs.testToken}}});
-        try
-        {
-            if (SchemaReady.Add(provider + "|" + connectionString))
-            {
+        await SchemaGate.RunOnceAsync(provider + "|" + connectionString, () =>
 {{#if (or has.dbup has.fluentmigrator)}}
-                DatabaseMigrator.MigrateUp(provider, connectionString);
-{{else}}
-                await UsersSchema.CreateAsync(provider, connectionString{{{cs.ctArg}}});
-{{/if}}
-            }
-        }
-        finally
         {
-            SchemaGate.Release();
-        }
+            DatabaseMigrator.MigrateUp(provider, connectionString);
+            return Task.CompletedTask;
+        }{{{cs.ctArg}}});
+{{else}}
+            UsersSchema.CreateAsync(provider, connectionString{{{cs.ctArg}}}){{{cs.ctArg}}});
+{{/if}}
         repository = IUserRepository.Create(access, provider, connectionString);
         return repository;
     }

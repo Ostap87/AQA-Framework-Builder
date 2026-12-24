@@ -27,4 +27,6 @@ export const CS_DB_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'TheoryDataRow',
   // The loopback ports of the containers and their binding test (R-C258).
   'CreateContainerParameters', 'Docker', 'TestcontainersSettings',
+  // The schema gate of the repository tests (R-C261).
+  'OnceGate',
 ]);

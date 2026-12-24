@@ -1,0 +1,104 @@
+{{#if (and project.includeExamples (or has.adoNet has.dapper has.efCore))}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// <see cref="OnceGate"/> marks a key done only after its set-up succeeded: a schema whose first creation failed or
+/// was cancelled is created by the next test of that database.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class OnceGateTests
+{
+{{#if cs.attrs.contextProperty}}
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task RunsTheSetUpAgainAfterItFailed()
+    {
+        using var gate = new OnceGate();
+        var failed = false;
+        try
+        {
+            await gate.RunOnceAsync("schema", () => throw new InvalidOperationException("the first set-up fails"){{{cs.ctArg}}});
+        }
+        catch (InvalidOperationException)
+        {
+            failed = true;
+        }
+
+        var setUps = await RunTwiceAsync(gate);
+
+{{#if has.awesomeAssertions}}
+        (failed, setUps).Should().Be((true, 1));
+{{else if cs.xunit}}
+        Assert.Equal((true, 1), (failed, setUps));
+{{else if cs.mstest}}
+        Assert.AreEqual((true, 1), (failed, setUps));
+{{else}}
+        Assert.That((failed, setUps), Is.EqualTo((true, 1)));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task RunsTheSetUpAgainAfterItWasCancelled()
+    {
+        using var gate = new OnceGate();
+        using var stopped = new CancellationTokenSource();
+        await stopped.CancelAsync();
+        var failed = false;
+        try
+        {
+            await gate.RunOnceAsync("schema", () => Task.FromCanceled(stopped.Token){{{cs.ctArg}}});
+        }
+        catch (OperationCanceledException)
+        {
+            failed = true;
+        }
+
+        var setUps = await RunTwiceAsync(gate);
+
+{{#if has.awesomeAssertions}}
+        (failed, setUps).Should().Be((true, 1));
+{{else if cs.xunit}}
+        Assert.Equal((true, 1), (failed, setUps));
+{{else if cs.mstest}}
+        Assert.AreEqual((true, 1), (failed, setUps));
+{{else}}
+        Assert.That((failed, setUps), Is.EqualTo((true, 1)));
+{{/if}}
+    }
+
+    /// <summary>Asks for the set-up twice: only the first call runs it, once it succeeds.</summary>
+    private {{#unless cs.attrs.contextProperty}}static {{/unless}}async Task<int> RunTwiceAsync(OnceGate gate)
+    {
+        var setUps = 0;
+        for (var call = 0; call < 2; call++)
+        {
+            await gate.RunOnceAsync("schema", () =>
+            {
+                setUps++;
+                return Task.CompletedTask;
+            }{{{cs.ctArg}}});
+        }
+        return setUps;
+    }
+}
+{{/if}}

@@ -545,6 +545,19 @@ describe('databases (plan 10d)', () => {
     );
   });
 
+  it('marks the schema of a database ready only after its set-up succeeded, with a regression test (10d-int expert B-3)', () => {
+    for (const name of ['cs-db-sqlite-ado-single', 'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single', 'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single']) {
+      const files = [...textFiles(gen(combo(name)))];
+      const source = (file: string): string => files.find(([path]) => path.endsWith(`/Tests/Db/${file}`))?.[1] ?? '';
+      expect(source('UserRepositoryTests.cs'), name).toContain('await SchemaGate.RunOnceAsync(provider + "|" + connectionString, () =>');
+      expect(source('UserRepositoryTests.cs'), name).not.toContain('SchemaReady');
+      expect(source('OnceGate.cs'), name).toMatch(/await setUp\(\);\n\s+done\.Add\(key\);/);
+      expect(source('OnceGateTests.cs'), name).toContain('public async Task RunsTheSetUpAgainAfterItFailed()');
+      expect(source('OnceGateTests.cs'), name).toContain('public async Task RunsTheSetUpAgainAfterItWasCancelled()');
+    }
+    expect([...gen(combo('cs-db-no-examples-single')).keys()].filter((path) => path.includes('OnceGate'))).toEqual([]);
+  });
+
   it('keeps the Db helpers but generates no database test without examples', () => {
     const paths = [...gen(combo('cs-db-no-examples-single')).keys()];
     expect(paths).toContain('tests/CsDbNoExamplesSingle.Tests/Db/SqlDatabase.cs');
