@@ -2186,7 +2186,8 @@ Jenkins runs the declarative pipeline in `Jenkinsfile` on a Linux agent with JDK
 Pipeline (or a Pipeline from SCM) for the repository:
 
 - every build: the chosen suite (`SUITE`, smoke by default) against the chosen environment (`ENV`, `{{defaultEnv}}` by default);
-- nightly around 02:00 on the main branch (cron `H 2 * * *`; the other branches get no timer): the regression suite.
+- nightly around 02:00 on the main branch (cron `H 2 * * *`; the other branches get no timer): the regression suite. A Multibranch
+  Pipeline registers the timer of `main` after the first build of `main`; a Pipeline from SCM builds its one branch nightly.
 
 {{#if has.qualityChecks}}
 The `Quality` stage runs the code checks, except on the nightly build. {{/if}}{{#if has.sonar}}The `Sonar` stage runs the analysis when

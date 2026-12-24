@@ -133,7 +133,7 @@ describe('Jenkins', () => {
   it('writes a declarative Jenkinsfile with the suite, the environments and the nightly regression run', () => {
     const jenkinsfile = text(treeOf({ ci: ['jenkins'], reports: ['allure'], quality: ['spotless'] }), 'Jenkinsfile');
     expect(jenkinsfile).toContain("choice(name: 'ENV', choices: ['dev', 'stage']");
-    expect(jenkinsfile).toContain("cron(env.BRANCH_NAME == 'main' ? 'H 2 * * *' : '')");
+    expect(jenkinsfile).toContain("cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')");
     expect(jenkinsfile).toContain("getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause')");
     expect(jenkinsfile).toContain('./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"');
     expect(jenkinsfile).toContain("stage('Quality')");

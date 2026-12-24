@@ -44,8 +44,9 @@ pipeline {
   }
 
   triggers {
-    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer.
-    cron(env.BRANCH_NAME == 'main' ? 'H 2 * * *' : '')
+    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer (it registers
+    // the timer of main after the first build of main). A single-branch Pipeline job has no BRANCH_NAME and builds nightly.
+    cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')
   }
 
   parameters {
