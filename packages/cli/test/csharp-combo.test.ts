@@ -13,6 +13,8 @@ import {
   playwrightDownloadsAllowed,
   targetFrameworkOf,
   testProjectDirs,
+  usesReqnroll,
+  usesSelenium,
 } from '../../../harness/csharp-combo.mjs';
 import { nodeCountProblem } from '../../../harness/node-combo.mjs';
 
@@ -103,5 +105,13 @@ describe('harness/csharp-combo.mjs', () => {
     expect(playwrightDownloadsAllowed({ CI: 'true' })).toBe(true);
     expect(playwrightDownloadsAllowed({ HARNESS_PLAYWRIGHT_INSTALL: '1' })).toBe(true);
     expect(playwrightDownloadsAllowed({})).toBe(false);
+  });
+
+  it('drives Atata through Selenium WebDriver and tells Reqnroll combos apart (plan 10g)', () => {
+    expect(usesSelenium({ web: ['atata'] })).toBe(true);
+    expect(usesSelenium({ web: ['playwright'] })).toBe(false);
+    expect(usesReqnroll({ approach: ['reqnroll'], web: ['playwright'] })).toBe(true);
+    expect(usesReqnroll({ approach: ['classic'] })).toBe(false);
+    expect(usesReqnroll(undefined)).toBe(false);
   });
 });

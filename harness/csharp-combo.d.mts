@@ -25,6 +25,10 @@ export function testProjectDirs(
 ): string[];
 /** The Playwright browsers (firefox, webkit) the combo's browsers step asks the harness to install and run. */
 export function csharpBrowserRuns(choices: Record<string, string[]> | undefined): string[];
+/** The web tests drive the browser through Selenium WebDriver: Selenium itself or Atata on it (plan 10g). */
+export function usesSelenium(choices: Record<string, string[]> | undefined): boolean;
+/** BDD with Reqnroll (plan 10g): its Playwright hooks read the browser from BROWSER, not from the run settings. */
+export function usesReqnroll(choices: Record<string, string[]> | undefined): boolean;
 /** Whether the harness may download Playwright browsers (CI=true or HARNESS_PLAYWRIGHT_INSTALL=1). */
 export function playwrightDownloadsAllowed(env: Record<string, string | undefined>): boolean;
 /** HARNESS_PLAYWRIGHT_BROWSERS when set, else `fallback`: where the Firefox and WebKit runs find their browsers. */
