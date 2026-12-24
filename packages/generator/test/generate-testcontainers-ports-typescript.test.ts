@@ -110,6 +110,7 @@ describe('the containers of a TypeScript project', () => {
       text(gen({ buildtool: tool, nonfunctional: ['toxiproxy'] }), 'README.md').replace(/\n\s*/g, ' ');
     const note = 'before the first `localContainer` call for a class of that copy publishes its own ports and the port of Ryuk';
     expect(readme('yarn')).toContain(note);
+    expect(readme('yarn')).toContain('if its port is open. With Yarn a container module');
     expect(readme()).not.toContain(note); // npm, the default
     expect(readme('pnpm')).not.toContain(note);
   });

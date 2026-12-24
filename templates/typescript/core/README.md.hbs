@@ -321,7 +321,7 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
   and the Google Cloud emulators stay on every interface. Once a test process has imported `localContainer`, the rule
   also covers the containers that Testcontainers starts itself: Ryuk, which removes what a killed run leaves behind, and
   the SSH server of `exposeHostPorts`. A Ryuk that another project has already started is used as it is, with a warning
-  if its port is open
+  if its port is open{{#if (eq @root.pm.name "yarn")}}.{{/if}}
 {{#if (eq @root.pm.name "yarn")}}
   With Yarn a container module may bring its own copy of `testcontainers`, and importing `localContainer` alone does not
   cover that copy: a module container that you create with a plain `new` before the first `localContainer` call for a class
