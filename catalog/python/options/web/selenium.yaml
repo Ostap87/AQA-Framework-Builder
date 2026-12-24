@@ -45,7 +45,7 @@ versions:
       - name: selenium
         version: 4.55.0
         dev: true
-templates: [web-selenium]
+templates: [web-conftest, web-selenium]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/selenium/4.55.0/
