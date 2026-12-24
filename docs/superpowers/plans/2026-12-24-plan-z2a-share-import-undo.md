@@ -34,4 +34,4 @@ programming language that the replacement overwrote.
   blocked; a restore stores the replaced work first.
 - [x] **Task 7 (iteration 4, after the third review):** a restore never drops an older record to make room and rolls back in
   reverse order; a failed write leaves the stored stack as it is; the restore button of starters and domains takes the same
-  path; records have ids.
+  path; records have ids. A row names the other languages it holds, and a long project name takes one line.

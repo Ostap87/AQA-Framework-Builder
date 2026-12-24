@@ -295,7 +295,10 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   }, [initial]);
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === UNDO_KEY || event.key === null) refreshUndo();
+      if (event.key !== UNDO_KEY && event.key !== null) return;
+      const inBar = document.activeElement?.closest('.undo-bar') != null;
+      // Discarded in another tab: the bar goes away, as after a discard here.
+      if (refreshUndo() && inBar && latestUndo.current.records.length === 0) headingRef.current?.focus();
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -387,15 +390,17 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     if (latestUndo.current.records.length === 0) headingRef.current?.focus();
     return true;
   };
-  /** The project name and the language of a replaced selection. */
-  const replacedName = (record: UndoRecord, of: Lang) => {
-    const replaced = openRecord(catalogs, record)?.state.selection;
-    const project = replaced?.project.name ?? '';
-    const title = replaced === undefined ? undefined : catalogOf(catalogs, replaced).title;
-    return translate(of, 'undo.name', {
+  /** What tells a replaced selection apart: its project name, its language, and the other languages whose saved choices it holds. */
+  const describeReplaced = (record: UndoRecord, of: Lang) => {
+    const title = (language: string) => catalogs.find((c) => c.language === language)?.title?.[of] ?? language;
+    const own = selectionLanguage(record.state.selection);
+    const project = openRecord(catalogs, record)?.state.selection.project.name ?? '';
+    const others = Object.keys(record.languages).filter((language) => language !== own && record.languages[language] !== null);
+    return {
       project: project.trim() === '' ? translate(of, 'undo.unnamed') : project,
-      language: title?.[of] ?? selectionLanguage(record.state.selection),
-    });
+      language: `(${title(own)})`,
+      also: others.length === 0 ? '' : translate(of, 'undo.also', { languages: others.map(title).join(', ') }),
+    };
   };
   /**
    * Brings `record`, one of `records`, back, with the saved entries of other languages; what it replaces is kept.
@@ -419,7 +424,10 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     return true;
   };
   const restoreFailed = (record: UndoRecord): NoticeData => {
-    const text = (of: Lang) => translate(of, 'undo.failed', { name: replacedName(record, of) });
+    const text = (of: Lang) => {
+      const { project, language } = describeReplaced(record, of);
+      return translate(of, 'undo.failed', { name: `${project} ${language}` });
+    };
     return { detail: { en: text('en'), uk: text('uk') } };
   };
   const restoreReplaced = (id: string) => {
@@ -435,7 +443,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   };
   /** The rows of the bar, newest first. */
   const undoRows = useMemo(
-    () => undo.records.map((record) => ({ id: record.id, name: replacedName(record, lang) })).reverse(),
+    () => undo.records.map((record) => ({ id: record.id, ...describeReplaced(record, lang) })).reverse(),
     [undo.records, catalogs, lang],
   );
   const discardReplaced = () => {

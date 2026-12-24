@@ -681,8 +681,18 @@ a {
 }
 
 .undo-name {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+
+/* One line however long the name is; the title and the button have all of it. */
+.undo-project {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Header transfer actions */

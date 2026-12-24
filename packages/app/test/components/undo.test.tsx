@@ -380,7 +380,7 @@ describe('undo of a share link and an import (plan z2a)', () => {
     expect(names()).toEqual(['Mine', 'L1 edited']);
     await user.click(bringBack(2));
     expect(stored().selection).toEqual(mine.selection);
-    expect(rows()).toEqual(['1. L2 edited (TypeScript)', '2. L1 edited (Java)']);
+    expect(rows()).toEqual(['1. L2 edited (TypeScript) · also your Java choices', '2. L1 edited (Java)']);
     expect(names()).toEqual(['L1 edited', 'L2 edited']);
     await user.click(bringBack(2));
     expect(shownName()).toBe('L1 edited');
@@ -563,6 +563,27 @@ describe('undo of a share link and an import (plan z2a)', () => {
     expect(shownName()).toBe('Mine');
   });
 
+  it('a row says that it also holds the saved choices of another language', async () => {
+    seed(named(java, 'JAVA0'), { typescript: named(ts, 'TS0') });
+    const { user } = open(toShareHash(tsLink));
+    await pick(user, 'Java');
+    // The state of the row is what is on the screen; the TypeScript choices are the difference.
+    expect(shownName()).toBe('JAVA0');
+    expect(rows()).toEqual(['1. JAVA0 (Java) · also your TypeScript choices']);
+    expect(screen.getByRole('button', { name: 'Bring back: 1. JAVA0 (Java) · also your TypeScript choices' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Українська/ }));
+    expect(screen.getByRole('button', { name: 'Повернути: 1. JAVA0 (Java) · також ваш вибір для TypeScript' })).toBeTruthy();
+  });
+
+  it('a row names every other language it holds, but not one that had no saved choices', () => {
+    seed(mine);
+    const record = { state: named(java, 'Old'), languages: { python: named(py, 'P'), typescript: named(ts, 'T') }, applied: null };
+    localStorage.setItem(UNDO_KEY, JSON.stringify([record, { ...record, languages: { typescript: null } }]));
+    open();
+    expect(rows()[0]).toBe('1. Old (Java)');
+    expect(rows()[1]).toMatch(/^2\. Old \(Java\) · also your (TypeScript, Python|Python, TypeScript) choices$/);
+  });
+
   it('the storage warning of the bar is in a live region', () => {
     seed(mine);
     denyWrites((key) => key === UNDO_KEY);
@@ -588,6 +609,17 @@ describe('undo of a share link and an import (plan z2a)', () => {
       fromOtherTab(null);
       storageEvent();
       expect(bar()).toBeNull();
+    });
+
+    it.each([[true, 'moves to the step heading'], [false, 'elsewhere stays']])('a discard in the other tab: focus on a row (%s) %s', (inBar) => {
+      seed(mine);
+      open(toShareHash(link));
+      const focused = inBar ? bringBack() : nameBox();
+      act(() => focused.focus());
+      fromOtherTab(null);
+      storageEvent();
+      expect(bar()).toBeNull();
+      expect(document.activeElement).toBe(inBar ? screen.getByRole('heading', { level: 2, name: 'Project' }) : focused);
     });
 
     it.each(['bring back', 'discard'])('a click on a stale bar only refreshes it: %s', async (how) => {

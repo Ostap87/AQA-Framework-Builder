@@ -168,9 +168,25 @@ test('two links, each edited: the oldest replaced selection comes back too, also
   await bar(page).getByRole('button', { name: 'Bring back: 2. My Own Work (Java)', exact: true }).click();
   await expect(projectName(page)).toHaveValue('My Own Work');
   await expect(stepHeading(page)).toBeFocused();
-  await expect(bar(page).locator('.undo-name')).toHaveText(['1. Link two, edited (TypeScript)', '2. Link one, edited (Java)']);
+  await expect(bar(page).locator('.undo-name')).toHaveText(['1. Link two, edited (TypeScript) · also your Java choices', '2. Link one, edited (Java)']);
   await bringBack(page, 2).click();
   await expect(projectName(page)).toHaveValue('Link one, edited');
+});
+
+test('long project names at 360 px: every row stays low, the button and the title have the full name', async ({ page }) => {
+  const long = (name: string) => `${name} ${'and a very long name '.repeat(9)}`.trim();
+  await openApp(page);
+  await ownWork(page, long('First'));
+  await visitLink(page, TS_LINK_SELECTION);
+  await projectName(page).fill(long('Second'));
+  await visitLink(page, LINK_SELECTION);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const full = `1. ${long('Second')} (TypeScript) · also your Java choices`;
+  await expect(bar(page).getByRole('button', { name: `Bring back: ${full}`, exact: true })).toBeVisible();
+  await expect(bar(page).locator('.undo-name').first()).toHaveAttribute('title', full);
+  for (const row of await bar(page).getByRole('listitem').all()) expect((await row.boundingBox())!.height).toBeLessThan(140);
+  await expect(bar(page).getByText('(TypeScript) · also your Java choices', { exact: true })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
 test('two tabs: a discard in one removes the bar in the other', async ({ page, context }) => {

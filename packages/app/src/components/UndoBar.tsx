@@ -13,7 +13,7 @@ export function UndoBar({
   onDiscard,
 }: {
   /** The replaced selections, newest first (at least one). */
-  rows: readonly { id: string; name: string }[];
+  rows: readonly { id: string; project: string; language: string; also: string }[];
   /** Not all of them are in the browser's storage: a reload loses the others. */
   volatile: boolean;
   /** Called with the id of the row. */
@@ -28,12 +28,16 @@ export function UndoBar({
         <span role="status">{volatile && ` ${t('storage.volatile')}`}</span>
       </p>
       <ul className="undo-list">
-        {rows.map(({ id, name: replaced }, row) => {
+        {rows.map(({ id, project, language, also }, row) => {
           // The number keeps the names apart when the project and the language are the same.
-          const name = `${row + 1}. ${replaced}`;
+          const numbered = `${row + 1}. ${project}`;
+          const details = `${language}${also}`;
+          const name = `${numbered} ${details}`;
           return (
             <li key={id}>
-              <span className="undo-name">{name}</span>
+              <span className="undo-name" title={name}>
+                <span className="undo-project">{numbered}</span> <span>{details}</span>
+              </span>
               <button type="button" aria-label={t('undo.restoreOne', { name })} onClick={() => onRestore(id)}>
                 {t('undo.restore')}
               </button>
