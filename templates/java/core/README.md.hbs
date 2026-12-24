@@ -2307,7 +2307,8 @@ Branches): require a pull request{{#if has.githubActions}} and the `tests`{{#if 
 {{#if has.gitlab}}
 The repository is meant for GitLab. `.gitlab/merge_request_templates/Default.md` is offered for every new merge request
 (set it as the default in Settings > Merge requests), and `.gitlab/CODEOWNERS` lists reviewers by path once you replace
-its placeholders (required approval needs GitLab Premium). Protect the main branch: Settings > Repository > Protected branches.
+its placeholders (Code Owners is a GitLab Premium/Ultimate feature; on GitLab Free the file has no effect). Protect the
+main branch: Settings > Repository > Protected branches.
 {{/if}}
 {{#if has.bitbucket}}
 The repository is meant for Bitbucket Cloud. `.bitbucket/CODEOWNERS` adds reviewers by path once you replace its
