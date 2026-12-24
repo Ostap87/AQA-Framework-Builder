@@ -145,6 +145,17 @@ describe('planUpgrade: resuming an interrupted upgrade (plan z2b)', () => {
     expect(p.actions).toEqual([{ kind: 'write', path: 'rest.txt', content: 'new\n' }]);
   });
 
+  it('does not merge a file changed after the interruption, and gives that as the reason', () => {
+    const input = { base: tree({ 'a.txt': 'old\n' }), theirs: tree({ 'a.txt': 'new\n' }), ours: disk({ 'a.txt': 'mine\n' }) };
+    const p = planUpgrade({ ...input, changedSince: new Set(['a.txt']) });
+    expect(p.entries).toEqual([{ path: 'a.txt', status: 'side-file', sideFile: 'a.txt.fb-new', changedSince: true }]);
+    expect(p.residue).toEqual([]);
+    expect(report(p)).toContain('- `a.txt` (new version: `a.txt.fb-new`; changed after the upgrade was interrupted, so not merged again)');
+    const same = planUpgrade({ ...input, ours: disk({ 'a.txt': 'new\n' }), changedSince: new Set(['a.txt']) });
+    expect(same.entries).toEqual([{ path: 'a.txt', status: 'current' }]);
+    expect(same.residue).toEqual([]);
+  });
+
   it('never plans the journal', () => {
     const p = plan({ '.fb-upgrade.json': '1' }, { '.fb-upgrade.json': '2' }, { '.fb-upgrade.json': '1' });
     expect(p.entries).toEqual([]);

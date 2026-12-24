@@ -21,15 +21,16 @@ are again those of plan 8a.
 
 ## Design
 
-Order of a run: check every target and that the stamp is writable; write the journal; remove stale `.fb-tmp` files;
-apply the actions and the report; replace the stamp; delete the journal. Every file is written through
-`<file>.fb-tmp` and a rename.
+Order of a run: check every target (safe path, not read-only, temporary name free); write the journal; when resuming,
+remove the temporary files of the interrupted run; apply the actions and the report; replace the stamp; delete the
+journal. Every file is written through `<file>.fb-upgrade-tmp` and a rename.
 
 | Journal `.fb-upgrade.json` on the next run | What happens |
 |---|---|
 | none | a normal run |
-| the stamp on disk is already the new one | the journal is deleted, then a normal run |
-| old stamp, same new stamp, same generation | resume: recorded BASE, finished paths taken from the journal |
+| new stamp and all files in place, same command | the journal is deleted, `UPGRADE.md` stays, exit 0 or 3 |
+| new stamp in place, otherwise | the journal is deleted, then a normal run |
+| old stamp, same new stamp, generation and BASE | resume: recorded BASE, finished paths taken from the journal |
 | anything else, or unreadable | exit 1, nothing changed |
 
 `--dry-run` shows the same and writes nothing.

@@ -785,13 +785,18 @@ templates, new selection) and the file on disk.
 - `framework-builder.json` gets the new selection and catalog version. It is written last.
 - If the upgrade is interrupted or fails half-way (exit code 1), `.fb-upgrade.json` stays in the project and records
   what was done. Fix the cause and run the same command again (with `--force` in a git work tree, which now has
-  uncommitted changes): it goes on from there and deletes the file at the end. Any other `fb upgrade` command is
-  refused until then; to give up instead, restore the project and delete `.fb-upgrade.json`.
+  uncommitted changes): it goes on from there and deletes the file at the end. A command that asks for another
+  result, or whose `--base-ref` is not the original generation the interrupted run used, is refused until then; to give
+  up instead, restore the project and delete `.fb-upgrade.json`. A file you change after the interruption is not merged
+  again: it stays as it is and the new version goes to `<file>.fb-new`.
+- While it runs, the upgrade writes `<file>.fb-upgrade-tmp` next to a file and then renames it. If a file of yours
+  already has such a name, or a file to change or delete is read-only, the upgrade stops before the first change.
 - Unresolved files stay reported with exit code 3, and `fb upgrade` leaves them alone: a file that differs from the new
   generation while its `.fb-new` file exists, and a file that still has a `<<<<<<< yours` or `>>>>>>> generated` line.
   Delete the `.fb-new` file when you are done with it, also when you keep your own version. A `.fb-new` file that is no
   longer needed is only listed for you to delete. A file that has such a marker line on purpose is reported too, until
-  you change the line.
+  you change the line. Exception: a file with markers that is no longer generated is reported only by the run that
+  dropped it.
 - `UPGRADE.md` lists every file by status, the option changes and the catalog changelog since your version.
 - Python: `fb upgrade` never runs or edits `uv.lock` / `poetry.lock`. When a `pyproject.toml` changes, `UPGRADE.md`
   names the command that refreshes the lockfile (`uv lock` or `poetry lock`, then `uv sync` / `poetry install`): run

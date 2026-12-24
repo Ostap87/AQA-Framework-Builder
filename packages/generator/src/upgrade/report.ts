@@ -22,7 +22,7 @@ export interface UpgradeReportMeta {
 
 const SECTIONS: { status: UpgradeStatus; title: string; help: string }[] = [
   { status: 'conflict', title: 'Conflicts', help: 'Resolve the `<<<<<<< yours` / `=======` / `>>>>>>> generated` blocks and remove every marker line (a file that still has one is not merged). Where a `.fb-new` file is listed, take what you need from it by hand and delete the `.fb-new` file when you are done.' },
-  { status: 'side-file', title: 'Kept, new version next to it', help: 'Your file differs and there was no original generation to merge with, or the `.fb-new` file of an earlier upgrade is still there: compare it with the `.fb-new` file, take what you need, delete the `.fb-new` file when you are done. `fb upgrade` lists the file until then.' },
+  { status: 'side-file', title: 'Kept, new version next to it', help: 'Your file differs and was not merged, because there was no original generation to merge with, the `.fb-new` file of an earlier upgrade is still there, or (where it says so) the file was changed after the upgrade was interrupted: compare it with the `.fb-new` file, take what you need, delete the `.fb-new` file when you are done. `fb upgrade` lists the file until then.' },
   { status: 'merged', title: 'Merged', help: 'Your changes and the generator\'s changes were combined without conflicts; review the diff.' },
   { status: 'updated', title: 'Updated', help: 'You had not changed these files; they now hold the new generation.' },
   { status: 'added', title: 'Added', help: 'New files of the generation.' },
@@ -75,6 +75,7 @@ export function renderUpgradeReport(plan: UpgradePlan, meta: UpgradeReportMeta):
       const extra = [
         entry.conflicts ? `${entry.conflicts} conflict${entry.conflicts === 1 ? '' : 's'}` : '',
         entry.sideFile ? `new version: \`${entry.sideFile}\`` : '',
+        entry.changedSince ? 'changed after the upgrade was interrupted, so not merged again' : '',
       ].filter(Boolean);
       out.push(`- \`${entry.path}\`${extra.length ? ` (${extra.join('; ')})` : ''}`);
     }

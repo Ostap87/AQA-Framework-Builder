@@ -52,16 +52,21 @@ export async function readProjectFile(root: string, path: string): Promise<FileC
 
 /** A write or delete that failed after the changes had begun: some files may be changed, the stamp is not. */
 export class ApplyError extends Error {
-  constructor(action: UpgradeAction, cause: unknown) {
+  /** How many writes and deletes this run had finished before. */
+  readonly applied: number;
+
+  constructor(action: UpgradeAction, cause: unknown, applied: number) {
     super(`Could not ${action.kind} "${action.path}": ${errorText(cause)}`, { cause });
     this.name = 'ApplyError';
+    this.applied = applied;
   }
 }
 
+const quoted = (paths: readonly string[]) => paths.map((path) => `"${path}"`).join(', ');
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** One fixed name per target, so killed runs leave at most one such file and the next run removes it. */
-const TEMP_SUFFIX = '.fb-tmp';
+/** One fixed name per target, so a killed run leaves at most one such file and the run that resumes it removes it. */
+const TEMP_SUFFIX = '.fb-upgrade-tmp';
 
 /** Virus scanners and indexers hold a file open for a moment on Windows; a rename over it then fails with these. */
 const BUSY = ['EPERM', 'EACCES', 'EBUSY'];
@@ -83,10 +88,14 @@ async function replaceFile(target: string, content: FileContent, mode?: number):
   const temporary = `${target}${TEMP_SUFFIX}`;
   await mkdir(dirname(target), { recursive: true });
   const wanted = mode ?? (await stat(target).catch(() => undefined))?.mode;
-  // Removed first and created anew, so a link with this name is not written through.
-  await rm(temporary, { force: true });
   try {
+    // Never an existing file: it would not be ours, or a link would be written through.
     await writeFile(temporary, content, { flag: 'wx' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') await rm(temporary, { force: true }).catch(() => {});
+    throw error;
+  }
+  try {
     if (wanted !== undefined) {
       try {
         await chmod(temporary, wanted & 0o7777);
@@ -107,42 +116,76 @@ export interface UpgradeWork {
   stamp: UpgradeWrite;
   /** The text of the journal (journal.ts). */
   journal: string;
-  /** Paths an interrupted run may have left a temporary file for, besides those of `actions`. */
-  stale?: readonly string[];
+  /** Resuming: the paths in the journal of the interrupted run, which may have left a temporary file for them. */
+  interrupted?: readonly string[];
+}
+
+/** What is at `target`; a path below a file counts as missing. */
+async function kindOf(target: string): Promise<'missing' | 'folder' | 'file'> {
+  try {
+    return (await lstat(target)).isDirectory() ? 'folder' : 'file';
+  } catch (error) {
+    if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) return 'missing';
+    throw error;
+  }
 }
 
 /**
  * Checks every target, writes the journal, applies the actions, replaces the stamp and removes the journal, in this
- * order. An error before the first change says that nothing was changed; a later one is an ApplyError, and the journal
- * stays for the next run. Returns whether the journal could be removed.
+ * order. An error before the first change says so; a later one is an ApplyError, and the journal stays for the next
+ * run. Returns whether the journal could be removed.
  */
 export async function applyActions(root: string, work: UpgradeWork): Promise<boolean> {
-  const { actions, stamp, journal, stale = [] } = work;
-  const targets = new Map<UpgradeAction, string>();
-  for (const action of [...actions, stamp]) targets.set(action, await safeTarget(root, action.path));
-  const leftovers: string[] = [];
-  for (const path of stale) leftovers.push(await safeTarget(root, path));
+  const { actions, stamp, journal, interrupted } = work;
+  const unchanged =
+    interrupted === undefined
+      ? 'Nothing was changed.'
+      : `This run changed nothing; the project is still half upgraded, so keep ${JOURNAL_PATH} and run the same command again.`;
+  const targets = new Map<string, string>();
+  for (const { path } of [...actions, stamp]) targets.set(path, await safeTarget(root, path));
   const journalTarget = await safeTarget(root, JOURNAL_PATH);
-  try {
-    await access(targets.get(stamp)!, constants.W_OK);
-  } catch (error) {
-    throw new Error(`${stamp.path} is not writable (${errorText(error)}). Nothing was changed.`, { cause: error });
+
+  // A rename replaces a read-only file on Linux and macOS, and a delete removes one anywhere, so ask first.
+  const readOnly: string[] = [];
+  for (const [path, target] of [...targets, [JOURNAL_PATH, journalTarget] as const]) {
+    if ((await kindOf(target)) !== 'file') continue;
+    await access(target, constants.W_OK).catch(() => readOnly.push(path));
   }
-  try {
-    await replaceFile(journalTarget, journal);
-  } catch (error) {
-    throw new Error(`Could not write "${JOURNAL_PATH}": ${errorText(error)}. Nothing was changed.`, { cause: error });
+  if (readOnly.length) {
+    throw new Error(`The upgrade must change read-only files, make them writable first: ${quoted(readOnly)}. ${unchanged}`);
   }
 
-  for (const target of [...leftovers, ...targets.values()]) await rm(`${target}${TEMP_SUFFIX}`, { force: true }).catch(() => {});
+  // Temporary files of the interrupted run (and of its journal) are ours; any other file with such a name is not.
+  const stale = [`${journalTarget}${TEMP_SUFFIX}`];
+  const ours = new Set(interrupted === undefined ? [] : [...interrupted, stamp.path]);
+  for (const path of ours) stale.push(`${await safeTarget(root, path)}${TEMP_SUFFIX}`);
+  const taken: string[] = [];
+  for (const path of new Set([JOURNAL_PATH, ...ours, ...targets.keys()])) {
+    const kind = await kindOf(`${await safeTarget(root, path)}${TEMP_SUFFIX}`);
+    if (kind === 'folder' || (kind === 'file' && path !== JOURNAL_PATH && !ours.has(path))) taken.push(`${path}${TEMP_SUFFIX}`);
+  }
+  if (taken.length) {
+    throw new Error(`The upgrade needs these names for temporary files, move or delete them first: ${quoted(taken)}. ${unchanged}`);
+  }
+
+  try {
+    await rm(stale[0]!, { force: true });
+    await replaceFile(journalTarget, journal);
+  } catch (error) {
+    throw new Error(`Could not write "${JOURNAL_PATH}": ${errorText(error)}. ${unchanged}`, { cause: error });
+  }
+  for (const temporary of stale) await rm(temporary, { force: true }).catch(() => {});
+
+  let applied = 0;
   for (const action of [...actions, stamp]) {
-    const target = targets.get(action)!;
+    const target = targets.get(action.path)!;
     try {
       if (action.kind === 'delete') await unlink(target);
       else await replaceFile(target, action.content, action.mode);
     } catch (error) {
-      throw new ApplyError(action, error);
+      throw new ApplyError(action, error, applied);
     }
+    applied++;
   }
   return removeJournal(root);
 }

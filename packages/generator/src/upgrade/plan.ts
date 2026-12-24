@@ -37,12 +37,29 @@ export type UpgradeStatus =
   /** No longer generated but changed by you: left as is. */
   | 'no-longer-generated'
   /**
-   * Your file differs and there is no base to merge with, or the `.fb-new` file of an earlier upgrade is still next to
-   * it: left as is, the generated version written next to it.
+   * Your file differs and there is no base to merge with, the `.fb-new` file of an earlier upgrade is still next to
+   * it, or it was changed after an interruption: left as is, the generated version written next to it.
    */
   | 'side-file'
   /** framework-builder.json: always rewritten. */
   | 'stamp';
+
+/** Every status; a Record, so that a new one cannot be forgotten here. */
+const STATUS_SET: Record<UpgradeStatus, true> = {
+  current: true,
+  updated: true,
+  added: true,
+  merged: true,
+  conflict: true,
+  kept: true,
+  'deleted-by-you': true,
+  removed: true,
+  'no-longer-generated': true,
+  'side-file': true,
+  stamp: true,
+};
+export const isUpgradeStatus = (value: unknown): value is UpgradeStatus =>
+  typeof value === 'string' && Object.hasOwn(STATUS_SET, value);
 
 export interface UpgradeEntry {
   path: string;
@@ -51,6 +68,8 @@ export interface UpgradeEntry {
   sideFile?: string;
   /** Number of conflicting regions (text conflicts). */
   conflicts?: number;
+  /** The file was changed after an upgrade was interrupted, so the resumed run did not merge it. */
+  changedSince?: boolean;
 }
 
 export interface UpgradeWrite {
@@ -77,6 +96,11 @@ export interface UpgradeInput {
   sideFiles?: ReadonlySet<string>;
   /** Resuming an interrupted upgrade: the paths it finished, with the entries it planned. They get no action. */
   done?: ReadonlyMap<string, UpgradeEntry>;
+  /**
+   * Resuming: files changed after the interruption, maybe on top of what the upgrade had written. Merging could apply a
+   * change twice, so while such a file differs from THEIRS it is left alone and THEIRS is written next to it.
+   */
+  changedSince?: ReadonlySet<string>;
 }
 
 export interface UpgradePlan {
@@ -180,7 +204,9 @@ export function planUpgrade(input: UpgradeInput): UpgradePlan {
         continue;
       }
       // A .fb-new file still there means the user has not decided yet, also when the stamp (and so BASE) has moved on.
-      const undecided = input.sideFiles?.has(path) ?? false;
+      const changedSince = input.changedSince?.has(path) ?? false;
+      const undecided = changedSince || (input.sideFiles?.has(path) ?? false);
+      const why = changedSince ? { changedSince } : {};
       if (b !== undefined && !undecided && equivalent(o, b.content)) {
         write(path, styled(t.content, o), t.mode);
         entries.push({ path, status: 'updated' });
@@ -191,11 +217,11 @@ export function planUpgrade(input: UpgradeInput): UpgradePlan {
         // Never merged again (the markers would nest). Unless the generation stayed the same, it goes next to the
         // file: the stamp moves on, so the next run could not tell what the file lacks.
         const beside = undecided || b === undefined || !equivalent(b.content, t.content);
-        entries.push({ path, status: 'conflict', conflicts, ...(beside ? { sideFile: sideFile(path, t.content, t.mode) } : {}) });
+        entries.push({ path, status: 'conflict', conflicts, ...(beside ? { sideFile: sideFile(path, t.content, t.mode) } : {}), ...why });
         continue;
       }
       if (b === undefined || undecided) {
-        entries.push({ path, status: 'side-file', sideFile: sideFile(path, t.content, t.mode) });
+        entries.push({ path, status: 'side-file', sideFile: sideFile(path, t.content, t.mode), ...why });
         continue;
       }
       if (equivalent(b.content, t.content)) {
