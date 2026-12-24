@@ -18,10 +18,11 @@ through a socket or named pipe), they do not run in a container and the server v
   needs this checked again.
 - [x] A generator test per language, `packages/generator/test/generate-testcontainers-ports-*.test.ts`, red first.
 - [x] Live check of the published address of each kind of container before and after the change.
-- [ ] Live check of Ryuk in Python and TypeScript: address, clean-up after a killed run.
-- [ ] Byte identity of all harness combos against the base; `cs-*` without differences.
-- [ ] Harness of the changed combos with `HARNESS_DOCKER=1`.
-- [ ] QA and an independent security review.
+- [x] Live check of Ryuk in Python and TypeScript: address, clean-up after a killed run.
+- [x] Byte identity of all harness combos against the base; `cs-*` without differences.
+
+The harness of the changed combos with `HARNESS_DOCKER=1`, the QA verdict and the verdict of the independent security
+review are conditions of the merge; their results are in the pull request.
 
 ## Not in this plan
 
