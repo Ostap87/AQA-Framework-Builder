@@ -151,7 +151,8 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     // Cached: publish_port and container_host always agree (R-P343).
     expect(runtime).toContain('@cache\ndef _local_engine() -> bool:');
     expect(runtime).toContain('if ":" in host and not host.startswith("["):\n        host = f"[{host}]"');
-    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient, get_docker_host\n');
+    // The address docker-py connects to decides, not the spelling of DOCKER_HOST (R-P816).
+    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient\n');
   });
 
   it('masks the access token in reprs, also inside the storage state, and proves it with a failing test', () => {
@@ -563,6 +564,15 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(readme).toContain('follows the rules of the token endpoint (call it with `allow_redirects=False`)');
     expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
+  });
+
+  it('the stub reads the body of every POST before it answers, also of a redirect and a 404 (R-P818)', () => {
+    const tree = gen({ infrastructure: ['generic-oidc'] });
+    const post = /def do_POST\(self\) -> None:\n([\s\S]*?)\n\n/.exec(text(tree, `src/${PKG}/auth/oidc_stub.py`))?.[1] ?? '';
+    expect(post).toContain('"/redirect-token"');
+    expect(post).toContain('self._json(404, {})');
+    expect(post.match(/self\.rfile\.read\(/g)).toHaveLength(1);
+    expect(post.indexOf('self.rfile.read(')).toBeLessThan(post.indexOf('if self.path'));
   });
 
   it('Vault: https or localhost, no redirect, the BUSL-1.1 licence in the README; AWS: no botocore debug log', () => {
