@@ -17,3 +17,5 @@ export function nothingToRun(
   shard: Shard | undefined,
   requireAll: boolean,
 ): { error: string } | { note: string } | undefined;
+/** The combo names of HARNESS_COMBOS (separated by whitespace); none when it is unset or blank. */
+export function combosFromEnv(value: string | undefined): string[];

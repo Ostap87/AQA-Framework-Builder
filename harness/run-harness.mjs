@@ -24,6 +24,8 @@
 //   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Ubuntu and the
 //   Windows job in two this way (R-P671). A shard with no combo prints a note and exits 0, or FAILs (exit code 1)
 //   with HARNESS_REQUIRE_ALL=1; an empty combo list always FAILs (R-P668).
+// - Combo list (Z3-10): the names given as arguments; without arguments the names in HARNESS_COMBOS (separated by
+//   whitespace; unset or empty: every combo). An unknown name FAILs either way.
 // - An invalid HARNESS_COMBO_TIMEOUT_MINUTES or HARNESS_SHARD stops the harness before it runs anything, with a one-line
 //   error and exit code 2 (R-P662).
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
@@ -228,7 +230,7 @@ import {
   withPythonPackageManager,
 } from './python-combo.mjs';
 import { assetsPackagesFolder, auditAssets } from './nuget-licence-audit.mjs';
-import { nothingToRun, parseShard, shardCombos } from './shard.mjs';
+import { combosFromEnv, nothingToRun, parseShard, shardCombos } from './shard.mjs';
 import { comboTimeoutMinutes, createComboGuard, currentGuard, probeSync, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -1645,7 +1647,9 @@ async function main() {
     return 2;
   }
   const available = allCombos();
-  const requested = process.argv.slice(2);
+  // Z3-10: without names on the command line, HARNESS_COMBOS (names separated by whitespace) is the list: the plan job
+  // of ci.yml passes the affected combos this way, past the command-line limit of cmd.exe behind `npm run`.
+  const requested = process.argv.length > 2 ? process.argv.slice(2) : combosFromEnv(process.env.HARNESS_COMBOS);
   const unknown = requested.filter((n) => !available.includes(n));
   if (unknown.length > 0) {
     console.error(`Unknown combo(s): ${unknown.join(', ')}. Available: ${available.join(', ')}`);
