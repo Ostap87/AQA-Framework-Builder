@@ -43,7 +43,9 @@ public sealed class KafkaTopic : IAsyncDisposable
     /// <summary>
     /// Creates a topic with one partition and the broker's default replication factor. If the test is cancelled or
     /// the request fails or times out, the topic is deleted again before the error is rethrown; when that cannot be
-    /// confirmed, the error names the topic, so it can be deleted by hand.
+    /// confirmed, the error names the topic, so it can be deleted by hand. With an unreachable broker this takes a while:
+    /// up to 30 s to create, then up to 35 s for the broker's answer and 35 s for the delete, plus the client's start-up
+    /// (about 60 s was seen). In CI, check that the broker is reachable before the tests rather than shorten these waits.
     /// </summary>
     public static async Task<KafkaTopic> CreateAsync(string bootstrapServers, string prefix, CancellationToken cancellationToken = default)
     {
