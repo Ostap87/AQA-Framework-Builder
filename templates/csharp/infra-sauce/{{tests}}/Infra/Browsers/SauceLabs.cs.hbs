@@ -114,7 +114,7 @@ public static class SauceLabs
             using var answer = await client.SendAsync(request, cancellationToken);
             if (answer.StatusCode != HttpStatusCode.SeeOther)
             {
-                var endpoint = WsEndpoint(url, answer.StatusCode, await answer.Content.ReadAsStringAsync(cancellationToken));
+                var endpoint = WsEndpoint(url, answer.StatusCode, await answer.Content.ReadAsStringAsync(cancellationToken), environment);
                 return (endpoint, new BrowserTypeConnectOptions { Timeout = TimeoutSeconds * 1000 });
             }
             if (clock.GetUtcNow() >= deadline)
@@ -133,7 +133,8 @@ public static class SauceLabs
         }
     }
 
-    private static string WsEndpoint(Uri url, HttpStatusCode status, string body)
+    // The answer of Sauce Labs may repeat the request: its message goes out masked (CloudBrowser.Masked).
+    private static string WsEndpoint(Uri url, HttpStatusCode status, string body, Func<string, string?> environment)
     {
         JsonElement fields = default;
         try
@@ -154,11 +155,11 @@ public static class SauceLabs
         if (status != HttpStatusCode.OK)
         {
             var message = Field("message") is { Length: > 0 } text ? text : body.Length > 0 ? body[..Math.Min(body.Length, 300)] : "no message";
-            throw new InvalidOperationException($"Sauce Labs gave no browser: {message} (HTTP {(int)status} from {url})");
+            throw new InvalidOperationException(CloudBrowser.Masked($"Sauce Labs gave no browser: {message} (HTTP {(int)status} from {url})", environment));
         }
         return Field("wsEndpoint") is { } endpoint && Uri.TryCreate(endpoint, UriKind.Absolute, out var ws) && ws.Scheme == Uri.UriSchemeWss
             ? endpoint
-            : throw new InvalidOperationException($"Sauce Labs answered no wss:// wsEndpoint ({url}).");
+            : throw new InvalidOperationException(CloudBrowser.Masked($"Sauce Labs answered no wss:// wsEndpoint ({url}).", environment));
     }
 {{/if}}
 {{#if cs.selenium}}
