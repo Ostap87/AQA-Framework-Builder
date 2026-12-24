@@ -19,7 +19,8 @@ details:
     environment variables (never from the settings files), and a smoke test checks the preset with fake values, so no
     account is needed to build the project. The BrowserStack SDK (browserstack.yml) is not generated. The hub URL is
     not written into the project (the README shows https://hub-cloud.browserstack.com/wd/hub); the factory sends the
-    key only over https to a *.browserstack.com host and rejects credentials in the URL. With MOBILE_CLOUD_STATUS=1
+    key only over https to hub-cloud.browserstack.com or hub.browserstack.com, does not follow redirects and rejects
+    credentials in the URL. With MOBILE_CLOUD_STATUS=1
     the device test reports passed or failed (setSessionStatus). Commercial service with a free trial. When
     not: you run devices yourself, or your company already uses another device cloud.
   uk: >-
@@ -29,7 +30,8 @@ details:
     лише зі змінних середовища (ніколи з файлів налаштувань), а smoke-тест перевіряє набір із фіктивними значеннями, тож
     для збирання проєкту обліковий запис не потрібен. BrowserStack SDK (browserstack.yml) не генерується. URL хаба не
     записується в проєкт (README показує https://hub-cloud.browserstack.com/wd/hub); фабрика надсилає ключ лише через
-    https на хост *.browserstack.com і відхиляє облікові дані в URL. З MOBILE_CLOUD_STATUS=1 тест на пристрої
+    https на hub-cloud.browserstack.com або hub.browserstack.com, не виконує переспрямувань і відхиляє облікові
+    дані в URL. З MOBILE_CLOUD_STATUS=1 тест на пристрої
     повідомляє результат (setSessionStatus). Комерційний сервіс із пробним періодом. Коли не
     підходить: ви тримаєте пристрої самі або компанія вже користується іншою хмарою пристроїв.
 status: active

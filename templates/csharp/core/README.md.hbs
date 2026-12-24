@@ -364,35 +364,53 @@ lands in the repository:
 {{/if}}
 
 {{#if cs.mobileCloud}}
-The cloud credentials go in the variables above, never in `APPIUM_URL`: with `MOBILE_CLOUD` set, `MobileDriverFactory`
-accepts only an https URL of the vendor's hub, so the key is never sent anywhere else, and no error message shows the
-URL. Examples (no credentials in the URL):
+The cloud credentials go in the variables above, never in `APPIUM_URL`. With `MOBILE_CLOUD` set, `MobileDriverFactory`
+guarantees this much:
+
+- `APPIUM_URL` must be one of the vendor's documented hubs below: https, the default port, no user info, query or
+  fragment. Anything else is rejected before a request is sent, and the error does not show the URL.
+- The session goes through `Mobile/MobileCommandExecutor.cs`. It does not follow redirects (a 3xx answer fails the
+  command, so the capabilities with the key go to that hub only), it does not log request or response bodies, and it
+  silences Selenium's Debug log of the commands and responses.
+- The errors of the transport and of the session start are masked: every URL and both credentials are replaced. Any
+  other text that the server writes into its error is shown as it is.
+
+Not covered: Appium's direct connect (a session URL proposed by the server) and its `X-Idempotency-Key` header are not
+used, and what your own code logs or reports (see `MobileCloudStatus` below) is up to you. Hubs (no credentials in the
+URL):
 
 | Device cloud | `APPIUM_URL` | `MOBILE_APP` |
 | --- | --- | --- |
 {{#if has.browserstack}}
-| BrowserStack App Automate | `https://hub-cloud.browserstack.com/wd/hub` (any `*.browserstack.com` hub) | `bs://<app-id>`, the `app_url` that the upload returns: `curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@app.apk"` |
+| BrowserStack App Automate | `https://hub-cloud.browserstack.com/wd/hub` or `https://hub.browserstack.com/wd/hub` | `bs://<app-id>`, the `app_url` that the upload returns: `curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@app.apk"` |
 {{/if}}
 {{#if has.sauceLabs}}
-| Sauce Labs | the data centre of the account: `https://ondemand.us-west-1.saucelabs.com/wd/hub`, `https://ondemand.eu-central-1.saucelabs.com/wd/hub` or `https://ondemand.us-east-4.saucelabs.com/wd/hub` (no virtual devices there) | an app of Sauce Storage: `storage:filename=app.apk` or `storage:<file-id>` |
+| Sauce Labs | the data centre of the account: `https://ondemand.us-west-1.saucelabs.com/wd/hub`, `https://ondemand.eu-central-1.saucelabs.com/wd/hub`, `https://ondemand.us-east-4.saucelabs.com/wd/hub` or `https://ondemand.asia-south-2.saucelabs.com/wd/hub` (no virtual devices in the last two) | an app of Sauce Storage: `storage:filename=app.apk` or `storage:<file-id>` |
 {{/if}}
 
 {{#unless cs.reqnroll}}
 With `MOBILE_CLOUD_STATUS=1` the device test reports its result:{{#if has.browserstack}} BrowserStack's `setSessionStatus`{{/if}}{{#if has.sauceLabs}} Sauce Labs' `sauce:job-result` (the reason as
 `sauce:context`){{/if}}. Without it the dashboard shows only that the session ended. Call
 `MobileCloudStatus.Report(driver, config, passed, reason)` the same way in the tests you add: the reason is cut to one
-line of 256 characters, without the credentials; a failure to report is ignored.
+line of 256 characters, without the credentials; a failure to report is ignored. Pass a fixed text (as the device test
+does), not an exception message: only the credentials and URL user info are removed, and the vendor's dashboard shows
+the rest.
 {{/unless}}
 {{#if cs.reqnroll}}
 `MobileCloudStatus.Report(driver, config, passed, reason)` reports the result of the steps you add (with
-`MOBILE_CLOUD_STATUS=1`): the reason is cut to one line of 256 characters, without the credentials.
+`MOBILE_CLOUD_STATUS=1`): the reason is cut to one line of 256 characters, without the credentials. Pass a fixed text,
+not an exception message: only the credentials and URL user info are removed, and the vendor's dashboard shows the rest.
 {{/if}}
 {{else}}
-A URL with credentials (`user:key@host`) is rejected, and no error message shows the URL.
+A URL with credentials (`user:key@host`) is rejected, and no error message shows the URL. The session goes through
+`Mobile/MobileCommandExecutor.cs`, which does not follow redirects, does not log request or response bodies and masks the
+URLs in its errors; Appium's direct connect and `X-Idempotency-Key` header are not used.
 {{/if}}
 
 {{#unless cs.reqnroll}}
-The setup tests (category `Smoke`) check the capabilities, the URL rules and the redaction of secrets without a device.
+The setup tests (category `Smoke`) check the capabilities, the URL rules and the redaction of secrets without a device;
+two of them start a session against a local fake hub (127.0.0.1) to check that a redirect is not followed and that the
+errors are masked.
 The device test (category `Mobile`) is opt-in: with `RUN_MOBILE=1` and `APPIUM_URL` it starts a session and checks that
 the Appium server returned a session id; otherwise it is skipped, so a plain `dotnet test` never opens a device{{#if cs.mobileCloud}} or a
 paid device cloud{{/if}} session:

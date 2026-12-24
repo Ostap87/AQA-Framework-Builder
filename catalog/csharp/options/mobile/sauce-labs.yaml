@@ -15,7 +15,8 @@ details:
   en: >-
     Why chosen: real devices and emulators in the cloud through a plain Appium session; the capabilities only add the
     sauce:options vendor block with username and accessKey. The endpoint depends on the data center, for example
-    https://ondemand.us-west-1.saucelabs.com/wd/hub; set it as APPIUM_URL. The factory sends the key only over https to an ondemand.*.saucelabs.com host and
+    https://ondemand.us-west-1.saucelabs.com/wd/hub; set it as APPIUM_URL. The factory sends the key only over https to a documented hub
+    ondemand.<region>.saucelabs.com (us-west-1, us-east-4, eu-central-1, asia-south-2), does not follow redirects and
     rejects credentials in the URL; with MOBILE_CLOUD_STATUS=1 the device test reports passed or failed
     (sauce:job-result). The credentials are read only from environment variables, and a smoke test checks the preset with fake values, so no account is needed to build the
     project. Commercial service with a free trial. When not: you run devices yourself, or your company already uses
@@ -23,7 +24,8 @@ details:
   uk: >-
     Чому обирають: реальні пристрої й емулятори в хмарі через звичайну сесію Appium; capabilities лише додають блок
     постачальника sauce:options з username і accessKey. Адреса залежить від дата-центру, наприклад
-    https://ondemand.us-west-1.saucelabs.com/wd/hub; задайте її як APPIUM_URL. Фабрика надсилає ключ лише через https на хост ondemand.*.saucelabs.com і
+    https://ondemand.us-west-1.saucelabs.com/wd/hub; задайте її як APPIUM_URL. Фабрика надсилає ключ лише через https на задокументований хаб
+    ondemand.<регіон>.saucelabs.com (us-west-1, us-east-4, eu-central-1, asia-south-2), не виконує переспрямувань і
     відхиляє облікові дані в URL; з MOBILE_CLOUD_STATUS=1 тест на пристрої повідомляє результат (sauce:job-result).
     Облікові дані читаються лише зі змінних середовища, а smoke-тест перевіряє набір із фіктивними значеннями, тож для збирання проєкту обліковий запис не
     потрібен. Комерційний сервіс із пробним періодом. Коли не підходить: ви тримаєте пристрої самі або компанія вже

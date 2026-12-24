@@ -1,0 +1,58 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Appium Android Nunit Single",
+    "artifactId": "cs-appium-android-nunit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csappiumandroidnunitsingle",
+    "version": "0.1.0",
+    "description": "Appium for Android with a local Appium server (no cloud preset) on NUnit, mobile tests only",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [],
+    "mobile": [
+      "appium-android"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

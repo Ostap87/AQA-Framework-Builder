@@ -1,3 +1,4 @@
+using System.Text.Json;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 {{#if has.appiumAndroid}}
@@ -23,21 +24,52 @@ public static class MobileDriverFactory
 
     public static AppiumDriver Create() => Create(MobileConfig.FromEnvironment());
 
+    /// <summary>
+    /// Starts the session at APPIUM_URL (<see cref="ServerUrl"/>) through <see cref="MobileCommandExecutor"/>: no redirect
+    /// is followed and no error shows the URL{{#if cs.mobileCloud}} or the cloud credentials{{/if}}.
+    /// </summary>
     public static AppiumDriver Create(MobileConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        var server = ServerUrl(config);
-        var options = MobileCapabilities.Build(config);
-        AppiumDriver driver = config.Platform switch
+        return Create(config, new MobileCommandExecutor(ServerUrl(config), CommandTimeout, config));
+    }
+
+    /// <summary>
+    /// Starts the session through <paramref name="executor"/>, which the driver then owns (also when the start fails).
+    /// The URL of the executor is used as it is: <see cref="Create(MobileConfig)"/> is the one that checks APPIUM_URL.
+    /// </summary>
+    public static AppiumDriver Create(MobileConfig config, MobileCommandExecutor executor)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(executor);
+        AppiumDriver driver;
+        try
         {
+            var options = MobileCapabilities.Build(config);
+            driver = config.Platform switch
+            {
 {{#if has.appiumAndroid}}
-            "android" => new AndroidDriver(server, options, CommandTimeout),
+                "android" => new AndroidDriver(executor, options),
 {{/if}}
 {{#if has.appiumIos}}
-            "ios" => new IOSDriver(server, options, CommandTimeout),
+                "ios" => new IOSDriver(executor, options),
 {{/if}}
-            _ => throw new ArgumentException($"Unsupported mobile platform \"{config.Platform}\"", nameof(config)),
-        };
+                _ => throw new ArgumentException($"Unsupported mobile platform \"{config.Platform}\"", nameof(config)),
+            };
+        }
+        catch (Exception e) when (e is WebDriverException or InvalidOperationException or HttpRequestException
+            or OperationCanceledException or JsonException)
+        {
+            executor.Dispose();
+            // The server's own message may echo the session request (capabilities{{#if cs.mobileCloud}} with the credentials{{/if}}) or its URL;
+            // Selenium raises some of its errors (session not created) as InvalidOperationException.
+            throw new WebDriverException($"The Appium session was not started ({e.GetType().Name}): {config.Masked(e.Message)}");
+        }
+        catch
+        {
+            executor.Dispose();
+            throw;
+        }
         try
         {
             driver.Manage().Timeouts().ImplicitWait = ElementTimeout;
@@ -55,8 +87,10 @@ public static class MobileDriverFactory
     /// The Appium server URL. It fails with a message naming APPIUM_URL, never showing the URL itself, when the URL is
     /// missing, not an absolute http(s) URL or carries credentials (user:key@host): those belong in environment variables.
 {{#if cs.mobileCloud}}
-    /// With a device cloud (MOBILE_CLOUD), the credentials go to that host only: it must be an https URL of the vendor
-    /// (*.browserstack.com for BrowserStack, ondemand.*.saucelabs.com for Sauce Labs).
+    /// With a device cloud (MOBILE_CLOUD), the credentials go to that hub only: it must be an https URL, on the default port
+    /// and without query or fragment, of one of the vendor's documented hubs ({{#if has.browserstack}}hub-cloud.browserstack.com or
+    /// hub.browserstack.com for BrowserStack{{#if has.sauceLabs}}; {{/if}}{{/if}}{{#if has.sauceLabs}}ondemand.&lt;region&gt;.saucelabs.com for Sauce Labs, regions
+    /// us-west-1, us-east-4, eu-central-1 and asia-south-2{{/if}}).
 {{/if}}
     /// </summary>
     public static Uri ServerUrl(MobileConfig config)
@@ -85,43 +119,62 @@ public static class MobileDriverFactory
     }
 {{#if cs.mobileCloud}}
 
-    /// <summary>Sends the device cloud credentials only over https and only to the vendor's own hosts.</summary>
+    /// <summary>The documented hubs of each device cloud: the only hosts its credentials are sent to.</summary>
+    private static readonly Dictionary<string, string[]> CloudHubs = new(StringComparer.Ordinal)
+    {
+{{#if has.browserstack}}
+        ["browserstack"] = ["hub-cloud.browserstack.com", "hub.browserstack.com"],
+{{/if}}
+{{#if has.sauceLabs}}
+        ["sauce-labs"] =
+        [
+            "ondemand.us-west-1.saucelabs.com",
+            "ondemand.us-east-4.saucelabs.com",
+            "ondemand.eu-central-1.saucelabs.com",
+            "ondemand.asia-south-2.saucelabs.com",
+        ],
+{{/if}}
+    };
+
+    /// <summary>Sends the device cloud credentials only over https and only to one of the vendor's documented hubs.</summary>
     private static void CheckCloudHost(string cloud, Uri server)
     {
         if (cloud == "none")
         {
             return;
         }
-        var host = server.IdnHost;
-        var allowed = cloud switch
-        {
-{{#if has.browserstack}}
-            "browserstack" => host.EndsWith(".browserstack.com", StringComparison.OrdinalIgnoreCase),
-{{/if}}
-{{#if has.sauceLabs}}
-            "sauce-labs" => host.StartsWith("ondemand.", StringComparison.OrdinalIgnoreCase)
-                && host.EndsWith(".saucelabs.com", StringComparison.OrdinalIgnoreCase),
-{{/if}}
-            _ => throw new ArgumentException(
-                $"Unsupported device cloud \"{cloud}\" (MOBILE_CLOUD): use none{{#if has.browserstack}} or browserstack{{/if}}{{#if has.sauceLabs}} or sauce-labs{{/if}}", nameof(cloud)),
-        };
-        if (!allowed || server.Scheme != Uri.UriSchemeHttps)
+        if (!CloudHubs.TryGetValue(cloud, out var hubs))
         {
             throw new ArgumentException(
-                $"APPIUM_URL must be an https URL of the {cloud} hub (host {host} is not one): the device cloud credentials are "
-                + "sent to that host only. See the README, section \"Mobile tests\", for the hub URLs.", nameof(server));
+                $"Unsupported device cloud \"{cloud}\" (MOBILE_CLOUD): use none{{#if has.browserstack}} or browserstack{{/if}}{{#if has.sauceLabs}} or sauce-labs{{/if}}", nameof(cloud));
+        }
+        var allowed = server.Scheme == Uri.UriSchemeHttps
+            && server.IsDefaultPort
+            && server.Query.Length == 0
+            && server.Fragment.Length == 0
+            && hubs.Contains(server.IdnHost, StringComparer.OrdinalIgnoreCase);
+        if (!allowed)
+        {
+            throw new ArgumentException(
+                $"APPIUM_URL must be an https URL of the {cloud} hub ({string.Join(" or ", hubs)}, default port, no query or "
+                + "fragment; the URL is not shown): the device cloud credentials are sent to that hub only. See the README, "
+                + "section \"Mobile tests\", for the hub URLs.", nameof(server));
         }
     }
 {{/if}}
 
-    /// <summary>Ends a session whose set-up failed; a failure here must not hide the error that made it fail.</summary>
+    /// <summary>
+    /// Ends a session whose set-up failed. Clean-up must never replace the error that made it fail, so the errors a gone
+    /// session or a broken answer can raise here (WebDriver, HTTP, timeout, JSON, disposed) are dropped.
+    /// </summary>
     private static void QuietlyQuit(AppiumDriver driver)
     {
         try
         {
             driver.Dispose();
         }
-        catch (Exception e) when (e is WebDriverException or HttpRequestException or InvalidOperationException)
+        catch (Exception e) when (e is WebDriverException or HttpRequestException or InvalidOperationException
+            or OperationCanceledException or JsonException)
         {
             // The session may be gone already; the set-up error is the one to report.
         }
