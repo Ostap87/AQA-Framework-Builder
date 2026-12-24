@@ -55,14 +55,22 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "dependency-audit",
+      "zap"
     ]
   },
   "preset": "finance",
   "expect": {
-    "smokeTestsMin": 5,
-    "smokeTestsMax": 5,
-    "fullTestsMin": 9,
-    "fullTestsMax": 9,
-    "fullRunExceedsSmoke": true
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true,
+    "scripts": [
+      "audit",
+      "security:zap"
+    ]
   }
 }

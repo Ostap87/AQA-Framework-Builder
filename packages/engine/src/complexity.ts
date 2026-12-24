@@ -15,17 +15,18 @@ export type ComplexityLevel = 'lean' | 'moderate' | 'heavy';
  * Npm and PyPI packages are coarser units than Maven artifacts (one package often replaces a BOM and several
  * artifacts), so TypeScript and Python score lower and get their own numbers from the same rule:
  * - Java: defaults 41 → lean ≤ 20; presets 48–59, median 51 → moderate ≤ 51 (defaults + 24 %; 8 of 14 presets moderate).
- * - TypeScript: defaults 26 → lean ≤ 13; presets 26–40, median 32.5 → moderate ≤ 32 (+23 %; 7 of 14 moderate).
+ * - TypeScript: defaults 26 → lean ≤ 13; presets 29–42, median 35 → moderate ≤ 35 (+35 %; 8 of 14 moderate; recounted in
+ *   R-YR7, when the presets got their non-functional checks).
  * - Python: defaults 21 → lean ≤ 10; presets 23–39, median 30 → moderate ≤ 30 (+43 %; 8 of 14 moderate).
  * - C# (plans 10a/10b, temporary): defaults 38 (10b adds Dependabot and Gitleaks to them) → lean ≤ 19. The catalog has
- *   no domain presets yet, so `moderate` ends at the defaults plus a quarter, the headroom of the Java and TypeScript
- *   defaults (+24 %, +23 %): ≤ 47. The fullest 10a selection (45) stays moderate, the fullest 10b one (several CI systems,
+ *   no domain presets yet, so `moderate` ends at the defaults plus a quarter, the headroom of the Java and (then)
+ *   TypeScript defaults (+24 %, +23 %): ≤ 47. The fullest 10a selection (45) stays moderate, the fullest 10b one (several CI systems,
  *   retries; 52) is heavy. Recount with the median of the presets once the C# catalog has them (R-T621).
  * The approximate build time of each level (`catalog/<language>/build-time.json`) is measured with these limits.
  */
 export const COMPLEXITY_LIMITS_BY_LANGUAGE: Readonly<Record<Language, { lean: number; moderate: number }>> = {
   java: { lean: 20, moderate: 51 },
-  typescript: { lean: 13, moderate: 32 },
+  typescript: { lean: 13, moderate: 35 },
   python: { lean: 10, moderate: 30 },
   csharp: { lean: 19, moderate: 47 },
 };

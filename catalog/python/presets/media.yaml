@@ -19,25 +19,25 @@ notes:
       Windows, на Xbox і смарт-ТВ; FairPlay — лише в Safari й на пристроях Apple.
   - en: >-
       Playwright's own Chromium, Firefox and WebKit builds have no Widevine, PlayReady or FairPlay, and Playwright
-      cannot drive branded Firefox or Safari, so the default Firefox and WebKit runs do not test Widevine, PlayReady or
+      cannot drive branded Firefox or Safari, so its default Firefox and WebKit runs do not test Widevine, PlayReady or
       FairPlay playback. Run Widevine checks in branded Chrome or Edge, PlayReady checks in Edge on Windows and FairPlay
-      checks in Safari on macOS or iOS, or use real devices, each with the DRM vendor's test licence server. For Chrome
-      or Edge, run pytest --browser chromium --browser-channel chrome (or msedge). Playwright's default argument
-      --disable-component-update can leave even branded Chrome and Edge without Widevine: for Widevine checks, add
-      "ignore_default_args": ["--disable-component-update"] to the dictionary that the browser_type_launch_args fixture
-      returns for chromium. Measure start-up time and rebuffering with the player's events or a real-device service, not
-      with unit tests.
+      checks in Safari on macOS or iOS, or use real devices, each with the DRM vendor's test licence server. If
+      Playwright drives the browser, run pytest --browser chromium --browser-channel chrome (or msedge) for Chrome or
+      Edge; Playwright's default argument --disable-component-update can leave even branded Chrome and Edge without
+      Widevine, so for Widevine checks add "ignore_default_args": ["--disable-component-update"] to the dictionary that
+      the browser_type_launch_args fixture returns for chromium. Measure start-up time and rebuffering with the player's
+      events or a real-device service, not with unit tests.
     uk: >-
       Власні збірки Chromium, Firefox і WebKit від Playwright не мають Widevine, PlayReady чи FairPlay, а Playwright не
-      може керувати фірмовими Firefox і Safari, тож прогони за замовчуванням у Firefox і WebKit не перевіряють
+      може керувати фірмовими Firefox і Safari, тож його прогони за замовчуванням у Firefox і WebKit не перевіряють
       відтворення з Widevine, PlayReady чи FairPlay. Перевірки Widevine запускайте у фірмових збірках (каналах) Chrome
       чи Edge, PlayReady — в Edge на Windows, FairPlay — у Safari на macOS чи iOS. Інший варіант — справжні пристрої.
-      Щоразу працюйте з тестовим сервером ліцензій постачальника DRM. Для Chrome чи Edge запускайте pytest --browser
-      chromium --browser-channel chrome (або msedge). Widevine може бути недоступним навіть у фірмових Chrome і Edge
-      через типовий аргумент Playwright --disable-component-update: для перевірок Widevine додайте
-      "ignore_default_args": ["--disable-component-update"] до словника, який фікстура browser_type_launch_args повертає
-      для chromium. Час запуску відтворення й повторну буферизацію вимірюйте за подіями плеєра або через сервіс із
-      реальними пристроями, а не за допомогою модульних тестів.
+      Щоразу працюйте з тестовим сервером ліцензій постачальника DRM. Якщо браузером керує Playwright, для Chrome чи
+      Edge запускайте pytest --browser chromium --browser-channel chrome (або msedge); Widevine може бути недоступним
+      навіть у фірмових Chrome і Edge через типовий аргумент Playwright --disable-component-update, тож для перевірок
+      Widevine додайте "ignore_default_args": ["--disable-component-update"] до словника, який фікстура
+      browser_type_launch_args повертає для chromium. Час запуску відтворення й повторну буферизацію вимірюйте за
+      подіями плеєра або через сервіс із реальними пристроями, а не за допомогою модульних тестів.
   - en: >-
       Smart TVs and set-top boxes (Tizen, webOS, Roku, tvOS) need the vendors' SDKs and tools and are not covered here;
       Android TV and Fire TV apps need Appium, which is not part of the Python catalog.

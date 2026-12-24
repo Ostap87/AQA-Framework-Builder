@@ -135,7 +135,7 @@ describe('language picker (plan 7a)', () => {
     const domain = screen.getByRole('combobox', { name: 'Domain of the system under test' });
     expect([...(domain as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', ...ts.presets!.map((p) => p.id)]);
     await user.selectOptions(domain, 'Medical / Healthcare');
-    expect(screen.getByRole('status').textContent).toContain('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client).');
+    expect(screen.getByRole('status').textContent).toContain('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client), axe-core for Playwright, ZAP (dynamic security scan), Dependency audit (package manager and OSV-Scanner).');
     expect(screen.getByText(/FHIR R4 is the interoperability standard/).textContent).toBe('💡 FHIR (fhir-kit-client) (selected): FHIR R4 is the interoperability standard of modern health systems.');
   });
 

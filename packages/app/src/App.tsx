@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { applyTexts, evaluate, selectionLanguage, validateSelection } from '@fb/engine';
+import { applyTexts, evaluate, includedOptions, selectionLanguage, validateSelection } from '@fb/engine';
 import type { Catalog, I18n, Lang, Language, OptionId, SelectionIssue, Starter, StepId } from '@fb/engine';
 import { bundledCatalogs } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
@@ -200,6 +200,11 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     () => resolved.resolved?.options.map(({ option }) => option.id) ?? Object.values(selection.choices).flat(),
     [resolved.resolved, selection.choices],
   );
+  // The steps the project gets an option from, chosen or added automatically, also while the selection has a problem.
+  const filledSteps = useMemo(
+    () => new Set(includedOptions(catalog, selection.choices).map(({ option }) => option.step)),
+    [catalog, selection.choices],
+  );
   // A resolve problem without issues (e.g. module names) still marks the Project step in the nav.
   const navIssues = useMemo<SelectionIssue[]>(
     () => (resolved.problem !== null ? [...issues, { code: 'PROJECT_INVALID', stepId: 'project' }] : issues),
@@ -341,8 +346,9 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     ...shown.steps.map((s) => ({
       id: s.id,
       title: s.title[lang],
-      // An empty step with an implicit default still uses that tool (plan y4b), so nothing is skipped there.
-      skippable: !s.required && s.implicitDefault === undefined && (selection.choices[s.id] ?? []).length === 0,
+      // An empty step with an implicit default still uses that tool (plan y4b), and one that gets an option
+      // automatically still adds it (R-YR5), so nothing is skipped there.
+      skippable: !s.required && s.implicitDefault === undefined && !filledSteps.has(s.id),
     })),
     { id: PROJECT_STEP, title: t('step.project') },
   ];

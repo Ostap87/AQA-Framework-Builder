@@ -49,6 +49,22 @@ notes:
       громадян із продуктивних реєстрів. Перевіряйте кожну офіційну мову сервісу та формати дат, імен і адрес для
       кожної.
 recommends:
+  - option: axe-playwright
+    reason:
+      en: >-
+        EU public sector: WCAG 2.1 AA (EN 301 549). US: WCAG 2.0 AA for federal agencies (Section 508), WCAG 2.1 AA for
+        state and local governments (ADA Title II, from April 2027).
+      uk: >-
+        Публічний сектор ЄС: WCAG 2.1 AA (EN 301 549). США: WCAG 2.0 AA для федеральних відомств (Section 508), WCAG 2.1
+        AA для органів влади штатів і місцевого самоврядування (ADA Title II, з квітня 2027 року).
+  - option: zap
+    reason:
+      en: Public services are frequent attack targets; scan them for common web vulnerabilities.
+      uk: Публічні сервіси — часта мішень атак; скануйте їх на поширені вебвразливості.
+  - option: dependency-audit
+    reason:
+      en: Procurement and security audits ask for known-vulnerability checks of dependencies.
+      uk: Закупівлі й аудити безпеки вимагають перевірки залежностей на відомі вразливості.
   - option: pdfjs-dist
     reason:
       en: Forms, notices and certificates are issued as PDF; check their text and fields.

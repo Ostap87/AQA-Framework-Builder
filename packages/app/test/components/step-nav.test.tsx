@@ -87,6 +87,40 @@ describe('step statuses in the step navigation (plan y4a)', () => {
     expect(nav('Web UI Skipped')).toBeTruthy();
   });
 
+  describe('an empty step that gets an option automatically (R-YR5)', () => {
+    /** The default runner adds an option of the optional, empty Reports step. */
+    const automatic: Catalog = {
+      ...catalog,
+      options: catalog.options.map((o) => (o.id === 'junit' ? { ...o, autoInclude: ['extent'] } : o)),
+    };
+
+    it('is never skipped: passed it is not visited, opened it is visited', async () => {
+      const { user } = render({ catalog: automatic });
+      await openStep(user, /Project/);
+      expect(nav('Reports Not visited')).toBeTruthy();
+      await openStep(user, /Reports/);
+      await openStep(user, /Project/);
+      expect(nav('Reports Visited')).toBeTruthy();
+    });
+
+    it('stays so while another step has a problem and the selection does not resolve', async () => {
+      const { user } = render({ catalog: automatic });
+      await openStep(user, /Assertions/);
+      await user.click(screen.getByRole('checkbox', { name: /AssertJ/ }));
+      await openStep(user, /Project/);
+      expect(nav('Assertions Required, not chosen')).toBeTruthy();
+      expect(nav('Reports Not visited')).toBeTruthy();
+    });
+
+    it('is skipped again once the option that added it is gone', async () => {
+      const { user } = render({ catalog: automatic });
+      await openStep(user, /Test runner/);
+      await user.click(screen.getByRole('radio', { name: /TestNG/ }));
+      await openStep(user, /Project/);
+      expect(nav('Reports Skipped')).toBeTruthy();
+    });
+  });
+
   it('a reload keeps the statuses; both stored entries hold the list', async () => {
     const first = renderWizard();
     await openStep(first.user, /Web UI/);

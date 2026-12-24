@@ -59,14 +59,26 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "axe-playwright",
+      "zap",
+      "dependency-audit"
     ]
   },
   "preset": "government",
   "expect": {
-    "smokeTestsMin": 7,
-    "smokeTestsMax": 7,
-    "fullTestsMin": 12,
-    "fullTestsMax": 12,
-    "fullRunExceedsSmoke": true
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "taggedRuns": {
+      "a11y": 2
+    },
+    "scripts": [
+      "security:zap",
+      "audit"
+    ]
   }
 }
