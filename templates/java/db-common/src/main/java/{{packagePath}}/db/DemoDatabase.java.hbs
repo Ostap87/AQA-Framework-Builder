@@ -1,13 +1,17 @@
 {{#if project.includeExamples}}
 package {{project.basePackage}}.db;
 
-{{#unless has.dbMigrations}}
+{{#if has.dbMigrations}}
+import {{project.basePackage}}.core.config.ConfigLoader;
+{{else}}
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+{{/if}}
 import java.sql.Connection;
 import java.sql.SQLException;
+{{#unless has.dbMigrations}}
 import java.sql.Statement;
 {{/unless}}
 import javax.sql.DataSource;
@@ -16,7 +20,10 @@ import javax.sql.DataSource;
  * The demo database of the default environment: an in-memory H2 database with a small {@code users} table.
 {{#if has.dbMigrations}}
  * The schema comes from the migration tool: {@link #ensureSchema(DataSource)} runs {@link Migrations#migrate(DataSource)}
- * for every database URL, so a real database you point {@code db.url} at is migrated too.
+ * for an embedded H2 database (in memory or a file). Any other database, an H2 server ({@code jdbc:h2:tcp:},
+ * {@code jdbc:h2:ssl:}) included, is migrated only when {@code db.migrate} is {@code true}
+ * ({@code -Ddb.migrate=true} or the environment variable {@code DB_MIGRATE=true}), so a real database you point
+ * {@code db.url} at is never changed unless you ask for it.
 {{else}}
  * {@link #ensureSchema(DataSource)} creates it from {@code db/schema.sql}. It does nothing for any other database, so
  * a real database is never changed by the framework.
@@ -24,18 +31,54 @@ import javax.sql.DataSource;
  */
 public final class DemoDatabase {
 
-{{#unless has.dbMigrations}}
     private static final String H2_URL_PREFIX = "jdbc:h2:";
+{{#if has.dbMigrations}}
+    private static final String OPT_IN_KEY = "db.migrate";
+    private static final System.Logger LOG = System.getLogger(DemoDatabase.class.getName());
+    private static boolean warned;
+{{/if}}
 
-{{/unless}}
     private DemoDatabase() {
     }
 
+{{#if has.dbMigrations}}
+    /**
+     * Makes sure the demo schema and its seed row exist in an embedded H2 database, or in any database when
+     * {@code db.migrate} is {@code true}; safe to call any number of times. Otherwise it changes nothing and logs one
+     * warning.
+     */
+    public static synchronized void ensureSchema(DataSource dataSource) {
+        String url = urlOf(dataSource);
+        if (migrates(url, ConfigLoader.getBoolean(OPT_IN_KEY, false))) {
+            Migrations.migrate(dataSource);
+        } else if (!warned) {
+            warned = true;
+            LOG.log(
+                    System.Logger.Level.WARNING,
+                    "The migrations were not applied to {0}: only an embedded H2 database is migrated"
+                            + " automatically. To migrate this database, set db.migrate=true"
+                            + " (-Ddb.migrate=true or DB_MIGRATE=true).",
+                    DbConfig.maskUrl(url));
+        }
+    }
+
+    /** Whether the migrations are applied: always to an embedded H2, to any other database only on opt-in. */
+    static boolean migrates(String url, boolean optIn) {
+        boolean server = url.startsWith(H2_URL_PREFIX + "tcp:") || url.startsWith(H2_URL_PREFIX + "ssl:");
+        return optIn || url.startsWith(H2_URL_PREFIX) && !server;
+    }
+
+    private static String urlOf(DataSource dataSource) {
+        try (Connection connection = dataSource.getConnection()) {
+            String url = connection.getMetaData().getURL();
+            return url == null ? "" : url;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot read the URL of the database", e);
+        }
+    }
+{{else}}
     /** Makes sure the demo schema and its seed row exist; safe to call any number of times. */
     public static synchronized void ensureSchema(DataSource dataSource) {
-{{#if has.dbMigrations}}
-        Migrations.migrate(dataSource);
-{{else}}
         try (Connection connection = dataSource.getConnection()) {
             if (!connection.getMetaData().getURL().startsWith(H2_URL_PREFIX)) {
                 return;
@@ -46,9 +89,7 @@ public final class DemoDatabase {
         } catch (SQLException e) {
             throw new IllegalStateException("Cannot create the demo schema", e);
         }
-{{/if}}
     }
-{{#unless has.dbMigrations}}
 
     private static String readSchema() {
         try (InputStream in = DemoDatabase.class.getResourceAsStream("/db/schema.sql")) {
@@ -60,6 +101,6 @@ public final class DemoDatabase {
             throw new UncheckedIOException("Cannot read db/schema.sql", e);
         }
     }
-{{/unless}}
+{{/if}}
 }
 {{/if}}

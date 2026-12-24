@@ -129,4 +129,24 @@ describe('mergeLines (plan 8a)', () => {
       expect(result.lines).toEqual(build('both'));
     }
   });
+
+  // Plan z2b: `ours` below looks like "a merge that already has the change", but it is the user's own edit of a file
+  // with repeated lines. The three texts cannot tell the two apart, so the merge must never guess: an interrupted
+  // upgrade is resumed from its journal, not by looking at the text.
+  it('applies a generator change even when the edited file looks as if it already had it', () => {
+    expect(mergeLines(L('cc'), L('acc'), L('c'))).toEqual({ lines: L('ac'), conflicts: 0 });
+  });
+
+  it('removes a dependency from a pom with repeated lines after an edit near the top', () => {
+    const dependency = (name: string) => ['    <dependency>', `      <artifactId>${name}</artifactId>`, '      <scope>test</scope>', '    </dependency>'];
+    const pom = (names: string[], top: string[] = []) => ['<project>', ...top, '  <dependencies>', ...names.flatMap(dependency), '  </dependencies>', '</project>'];
+    const comment = ['  <!-- owned by QA -->'];
+    for (const removed of ['one', 'two', 'three']) {
+      const left = ['one', 'two', 'three'].filter((name) => name !== removed);
+      expect(mergeLines(pom(['one', 'two', 'three']), pom(['one', 'two', 'three'], comment), pom(left)), removed).toEqual({
+        lines: pom(left, comment),
+        conflicts: 0,
+      });
+    }
+  });
 });
