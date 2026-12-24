@@ -42,7 +42,7 @@ export function upgradeLockfileNotes(after: ResolvedProject, plan: UpgradePlan, 
   if (pm.lockFile === '') return notes;
   const pyprojects = plan.entries.filter((e) => isPyproject(e.path));
   const written = pyprojects.filter((e) => ON_DISK.includes(e.status) || (e.status === 'conflict' && e.sideFile === undefined));
-  const conflicted = written.filter((e) => e.status === 'conflict');
+  const conflicted = pyprojects.filter((e) => e.status === 'conflict' && e.conflicts);
   const beside = pyprojects.filter((e) => e.sideFile !== undefined && (e.status === 'side-file' || e.status === 'conflict'));
   if (written.length === 0 && beside.length === 0 && !switched) return notes;
 

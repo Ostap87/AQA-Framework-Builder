@@ -21,7 +21,7 @@ export interface UpgradeReportMeta {
 }
 
 const SECTIONS: { status: UpgradeStatus; title: string; help: string }[] = [
-  { status: 'conflict', title: 'Conflicts', help: 'Resolve the `<<<<<<< yours` / `=======` / `>>>>>>> generated` blocks (also those an earlier upgrade left: such a file is not merged again), or merge the `.fb-new` file by hand; delete the `.fb-new` file when you are done.' },
+  { status: 'conflict', title: 'Conflicts', help: 'Resolve the `<<<<<<< yours` / `=======` / `>>>>>>> generated` blocks and remove every marker line (a file that still has one is not merged). Where a `.fb-new` file is listed, take what you need from it by hand and delete the `.fb-new` file when you are done.' },
   { status: 'side-file', title: 'Kept, new version next to it', help: 'Your file differs and there was no original generation to merge with, or the `.fb-new` file of an earlier upgrade is still there: compare it with the `.fb-new` file, take what you need, delete the `.fb-new` file when you are done. `fb upgrade` lists the file until then.' },
   { status: 'merged', title: 'Merged', help: 'Your changes and the generator\'s changes were combined without conflicts; review the diff.' },
   { status: 'updated', title: 'Updated', help: 'You had not changed these files; they now hold the new generation.' },

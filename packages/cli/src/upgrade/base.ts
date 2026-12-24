@@ -6,15 +6,20 @@ import { generateAtCommit, git } from './git-source.ts';
 /** At most this many old commits are regenerated when looking for the original generation. */
 export const MAX_GIT_CANDIDATES = 6;
 
+/** Which generation is BASE, so an interrupted upgrade can rebuild the same one (plan z2b). */
+export type BaseIdentity = { kind: 'none'; reason?: string } | { kind: 'current' } | { kind: 'commit'; commit: string };
+
 export interface BaseCandidate {
   /** For the report, e.g. "the current generator" or "git commit 0bd43e5 (Plan 6a…)". */
   label: string;
+  identity: BaseIdentity;
   generate: () => Promise<FileTree>;
 }
 
 export interface BaseResult {
   tree: FileTree | null;
   source: string | null;
+  identity: BaseIdentity;
   /** Why there is no BASE (two-way mode). */
   reason?: string;
   /** Candidates tried and why each one was not taken, for the report. */
@@ -24,18 +29,16 @@ export interface BaseResult {
 /**
  * Picks the original generation among `candidates`: a candidate counts only when its framework-builder.json equals the
  * one on disk; the one with the most files equal to disk wins (the first on a tie); one with every file equal ends
- * the search. Files equal to `theirs`, the generation the upgrade writes, only break ties: an upgrade that stopped
- * half-way wrote them, so they would speak for a candidate equal to `theirs` and hide the files not updated yet.
+ * the search.
  */
 export async function chooseBase(
   candidates: Iterable<BaseCandidate> | AsyncIterable<BaseCandidate>,
   ours: (path: string) => Promise<FileContent | undefined>,
-  theirs?: FileTree,
 ): Promise<BaseResult> {
   const stamp = await ours(STAMP_PATH);
-  if (stamp === undefined) return { tree: null, source: null, reason: `${STAMP_PATH} is missing`, notes: [] };
+  if (stamp === undefined) return noBase(`${STAMP_PATH} is missing`);
   const notes: string[] = [];
-  let best: { tree: FileTree; label: string; old: number; score: number } | undefined;
+  let best: { tree: FileTree; candidate: BaseCandidate; score: number } | undefined;
   let tried = 0;
   for await (const candidate of candidates) {
     tried++;
@@ -52,29 +55,23 @@ export async function chooseBase(
       continue;
     }
     let score = 0;
-    let old = 0;
     for (const [path, file] of tree) {
       if (path === STAMP_PATH) continue;
       const disk = await ours(path);
-      if (disk === undefined || !equivalentContent(file.content, disk)) continue;
-      score++;
-      const next = theirs?.get(path);
-      if (next === undefined || !equivalentContent(next.content, disk)) old++;
+      if (disk !== undefined && equivalentContent(file.content, disk)) score++;
     }
-    if (best === undefined || old > best.old || (old === best.old && score > best.score)) {
-      best = { tree, label: candidate.label, old, score };
-    }
+    if (best === undefined || score > best.score) best = { tree, candidate, score };
     if (score === tree.size - 1) break;
   }
   if (best === undefined) {
-    return {
-      tree: null,
-      source: null,
-      reason: tried ? 'no candidate reproduced your framework-builder.json' : 'no candidate found',
-      notes,
-    };
+    return noBase(tried ? 'no candidate reproduced your framework-builder.json' : 'no candidate found', notes);
   }
-  return { tree: best.tree, source: best.label, notes };
+  return { tree: best.tree, source: best.candidate.label, identity: best.candidate.identity, notes };
+}
+
+export function noBase(reason: string | undefined, notes: string[] = []): BaseResult {
+  const why = reason === undefined ? {} : { reason };
+  return { tree: null, source: null, identity: { kind: 'none', ...why }, ...why, notes };
 }
 
 function firstLine(error: unknown): string {
@@ -201,5 +198,5 @@ export interface GitCandidateOptions {
 }
 
 export function gitCandidate(options: GitCandidateOptions, commit: string, label: string): BaseCandidate {
-  return { label, generate: () => generateAtCommit(options.repoRoot, commit, options.language, options.stampSelection) };
+  return { label, identity: { kind: 'commit', commit }, generate: () => generateAtCommit(options.repoRoot, commit, options.language, options.stampSelection) };
 }

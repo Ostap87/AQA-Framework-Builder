@@ -11,6 +11,8 @@ import type { Content } from './text.ts';
 
 export const STAMP_PATH = 'framework-builder.json';
 export const SIDE_FILE_SUFFIX = '.fb-new';
+/** The journal of a running upgrade (written by the CLI, plan z2b): never generated, never planned. */
+export const JOURNAL_PATH = '.fb-upgrade.json';
 
 export type UpgradeStatus =
   /** Already equal to the new generation. */
@@ -45,7 +47,7 @@ export type UpgradeStatus =
 export interface UpgradeEntry {
   path: string;
   status: UpgradeStatus;
-  /** The `.fb-new` file written next to `path` (side-file, binary conflicts, a generation newer than unresolved markers). */
+  /** The `.fb-new` file written next to `path` (side-file, binary conflicts, files with unresolved markers). */
   sideFile?: string;
   /** Number of conflicting regions (text conflicts). */
   conflicts?: number;
@@ -68,8 +70,13 @@ export interface UpgradeInput {
   theirs: FileTree;
   /** Files on disk for (at least) every path of BASE ∪ THEIRS; a missing key is a missing file. */
   ours: ReadonlyMap<string, Content>;
-  /** Paths of BASE ∪ THEIRS that have a `<path>.fb-new` file on disk, left by an earlier upgrade; none when omitted. */
+  /**
+   * Paths of BASE ∪ THEIRS that have a `<path>.fb-new` file on disk, left by an earlier upgrade; none when omitted.
+   * A path listed here is not merged while its file differs from THEIRS.
+   */
   sideFiles?: ReadonlySet<string>;
+  /** Resuming an interrupted upgrade: the paths it finished, with the entries it planned. They get no action. */
+  done?: ReadonlyMap<string, UpgradeEntry>;
 }
 
 export interface UpgradePlan {
@@ -96,44 +103,47 @@ export function needsAttention(plan: UpgradePlan): boolean {
 
 const lines = (text: string) => normalizeText(text).split('\n');
 
-/** The unresolved conflicts of an earlier merge in `disk`: 0 unless it has both marker lines and `generated` has not. */
-function unresolvedConflicts(disk: readonly string[], generated: readonly string[]): number {
+/**
+ * The unresolved conflicts in `disk`: lines equal to an opening or a closing marker (the more frequent of the two, so
+ * one forgotten line counts); 0 when `generated` has such lines itself. A rule on the text alone: a file that has such
+ * a line on purpose counts too.
+ */
+function unresolvedConflicts(disk: Content, generated: Content | undefined): number {
   const { open, close } = conflictMarkers();
-  const marked = (text: readonly string[]) => text.includes(open) && text.includes(close);
-  return marked(disk) && !marked(generated) ? disk.filter((line) => line === open).length : 0;
+  const count = (content: Content | undefined) => {
+    const text = content === undefined ? null : decodeText(content);
+    if (text === null) return 0;
+    const all = lines(text);
+    return Math.max(all.filter((line) => line === open).length, all.filter((line) => line === close).length);
+  };
+  return count(generated) > 0 ? 0 : count(disk);
 }
 
-/** Whether the generated side of the conflicts in `disk` already has every change from `base` to `generated`. */
-function hasGeneration(disk: readonly string[], base: readonly string[], generated: readonly string[]): boolean {
-  const { open, separator, close } = conflictMarkers();
-  const taken: string[] = [];
-  let inside: 'none' | 'yours' | 'generated' = 'none';
-  for (const line of disk) {
-    if (inside === 'none' && line === open) inside = 'yours';
-    else if (inside === 'yours' && line === separator) inside = 'generated';
-    else if (inside === 'generated' && line === close) inside = 'none';
-    else if (inside !== 'yours') taken.push(line);
-  }
-  const merged = mergeLines(base, taken, generated);
-  return merged.conflicts === 0 && merged.lines.join('\n') === taken.join('\n');
+// The new content in the style (EOL, BOM) of the file on disk, so a CRLF checkout stays CRLF.
+function styled(content: Content, disk: Content): Content {
+  const text = decodeText(content);
+  const diskText = decodeText(disk);
+  if (text === null || diskText === null) return content;
+  return applyStyle(normalizeText(text), textStyle(diskText));
+}
+
+/** The write of the new framework-builder.json over the one on disk; null when the generation has none. */
+export function stampWrite(theirs: FileTree, disk: Content | undefined): UpgradeWrite | null {
+  const file = theirs.get(STAMP_PATH);
+  if (file === undefined) return null;
+  const content = disk === undefined ? file.content : styled(file.content, disk);
+  return { kind: 'write', path: STAMP_PATH, content, ...(file.mode === undefined ? {} : { mode: file.mode }) };
 }
 
 export function planUpgrade(input: UpgradeInput): UpgradePlan {
   const { base, theirs, ours } = input;
   const paths = new Set<string>([...theirs.keys(), ...(base?.keys() ?? [])]);
+  paths.delete(JOURNAL_PATH);
   for (const path of paths) assertSafeTreePath(path);
   const entries: UpgradeEntry[] = [];
   const actions: UpgradeAction[] = [];
-  let stamp: UpgradeWrite | null = null;
   const write = (path: string, content: Content, mode?: number) =>
     actions.push({ kind: 'write', path, content, ...(mode === undefined ? {} : { mode }) });
-  // The new content in the style (EOL, BOM) of the file on disk, so a CRLF checkout stays CRLF.
-  const styled = (content: Content, disk: Content): Content => {
-    const text = decodeText(content);
-    const diskText = decodeText(disk);
-    if (text === null || diskText === null) return content;
-    return applyStyle(normalizeText(text), textStyle(diskText));
-  };
   const sideFile = (path: string, content: Content, mode?: number) => {
     const side = `${path}${SIDE_FILE_SUFFIX}`;
     write(side, content, mode);
@@ -146,9 +156,13 @@ export function planUpgrade(input: UpgradeInput): UpgradePlan {
     const o = ours.get(path);
 
     if (path === STAMP_PATH && t !== undefined) {
-      const content = o === undefined ? t.content : styled(t.content, o);
-      stamp = { kind: 'write', path, content, ...(t.mode === undefined ? {} : { mode: t.mode }) };
       entries.push({ path, status: 'stamp' });
+      continue;
+    }
+
+    const done = input.done?.get(path);
+    if (done !== undefined) {
+      entries.push(done);
       continue;
     }
 
@@ -166,28 +180,29 @@ export function planUpgrade(input: UpgradeInput): UpgradePlan {
         continue;
       }
       // A .fb-new file still there means the user has not decided yet, also when the stamp (and so BASE) has moved on.
-      if (b === undefined || input.sideFiles?.has(path)) {
-        entries.push({ path, status: 'side-file', sideFile: sideFile(path, t.content, t.mode) });
-        continue;
-      }
-      if (equivalent(o, b.content)) {
+      const undecided = input.sideFiles?.has(path) ?? false;
+      if (b !== undefined && !undecided && equivalent(o, b.content)) {
         write(path, styled(t.content, o), t.mode);
         entries.push({ path, status: 'updated' });
         continue;
       }
-      const [bt, tt, ot] = [decodeText(b.content), decodeText(t.content), decodeText(o)];
-      const conflicts = ot === null || tt === null ? 0 : unresolvedConflicts(lines(ot), lines(tt));
+      const conflicts = unresolvedConflicts(o, t.content);
       if (conflicts > 0) {
-        // Never merged again (the markers would nest). A generation newer than the markers goes next to the file:
-        // the stamp moves on, so the next run could not tell that the file lacks it.
-        const known = equivalent(b.content, t.content) || (bt !== null && hasGeneration(lines(ot!), lines(bt), lines(tt!)));
-        entries.push({ path, status: 'conflict', conflicts, ...(known ? {} : { sideFile: sideFile(path, t.content, t.mode) }) });
+        // Never merged again (the markers would nest). Unless the generation stayed the same, it goes next to the
+        // file: the stamp moves on, so the next run could not tell what the file lacks.
+        const beside = undecided || b === undefined || !equivalent(b.content, t.content);
+        entries.push({ path, status: 'conflict', conflicts, ...(beside ? { sideFile: sideFile(path, t.content, t.mode) } : {}) });
+        continue;
+      }
+      if (b === undefined || undecided) {
+        entries.push({ path, status: 'side-file', sideFile: sideFile(path, t.content, t.mode) });
         continue;
       }
       if (equivalent(b.content, t.content)) {
         entries.push({ path, status: 'kept' });
         continue;
       }
+      const [bt, tt, ot] = [decodeText(b.content), decodeText(t.content), decodeText(o)];
       if (bt === null || tt === null || ot === null) {
         entries.push({ path, status: 'conflict', sideFile: sideFile(path, t.content, t.mode) });
         continue;
@@ -205,7 +220,10 @@ export function planUpgrade(input: UpgradeInput): UpgradePlan {
     if (equivalent(o, b!.content)) {
       actions.push({ kind: 'delete', path });
       entries.push({ path, status: 'removed' });
-    } else entries.push({ path, status: 'no-longer-generated' });
+      continue;
+    }
+    const conflicts = unresolvedConflicts(o, undefined);
+    entries.push(conflicts > 0 ? { path, status: 'conflict', conflicts } : { path, status: 'no-longer-generated' });
   }
   const written = new Set(entries.map((e) => e.sideFile));
   const residue = [...paths]
@@ -213,5 +231,5 @@ export function planUpgrade(input: UpgradeInput): UpgradePlan {
     .sort()
     .map((path) => `${path}${SIDE_FILE_SUFFIX}`)
     .filter((side) => !written.has(side));
-  return { mode: base === null ? 'two-way' : 'three-way', entries, actions, stamp, residue };
+  return { mode: base === null ? 'two-way' : 'three-way', entries, actions, stamp: stampWrite(theirs, ours.get(STAMP_PATH)), residue };
 }

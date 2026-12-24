@@ -130,36 +130,23 @@ describe('mergeLines (plan 8a)', () => {
     }
   });
 
-  it('merging a clean merge again changes nothing, also where repeated lines make the diff ambiguous (plan z2b)', () => {
-    // Found by the fuzz below: the diff base -> merged aligns the repeated lines differently from base -> theirs.
-    const base = L('00221110');
-    const theirs = L('02121110');
-    const merged = mergeLines(base, L('0022010'), theirs);
-    expect(merged).toEqual({ lines: L('0212010'), conflicts: 0 });
-    expect(mergeLines(base, merged.lines, theirs)).toEqual(merged);
+  // Plan z2b: `ours` below looks like "a merge that already has the change", but it is the user's own edit of a file
+  // with repeated lines. The three texts cannot tell the two apart, so the merge must never guess: an interrupted
+  // upgrade is resumed from its journal, not by looking at the text.
+  it('applies a generator change even when the edited file looks as if it already had it', () => {
+    expect(mergeLines(L('cc'), L('acc'), L('c'))).toEqual({ lines: L('ac'), conflicts: 0 });
   });
 
-  it('is idempotent on random files with repeated lines (seeded fuzz, plan z2b)', () => {
-    const random = rng(7);
-    const line = () => `line ${Math.floor(random() * 12)}`;
-    const edit = (lines: string[]) =>
-      lines.flatMap((l) => {
-        if (random() >= 0.06) return [l];
-        const kind = Math.floor(random() * 3);
-        return kind === 0 ? [line()] : kind === 1 ? [] : [line(), l];
+  it('removes a dependency from a pom with repeated lines after an edit near the top', () => {
+    const dependency = (name: string) => ['    <dependency>', `      <artifactId>${name}</artifactId>`, '      <scope>test</scope>', '    </dependency>'];
+    const pom = (names: string[], top: string[] = []) => ['<project>', ...top, '  <dependencies>', ...names.flatMap(dependency), '  </dependencies>', '</project>'];
+    const comment = ['  <!-- owned by QA -->'];
+    for (const removed of ['one', 'two', 'three']) {
+      const left = ['one', 'two', 'three'].filter((name) => name !== removed);
+      expect(mergeLines(pom(['one', 'two', 'three']), pom(['one', 'two', 'three'], comment), pom(left)), removed).toEqual({
+        lines: pom(left, comment),
+        conflicts: 0,
       });
-    let clean = 0;
-    const changed: number[] = [];
-    for (let round = 0; round < 2000; round++) {
-      const base = Array.from({ length: 60 }, line);
-      const theirs = edit(base);
-      const first = mergeLines(base, edit(base), theirs);
-      if (first.conflicts > 0) continue;
-      clean++;
-      const second = mergeLines(base, first.lines, theirs);
-      if (second.conflicts > 0 || second.lines.join('\n') !== first.lines.join('\n')) changed.push(round);
     }
-    expect(clean).toBeGreaterThan(1000);
-    expect(changed).toEqual([]);
   });
 });

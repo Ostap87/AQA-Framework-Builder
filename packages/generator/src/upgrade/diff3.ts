@@ -145,30 +145,14 @@ const same = (x: readonly string[], y: readonly string[]) => x.length === y.leng
  * changed on one side only takes that side; changed identically on both sides it is taken once; otherwise (including
  * changes touching adjacent lines, as git does) it is a conflict wrapped in `<<<<<<<` / `=======` / `>>>>>>>` lines.
  *
- * When `ours` already is such a merge (an upgrade that stopped half-way is run again), it is returned as it is. The
- * plain merge does not guarantee that: with repeated lines the diff `base` -> `ours` may align them differently from
- * `base` -> `theirs`, and the same change would be applied twice or conflict with itself. So the changes of `theirs`
- * are taken out of `ours` first; if that is clean and merging them back gives exactly `ours`, nothing is left to merge.
+ * Merging a merged file again may give another result when lines repeat, and the three texts cannot tell a merged file
+ * from an edited one. So nothing is guessed here: an interrupted upgrade is resumed from its journal (plan z2b).
  */
 export function mergeLines(
   base: readonly string[],
   ours: readonly string[],
   theirs: readonly string[],
   labels: MergeLabels = DEFAULT_LABELS,
-): MergeResult {
-  const merged = mergeOnce(base, ours, theirs, labels);
-  if (merged.conflicts === 0 && same(merged.lines, ours)) return merged;
-  const without = mergeOnce(theirs, ours, base, labels);
-  if (without.conflicts > 0) return merged;
-  const again = mergeOnce(base, without.lines, theirs, labels);
-  return again.conflicts === 0 && same(again.lines, ours) ? again : merged;
-}
-
-function mergeOnce(
-  base: readonly string[],
-  ours: readonly string[],
-  theirs: readonly string[],
-  labels: MergeLabels,
 ): MergeResult {
   const markers = conflictMarkers(labels);
   const hunks: SideHunk[] = [

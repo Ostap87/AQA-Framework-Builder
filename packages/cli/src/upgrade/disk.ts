@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import { chmod, lstat, mkdir, readFile, realpath, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, chmod, lstat, mkdir, readFile, realpath, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve as resolvePath } from 'node:path';
-import { assertSafeTreePath } from '@fb/generator';
+import { assertSafeTreePath, JOURNAL_PATH } from '@fb/generator';
 import type { FileContent, UpgradeAction, UpgradeWrite } from '@fb/generator';
 import { git } from './git-source.ts';
 
@@ -50,26 +50,18 @@ export async function readProjectFile(root: string, path: string): Promise<FileC
   }
 }
 
-/** A write or delete that failed after the changes had begun: some files are changed, the stamp is not. */
+/** A write or delete that failed after the changes had begun: some files may be changed, the stamp is not. */
 export class ApplyError extends Error {
-  /** The project path that could not be written or deleted. */
-  readonly path: string;
-
   constructor(action: UpgradeAction, cause: unknown) {
-    super(`Could not ${action.kind} "${action.path}": ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+    super(`Could not ${action.kind} "${action.path}": ${errorText(cause)}`, { cause });
     this.name = 'ApplyError';
-    this.path = action.path;
   }
 }
 
-async function setMode(target: string, mode: number | undefined): Promise<void> {
-  if (mode === undefined) return;
-  try {
-    await chmod(target, mode);
-  } catch {
-    // The platform does not support unix modes.
-  }
-}
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** One fixed name per target, so killed runs leave at most one such file and the next run removes it. */
+const TEMP_SUFFIX = '.fb-tmp';
 
 /** Virus scanners and indexers hold a file open for a moment on Windows; a rename over it then fails with these. */
 const BUSY = ['EPERM', 'EACCES', 'EBUSY'];
@@ -86,13 +78,22 @@ async function renameOver(from: string, to: string): Promise<void> {
   }
 }
 
-/** Replaces a file through a temporary file next to it, so a failure leaves the old content, never a part of the new. */
-async function replaceFile(target: string, temporary: string, action: UpgradeWrite): Promise<void> {
+/** Writes a file through a temporary one next to it: a failure or a kill leaves the old content, never a part. */
+async function replaceFile(target: string, content: FileContent, mode?: number): Promise<void> {
+  const temporary = `${target}${TEMP_SUFFIX}`;
+  await mkdir(dirname(target), { recursive: true });
+  const wanted = mode ?? (await stat(target).catch(() => undefined))?.mode;
+  // Removed first and created anew, so a link with this name is not written through.
+  await rm(temporary, { force: true });
   try {
-    await mkdir(dirname(target), { recursive: true });
-    const mode = action.mode ?? (await stat(target).catch(() => undefined))?.mode;
-    await writeFile(temporary, action.content, { flag: 'wx' });
-    await setMode(temporary, mode);
+    await writeFile(temporary, content, { flag: 'wx' });
+    if (wanted !== undefined) {
+      try {
+        await chmod(temporary, wanted & 0o7777);
+      } catch {
+        // The platform does not support unix modes.
+      }
+    }
     await renameOver(temporary, target);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
@@ -100,35 +101,59 @@ async function replaceFile(target: string, temporary: string, action: UpgradeWri
   }
 }
 
+export interface UpgradeWork {
+  /** Every write and delete except the stamp's; the report included. */
+  actions: readonly UpgradeAction[];
+  stamp: UpgradeWrite;
+  /** The text of the journal (journal.ts). */
+  journal: string;
+  /** Paths an interrupted run may have left a temporary file for, besides those of `actions`. */
+  stale?: readonly string[];
+}
+
 /**
- * Applies writes and deletes inside `root`, then `stamp`, atomically and only when everything before it succeeded.
- * Every target is checked before the first change is made; a later failure is an ApplyError.
+ * Checks every target, writes the journal, applies the actions, replaces the stamp and removes the journal, in this
+ * order. An error before the first change says that nothing was changed; a later one is an ApplyError, and the journal
+ * stays for the next run. Returns whether the journal could be removed.
  */
-export async function applyActions(root: string, actions: readonly UpgradeAction[], stamp: UpgradeWrite | null = null): Promise<void> {
+export async function applyActions(root: string, work: UpgradeWork): Promise<boolean> {
+  const { actions, stamp, journal, stale = [] } = work;
   const targets = new Map<UpgradeAction, string>();
-  for (const action of actions) targets.set(action, await safeTarget(root, action.path));
-  const stampTargets =
-    stamp && ([await safeTarget(root, stamp.path), await safeTarget(root, `${stamp.path}.${randomUUID()}.tmp`)] as const);
-  for (const action of actions) {
+  for (const action of [...actions, stamp]) targets.set(action, await safeTarget(root, action.path));
+  const leftovers: string[] = [];
+  for (const path of stale) leftovers.push(await safeTarget(root, path));
+  const journalTarget = await safeTarget(root, JOURNAL_PATH);
+  try {
+    await access(targets.get(stamp)!, constants.W_OK);
+  } catch (error) {
+    throw new Error(`${stamp.path} is not writable (${errorText(error)}). Nothing was changed.`, { cause: error });
+  }
+  try {
+    await replaceFile(journalTarget, journal);
+  } catch (error) {
+    throw new Error(`Could not write "${JOURNAL_PATH}": ${errorText(error)}. Nothing was changed.`, { cause: error });
+  }
+
+  for (const target of [...leftovers, ...targets.values()]) await rm(`${target}${TEMP_SUFFIX}`, { force: true }).catch(() => {});
+  for (const action of [...actions, stamp]) {
     const target = targets.get(action)!;
     try {
-      if (action.kind === 'delete') {
-        await unlink(target);
-        continue;
-      }
-      await mkdir(dirname(target), { recursive: true });
-      await writeFile(target, action.content);
-      await setMode(target, action.mode);
+      if (action.kind === 'delete') await unlink(target);
+      else await replaceFile(target, action.content, action.mode);
     } catch (error) {
       throw new ApplyError(action, error);
     }
   }
-  if (stamp && stampTargets) {
-    try {
-      await replaceFile(...stampTargets, stamp);
-    } catch (error) {
-      throw new ApplyError(stamp, error);
-    }
+  return removeJournal(root);
+}
+
+/** Deletes the journal; false when that fails (the upgrade itself is complete then). */
+export async function removeJournal(root: string): Promise<boolean> {
+  try {
+    await rm(await safeTarget(root, JOURNAL_PATH), { force: true });
+    return true;
+  } catch {
+    return false;
   }
 }
 

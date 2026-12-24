@@ -87,27 +87,67 @@ describe('planUpgrade: conflict markers of an earlier upgrade (plan z2b)', () =>
     expect(report(p)).toContain('- `a.txt` (2 conflicts)');
   });
 
-  it('does not merge a marked file again: no nested markers when the old stamp is still there', () => {
-    const base = { 'a.txt': 'a\nb\nc\n' };
-    const theirs = { 'a.txt': 'a\nTHEIRS\nc\n' };
-    const first = plan(base, theirs, { 'a.txt': 'a\nMINE\nc\n' });
-    expect(first.actions).toEqual([{ kind: 'write', path: 'a.txt', content: MARKED }]);
-    const second = plan(base, theirs, { 'a.txt': MARKED });
-    expect(second.entries).toEqual([{ path: 'a.txt', status: 'conflict', conflicts: 1 }]);
-    expect(second.actions).toEqual([]);
-  });
-
-  it('puts a newer generation next to a marked file that does not have it yet, so it is not lost', () => {
+  it('never merges into a marked file: a generation that moved on goes next to it', () => {
     const p = plan({ 'a.txt': 'a\nTHEIRS\nc\n' }, { 'a.txt': 'a\nTHEIRS\nc\nnewer\n' }, { 'a.txt': MARKED });
     expect(p.entries).toEqual([{ path: 'a.txt', status: 'conflict', conflicts: 1, sideFile: 'a.txt.fb-new' }]);
     expect(p.actions).toEqual([{ kind: 'write', path: 'a.txt.fb-new', content: 'a\nTHEIRS\nc\nnewer\n' }]);
   });
 
-  it('needs both marker lines, and ignores markers the generation itself has', () => {
+  it('one marker line of the two is enough', () => {
     const t = { 'a.txt': 'x\n' };
-    for (const text of ['<<<<<<< yours\nmine\n', 'mine\n>>>>>>> generated\n', 'a <<<<<<< yours\nb >>>>>>> generated\n']) {
-      expect(plan(t, t, { 'a.txt': text }).entries, text).toEqual([{ path: 'a.txt', status: 'kept' }]);
+    for (const text of ['<<<<<<< yours\nmine\n', 'mine\n>>>>>>> generated\n']) {
+      expect(plan(t, t, { 'a.txt': text }).entries, text).toEqual([{ path: 'a.txt', status: 'conflict', conflicts: 1 }]);
     }
+  });
+
+  it('comes before the side-file rule and keeps the .fb-new file', () => {
+    const t = { 'a.txt': 'x\n' };
+    for (const base of [t, null, {}]) {
+      const p = plan(base, t, { 'a.txt': MARKED }, ['a.txt']);
+      expect(p.entries).toEqual([{ path: 'a.txt', status: 'conflict', conflicts: 1, sideFile: 'a.txt.fb-new' }]);
+      expect(p.actions).toEqual([{ kind: 'write', path: 'a.txt.fb-new', content: 'x\n' }]);
+      expect(p.residue).toEqual([]);
+    }
+  });
+
+  it('covers a file that is no longer generated', () => {
+    const p = plan({ 'a.txt': 'x\n' }, {}, { 'a.txt': MARKED });
+    expect(p.entries).toEqual([{ path: 'a.txt', status: 'conflict', conflicts: 1 }]);
+    expect(p.actions).toEqual([]);
+    expect(needsAttention(p)).toBe(true);
+  });
+
+  it('ignores marker text inside a line and markers the generation itself has', () => {
+    const t = { 'a.txt': 'x\n' };
+    expect(plan(t, t, { 'a.txt': 'a <<<<<<< yours\nb >>>>>>> generated\n' }).entries).toEqual([{ path: 'a.txt', status: 'kept' }]);
     expect(plan({ 'a.txt': MARKED }, { 'a.txt': MARKED }, { 'a.txt': `${MARKED}mine\n` }).entries).toEqual([{ path: 'a.txt', status: 'kept' }]);
+  });
+});
+
+describe('planUpgrade: resuming an interrupted upgrade (plan z2b)', () => {
+  it('takes the entry of a finished path as it is, with no action, and plans the others', () => {
+    const p = planUpgrade({
+      base: tree({ 'done.txt': 'c\nc\n', 'gone.txt': 'x\n', 'marked.txt': 'a\nb\n', 'rest.txt': 'old\n' }),
+      theirs: tree({ 'done.txt': 'c\n', 'marked.txt': 'a\nT\n', 'rest.txt': 'new\n' }),
+      ours: disk({ 'done.txt': 'a\nc\n', 'marked.txt': MARKED, 'rest.txt': 'old\n' }),
+      done: new Map([
+        ['done.txt', { path: 'done.txt', status: 'merged' }],
+        ['gone.txt', { path: 'gone.txt', status: 'removed' }],
+        ['marked.txt', { path: 'marked.txt', status: 'conflict', conflicts: 1 }],
+      ]),
+    });
+    expect(p.entries).toEqual([
+      { path: 'done.txt', status: 'merged' },
+      { path: 'gone.txt', status: 'removed' },
+      { path: 'marked.txt', status: 'conflict', conflicts: 1 },
+      { path: 'rest.txt', status: 'updated' },
+    ]);
+    expect(p.actions).toEqual([{ kind: 'write', path: 'rest.txt', content: 'new\n' }]);
+  });
+
+  it('never plans the journal', () => {
+    const p = plan({ '.fb-upgrade.json': '1' }, { '.fb-upgrade.json': '2' }, { '.fb-upgrade.json': '1' });
+    expect(p.entries).toEqual([]);
+    expect(p.actions).toEqual([]);
   });
 });

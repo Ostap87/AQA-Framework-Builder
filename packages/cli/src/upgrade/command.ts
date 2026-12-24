@@ -15,8 +15,10 @@ import {
 } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import {
+  equivalentContent,
   generate,
   GENERATOR_VERSION,
+  JOURNAL_PATH,
   needsAttention,
   planUpgrade,
   renderUpgradeReport,
@@ -24,6 +26,7 @@ import {
   REPORT_PATHS,
   SIDE_FILE_SUFFIX,
   STAMP_PATH,
+  stampWrite,
   summarizeUpgrade,
   decodeText,
   upgradeLockfileNotes,
@@ -34,10 +37,21 @@ import { loadCatalogFromDir } from '../fs-catalog.ts';
 import { fsTemplateSource } from '../fs-templates.ts';
 import { rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
-import { chooseBase, commitsWithCatalogVersion, describeCommit, gitCandidate, isGitRoot, MAX_GIT_CANDIDATES, workingTreeGenerationKey } from './base.ts';
-import type { BaseCandidate, BaseResult } from './base.ts';
-import { applyActions, ApplyError, gitState, readProjectFile } from './disk.ts';
+import {
+  chooseBase,
+  commitsWithCatalogVersion,
+  describeCommit,
+  gitCandidate,
+  isGitRoot,
+  MAX_GIT_CANDIDATES,
+  noBase,
+  workingTreeGenerationKey,
+} from './base.ts';
+import type { BaseCandidate, BaseIdentity, BaseResult } from './base.ts';
+import { applyActions, ApplyError, gitState, readProjectFile, removeJournal } from './disk.ts';
 import { git } from './git-source.ts';
+import { hashTree, journalCommand, journalProgress, readJournal, renderJournal, sha256 } from './journal.ts';
+import type { Journal, JournalChange } from './journal.ts';
 
 export const UPGRADE_USAGE = `Usage: fb upgrade <dir> [--add <optionId>]... [--remove <optionId>]... [--preset <id>] [--selection <file>]
                   [--dry-run] [--force] [--base-ref <git-ref>] [--catalog <dir>] [--templates <dir>]
@@ -45,6 +59,7 @@ export const UPGRADE_USAGE = `Usage: fb upgrade <dir> [--add <optionId>]... [--r
   Upgrades a generated project (a folder with framework-builder.json) to the current catalog and templates, and/or to
   a changed selection, keeping your edits: unchanged files are updated, edited files are merged (3-way), conflicts get
   <<<<<<< yours / ======= / >>>>>>> generated markers or a .fb-new file; UPGRADE.md lists every file.
+  An interrupted upgrade (.fb-upgrade.json is still there) goes on when the same command is run again.
   --add, --remove  options to add or remove (repeatable; on a single-choice step --add replaces the choice)
   --preset         domain preset whose recommended options to add
   --selection      start from this selection file instead of the project's own selection
@@ -206,12 +221,26 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     throw error;
   }
 
+  const newStamp = stampWrite(theirs, stampBytes);
+  if (newStamp === null) throw new Error(`The new generation has no ${STAMP_PATH}.`);
+  const generation = hashTree(theirs);
+  const pending = await pendingUpgrade(dir, sha256(stampBytes), sha256(newStamp.content), generation);
+  if (pending.kind === 'refused') {
+    deps.stderr(pending.message);
+    return EXIT_ERROR;
+  }
+  if (pending.kind === 'finished' && !dryRun && !(await removeJournal(dir))) {
+    throw new Error(`${JOURNAL_PATH} is left from a finished upgrade and could not be deleted: delete it first.`);
+  }
+  const resume = pending.kind === 'resume' ? pending.journal : undefined;
+
   const notes: string[] = [];
   const state = await gitState(dir);
   if (state.kind === 'dirty' && !values.force && !dryRun) {
     deps.stderr(
       `"${dir}" has uncommitted changes (${state.files.length} file(s)). Commit or stash them first, so the upgrade ` +
-        'can be reviewed and undone with git, or pass --force.\n',
+        'can be reviewed and undone with git, or pass --force.\n' +
+        (resume === undefined ? '' : 'They include those of an interrupted upgrade: to go on with it, pass --force.\n'),
     );
     return EXIT_ERROR;
   }
@@ -239,7 +268,7 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     inProcessIsRepo: values.catalog === undefined && values.templates === undefined,
     inProcess: () => generate(resolve(catalog, applyRequiredDefaults(catalog, stamp.selection)), templates, { generatorVersion: GENERATOR_VERSION }),
     ours,
-    theirs,
+    ...(resume === undefined ? {} : { recorded: resume.base }),
   });
   notes.push(...base.notes);
 
@@ -250,7 +279,18 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     if (content !== undefined) oursMap.set(path, content);
     if ((await readProjectFile(dir, `${path}${SIDE_FILE_SUFFIX}`)) !== undefined) sideFiles.add(path);
   }
-  const plan = planUpgrade({ base: base.tree, theirs, ours: oursMap, sideFiles });
+  const progress = resume === undefined ? undefined : await journalProgress(resume, ours);
+  if (progress !== undefined) {
+    // Edited after the interruption, maybe on top of what the upgrade had written: merging could apply a change twice,
+    // so such a file is left alone and gets a .fb-new file.
+    for (const { path } of progress.touched) {
+      const [mine, generated] = [oursMap.get(path), theirs.get(path)];
+      if (mine !== undefined && generated !== undefined && !equivalentContent(mine, generated.content)) sideFiles.add(path);
+    }
+    notes.push(`This run resumes an interrupted upgrade: ${progress.done.size} file(s) were already done.`);
+    if (!dryRun) deps.stdout(`Resuming the interrupted upgrade: ${progress.done.size} file(s) already done.\n`);
+  }
+  const plan = planUpgrade({ base: base.tree, theirs, ours: oursMap, sideFiles, ...(progress === undefined ? {} : { done: progress.done }) });
   // Python: the lockfile is not generated, so the upgrade leaves it alone and says how to refresh it.
   const previous = resolvedOrUndefined(catalog, stamp.selection);
   const lockfileNotes = upgradeLockfileNotes(resolved, plan, {
@@ -294,26 +334,78 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     return attention ? EXIT_ATTENTION : EXIT_OK;
   }
   const reportPath = await chooseReportPath(theirs, ours);
+  const actions = [...plan.actions, ...(reportPath === undefined ? [] : [{ kind: 'write' as const, path: reportPath, content: report }])];
+  // Carried over: what the interrupted run finished, and its writes to files changed since, in case this run stops too.
+  const changes: JournalChange[] = [...(progress?.changes ?? []), ...(progress?.touched ?? [])];
+  for (const action of actions) {
+    const disk = await ours(action.path);
+    changes.push({
+      path: action.path,
+      before: disk === undefined ? null : sha256(disk),
+      after: action.kind === 'delete' ? null : sha256(action.content),
+    });
+  }
+  const journal: Journal = {
+    version: 1,
+    oldStamp: sha256(stampBytes),
+    newStamp: sha256(newStamp.content),
+    generation,
+    argv: [...argv],
+    base: base.identity,
+    entries: plan.entries,
+    changes,
+  };
+  let journalRemoved: boolean;
   try {
-    await applyActions(
-      dir,
-      [...plan.actions, ...(reportPath === undefined ? [] : [{ kind: 'write' as const, path: reportPath, content: report }])],
-      plan.stamp,
-    );
+    journalRemoved = await applyActions(dir, {
+      actions,
+      stamp: newStamp,
+      journal: renderJournal(journal),
+      stale: resume?.changes.map((change) => change.path) ?? [],
+    });
   } catch (error) {
     if (!(error instanceof ApplyError)) throw error;
     const force = state.kind === 'none' || values.force ? '' : ' with --force (the git work tree now has uncommitted changes)';
     throw new Error(
       `${error.message}\nThe upgrade stopped half-way: other files may already be changed, but ${STAMP_PATH} was not updated. ` +
-        `Fix the cause, check that "${error.path}" was not cut short, and run the same command again${force}.`,
+        `Fix the cause and run the same command again${force}; it goes on from ${JOURNAL_PATH}, so keep that file.`,
       { cause: error },
     );
   }
   deps.stdout(`Upgraded ${dir}: ${summarizeUpgrade(plan)}.\n`);
+  if (!journalRemoved) deps.stdout(`${JOURNAL_PATH} could not be deleted: delete it, the upgrade is complete.\n`);
   if (reportPath !== undefined) deps.stdout(`Report: ${join(dir, reportPath)}\n`);
-  if (attention) deps.stdout('Some files need your attention: see the Conflicts sections of the report.\n');
+  if (attention) deps.stdout('Some files need your attention: see "Conflicts" and "Kept, new version next to it" in the report.\n');
+  if (plan.residue.length) deps.stdout(`Left over from an earlier upgrade and no longer needed, delete: ${plan.residue.join(', ')}\n`);
   for (const note of lockfileNotes) deps.stdout(`${note}\n`);
   return attention ? EXIT_ATTENTION : EXIT_OK;
+}
+
+type Pending =
+  /** No journal, or (`finished`) one whose run did everything except deleting it. */
+  | { kind: 'none' | 'finished' }
+  | { kind: 'resume'; journal: Journal }
+  | { kind: 'refused'; message: string };
+
+/** What the journal in the project means for a run that would write the stamp `newStamp` and the files of `generation`. */
+async function pendingUpgrade(dir: string, stamp: string, newStamp: string, generation: string): Promise<Pending> {
+  const journal = await readJournal(dir);
+  if (journal === undefined) return { kind: 'none' };
+  let reason: string;
+  if (journal === 'unreadable') reason = `its journal ${JOURNAL_PATH} cannot be read`;
+  // A run that leaves the stamp as it was cannot be told finished by the stamp: resuming it is harmless.
+  else if (stamp === journal.newStamp && stamp !== journal.oldStamp) return { kind: 'finished' };
+  else if (stamp !== journal.oldStamp) reason = `${STAMP_PATH} was changed since`;
+  else if (newStamp !== journal.newStamp) reason = 'this command asks for something else';
+  else if (generation !== journal.generation) reason = 'the generator, the catalog or the templates have changed since';
+  else return { kind: 'resume', journal };
+  const again = journal === 'unreadable' ? 'Restore' : `Run the same command again:\n  ${journalCommand(journal)}\nor restore`;
+  return {
+    kind: 'refused',
+    message:
+      `An interrupted upgrade of "${dir}" is pending, and ${reason}. Nothing was changed.\n` +
+      `${again} the project as it was before that upgrade (with git or from a copy) and delete ${JOURNAL_PATH}.\n`,
+  };
 }
 
 /** The project of `selection` in the current catalog, or undefined when it no longer resolves. */
@@ -350,13 +442,29 @@ interface FindBaseOptions {
   inProcessIsRepo: boolean;
   inProcess: () => FileTree;
   ours: (path: string) => Promise<FileContent | undefined>;
-  /** The new generation, see chooseBase. */
-  theirs: FileTree;
+  /** Resuming an interrupted upgrade: the BASE it used, taken without a search. */
+  recorded?: BaseIdentity;
 }
 
 async function findBase(options: FindBaseOptions): Promise<BaseResult> {
   const gitOptions = { repoRoot: options.repoRoot, language: options.language, stampSelection: options.stampSelection };
   const notes: string[] = [];
+  const inProcess: BaseCandidate = {
+    label: 'the current generator (same catalog version)',
+    identity: { kind: 'current' },
+    generate: async () => options.inProcess(),
+  };
+  const { recorded } = options;
+  if (recorded !== undefined) {
+    if (recorded.kind === 'none') return noBase(recorded.reason);
+    const candidate =
+      recorded.kind === 'current'
+        ? inProcess
+        : gitCandidate(gitOptions, recorded.commit, await describeCommit(options.repoRoot, recorded.commit));
+    const result = await chooseBase([candidate], options.ours);
+    if (result.tree !== null) return result;
+    throw new Error(`Cannot resume the interrupted upgrade, nothing was changed. ${result.notes.join(' ')}`);
+  }
   let enumerated = 0;
   // Old commits are only looked up and rebuilt when the current generator does not reproduce the project.
   async function* candidates(): AsyncGenerator<BaseCandidate> {
@@ -373,7 +481,7 @@ async function findBase(options: FindBaseOptions): Promise<BaseResult> {
     }
     if (options.fromVersion === options.currentVersion) {
       enumerated++;
-      yield { label: 'the current generator (same catalog version)', generate: async () => options.inProcess() };
+      yield inProcess;
     }
     if (options.fromVersion === undefined) return;
     if (!(await isGitRoot(options.repoRoot))) {
@@ -401,9 +509,10 @@ async function findBase(options: FindBaseOptions): Promise<BaseResult> {
       yield gitCandidate(gitOptions, commit, await describeCommit(options.repoRoot, commit));
     }
   }
-  const result = await chooseBase(candidates(), options.ours, options.theirs);
+  const result = await chooseBase(candidates(), options.ours);
   if (result.tree === null && enumerated === 0) {
     result.reason = notes.shift() ?? `no commit of this repository has catalog version ${options.fromVersion ?? 'unknown'}`;
+    result.identity = { kind: 'none', reason: result.reason };
   }
   return { ...result, notes: [...notes, ...(result.tree === null ? result.notes : [])] };
 }
