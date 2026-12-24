@@ -105,6 +105,15 @@ describe('the containers of a TypeScript project', () => {
     expect(readme).toContain('Ryuk');
   });
 
+  it('says for Yarn, which installs a second testcontainers, that an import alone does not cover that copy', () => {
+    const readme = (...tool: string[]): string =>
+      text(gen({ buildtool: tool, nonfunctional: ['toxiproxy'] }), 'README.md').replace(/\n\s*/g, ' ');
+    const note = 'before the first `localContainer` call for a class of that copy publishes its own ports and the port of Ryuk';
+    expect(readme('yarn')).toContain(note);
+    expect(readme()).not.toContain(note); // npm, the default
+    expect(readme('pnpm')).not.toContain(note);
+  });
+
   it('a project without containers has no helper', () => {
     expect(gen({}).has(HELPER)).toBe(false);
   });
