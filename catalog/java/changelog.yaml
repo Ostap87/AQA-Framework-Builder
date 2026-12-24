@@ -25,11 +25,14 @@ entries:
         uk: "Sonar: примітка до ліцензії пояснює, що SonarScanner має LGPL-3.0, але аналізатори мов, які він завантажує, — SSAL v1, рушій SonarQube Community Build — LGPL-3.0, а SonarQube Cloud — хмарний сервіс із безкоштовним тарифом і платними планами. Опцію позначено як обмежувальну, як драйвер Oracle."
       - en: "Oracle JDBC (ojdbc17 23.26.4.0.0): the licence is the Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 of META-INF/license.txt in the jar, not the Free Use Terms named in the Maven metadata. The note covers the nontransferable licence, the export control and sanctions clause and that a separate Oracle agreement applies instead."
         uk: "Oracle JDBC (ojdbc17 23.26.4.0.0): ліцензія — Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 з META-INF/license.txt у jar, а не Free Use Terms, які називають метадані Maven. Примітка описує непередаваність ліцензії, пункт про експортний контроль і санкції та те, що окрема угода з Oracle діє замість цих умов."
-      - en: Only generated CI files, CODEOWNERS and README.md change, plus the catalogVersion string; no versions change.
-        uk: Змінюються лише згенеровані файли CI, CODEOWNERS і README.md та рядок catalogVersion; версії не змінилися.
+      - en: "Only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date), plus the database record that lists Oracle (the new Oracle text); also the catalogVersion string. No versions change."
+        uk: "Змінюються лише згенеровані файли: файли CI, CODEOWNERS, README.md, а в проєктах з ADR — запис про систему контролю версій (новий текст GitLab) і запис про якість коду, якщо обрано Sonar (нова дата), а також запис про базу даних, де є Oracle (новий текст Oracle); і рядок catalogVersion. Версії не змінилися."
     changes:
       options:
         changed:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            output: true
           - id: azure-pipelines
             name: Azure Pipelines
             output: true
@@ -62,6 +65,12 @@ entries:
             output: true
           - id: jenkins
             name: Jenkins (declarative pipeline)
+            output: true
+          - id: oracle
+            name: Oracle Database
+            output: true
+          - id: sonar
+            name: SonarQube Server / SonarQube Cloud
             output: true
           - id: teamcity
             name: TeamCity (Kotlin DSL)

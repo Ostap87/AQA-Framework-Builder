@@ -22,10 +22,11 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files.
 - Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. Container-based CI systems are unchanged.
 - Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver.
-- Only generated CI files, CODEOWNERS and README.md change, plus the catalogVersion string; no versions change.
+- Only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date); also the catalogVersion string. No versions change.
 
 ### Changed
 
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
 - **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
 - **Azure DevOps Repos** (`azure-repos`): generated output changed (see the notes).
 - **Bitbucket Cloud** (`bitbucket`): generated output changed (see the notes).
@@ -37,6 +38,7 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
 - **Gitleaks** (`gitleaks`): generated output changed (see the notes).
 - **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **SonarQube Server / SonarQube Cloud** (`sonar`): generated output changed (see the notes).
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
 
 ## 2026.12.34 - 2026-12-22

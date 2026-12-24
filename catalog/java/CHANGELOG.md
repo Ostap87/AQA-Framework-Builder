@@ -23,10 +23,11 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - Microsoft Edge: as before, the GitHub Actions and Azure Pipelines jobs install it with Playwright only when the hosted image does not have it.
 - Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver.
 - Oracle JDBC (ojdbc17 23.26.4.0.0): the licence is the Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 of META-INF/license.txt in the jar, not the Free Use Terms named in the Maven metadata. The note covers the nontransferable licence, the export control and sanctions clause and that a separate Oracle agreement applies instead.
-- Only generated CI files, CODEOWNERS and README.md change, plus the catalogVersion string; no versions change.
+- Only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date), plus the database record that lists Oracle (the new Oracle text); also the catalogVersion string. No versions change.
 
 ### Changed
 
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
 - **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
 - **Azure DevOps Repos** (`azure-repos`): generated output changed (see the notes).
 - **Bitbucket Cloud** (`bitbucket`): generated output changed (see the notes).
@@ -38,6 +39,8 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
 - **Gitleaks** (`gitleaks`): generated output changed (see the notes).
 - **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **Oracle Database** (`oracle`): generated output changed (see the notes).
+- **SonarQube Server / SonarQube Cloud** (`sonar`): generated output changed (see the notes).
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
 
 ## 2026.12.33 - 2026-12-22

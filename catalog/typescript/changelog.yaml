@@ -23,11 +23,14 @@ entries:
         uk: "Microsoft Edge: образи Ubuntu GitHub Actions і Azure Pipelines його вже мають, тож завдання ставлять його через Playwright лише тоді, коли `microsoft-edge-stable` немає; інші браузери ставляться, як і раніше. CI-системи на контейнерах не змінено."
       - en: "Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver."
         uk: "Sonar: примітка до ліцензії пояснює, що SonarScanner має LGPL-3.0, але аналізатори мов, які він завантажує, — SSAL v1, рушій SonarQube Community Build — LGPL-3.0, а SonarQube Cloud — хмарний сервіс із безкоштовним тарифом і платними планами. Опцію позначено як обмежувальну, як драйвер Oracle."
-      - en: Only generated CI files, CODEOWNERS and README.md change, plus the catalogVersion string; no versions change.
-        uk: Змінюються лише згенеровані файли CI, CODEOWNERS і README.md та рядок catalogVersion; версії не змінилися.
+      - en: "Only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date); also the catalogVersion string. No versions change."
+        uk: "Змінюються лише згенеровані файли: файли CI, CODEOWNERS, README.md, а в проєктах з ADR — запис про систему контролю версій (новий текст GitLab) і запис про якість коду, якщо обрано Sonar (нова дата); і рядок catalogVersion. Версії не змінилися."
     changes:
       options:
         changed:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            output: true
           - id: azure-pipelines
             name: Azure Pipelines
             output: true
@@ -60,6 +63,9 @@ entries:
             output: true
           - id: jenkins
             name: Jenkins (declarative pipeline)
+            output: true
+          - id: sonar
+            name: SonarQube Server / SonarQube Cloud
             output: true
           - id: teamcity
             name: TeamCity (Kotlin DSL)
