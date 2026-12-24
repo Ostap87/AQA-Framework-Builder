@@ -151,7 +151,8 @@ public sealed class StubHttpServer : IAsyncDisposable
         }
     }
 
-    // The one shutdown sequence of the server, with one deadline (ShutdownTimeout) for all of it. Every step runs, in
+    // The one shutdown sequence of the server, with one deadline (ShutdownTimeout) shared by its waits; releasing the
+    // host (app.DisposeAsync) takes no token, so only the caller's wait in DisposeAsync bounds it. Every step runs, in
     // order, even when an earlier one failed or ran out of time, so the host is released only after Kestrel was told to
     // stop. Records the errors of the steps in `errors` instead of throwing them.
     private async Task TearDownAsync(ConcurrentQueue<Exception> errors)

@@ -659,4 +659,14 @@ describe('API clients and protocols with every runner and multi (plan 10c after 
     expect(adapters('xunit-v3')).toEqual(['Microsoft.Playwright.Xunit.v3']);
     expect(adapters('mstest')).toEqual(['Microsoft.Playwright.MSTest.v4']);
   });
+
+  it('reports the errors of the cancellation callbacks on a pool thread, never before Kestrel was told to stop (R-C57, R-C58)', () => {
+    const server = text(gen(combo('cs-protocols-all-single')), 'tests/CsProtocolsAllSingle.Tests/Protocols/StubHttpServer.cs');
+    const teardown = server.slice(server.indexOf('private async Task TearDownAsync('), server.indexOf('private void ReportCallbackErrors('));
+    const report = /_ = cancelling\.ContinueWith\(\s*task => ReportCallbackErrors\(task\.Exception!\),\s*CancellationToken\.None,\s*TaskContinuationOptions\.OnlyOnFaulted,\s*TaskScheduler\.Default\);/;
+    expect(teardown).toMatch(report);
+    expect(server).not.toContain('TaskContinuationOptions.ExecuteSynchronously');
+    const order = ['shutdown.CancelAsync()', 'cancelling.ContinueWith(', 'app.StopAsync(', 'cancelling.WaitAsync('].map((step) => teardown.indexOf(step));
+    expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]!)), String(order)).toBe(true);
+  });
 });
