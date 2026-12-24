@@ -289,7 +289,8 @@ What the app offers:
   explains why and links to the step that fixes it.
 - **Step statuses.** The step list says in words, with an icon, where you are: "Current step", "Visited", "Skipped"
   (an optional step you left or passed without choosing anything) and "Not visited" (also for a step whose defaults
-  you have not looked at yet). A step with a built-in default, such as Maven on the Build tool step, is never
+  you have not looked at yet). "Skipped" is about your choice: the project may still include the built-in tools such a
+  step lists under "Always included". A step with a built-in default, such as Maven on the Build tool step, is never
   "Skipped". A problem comes first: "Required, not chosen" or "Needs attention". The statuses are kept in this browser
   only; links, exports and ZIPs do not carry them.
 - **Domain.** The first step also asks for the domain of the system under test: Generic (default, changes

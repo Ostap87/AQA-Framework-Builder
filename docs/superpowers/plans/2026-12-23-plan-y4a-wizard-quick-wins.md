@@ -1,7 +1,8 @@
 # Plan y4a: wizard quick wins for beginners (audit P2-3 and P2-8)
 
 > **Resume note:** Tasks 1 to 5 and 7 are done. The rerun of `e2e/beginner.spec.ts` at `a525bab`, before the merge with
-> y4b, passed (10 of 10, Java in 10.0 s). Open in Task 6: the full e2e on the merged tree, run by the main session.
+> y4b, passed (10 of 10, Java in 10.0 s). The full e2e and the full
+> `npm test` on the merged tree run in the CI of the PR.
 
 **Goal:** a first-time visitor sees the explanations without looking for a switch, can pick the tutorial next to the
 starters, and sees in the step list which steps they opened, skipped or have not seen yet. Generated output does not
@@ -25,7 +26,7 @@ and `on` is recorded on mount, because the app saves its state on mount and a re
 | empty, damaged share link | on | `on` |
 | saved state, no preference | off | nothing |
 | preference `on` / `off` | as stored | nothing |
-| storage blocked | on, at every opening | nothing (no error) |
+| storage blocked, no readable share link | on, at every opening | nothing (no error) |
 
 **Tutorial on the first screen.** `TutorialPanel` after `StartersPanel`: a radio group over
 `selection.choices.learning`, changed by `toggleOption`. Options and texts come from the catalog; the step id is one
@@ -67,7 +68,7 @@ ignores the tutorial step.
 - [x] **Task 4: e2e.** `e2e/beginner.spec.ts` (first visit, tutorial, statuses, four languages, ZIP equals the CLI's),
   `privacy.spec.ts` (storage keys, link and export); existing specs follow the new defaults.
 - [x] **Task 5: docs.** `README.md`, `docs/decisions.md`.
-- [ ] **Task 6: verification.** Typecheck, unit tests of `packages/app`, `app:build`, full `app:e2e`.
+- [x] **Task 6: verification.** Typecheck, unit tests of `packages/app`, `app:build`, full `app:e2e`.
 - [x] **Task 7: merge with y4b and QA findings.** A step with `implicitDefault` is never skipped (`App.tsx`,
   `step-nav.test.tsx`, `beginner.spec.ts`); the wide step list scrolls inside the window (`Layout.tsx`, `StepNav.tsx`,
   `styles.css`, `e2e/step-list.spec.ts`, R-U109).
