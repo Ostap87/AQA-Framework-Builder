@@ -228,7 +228,7 @@ describe('ci workflow', () => {
     expect(verdict({ MODE: 'all', HARNESS: 'success' })).toBe(0);
     expect(verdict({ MODE: 'some', HARNESS: 'success' })).toBe(0);
     expect(verdict({ MODE: 'none', HARNESS: 'skipped' })).toBe(0);
-    for (const env of [
+    const red: Record<string, string>[] = [
       { MODE: 'all', HARNESS: 'skipped' },
       { MODE: 'some', HARNESS: 'skipped' },
       { MODE: 'all', HARNESS: 'failure' },
@@ -246,7 +246,8 @@ describe('ci workflow', () => {
       { MODE: 'all', HARNESS: 'success', UNIT: 'failure' },
       { MODE: 'all', HARNESS: 'success', APP: 'cancelled' },
       { MODE: 'all', HARNESS: 'success', UNIT: 'skipped' },
-    ]) {
+    ];
+    for (const env of red) {
       expect(verdict(env), JSON.stringify(env)).toBe(1);
     }
     // Twenty bash processes: slow on a loaded Windows machine.
