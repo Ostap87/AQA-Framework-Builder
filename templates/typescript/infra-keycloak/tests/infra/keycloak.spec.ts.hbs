@@ -10,6 +10,7 @@ import { expect, test } from '@playwright/test';
 import { AuthClient } from '{{importOf "src/auth/authClient.ts"}}';
 import type { AuthSettings } from '{{importOf "src/auth/authClient.ts"}}';
 import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "localContainer" "src/docker/localContainer.ts"}}
 
 // The AuthClient against a real Keycloak: Testcontainers starts Keycloak in development mode with the realm of
 // infra/keycloak/aqa-realm.json (the file compose.yaml mounts too). The client secret and the password are local
@@ -29,6 +30,8 @@ const settings = (overrides: Partial<AuthSettings> = {}): AuthSettings => ({
   audience: '',
   username: '',
   password: '',
+  // Plain http: Keycloak in development mode has no TLS, and a remote Docker engine is not localhost.
+  allowHttp: true,
   ...overrides,
 });
 
@@ -40,7 +43,7 @@ test.describe('Keycloak (container)', { tag: '@docker' }, () => {
     test.skip(!(await dockerAvailable()), 'Docker is not available');
     // Keycloak needs 20-60 s to start and import the realm; the first run also pulls the image.
     test.setTimeout(300_000);
-    keycloak = await new GenericContainer(IMAGE)
+    keycloak = await localContainer(GenericContainer, IMAGE)
       .withEnvironment({ KC_BOOTSTRAP_ADMIN_USERNAME: 'admin', KC_BOOTSTRAP_ADMIN_PASSWORD: 'admin-local-only' })
       .withCopyFilesToContainer([{ source: REALM, target: '/opt/keycloak/data/import/aqa-realm.json' }])
       .withCommand(['start-dev', '--import-realm'])
@@ -69,10 +72,12 @@ test.describe('Keycloak (container)', { tag: '@docker' }, () => {
     );
     const { userinfo_endpoint: userinfo } = await client.discovery();
 
-    const response = await fetch(userinfo!, { headers: { authorization: await client.authorization() } });
+    // A redirect is not followed: it must not take the token to another URL.
+    const authorization = await client.authorization();
+    const response = await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ preferred_username: 'tester', email: 'tester@example.com' });
-    const anonymous = await fetch(userinfo!);
+    const anonymous = await fetch(userinfo!, { redirect: 'manual' });
     expect(anonymous.status).toBe(401);
   });
 });

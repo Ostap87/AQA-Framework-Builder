@@ -9,7 +9,9 @@ import {
   navButton,
   nextButton,
   nextToProject,
+  FRESH_CATALOG_CLOCK,
   openApp,
+  STALE_CATALOG_CLOCK,
   STEP_TITLES,
   stepHeading,
   stepNav,
@@ -201,7 +203,7 @@ test('keyboard only: Tab reaches the checked radio, an arrow key changes it, Ent
   await expect(testng).not.toBeChecked();
   await expect(junit6).toBeChecked();
   await expect(junit6).toBeFocused();
-  await expect(navButton(page, 'Test runner')).toContainText('Complete');
+  await expect(navButton(page, 'Test runner')).toContainText('Current step');
 
   const next = nextButton(page);
   for (let i = 0; i < 40 && !(await isFocused(next)); i++) await page.keyboard.press('Tab');
@@ -217,9 +219,10 @@ test('Approach = Cucumber builds a ZIP with features/ that is byte-identical to 
   await expect(stepHeading(page)).toHaveText('Test approach');
   await expect(page.getByRole('radio', { name: /Classic tests/ })).toBeChecked();
   await chooseOption(page, 'Cucumber');
-  await expect(navButton(page, 'Test approach')).toContainText('Complete');
+  await expect(navButton(page, 'Test approach')).toContainText('Current step');
 
   await navButton(page, 'Project').click();
+  await expect(navButton(page, 'Test approach')).toContainText('Visited');
   await expect(stepHeading(page)).toHaveText('Project');
   await expect(summaryRow(page, 'Cucumber (BDD)')).toContainText('io.cucumber:cucumber-java:8.1.0');
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
@@ -297,6 +300,8 @@ test('the Utilities step offers three retry options; with JUnit 6 only Surefire 
 
 test('Test management is off by default; Patterns ticks AGENTS.md, and Page Factory needs Selenium', async ({ page }) => {
   await openApp(page);
+  // A first visit has learning mode on, which opens the "Always included" list; this test checks the collapsed list.
+  await page.getByRole('button', { name: 'Learning mode' }).click();
   await navButton(page, 'Test management').click();
   await expect(stepHeading(page)).toHaveText('Test management');
   await expect(page.locator('main .cards .card')).toHaveCount(7);
@@ -801,14 +806,16 @@ test('Compare options opens a table of the step options and closes it again', as
 });
 
 test('the Project step shows the complexity and the catalog freshness; old facts get a freshness badge', async ({ page }) => {
+  // Fixed clocks derived from the catalog: the real date would fail this test 90 days after the oldest verifiedAt.
+  await page.clock.setFixedTime(FRESH_CATALOG_CLOCK);
   await openApp(page);
   await navButton(page, 'Project').click();
   await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Complexity: (Lean|Moderate|Heavy) \(score \d+/);
   await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Approximate build time: about \d+ s/);
   await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('Every chosen option was verified in the last 90 days.');
 
-  // A year later every fact is past the 90-day cadence.
-  await page.clock.setFixedTime(new Date(Date.now() + 365 * 86_400_000));
+  // On the first day after the 90-day cadence of the newest fact, every fact is past it.
+  await page.clock.setFixedTime(STALE_CATALOG_CLOCK);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('of the chosen options were verified more than 90 days ago');
   await navButton(page, STEP_TITLES[0]!).click();
@@ -841,6 +848,9 @@ test("the Catalog panel tells what's new, and importing an older export says how
 test('learning mode explains each step and opens the option details, survives a reload, and the Tutorial step adds TUTORIAL.md byte-identical to the CLI', async ({ page }) => {
   await openApp(page);
   const learning = page.getByRole('button', { name: 'Learning mode' });
+  // On for a first visit (plan y4a); off and on again.
+  await expect(learning).toHaveAttribute('aria-pressed', 'true');
+  await learning.click();
   await expect(learning).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.step-learn')).toHaveCount(0);
   await learning.click();
@@ -872,7 +882,7 @@ test('the Build tool step: Maven by default; Gradle keeps every option (plan 6b)
   await openApp(page);
   await navButton(page, 'Build tool').click();
   await expect(stepHeading(page)).toHaveText('Build tool');
-  await expect(page.locator('main')).toContainText('Maven Wrapper (pom.xml, mvnw)');
+  await expect(page.locator('main')).toContainText('Maven Wrapper (mvnw)');
   await expect(page.getByRole('radio', { name: /Gradle \(Kotlin DSL\)/ })).not.toBeChecked();
 
   // Gatling, ticked with Maven, stays ticked and enabled when Gradle is chosen; the Gradle build applies its plugin.

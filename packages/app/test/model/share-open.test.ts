@@ -5,7 +5,7 @@ import { createReducer, initialState } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
 import { smallCatalog } from './fixtures.ts';
 
-const current: AppState = { ...initialState(smallCatalog), lang: 'en', stepIndex: 1 };
+const current: AppState = createReducer(smallCatalog)({ ...initialState(smallCatalog), lang: 'en' }, { type: 'goToStep', index: 1 });
 const other = { ...current.selection, choices: { ...current.selection.choices, web: ['selenide'] } };
 
 describe('openShareLink', () => {
@@ -16,6 +16,15 @@ describe('openShareLink', () => {
     expect(r.state.selection).toEqual(other);
     expect(r.state.stepIndex).toBe(smallCatalog.steps.length);
     expect(r.state.lang).toBe('en');
+  });
+
+  it('adds the Project step to the visited ones; on an empty browser only Project is visited (plan y4a)', () => {
+    const visited = (hasPrevious: boolean) => {
+      const r = openShareLink(smallCatalog, current, toShareHash(other), hasPrevious);
+      return r.ok ? r.state.visited : null;
+    };
+    expect(visited(true)).toEqual(['build', 'web', 'project']);
+    expect(visited(false)).toEqual(['project']);
   });
 
   it('keeps no previous state when there was none', () => {

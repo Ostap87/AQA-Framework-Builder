@@ -19,6 +19,14 @@
  *
  * The cancellation token of the running test (R-C40) is written here too: NUnit's and xUnit's static test context, and
  * MSTest's `TestContext` property, which every MSTest class that passes the token declares (`contextProperty`).
+ *
+ * Plan 10h (R-C100): the tests that need Docker or a cloud account carry the category `Docker` or `Cloud` (NUnit
+ * `[Category]`, xUnit `[Trait("Category", ...)]`, MSTest `[TestCategory]`); `Directory.Build.props` leaves both
+ * categories out of a `dotnet test` without `--filter`, and `--filter Category=Docker` (MSTest: `TestCategory=Docker`)
+ * runs them. A Docker test without Docker is skipped with the runner's own call: NUnit `Assert.Ignore`, xUnit v3
+ * `Assert.Skip`, MSTest `Assert.Inconclusive`. The tests pass the token of the running test on (10h-fix R-C122): NUnit
+ * `TestContext.CurrentContext.CancellationToken`, xUnit v3 `TestContext.Current.CancellationToken`, MSTest the
+ * `TestContext.CancellationToken` of the `TestContext` property MSTest sets on the test class instance.
  */
 
 /** The exception types a NUnit `[Retry]` repeats besides assertion failures, in this order. */
@@ -59,6 +67,20 @@ export interface CsRunnerAttrs {
    * NUnit and xUnit (static contexts). A class deriving from a base test that declares it (Selenium, Playwright) must not.
    */
   contextProperty: string;
+  /** The test property of the categories in `dotnet test --filter`: `Category`, MSTest `TestCategory`. */
+  category: string;
+  /** The attribute of the tests that need Docker (category `Docker`). */
+  docker: string;
+  /** The attribute of the tests that need a cloud account (category `Cloud`). */
+  cloud: string;
+  /** The call that skips the running test with a reason (`Assert.Ignore`, `Assert.Skip`, `Assert.Inconclusive`). */
+  skip: string;
+  /**
+   * The cancellation token of the running test: cancelled when the run is cancelled or the test times out. MSTest reads it
+   * from the instance property `TestContext`, so its test classes declare that property and read the token in instance
+   * members only.
+   */
+  cancellationToken: string;
 }
 
 function checkRetries(retries: number): void {
@@ -92,6 +114,11 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         retries,
         token: 'TestContext.CurrentContext.CancellationToken',
         contextProperty: '',
+        category: 'Category',
+        docker: '[Category("Docker")]',
+        cloud: '[Category("Cloud")]',
+        skip: 'Assert.Ignore',
+        cancellationToken: 'TestContext.CurrentContext.CancellationToken',
       };
     }
     case 'xunit-v3':
@@ -106,6 +133,11 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         retries,
         token: 'TestContext.Current.CancellationToken',
         contextProperty: '',
+        category: 'Category',
+        docker: '[Trait("Category", "Docker")]',
+        cloud: '[Trait("Category", "Cloud")]',
+        skip: 'Assert.Skip',
+        cancellationToken: 'TestContext.Current.CancellationToken',
       };
     case 'mstest':
       return {
@@ -119,6 +151,11 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         retries,
         token: 'TestContext.CancellationToken',
         contextProperty: 'public TestContext TestContext { get; set; } = null!;',
+        category: 'TestCategory',
+        docker: '[TestCategory("Docker")]',
+        cloud: '[TestCategory("Cloud")]',
+        skip: 'Assert.Inconclusive',
+        cancellationToken: 'TestContext.CancellationToken',
       };
     default:
       throw new Error(`No runner attributes for "${runner}".`);

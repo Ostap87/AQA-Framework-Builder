@@ -313,7 +313,20 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 {{/if}}
 {{/if}}
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit has.toxiproxy has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
-- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running
+- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running,
+  and `localContainer(Class, image)`, which creates a Testcontainers container that publishes its ports on 127.0.0.1 only
+  when the Docker engine is on this machine. When the tests themselves run in a container (a dev container, a container
+  job in CI), with a remote engine and with Testcontainers Cloud the ports stay on every interface, as Testcontainers
+  publishes them. Create your own containers with `localContainer` too: with a plain `new`, the ports of Kafka, LocalStack
+  and the Google Cloud emulators stay on every interface. Once a test process has imported `localContainer`, the rule
+  also covers the containers that Testcontainers starts itself: Ryuk, which removes what a killed run leaves behind, and
+  the SSH server of `exposeHostPorts`. A Ryuk that another project has already started is used as it is, with a warning
+  if its port is open{{#if (eq @root.pm.name "yarn")}}.{{/if}}
+{{#if (eq @root.pm.name "yarn")}}
+  With Yarn a container module may bring its own copy of `testcontainers`, and importing `localContainer` alone does not
+  cover that copy: a module container that you create with a plain `new` before the first `localContainer` call for a class
+  of that copy publishes its own ports and the port of Ryuk on every interface
+{{/if}}
 {{/if}}
 {{#if project.includeExamples}}
 {{#if has.webdriverio}}
@@ -504,7 +517,7 @@ allurectl watch -- {{@root.pm.test}}
 Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
 `test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
 {{#if has.githubActions}}
-The GitHub Actions workflow installs allurectl and wraps the test run in `allurectl watch`
+The GitHub Actions workflow installs allurectl, checks its SHA-256 and wraps the test run in `allurectl watch`
 once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
 {{/if}}
 {{/if}}
@@ -559,9 +572,12 @@ project. A result is matched to a case by the annotation `{ type: 'test_id', des
 
 ```bash
 pip install trcli==1.16.1
-trcli -y -h https://<your>.testrail.io --project "<project>" -u <user> -k <api key> \
-  parse_junit -f test-results/junit.xml --case-matcher property --title "Smoke run"
+export TR_CLI_HOST=https://<your>.testrail.io TR_CLI_USERNAME=<user> TR_CLI_PROJECT='<project>'
+# TR_CLI_KEY: the API key, from your secret store
+trcli -y parse_junit -f test-results/junit.xml --case-matcher property --title "Smoke run"
 ```
+
+trcli reads the server, user, project and API key from the `TR_CLI_*` variables, so the key is never on a command line.
 {{#if has.githubActions}}
 
 In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
@@ -1021,6 +1037,9 @@ the host and from the `tests` service:
 - `secrets`: {{#if has.hashicorpVault}}HashiCorp Vault{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack (AWS Secrets Manager){{/if}}
 {{/if}}
 
+The ports are published on 127.0.0.1 only, so other machines on the network cannot reach these services (most of them
+have no login or a local-only one).
+
 {{/if}}
 The `@docker` tests (Testcontainers) run on the host with `{{pm.run}} test:docker`, not in the `tests` container: it has
 no container runtime of its own.
@@ -1124,10 +1143,25 @@ credentials grant, or the password grant when `AUTH_USERNAME` is set) and keeps 
 expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token. `{{pathOf "src/auth/authProviders.ts"}}`
 holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
 `AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
+The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with
+`AUTH_ALLOW_HTTP=true` (for a test provider in a container, never for a real one; the `token_endpoint` and
+`userinfo_endpoint` discovered from an https issuer stay https, even to a loopback host). The issuer is a URL without a query
+(`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document
+must equal `AUTH_ISSUER` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`)
+or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed
+(percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`.
+Errors and the printed settings show a URL up to its path, with the query masked: a key goes in the query of
+`AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.
+`authSettings()` prints (`console.log`, `JSON.stringify`) without the client secret, the password and the query of the
+URLs, but only when that object itself is printed or serialised: a spread or other copy, `console.table` and the diff of a
+deep comparison (`assert.deepStrictEqual`, `expect(...).toEqual`) show the raw values, and `env.auth` holds them too.
+Do not copy, tabulate or deep-compare the settings in logs or assertions.
 {{#if has.keycloak}}
 Keycloak: `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile auth up -d` starts it on `http://localhost:8180` with the realm
 `infra/keycloak/aqa-realm.json` (client `aqa-tests`, user `tester`; their passwords are for this local container
-only).{{#if project.includeExamples}} The `@docker` test `{{pathOf "tests/infra/keycloak.spec.ts"}}` starts it with Testcontainers (20 to 60 seconds).{{/if}}
+only).{{#if project.includeExamples}} The `@docker` test `{{pathOf "tests/infra/keycloak.spec.ts"}}` starts it with Testcontainers (20 to 60 seconds).{{/if}}{{#if (or has.docker has.podman)}}
+Tests run in the compose `tests` service reach Keycloak as `http://keycloak:8080`, which is not localhost: set
+`AUTH_ALLOW_HTTP=true` for them (compose passes it through) together with `AUTH_ISSUER=http://keycloak:8080/realms/aqa`.{{/if}}
 {{/if}}
 {{#if (or has.auth0 has.okta has.entraId has.genericOidc)}}
 The hosted providers need a tenant and an application of your own (the `AUTH_*` values of `.env.example`).{{#if project.includeExamples}}
@@ -1167,8 +1201,9 @@ with the header `X-Vault-Token`), so the store works with it unchanged: point `V
 `VAULT_TOKEN` to an OpenBao token. For a dev server use the image `openbao/openbao:2.7.4` and the variables
 `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS` instead of `VAULT_DEV_ROOT_TOKEN_ID` and `VAULT_DEV_LISTEN_ADDRESS`:
 the OpenBao image reads only the `BAO_` names{{#if (or has.docker has.podman)}} (the `vault` service of `compose.yaml`){{/if}}.{{#if project.includeExamples}} In `{{pathOf "tests/infra/vaultSecretStore.spec.ts"}}`,
-start `new VaultContainer('openbao/openbao:2.7.4')` and add `.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next
-to `.withVaultToken(ROOT_TOKEN)`, which sets only the `VAULT_` names.{{/if}}
+start `localContainer(VaultContainer, 'openbao/openbao:2.7.4')` and add
+`.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next to `.withVaultToken(ROOT_TOKEN)`, which sets only the
+`VAULT_` names.{{/if}}
 {{#if has.githubActions}}
 
 Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request
@@ -1675,7 +1710,7 @@ export SONAR_TOKEN=<token>
 The project key and name default to the `name` of `package.json` (`{{@root.pm.exec}} sonar-scanner-npm -Dsonar.projectKey=<key>` overrides the key;
 SonarQube Cloud usually expects `<organization>_<repository>`). Coverage is not measured: the tests check an application,
 not this code. {{#if has.ci}}The `sonar` job of the CI configuration{{#if has.jenkins}} (Jenkins: the `Sonar` stage after the tests, when
-`SONAR_CREDENTIALS_ID` names a "Secret text" credential){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
+`SONAR_CREDENTIALS_ID` names a "Secret text" credential, never on pull request builds){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
 password parameter of the project){{/if}} runs once the `SONAR_TOKEN` secret is set (with `SONAR_HOST_URL`, `SONAR_ORGANIZATION` and
 `SONAR_PROJECT_KEY` as optional variables), and skips the analysis without it. It never runs on the nightly run; otherwise:
 {{#if has.githubActions}}

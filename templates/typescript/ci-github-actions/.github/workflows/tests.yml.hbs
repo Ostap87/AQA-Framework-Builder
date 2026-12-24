@@ -124,8 +124,12 @@ jobs:
       - name: Install allurectl
         if: env.HAS_ALLURE_TOKEN == 'true'
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/allurectl"
           curl -sSfL -o "$RUNNER_TEMP/allurectl/allurectl" https://github.com/allure-framework/allurectl/releases/download/2.24.3/allurectl_linux_amd64
+          # The release publishes no checksum file: this is the SHA-256 digest GitHub records for the release asset,
+          # checked against a download of it. A changed binary stops the run here.
+          echo "1e357ea587a0c51327eae6a15ba64be5a26eaaebbbae805a9158bf806ff86461  $RUNNER_TEMP/allurectl/allurectl" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/allurectl/allurectl"
           echo "$RUNNER_TEMP/allurectl" >> "$GITHUB_PATH"
 
@@ -219,19 +223,20 @@ jobs:
 
       # trcli adds a test run with test-results/junit.xml; a result is matched to a case by the test_id annotation (a
       # property of the test case in the report). TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are repository
-      # variables.
+      # variables. trcli reads them and the key from the TR_CLI_* variables, so the key is never on its command line;
+      # the project name reaches the script only as the PROJECT_NAME variable.
       - name: Send the results to TestRail
         if: always() && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
         env:
-          TESTRAIL_URL: $\{{ vars.TESTRAIL_URL }}
-          TESTRAIL_USER: $\{{ vars.TESTRAIL_USER }}
-          TESTRAIL_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
-          TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
+          TR_CLI_HOST: $\{{ vars.TESTRAIL_URL }}
+          TR_CLI_USERNAME: $\{{ vars.TESTRAIL_USER }}
+          TR_CLI_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
+          TR_CLI_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
+          PROJECT_NAME: {{ghaString project.name}}
         run: |
           pip install trcli==1.16.1
-          trcli -y -h "$TESTRAIL_URL" --project "$TESTRAIL_PROJECT" -u "$TESTRAIL_USER" -k "$TESTRAIL_API_KEY" \
-            parse_junit -f test-results/junit.xml --case-matcher property \
-            --title "{{project.name}} $\{{ env.SUITE }} run $\{{ github.run_number }}"
+          trcli -y parse_junit -f test-results/junit.xml --case-matcher property \
+            --title "$PROJECT_NAME $SUITE run $GITHUB_RUN_NUMBER"
 {{/if}}
 
       - name: Upload the reports
@@ -285,44 +290,48 @@ jobs:
   sonar:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    # HAS_SONAR_TOKEN tells the steps whether the secret exists; the token itself reaches only the analysis step, not the
+    # install of the dependencies.
     env:
-      SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
+      HAS_SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN != '' }}
       SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
       SONAR_ORGANIZATION: $\{{ vars.SONAR_ORGANIZATION }}
       SONAR_PROJECT_KEY: $\{{ vars.SONAR_PROJECT_KEY }}
     steps:
       - name: Report a missing SONAR_TOKEN
-        if: env.SONAR_TOKEN == ''
+        if: env.HAS_SONAR_TOKEN != 'true'
         run: echo "SONAR_TOKEN is not set; the Sonar analysis is skipped."
 
       - uses: actions/checkout@v7
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         with:
           fetch-depth: 0
           persist-credentials: false
 
 {{#if (eq pm.name "npm")}}
       - uses: actions/setup-node@v7
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package.json
 {{else}}
       - uses: actions/setup-node@v7
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         with:
           node-version-file: .nvmrc
 {{/if}}
 
       - name: Install the dependencies
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         run: {{@root.pm.installCi}}
 
       # The scanner downloads its Java runtime from the server; empty variables are unset, so they do not override the
       # defaults (an empty SONAR_HOST_URL would not mean SonarQube Cloud).
       - name: Run the Sonar analysis
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
+        env:
+          SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
         run: |
           [ -n "$SONAR_HOST_URL" ] || unset SONAR_HOST_URL
           [ -n "$SONAR_ORGANIZATION" ] || unset SONAR_ORGANIZATION

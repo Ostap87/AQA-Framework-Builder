@@ -1,4 +1,4 @@
-// Jenkins declarative pipeline for {{project.name}} (Linux agents).
+// Jenkins declarative pipeline for {{commentText project.name}} (Linux agents).
 // - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 // - "Build with Parameters": the chosen suite against the chosen environment

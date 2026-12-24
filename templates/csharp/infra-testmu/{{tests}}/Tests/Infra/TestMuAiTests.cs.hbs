@@ -1,0 +1,89 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if cs.playwrightWeb}}
+using System.Text.Json;
+{{/if}}
+using {{cs.name}}.Infra.Browsers;
+{{#if cs.selenium}}
+using OpenQA.Selenium.Firefox;
+{{/if}}
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>The TestMu AI session settings, built with fake keys and no network.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class TestMuAiTests
+{
+    private static readonly Dictionary<string, string> Fake = new()
+    {
+        ["CLOUD_BROWSER"] = "testmu-ai",
+        ["LT_USERNAME"] = "fake-user",
+        ["LT_ACCESS_KEY"] = "fake-key",
+        ["CLOUD_BUILD"] = "smoke",
+    };
+
+    private static string? Read(string name) => Fake.GetValueOrDefault(name);
+{{#if cs.playwrightWeb}}
+
+    {{{cs.attrs.test}}}
+    public void TheCapabilitiesGoUrlEncodedIntoTheCdpEndpoint()
+    {
+        var (endpoint, _) = TestMuAi.ConnectOptions(Read, "chromium");
+
+        var prefix = $"{TestMuAi.Endpoint}?capabilities=";
+        Check.True(endpoint.StartsWith(prefix, StringComparison.Ordinal), "the capabilities are the query of the CDP endpoint");
+        using var caps = JsonDocument.Parse(Uri.UnescapeDataString(endpoint[prefix.Length..]));
+        Check.Equal("Chrome", caps.RootElement.GetProperty("browserName").GetString());
+        Check.Equal("latest", caps.RootElement.GetProperty("browserVersion").GetString());
+        var lt = caps.RootElement.GetProperty("LT:Options");
+        Check.Equal("Windows 11", lt.GetProperty("platform").GetString());
+        Check.Equal("smoke", lt.GetProperty("build").GetString());
+        Check.Equal("fake-user", lt.GetProperty("user").GetString());
+        Check.Equal("fake-key", lt.GetProperty("accessKey").GetString());
+        Check.Equal(false, lt.GetProperty("tunnel").GetBoolean());
+        Check.Equal("{{cs.playwrightVersion}}", lt.GetProperty("playwrightClientVersion").GetString());
+    }
+
+    {{{cs.attrs.test}}}
+    public void FirefoxGetsThePlaywrightBuildAndMissingKeysAreAClearError()
+    {
+        var (endpoint, _) = TestMuAi.ConnectOptions(Read, "firefox");
+        Check.True(Uri.UnescapeDataString(endpoint).Contains("\"browserName\":\"pw-firefox\"", StringComparison.Ordinal), "Firefox is pw-firefox");
+
+        var error = Check.Throws<ArgumentException>(() => TestMuAi.ConnectOptions(name => name == "LT_USERNAME" ? "fake-user" : null, "chromium"));
+        Check.Equal("TestMu AI needs LT_USERNAME and LT_ACCESS_KEY.", error.Message);
+    }
+{{/if}}
+{{#if cs.selenium}}
+
+    {{{cs.attrs.test}}}
+    public void TheKeysGoInTheLtOptionsOfTheSession()
+    {
+        var (hub, options) = CloudBrowser.Capabilities(new FirefoxOptions(), name => name == "TESTMU_PLATFORM" ? "macOS Sequoia" : Read(name))!.Value;
+
+        Check.Equal(TestMuAi.Hub, hub);
+        var capabilities = options.ToCapabilities();
+        Check.Equal<object?>("firefox", capabilities.GetCapability("browserName"));
+        var block = Check.As<IDictionary<string, object>>(capabilities.GetCapability("LT:Options"));
+        Check.Equal<object?>("fake-user", block["username"]);
+        Check.Equal<object?>("fake-key", block["accessKey"]);
+        Check.Equal<object?>("macOS Sequoia", block["platformName"]);
+        Check.Equal<object?>("smoke", block["build"]);
+    }
+
+    {{{cs.attrs.test}}}
+    public void MissingKeysAreAClearError()
+    {
+        var error = Check.Throws<ArgumentException>(() => TestMuAi.Capabilities(new FirefoxOptions(), name => name == "LT_USERNAME" ? "fake-user" : null));
+        Check.Equal("TestMu AI needs LT_USERNAME and LT_ACCESS_KEY.", error.Message);
+    }
+{{/if}}
+}
+{{/if}}

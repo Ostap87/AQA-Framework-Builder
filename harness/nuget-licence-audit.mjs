@@ -68,6 +68,9 @@ export const LICENCE_FILES = {
  *   free of charge); the Linux builds may link further libraries statically. An accepted exception, as for the Python
  *   option kafka (confluent-kafka bundles the same librdkafka); the C# option kafka says so in its licence note, and
  *   NATIVE_FILES pins the binaries that were reviewed.
+ * - system.security.cryptography.protecteddata 4.5.0 (plan 10h): Azure.Identity reaches it through
+ *   Microsoft.Identity.Client.Extensions.Msal; the URL is the MIT licence of the archived dotnet/corefx repository, and
+ *   the package ships that text as LICENSE.TXT.
  */
 export const LICENCE_URLS = {
   fare: { version: '2.2.1', url: 'https://github.com/moodmosaic/Fare/blob/master/LICENSE', spdx: 'MIT' },
@@ -87,6 +90,13 @@ export const LICENCE_URLS = {
     version: '1.0.5',
     url: 'https://raw.githubusercontent.com/StefH/SimMetrics.Net/master/LICENSE',
     spdx: 'MIT',
+  },
+  'system.security.cryptography.protecteddata': {
+    version: '4.5.0',
+    url: 'https://github.com/dotnet/corefx/blob/master/LICENSE.TXT',
+    spdx: 'MIT',
+    file: 'LICENSE.TXT',
+    sha256: 'ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b',
   },
 };
 

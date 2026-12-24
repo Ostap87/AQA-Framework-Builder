@@ -287,6 +287,12 @@ What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
   explains why and links to the step that fixes it.
+- **Step statuses.** The step list says in words, with an icon, where you are: "Current step", "Visited", "Skipped"
+  (an optional step you left or passed without choosing anything) and "Not visited" (also for a step whose defaults
+  you have not looked at yet). "Skipped" is about your choice: the project may still include the built-in tools such a
+  step lists under "Always included". A step with a built-in default, such as Maven on the Build tool step, is never
+  "Skipped". A problem comes first: "Required, not chosen" or "Needs attention". The statuses are kept in this browser
+  only; links, exports and ZIPs do not carry them.
 - **Domain.** The first step also asks for the domain of the system under test: Generic (default, changes
   nothing) or one of fourteen domain presets (Medical / Healthcare, Health & Fitness, Finance / Banking / FinTech,
   Insurance, Automotive, Sport / Betting, E-commerce / Retail, Telecom, Logistics, EdTech, Government / Public sector,
@@ -309,6 +315,8 @@ What the app offers:
   Web with non-functional checks and Web with containers and infrastructure (TS starters parity, catalog 2026.12.28).
   Python has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API;
   Web with containers and infrastructure uses Playwright.
+- **Tutorial on the first screen.** Next to the starters you can add the optional `TUTORIAL.md` (English or Ukrainian).
+  It is the same choice as on the Tutorial step. A starter keeps it, and it does not affect "Matches your selection".
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,
@@ -332,9 +340,10 @@ What the app offers:
   the app and the CLI also read a bare selection and a generated project's `framework-builder.json`.
 - **Interface languages.** English and Ukrainian; the generated project is always in English (only the optional `TUTORIAL.md`
   follows the language you pick for it).
-- **Learning mode.** The "Learning mode" button in the header (kept in the browser, separate from the selection, so
-  share links and exports do not carry it) explains for beginners what each step is for and opens the details of every
-  option.
+- **Learning mode.** Explains for beginners what each step is for and opens the details of every option. It is on when
+  you open the wizard for the first time; the "Learning mode" button in the header switches it off and on, and the
+  browser remembers your choice. It stays off when you already have saved progress or start from someone's share link.
+  The preference is separate from the selection, so share links and exports do not carry it.
 
 What the generated project can use:
 
@@ -737,9 +746,10 @@ The harness exits at the latest 30 s after its summary, even if a process it sta
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
 with no combo (more shards than combos) prints `Nothing to run` and exits 0, but with `HARNESS_REQUIRE_ALL=1` (as in
 CI) it fails with exit code 1, because there it means a wrong matrix. An empty combo list always fails with exit code 1.
-CI runs the harness in two shards (`1/2`, `2/2`) on both ubuntu-latest and windows-latest, as the jobs
-`harness (ubuntu-latest, 1/2)`, `harness (ubuntu-latest, 2/2)`, `harness (windows-latest, 1/2)` and
-`harness (windows-latest, 2/2)`, each with a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
+A full CI run (every push to `main`, a manual run) has three shards (`1/3` to `3/3`) on both ubuntu-latest and
+windows-latest, as the jobs `harness (ubuntu-latest, 1/3)` to `harness (windows-latest, 3/3)`; a pull request runs the
+combos the job `plan` selects (`harness/plan-combos.mjs`, passed in `HARNESS_COMBOS`) in one to three shards, or none.
+Each job has a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
 The harness step stops 15 minutes before that, so a hung job still fails and uploads its logs.
 An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness before it runs anything, with a
 one-line error and exit code 2 (a failed combo gives exit code 1).
@@ -938,3 +948,12 @@ run.
 The `pages` workflow builds the app and deploys it to GitHub Pages on every push to `main` (it can also
 be started by hand). One-time step for the repository owner: **Settings → Pages → Source: GitHub
 Actions**. Until then the workflow cannot publish the site; the other workflows are not affected.
+
+## License
+
+AQA Framework Builder is licensed under the [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE).
+
+Generated projects are yours. As an additional permission, the output of the builder, including the template content
+copied into a generated project, may be used, modified and distributed for any purpose without restriction and without
+attribution. Third-party files that a generated project contains keep their own licences: the options that add such a
+file say so in the generated project (for example axe-core under the Mozilla Public License 2.0).

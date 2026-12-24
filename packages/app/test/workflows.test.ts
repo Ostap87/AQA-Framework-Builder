@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
@@ -40,37 +41,31 @@ describe('ci workflow', () => {
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
   });
 
-  it('runs the harness in three shards on ubuntu and on windows, each with its own name, limits and logs (plan 9i R-P642, R-P671; plan 10a)', () => {
+  it('runs the harness in the shards of the plan job, each with its own name, limits and logs (plan 9i R-P642, R-P671; plan 10a; Z3-10)', () => {
     const job = workflow('ci.yml').jobs['harness'] as unknown as {
       name: string;
       'timeout-minutes': string;
-      strategy: { 'fail-fast': boolean; matrix: { include: { os: string; shard: string; 'shard-id': string }[] } };
+      needs: string;
+      if: string;
+      strategy: { 'fail-fast': boolean; matrix: string };
       steps: { run?: string; if?: string; env?: Record<string, string>; uses?: string; with?: Record<string, unknown>; 'timeout-minutes'?: number }[];
     };
-    const include = job.strategy.matrix.include;
-    expect(include.map((m) => `${m.os} ${m.shard} ${m['shard-id']}`)).toEqual([
-      'ubuntu-latest 1/3 1-of-3',
-      'ubuntu-latest 2/3 2-of-3',
-      'ubuntu-latest 3/3 3-of-3',
-      'windows-latest 1/3 1-of-3',
-      'windows-latest 2/3 2-of-3',
-      'windows-latest 3/3 3-of-3',
-    ]);
-    for (const m of include) expect(m['shard-id']).toBe(m.shard.replace('/', '-of-'));
+    // The matrix is the plan job's: six entries for a full run (harness-plan-combos.test.ts checks every size).
+    expect(job.needs).toBe('plan');
+    expect(job.if).toBe("needs.plan.outputs.mode == 'all' || needs.plan.outputs.mode == 'some'");
+    expect(job.strategy.matrix).toBe('${{ fromJSON(needs.plan.outputs.matrix) }}');
     expect(job.strategy['fail-fast']).toBe(false);
     expect(job.name).toBe('harness (${{ matrix.os }}, ${{ matrix.shard }})');
     expect(job['timeout-minutes']).toBe(240);
     const harness = job.steps.find(runsHarness)!;
     expect(harness.env?.['HARNESS_SHARD']).toBe('${{ matrix.shard }}');
+    expect(harness.env?.['HARNESS_COMBOS']).toBe('${{ needs.plan.outputs.combos }}');
     expect(harness.env?.['HARNESS_COMBO_TIMEOUT_MINUTES']).toBe('20');
     // The step stops before the job, so a hung harness FAILs and still uploads its logs.
     expect(harness['timeout-minutes']).toBe(225);
     const logs = job.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'))!;
     expect(logs.if).toBe('failure() || cancelled()');
     expect(logs.with?.['name']).toBe('harness-logs-${{ matrix.os }}-${{ matrix.shard-id }}');
-    const names = include.map((m) => `harness-logs-${m.os}-${m['shard-id']}`);
-    expect(new Set(names).size).toBe(include.length);
-    for (const name of names) expect(name).not.toMatch(/[/\\:*?"<>|]/);
   });
 
   it('gives the cs-* combos the .NET 10 and 11 SDKs and restores the NuGet cache per OS and the browsers per OS and shard, saved only on the default branch (plans 10a, 8.4, and 10b)', () => {
@@ -195,6 +190,79 @@ describe('ci workflow', () => {
     const minutes = Object.fromEntries(['freshness_py', 'metrics_py', 'status_py'].map((id) => [id, steps.find((s) => s.id === id)?.['timeout-minutes']]));
     expect(minutes).toEqual({ freshness_py: 20, metrics_py: 30, status_py: 15 });
     expect(steps.filter((s) => s.id?.endsWith('_py')).every((s) => s['continue-on-error'] === true)).toBe(true);
+  });
+
+  it('plans the harness from the merge commit and its parents, and offers one always-running check (Z3-10)', () => {
+    const jobs = workflow('ci.yml').jobs as unknown as Record<
+      string,
+      { needs?: string | string[]; if?: string; outputs?: Record<string, string>; steps: { id?: string; if?: string; run?: string; uses?: string; with?: Record<string, unknown>; env?: Record<string, string> }[] }
+    >;
+    const plan = jobs['plan']!;
+    expect(plan.needs).toBeUndefined();
+    expect(plan.steps[0]?.with?.['fetch-depth']).toBe(2);
+    const step = plan.steps.find((s) => s.id === 'plan')!;
+    expect(step.run).toBe('node harness/plan-combos.mjs');
+    expect(step.if).toBeUndefined();
+    expect(plan.outputs).toEqual({
+      mode: '${{ steps.plan.outputs.mode }}',
+      combos: '${{ steps.plan.outputs.combos }}',
+      count: '${{ steps.plan.outputs.count }}',
+      matrix: '${{ steps.plan.outputs.matrix }}',
+    });
+
+    const ok = jobs['ci-ok']!;
+    // Every other job of the workflow, so that none can fail or be cancelled unseen.
+    expect([...(ok.needs as string[])].sort()).toEqual(Object.keys(jobs).filter((name) => name !== 'ci-ok').sort());
+    expect(ok.if).toBe('always()');
+    const check = ok.steps[0]!;
+    expect(check.env).toEqual({
+      PLAN: '${{ needs.plan.result }}',
+      MODE: '${{ needs.plan.outputs.mode }}',
+      UNIT: '${{ needs.unit.result }}',
+      APP: '${{ needs.app.result }}',
+      HARNESS: '${{ needs.harness.result }}',
+    });
+    // The script itself, run with every combination that matters. On Windows only Git Bash will do: `bash.exe` of
+    // System32 is WSL, which does not pass these variables on. CI always has a bash.
+    const gitBash = `${process.env['ProgramFiles'] ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe`;
+    const bash = process.platform === 'win32' ? gitBash : 'bash';
+    if (process.platform === 'win32' && !existsSync(bash)) return;
+    const verdict = (env: Record<string, string>): number | null =>
+      spawnSync(bash, ['-c', check.run!], { env: { PATH: process.env['PATH'] ?? '', PLAN: 'success', UNIT: 'success', APP: 'success', ...env }, encoding: 'utf8' }).status;
+    expect(verdict({ MODE: 'all', HARNESS: 'success' })).toBe(0);
+    expect(verdict({ MODE: 'some', HARNESS: 'success' })).toBe(0);
+    expect(verdict({ MODE: 'none', HARNESS: 'skipped' })).toBe(0);
+    const red: Record<string, string>[] = [
+      { MODE: 'all', HARNESS: 'skipped' },
+      { MODE: 'some', HARNESS: 'skipped' },
+      { MODE: 'all', HARNESS: 'failure' },
+      { MODE: 'some', HARNESS: 'cancelled' },
+      { MODE: 'none', HARNESS: 'success' },
+      { MODE: 'none', HARNESS: 'failure' },
+      { MODE: 'none', HARNESS: 'cancelled' },
+      { MODE: 'all', HARNESS: 'cancelled' },
+      { MODE: 'some', HARNESS: 'failure' },
+      { MODE: 'all', HARNESS: 'success', PLAN: 'cancelled' },
+      { MODE: '', HARNESS: 'skipped' },
+      { MODE: '', HARNESS: 'success' },
+      { MODE: 'none', HARNESS: 'skipped', PLAN: 'failure' },
+      { MODE: 'none', HARNESS: 'skipped', PLAN: 'skipped' },
+      { MODE: 'all', HARNESS: 'success', UNIT: 'failure' },
+      { MODE: 'all', HARNESS: 'success', APP: 'cancelled' },
+      { MODE: 'all', HARNESS: 'success', UNIT: 'skipped' },
+    ];
+    for (const env of red) {
+      expect(verdict(env), JSON.stringify(env)).toBe(1);
+    }
+    // Twenty bash processes: slow on a loaded Windows machine.
+  }, 120_000);
+
+  it('checks the ZIP in the unit job, which runs for every plan (Z3-10)', () => {
+    const steps = workflow('ci.yml').jobs as unknown as Record<string, { steps: { name?: string; run?: string }[] }>;
+    const zip = (job: string) => steps[job]!.steps.filter((s) => s.run?.includes('--zip'));
+    expect(zip('unit')).toHaveLength(1);
+    expect(zip('unit')[0]!.run).toContain('test -x defaults-multi/mvnw');
+    expect(zip('harness')).toHaveLength(0);
   });
 
   it('uploads the Playwright report and the traces of the app job on failure', () => {
@@ -362,5 +430,64 @@ describe('catalog pull-request workflow (plan 5c)', () => {
     // One failing catalog does not hide the verdicts of the others; the step still fails.
     expect(validate).toContain('|| status=1');
     expect(validate.trimEnd().endsWith('exit $status')).toBe(true);
+  });
+});
+
+// Z3-9: a commit of a pull request ran `ci` twice (bare `push:` plus `pull_request:`), and a new commit never cancelled
+// the runs of the one before it.
+describe('triggers, concurrency and time limits of the pull-request workflows (Z3-9)', () => {
+  type Triggers = Record<string, { branches?: string[]; tags?: string[]; paths?: string[] } | null>;
+  type Limited = Workflow & {
+    on: Triggers;
+    concurrency?: { group: string; 'cancel-in-progress': unknown };
+    jobs: Record<string, Job & { 'timeout-minutes'?: number }>;
+  };
+  // `on:` may be one event, a list of events or a map; GitHub runs .yml and .yaml files.
+  const triggers = (on: unknown): Triggers =>
+    typeof on === 'string' ? { [on]: null } : Array.isArray(on) ? Object.fromEntries(on.map((event: string) => [event, null])) : (on as Triggers);
+  const names = readdirSync(new URL('../../../.github/workflows/', import.meta.url)).filter((name) => /\.ya?ml$/.test(name));
+  const all = names.map((name) => {
+    const w = workflow(name) as Limited;
+    return [name, { ...w, on: triggers(w.on) }] as const;
+  });
+  const onPullRequests = all.filter(([, w]) => 'pull_request' in w.on);
+
+  it('covers ci, upgrade and the catalog check', () => {
+    expect(onPullRequests.map(([name]) => name)).toEqual(expect.arrayContaining(['catalog-pr.yml', 'ci.yml', 'upgrade.yml']));
+  });
+
+  it.each(['ci.yml', 'upgrade.yml'])('%s runs on pushes to main only, on pull requests and by hand', (name) => {
+    expect((workflow(name) as Limited).on).toEqual({ push: { branches: ['main'] }, pull_request: null, workflow_dispatch: null });
+  });
+
+  it.each(all)('%s never runs on a push to a branch other than main', (_name, w) => {
+    // A push trigger names main, or tags only (a release workflow); a bare `push:` runs on every branch.
+    if ('push' in w.on && !(w.on['push'] !== null && 'tags' in w.on['push'] && !('branches' in w.on['push']))) {
+      expect(w.on['push']?.branches).toEqual(['main']);
+    }
+    expect(Object.keys(w.on)).not.toContain('pull_request_target');
+  });
+
+  it.each(onPullRequests)('%s cancels the superseded run of a pull request, and never a run on main or a manual one', (_name, w) => {
+    // One group per pull request; every other run (push to main, workflow_dispatch) gets a group of its own, so that
+    // GitHub neither cancels it nor drops it while it waits behind another run.
+    expect(w.concurrency).toEqual({
+      group: "${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}",
+      'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+    });
+  });
+
+  it.each(onPullRequests.flatMap(([name, w]) => Object.entries(w.jobs).map(([job, { 'timeout-minutes': limit }]) => [name, job, limit] as const)))(
+    '%s: the job %s has a time limit',
+    (_name, _job, limit) => {
+      expect(limit).toBeGreaterThan(0);
+      expect(limit).toBeLessThanOrEqual(240);
+    },
+  );
+
+  it('uploads the harness logs of the freshness bot from the hidden harness/.out folder', () => {
+    const steps = workflow('catalog-freshness.yml').jobs['freshness']!.steps;
+    const upload = steps.find((s) => s.uses?.startsWith('actions/upload-artifact') && String(s.with?.['path']).includes('harness/.out'));
+    expect(upload?.with?.['include-hidden-files']).toBe(true);
   });
 });

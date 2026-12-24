@@ -137,6 +137,8 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], vcs: ['github'], learning: ['tutorial-en'] });
     all['web'] = all['web']!.filter((id) => id !== 'selenium');
     all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
+    // 10h: Podman conflicts with Docker, Selenium Grid needs Selenium.
+    all['infrastructure'] = all['infrastructure']!.filter((id) => id !== 'podman' && id !== 'selenium-grid');
     expect(score(all).level).toBe('heavy');
     expect(score({ ...all, api: ['playwright-api', 'restsharp'], protocols: [], utilities: [] }).level).toBe('heavy');
     const webApi = c.starters!.find((s) => s.id === 'web-api')!.choices;

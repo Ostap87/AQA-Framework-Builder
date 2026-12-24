@@ -22,6 +22,7 @@ import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
 import type { Caveat, DomainNotes, StackEntry } from '../render.ts';
 import { domainNotes } from '../domain-notes.ts';
+import { taggedRunsOf } from '../tagged-runs.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { adrRecords, LEARNING_STEP } from '../adr.ts';
 import type { AdrRecord } from '../adr.ts';
@@ -202,6 +203,23 @@ export interface CsFacts extends CsLayout {
   patterns: CsPattern[];
   /** The commands of the CI templates other than GitHub Actions. */
   ci: CsCi;
+  /**
+   * Plan 10h (R-C100): the example tests that start containers (category `Docker`, the `docker` tagged run of the
+   * catalog) and those that need a cloud account (category `Cloud`, the `cloud` tagged run).
+   */
+  dockerTests: boolean;
+  cloudTests: boolean;
+  /**
+   * The test case filter of `Directory.Build.props` that leaves those categories out of a `dotnet test` without
+   * `--filter` (`Category!=Docker&Category!=Cloud`), or empty without them.
+   */
+  gatedFilter: string;
+  /** The Playwright web tests connect to a Playwright server or a cloud browser when one is configured. */
+  remotePlaywright: boolean;
+  /** A cloud browser farm is chosen (CLOUD_BROWSER picks one of them). */
+  cloudBrowsers: boolean;
+  /** The values of CLOUD_BROWSER: the chosen farms. */
+  clouds: string[];
 }
 
 /** A built-in pattern: a `default` of the patterns step. */
@@ -335,6 +353,13 @@ function csAdrRecords(resolved: ResolvedProject, has: Record<string, boolean>): 
   return records;
 }
 
+/** The cloud browser farms (plan 10h): CLOUD_BROWSER picks one of the chosen ones. */
+const CS_CLOUD_BROWSERS: Record<string, string> = {
+  'browserstack-web': 'browserstack',
+  'sauce-labs-web': 'sauce-labs',
+  'testmu-ai-web': 'testmu-ai',
+};
+
 /** The repeats of a failed test with the `retries` option (R-C30). */
 export const CS_RETRIES = 2;
 
@@ -379,6 +404,10 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
   const flaky = has['playwright'] === true ? 'playwright' : selenium ? 'selenium' : usesPlaywright ? 'playwright' : 'other';
   const browsers = csBrowsersOf(resolved);
   const attrs = runnerAttrsOf(resolved.runner, retries, flaky);
+  const tags = new Set(examples ? taggedRunsOf(resolved) : []);
+  const gated = [tags.has('docker') ? 'Docker' : '', tags.has('cloud') ? 'Cloud' : ''].filter((c) => c !== '');
+  const clouds = Object.entries(CS_CLOUD_BROWSERS).filter(([id]) => has[id] === true).map(([, cloud]) => cloud);
+  const cloudBrowsers = clouds.length > 0;
   return {
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,
@@ -420,6 +449,12 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
       dotnetFormat: has['dotnet-format'] === true,
       allure: has['allure'] === true,
     }),
+    dockerTests: tags.has('docker'),
+    cloudTests: tags.has('cloud'),
+    gatedFilter: gated.map((c) => `${attrs.category}!=${c}`).join('&'),
+    remotePlaywright: has['playwright'] === true && (has['playwright-server'] === true || cloudBrowsers),
+    cloudBrowsers,
+    clouds,
   };
 }
 

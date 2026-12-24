@@ -797,9 +797,9 @@ The UI tests use the local browser unless `browser.remote.url` (environment vari
 {{#if has.authClient}}
 ### Authentication
 
-`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` come from environment variables only.
+`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` belong in environment variables{{#if has.dotenv}} (or `.env`){{/if}} only: the configuration loader would also read `auth.client.secret` and `auth.password` from a `config/<env>` file, so never put them there.
 
-The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with `AUTH_ALLOW_HTTP=true` (`auth.allow.http`; for a test provider in a container, never for a real one). The issuer is a URL without a query (`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document must equal `auth.issuer` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`) is refused without being echoed, and a token is cached for one day at most whatever its `expires_in`.
+The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with `AUTH_ALLOW_HTTP=true` (`auth.allow.http`; for a test provider in a container, never for a real one; the `token_endpoint` discovered from an https issuer stays https, even to a loopback host). The issuer is a URL without a query (`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document must equal `auth.issuer` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`) or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed (percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`. Errors and the printed settings (`Settings.toString()`) show a URL up to its path, with the query masked: a key goes in the query of `auth.token.url` (`AUTH_TOKEN_URL`) or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.
 {{#if has.keycloak}}
 The `{{defaultEnv}}` configuration points at the local Keycloak of `docker compose --profile auth up -d` (realm `aqa`, client `aqa-tests`, user `tester`; the secrets of `infra/keycloak/aqa-realm.json` are for that local container only): `AUTH_CLIENT_SECRET=aqa-tests-local-only-secret`. {{#if project.includeExamples}}{{#unless has.bdd}}`KeycloakContainerTest` (tag `docker`) starts Keycloak with the same realm in Docker and gets tokens with both grants. {{/unless}}{{/if}}{{#if has.containers}}Tests run in the compose `tests` service reach Keycloak as `http://keycloak:8080`, which is not localhost: set `AUTH_ALLOW_HTTP=true` for them (compose passes it through) together with `AUTH_ISSUER=http://keycloak:8080/realms/aqa`. {{/if}}Keycloak is free (Apache-2.0).
 {{/if}}
@@ -1012,6 +1012,20 @@ the IDE. Parallel execution is off.
 {{else}}
 Parallel execution is off; enable it in `src/test/resources/junit-platform.properties`.
 {{/if}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if (or has.dockerTests has.zap)}}
+
+With a local Docker engine the containers of the tests publish their ports on 127.0.0.1 only, not on every network
+interface: Testcontainers applies `tests.support.LoopbackPorts` to every container that the module creates. (Before Docker
+Engine 28.0.0 machines in the same network segment can reach such a port too.) With a remote engine, Testcontainers Cloud
+or tests that run in a container the ports stay on every interface of the machine with the engine.
+
+A `withCreateContainerCmdModifier` of your own runs after that class: if it sets port bindings, name the address there
+too, `Ports.Binding.bindIpAndPort("127.0.0.1", port)`; a binding without an address is published on every interface.
+{{/if}}
+{{/if}}
+{{/unless}}
 {{#if has.cucumber}}
 
 ## BDD with Cucumber
@@ -1961,9 +1975,12 @@ build. A result is matched to a case by a case id prefix of the test method name
 
 ```bash
 pip install trcli==1.16.0
-trcli -y -h https://<your>.testrail.io --project "<project>" -u <user> -k <api key> \
-  parse_junit -f "**/target/surefire-reports/TEST-*.xml" --case-matcher name --title "Smoke run"
+export TR_CLI_HOST=https://<your>.testrail.io TR_CLI_USERNAME=<user> TR_CLI_PROJECT='<project>'
+# TR_CLI_KEY: the API key, from your secret store
+trcli -y parse_junit -f "**/target/surefire-reports/TEST-*.xml" --case-matcher name --title "Smoke run"
 ```
+
+trcli reads the server, user, project and API key from the `TR_CLI_*` variables, so the key is never on a command line.
 {{#if has.github-actions}}
 
 In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
@@ -1984,7 +2001,7 @@ allurectl watch -- ./mvnw test -Psmoke -Denv={{defaultEnv}}
 {{#if has.github-actions}}
 
 In GitHub Actions add the `ALLURE_TOKEN` secret and the `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` variables; the
-workflow then installs allurectl 2.24.3 and runs the tests under `allurectl watch`.
+workflow then installs allurectl 2.24.3, checks its SHA-256 and runs the tests under `allurectl watch`.
 {{/if}}
 {{/if}}
 {{#if has.azureTestPlans}}
@@ -2189,7 +2206,7 @@ Pipeline (or a Pipeline from SCM) for the repository:
 
 {{#if has.qualityChecks}}
 The `Quality` stage runs the code checks, except on the nightly build. {{/if}}{{#if has.sonar}}The `Sonar` stage runs the analysis when
-the `SONAR_CREDENTIALS_ID` environment variable names a "Secret text" credential with the token (Credentials Binding plugin). {{/if}}Each build publishes the Surefire results
+the `SONAR_CREDENTIALS_ID` environment variable names a "Secret text" credential with the token (Credentials Binding plugin), and never on pull request builds. {{/if}}Each build publishes the Surefire results
 (JUnit plugin){{#if has.allure}} and the Allure report (Allure Jenkins plugin; configure the Allure Commandline tool once){{/if}} and archives the logs and
 reports. The first build adds the parameters; build again with "Build with Parameters".
 {{#if has.playwright}}

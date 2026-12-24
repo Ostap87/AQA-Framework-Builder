@@ -132,6 +132,10 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     const test = text(tree, 'tests/auth/test_keycloak.py');
     expect(test).toContain('pytestmark = pytest.mark.docker\n');
     expect(test).toContain(`from ${PKG}.docker.docker_runtime import require_docker`);
+    // R-P689: the token goes through AuthorizedSession (no frame of http.client in a failure), without redirects.
+    expect(test).toContain('    with AuthorizedSession(client) as session:\n        response = session.get(userinfo, timeout=30, allow_redirects=False)\n');
+    expect(test).not.toContain('bearer_headers()');
+    expect(test.match(/(requests|session)\.get\(/g)?.length).toBe(test.split('allow_redirects=False)').length - 1);
     const server = text(tree, `src/${PKG}/auth/keycloak_server.py`);
     expect(server).toContain('KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"');
     expect(server).toContain('Path(__file__).resolve().parents[3] / "infra" / "keycloak" / "aqa-realm.json"');
@@ -147,7 +151,8 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     // Cached: publish_port and container_host always agree (R-P343).
     expect(runtime).toContain('@cache\ndef _local_engine() -> bool:');
     expect(runtime).toContain('if ":" in host and not host.startswith("["):\n        host = f"[{host}]"');
-    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient, get_docker_host\n');
+    // The address docker-py connects to decides, not the spelling of DOCKER_HOST (R-P816).
+    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient\n');
   });
 
   it('masks the access token in reprs, also inside the storage state, and proves it with a failing test', () => {
@@ -188,8 +193,8 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
 
   it('masks the user info of URLs in the settings and leaves no frame that shows it (R-P332)', () => {
     const client = text(tree, `src/${PKG}/auth/auth_client.py`);
-    expect(client).toContain('        shown.update(issuer=_without_user_info(self.issuer, query=False), token_url=_without_user_info(self.token_url))\n');
-    expect(client).toContain('    __tracebackhide__ = True\n    problem = _url_problem(url, what, settings, query)\n    if problem:\n        del url\n');
+    expect(client).toContain('        shown.update(issuer=_masked(self.issuer), token_url=_masked(self.token_url))\n');
+    expect(client).toContain('    __tracebackhide__ = True\n    problem = _url_problem(url, what, settings, query, https_only)\n    if problem:\n        del url\n');
     expect(client).toContain('_NOT_JSON = (ValueError, RecursionError)');
     expect(client).toContain('            except Exception as error:\n');
     expect(client).not.toContain('AuthlibBaseError');
@@ -197,36 +202,56 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     const tests = text(tree, 'tests/auth/test_auth_client.py');
     expect(tests).toContain('def test_a_failed_test_never_shows_the_password_in_a_url(');
     expect(tests).toContain('    assert settings_at("") == settings_at("/x")\n');
-    expect(tests).toContain('assert "7 failed" in run.stdout');
+    expect(tests).toContain('assert "12 failed" in run.stdout');
+    // R-P688: a failed token request leaves no local with the token URL (its query can hold a key).
+    expect(client).toContain('            del endpoint, session\n            raise AuthError(failure)\n');
+    expect(tests).toContain('def test_a_token_url_with_a_key_in_its_query_answered_401(monkeypatch):');
     expect(tests).toContain('    assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])\n');
     expect(tests).toContain('[sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)]');
-    // A plain URL: only the authority holds user info, an @ in the query of the token URL stays; any other value (a
-    // password with a / ? or #, an @ in the path or the fragment, a query or fragment in the issuer, no scheme) shows
-    // only its scheme. The hooks mask any @ after // and user:password@ at the start: better too much masked than a
-    // password shown.
-    expect(client).toContain('_USER_INFO = re.compile(r"//[^/?#]*@")');
+    // A plain URL is shown up to its path, its query or fragment masked (S-3, R-P684); any other value (user info, a
+    // password with a / ? or #, an @ after the host, no scheme) shows only its scheme. The hooks mask any @ after //
+    // and user:password@ at the start: better too much masked than a password shown.
+    expect(client).toContain(
+      '    if not _host_of(url):\n        scheme, separator, _ = url.partition("://")\n        return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"\n',
+    );
+    expect(client).toContain('    end = re.search(r"[?#]", url)\n    return url if end is None else f"{url[: end.start() + 1]}***"\n');
+    expect(client).not.toContain('_without_user_info');
+    expect(client).toContain('return f"AuthClient: replace the placeholder in {what} ({_masked(url)})."');
+    expect(client).toContain(
+      'f"AuthClient: {what} ({_masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."',
+    );
+    expect(client).toContain('shown = repr(_masked(announced)) if isinstance(announced, str) else "(none)"');
     // No colon in the user name (RFC 3986): the check is linear on a text with many colons (R-P330).
     expect(client).toContain('_SCHEMELESS_USER_INFO = re.compile(r"[^\\s/@:]+:[^\\s@]*@")');
-    // An @ in the path or the fragment means a password with a / or #: the URL is refused (R-P332).
-    expect(client).toContain('if "@" in parts.netloc or "@" in parts.path or "@" in parts.fragment:');
-    expect(client).toContain('must be a plain URL, without user info, an @ in its path or fragment, a backslash, "');
+    // An @ after the host means a password with a / ? or #: the URL is refused (R-P332), also in the query of the
+    // token URL (FU-6, R-P680), with the hint to percent-encode a literal @ (Q-3, R-P683).
+    expect(client).toContain('if "@" in parts.netloc or "@" in parts.path or "@" in parts.query or "@" in parts.fragment:');
+    expect(client).toContain(
+      'f"AuthClient: {what} must be a plain URL, without user info, an @ after its host (percent-encode a literal "\n            "@ as %40), a backslash, whitespace or control characters."',
+    );
+    expect(tests).toContain('plain = r"must be a plain URL, without user info, an @ after its host \\(percent-encode a literal @ as %40\\)"');
     // The issuer has no query or fragment, so a password that looks like a port, then a ?, is refused too; the token
     // URL may have a query, but no fragment either (R-P332, R-P333).
     expect(client).toContain('    refused = _query_or_fragment(url, query)\n    if refused:\n');
     expect(client).toContain('return f"AuthClient: {what} must be a URL without {refused}."');
     expect(client).toContain('    if not query and ("?" in url or "#" in url):\n        return "a query (?) or fragment (#)"\n    return "a fragment (#)" if "#" in url else ""\n');
     expect(client).toContain('_check_url(self._settings.issuer, "the issuer (AUTH_ISSUER)", self._settings, query=False)');
-    expect(client).toContain('    if not url or (_host_of(url) and not _query_or_fragment(url, query)):\n        return _USER_INFO.sub("//***@", url)\n');
     expect(tests).toContain('def test_an_issuer_with_a_query_or_fragment_is_refused(issuer: str) -> None:');
     expect(tests).toContain('"https://idp.example.com/realms/aqa#frag",');
     expect(tests).toContain('def test_the_token_url_may_have_a_query() -> None:');
-    expect(tests).toContain('def test_a_token_url_with_a_fragment_is_refused(url: str) -> None:');
-    // The errors of the token endpoint show only the scheme of a URL with a query (Java never prints it).
+    expect(tests).toContain('    url = "https://idp.example.com/token?tenant=me%40corp.example"\n');
+    expect(tests).toContain('        "http://user:12?stub-password@127.0.0.1",\n        "http://user:12/realms?stub-password@127.0.0.1",\n        "http://local host",\n');
+    expect(tests).toContain('def test_a_token_url_with_a_fragment_is_refused(url: str, shown: str) -> None:');
+    expect(tests).toContain('    assert "token_url=\'https://idp.example.com/token?***\'" in repr(AuthSettings(token_url=url))\n');
+    // The errors of the token endpoint mask the query of the URL (S-3, R-P684).
     expect(client).toContain('def _shown_endpoint(endpoint: str) -> str:');
     expect(client).toContain('prefix = f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} answered HTTP {response.status_code}"');
     expect(client).toContain('f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} is not reachable "');
     expect(client).toContain('f"AuthClient: the token endpoint {_shown_endpoint(endpoint)} sent an unusable answer "');
-    expect(tests).toContain('def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: OidcStub) -> None:');
+    expect(client).toContain('    return _masked(endpoint)\n');
+    expect(tests).toContain('def test_an_error_of_a_token_url_with_a_query_masks_the_query(oidc_stub: OidcStub) -> None:');
+    expect(tests).toContain('match=r"\\(http://idp\\.example\\.com/token\\?\\*\\*\\*\\) must be an https URL")');
+    expect(tests).toContain('("https://idp.example.com/realms/aqa?code=stub-password", "https://idp.example.com/realms/aqa?***"),');
     expect(tests).toContain('def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:');
     expect(tests).toContain('("https://tester:stub/password@idp.example.com", "https://***"),');
     expect(tests).toContain('("tester:stub-password@idp.example.com:8443", "***"),');
@@ -499,7 +524,16 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(readme).toContain('- **Token endpoint checks**');
     expect(readme).toContain('never use it in\n  a run with real secrets');
     expect(readme).toContain('a request of `AuthorizedSession` or `authorized_request` raises\n  without those frames');
-    expect(readme).toContain('Never put\n  credentials in a URL: a token URL may have a query (RFC 6749)');
+    expect(readme).toContain('a URL is shown up to its path, its query or\n  fragment masked: `https://idp/token?***`');
+    expect(readme).toContain('Never put credentials in a URL: a token URL may have a query\n  (RFC 6749) without an `@`, which the errors and the `repr()` of the settings mask');
+    // R-P687: a key in a path segment is shown as is (R-T463, R-J551).
+    expect(readme).toContain('a key goes in the query of `AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment\n  (`https://idp/<key>/token`), which is shown as is.');
+    // R-P690: the assertion hook masks user info, not the query of a URL: assert on its host or path.
+    expect(readme).toContain('The token fixtures mask a URL in a failed assertion for its user\n  info only, not for its query: assert on the host or the path of a token URL, not on the whole URL.');
+    // R-P800: pytest's explanation of a failed == of two dataclasses shows the raw fields, not their masked repr().
+    expect(readme.replace(/\s+/g, ' ')).toContain("Never compare two `AuthSettings` in an assertion either: pytest's explanation of a failed `==` shows their raw URLs, the query of the token URL included (not the client secret or the password).");
+    expect(readme).toContain('A URL with user info or an `@` after its host (in its path, query or fragment:\n  `https://svc:12?<password>@idp` reads as the host `svc`)');
+    expect(readme).toContain('is refused\n  without being echoed (percent-encode a literal `@` as `%40`)');
     const stub = text(tree, `src/${PKG}/auth/oidc_stub.py`);
     expect(stub).toContain('elif self.path == "/moved/.well-known/openid-configuration":');
     expect(stub).toContain('"token_endpoint": stub.token_endpoint or f"{stub.issuer}/token"');
@@ -508,8 +542,37 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(tests).toContain('def test_a_redirect_of_the_discovery_document_is_not_followed(oidc_stub: OidcStub) -> None:');
     expect(tests).toContain('def test_the_token_endpoint_of_the_discovery_document_follows_the_url_rules(');
     expect(tests).toContain('def test_http_to_another_host_is_allowed_with_the_opt_in() -> None:');
+    // R-P681: the token endpoint that an https issuer announces is https, even on localhost or with AUTH_ALLOW_HTTP.
+    expect(client).toContain('            https_only=urlsplit(self._settings.issuer).scheme == "https",\n');
+    expect(client).toContain('        return f"AuthClient: {what} ({_masked(url)}) must be an https URL, as the issuer is."\n');
+    expect(tests).toContain('def test_the_token_endpoint_of_an_https_issuer_is_https(oidc_stub: OidcStub, monkeypatch: pytest.MonkeyPatch) -> None:');
+    expect(readme).toContain('the token endpoint that the discovery\n  document of an https issuer names must be https too');
+    // R-P685: the discovered userinfo endpoint gets the bearer token: the token endpoint's rules.
+    expect(client).toContain(
+      '        return _url_problem(userinfo, "the userinfo endpoint of the discovery document", settings, True, https_only)\n',
+    );
+    // R-P686: no frame that pytest shows (--showlocals, --full-trace) keeps the discovery document in a local.
+    expect(client).toContain('    __tracebackhide__ = True\n    problem = _discovery_problem(document, issuer, url, settings)\n    if problem:\n        del document\n');
+    expect(client).toContain('        return _checked_discovery(_json_of(response), issuer, url, self._settings)\n');
+    expect(tests).toContain('def test_a_discovered_userinfo_endpoint_with_user_info(monkeypatch):');
+    expect(tests).toContain('def test_the_userinfo_endpoint_of_the_discovery_document_follows_the_url_rules(\n');
+    // R-P691: the discovery document is checked for its token endpoint too, and discovery() returns a copy.
+    expect(client).toContain('    token = _url_problem(\n        document["token_endpoint"], "the token endpoint of the discovery document", settings, True, https_only\n    )\n');
+    expect(client).toContain('        return self._discovery.copy()\n');
+    expect(tests).toContain('        client.discovery()["token_endpoint"] = elsewhere\n        assert client.token_endpoint() == oidc_stub.token_endpoint\n');
+    expect(readme).toContain('`discovery()` checks both endpoints when\n  it reads the document and returns a copy of it');
+    expect(readme).toContain('follows the rules of the token endpoint (call it with `allow_redirects=False`)');
     expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
+  });
+
+  it('the stub reads the body of every POST before it answers, also of a redirect and a 404 (R-P818)', () => {
+    const tree = gen({ infrastructure: ['generic-oidc'] });
+    const post = /def do_POST\(self\) -> None:\n([\s\S]*?)\n\n/.exec(text(tree, `src/${PKG}/auth/oidc_stub.py`))?.[1] ?? '';
+    expect(post).toContain('"/redirect-token"');
+    expect(post).toContain('self._json(404, {})');
+    expect(post.match(/self\.rfile\.read\(/g)).toHaveLength(1);
+    expect(post.indexOf('self.rfile.read(')).toBeLessThan(post.indexOf('if self.path'));
   });
 
   it('Vault: https or localhost, no redirect, the BUSL-1.1 licence in the README; AWS: no botocore debug log', () => {

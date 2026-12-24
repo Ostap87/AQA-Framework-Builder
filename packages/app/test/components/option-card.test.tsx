@@ -36,8 +36,10 @@ describe('option cards', () => {
     expect(screen.getByRole('img', { name: 'Restrictive license: Copyleft network clause.' })).toBeTruthy();
   });
 
-  it('keeps details behind a disclosure with a safe external link', () => {
-    renderWizard();
+  it('keeps details behind a disclosure with a safe external link', async () => {
+    const { user } = renderWizard();
+    // Learning mode, on for a first visit (plan y4a), opens the details; without it they start closed.
+    await user.click(screen.getByRole('button', { name: 'Learning mode' }));
     const disclosure = screen.getAllByText('Why choose it')[0]!.closest('details')!;
     expect(disclosure.open).toBe(false);
     expect(within(disclosure).getByText('Java 21 details (en)')).toBeTruthy();
@@ -100,7 +102,7 @@ describe('option cards', () => {
     await user.click(allure);
     expect(allure.checked).toBe(false);
     expect(allure.disabled).toBe(true);
-    expect(reports().textContent).toContain('Complete');
+    expect(reports().textContent).toContain('Current step');
   });
 
   it('shows a warnWith caveat as an accessible warning badge, in the active language, and keeps the option usable', async () => {

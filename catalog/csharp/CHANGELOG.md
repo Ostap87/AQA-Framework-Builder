@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.3 - 2026-12-23
+## 2026.12.4 - 2026-12-24
 
 API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly and eleven protocols (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, HLS/DASH manifests, FHIR) for every runner and both layouts (plan 10c). _(plan 10c)_
 
@@ -42,6 +42,30 @@ API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.
 - **Streaming manifests (HLS and DASH)** (`streaming-manifests`), step `protocols`: n/a.
 - **WebSocket (ClientWebSocket)** (`websocket`), step `protocols`: n/a.
 - **WireMock.Net** (`wiremock`), step `api`: 2.38.0.
+
+## 2026.12.3 - 2026-12-24
+
+Infrastructure step: Testcontainers Docker tests (Docker or Podman), Selenium Grid 4, a Playwright server, the cloud browsers of BrowserStack, Sauce Labs and TestMu AI, secrets from HashiCorp Vault (tested on OpenBao), AWS Secrets Manager and Azure Key Vault, and access tokens from Keycloak, Auth0, Okta, Microsoft Entra ID or any OpenID Connect provider (plan 10h). _(C# 10h: infrastructure (Testcontainers/Docker, Selenium Grid, Playwright server, cloud browsers, Vault/AWS/Azure secrets, Keycloak/OIDC))_
+
+- The tests that need Docker or a paid account carry the categories Docker and Cloud: a plain dotnet test leaves them out, and dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. Without an engine a Docker test is skipped locally and fails on a CI agent or with REQUIRE_DOCKER=1; GitHub Actions gets an optional nightly docker job (repository variable RUN_DOCKER_TESTS).
+- Container ports are published on 127.0.0.1 only and test servers get random passwords; keys come from the environment or .env (a generated .env.example lists them) and are masked in the errors of the cloud browsers. The paid services are never defaults; HashiCorp Vault is BUSL-1.1, so its Docker test runs OpenBao (MPL-2.0) unless VAULT_TEST_SERVER=hashicorp.
+
+### Added
+
+- **Auth0** (`auth0`), step `infrastructure`: 7.51.0.
+- **AWS Secrets Manager** (`aws-secrets-manager`), step `infrastructure`: 4.1.100.1.
+- **Azure Key Vault** (`azure-key-vault`), step `infrastructure`: 4.12.0.
+- **BrowserStack Automate** (`browserstack-web`), step `infrastructure`: n/a.
+- **Microsoft Entra ID** (`entra-id`), step `infrastructure`: 4.94.0.
+- **Generic OIDC provider** (`generic-oidc`), step `infrastructure`: 8.1.0.
+- **HashiCorp Vault** (`hashicorp-vault`), step `infrastructure`: 2.2.2.
+- **Keycloak** (`keycloak`), step `infrastructure`: 26.8.2.
+- **Okta** (`okta`), step `infrastructure`: 8.1.0.
+- **Playwright server (Docker)** (`playwright-server`), step `infrastructure`: 1.66.1.
+- **Podman** (`podman`), step `infrastructure`: n/a.
+- **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
+- **Selenium Grid 4** (`selenium-grid`), step `infrastructure`: 4.55.0.
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
 
 ## 2026.12.2 - 2026-12-23
 

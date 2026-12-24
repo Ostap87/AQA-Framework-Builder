@@ -26,6 +26,21 @@ services:
       # Passed through from your shell when set (see .env.example); never write secrets into this file.
       - APP_USERNAME
       - APP_PASSWORD
+{{#if has.authClient}}
+      # The identity provider: every AUTH_* key of {{py.infraDirs.auth}} (see .env.example).
+      - AUTH_PROVIDER
+      - AUTH_ISSUER
+      - AUTH_TOKEN_URL
+      - AUTH_CLIENT_ID
+      - AUTH_CLIENT_SECRET
+      - AUTH_SCOPE
+      - AUTH_AUDIENCE
+      - AUTH_USERNAME
+      - AUTH_PASSWORD
+      - AUTH_STORAGE_KEY
+      # http to a provider that is not localhost: a test provider only, never a real one.
+      - AUTH_ALLOW_HTTP
+{{/if}}
 {{#if has.playwrightServer}}
       - PW_TEST_CONNECT_WS_ENDPOINT
 {{/if}}

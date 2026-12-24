@@ -3,7 +3,7 @@ import type { Catalog, Lang, Language } from '@fb/engine';
 import { catalogForSelection, catalogList } from './languages.ts';
 import type { Catalogs } from './languages.ts';
 import { sanitize } from './sanitize.ts';
-import { DEFAULT_LANG } from './state.ts';
+import { DEFAULT_LANG, visitedSteps } from './state.ts';
 import type { AppState } from './state.ts';
 
 /**
@@ -71,7 +71,14 @@ function restore(catalog: Catalog, parsed: unknown, fallbackLang: Lang): { state
   const chosen = new Set(Object.values(selection.choices).flat());
   const rawAdded = selection.preset !== undefined && Array.isArray(parsed['presetAdded']) ? parsed['presetAdded'] : [];
   const presetAdded = rawAdded.filter((id): id is string => typeof id === 'string' && chosen.has(id));
-  return { state: { selection, lang, stepIndex, touched, presetAdded }, dropped };
+  // State saved before plan y4a has no list: the steps up to the saved one count as opened.
+  const rawVisited: unknown = parsed['visited'];
+  const visited = visitedSteps(
+    catalog,
+    Array.isArray(rawVisited) ? rawVisited : catalog.steps.slice(0, stepIndex).map((s) => s.id),
+    stepIndex,
+  );
+  return { state: { selection, lang, stepIndex, touched, presetAdded, visited }, dropped };
 }
 
 /**
@@ -125,10 +132,23 @@ export function loadLanguageState(
  */
 export const LEARNING_KEY = 'fb.learning.v1';
 
-/** Whether learning mode was switched on; off when nothing (or anything else) is stored. */
-export function loadLearning(storage: StorageLike | undefined = defaultStorage()): boolean {
+/** Whether learning mode was switched on or off; `null` when neither (or anything else) is stored. */
+export function loadLearning(storage: StorageLike | undefined = defaultStorage()): boolean | null {
   try {
-    return storage?.getItem(LEARNING_KEY) === 'on';
+    const stored = storage?.getItem(LEARNING_KEY);
+    return stored === 'on' ? true : stored === 'off' ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether anything is stored as the current state, readable or not: the user has been here before (plan y4a). False
+ * when storage is blocked.
+ */
+export function hasStoredState(storage: StorageLike | undefined = defaultStorage()): boolean {
+  try {
+    return typeof storage?.getItem(STORAGE_KEY) === 'string';
   } catch {
     return false;
   }
