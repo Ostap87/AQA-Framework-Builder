@@ -23,6 +23,16 @@ services:
 {{/if}}
       - APP_USERNAME
       - APP_PASSWORD
+{{#if has.logging}}
+      - LOG_LEVEL
+{{/if}}
+{{#if has.reportportal}}
+      # Read by the ReportPortal agent, not by ConfigLoader.
+      - RP_ENABLE
+      - RP_ENDPOINT
+      - RP_API_KEY
+      - RP_PROJECT
+{{/if}}
 {{#if has.relationalDb}}
       - DB_URL
       - DB_USER

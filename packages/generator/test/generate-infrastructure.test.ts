@@ -392,6 +392,7 @@ describe('Infrastructure step (plan 3k)', () => {
     ];
     for (const choices of variants) {
       const tree = treeOf('single', choices);
+      if ('mobile' in choices) expect(text(tree, '.env.example')).toMatch(/^MOBILE_CLOUD=$/m);
       const documented = [...text(tree, '.env.example').matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]!);
       expect(documented).toEqual(expect.arrayContaining(['BASE_URL', 'API_BASE_URL', 'DEMO_SUT_ENABLED', 'APP_USERNAME', 'APP_PASSWORD']));
       const env = composeOf(tree).services['tests']!.environment as string[];
@@ -410,6 +411,37 @@ describe('Infrastructure step (plan 3k)', () => {
     // Only what the project reads.
     const plain = composeOf(treeOf('single', { infrastructure: ['docker'] })).services['tests']!.environment;
     expect(plain).not.toContainEqual(expect.stringMatching(/^(DB|MONGO|REDIS|AWS|BROWSERSTACK|SAUCE|LT|APPIUM|MOBILE)_/));
+  });
+
+  it('compose passes the settings of ReportPortal and logging only where they are read, and never BROWSER_NAME (R-YR52)', () => {
+    const treeWith = (choices: Choices) => treeOf('single', { infrastructure: ['docker'], ...choices });
+    const names = (tree: FileTree) => composeOf(tree).services['tests']!.environment as string[];
+    const rp = ['RP_ENABLE', 'RP_ENDPOINT', 'RP_API_KEY', 'RP_PROJECT'];
+    const reporting = treeWith({ web: ['selenium'], logging: ['slf4j-logback'], reports: ['reportportal'] });
+    expect(names(reporting)).toEqual(expect.arrayContaining([...rp, 'LOG_LEVEL']));
+    // Every RP_* name of the README reaches the container.
+    const documented = [...text(reporting, 'README.md').matchAll(/^\| `(RP_[A-Z_]+)`/gm)].map((match) => match[1]!);
+    expect(documented).toEqual(rp);
+    const plain = names(treeWith({ logging: [], reports: [] }));
+    expect(plain).not.toContainEqual(expect.stringMatching(/^(RP_|LOG_LEVEL)/));
+    // The image has the default browser only (Selenium) or no Edge (Playwright); the README says how to choose another one.
+    for (const web of ['selenium', 'playwright']) {
+      const tree = treeWith({ web: [web] });
+      expect(names(tree)).not.toContain('BROWSER_NAME');
+      expect(text(tree, 'README.md')).toContain('-e BROWSER_NAME=firefox tests');
+    }
+    expect(text(treeWith({ web: [] }), 'README.md')).not.toContain('BROWSER_NAME=firefox tests');
+  });
+
+  it('.dockerignore keeps every .env file except .env.example out of the image (R-YR53)', () => {
+    for (const layout of ['single', 'multi'] as const) {
+      const tree = treeOf(layout, { infrastructure: ['docker'] });
+      const lines = text(tree, '.dockerignore').split('\n');
+      expect(lines).toEqual(expect.arrayContaining(['**/.env', '**/.env.*', '!**/.env.example']));
+      // The last matching line wins.
+      expect(lines.indexOf('!**/.env.example')).toBeGreaterThan(lines.indexOf('**/.env.*'));
+      expect(text(tree, 'Dockerfile')).not.toContain('.env');
+    }
   });
 
   it('compose passes every AUTH_* setting of AuthClient through to the tests service (FU-14)', () => {
