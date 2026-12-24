@@ -43,6 +43,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       });
     }
 
+    test('every step status and the tutorial panel have no axe violations', async ({ page }) => {
+      await openApp(page);
+      await navButton(page, 'Project').click();
+      // An empty environment list is a problem of the Project step.
+      await page.getByRole('textbox', { name: 'Environments' }).fill('');
+      await navButton(page, STEP_TITLES[1]!).click();
+      await navButton(page, STEP_TITLES[2]!).click();
+      await navButton(page, STEP_TITLES[0]!).click();
+      for (const status of ['current', 'visited', 'skipped', 'notVisited', 'issue']) {
+        await expect(page.locator(`.step-link.status-${status}`).first()).toBeVisible();
+      }
+      await expect(page.locator('.tutorial')).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+
     test('a tile stands out from the page and a selected tile from an unselected one', async ({ page }) => {
       await openApp(page);
       await expect(page.locator('.card.is-selected').first()).toBeVisible();

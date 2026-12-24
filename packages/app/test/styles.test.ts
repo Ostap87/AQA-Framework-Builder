@@ -101,7 +101,23 @@ describe('styles.css tiles and highlights use the contrast tokens', () => {
     expect(rule(".step-link[aria-current='step']")).toMatch(/background:\s*var\(--selected-bg\)/);
   });
 
-  it.each(['.starters', '.domain', '.structure'])('the %s panel has a 3:1 outline', (selector) => {
+  // Plan y4a: every status has its own text and icon colour, taken from the tokens checked above.
+  it.each([
+    ['.step-status', '--muted'],
+    ['.status-current .step-status-icon', '--accent'],
+    ['.status-visited .step-status-icon', '--ok'],
+    ['.status-requiredEmpty .step-status', '--warn'],
+    ['.status-issue .step-status', '--danger'],
+  ])('%s uses %s, readable on the page, a hovered step and the current step', (selector, token) => {
+    expect(rule(selector)).toMatch(new RegExp(`color:\\s*var\\(${token}\\)`));
+    for (const theme of [light, dark]) {
+      for (const bg of ['--bg', '--surface', '--selected-bg']) {
+        expect(contrast(theme[token]!, theme[bg]!), `${token} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it.each(['.starters', '.tutorial', '.domain', '.structure'])('the %s panel has a 3:1 outline', (selector) => {
     expect(rule(selector)).toMatch(/border:\s*1px solid var\(--card-border\)/);
   });
 });

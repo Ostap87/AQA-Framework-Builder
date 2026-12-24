@@ -199,7 +199,7 @@ describe('Secret scanning (plan 5a, B4)', () => {
         expect(tag, path).toBe(version);
         expect(file, path).toBe(version);
       }
-      for (const [, sum] of content.matchAll(/([0-9a-f]{64}) {2}/g)) sums.add(sum!);
+      for (const [, sum] of content.matchAll(/([0-9a-f]{64}) {2}\S*gitleaks/g)) sums.add(sum!);
     }
     expect(files).toBe(Object.keys(CI_FILES).length);
     expect(urls.size).toBe(1);

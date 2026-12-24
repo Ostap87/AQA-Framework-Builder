@@ -1,5 +1,5 @@
 import { applyPreset, defaultSelection, deriveArtifactId, derivePackage } from '@fb/engine';
-import type { Catalog, Lang, OptionId, PresetApplication, ProjectInfo, Selection } from '@fb/engine';
+import type { Catalog, Lang, OptionId, PresetApplication, ProjectInfo, Selection, Step, StepId } from '@fb/engine';
 import { withCatalogLanguage } from './languages.ts';
 
 /**
@@ -16,6 +16,23 @@ export interface AppState {
    * Generic withdraws them first. Empty for Generic and after a share link, an import or a restore.
    */
   presetAdded: OptionId[];
+  /**
+   * The steps the user has opened (catalog step ids and `project`), for the step statuses (plan y4a). Saved with the
+   * state in this browser; not part of the selection, so links, exports and ZIPs never carry it.
+   */
+  visited: StepId[];
+}
+
+/** The id of the final step, which is not a catalog step. */
+export const PROJECT_STEP: StepId = 'project';
+
+/**
+ * `visited` (possibly from storage or another catalog) as a valid list for `catalog`: known steps only, each once, in
+ * the wizard's order, always with the step at `stepIndex`.
+ */
+export function visitedSteps(catalog: Catalog, visited: readonly unknown[], stepIndex: number): StepId[] {
+  const opened = new Set(visited);
+  return [...catalog.steps.map((s) => s.id), PROJECT_STEP].filter((id, index) => index === stepIndex || opened.has(id));
 }
 
 export const DEFAULT_PROJECT: ProjectInfo = {
@@ -39,6 +56,16 @@ export function cloneDefaultProject(): ProjectInfo {
 /** Both a web UI tool and an API tool are chosen: the case where a multi-module layout is recommended. */
 export function hasWebAndApi(selection: Pick<Selection, 'choices'>): boolean {
   return (selection.choices['web'] ?? []).length > 0 && (selection.choices['api'] ?? []).length > 0;
+}
+
+/** The step whose choice adds a tutorial to the project; the first screen offers it next to the starters (plan y4a). */
+export const TUTORIAL_STEP: StepId = 'learning';
+
+/** The tutorial step the first screen can offer: an optional single choice that is not itself the first step. */
+export function tutorialStep(catalog: Catalog): Step | undefined {
+  const index = catalog.steps.findIndex((s) => s.id === TUTORIAL_STEP);
+  const step = catalog.steps[index];
+  return index > 0 && step !== undefined && step.select === 'single' && !step.required ? step : undefined;
 }
 
 /** The project structures `catalog` supports (plan 7a `catalog.json` `structures`; absent: both). */
@@ -65,6 +92,7 @@ export function initialState(catalog: Catalog): AppState {
     stepIndex: 0,
     touched: { artifactId: false, basePackage: false },
     presetAdded: [],
+    visited: visitedSteps(catalog, [], 0),
   };
 }
 
@@ -94,11 +122,11 @@ export function differsFromDefaults(catalog: Catalog, selection: Selection): boo
 /**
  * The state after switching the wizard to `target`'s language (plan 7a R-T12): the state last used for that language
  * (`saved`, already sanitized against `target`) when there is one, else `target`'s defaults with the current project
- * fields. Either way the selection holds only `target` option ids, the UI language stays and the wizard opens on the
- * first step.
+ * fields. Either way the selection holds only `target` option ids, the UI language stays, the wizard opens on the first
+ * step and the visited steps are the ones of `target` (plan y4a).
  */
 export function switchLanguage(target: Catalog, state: AppState, saved: AppState | null): AppState {
-  if (saved !== null) return { ...saved, lang: state.lang, stepIndex: 0 };
+  if (saved !== null) return { ...saved, lang: state.lang, stepIndex: 0, visited: visitedSteps(target, saved.visited, 0) };
   const fresh = initialState(target);
   const project: ProjectInfo = { ...state.selection.project, environments: [...state.selection.project.environments] };
   return { ...fresh, lang: state.lang, touched: { ...state.touched }, selection: { ...fresh.selection, project } };
@@ -116,8 +144,11 @@ export type Action =
   | { type: 'setStructure'; structure: Selection['structure'] }
   | { type: 'renameModule'; from: string; to: string }
   | { type: 'setLang'; lang: Lang }
-  /** presetAdded: what a domain preset added to selection (a starter re-applying the domain); default none. */
-  | { type: 'replaceSelection'; selection: Selection; presetAdded?: OptionId[] }
+  /**
+   * presetAdded: what a domain preset added to selection (a starter re-applying the domain); default none.
+   * visited: the steps already opened in the selection's language, used by the App when the language changes.
+   */
+  | { type: 'replaceSelection'; selection: Selection; presetAdded?: OptionId[]; visited?: readonly StepId[] }
   /** Replaces the whole state (opening a share link in an open tab, restoring the state a link replaced). */
   | { type: 'replaceState'; state: AppState };
 
@@ -186,7 +217,8 @@ export function createReducer(catalog: Catalog): (state: AppState, action: Actio
         return toggleOption(catalog, state, action.stepId, action.optionId);
       case 'goToStep': {
         const index = Number.isFinite(action.index) ? Math.trunc(action.index) : 0;
-        return { ...state, stepIndex: Math.min(Math.max(index, 0), catalog.steps.length) };
+        const stepIndex = Math.min(Math.max(index, 0), catalog.steps.length);
+        return { ...state, stepIndex, visited: visitedSteps(catalog, state.visited, stepIndex) };
       }
       case 'setProjectField':
         return setProjectField(state, action);

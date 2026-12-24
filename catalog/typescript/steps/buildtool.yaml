@@ -19,11 +19,19 @@ learn:
     package.json. Тести, скрипти й звіти з кожним із них однакові.
 select: single
 required: false
-defaults:
-  - id: npm
-    title:
-      en: npm
-      uk: npm
-    summary:
-      en: Without pnpm or Yarn the project uses npm, which comes with Node.js (package-lock.json, npm run, npx).
-      uk: Без pnpm чи Yarn проєкт використовує npm, який постачається разом із Node.js (package-lock.json, npm run, npx).
+# Plan y4b (R-U110): shown as the first card, checked while no option is chosen; checked against the generator by
+# packages/generator/test/generate-implicit-default.test.ts.
+implicitDefault:
+  title:
+    en: npm
+    uk: npm
+  summary:
+    en: >-
+      The project uses npm, which comes with Node.js: npm install downloads the packages of package.json and writes
+      package-lock.json, npm run starts the scripts. No separate tool has to be installed for that.
+    uk: >-
+      Проєкт використовує npm, який постачається разом із Node.js: npm install завантажує пакети з package.json і
+      записує package-lock.json, npm run запускає скрипти. Окремий інструмент для цього не потрібен.
+  license:
+    spdx: Artistic-2.0
+  docsUrl: https://docs.npmjs.com/cli/

@@ -30,7 +30,7 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     }
   });
 
-  it('every other language keeps byte-identical copies of the Java schemas (plan 7a, R-T1; except Python build-time, R-P566)', () => {
+  it('every other language keeps byte-identical copies of the Java schemas (plan 7a, R-T1; except Python build-time, R-P566, and the C# step, R-U113)', () => {
     const catalogsDir = join(catalogDir, '..');
     const others = readdirSync(catalogsDir, { withFileTypes: true })
       .filter((d) => d.isDirectory() && d.name !== 'java')
@@ -41,11 +41,22 @@ describe('catalog JSON Schemas (plan 5c)', () => {
       expect(copies, language).toEqual(schemaFiles);
       for (const file of schemaFiles) {
         if (language === 'python' && file === 'build-time.schema.json') continue;
+        if (language === 'csharp' && file === 'step.schema.json') continue;
         expect(readFileSync(join(catalogsDir, language, 'schema', file), 'utf8'), `${language}/${file}`).toBe(
           readFileSync(join(schemaDir, file), 'utf8'),
         );
       }
     }
+  });
+
+  it('the C# step schema differs from the Java one at most in implicitDefault, which C# has not taken over yet (plan y4b, R-U113)', () => {
+    type StepSchema = { properties: Record<string, unknown> };
+    const csharp = JSON.parse(readFileSync(join(catalogDir, '..', 'csharp', 'schema', 'step.schema.json'), 'utf8')) as StepSchema;
+    const { implicitDefault, ...shared } = (readSchema('step.schema.json') as StepSchema).properties;
+    expect(implicitDefault).toBeDefined();
+    const { implicitDefault: copied = implicitDefault, ...csharpShared } = csharp.properties;
+    expect(copied).toEqual(implicitDefault);
+    expect({ ...csharp, properties: csharpShared }).toEqual({ ...readSchema('step.schema.json'), properties: shared });
   });
 
   it('the Python build-time schema differs from the Java one only in its id, texts, package managers and estimates (plan 9i, R-P566)', () => {
