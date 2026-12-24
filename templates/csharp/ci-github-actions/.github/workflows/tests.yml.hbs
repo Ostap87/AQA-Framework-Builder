@@ -131,7 +131,8 @@ jobs:
         shell: pwsh
 {{#if cs.browsers.edge}}
         # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
-        # it installs it here (with CI set, playwright.ps1 install msedge reinstalls an installed Edge).
+        # it installs it here (with CI set, playwright.ps1 install msedge reinstalls an installed Edge). Each run installs
+        # exactly one browser (more than one browser always makes the matrix), so there is no other browser to split off.
         env:
           BROWSER_INSTALL: {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
         run: |
