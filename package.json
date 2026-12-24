@@ -1,6 +1,7 @@
 {
   "name": "aqa-framework-builder",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": "^22.18.0 || >=24.3.0"

@@ -166,6 +166,15 @@ A test that needs Docker calls `require_docker()` of `{{dockerHelper.path}}` in 
 answers, and fails it instead on CI or with `REQUIRE_DOCKER=1` (`REQUIRE_DOCKER=0` turns that off), so a CI job
 without Docker cannot pass unnoticed.{{#if has.pytestXdist}} The docker tests run in one process (`-n 0`): a run that gives them to
 more pytest-xdist workers stops with a usage error before a container starts (`{{py.conftest}}`).{{/if}}
+{{#if dockerHelper.testcontainers}}
+
+Start a container of your own `with publish_port(container, port):` and reach it at `container_url(container, port)`, both
+from the same module: with a local Docker engine its port is then published on 127.0.0.1 only, while Testcontainers'
+`with_exposed_ports` opens it to the network. `publish_port` closes the port of Ryuk, the clean-up container of
+Testcontainers, too, unless a container started without `publish_port` came first. With a remote engine, with
+Testcontainers Cloud, or when the tests themselves run in a container, the ports stay open on every network interface,
+where the tests reach them.
+{{/if}}
 
 {{/if}}
 Run one {{#if py.oneTest}}file or one {{/if}}test: {{#if py.oneTest}}`{{py.pm.run}}pytest {{py.oneTest}}`, {{/if}}`{{py.pm.run}}pytest -k "<part of a test name>"`.
@@ -556,6 +565,7 @@ check the helpers without the external tool{{#if has.axeSelenium}} (but the axe-
   `ghcr.io/shopify/toxiproxy` container with Testcontainers, sends requests through a proxy and checks how the client
   behaves with added latency and with the connection cut. It needs Docker (`require_docker()`): it skips without it, and
   fails instead on CI (where `CI` or `REQUIRE_DOCKER=1` is set). Testcontainers removes the container after the run.
+  With a local Docker engine its ports are published on 127.0.0.1 only.
 {{/if}}
 {{#if has.pipAudit}}
 - **Dependency audit, pip-audit**: `{{py.pm.run}}pip-audit --skip-editable` checks the installed packages against the
@@ -986,7 +996,8 @@ that sets what the URL itself gives (`?password=?`, `?database=?`, the user, the
 - **Testcontainers** (`src/{{py.package}}/db/containers.py`): each function starts a throwaway container of its database,
   yields its URL and removes the container when its `with` block ends. The tests that need one are marked
   `@pytest.mark.docker` (the docker tagged run above) and their fixtures call `require_docker()` before they start a
-  container. pytest finishes the tests of one database before it starts the next container, so one runs at a time. The
+  container. With a local Docker engine the port of a container is published on 127.0.0.1 only.
+  pytest finishes the tests of one database before it starts the next container, so one runs at a time. The
   first run pulls the images{{#if (or has.mssql has.oracle)}} (SQL Server and Oracle about 1 GB each){{/if}}.{{#if has.pytestXdist}} The `-n 0` of the docker run keeps them in one
   process: every pytest-xdist worker would start its own containers.{{/if}}
 {{/if}}
@@ -1142,7 +1153,8 @@ No examples: add your tests.
 
 **Tests that need Docker.** The examples that start their service in a container (Testcontainers) are marked
 `docker` ({{#if (or has.awsSdk has.minio)}}RustFS for S3, {{/if}}{{#if has.azureSdk}}Azurite for Azure Blob Storage, {{/if}}{{#if has.googleCloud}}fake-gcs-server for Cloud Storage, {{/if}}{{#if has.mailpit}}Mailpit for e-mail, {{/if}}each image at a fixed tag);
-they run only in the `docker` run of the Commands table.
+they run only in the `docker` run of the Commands table. With a local Docker engine the ports of these containers are
+published on 127.0.0.1 only.
 {{/if}}
 {{/if}}
 
