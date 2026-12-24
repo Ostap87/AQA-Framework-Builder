@@ -1,7 +1,8 @@
 name: ci
 
 # Z3-9: a push runs CI only on main. A commit of a pull request runs once, by `pull_request` (a bare `push:` ran it a
-# second time); a branch without a pull request runs by hand (workflow_dispatch).
+# second time); a branch without a pull request runs by hand (workflow_dispatch). GitHub starts no `pull_request` run
+# while the pull request conflicts with its base: resolve the conflict, or run the workflow by hand on the branch.
 on:
   push:
     branches: [main]

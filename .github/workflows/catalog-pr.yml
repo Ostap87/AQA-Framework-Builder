@@ -14,8 +14,7 @@ on:
 permissions:
   contents: read
 
-# One run per pull request: a new commit cancels the run of the commit before it (Z3-9). A run on main and a manual
-# run get a group of their own (the run id), so GitHub neither cancels them nor drops one that waits behind another.
+# One run per pull request: a new commit cancels the run of the commit before it (Z3-9; the same group as in ci.yml).
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
