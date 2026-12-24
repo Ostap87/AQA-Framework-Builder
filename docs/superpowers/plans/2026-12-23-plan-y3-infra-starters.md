@@ -43,4 +43,5 @@ npm run catalog:validate
 npm run catalog:changelog -- --check
 ```
 
-The Python counts are measured again after the merge of plan Y1, which adds auth tests to the same combo.
+The counts of both languages were measured again after the merge of #84 (plan Y1, part A), which adds auth tests to the
+same two combos, and of #88 (part B), which does not change them: TypeScript 26 smoke and 30 full, Python 119 and 126.
