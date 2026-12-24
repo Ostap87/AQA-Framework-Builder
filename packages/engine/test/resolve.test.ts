@@ -561,6 +561,10 @@ describe('resolve', () => {
         restrictive: true,
       });
       expect(get('oracle')?.license).toMatchObject({ spdx: 'LicenseRef-Oracle-Free-Distribution-Hosting-Use', restrictive: true });
+      // QA I-3: the terms of META-INF/license.txt that limit a user beyond "free to use".
+      const note = get('oracle')?.license?.note;
+      for (const clause of ['nontransferable', 'economic sanctions', 'Oracle license agreement']) expect(note?.en).toContain(clause);
+      for (const clause of ['непередавана', 'економічні санкції', 'ліцензійною угодою з Oracle']) expect(note?.uk).toContain(clause);
     });
   });
 });

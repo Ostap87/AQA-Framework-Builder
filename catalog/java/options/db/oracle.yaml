@@ -20,18 +20,23 @@ license:
   note:
     en: >-
       Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (META-INF/license.txt of the jar; the
-      published artifact metadata still names the Oracle Free Use Terms and Conditions), not an SPDX-listed or open-source license. You may use,
-      host and redistribute the unmodified driver, also inside a paid product that adds substantial value, if every
-      distribution includes a copy of the license, you charge no extra fee for the driver, keep Oracle's notices, comply
-      with export control laws and do not modify, reverse engineer or decompile it. Read the terms before use: META-INF/license.txt in
+      published artifact metadata still names the Oracle Free Use Terms and Conditions), not an SPDX-listed or open-source license. It is a
+      nonexclusive, nontransferable, limited license: you may use, host and redistribute the unmodified driver, also
+      inside a paid product that adds substantial value, if every distribution includes a copy of the license, you
+      charge no extra fee for the driver, keep Oracle's notices, comply with U.S. and other applicable export control
+      and economic sanctions laws and do not modify, reverse engineer or decompile it. If you received the driver under
+      an Oracle license agreement (such as the Oracle Master Agreement), only that agreement applies. Read the terms
+      before use: META-INF/license.txt in
       https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/23.26.4.0.0/ojdbc17-23.26.4.0.0.jar
     uk: >-
       Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (META-INF/license.txt у jar; опубліковані
-      метадані артефакту досі називають Oracle Free Use Terms and Conditions) — не з переліку SPDX і не ліцензія відкритого коду. Незмінний
-      драйвер можна використовувати, хостити й поширювати, зокрема в платному продукті, що додає суттєву цінність,
-      якщо кожне поширення містить копію ліцензії, за драйвер не береться додаткова плата, позначки Oracle збережено,
-      дотримано законів про експортний контроль, а драйвер не змінюють, не декомпілюють і не досліджують зворотною
-      розробкою. Прочитайте умови перед використанням:
+      метадані артефакту досі називають Oracle Free Use Terms and Conditions) — не з переліку SPDX і не ліцензія відкритого коду. Це
+      невиключна, непередавана, обмежена ліцензія: незмінний драйвер можна використовувати, хостити й поширювати,
+      зокрема в платному продукті, що додає суттєву цінність, якщо кожне поширення містить копію ліцензії, за драйвер
+      не береться додаткова плата, позначки Oracle збережено, дотримано законів США та інших застосовних законів про
+      експортний контроль і економічні санкції, а драйвер не змінюють, не декомпілюють і не досліджують зворотною
+      розробкою. Якщо ви отримали драйвер за ліцензійною угодою з Oracle (наприклад, Oracle Master Agreement), діє
+      лише вона. Прочитайте умови перед використанням:
       META-INF/license.txt у https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/23.26.4.0.0/ojdbc17-23.26.4.0.0.jar
 constraints:
   - type: requiresAnyOf
