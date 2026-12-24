@@ -4,10 +4,12 @@ name: Testcontainers MongoDB module
 summary:
   en: >-
     The MongoDB module of Testcontainers (Testcontainers.MongoDb 4.17.0), added automatically when Testcontainers and
-    MongoDB are both selected. Its MongoDbBuilder starts a throwaway mongo:8.0 container for the Docker tests.
+    MongoDB are both selected. Its MongoDbBuilder starts a throwaway mongo:8.0 container (the server under SSPL-1.0,
+    not OSI-approved) for the Docker tests.
   uk: >-
     Модуль MongoDB пакета Testcontainers (Testcontainers.MongoDb 4.17.0) — додається автоматично, коли обрано
-    Testcontainers і MongoDB. Його MongoDbBuilder запускає одноразовий контейнер mongo:8.0 для тестів Docker.
+    Testcontainers і MongoDB. Його MongoDbBuilder запускає одноразовий контейнер mongo:8.0 (сервер під SSPL-1.0, не
+    схваленою OSI) для тестів Docker.
 details:
   en: >-
     Added automatically, not selectable. It has the version of Testcontainers (4.17.0) and knows the image's settings,

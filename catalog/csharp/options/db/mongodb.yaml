@@ -5,29 +5,47 @@ summary:
   en: >-
     MongoDB.Driver 3.14.2, the official driver: Db/DocumentDatabase.cs opens the database of a connection string and
     Db/MongoUserStore.cs keeps users in a collection with a unique user name. With Testcontainers, a test against
-    mongo:8.0 in a container.
+    mongo:8.0 in a container. The MongoDB server is under the SSPL, not an OSI-approved license (see the license note).
   uk: >-
     MongoDB.Driver 3.14.2 — офіційний драйвер: Db/DocumentDatabase.cs відкриває БД за рядком підключення, а
     Db/MongoUserStore.cs зберігає користувачів у колекції з унікальним іменем. З Testcontainers — тест на mongo:8.0 у
-    контейнері.
+    контейнері. Сервер MongoDB — під SSPL, ліцензією, не схваленою OSI (див. примітку до ліцензії).
 details:
   en: >-
     Why chosen: the driver MongoDB maintains, with LINQ and typed builders. What is generated: the database and store
     classes and Tests/Db/MongoTests.cs: the document mapping (Id is _id) in the smoke tests and a find plus a rejected
     duplicate (DuplicateKey) against a server, either in a container in the Docker run (Testcontainers) or against the
-    MongoConnectionString setting (TEST_MONGOCONNECTIONSTRING; ignored while it is empty). Apache-2.0. When not: the
-    product uses no MongoDB.
+    MongoConnectionString setting (TEST_MONGOCONNECTIONSTRING; ignored while it is empty). The driver is Apache-2.0,
+    but the MongoDB server it is written for (also in the mongo image of the Docker run) is under the Server Side
+    Public License v1, which is not OSI-approved, so the option is marked restrictive and never pre-selected. When not:
+    the product uses no MongoDB, or your policy allows only servers under OSI-approved licenses.
   uk: >-
     Чому обирають: драйвер, який підтримує MongoDB, з LINQ і типізованими будівниками. Що генерується: класи БД і
     сховища та Tests/Db/MongoTests.cs: відображення документа (Id — це _id) у smoke-тестах, а пошук і відхилений дубль
     (DuplicateKey) — на сервері: у контейнері в запуску Docker (Testcontainers) або на БД з налаштування
-    MongoConnectionString (TEST_MONGOCONNECTIONSTRING; поки воно порожнє, тест пропускається). Apache-2.0. Коли не
-    підходить: продукт не використовує MongoDB.
+    MongoConnectionString (TEST_MONGOCONNECTIONSTRING; поки воно порожнє, тест пропускається). Драйвер під Apache-2.0,
+    але сервер MongoDB, для якого він написаний (зокрема в образі mongo запуску Docker), — під Server Side Public
+    License v1, не схваленою OSI, тож опцію позначено як обмежувальну, і вона ніколи не обирається заздалегідь. Коли не
+    підходить: продукт не використовує MongoDB або ваша політика дозволяє лише сервери під ліцензіями, схваленими OSI.
 status: active
 pricing:
   model: free
 license:
   spdx: Apache-2.0
+  restrictive: true
+  note:
+    en: >-
+      The MongoDB.Driver package is Apache-2.0, but the MongoDB Community Server it connects to, and the mongo:8.0 image
+      the Docker tests start with Testcontainers, are under the Server Side Public License v1 (SSPL-1.0), which is not
+      an OSI-approved open-source license. Running the server for your own tests is allowed; offering MongoDB itself as
+      a service to others obliges you to release the source of the whole service stack under the SSPL. Read the terms
+      before use: https://www.mongodb.com/legal/licensing/server-side-public-license
+    uk: >-
+      Пакет MongoDB.Driver під Apache-2.0, але MongoDB Community Server, до якого він підключається, і образ mongo:8.0,
+      який тести Docker запускають через Testcontainers, — під Server Side Public License v1 (SSPL-1.0), ліцензією, не
+      схваленою OSI як ліцензія відкритого коду. Запускати сервер для власних тестів можна; надання самої MongoDB як
+      сервісу іншим зобов'язує відкрити код усього стеку сервісу за SSPL. Прочитайте умови перед використанням:
+      https://www.mongodb.com/legal/licensing/server-side-public-license
 depth: full
 module: root
 versions:
@@ -42,5 +60,6 @@ verifiedAt: "2026-12-22"
 sourceUrls:
   - https://www.nuget.org/packages/MongoDB.Driver/3.14.2
   - https://github.com/mongodb/mongo-csharp-driver/blob/main/LICENSE.md
+  - https://www.mongodb.com/legal/licensing/server-side-public-license
 docsUrl: https://www.mongodb.com/docs/drivers/csharp/current/
 githubRepo: mongodb/mongo-csharp-driver

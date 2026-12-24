@@ -4,10 +4,12 @@ name: Testcontainers Redis module
 summary:
   en: >-
     The Redis module of Testcontainers (Testcontainers.Redis 4.17.0), added automatically when Testcontainers and Redis
-    are both selected. Its RedisBuilder starts a throwaway redis:7-alpine container for the Docker tests.
+    are both selected. Its RedisBuilder starts a throwaway Valkey container (valkey/valkey:8-alpine, BSD-3-Clause,
+    Redis-compatible) for the Docker tests.
   uk: >-
     Модуль Redis пакета Testcontainers (Testcontainers.Redis 4.17.0) — додається автоматично, коли обрано Testcontainers
-    і Redis. Його RedisBuilder запускає одноразовий контейнер redis:7-alpine для тестів Docker.
+    і Redis. Його RedisBuilder запускає одноразовий контейнер Valkey (valkey/valkey:8-alpine, BSD-3-Clause, сумісний з
+    Redis) для тестів Docker.
 details:
   en: >-
     Added automatically, not selectable. It has the version of Testcontainers (4.17.0) and knows the image's settings,

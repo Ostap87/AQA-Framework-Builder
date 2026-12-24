@@ -360,10 +360,15 @@ them in the `VersionInfo` table: add a class with the next number to change the 
 {{#if has.mongodb}}
 `Db/DocumentDatabase.cs` opens the MongoDB database of `MongoConnectionString`{{#if project.includeExamples}}; `Tests/Db/MongoTests.cs` checks the users
 store against it{{#unless has.testcontainers}} (ignored while the setting is empty){{/unless}}{{/if}}.
+⚠ The driver is Apache-2.0, but the MongoDB server is under the Server Side Public License v1 (SSPL-1.0), which is not
+OSI-approved: read its terms (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it
+beyond development and tests.
 {{/if}}
 {{#if has.redis}}
 `Db/KeyValueStore.cs` keeps JSON values under prefixed keys on the Redis server of `RedisConnectionString`{{#if project.includeExamples}};
 `Tests/Db/RedisTests.cs` checks it against that server{{#unless has.testcontainers}} (ignored while the setting is empty){{/unless}}{{/if}}.
+Redis 7.4 and later are under RSALv2/SSPLv1 (Redis 8 also under AGPLv3); Valkey, its BSD-3-Clause fork, speaks the same
+protocol{{#if has.testcontainers}} and is the server of the Docker tests{{/if}}.
 {{/if}}
 {{#if (or has.dbup has.fluentmigrator has.redis)}}
 
@@ -406,7 +411,7 @@ license (development and tests only) for you.{{/if}}
 Each image is pinned by the digest of its tag (`tag@sha256:...`), so every run uses the same build: for a newer build,
 `docker buildx imagetools inspect <tag>` prints the tag's current digest (Dependabot does not update them).
 
-The containers publish their ports on 127.0.0.1 only, and every server{{#if has.redis}} but Redis{{/if}} gets a new random password each
+The containers publish their ports on 127.0.0.1 only, and every server{{#if has.redis}} but Valkey{{/if}} gets a new random password each
 run: nothing else on the network reaches the databases. The environment variables of the containers:
 
 - `TESTCONTAINERS_BIND_ADDRESS`: the address the ports are published on (default `127.0.0.1`). With a remote Docker host

@@ -209,7 +209,7 @@ const DB_IMAGES: Omit<CsDbImage, 'ref'>[] = [
     title: 'MongoDB',
     tag: 'mongo:8.0',
     digest: 'sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c',
-    license: 'SSPL-1.0 (Server Side Public License)',
+    license: 'Server Side Public License v1 (SSPL-1.0)',
     nonOsi: true,
   },
   {

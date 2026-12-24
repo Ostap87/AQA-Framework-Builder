@@ -576,6 +576,23 @@ describe('databases (plan 10d)', () => {
     expect(readme(['dapper', 'postgresql', 'testcontainers'])).toContain('The first run pulls the images:');
   });
 
+  it('marks MongoDB restrictive for its SSPL server, and names the server licenses of MongoDB and Redis (10d-int expert B-2)', () => {
+    const mongodb = catalog.options.find((o) => o.id === 'mongodb')!;
+    expect(mongodb.license).toMatchObject({ spdx: 'Apache-2.0', restrictive: true });
+    expect(mongodb.license.note?.en).toContain('Server Side Public License v1 (SSPL-1.0)');
+    expect(catalog.options.find((o) => o.id === 'redis')!.license.restrictive).toBeUndefined();
+    const base = combo('cs-db-sqlite-ado-single');
+    const readme = (db: string[]): string =>
+      text(gen({ ...base, choices: { ...base.choices, db } }), 'README.md').replace(/\s+/g, ' ');
+    const plain = readme(['mongodb', 'redis']);
+    expect(plain).toContain('⚠ The driver is Apache-2.0, but the MongoDB server is under the Server Side Public License v1 (SSPL-1.0)');
+    expect(plain).toContain('Valkey, its BSD-3-Clause fork, speaks the same protocol.');
+    const containers = readme(['mongodb', 'redis', 'testcontainers']);
+    expect(containers).toContain('| MongoDB | `mongo:8.0` | ⚠ Server Side Public License v1 (SSPL-1.0), not OSI-approved |');
+    expect(containers).toContain('speaks the same protocol and is the server of the Docker tests.');
+    expect(containers).toContain('every server but Valkey gets a new random password');
+  });
+
   it('explains the Microsoft.Bcl.Cryptography pin next to its version (QA 10d L-7)', () => {
     const props = text(gen(combo('cs-db-mariadb-mssql-dapper-dbup-tc-single')), 'Directory.Packages.props');
     expect(props).toMatch(/GHSA-jhxf-6qff-p2jg[^]*-->\n {4}<PackageVersion Include="Microsoft\.Bcl\.Cryptography"/);
