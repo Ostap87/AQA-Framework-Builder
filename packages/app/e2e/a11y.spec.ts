@@ -54,6 +54,8 @@ test('the Utilities step shows its group headings (en and uk) and has no axe vio
 
 test('the expanded "Always included" list of the patterns step (en and uk) has no axe violations', async ({ page }) => {
   await openApp(page);
+  // Learning mode (on for a first visit) opens the list by itself; this test is about opening it by keyboard.
+  await page.getByRole('button', { name: 'Learning mode' }).click();
   await navButton(page, 'Patterns & architecture').click();
   const summary = page.locator('.step-defaults summary');
   await summary.focus();
@@ -90,13 +92,25 @@ test('freshness badges and the stale catalog note have no axe violations', async
 
 test('learning mode (en and uk): the step explanation and the open option details have no axe violations', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Learning mode' }).click();
+  await expect(page.getByRole('button', { name: 'Learning mode' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.step-learn')).toBeVisible();
   await expect(page.locator('details.card-details').first()).toHaveAttribute('open', '');
   expect(await violations(page)).toEqual([]);
   await page.getByRole('button', { name: /Українська/ }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
   await expect(page.getByRole('button', { name: 'Режим навчання' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await violations(page)).toEqual([]);
+});
+
+test('the tutorial on the first screen and every step status (en and uk) have no axe violations', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('region', { name: 'Tutorial', exact: true }).getByText('Tutorial in English', { exact: true }).click();
+  await navButton(page, 'Mobile').click();
+  await navButton(page, STEP_TITLES[0]!).click();
+  for (const status of ['current', 'skipped', 'notVisited']) await expect(page.locator(`.step-link.status-${status}`).first()).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: /Українська/ }).click();
+  await expect(page.getByRole('region', { name: 'Навчальний посібник', exact: true })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
 

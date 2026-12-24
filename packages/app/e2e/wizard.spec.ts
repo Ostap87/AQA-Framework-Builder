@@ -201,7 +201,7 @@ test('keyboard only: Tab reaches the checked radio, an arrow key changes it, Ent
   await expect(testng).not.toBeChecked();
   await expect(junit6).toBeChecked();
   await expect(junit6).toBeFocused();
-  await expect(navButton(page, 'Test runner')).toContainText('Complete');
+  await expect(navButton(page, 'Test runner')).toContainText('Current step');
 
   const next = nextButton(page);
   for (let i = 0; i < 40 && !(await isFocused(next)); i++) await page.keyboard.press('Tab');
@@ -217,9 +217,10 @@ test('Approach = Cucumber builds a ZIP with features/ that is byte-identical to 
   await expect(stepHeading(page)).toHaveText('Test approach');
   await expect(page.getByRole('radio', { name: /Classic tests/ })).toBeChecked();
   await chooseOption(page, 'Cucumber');
-  await expect(navButton(page, 'Test approach')).toContainText('Complete');
+  await expect(navButton(page, 'Test approach')).toContainText('Current step');
 
   await navButton(page, 'Project').click();
+  await expect(navButton(page, 'Test approach')).toContainText('Visited');
   await expect(stepHeading(page)).toHaveText('Project');
   await expect(summaryRow(page, 'Cucumber (BDD)')).toContainText('io.cucumber:cucumber-java:8.1.0');
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
@@ -297,6 +298,8 @@ test('the Utilities step offers three retry options; with JUnit 6 only Surefire 
 
 test('Test management is off by default; Patterns ticks AGENTS.md, and Page Factory needs Selenium', async ({ page }) => {
   await openApp(page);
+  // A first visit has learning mode on, which opens the "Always included" list; this test checks the collapsed list.
+  await page.getByRole('button', { name: 'Learning mode' }).click();
   await navButton(page, 'Test management').click();
   await expect(stepHeading(page)).toHaveText('Test management');
   await expect(page.locator('main .cards .card')).toHaveCount(7);
@@ -841,6 +844,9 @@ test("the Catalog panel tells what's new, and importing an older export says how
 test('learning mode explains each step and opens the option details, survives a reload, and the Tutorial step adds TUTORIAL.md byte-identical to the CLI', async ({ page }) => {
   await openApp(page);
   const learning = page.getByRole('button', { name: 'Learning mode' });
+  // On for a first visit (plan y4a); off and on again.
+  await expect(learning).toHaveAttribute('aria-pressed', 'true');
+  await learning.click();
   await expect(learning).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.step-learn')).toHaveCount(0);
   await learning.click();
