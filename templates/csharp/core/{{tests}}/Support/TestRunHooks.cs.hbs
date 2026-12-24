@@ -51,7 +51,7 @@ public static class TestRunHooks
     public static void Start(TestContext context) => TestRun.Start();
 {{#if (or has.restsharp cs.demoSut)}}
 
-{{#if has.testcontainers}}
+{{#if (and has.testcontainers (eq file cs.db.hooksFile))}}
     /// <summary>Stops the run and removes the database containers (MSTest allows one [AssemblyCleanup] per project).</summary>
     [AssemblyCleanup]
     public static async Task StopAsync()

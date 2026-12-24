@@ -377,6 +377,11 @@ test stops its call, but{{else}}A cancellation token stops a database call, but{
 {{#if (or has.dbup has.fluentmigrator)}}the migrations take no token: {{#if has.dbup}}DbUp{{else}}FluentMigrator{{/if}} runs them synchronously to the end{{#if has.redis}}, and {{/if}}{{/if}}{{#if has.redis}}a Redis call takes
 none either: StackExchange.Redis ends it after its own timeouts (`syncTimeout`, `asyncTimeout`, 5 s by default){{/if}}.
 {{/if}}
+{{#if (and project.includeExamples (or cs.db.sql has.mongodb))}}
+
+The cleanup after a database test (deleting the users it added) does not take the test's token, so it also runs after a
+cancelled test, but it has a 30-second timeout of its own.
+{{/if}}
 {{#if has.testcontainers}}
 
 With Testcontainers the server tests use a throwaway Docker container per database instead of the settings, started on

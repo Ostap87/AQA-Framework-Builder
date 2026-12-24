@@ -166,8 +166,9 @@ public sealed class MongoTests
         }
         finally
         {
-            // Not the test's token: the cleanup runs even when the test was cancelled.
-            await store.DeleteAsync(user.Username, CancellationToken.None);
+            // Not the test's token, so the cleanup also runs after a cancelled test, but a short timeout of its own.
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await store.DeleteAsync(user.Username, cleanup.Token);
         }
     }
 }

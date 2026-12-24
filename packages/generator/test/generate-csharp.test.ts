@@ -442,9 +442,14 @@ describe('databases (plan 10d)', () => {
         // StackExchange.Redis takes no cancellation token.
         if (!/\/Tests\/Db\/\w+Tests\.cs$/.test(path) || path.endsWith('/RedisTests.cs')) continue;
         expect(content, `${name} ${path}`).toContain(`cancellationToken: ${token}`);
-        // Every call of a repository, store or database with an argument list takes it, but the cleanup's.
+        // Every call of a repository, store or database with an argument list takes it, but the cleanup's: that has a
+        // short timeout of its own (10d-int expert N-7).
         const calls = content.match(/\b(?:users|repository|store|values|database|connection|command)\.\w+Async\([^;]*;/g) ?? [];
-        for (const call of calls) expect(call.includes(token) || /CancellationToken\.None|DisposeAsync\(\)/.test(call), `${name} ${call}`).toBe(true);
+        for (const call of calls) expect(call.includes(token) || /cleanup\.Token|DisposeAsync\(\)/.test(call), `${name} ${call}`).toBe(true);
+        expect(content, `${name} ${path}`).not.toContain('CancellationToken.None');
+        if (/\.DeleteAsync\(/.test(content)) {
+          expect(content, `${name} ${path}`).toContain('using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(30));');
+        }
       }
     }
   });
@@ -457,8 +462,15 @@ describe('databases (plan 10d)', () => {
       'tests/CsDbXunitSqlitePostgresqlAllAccessDbupTcSingle.Tests/Tests/Db/DbTestRun.cs');
     expect(xunit).toContain('[assembly: AssemblyFixture(typeof(CsDbXunitSqlitePostgresqlAllAccessDbupTcSingle.Tests.Db.DbTestRun))]');
     expect(xunit).toContain('public ValueTask DisposeAsync() => new(DbContainers.DisposeAllAsync());');
-    for (const name of ['cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single', 'cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi']) {
-      const files = textFiles(gen(combo(name)));
+    const tcMulti = combo('cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi');
+    const variants: Record<string, Selection> = {
+      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': combo('cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single'),
+      'cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi': tcMulti,
+      // With web tests too: their project has run hooks of its own but starts no container.
+      'cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi + playwright': { ...tcMulti, choices: { ...tcMulti.choices, web: ['playwright'] } },
+    };
+    for (const [name, variant] of Object.entries(variants)) {
+      const files = textFiles(gen(variant));
       const byProject = new Map<string, string[]>();
       for (const [path, content] of files) {
         if (!path.endsWith('.cs') || !content.includes('[AssemblyCleanup]')) continue;
@@ -466,8 +478,14 @@ describe('databases (plan 10d)', () => {
         byProject.set(project, [...(byProject.get(project) ?? []), path]);
       }
       expect([...byProject.values()].every((paths) => paths.length === 1), `${name} ${JSON.stringify([...byProject])}`).toBe(true);
+      // Only the project with the database tests removes containers; the web tests of multi start none (10d-int expert N-6).
       const cleanups = [...files].filter(([path, content]) => path.endsWith('.cs') && content.includes('[AssemblyCleanup]'));
-      for (const [path, content] of cleanups) expect(content, `${name} ${path}`).toContain('DbContainers.DisposeAllAsync()');
+      for (const [path, content] of cleanups) {
+        const owner = !path.includes('.Web.Tests/');
+        expect(content.includes('DbContainers.DisposeAllAsync()'), `${name} ${path}`).toBe(owner);
+      }
+      expect(cleanups.filter(([path]) => !path.includes('.Web.Tests/')), name).toHaveLength(1);
+      expect(cleanups.filter(([path]) => path.includes('.Web.Tests/')), name).toHaveLength(name.endsWith('playwright') ? 1 : 0);
     }
   });
 
@@ -556,6 +574,17 @@ describe('databases (plan 10d)', () => {
       expect(source('OnceGateTests.cs'), name).toContain('public async Task RunsTheSetUpAgainAfterItWasCancelled()');
     }
     expect([...gen(combo('cs-db-no-examples-single')).keys()].filter((path) => path.includes('OnceGate'))).toEqual([]);
+  });
+
+  it('keeps the connection strings out of the messages and logs of the database code (10d-int expert N-8)', () => {
+    for (const name of [...combos.keys()].filter((n) => n.startsWith('cs-db-'))) {
+      for (const [path, content] of textFiles(gen(combo(name)))) {
+        if (!path.endsWith('.cs')) continue;
+        // No interpolated connection string, and no DbUp EnsureDatabase (it logs the master connection string).
+        expect(content, `${name} ${path}`).not.toMatch(/\$"[^"\n]*\{[^{}"]*[Cc]onnectionString[^{}"]*\}|EnsureDatabase/);
+        expect(content, `${name} ${path}`).not.toMatch(/Console\.Write|LogInformation\([^)]*[Cc]onnection/);
+      }
+    }
   });
 
   it('keeps the Db helpers but generates no database test without examples', () => {

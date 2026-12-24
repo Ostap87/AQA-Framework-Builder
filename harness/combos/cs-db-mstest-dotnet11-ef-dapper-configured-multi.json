@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.csdbmstestdotnet11efdapperconfiguredmulti",
     "version": "0.1.0",
-    "description": "MSTest on .NET 11, multi: EF Core 11 and Dapper on SQLite and a configured SQL Server with DbUp, MongoDB and Redis (no containers), next to Playwright web tests",
+    "description": "MSTest on .NET 11, multi: EF Core 10.0.16 and Dapper on SQLite and a configured SQL Server with DbUp, MongoDB and Redis (no containers), next to Playwright web tests",
     "environments": [
       "dev",
       "stage"

@@ -106,10 +106,11 @@ public sealed class UserRepositoryTests(string access, string provider, string t
     [TearDown]
     public async Task DeleteCreatedUsersAsync()
     {
+        // Not the test's token, so the cleanup also runs after a cancelled test, but a short timeout of its own.
+        using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         foreach (var username in createdUsers)
         {
-            // Not the test's token: the cleanup runs even when the test was cancelled.
-            await repository.DeleteAsync(username, CancellationToken.None);
+            await repository.DeleteAsync(username, cleanup.Token);
         }
         createdUsers.Clear();
     }
@@ -409,7 +410,7 @@ public sealed class UserRepositoryTests : IAsyncDisposable
 
     /// <summary>
     /// Deletes the users the test added{{#if has.sqlite}}, then closes the in-memory database{{/if}}; not with the test's token, so the cleanup
-    /// also runs after a cancelled test.
+    /// also runs after a cancelled test, but with a short timeout of its own.
     /// </summary>
     public async ValueTask DisposeAsync()
     {
@@ -432,9 +433,10 @@ public sealed class UserRepositoryTests : IAsyncDisposable
 {{/if}}
         if (repository is not null)
         {
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             foreach (var username in createdUsers)
             {
-                await repository.DeleteAsync(username, CancellationToken.None);
+                await repository.DeleteAsync(username, cleanup.Token);
             }
         }
     }

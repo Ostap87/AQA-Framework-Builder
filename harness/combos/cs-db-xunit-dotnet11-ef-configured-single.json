@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.csdbxunitdotnet11efconfiguredsingle",
     "version": "0.1.0",
-    "description": "xUnit v3 on .NET 11: EF Core 11 on SQLite and a configured PostgreSQL, MongoDB and Redis (no containers)",
+    "description": "xUnit v3 on .NET 11: EF Core 10.0.16 on SQLite and a configured PostgreSQL, MongoDB and Redis (no containers)",
     "environments": [
       "dev",
       "stage"
