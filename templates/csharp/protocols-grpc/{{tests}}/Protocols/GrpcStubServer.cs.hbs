@@ -38,10 +38,12 @@ public sealed class GrpcStubServer : IAsyncDisposable
             kestrel.Listen(IPAddress.Loopback, 0, listen => listen.Protocols = HttpProtocols.Http2));
         builder.Services.AddGrpc();
         var app = builder.Build();
-        app.MapGrpcService<TService>();
         try
         {
+            // Everything after Build is inside the try, so the host is released whatever step fails.
+            app.MapGrpcService<TService>();
             await app.StartAsync(cancellationToken);
+            return new GrpcStubServer(app);
         }
         catch
         {
@@ -49,18 +51,20 @@ public sealed class GrpcStubServer : IAsyncDisposable
             await DisposeQuietlyAsync(app);
             throw;
         }
-
-        return new GrpcStubServer(app);
     }
 
     public async ValueTask DisposeAsync()
     {
-        using (var stop = new CancellationTokenSource(StopTimeout))
+        try
         {
+            using var stop = new CancellationTokenSource(StopTimeout);
             await app.StopAsync(stop.Token);
         }
-
-        await app.DisposeAsync();
+        finally
+        {
+            // Released even when stopping failed.
+            await app.DisposeAsync();
+        }
     }
 
     private static async Task DisposeQuietlyAsync(WebApplication app)
