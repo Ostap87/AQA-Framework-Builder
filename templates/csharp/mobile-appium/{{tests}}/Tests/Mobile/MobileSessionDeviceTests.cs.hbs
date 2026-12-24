@@ -1,0 +1,60 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Mobile;
+
+namespace {{cs.name}}.Tests.Mobile;
+
+/// <summary>
+/// Starts a real Appium session on a device, an emulator/simulator or a device cloud. Category Mobile: it is skipped
+/// while APPIUM_URL is not set, so neither CI nor the default and smoke runs start a device; run it with
+/// dotnet test --filter {{#if cs.mstest}}TestCategory{{else}}Category{{/if}}=Mobile and an Appium server.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class MobileSessionDeviceTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.nunit}}
+    [Category("Mobile")]
+{{else if cs.xunit}}
+    [Trait("Category", "Mobile")]
+{{else}}
+    [TestCategory("Mobile")]
+{{/if}}
+    public void StartsAnAppiumSession()
+    {
+        var config = MobileConfig.FromEnvironment();
+        if (!config.HasAppiumServer)
+        {
+{{#if cs.nunit}}
+            Assert.Ignore("APPIUM_URL is not set: no Appium server or device cloud to run on.");
+{{else if cs.xunit}}
+            Assert.Skip("APPIUM_URL is not set: no Appium server or device cloud to run on.");
+{{else}}
+            Assert.Inconclusive("APPIUM_URL is not set: no Appium server or device cloud to run on.");
+{{/if}}
+        }
+
+        using var driver = MobileDriverFactory.Create(config);
+
+{{#if has.awesomeAssertions}}
+        driver.SessionId.Should().NotBeNull("the Appium server returned no session id");
+{{else if cs.xunit}}
+        Assert.NotNull(driver.SessionId);
+{{else if cs.mstest}}
+        Assert.IsNotNull(driver.SessionId, "the Appium server returned no session id");
+{{else}}
+        Assert.That(driver.SessionId, Is.Not.Null, "the Appium server returned no session id");
+{{/if}}
+    }
+}
+{{/if}}

@@ -4,6 +4,9 @@ using System.Text;
 using Allure.Net.Commons;
 using Allure.NUnit;
 {{/if}}
+{{#if cs.atata}}
+using Atata;
+{{/if}}
 {{#if cs.nunit}}
 using NUnit.Framework.Interfaces;
 {{/if}}
@@ -12,10 +15,18 @@ using OpenQA.Selenium;
 namespace {{cs.name}}.Support;
 
 /// <summary>
+{{#if cs.atata}}
+/// The base class of browser tests: every test gets an Atata context with a WebDriver session (a new browser from
+/// DriverFactory, the base URL of the run) and the context is disposed after the test, whatever its outcome, which quits
+/// the browser. On a failure it keeps a screenshot and the page source (screenshots/*.png and *.html in the build output)
+/// and attaches both to the test result{{#if (and cs.nunit has.allure)}} and the Allure report{{/if}}. A failed screenshot (a closed or crashed browser)
+/// never costs the page source.
+{{else}}
 /// The base class of browser tests: every test gets a new browser from DriverFactory and the browser is quit after the
 /// test, whatever its outcome. On a failure it keeps a screenshot and the page source (screenshots/*.png and *.html in
 /// the build output) and attaches both to the test result{{#if (and cs.nunit has.allure)}} and the Allure report{{/if}}. A failed screenshot (a closed or
 /// crashed browser) never costs the page source.
+{{/if}}
 /// </summary>
 {{#if (and cs.nunit has.allure)}}
 [AllureNUnit]
@@ -29,12 +40,146 @@ public abstract class BaseTest
     private const string UnsafeFileNameChars = "<>:\"/\\|?*";
     private const int MaxFileNameLength = 80;
 
+{{#if cs.atata}}
+    private AtataContext? context;
+{{else}}
     private IWebDriver? driver;
+{{/if}}
 {{#if cs.mstest}}
 
     /// <summary>The context of the running test, set by MSTest.</summary>
     public TestContext TestContext { get; set; } = null!;
 {{/if}}
+{{#if cs.atata}}
+
+    /// <summary>The WebDriver session of the test: navigation to the page objects (Session.Go.To&lt;HomePage&gt;()).</summary>
+    protected WebDriverSession Session
+    {
+        get
+        {
+{{#if cs.nunit}}
+            var current = context ?? throw new InvalidOperationException("The browser exists only while a test runs ([SetUp] starts it).");
+{{else if cs.xunit}}
+            var current = context ?? throw new InvalidOperationException("The browser exists only while a test runs (InitializeAsync starts it).");
+{{else}}
+            var current = context ?? throw new InvalidOperationException("The browser exists only while a test runs ([TestInitialize] starts it).");
+{{/if}}
+            // Atata's own navigation (ClickAndGo) looks up AtataContext.Current, an async-local value that the async setup
+            // cannot hand over to the test, so the test's context becomes the current one wherever the test uses it.
+            AtataContext.Current = current;
+            return current.Sessions.Get<WebDriverSession>();
+        }
+    }
+
+    protected IWebDriver Driver => Session.Driver;
+{{#if cs.nunit}}
+
+    [SetUp]
+    public async Task StartBrowser() => context = await StartAtataAsync(TestContext.CurrentContext.Test.FullName);
+
+    [TearDown]
+    public async Task QuitBrowser()
+    {
+        if (context is null)
+        {
+            return;
+        }
+        try
+        {
+            if (TestContext.CurrentContext.Result.Outcome.Status == TestStatus.Failed)
+            {
+                var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "screenshots");
+                foreach (var (file, title, {{#if has.allure}}mime{{else}}_{{/if}}) in KeepEvidence(Driver, folder, TestContext.CurrentContext.Test.FullName))
+                {
+                    TestContext.AddTestAttachment(file, title);
+{{#if has.allure}}
+                    AllureApi.AddAttachment(title, mime, file);
+{{/if}}
+                }
+            }
+        }
+        finally
+        {
+            // Disposing the context quits the browser and its driver process.
+            await context.DisposeAsync();
+            context = null;
+        }
+    }
+{{else if cs.xunit}}
+
+    public virtual async ValueTask InitializeAsync() =>
+        context = await StartAtataAsync(TestContext.Current.Test?.TestDisplayName ?? "test");
+
+    public virtual async ValueTask DisposeAsync()
+    {
+        if (context is not null)
+        {
+            try
+            {
+                if (TestContext.Current.TestState?.Result == TestResult.Failed)
+                {
+                    var folder = Path.Combine(AppContext.BaseDirectory, "screenshots");
+                    var name = TestContext.Current.Test?.TestDisplayName ?? "test";
+                    foreach (var (file, title, mime) in KeepEvidence(Driver, folder, name))
+                    {
+                        TestContext.Current.AddAttachment(title, await File.ReadAllBytesAsync(file), true, mime);
+                    }
+                }
+            }
+            finally
+            {
+                // Disposing the context quits the browser and its driver process.
+                await context.DisposeAsync();
+                context = null;
+            }
+        }
+        GC.SuppressFinalize(this);
+    }
+{{else}}
+
+    [TestInitialize]
+    public async Task StartBrowser() =>
+        context = await StartAtataAsync($"{TestContext.FullyQualifiedTestClassName}.{TestContext.TestName}");
+
+    [TestCleanup]
+    public async Task QuitBrowser()
+    {
+        if (context is null)
+        {
+            return;
+        }
+        try
+        {
+            if (TestContext.CurrentTestOutcome == UnitTestOutcome.Failed)
+            {
+                var folder = Path.Combine(AppContext.BaseDirectory, "screenshots");
+                var name = $"{TestContext.FullyQualifiedTestClassName}.{TestContext.TestName}";
+                foreach (var (file, _, _) in KeepEvidence(Driver, folder, name))
+                {
+                    TestContext.AddResultFile(file);
+                }
+            }
+        }
+        finally
+        {
+            // Disposing the context quits the browser and its driver process.
+            await context.DisposeAsync();
+            context = null;
+        }
+    }
+{{/if}}
+
+    /// <summary>An Atata context for one test with a WebDriver session on a new browser and the base URL of the run.</summary>
+    private static async Task<AtataContext> StartAtataAsync(string testName)
+    {
+        var builder = AtataContext.CreateBuilder(AtataContextScope.Test);
+        builder.UseTestName(testName);
+        builder.Sessions.AddWebDriver(session => session
+            .UseDriver(DriverFactory.Create)
+            .UseBaseUrl(TestRun.BaseUrl));
+        return await builder.BuildAsync();
+    }
+{{else}}
 
     protected IWebDriver Driver =>
 {{#if cs.nunit}}
@@ -142,6 +287,7 @@ public abstract class BaseTest
             driver = null;
         }
     }
+{{/if}}
 {{/if}}
 
     /// <summary>Saves a screenshot and the page source of the browser; returns the files that were written.</summary>

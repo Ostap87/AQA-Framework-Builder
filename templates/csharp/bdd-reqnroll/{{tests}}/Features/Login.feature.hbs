@@ -1,0 +1,19 @@
+{{#if (and has.web project.includeExamples)}}
+@Web
+Feature: Login
+  A user logs in to the demo application in the browser.
+
+  @Smoke
+  Scenario: The home page links to the login page
+    When the user opens the login page from the home page
+    Then the login form is shown
+
+  @Smoke
+  Scenario: A valid user is welcomed
+    When a new user logs in
+    Then the user is welcomed by name
+
+  Scenario: An empty password is rejected
+    When a new user logs in with an empty password
+    Then the message is "Username and password are required."
+{{/if}}

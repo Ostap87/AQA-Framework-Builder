@@ -1,0 +1,237 @@
+{{#if has.web}}
+using System.Security.Cryptography;
+using System.Text;
+{{#if cs.playwrightWeb}}
+using {{cs.name}}.Config;
+using Microsoft.Playwright;
+{{else}}
+{{#if cs.atata}}
+using {{cs.name}}.Support;
+using Atata;
+{{else}}
+using {{cs.name}}.Support;
+{{/if}}
+using OpenQA.Selenium;
+{{/if}}
+
+namespace {{cs.name}}.Hooks;
+
+/// <summary>
+{{#if cs.playwrightWeb}}
+/// The browser of one web scenario: a new browser context of the shared browser (PlaywrightHost) with the base URL, the
+/// locale and the window size of the settings, recording a trace. After a failure it keeps a screenshot and the trace
+/// (playwright-traces/*.zip in the build output, open with "pwsh bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace &lt;file&gt;"); a
+/// failed screenshot (a closed or crashed page) never costs the trace.
+{{else if cs.atata}}
+/// The browser of one web scenario: an Atata context with a WebDriver session (a new browser from DriverFactory, the base
+/// URL of the run); disposing the context quits the browser. After a failure it keeps a screenshot and the page source
+/// (screenshots/*.png and *.html in the build output); a failed screenshot never costs the page source.
+{{else}}
+/// The browser of one web scenario: a new browser from DriverFactory, quit at the end of the scenario. After a failure it
+/// keeps a screenshot and the page source (screenshots/*.png and *.html in the build output); a failed screenshot (a
+/// closed or crashed browser) never costs the page source.
+{{/if}}
+/// Reqnroll creates one per scenario and gives it to every binding class that asks for it in its constructor.
+/// </summary>
+public sealed class BrowserSession
+{
+    private const string UnsafeFileNameChars = "<>:\"/\\|?*";
+    private const int MaxFileNameLength = 80;
+    private const string NotStarted = "The browser exists only in a scenario tagged @Web (Hooks/BrowserHooks.cs starts it).";
+
+{{#if cs.playwrightWeb}}
+    private IBrowserContext? context;
+    private IPage? page;
+
+    public IPage Page => page ?? throw new InvalidOperationException(NotStarted);
+
+    public async Task StartAsync(string testName)
+    {
+        var browser = await PlaywrightHost.BrowserAsync();
+        context = await browser.NewContextAsync(new()
+        {
+            BaseURL = TestRun.BaseUrl,
+            Locale = TestSettings.Current.Locale,
+            ViewportSize = new ViewportSize
+            {
+                Width = TestSettings.Current.ViewportWidth,
+                Height = TestSettings.Current.ViewportHeight,
+            },
+        });
+        await context.Tracing.StartAsync(new()
+        {
+            Title = testName,
+            Screenshots = true,
+            Snapshots = true,
+            Sources = true,
+        });
+        page = await context.NewPageAsync();
+    }
+
+    /// <summary>Closes the browser context; after a failure (a test name) returns the evidence files it kept.</summary>
+    public async Task<IReadOnlyList<string>> StopAsync(string? failedTestName)
+    {
+        if (context is null)
+        {
+            return [];
+        }
+        var files = new List<string>();
+        try
+        {
+            if (failedTestName is null)
+            {
+                await context.Tracing.StopAsync();
+                return files;
+            }
+            var folder = Path.Combine(AppContext.BaseDirectory, "playwright-traces");
+            Directory.CreateDirectory(folder);
+            var name = EvidenceFileName(failedTestName);
+            var screenshot = Path.Combine(folder, $"{name}.png");
+            var trace = Path.Combine(folder, $"{name}.zip");
+            try
+            {
+                await Page.ScreenshotAsync(new() { Path = screenshot, FullPage = true });
+                files.Add(screenshot);
+            }
+            catch (PlaywrightException)
+            {
+                // The page is closed or crashed: no screenshot, but the trace below still shows what happened.
+            }
+            finally
+            {
+                await context.Tracing.StopAsync(new() { Path = trace });
+            }
+            if (File.Exists(trace))
+            {
+                files.Add(trace);
+            }
+            return files;
+        }
+        finally
+        {
+            await context.CloseAsync();
+            context = null;
+            page = null;
+        }
+    }
+{{else}}
+{{#if cs.atata}}
+    private AtataContext? context;
+
+    /// <summary>The WebDriver session of the scenario: navigation to the page objects (Session.Go.To&lt;HomePage&gt;()).</summary>
+    public WebDriverSession Session
+    {
+        get
+        {
+            var current = context ?? throw new InvalidOperationException(NotStarted);
+            // Atata's own navigation (ClickAndGo) looks up AtataContext.Current, an async-local value that an async hook
+            // cannot hand over to the steps, so the scenario's context becomes the current one wherever a step uses it.
+            AtataContext.Current = current;
+            return current.Sessions.Get<WebDriverSession>();
+        }
+    }
+
+    public IWebDriver Driver => Session.Driver;
+
+    public async Task StartAsync(string testName)
+    {
+        var builder = AtataContext.CreateBuilder(AtataContextScope.Test);
+        builder.UseTestName(testName);
+        builder.Sessions.AddWebDriver(session => session
+            .UseDriver(DriverFactory.Create)
+            .UseBaseUrl(TestRun.BaseUrl));
+        context = await builder.BuildAsync();
+    }
+
+    /// <summary>Disposes the Atata context (quits the browser); after a failure (a test name) returns the evidence files it kept.</summary>
+    public async Task<IReadOnlyList<string>> StopAsync(string? failedTestName)
+    {
+        if (context is null)
+        {
+            return [];
+        }
+        try
+        {
+            return failedTestName is null ? [] : KeepEvidence(Driver, failedTestName);
+        }
+        finally
+        {
+            await context.DisposeAsync();
+            context = null;
+        }
+    }
+{{else}}
+    private IWebDriver? driver;
+
+    public IWebDriver Driver => driver ?? throw new InvalidOperationException(NotStarted);
+
+    /// <summary>Starts a new browser (DriverFactory); the test name names the evidence only, in <see cref="StopAsync"/>.</summary>
+    public Task StartAsync(string testName)
+    {
+        driver = DriverFactory.Create();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Quits the browser; after a failure (a test name) returns the evidence files it kept.</summary>
+    public Task<IReadOnlyList<string>> StopAsync(string? failedTestName)
+    {
+        if (driver is null)
+        {
+            return Task.FromResult<IReadOnlyList<string>>([]);
+        }
+        try
+        {
+            return Task.FromResult<IReadOnlyList<string>>(failedTestName is null ? [] : KeepEvidence(driver, failedTestName));
+        }
+        finally
+        {
+            // Dispose quits the browser and its driver process.
+            driver.Dispose();
+            driver = null;
+        }
+    }
+{{/if}}
+
+    /// <summary>Saves a screenshot and the page source of the browser; returns the files that were written.</summary>
+    private static List<string> KeepEvidence(IWebDriver browser, string testName)
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "screenshots");
+        Directory.CreateDirectory(folder);
+        var name = EvidenceFileName(testName);
+        var screenshot = Path.Combine(folder, $"{name}.png");
+        var source = Path.Combine(folder, $"{name}.html");
+        var files = new List<string>();
+        try
+        {
+            ((ITakesScreenshot)browser).GetScreenshot().SaveAsFile(screenshot);
+            files.Add(screenshot);
+        }
+        catch (WebDriverException)
+        {
+            // The browser is closed or crashed: no screenshot, but the page source below may still show what happened.
+        }
+        try
+        {
+            File.WriteAllText(source, browser.PageSource);
+            files.Add(source);
+        }
+        catch (WebDriverException)
+        {
+            // The browser is gone: the test result keeps the error message.
+        }
+        return files;
+    }
+{{/if}}
+
+    /// <summary>
+    /// The test name as a file name that is valid on Windows, Linux and macOS: unsafe characters become "_", the name is
+    /// cut to 80 characters and ends with a short hash of the full name, so two long names never share a file.
+    /// </summary>
+    private static string EvidenceFileName(string testName)
+    {
+        var safe = new string(testName.Select(c => c < ' ' || UnsafeFileNameChars.Contains(c) ? '_' : c).ToArray());
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(testName)))[..8];
+        return $"{(safe.Length > MaxFileNameLength ? safe[..MaxFileNameLength] : safe)}-{hash}";
+    }
+}
+{{/if}}

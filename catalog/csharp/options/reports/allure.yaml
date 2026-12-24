@@ -40,6 +40,18 @@ constraints:
         Allure.NUnit працює лише з NUnit (для xUnit v3 в Allure немає стабільного релізу, лише preview, а інтеграції з
         MSTest немає); оберіть NUnit.
     fixStep: runner
+  - type: conflictsWith
+    options: [reqnroll]
+    reason:
+      en: >-
+        Allure.NUnit reports through the [AllureNUnit] attribute of the base test, which the test classes Reqnroll
+        generates do not have; the Reqnroll integration (Allure.Reqnroll) is not offered yet. Choose the classic
+        approach.
+      uk: >-
+        Allure.NUnit звітує через атрибут [AllureNUnit] базового тесту, якого немає в тестових класах, що їх генерує
+        Reqnroll; інтеграцію з Reqnroll (Allure.Reqnroll) поки не пропонуємо. Оберіть класичний підхід.
+    fixStep: approach
+    alternatives: [classic]
 default: true
 depth: full
 module: root

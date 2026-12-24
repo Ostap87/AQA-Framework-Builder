@@ -2,8 +2,8 @@
 
 {{project.description}}
 
-Test automation framework on .NET {{runtimeVersion}} (C#) with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}{{#if cs.selenium}}{{#if cs.playwright}}, {{else}} and {{/if}}{{#each options}}{{#if (eq id "selenium")}}{{name}} {{version}}{{/if}}{{/each}}{{/if}}{{#if cs.playwright}} and Playwright for .NET {{cs.playwrightVersion}}{{/if}}: {{#if cs.multi}}the
-framework library `{{cs.frameworkDir}}` and the test projects
+Test automation framework on .NET {{runtimeVersion}} (C#) with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}{{#if cs.selenium}}{{#if cs.playwright}}, {{else}} and {{/if}}{{#each options}}{{#if (eq id "selenium")}}{{name}} {{version}}{{/if}}{{#if (eq id "atata")}}{{name}} {{version}} on Selenium WebDriver{{/if}}{{/each}}{{/if}}{{#if cs.playwright}} and Playwright for .NET {{cs.playwrightVersion}}{{/if}}{{#if cs.reqnroll}}, Gherkin scenarios run by{{#each options}}{{#if (eq id "reqnroll")}} Reqnroll {{version}}{{/if}}{{/each}}{{/if}}{{#if cs.mobile}}, mobile tests with{{#each options}}{{#if (eq id "appium-android")}} Appium.WebDriver {{version}}{{/if}}{{#if (eq id "appium-ios")}}{{#unless @root.has.appiumAndroid}} Appium.WebDriver {{version}}{{/unless}}{{/if}}{{/each}}{{/if}}: {{#if cs.multi}}the
+framework library `{{cs.frameworkDir}}` and {{#if cs.reqnroll}}the test project{{else}}the test projects{{/if}}
 {{#each cs.testProjects}}{{#unless @first}}{{#if @last}} and {{else}}, {{/if}}{{/unless}}`{{dir}}`{{/each}} in the solution `{{cs.solution}}`{{else}}one test project
 `{{cs.testsDir}}` in the solution `{{cs.solution}}`{{/if}}, with every NuGet version pinned in `Directory.Packages.props`.
 {{#if has.learning}}
@@ -31,6 +31,10 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   Selenium WebDriver) finds the installed browser and downloads its driver on the first run, so no driver install is
   needed.
 {{/if}}
+{{#if cs.mobile}}
+- Optional, {{#if cs.reqnroll}}for the mobile steps you add{{else}}for the device tests only{{/if}}: an Appium 2 server with the {{#if has.appiumAndroid}}UiAutomator2{{#if has.appiumIos}} and {{/if}}{{/if}}{{#if has.appiumIos}}XCUITest{{/if}} driver{{#if has.appiumAndroid}}{{#if has.appiumIos}}s{{/if}}{{/if}} and a
+  device or emulator{{#if cs.mobileCloud}}, or a device cloud account{{/if}} (see [Mobile tests](#mobile-tests)){{#unless cs.reqnroll}}; without one the device tests are skipped{{/unless}}.
+{{/if}}
 - Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
 - Optional: opt out of telemetry. The .NET SDK and the test adapter (through `Microsoft.Testing.Extensions.Telemetry`,
   which brings `Microsoft.ApplicationInsights`) send anonymous usage data; set `DOTNET_CLI_TELEMETRY_OPTOUT=1` and
@@ -55,7 +59,12 @@ port when no `BaseUrl` is configured; point `BaseUrl` (or `TEST_BASEURL`) at you
 The example tests check the settings and the test data of the framework; add your tests next to them.
 {{/if}}
 {{else}}
+{{#if cs.reqnroll}}
+The project has no example scenarios yet: add `.feature` files under `{{cs.testsDir}}/Features/` and their step
+definitions under `{{cs.testsDir}}/StepDefinitions/` (an empty run passes).
+{{else}}
 The project has no example tests yet: add test classes under `{{cs.testsDir}}/Tests/` (an empty run passes).
+{{/if}}
 {{/if}}
 
 ## Commands
@@ -64,10 +73,14 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | --- | --- |
 | `dotnet build` | restores the packages and builds the solution |
 | `dotnet test` | runs every test |
-| `dotnet test --filter {{cs.attrs.smokeFilter}}` | runs the smoke tests (`{{{cs.attrs.smoke}}}`) |
+| `dotnet test --filter {{cs.attrs.smokeFilter}}` | runs the smoke tests ({{#if cs.reqnroll}}the scenarios tagged `@Smoke`{{else}}`{{{cs.attrs.smoke}}}`{{/if}}) |
 | `dotnet test --filter "FullyQualifiedName~Login"` | runs the tests whose name contains `Login` |
 {{#if cs.playwrightWeb}}
+{{#if cs.reqnroll}}
+| `BROWSER=firefox dotnet test` | runs the scenarios in another browser (`chromium`, `edge`, `firefox`, `webkit`; default `{{cs.browsers.first.id}}`) |
+{{else}}
 | `dotnet test -- Playwright.BrowserName=firefox` | runs the web tests in another browser (`chromium`, `firefox`, `webkit`) |
+{{/if}}
 | `PW_CHANNEL=msedge dotnet test` | runs the Chromium tests in the installed Microsoft Edge (`chrome` for Google Chrome) |
 | `HEADED=1 dotnet test` | shows the browser (Playwright's `HEADED`; `PWDEBUG=1` opens the inspector) |
 {{/if}}
@@ -80,16 +93,16 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 {{/if}}
 | `dotnet list package --outdated` | lists the packages with newer versions (update them in `Directory.Packages.props`) |
 
-The test settings of the run are in `{{cs.testsDir}}/.runsettings` ({{#if cs.multi}}one per test project: {{/if}}{{#if cs.nunit}}NUnit workers{{/if}}{{#if cs.xunit}}xUnit's `MaxParallelThreads`{{/if}}{{#if cs.mstest}}the loggers{{/if}}{{#if cs.playwright}}, the browser, headless and the
+The test settings of the run are in `{{cs.testsDir}}/.runsettings` ({{#if cs.multi}}one per test project: {{/if}}{{#if cs.nunit}}NUnit workers{{/if}}{{#if cs.xunit}}xUnit's `MaxParallelThreads`{{/if}}{{#if cs.mstest}}the loggers{{/if}}{{#if cs.playwrightSettings}}, the browser, headless and the
 `Expect` timeout{{/if}}); the command line after `--` overrides them.{{#if cs.mstest}} MSTest's workers are set in `MSTestSettings.cs`
 (`[assembly: Parallelize]`).{{/if}}
 {{#if has.web}}
 {{#if cs.browsers.matrix}}
 
-The project targets {{cs.browsers.title}}. A run uses one browser, `{{#if cs.selenium}}{{cs.browsers.first.id}}{{else}}{{cs.browsers.first.browserName}}{{/if}}` by default; CI runs the tests
+The project targets {{cs.browsers.title}}. A run uses one browser, `{{#if cs.browserEnv}}{{cs.browsers.first.id}}{{else}}{{cs.browsers.first.browserName}}{{/if}}` by default; CI runs the tests
 once per browser:
 
-{{#if cs.selenium}}
+{{#if cs.browserEnv}}
 | Browser | Command |
 | --- | --- |
 {{#each cs.browsers.targets}}
@@ -135,10 +148,18 @@ attribute); a test that passes only on a repeat is flaky: fix it rather than rai
 ### What is deliberately not here
 
 - **A shared (singleton) browser or driver**: every test gets a new {{#if cs.selenium}}WebDriver session{{else}}browser context{{/if}}, so tests do not leak state.
+{{#if cs.atata}}
+- **Page Factory** (`[FindsBy]`): moved out of Selenium into DotNetSeleniumExtras, which has no maintainer; Atata's own
+  attributes (`[FindById]` and the others) find the controls of the page objects.
+{{else}}
 - **Page Factory** (`[FindsBy]`): moved out of Selenium into DotNetSeleniumExtras, which has no maintainer; locators
   live in the page objects.
+{{/if}}
 - **Screenplay**: its .NET library (Boa.Constrictor) has not been released since 2023.
-{{#if cs.selenium}}
+{{#if cs.atata}}
+- **Hand-written fluent page methods**: Atata's controls are fluent already (`.Username.Set(...).LogIn.Click()`), so
+  the page objects declare controls only.
+{{else if cs.selenium}}
 - **Fluent page methods** (`page.Fill().Submit()`): a chain hides which step failed, so the steps call the page methods
   one by one.
 {{else}}
@@ -167,7 +188,7 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{/if}}
 {{/if}}
 {{#if has.web}}
-  Pages/                        page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}
+  Pages/                        {{#if cs.atata}}Atata page objects (controls found by attributes){{else}}page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}{{/if}}
 {{#if project.includeExamples}}
   Steps/                        business steps over the pages
 {{/if}}
@@ -184,6 +205,10 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
 {{/if}}
+{{#if cs.mobile}}
+  Mobile/                       Appium: MobileConfig (environment variables), MobileCapabilities, MobileDriverFactory,
+                                Screens/ (screen objects)
+{{/if}}
 {{#each cs.testProjects}}
 {{dir}}/
   {{name}}.csproj   a test project that references the framework library
@@ -191,11 +216,18 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{#if @root.cs.mstest}}
   MSTestSettings.cs             the parallel test classes of MSTest
 {{/if}}
+{{#if @root.cs.reqnroll}}
+  reqnroll.json                 the Reqnroll settings (the language of the features)
+  Features/                     the Gherkin scenarios (.feature)
+  StepDefinitions/              the [Binding] classes of the steps
+  Hooks/                        TestRunHooks (start and end of the run){{#if @root.has.web}}, the browser of a scenario{{/if}}{{#if @root.cs.reqnrollDi}}, Dependencies (the services of the steps){{/if}}
+{{else}}
 {{#if @root.cs.testRun}}
   Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
 {{/if}}
 {{#if @root.project.includeExamples}}
   Tests/                        the test classes
+{{/if}}
 {{/if}}
 {{/each}}
 {{else}}
@@ -208,14 +240,14 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.serilog}}, logging{{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.reqnroll}}{{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{/unless}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#unless cs.reqnroll}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{/unless}}{{#if has.serilog}}, logging{{/if}}
 {{else}}
 {{#if has.serilog}}
   Support/                      logging
 {{/if}}
 {{/if}}
 {{#if has.web}}
-  Pages/                        page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}
+  Pages/                        {{#if cs.atata}}Atata page objects (controls found by attributes){{else}}page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}{{/if}}
 {{#if project.includeExamples}}
   Steps/                        business steps over the pages
 {{/if}}
@@ -232,14 +264,28 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
 {{/if}}
-{{#if project.includeExamples}}
+{{#if cs.mobile}}
+  Mobile/                       Appium: MobileConfig (environment variables), MobileCapabilities, MobileDriverFactory,
+                                Screens/ (screen objects)
+{{/if}}
+{{#if cs.reqnroll}}
+  reqnroll.json                 the Reqnroll settings (the language of the features)
+  Features/                     the Gherkin scenarios (.feature)
+  StepDefinitions/              the [Binding] classes of the steps
+  Hooks/                        TestRunHooks (start and end of the run){{#if has.web}}, the browser of a scenario{{/if}}{{#if cs.reqnrollDi}}, Dependencies (the services of the steps){{/if}}
+{{else if project.includeExamples}}
   Tests/                        the test classes
 {{/if}}
 {{/if}}
 ```
 
-Namespaces follow the folders ({{#if has.web}}`{{cs.name}}.Pages`, `{{cs.name}}.Tests.Web`{{else}}`{{cs.name}}.Config`, `{{cs.name}}.Tests`{{/if}}).
-{{#if has.web}}
+Namespaces follow the folders ({{#if cs.reqnroll}}`{{cs.name}}.Config`, `{{cs.name}}.StepDefinitions`{{else if has.web}}`{{cs.name}}.Pages`, `{{cs.name}}.Tests.Web`{{else}}`{{cs.name}}.Config`, `{{cs.name}}.Tests`{{/if}}).
+{{#if cs.reqnroll}}
+A new scenario goes into a `.feature` file of `Features/` (tag fast ones `@Smoke`, the category of the smoke run); its
+steps go into a `[Binding]` class of `StepDefinitions/`{{#if cs.reqnrollDi}}, whose constructor gets the services of `Hooks/Dependencies.cs`{{else}},
+whose constructor gets the objects of the scenario (Reqnroll's context injection){{/if}}{{#if has.web}}; `Hooks/BrowserHooks.cs` opens the browser of
+every scenario tagged `@Web` and closes it afterwards{{/if}}.
+{{else if has.web}}
 A new browser test class derives from `BaseTest`{{#if has.playwrightApi}}, a Playwright API test class from `ApiBaseTest`{{/if}};
 other test classes need no base class.
 {{else if has.playwrightApi}}
@@ -247,7 +293,9 @@ A new Playwright API test class derives from `ApiBaseTest`; other test classes n
 {{else}}
 A new test class needs no base class.
 {{/if}}
-{{#if cs.nunit}}
+{{#if cs.reqnroll}}
+The features run in parallel, the scenarios of one feature one after another.
+{{else if cs.nunit}}
 Every test class carries `{{cs.attrs.parallel}}`: test classes run in parallel, the tests of one class one
 after another.
 {{else if cs.mstest}}
@@ -256,6 +304,51 @@ after another.
 {{else}}
 xUnit runs the test classes in parallel (each class is a test collection of its own), the tests of one class one after
 another.
+{{/if}}
+{{#if cs.reqnroll}}
+
+## Scenarios (Reqnroll)
+
+At build time Reqnroll turns every scenario into a test of {{cs.runnerTitle}}: `dotnet test` runs them like other tests, and a
+tag is a test category (`@Smoke` makes `{{cs.attrs.smokeFilter}}` select the scenario). The Reqnroll extension of
+Visual Studio, Rider or VS Code finds the step of a line and the lines without a step.
+{{#if has.dataJson}}
+`Data/TestDataLoader` loads the JSON test data of `TestData/` for the steps you add; the data-driven test class of the
+classic approach is not generated (Gherkin's `Scenario Outline` with `Examples` covers that).
+{{/if}}
+{{#if cs.mobile}}
+The mobile tests are not generated as scenarios: `Mobile/` holds the Appium session and the screen objects for the
+steps you add.
+{{/if}}
+{{/if}}
+{{#if cs.mobile}}
+
+## Mobile tests
+
+`Mobile/MobileDriverFactory.cs` starts an Appium session from environment variables only, so no device or cloud key
+lands in the repository:
+
+| Variable | What it sets |
+| --- | --- |
+| `APPIUM_URL` | the Appium server{{#if cs.mobileCloud}} or the device cloud hub{{/if}}, e.g. `http://127.0.0.1:4723`{{#unless cs.reqnroll}}; unset: the device tests are skipped{{/unless}} |
+| `MOBILE_PLATFORM` | {{#if has.appiumAndroid}}`android`{{#if has.appiumIos}} or `ios`{{/if}}{{else}}`ios`{{/if}} (default `{{#if has.appiumAndroid}}android{{else}}ios{{/if}}`) |
+| `MOBILE_APP` | the app: a local {{#if has.appiumAndroid}}`.apk`{{#if has.appiumIos}}, {{/if}}{{/if}}{{#if has.appiumIos}}`.ipa` or `.app`{{/if}} path{{#if cs.mobileCloud}} or the app id of the device cloud{{/if}} |
+| `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION` | the device and the OS version (optional) |
+{{#if cs.mobileCloud}}
+| `MOBILE_CLOUD` | {{#if has.browserstack}}`browserstack`{{/if}}{{#if has.sauceLabs}}`sauce-labs`{{/if}} to add the options of the device cloud (default `none`) |
+{{#if has.browserstack}}
+| `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` | the BrowserStack account (`bstack:options`; a paid service) |
+{{/if}}
+{{#if has.sauceLabs}}
+| `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY` | the Sauce Labs account (`sauce:options`; a paid service) |
+{{/if}}
+{{/if}}
+
+{{#unless cs.reqnroll}}
+The setup tests (category `Smoke`) check the capabilities without a device; the device test opens the app and finds the
+login screen, and is skipped while `APPIUM_URL` is unset.
+{{/unless}}
+A screen object of `Mobile/Screens/` finds its elements by accessibility id, which Android and iOS both support.
 {{/if}}
 
 ## Environments and configuration
@@ -282,11 +375,11 @@ Add an environment by adding `appsettings.<name>.json`; add a setting as a prope
 `dotnet test` writes a TRX file and a JUnit XML file per run to `{{cs.testsDir}}/TestResults/` (the loggers of
 `.runsettings`{{#if cs.multi}}; every other test project writes to its own `TestResults/`{{/if}}); CI uploads them.
 {{#if cs.playwrightWeb}}
-A failed web test keeps a screenshot and a Playwright trace in `playwright-traces/` of the test output and attaches them to
+A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screenshot and a Playwright trace in `playwright-traces/` of the test output and attaches them to
 its result; open the trace with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip`.
 {{/if}}
 {{#if cs.selenium}}
-A failed web test keeps a screenshot and the page source in `screenshots/` of the test output
+A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screenshot and the page source in `screenshots/` of the test output
 (`{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/screenshots/`) and attaches them to its result.
 {{/if}}
 {{#if has.allure}}

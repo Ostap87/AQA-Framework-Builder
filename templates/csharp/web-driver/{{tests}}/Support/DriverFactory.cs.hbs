@@ -22,7 +22,13 @@ public static class DriverFactory
     public static bool Headless =>
         !string.Equals(Environment.GetEnvironmentVariable("HEADLESS"), "false", StringComparison.OrdinalIgnoreCase);
 
+{{#if cs.reqnroll}}
+    /// <summary>A new browser; the caller quits it (Hooks/BrowserHooks.cs after every web scenario).</summary>
+{{else if cs.atata}}
+    /// <summary>A new browser; the Atata session of a test quits it (Support/BaseTest.cs after every test).</summary>
+{{else}}
     /// <summary>A new browser; the caller quits it (Support/BaseTest.cs after every test).</summary>
+{{/if}}
     public static IWebDriver Create() => Browser switch
     {
         "chrome" => new ChromeDriver(Chromium(new ChromeOptions())),

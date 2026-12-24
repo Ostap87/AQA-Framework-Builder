@@ -1,0 +1,78 @@
+{{#if cs.playwrightWeb}}
+using Microsoft.Playwright;
+using Reqnroll;
+
+namespace {{cs.name}}.Hooks;
+
+/// <summary>
+/// One Playwright driver and one browser for the whole run, launched on first use; every web scenario gets its own
+/// browser context of it{{#if has.playwrightApi}} and every API scenario its own request context{{/if}}. The [AfterTestRun] hook closes both after the
+/// last scenario. The BROWSER variable picks the browser: chromium, edge, firefox or webkit (default "{{cs.browsers.first.id}}");
+/// PW_CHANNEL=msedge or chrome runs chromium in the installed Microsoft Edge or Google Chrome, HEADED=1 shows the browser.
+/// </summary>
+// A class, not a static class: Reqnroll's dependency injection plugin registers every binding class as a service.
+[Binding]
+public sealed class PlaywrightHost
+{
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static IPlaywright? playwright;
+    private static IBrowser? browser;
+
+    /// <summary>The browser of this run: the BROWSER variable, or "{{cs.browsers.first.id}}".</summary>
+    public static string Browser =>
+        Environment.GetEnvironmentVariable("BROWSER") is { Length: > 0 } name ? name.Trim().ToLowerInvariant() : {{json cs.browsers.first.id}};
+
+    public static async Task<IPlaywright> PlaywrightAsync()
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            return playwright ??= await Playwright.CreateAsync();
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    public static async Task<IBrowser> BrowserAsync()
+    {
+        var driver = await PlaywrightAsync();
+        await Gate.WaitAsync();
+        try
+        {
+            return browser ??= await LaunchAsync(driver);
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    [AfterTestRun]
+    public static async Task CloseAsync()
+    {
+        if (browser is not null)
+        {
+            await browser.CloseAsync();
+            browser = null;
+        }
+        playwright?.Dispose();
+        playwright = null;
+    }
+
+    private static Task<IBrowser> LaunchAsync(IPlaywright driver)
+    {
+        var headless = Environment.GetEnvironmentVariable("HEADED") != "1";
+        var channel = Environment.GetEnvironmentVariable("PW_CHANNEL") is { Length: > 0 } installed ? installed : null;
+        return Browser switch
+        {
+            "chromium" => driver.Chromium.LaunchAsync(new() { Headless = headless, Channel = channel }),
+            "edge" => driver.Chromium.LaunchAsync(new() { Headless = headless, Channel = "msedge" }),
+            "firefox" => driver.Firefox.LaunchAsync(new() { Headless = headless }),
+            "webkit" => driver.Webkit.LaunchAsync(new() { Headless = headless }),
+            _ => throw new InvalidOperationException($"BROWSER must be chromium, edge, firefox or webkit, not \"{Browser}\"."),
+        };
+    }
+}
+{{/if}}

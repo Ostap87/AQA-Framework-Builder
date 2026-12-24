@@ -33,9 +33,9 @@ const RUNNER_USINGS: Record<string, string> = {
   mstest: 'Microsoft.VisualStudio.TestTools.UnitTesting',
 };
 
-/** The packages only the tests use (the runners, their Playwright adapters, Allure, assertions); `multi` splits on it. */
+/** The packages only the tests use (the runners, their Playwright adapters, Reqnroll, Allure, assertions); `multi` splits on it. */
 const TEST_PACKAGES =
-  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|allure\.nunit|awesomeassertions)$/i;
+  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|reqnroll(\..+)?|microsoft\.extensions\.dependencyinjection|allure\.nunit|awesomeassertions)$/i;
 
 export const isTestPackage = (id: string): boolean => TEST_PACKAGES.test(id);
 
@@ -48,7 +48,8 @@ export function csContentFiles(project: CsProject, paths: Iterable<string>): str
   return [...paths]
     .filter((p) => p.startsWith(prefix))
     .map((p) => p.slice(prefix.length))
-    .filter((p) => !p.endsWith('.cs') && !skip.has(p))
+    // Reqnroll's build turns the features into code; they are not copied.
+    .filter((p) => !p.endsWith('.cs') && !p.endsWith('.feature') && !skip.has(p))
     .sort(byPath);
 }
 
@@ -56,8 +57,13 @@ export function csContentFiles(project: CsProject, paths: Iterable<string>): str
 export function csProjectPackages(layout: CsLayout, project: CsProject, packages: NuGetPackage[], has: Record<string, boolean>): NuGetPackage[] {
   if (!layout.multi) return packages;
   if (project.role === 'framework') return packages.filter((p) => !isTestPackage(p.id));
-  // The Playwright adapter only where a base test derives from it: browser tests, Playwright API tests.
-  const playwright = (project.role === 'web' && has['playwright'] === true) || (project.role === 'api' && has['playwright-api'] === true);
+  // The Playwright adapter only where a base test derives from it (browser tests, Playwright API tests) or, with Reqnroll,
+  // in its test project, whose output then has playwright.ps1.
+  const usesPlaywright = has['playwright'] === true || has['playwright-api'] === true;
+  const playwright =
+    (project.role === 'web' && has['playwright'] === true) ||
+    (project.role === 'api' && has['playwright-api'] === true) ||
+    (project.role === 'tests' && has['reqnroll'] === true && usesPlaywright);
   return packages.filter((p) => isTestPackage(p.id) && (playwright || !PLAYWRIGHT_ADAPTER.test(p.id)));
 }
 

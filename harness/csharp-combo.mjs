@@ -137,9 +137,15 @@ export function csharpSmokeFilter(choices) {
   return (choices?.runner ?? []).includes('mstest') ? 'TestCategory=Smoke' : 'Category=Smoke';
 }
 
-/** The web tests drive the browser through Selenium WebDriver (plan 10b). */
+/** The web tests drive the browser through Selenium WebDriver (plan 10b): Selenium itself or Atata on it (plan 10g). */
 export function usesSelenium(choices) {
-  return (choices?.web ?? []).includes('selenium');
+  const web = choices?.web ?? [];
+  return web.includes('selenium') || web.includes('atata');
+}
+
+/** BDD with Reqnroll (plan 10g): its Playwright hooks read the browser from BROWSER, not from the run settings. */
+export function usesReqnroll(choices) {
+  return (choices?.approach ?? []).includes('reqnroll');
 }
 
 /**

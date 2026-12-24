@@ -1,0 +1,47 @@
+{{#if cs.e2e}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+using {{cs.name}}.Steps;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.E2e;
+
+/// <summary>An end-to-end flow: a user created through the API logs in through the browser.</summary>
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class NewUserTests : BaseTest
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task UserCreatedThroughTheApiCanLogIn()
+    {
+        var user = new UserBuilder().Build();
+        var response = await new UsersClient(RestClientFactory.Shared).CreateUserAsync(user);
+        var created = response.Data;
+{{#if has.awesomeAssertions}}
+        created.Should().NotBeNull();
+{{else if cs.xunit}}
+        Assert.NotNull(created);
+{{else if cs.mstest}}
+        Assert.IsNotNull(created);
+{{else}}
+        Assert.That(created, Is.Not.Null);
+{{/if}}
+
+        var login = new LoginSteps(Session).LogIn(created! with { Password = user.Password });
+
+{{#if has.awesomeAssertions}}
+        login.Message.Value.Should().Be($"Welcome, {user.Username}!");
+{{else if cs.xunit}}
+        Assert.Equal($"Welcome, {user.Username}!", login.Message.Value);
+{{else if cs.mstest}}
+        Assert.AreEqual($"Welcome, {user.Username}!", login.Message.Value);
+{{else}}
+        Assert.That(login.Message.Value, Is.EqualTo($"Welcome, {user.Username}!"));
+{{/if}}
+    }
+}
+{{/if}}

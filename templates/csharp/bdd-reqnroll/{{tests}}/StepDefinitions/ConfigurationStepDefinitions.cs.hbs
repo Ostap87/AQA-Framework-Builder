@@ -1,0 +1,93 @@
+{{#if project.includeExamples}}
+using {{cs.name}}.Config;
+using {{cs.name}}.Data;
+using Reqnroll;
+
+namespace {{cs.name}}.StepDefinitions;
+
+/// <summary>The steps of Features/Configuration.feature: the settings of the run and the user builder.</summary>
+[Binding]
+public sealed class ConfigurationStepDefinitions
+{
+    private TestSettings? settings;
+    private User? first;
+    private User? second;
+
+    [When("the settings are read")]
+    public void WhenTheSettingsAreRead() => settings = TestSettings.Current;
+
+    [Then("they belong to the selected environment")]
+    public void ThenTheyBelongToTheSelectedEnvironment()
+    {
+{{#if has.awesomeAssertions}}
+        settings.Should().NotBeNull();
+        settings!.EnvironmentName.Should().Be(TestSettings.SelectedEnvironment);
+{{else if cs.xunit}}
+        Assert.Equal(TestSettings.SelectedEnvironment, settings?.EnvironmentName);
+{{else if cs.mstest}}
+        Assert.AreEqual(TestSettings.SelectedEnvironment, settings?.EnvironmentName);
+{{else}}
+        Assert.That(settings?.EnvironmentName, Is.EqualTo(TestSettings.SelectedEnvironment));
+{{/if}}
+    }
+{{#if cs.testRun}}
+
+    [Then("the base URL is absolute")]
+    public static void ThenTheBaseUrlIsAbsolute()
+    {
+{{#if has.awesomeAssertions}}
+        Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute).Should().BeTrue("the base URL must be absolute");
+{{else if cs.xunit}}
+        Assert.True(Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute), "the base URL must be absolute");
+{{else if cs.mstest}}
+        Assert.IsTrue(Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute), "the base URL must be absolute");
+{{else}}
+        Assert.That(Uri.IsWellFormedUriString(TestRun.BaseUrl, UriKind.Absolute), Is.True, "the base URL must be absolute");
+{{/if}}
+    }
+{{/if}}
+
+    [When("two users are built")]
+    public void WhenTwoUsersAreBuilt()
+    {
+        first = new UserBuilder().Build();
+        second = new UserBuilder().WithUsername("second").Build();
+    }
+
+    [Then("both users are valid and different")]
+    public void ThenBothUsersAreValidAndDifferent()
+    {
+        var one = first ?? throw new InvalidOperationException("No users built yet.");
+        var two = second ?? throw new InvalidOperationException("No users built yet.");
+{{#if has.awesomeAssertions}}
+        one.Username.Should().NotBeNullOrWhiteSpace();
+        one.Email.Should().Contain("@");
+        one.Password.Should().NotBeEmpty();
+        two.Username.Should().Be("second");
+        two.Email.Should().NotBe(one.Email);
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.False(string.IsNullOrWhiteSpace(one.Username)),
+            () => Assert.Contains("@", one.Email, StringComparison.Ordinal),
+            () => Assert.NotEmpty(one.Password),
+            () => Assert.Equal("second", two.Username),
+            () => Assert.NotEqual(one.Email, two.Email));
+{{else if cs.mstest}}
+        Assert.IsFalse(string.IsNullOrWhiteSpace(one.Username));
+        Assert.Contains("@", one.Email);
+        Assert.IsFalse(string.IsNullOrEmpty(one.Password));
+        Assert.AreEqual("second", two.Username);
+        Assert.AreNotEqual(one.Email, two.Email);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(one.Username, Is.Not.Empty);
+            Assert.That(one.Email, Does.Contain("@"));
+            Assert.That(one.Password, Is.Not.Empty);
+            Assert.That(two.Username, Is.EqualTo("second"));
+            Assert.That(two.Email, Is.Not.EqualTo(one.Email));
+        }
+{{/if}}
+    }
+}
+{{/if}}

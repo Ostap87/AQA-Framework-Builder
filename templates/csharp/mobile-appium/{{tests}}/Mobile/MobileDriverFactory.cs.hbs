@@ -1,0 +1,58 @@
+using OpenQA.Selenium.Appium;
+{{#if has.appiumAndroid}}
+using OpenQA.Selenium.Appium.Android;
+{{/if}}
+{{#if has.appiumIos}}
+using OpenQA.Selenium.Appium.iOS;
+{{/if}}
+
+namespace {{cs.name}}.Mobile;
+
+/// <summary>
+/// Starts an Appium session. It needs a running Appium server (or a device cloud hub) at APPIUM_URL with the
+/// {{#if has.appiumAndroid}}UiAutomator2 (Android){{#if has.appiumIos}} or {{/if}}{{/if}}{{#if has.appiumIos}}XCUITest (iOS){{/if}} driver installed; see the README, section "Mobile tests". Disposing the driver ends the session.
+/// </summary>
+public static class MobileDriverFactory
+{
+    /// <summary>How long a command to the Appium server may take (installing the app on a device is slow).</summary>
+    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(180);
+
+    /// <summary>How long the screen objects wait for an element to appear.</summary>
+    private static readonly TimeSpan ElementTimeout = TimeSpan.FromSeconds(10);
+
+    public static AppiumDriver Create() => Create(MobileConfig.FromEnvironment());
+
+    public static AppiumDriver Create(MobileConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        var server = ServerUrl(config);
+        var options = MobileCapabilities.Build(config);
+        AppiumDriver driver = config.Platform switch
+        {
+{{#if has.appiumAndroid}}
+            "android" => new AndroidDriver(server, options, CommandTimeout),
+{{/if}}
+{{#if has.appiumIos}}
+            "ios" => new IOSDriver(server, options, CommandTimeout),
+{{/if}}
+            _ => throw new ArgumentException($"Unsupported mobile platform \"{config.Platform}\"", nameof(config)),
+        };
+        driver.Manage().Timeouts().ImplicitWait = ElementTimeout;
+        return driver;
+    }
+
+    /// <summary>The Appium server URL; fails with a message naming APPIUM_URL when it is missing or invalid.</summary>
+    public static Uri ServerUrl(MobileConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        if (!config.HasAppiumServer)
+        {
+            throw new InvalidOperationException(
+                "APPIUM_URL is not set: start an Appium server (for example http://127.0.0.1:4723) or use a device cloud hub, "
+                + "and set the environment variable APPIUM_URL.");
+        }
+        return Uri.TryCreate(config.AppiumUrl, UriKind.Absolute, out var server) && server.Scheme is "http" or "https"
+            ? server
+            : throw new ArgumentException($"Invalid APPIUM_URL \"{config.AppiumUrl}\": use an http(s) URL", nameof(config));
+    }
+}

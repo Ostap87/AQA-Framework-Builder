@@ -1,0 +1,69 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reqnroll Nunit Playwright Single",
+    "artifactId": "cs-reqnroll-nunit-playwright-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreqnrollnunitplaywrightsingle",
+    "version": "0.1.0",
+    "description": "Reqnroll on NUnit with Playwright, RestSharp and the Playwright request API, JSON test data, the English tutorial and AGENTS.md",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp",
+      "playwright-api"
+    ],
+    "assertions": [],
+    "data": [
+      "data-json"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [
+      "tutorial-en"
+    ],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 1,
+    "fullTestsMax": 1,
+    "fullRunExceedsSmoke": true
+  }
+}

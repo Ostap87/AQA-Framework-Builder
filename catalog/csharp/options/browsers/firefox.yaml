@@ -28,10 +28,10 @@ license:
   spdx: MPL-2.0
 constraints:
   - type: requiresAnyOf
-    options: [playwright, selenium]
+    options: [playwright, selenium, atata]
     reason:
-      en: A browser runs the web tests; choose Playwright for .NET or Selenium WebDriver in the Web UI step.
-      uk: Браузер запускає вебтести; оберіть Playwright for .NET або Selenium WebDriver на кроці Web UI.
+      en: A browser runs the web tests; choose Playwright for .NET, Selenium WebDriver or Atata in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright for .NET, Selenium WebDriver або Atata на кроці Web UI.
     fixStep: web
 default: false
 depth: wired

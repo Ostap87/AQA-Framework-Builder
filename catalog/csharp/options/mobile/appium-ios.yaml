@@ -1,0 +1,60 @@
+id: appium-ios
+step: mobile
+group: platform
+name: Appium — iOS (XCUITest)
+summary:
+  en: >-
+    Appium .NET client 9.1.0 for native iOS apps through the XCUITest driver: capabilities, a driver factory and screen
+    objects in Mobile/ of the framework. The smoke tests run without a device; the device test needs an Appium server on
+    macOS (APPIUM_URL) and is skipped without it.
+  uk: >-
+    .NET-клієнт Appium 9.1.0 для нативних iOS-застосунків через драйвер XCUITest: capabilities, фабрика драйвера й
+    об'єкти екранів у Mobile/ фреймворку. Smoke-тести працюють без пристрою; тест на пристрої потребує сервера Appium на
+    macOS (APPIUM_URL) і без нього пропускається.
+details:
+  en: >-
+    Why chosen: the same Appium client and screen objects as for Android; the XCUITest driver automates iOS through
+    Apple's XCTest. Apache-2.0 (the package ships the licence as a file). What is generated: MobileConfig,
+    MobileCapabilities (AppiumOptions with XCUITest), MobileDriverFactory (an IOSDriver), a BaseScreen and an example
+    LoginScreen with accessibility-id locators; with Android as well the platform comes from MOBILE_PLATFORM (android by
+    default). The smoke tests run on any OS without a device; the device test (category Mobile) is skipped while
+    APPIUM_URL is empty. The Appium server with the XCUITest driver needs macOS with Xcode and a simulator or a device
+    (or a device cloud). CI runs no device test. When not: you have no Mac and no device cloud, or the app is tested
+    with XCUITest in Swift by its developers.
+  uk: >-
+    Чому обирають: той самий клієнт Appium і ті самі об'єкти екранів, що й для Android; драйвер XCUITest автоматизує iOS
+    через XCTest від Apple. Apache-2.0 (пакет постачає ліцензію файлом). Що генерується: MobileConfig,
+    MobileCapabilities (AppiumOptions з XCUITest), MobileDriverFactory (IOSDriver), BaseScreen і приклад LoginScreen з
+    локаторами accessibility id; якщо обрано й Android, платформу задає MOBILE_PLATFORM (типово android). Smoke-тести
+    працюють на будь-якій ОС без пристрою; тест на пристрої (категорія Mobile) пропускається, поки APPIUM_URL порожній.
+    Серверу Appium з драйвером XCUITest потрібна macOS з Xcode і симулятор чи пристрій (або хмара пристроїв). CI не
+    запускає тестів на пристрої. Коли не підходить: у вас немає Mac і хмари пристроїв або застосунок тестують його
+    розробники через XCUITest на Swift.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: The package ships its licence as a file (Apache License 2.0).
+    uk: Пакет постачає ліцензію файлом (Apache License 2.0).
+depth: full
+module: mobile
+versions:
+  - label: current
+    version: 9.1.0
+    artifacts: []
+    nuget:
+      - id: Appium.WebDriver
+        version: 9.1.0
+      # Appium.WebDriver 9.1.0 depends on Selenium.WebDriver 4.50.0 or later; the catalog's Selenium line (selenium.yaml).
+      - id: Selenium.WebDriver
+        version: 4.55.0
+templates: [mobile-appium]
+verifiedAt: "2026-12-23"
+sourceUrls:
+  - https://www.nuget.org/packages/Appium.WebDriver/9.1.0
+  - https://github.com/appium/dotnet-client/blob/main/LICENSE.txt
+  - https://appium.github.io/appium-xcuitest-driver/latest/
+docsUrl: https://github.com/appium/dotnet-client
+githubRepo: appium/dotnet-client

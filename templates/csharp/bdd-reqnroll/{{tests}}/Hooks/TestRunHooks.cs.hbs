@@ -1,0 +1,19 @@
+{{#if cs.testRun}}
+using Reqnroll;
+
+namespace {{cs.name}}.Hooks;
+
+/// <summary>Starts the run (TestRun) before the first scenario{{#if (or has.restsharp cs.demoSut)}} and stops it after the last{{/if}}.</summary>
+// A class, not a static class: Reqnroll's dependency injection plugin registers every binding class as a service.
+[Binding]
+public sealed class TestRunHooks
+{
+    [BeforeTestRun]
+    public static void Start() => TestRun.Start();
+{{#if (or has.restsharp cs.demoSut)}}
+
+    [AfterTestRun]
+    public static void Stop() => TestRun.Stop();
+{{/if}}
+}
+{{/if}}

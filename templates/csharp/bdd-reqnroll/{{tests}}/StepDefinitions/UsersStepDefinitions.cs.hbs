@@ -1,0 +1,110 @@
+{{#if (and has.api project.includeExamples)}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+{{#unless has.restsharp}}
+using {{cs.name}}.Hooks;
+{{/unless}}
+using Reqnroll;
+
+namespace {{cs.name}}.StepDefinitions;
+
+/// <summary>
+{{#if has.restsharp}}
+/// The steps of Features/Users.feature over the RestSharp users client{{#if cs.reqnrollDi}} (Hooks/Dependencies.cs registers it){{/if}}.
+{{else}}
+/// The steps of Features/Users.feature over the Playwright users client; the request context of the scenario comes from
+/// ApiSession (its hooks start it before every @Api scenario).
+{{/if}}
+/// </summary>
+[Binding]
+{{#if has.restsharp}}
+{{#if cs.reqnrollDi}}
+public sealed class UsersStepDefinitions(UsersClient users)
+{{else}}
+public sealed class UsersStepDefinitions
+{{/if}}
+{{else}}
+public sealed class UsersStepDefinitions(ApiSession api)
+{{/if}}
+{
+{{#if has.restsharp}}
+{{#unless cs.reqnrollDi}}
+    private readonly UsersClient users = new(RestClientFactory.Shared);
+{{/unless}}
+{{/if}}
+    private int status;
+    private User? user;
+
+    [When("user {int} is requested")]
+    public async Task WhenUserIsRequested(int id)
+    {
+{{#if has.restsharp}}
+        var response = await users.GetUserAsync(id);
+        status = (int)response.StatusCode;
+        user = response.Data;
+{{else}}
+        var response = await new PlaywrightUsersClient(api.Request).GetUserAsync(id);
+        status = response.Status;
+        user = response.Ok ? await PlaywrightUsersClient.ReadUserAsync(response) : null;
+{{/if}}
+    }
+
+    [When("a new user is created")]
+    public async Task WhenANewUserIsCreated()
+    {
+{{#if has.restsharp}}
+        var response = await users.CreateUserAsync(new UserBuilder().Build());
+        status = (int)response.StatusCode;
+        user = response.Data;
+{{else}}
+        var response = await new PlaywrightUsersClient(api.Request).CreateUserAsync(new UserBuilder().Build());
+        status = response.Status;
+        user = await PlaywrightUsersClient.ReadUserAsync(response);
+{{/if}}
+    }
+
+    [Then("the response status is {int}")]
+    public void ThenTheResponseStatusIs(int expected)
+    {
+{{#if has.awesomeAssertions}}
+        status.Should().Be(expected);
+{{else if cs.xunit}}
+        Assert.Equal(expected, status);
+{{else if cs.mstest}}
+        Assert.AreEqual(expected, status);
+{{else}}
+        Assert.That(status, Is.EqualTo(expected));
+{{/if}}
+    }
+
+    [Then("the user name is {string}")]
+    public void ThenTheUserNameIs(string expected)
+    {
+{{#if has.awesomeAssertions}}
+        user.Should().NotBeNull();
+        user!.Username.Should().Be(expected);
+{{else if cs.xunit}}
+        Assert.Equal(expected, user?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(expected, user?.Username);
+{{else}}
+        Assert.That(user?.Username, Is.EqualTo(expected));
+{{/if}}
+    }
+
+    [Then("the created user has an id")]
+    public void ThenTheCreatedUserHasAnId()
+    {
+{{#if has.awesomeAssertions}}
+        user.Should().NotBeNull();
+        user!.Id.Should().BePositive();
+{{else if cs.xunit}}
+        Assert.True(user?.Id > 0, "the created user must have an id");
+{{else if cs.mstest}}
+        Assert.IsTrue(user?.Id > 0, "the created user must have an id");
+{{else}}
+        Assert.That(user?.Id, Is.GreaterThan(0));
+{{/if}}
+    }
+}
+{{/if}}

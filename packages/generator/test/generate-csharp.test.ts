@@ -516,3 +516,88 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     expect(teamcity).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
   });
 });
+
+describe('Atata, Reqnroll and Appium (plan 10g)', () => {
+  const codes = (selection: Selection): string[] => validateSelection(catalog, selection).map((issue) => issue.code);
+
+  it('turns the scenarios into tests of each runner through its Reqnroll package, in one test project with multi', () => {
+    const expected: [string, string, string][] = [
+      ['cs-reqnroll-nunit-playwright-single', 'tests/CsReqnrollNunitPlaywrightSingle.Tests/CsReqnrollNunitPlaywrightSingle.Tests.csproj', 'Reqnroll.NUnit'],
+      ['cs-reqnroll-xunit-selenium-multi', 'tests/CsReqnrollXunitSeleniumMulti.Tests/CsReqnrollXunitSeleniumMulti.Tests.csproj', 'Reqnroll.xunit.v3'],
+      ['cs-reqnroll-di-mstest-atata-single', 'tests/CsReqnrollDiMstestAtataSingle.Tests/CsReqnrollDiMstestAtataSingle.Tests.csproj', 'Reqnroll.MSTest'],
+    ];
+    for (const [name, csproj, adapter] of expected) {
+      const tree = gen(combo(name));
+      expect(packageReferences(text(tree, csproj)), name).toContain(adapter);
+      const dir = csproj.slice(0, csproj.lastIndexOf('/'));
+      for (const file of ['reqnroll.json', 'Features/Login.feature', 'StepDefinitions/LoginStepDefinitions.cs', 'Hooks/BrowserHooks.cs']) {
+        expect(tree.has(`${dir}/${file}`), `${name}: ${file}`).toBe(true);
+      }
+      expect([...tree.keys()].some((path) => /\/Tests\/.*\.cs$|\/Support\/BaseTest\.cs$/.test(path)), name).toBe(false);
+      expect(text(tree, `${dir}/Features/Login.feature`)).toMatch(/^@Web\nFeature: Login\n[\s\S]*@Smoke\n {2}Scenario:/);
+    }
+    const multi = csLayoutOf(resolveCs(combo('cs-reqnroll-xunit-selenium-multi')));
+    expect(multi.projects.map((p) => `${p.role} ${p.dir}`)).toEqual([
+      'framework src/CsReqnrollXunitSeleniumMulti.Framework',
+      'tests tests/CsReqnrollXunitSeleniumMulti.Tests',
+    ]);
+  });
+
+  it('fills the scenario scope of Microsoft.Extensions.DependencyInjection with reqnroll-di, and requires Reqnroll for it', () => {
+    const tree = gen(combo('cs-reqnroll-di-mstest-atata-single'));
+    const dir = 'tests/CsReqnrollDiMstestAtataSingle.Tests';
+    expect(packageReferences(text(tree, `${dir}/CsReqnrollDiMstestAtataSingle.Tests.csproj`))).toEqual(
+      expect.arrayContaining(['Reqnroll.Microsoft.Extensions.DependencyInjection', 'Microsoft.Extensions.DependencyInjection']),
+    );
+    expect(text(tree, `${dir}/Hooks/Dependencies.cs`)).toContain('[ScenarioDependencies]');
+    for (const [path, content] of textFiles(tree).filter(([p]) => p.includes('/StepDefinitions/'))) {
+      expect(content, path).toMatch(/\[Binding\]\npublic sealed class/);
+    }
+    const classic = combo('cs-reqnroll-nunit-playwright-single');
+    expect(codes({ ...classic, choices: { ...classic.choices, approach: ['classic'], config: ['reqnroll-di'] } })).not.toEqual([]);
+  });
+
+  it('rejects retries and Allure with Reqnroll, Atata next to another web engine and two device clouds', () => {
+    const reqnroll = combo('cs-reqnroll-nunit-playwright-single');
+    expect(codes(reqnroll)).toEqual([]);
+    expect(codes({ ...reqnroll, choices: { ...reqnroll.choices, quality: ['retries'] } })).not.toEqual([]);
+    expect(codes({ ...reqnroll, choices: { ...reqnroll.choices, reports: ['allure'] } })).not.toEqual([]);
+    const atata = combo('cs-atata-nunit-single');
+    expect(codes(atata)).toEqual([]);
+    expect(codes({ ...atata, choices: { ...atata.choices, web: ['atata', 'playwright'] } })).not.toEqual([]);
+    const mobile = combo('cs-appium-ios-sauce-single');
+    expect(codes(mobile)).toEqual([]);
+    expect(codes({ ...mobile, choices: { ...mobile.choices, mobile: ['appium-ios', 'sauce-labs', 'browserstack'] } })).not.toEqual([]);
+    expect(codes({ ...mobile, choices: { ...mobile.choices, mobile: ['sauce-labs'] } })).not.toEqual([]);
+  });
+
+  it('builds Atata page objects on the WebDriver of the shared DriverFactory, without a Playwright package', () => {
+    const tree = gen(combo('cs-atata-xunit-multi'));
+    const framework = 'src/CsAtataXunitMulti.Framework';
+    expect(packageReferences(text(tree, `${framework}/CsAtataXunitMulti.Framework.csproj`))).toEqual(
+      expect.arrayContaining(['Atata', 'Selenium.WebDriver']),
+    );
+    expect(text(tree, 'Directory.Packages.props')).not.toContain('Microsoft.Playwright');
+    expect(text(tree, `${framework}/Pages/LoginPage.cs`)).toMatch(/: Page<_>/);
+    expect(tree.has(`${framework}/Pages/BasePage.cs`)).toBe(false);
+    expect(text(tree, 'tests/CsAtataXunitMulti.Web.Tests/Support/BaseTest.cs')).toContain('DriverFactory');
+  });
+
+  it('reads the mobile session from environment variables only and puts the device tests in their own project with multi', () => {
+    const tree = gen(combo('cs-appium-android-browserstack-multi'));
+    const framework = 'src/CsAppiumAndroidBrowserstackMulti.Framework';
+    expect(packageReferences(text(tree, `${framework}/CsAppiumAndroidBrowserstackMulti.Framework.csproj`))).toContain('Appium.WebDriver');
+    for (const file of ['Mobile/MobileConfig.cs', 'Mobile/MobileCapabilities.cs', 'Mobile/MobileDriverFactory.cs', 'Mobile/Screens/LoginScreen.cs']) {
+      expect(tree.has(`${framework}/${file}`), file).toBe(true);
+    }
+    expect(tree.has('tests/CsAppiumAndroidBrowserstackMulti.Mobile.Tests/Tests/Mobile/MobileSetupSmokeTests.cs')).toBe(true);
+    const config = text(tree, `${framework}/Mobile/MobileConfig.cs`);
+    for (const variable of ['APPIUM_URL', 'MOBILE_PLATFORM', 'MOBILE_APP', 'BROWSERSTACK_USERNAME', 'BROWSERSTACK_ACCESS_KEY']) {
+      expect(config, variable).toContain(`"${variable}"`);
+    }
+    expect(text(tree, 'README.md')).toContain('## Mobile tests');
+    const sauce = gen(combo('cs-appium-ios-sauce-single'));
+    expect(text(sauce, 'tests/CsAppiumIosSauceSingle.Tests/Mobile/MobileConfig.cs')).toContain('"SAUCE_ACCESS_KEY"');
+    expect(textFiles(sauce).some(([, content]) => content.includes('BROWSERSTACK'))).toBe(false);
+  });
+});

@@ -8,16 +8,20 @@
  * - `single`: one test project `tests/<Name>.Tests/` holds everything.
  * - `multi`: the framework code (settings, pages, steps, API clients, data, the demo application, logging) is the class
  *   library `src/<Name>.Framework/`; the tests are split into `tests/<Name>.Web.Tests/` (browser and end-to-end tests,
- *   with web tests) and `tests/<Name>.Api.Tests/` (API tests, with an API client), or one `tests/<Name>.Tests/` without
- *   either. Each test project references the framework. The templates still write every file under `{{tests}}`;
- *   {@link csRouteOf} moves it to its project.
+ *   with web tests) and `tests/<Name>.Api.Tests/` (API tests, with an API client), `tests/<Name>.Mobile.Tests/` (the
+ *   mobile tests, with the mobile step; plan 10g), or one `tests/<Name>.Tests/` without any of them. With Reqnroll the
+ *   features, step definitions and hooks are one `tests/<Name>.Tests/` (plan 10g). Each test project references the
+ *   framework. The templates still write every file under `{{tests}}`; {@link csRouteOf} moves it to its project.
  */
 import type { ResolvedProject } from '@fb/engine';
 
 /** A project of the solution: the framework library or a test project. */
 export interface CsProject {
-  /** `framework`; `web` and `api` (multi); `tests` (the one test project of single, or multi without web and API). */
-  role: 'framework' | 'tests' | 'web' | 'api';
+  /**
+   * `framework`; `web`, `api` and `mobile` (multi without Reqnroll); `tests` (the one test project of single, of multi
+   * with Reqnroll, or of multi without web, API and mobile tests).
+   */
+  role: 'framework' | 'tests' | 'web' | 'api' | 'mobile';
   name: string;
   dir: string;
   csproj: string;
@@ -50,37 +54,47 @@ export interface CsLayout {
  * implicit usings and NUnit that the user's own tests are likely to name.
  */
 export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
-  'Action', 'Activator', 'Allure', 'AllureApi', 'AllureNUnit', 'ApiBaseTest', 'AppContext', 'ArgumentNullException',
-  'AriaRole', 'Array', 'AssemblyCleanup', 'AssemblyFixture', 'AssemblyInitialize', 'Assert', 'Attribute',
-  'AwesomeAssertions', 'BasePage', 'BaseTest', 'Bogus', 'Boolean', 'Browser', 'BrowserNewContextOptions', 'By', 'Byte',
-  'CancellationToken', 'CancellationTokenSource', 'Category', 'Char', 'ChromeDriver', 'ChromeOptions',
-  'ChromiumOptions', 'ClassCleanup', 'ClassInitialize', 'ConfigurationBuilder', 'Console', 'Contains', 'Context',
-  'Convert', 'CultureInfo', 'DataRow', 'DateTime', 'DateTimeOffset', 'Decimal', 'DefaultWait', 'DemoServer',
-  'Description', 'Dictionary', 'Directory', 'Does', 'DotNetEnv', 'Double', 'Driver', 'DriverFactory', 'DynamicData',
-  'EdgeDriver', 'EdgeOptions', 'Email', 'Encoding', 'Enumerable', 'Env', 'Environment', 'Exception', 'ExecutionScope',
-  'ExpectedConditions', 'Explicit', 'Fact', 'Factory', 'Faker', 'File', 'FirefoxDriver', 'FirefoxOptions', 'FullPage',
-  'Func', 'GC', 'Guid', 'Has', 'HashSet', 'Height', 'HomePage', 'HttpClient', 'HttpListener', 'HttpListenerContext',
-  'HttpListenerException', 'HttpListenerResponse', 'HttpRequestException', 'HttpStatusCode', 'IAPIRequestContext',
-  'IAPIResponse', 'IAsyncLifetime', 'IDisposable', 'IEnumerable', 'Ignore', 'IJavaScriptExecutor', 'ILocator',
-  'ILogger', 'InlineData', 'Instance', 'Int32', 'Int64', 'Interlocked', 'InvalidDataException',
-  'InvalidOperationException', 'IPAddress', 'IPage', 'Is', 'ITakesScreenshot', 'ITestOutputHelper', 'IWebDriver',
-  'IWebElement', 'JsonException', 'JsonNode', 'JsonNodeOptions', 'JsonObject', 'JsonOptions', 'JsonSerializer',
-  'JsonSerializerDefaults', 'JsonSerializerOptions', 'Lazy', 'List', 'Locale', 'Log', 'LoggerConfiguration',
-  'LoggerMessage', 'Logging', 'LoginForm', 'LoginLink', 'LoginPage', 'LoginSteps', 'LogLevel', 'Math', 'MemberData',
-  'Message', 'Microsoft', 'NonParallelizable', 'NoSuchElementException', 'Nullable', 'NUnit', 'Object', 'OneTimeSetUp',
-  'OneTimeTearDown', 'OpenQA', 'Order', 'Page', 'Pages', 'PageTest', 'Parallelizable', 'Parallelize', 'Password',
-  'Path', 'Playwright', 'PlaywrightException', 'PlaywrightTest', 'PlaywrightUsersClient', 'Prefix', 'Random', 'Request',
-  'RestClient', 'RestClientFactory', 'RestClientOptions', 'RestRequest', 'RestResponse', 'RestSharp', 'Retry',
-  'RetryFact', 'RetryTheory', 'RollingInterval', 'Scope', 'Screenshot', 'ScreenshotImageFormat', 'Screenshots',
-  'Selenium', 'Serilog', 'SerilogLoggerFactory', 'SetUp', 'SetUpFixture', 'SHA256', 'SharedClient', 'Snapshots',
-  'Sources', 'Stream', 'StreamReader', 'StreamWriter', 'String', 'StringComparer', 'StringComparison', 'Submit',
-  'SubmitButton', 'System', 'T', 'Task', 'TcpListener', 'TearDown', 'Test', 'TestCase', 'TestCaseData',
-  'TestCaseSource', 'TestCategory', 'TestClass', 'TestCleanup', 'TestContext', 'TestDataLoader', 'TestFixture',
-  'TestInitialize', 'TestMethod', 'TestOutcome', 'TestResult', 'TestRun', 'TestRunHooks', 'TestSettings', 'TestState',
-  'TestStatus', 'Theory', 'TheoryData', 'Thread', 'Throws', 'Timeout', 'TimeoutException', 'TimeSpan', 'Trait', 'Type',
-  'UnitTestOutcome', 'UnsafeFileNameChars', 'Uri', 'UriKind', 'User', 'UserBuilder', 'Username', 'UsersClient',
-  'UsersFromJson', 'Values', 'ValueTask', 'Version', 'ViewportSize', 'Wait', 'WebDriver', 'WebDriverException',
-  'WebDriverWait', 'Workers', 'Xunit',
+  'Action', 'Activator', 'AfterScenario', 'AfterTestRun', 'Allure', 'AllureApi', 'AllureNUnit', 'AndroidDriver',
+  'ApiBaseTest', 'ApiSession', 'AppContext', 'AppiumDriver', 'AppiumOptions', 'AppiumUrl', 'ArgumentException',
+  'ArgumentNullException', 'AriaRole', 'Array', 'AssemblyCleanup', 'AssemblyFixture', 'AssemblyInitialize', 'Assert',
+  'Atata', 'AtataContext', 'AtataContextScope', 'Attribute', 'AutomationName', 'AwesomeAssertions', 'BasePage',
+  'BaseScreen', 'BaseTest', 'BeforeScenario', 'BeforeTestRun', 'Binding', 'Bogus', 'Boolean', 'Browser', 'BrowserHooks',
+  'BrowserNewContextOptions', 'BrowserSession', 'Button', 'By', 'Byte', 'CancellationToken', 'CancellationTokenSource',
+  'Capability', 'Category', 'Channel', 'Char', 'ChromeDriver', 'ChromeOptions', 'ChromiumOptions', 'ClassCleanup',
+  'ClassInitialize', 'CollectionAssert', 'CommandTimeout', 'ConfigurationBuilder', 'Console', 'Contains', 'Context',
+  'Convert', 'Credentials', 'CultureInfo', 'DataRow', 'DateTime', 'DateTimeOffset', 'Decimal', 'DefaultWait',
+  'DemoServer', 'Dependencies', 'Description', 'Dictionary', 'Directory', 'DispatchProxy', 'Does', 'DotNetEnv',
+  'Double', 'Driver', 'DriverFactory', 'DynamicData', 'EdgeDriver', 'EdgeOptions', 'Email', 'Encoding', 'Enumerable',
+  'Env', 'Environment', 'Exception', 'ExecutionScope', 'ExpectedConditions', 'Explicit', 'Fact', 'Factory',
+  'FakeDevice', 'FakeElement', 'Faker', 'FeatureContext', 'File', 'FindById', 'FindFirst', 'FirefoxDriver',
+  'FirefoxOptions', 'FullPage', 'Func', 'Gate', 'GC', 'Given', 'Guid', 'H1', 'Has', 'HashSet', 'Height', 'HomePage',
+  'HttpClient', 'HttpListener', 'HttpListenerContext', 'HttpListenerException', 'HttpListenerResponse',
+  'HttpRequestException', 'HttpStatusCode', 'IAPIRequestContext', 'IAPIResponse', 'IAsyncLifetime', 'IBrowser',
+  'IBrowserContext', 'ICapabilities', 'IDictionary', 'IDisposable', 'IEnumerable', 'Ignore', 'IJavaScriptExecutor',
+  'ILocator', 'ILogger', 'InlineData', 'Instance', 'Int32', 'Int64', 'Interlocked', 'InvalidDataException',
+  'InvalidOperationException', 'IOSDriver', 'IPAddress', 'IPage', 'IPlaywright', 'IReadOnlyList',
+  'IReqnrollOutputHelper', 'Is', 'ISearchContext', 'IServiceCollection', 'ITakesScreenshot', 'ITestOutputHelper',
+  'IWebDriver', 'IWebElement', 'JsonException', 'JsonNode', 'JsonNodeOptions', 'JsonObject', 'JsonOptions',
+  'JsonSerializer', 'JsonSerializerDefaults', 'JsonSerializerOptions', 'Justification', 'KeepEvidence', 'Lazy', 'Link',
+  'List', 'Locale', 'Log', 'LoggerConfiguration', 'LoggerMessage', 'Logging', 'Login', 'LoginForm', 'LoginLink',
+  'LoginPage', 'LoginScreen', 'LoginSteps', 'LogLevel', 'Math', 'MemberData', 'Message', 'MethodInfo', 'Microsoft',
+  'MobileBy', 'MobileCapabilities', 'MobileConfig', 'MobileDriverFactory', 'NonParallelizable',
+  'NoSuchElementException', 'NotSupportedException', 'Nullable', 'NUnit', 'Object', 'Ok', 'OneTimeSetUp',
+  'OneTimeTearDown', 'OpenQA', 'Order', 'Page', 'Pages', 'PageTest', 'Parallelizable', 'Parallelize', 'ParallelScope',
+  'Password', 'PasswordInput', 'Path', 'Playwright', 'PlaywrightException', 'PlaywrightHost', 'PlaywrightTest',
+  'PlaywrightUsersClient', 'Prefix', 'Random', 'Reqnroll', 'Request', 'RestClient', 'RestClientFactory',
+  'RestClientOptions', 'RestRequest', 'RestResponse', 'RestSharp', 'Retry', 'RetryFact', 'RetryTheory',
+  'RollingInterval', 'ScenarioContext', 'ScenarioDependencies', 'Scope', 'Screenshot', 'ScreenshotImageFormat',
+  'Screenshots', 'Selenium', 'SemaphoreSlim', 'Serilog', 'SerilogLoggerFactory', 'ServiceCollection', 'Session',
+  'SetUp', 'SetUpFixture', 'SHA256', 'SharedClient', 'Snapshots', 'Sources', 'Stream', 'StreamReader', 'StreamWriter',
+  'String', 'StringComparer', 'StringComparison', 'Submit', 'SubmitButton', 'SuppressMessage', 'System', 'T', 'Task',
+  'TcpListener', 'TearDown', 'Test', 'TestCase', 'TestCaseData', 'TestCaseSource', 'TestCategory', 'TestClass',
+  'TestCleanup', 'TestContext', 'TestDataLoader', 'TestFixture', 'TestInitialize', 'TestMethod', 'TestName',
+  'TestOutcome', 'TestResult', 'TestRun', 'TestRunHooks', 'TestSettings', 'TestState', 'TestStatus', 'Text',
+  'TextInput', 'Then', 'Theory', 'TheoryData', 'Thread', 'Throws', 'Timeout', 'TimeoutException', 'TimeSpan', 'Trait',
+  'Type', 'UnitTestOutcome', 'UnsafeFileNameChars', 'Uri', 'UriKind', 'Url', 'User', 'UserBuilder', 'Username',
+  'UsersClient', 'UsersFromJson', 'Values', 'ValueTask', 'Variable', 'VendorBlock', 'Version', 'ViewportSize', 'Wait',
+  'WebDriver', 'WebDriverException', 'WebDriverSession', 'WebDriverWait', 'When', 'Workers', 'Xunit',
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */
@@ -114,11 +128,16 @@ const stepChosen = (resolved: ResolvedProject, step: string): boolean => resolve
 export function csLayoutOf(resolved: ResolvedProject): CsLayout {
   const name = csNameOf(resolved.project.artifactId);
   const multi = resolved.structure === 'multi';
+  // Reqnroll keeps every feature and its step definitions in one test project (the bindings of one assembly).
+  const reqnroll = resolved.options.some(({ option }) => option.id === 'reqnroll');
   const projects: CsProject[] = [];
   if (multi) {
     projects.push(project('framework', `${name}.Framework`, 'src'));
-    if (stepChosen(resolved, 'web')) projects.push(project('web', `${name}.Web.Tests`, 'tests'));
-    if (stepChosen(resolved, 'api')) projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+    if (!reqnroll) {
+      if (stepChosen(resolved, 'web')) projects.push(project('web', `${name}.Web.Tests`, 'tests'));
+      if (stepChosen(resolved, 'api')) projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+      if (stepChosen(resolved, 'mobile')) projects.push(project('mobile', `${name}.Mobile.Tests`, 'tests'));
+    }
   }
   if (projects.length <= 1) projects.push(project('tests', `${name}.Tests`, 'tests'));
   const main = projects.find((p) => p.role !== 'framework')!;
@@ -146,8 +165,9 @@ const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'MSTestSe
 /**
  * The project folders a file of the test project templates (`rel`: its path under `{{tests}}`) goes to: always the test
  * project with `single`; with `multi` the web tests get the browser and end-to-end tests and their base test, the API
- * tests the API tests and their base test, the main test project the other tests, every test project its own run
- * settings and hooks, and the framework library everything else.
+ * tests the API tests and their base test, the mobile tests the mobile tests, the main test project the other tests and
+ * the Reqnroll features, bindings and settings, every test project its own run settings and hooks, and the framework
+ * library everything else.
  */
 export function csRouteOf(layout: CsLayout, rel: string): string[] {
   if (!layout.multi) return [layout.testsDir];
@@ -156,6 +176,17 @@ export function csRouteOf(layout: CsLayout, rel: string): string[] {
   if (PER_TEST_PROJECT.has(rel)) return tests.map((p) => p.dir);
   if (/^Tests\/(Web|E2e)\//.test(rel) || rel === 'Support/BaseTest.cs') return [dirOf('web')];
   if (rel.startsWith('Tests/Api/') || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
-  if (rel.startsWith('Tests/')) return [layout.testsDir];
+  if (rel.startsWith('Tests/Mobile/')) return [dirOf('mobile')];
+  if (rel.startsWith('Tests/') || REQNROLL_TESTS.test(rel)) return [layout.testsDir];
   return [layout.frameworkDir];
 }
+
+/** The files of Reqnroll that belong to its test project: the features, their bindings and its configuration. */
+const REQNROLL_TESTS = /^(Features|StepDefinitions|Hooks)\/|^reqnroll\.json$/;
+
+/**
+ * The files of the test project templates that Reqnroll replaces (plan 10g): the test classes (its features and step
+ * definitions instead), their base classes and the hooks around the run (its `[BeforeTestRun]` hooks instead).
+ */
+export const csReqnrollReplaces = (rel: string): boolean =>
+  rel.startsWith('Tests/') || ['Support/BaseTest.cs', 'Support/ApiBaseTest.cs', 'Support/TestRunHooks.cs'].includes(rel);

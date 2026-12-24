@@ -40,10 +40,10 @@ license:
     uk: Selenium — Apache-2.0; Google Chrome і Microsoft Edge, якими він керує, — пропрієтарне безкоштовне ПЗ.
 constraints:
   - type: conflictsWith
-    options: [playwright]
+    options: [playwright, atata]
     reason:
-      en: One web engine per project; Selenium and Playwright both drive the browser of the web tests.
-      uk: Один вебрушій на проєкт; і Selenium, і Playwright керують браузером вебтестів.
+      en: One web engine per project; Selenium, Playwright and Atata all drive the browser of the web tests.
+      uk: Один вебрушій на проєкт; і Selenium, і Playwright, і Atata керують браузером вебтестів.
     fixStep: web
 default: false
 depth: full
@@ -57,7 +57,7 @@ versions:
         version: 4.55.0
       - id: Selenium.Support
         version: 4.55.0
-templates: [web-selenium]
+templates: [web-selenium, web-driver]
 verifiedAt: "2026-12-21"
 sourceUrls:
   - https://www.nuget.org/packages/Selenium.WebDriver/4.55.0

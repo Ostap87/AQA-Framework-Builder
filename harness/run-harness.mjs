@@ -209,7 +209,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
-  csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, csharpSmokeFilter, seleniumBrowser, usesReqnroll, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
@@ -1489,7 +1489,10 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
   const selenium = usesSelenium(selection.choices);
   const webDriver = selenium ? seleniumBrowser({ ...process.env, PW_CHANNEL: channel }) : undefined;
-  const env = { ...baseEnv, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir, ...(webDriver ? { BROWSER: webDriver } : {}) };
+  // The Playwright hooks of Reqnroll read BROWSER: the main runs use chromium with the PW_CHANNEL channel, as below.
+  const reqnrollPlaywright = usesReqnroll(selection.choices) && (selection.choices?.web ?? []).includes('playwright');
+  const mainBrowser = webDriver ?? (reqnrollPlaywright ? 'chromium' : undefined);
+  const env = { ...baseEnv, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir, ...(mainBrowser ? { BROWSER: mainBrowser } : {}) };
   const exec = async (args, run, runEnv = env) => {
     const outcome = await runLogged(sdk.dotnet, args, { cwd: projectDir, env: runEnv }, logPath);
     const problem = dotnetExitProblem(outcome, run);
@@ -1578,7 +1581,10 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       const installed = await runLogged('pwsh', playwrightInstallArgs(script, downloads), { cwd: projectDir, env: browserEnv }, logPath);
       if (installed.code !== 0) return fail(installed.error ? `pwsh: ${installed.error}` : `playwright.ps1 install ${downloads.join(' ')}: exit code ${installed.code}`);
       for (const browser of downloads) {
-        const run = await countedRun(browser, { filter: smokeFilter, settings: [`Playwright.BrowserName=${browser}`], runEnv: browserEnv });
+        // The Reqnroll hooks launch the browser themselves (Hooks/PlaywrightHost.cs) and read it from BROWSER.
+        const run = usesReqnroll(selection.choices)
+          ? await countedRun(browser, { filter: smokeFilter, runEnv: { ...browserEnv, BROWSER: browser } })
+          : await countedRun(browser, { filter: smokeFilter, settings: [`Playwright.BrowserName=${browser}`], runEnv: browserEnv });
         if (run.failed) return run.failed;
         if (run.executed !== smoke.executed) return fail(`the ${browser} smoke run executed ${run.executed} tests, the smoke run ${smoke.executed}`);
       }

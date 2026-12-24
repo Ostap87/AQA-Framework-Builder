@@ -54,6 +54,10 @@ export interface CsCiInput {
   /** Playwright drives the web tests (its browsers need installing). */
   playwrightWeb: boolean;
   selenium: boolean;
+  /** The `BROWSER` variable picks the browser of a run (Selenium, or Playwright under Reqnroll). */
+  browserEnv: boolean;
+  /** Playwright's test adapter takes the browser from the run settings after `--` (Playwright without Reqnroll). */
+  runSettings: boolean;
   dotnetFormat: boolean;
   allure: boolean;
 }
@@ -74,8 +78,8 @@ export function csCiOf(input: CsCiInput): CsCi {
   const targets = web
     ? input.browsers.targets.map((t) => ({
         id: t.id,
-        prefix: input.selenium && input.browsers.matrix ? `BROWSER=${t.id} ` : '',
-        settings: input.playwrightWeb && input.browsers.matrix ? ` -- ${t.runSettings}` : '',
+        prefix: input.browserEnv && input.browsers.matrix ? `BROWSER=${t.id} ` : '',
+        settings: input.runSettings && input.browsers.matrix ? ` -- ${t.runSettings}` : '',
       }))
     : [{ id: '', prefix: '', settings: '' }];
   const script = `pwsh ${input.testsDir}/bin/Debug/${input.tfm}/playwright.ps1 install`;

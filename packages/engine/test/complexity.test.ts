@@ -130,12 +130,14 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     expect(limits.moderate).toBe(Math.floor(defaults.score * 1.25));
     expect(defaults.level).toBe('moderate');
     expect(score(c.starters!.find((s) => s.id === 'minimal')!.choices).level).toBe('lean');
-    // Every option the single-choice steps and the 10b incompatibilities allow, one tutorial language: heavy since 10b (several
-    // CI systems, retries); the web-api starter stays moderate.
+    // Every option the single-choice steps and the 10b and 10g incompatibilities allow, one tutorial language: heavy since 10b
+    // (several CI systems, retries); the web-api starter stays moderate.
     const all: Record<string, string[]> = {};
     for (const o of c.options) (all[o.step] ??= []).push(o.id);
-    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], vcs: ['github'], learning: ['tutorial-en'] });
-    all['web'] = all['web']!.filter((id) => id !== 'selenium');
+    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], approach: ['classic'], vcs: ['github'], learning: ['tutorial-en'] });
+    all['web'] = all['web']!.filter((id) => id !== 'selenium' && id !== 'atata');
+    all['config'] = all['config']!.filter((id) => id !== 'reqnroll-di');
+    all['mobile'] = all['mobile']!.filter((id) => id !== 'sauce-labs');
     all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
     expect(score(all).level).toBe('heavy');
     expect(score(c.starters!.find((s) => s.id === 'web-api')!.choices).level).toBe('moderate');

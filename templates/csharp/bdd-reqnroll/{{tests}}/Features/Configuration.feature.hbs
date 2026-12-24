@@ -1,0 +1,16 @@
+{{#if project.includeExamples}}
+Feature: Configuration
+  The settings of the run and the test data builder of the framework.
+
+  @Smoke
+  Scenario: The selected environment is loaded
+    When the settings are read
+    Then they belong to the selected environment
+{{#if cs.testRun}}
+    And the base URL is absolute
+{{/if}}
+
+  Scenario: The user builder makes unique valid users
+    When two users are built
+    Then both users are valid and different
+{{/if}}

@@ -5,12 +5,12 @@ and exercises to write your first tests. It assumes you know a little C#; you ne
 
 ## 1. What you have
 
-A test automation framework on .NET {{runtimeVersion}} with {{cs.runnerTitle}}{{#if cs.playwrightWeb}} and Playwright for .NET{{/if}}{{#if cs.selenium}} and Selenium WebDriver{{/if}}: one solution (`{{cs.solution}}`) with
+A test automation framework on .NET {{runtimeVersion}} with {{cs.runnerTitle}}{{#if cs.playwrightWeb}} and Playwright for .NET{{/if}}{{#if cs.atata}} and Atata (on Selenium WebDriver){{else if cs.selenium}} and Selenium WebDriver{{/if}}{{#if cs.mobile}} and Appium{{/if}}{{#if cs.reqnroll}}, with scenarios written in Gherkin and run by Reqnroll{{/if}}: one solution (`{{cs.solution}}`) with
 {{#if cs.multi}}
 a framework library (`{{cs.frameworkDir}}`, the code all tests share) and the test projects {{#each cs.testProjects}}`{{dir}}`{{#unless @last}}, {{/unless}}{{/each}},
-which use it. {{cs.runnerTitle}} finds the test classes and runs them; `dotnet test` runs every test project.
+which use it. {{#if cs.reqnroll}}Reqnroll turns every scenario into a {{cs.runnerTitle}} test{{else}}{{cs.runnerTitle}} finds the test classes and runs them{{/if}}; `dotnet test` runs every test project.
 {{else}}
-one test project (`{{cs.testsDir}}`). {{cs.runnerTitle}} finds the test classes and runs them; `dotnet test` is the only command you need.
+one test project (`{{cs.testsDir}}`). {{#if cs.reqnroll}}Reqnroll turns every scenario into a {{cs.runnerTitle}} test{{else}}{{cs.runnerTitle}} finds the test classes and runs them{{/if}}; `dotnet test` is the only command you need.
 {{/if}}
 {{#if project.includeExamples}}
 {{#if cs.demoSut}}
@@ -48,19 +48,29 @@ browser test also keeps a screenshot and the page source (see "Reports"){{/if}}.
   `Config/TestSettings.cs`.
 {{#if cs.testRun}}
 {{#if cs.multi}}
-- `{{cs.frameworkDir}}/Support/`: what every test shares (the base URL{{#if cs.selenium}}, the browser driver{{/if}}); `Support/` of every test
-  project holds its run hooks{{#if has.web}} and the base class of its tests{{/if}}.
+- `{{cs.frameworkDir}}/Support/`: what every test shares (the base URL{{#if cs.selenium}}, the browser driver{{/if}}){{#unless cs.reqnroll}}; `Support/` of every test
+  project holds its run hooks{{#if has.web}} and the base class of its tests{{/if}}{{/unless}}.
 {{else}}
-- `{{cs.testsDir}}/Support/`: what every test shares (the base URL{{#if has.web}}, the base class of browser tests{{/if}}{{#if cs.selenium}}, the browser driver{{/if}}).
+- `{{cs.testsDir}}/Support/`: what every test shares (the base URL{{#unless cs.reqnroll}}{{#if has.web}}, the base class of browser tests{{/if}}{{/unless}}{{#if cs.selenium}}, the browser driver{{/if}}).
 {{/if}}
 {{/if}}
 {{#if has.web}}
+{{#if cs.atata}}
+- `{{cs.frameworkDir}}/Pages/`: page objects, one class per page with its controls, which Atata finds and waits for.
+{{else}}
 - `{{cs.frameworkDir}}/Pages/`: page objects, one class per page with its locators and actions.
+{{/if}}
 {{/if}}
 {{#if has.api}}
 - `{{cs.frameworkDir}}/Api/`: API clients, one method per endpoint.
 {{/if}}
-{{#if cs.multi}}
+{{#if cs.mobile}}
+- `{{cs.frameworkDir}}/Mobile/`: the Appium driver of the mobile tests and the screens of the app (screen objects).
+{{/if}}
+{{#if cs.reqnroll}}
+- `{{cs.testsDir}}/Features/`: the scenarios in Gherkin (`.feature` files); `StepDefinitions/`: the C# methods behind their
+  steps; `Hooks/`: what runs around the run and every scenario (the browser, the API client).
+{{else if cs.multi}}
 - `Tests/` of every test project: the test classes.
 {{else}}
 - `{{cs.testsDir}}/Tests/`: the test classes.
@@ -86,6 +96,59 @@ it, each with the first files it added.
 
 Try each exercise yourself first; the solution is in the collapsed block below it. The first line of every solution is a
 comment with the file to create.
+{{#if cs.reqnroll}}
+
+### Exercise: your first scenario
+
+A scenario describes behaviour in plain language (Gherkin); each line is a step that a method of a `[Binding]` class
+runs. Write a feature with one scenario that reads the environment name of the settings and checks that it is not
+empty, and the step definitions behind its two steps.
+
+<details>
+<summary>Solution</summary>
+
+```gherkin
+# File: {{cs.testsDir}}/Features/MyFirst.feature
+Feature: My first feature
+  The settings of the run have an environment name.
+
+  Scenario: The environment has a name
+    When I read the environment name
+    Then the environment name is not empty
+```
+
+```csharp
+// File: {{cs.testsDir}}/StepDefinitions/MyFirstStepDefinitions.cs
+using {{cs.name}}.Config;
+using Reqnroll;
+
+namespace {{cs.name}}.StepDefinitions;
+
+[Binding]
+public sealed class MyFirstStepDefinitions
+{
+    private string? environmentName;
+
+    [When("I read the environment name")]
+    public void WhenIReadTheEnvironmentName() => environmentName = TestSettings.Current.EnvironmentName;
+
+    [Then("the environment name is not empty")]
+    public void ThenTheEnvironmentNameIsNotEmpty() =>
+{{#if cs.xunit}}
+        Assert.False(string.IsNullOrEmpty(environmentName));
+{{else if cs.mstest}}
+        Assert.IsFalse(string.IsNullOrEmpty(environmentName));
+{{else}}
+        Assert.That(environmentName, Is.Not.Empty);
+{{/if}}
+}
+```
+
+Reqnroll generates a {{cs.runnerTitle}} test class from the feature when the project builds; run only it:
+`dotnet test --filter "FullyQualifiedName~MyFirstFeature"`.
+
+</details>
+{{else}}
 
 ### Exercise: your first test
 
@@ -131,7 +194,19 @@ Add a page object for the home page title and a browser test that opens the home
 
 ```csharp
 // File: {{cs.frameworkDir}}/Pages/StartPage.cs
-{{#if cs.selenium}}
+{{#if cs.atata}}
+using Atata;
+using _ = {{cs.name}}.Pages.StartPage;
+
+namespace {{cs.name}}.Pages;
+
+[Url("/")]
+public sealed class StartPage : Page<_>
+{
+    [FindFirst]
+    public H1<_> Heading { get; private set; } = null!;
+}
+{{else if cs.selenium}}
 using OpenQA.Selenium;
 
 namespace {{cs.name}}.Pages;
@@ -169,7 +244,19 @@ namespace {{cs.name}}.Tests.Web;
 public sealed class MyFirstWebTests : BaseTest
 {
     {{{cs.attrs.test}}}
-{{#if cs.selenium}}
+{{#if cs.atata}}
+    public void StartPageHasAHeading()
+    {
+        var start = Session.Go.To<StartPage>();
+{{#if cs.xunit}}
+        Assert.Equal("Demo SUT", start.Heading.Value);
+{{else if cs.mstest}}
+        Assert.AreEqual("Demo SUT", start.Heading.Value);
+{{else}}
+        Assert.That(start.Heading.Value, Is.EqualTo("Demo SUT"));
+{{/if}}
+    }
+{{else if cs.selenium}}
     public void StartPageHasAHeading()
     {
         var start = new StartPage(Driver);
@@ -239,6 +326,7 @@ public sealed class HealthTests
 
 </details>
 {{/if}}
+{{/if}}
 
 ## 6. Reports
 
@@ -287,3 +375,6 @@ the runs and the tests.
 - {{#if cs.demoSut}}Replace the demo application with yours{{else}}Point the tests at your application{{/if}}: set `BaseUrl` in `appsettings.<ENV>.json` (or `TEST_BASEURL`).
 {{/if}}
 - Write one test per user story; {{#if has.web}}keep locators in page objects and checks in tests{{else}}keep the setup in helpers and the checks in tests{{/if}}.
+{{#if cs.mobile}}
+- {{#if cs.reqnroll}}Write mobile scenarios with the driver and screens of `Mobile/` and run them{{else}}Run the mobile tests{{/if}} on an emulator, a device{{#if cs.mobileCloud}} or the device cloud{{/if}}: "Mobile tests" in `README.md` lists the variables.
+{{/if}}

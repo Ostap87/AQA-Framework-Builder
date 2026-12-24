@@ -1,0 +1,68 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Atata Xunit Multi",
+    "artifactId": "cs-atata-xunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csatataxunitmulti",
+    "version": "0.1.0",
+    "description": "Atata on xUnit v3 in Edge with RestSharp and Bogus in a framework library and test projects, the Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "atata"
+    ],
+    "browsers": [
+      "edge"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [],
+    "data": [
+      "bogus"
+    ],
+    "config": [],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "agents-md"
+    ],
+    "vcs": [
+      "bitbucket"
+    ],
+    "ci": [
+      "bitbucket-pipelines"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [
+      "tutorial-uk"
+    ],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 1,
+    "fullTestsMax": 1,
+    "fullRunExceedsSmoke": true
+  }
+}

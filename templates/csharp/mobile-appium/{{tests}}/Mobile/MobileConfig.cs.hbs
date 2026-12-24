@@ -1,0 +1,67 @@
+namespace {{cs.name}}.Mobile;
+
+/// <summary>
+/// The settings of an Appium session, read from environment variables only (never from the settings files, so that no
+/// device cloud key lands in the repository).
+/// </summary>
+/// <param name="Platform">{{#if has.appiumAndroid}}android{{#if has.appiumIos}} or ios{{/if}}{{else}}ios{{/if}} (MOBILE_PLATFORM, default "{{#if has.appiumAndroid}}android{{else}}ios{{/if}}"); only the selected platforms are supported.</param>
+/// <param name="AppiumUrl">The Appium server or device cloud hub (APPIUM_URL); empty: no device is available.</param>
+/// <param name="App">A local .apk/.ipa/.app path or a cloud app id (MOBILE_APP); empty: none is installed.</param>
+/// <param name="DeviceName">The appium:deviceName capability (MOBILE_DEVICE_NAME); empty: not sent.</param>
+/// <param name="PlatformVersion">The appium:platformVersion capability (MOBILE_PLATFORM_VERSION); empty: not sent.</param>
+{{#if cs.mobileCloud}}
+/// <param name="Cloud">none{{#if has.browserstack}}, browserstack{{/if}}{{#if has.sauceLabs}}, sauce-labs{{/if}} (MOBILE_CLOUD, default "none").</param>
+/// <param name="CloudUser">The device cloud user name ({{#if has.browserstack}}BROWSERSTACK_USERNAME{{#if has.sauceLabs}} or {{/if}}{{/if}}{{#if has.sauceLabs}}SAUCE_USERNAME{{/if}}).</param>
+/// <param name="CloudAccessKey">The device cloud access key ({{#if has.browserstack}}BROWSERSTACK_ACCESS_KEY{{#if has.sauceLabs}} or {{/if}}{{/if}}{{#if has.sauceLabs}}SAUCE_ACCESS_KEY{{/if}}).</param>
+{{/if}}
+public sealed record MobileConfig(
+    string Platform,
+    string AppiumUrl,
+    string App,
+    string DeviceName,
+{{#if cs.mobileCloud}}
+    string PlatformVersion,
+    string Cloud,
+    string CloudUser,
+    string CloudAccessKey)
+{{else}}
+    string PlatformVersion)
+{{/if}}
+{
+    /// <summary>Whether an Appium server (or a device cloud hub) is configured, so that the device tests can run.</summary>
+    public bool HasAppiumServer => AppiumUrl.Length > 0;
+
+    /// <summary>The settings of this run, from the environment variables.</summary>
+    public static MobileConfig FromEnvironment()
+    {
+{{#if cs.mobileCloud}}
+        var cloud = Variable("MOBILE_CLOUD", "none").ToLowerInvariant();
+        var (user, accessKey) = cloud switch
+        {
+{{#if has.browserstack}}
+            "browserstack" => (Variable("BROWSERSTACK_USERNAME"), Variable("BROWSERSTACK_ACCESS_KEY")),
+{{/if}}
+{{#if has.sauceLabs}}
+            "sauce-labs" => (Variable("SAUCE_USERNAME"), Variable("SAUCE_ACCESS_KEY")),
+{{/if}}
+            _ => ("", ""),
+        };
+{{/if}}
+        return new MobileConfig(
+            Variable("MOBILE_PLATFORM", {{#if has.appiumAndroid}}"android"{{else}}"ios"{{/if}}).ToLowerInvariant(),
+            Variable("APPIUM_URL"),
+            Variable("MOBILE_APP"),
+            Variable("MOBILE_DEVICE_NAME"),
+{{#if cs.mobileCloud}}
+            Variable("MOBILE_PLATFORM_VERSION"),
+            cloud,
+            user,
+            accessKey);
+{{else}}
+            Variable("MOBILE_PLATFORM_VERSION"));
+{{/if}}
+    }
+
+    private static string Variable(string name, string fallback = "") =>
+        Environment.GetEnvironmentVariable(name) is { } value && !string.IsNullOrWhiteSpace(value) ? value.Trim() : fallback;
+}

@@ -3,12 +3,20 @@
 <RunSettings>
 {{#if cs.nunit}}
   <NUnit>
+{{#if cs.reqnroll}}
+    <!-- Features run in parallel (Hooks/Parallel.cs), at most this many at a time. -->
+{{else}}
     <!-- Test classes run in parallel ([Parallelizable(ParallelScope.Self)]), at most this many at a time. -->
+{{/if}}
     <NumberOfTestWorkers>4</NumberOfTestWorkers>
   </NUnit>
 {{else if cs.xunit}}
   <xUnit>
+{{#if cs.reqnroll}}
+    <!-- Features run in parallel (each feature is a collection of its own), at most this many at a time. -->
+{{else}}
     <!-- Test classes run in parallel (each class is a collection of its own), at most this many at a time. -->
+{{/if}}
     <MaxParallelThreads>4</MaxParallelThreads>
   </xUnit>
 {{/if}}
@@ -23,7 +31,7 @@
       </Logger>
     </Loggers>
   </LoggerRunSettings>
-{{#if cs.playwright}}
+{{#if cs.playwrightSettings}}
   <Playwright>
     <!-- chromium, firefox or webkit; PW_CHANNEL=msedge or chrome selects an installed browser (Directory.Build.props). -->
     <BrowserName>{{cs.browsers.first.browserName}}</BrowserName>

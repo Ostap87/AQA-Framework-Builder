@@ -1,0 +1,320 @@
+{{#if project.includeExamples}}
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Mobile;
+using {{cs.name}}.Mobile.Screens;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Appium;
+using OpenQA.Selenium.Appium.Enums;
+
+namespace {{cs.name}}.Tests.Mobile;
+
+/// <summary>
+/// Checks the mobile set-up without a device or an Appium server: the configuration loads, the capabilities are built,
+/// a missing APPIUM_URL fails with a clear message and the screen objects find their elements. The screen object runs
+/// against a fake driver that records what would be sent to the device. Real sessions run in
+/// <see cref="MobileSessionDeviceTests"/> (with an Appium server at APPIUM_URL).
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class MobileSetupSmokeTests
+{
+    private const string DefaultPlatform = {{#if has.appiumAndroid}}"android"{{else}}"ios"{{/if}};
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void LoadsTheMobileConfiguration()
+    {
+        var config = MobileConfig.FromEnvironment();
+        string[] platforms = [{{#if has.appiumAndroid}}"android"{{#if has.appiumIos}}, {{/if}}{{/if}}{{#if has.appiumIos}}"ios"{{/if}}];
+
+{{#if has.awesomeAssertions}}
+        platforms.Should().Contain(config.Platform, "MOBILE_PLATFORM must name a selected platform");
+{{else if cs.xunit}}
+        Assert.Contains(config.Platform, platforms);
+{{else if cs.mstest}}
+        Assert.Contains(config.Platform, platforms, "MOBILE_PLATFORM must name a selected platform");
+{{else}}
+        Assert.That(platforms, Does.Contain(config.Platform), "MOBILE_PLATFORM must name a selected platform");
+{{/if}}
+    }
+{{#if has.appiumAndroid}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void BuildsUiAutomator2CapabilitiesForAndroid() =>
+        AssertCapabilities(MobileCapabilities.Build(Config("android", "", "app/demo.apk")).ToCapabilities(),
+            "Android", AutomationName.AndroidUIAutomator2, "app/demo.apk");
+{{/if}}
+{{#if has.appiumIos}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void BuildsXcuiTestCapabilitiesForIos() =>
+        AssertCapabilities(MobileCapabilities.Build(Config("ios", "", "app/Demo.app")).ToCapabilities(),
+            "iOS", AutomationName.iOSXcuiTest, "app/Demo.app");
+{{/if}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void RejectsAnUnknownPlatform()
+    {
+{{#if has.awesomeAssertions}}
+        var build = () => MobileCapabilities.Build(Config("windows-phone", "", ""));
+
+        build.Should().Throw<ArgumentException>().WithMessage("*MOBILE_PLATFORM*");
+{{else if cs.xunit}}
+        var error = Assert.Throws<ArgumentException>(() => MobileCapabilities.Build(Config("windows-phone", "", "")));
+
+        Assert.Contains("MOBILE_PLATFORM", error.Message, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        var error = Assert.ThrowsExactly<ArgumentException>(() => MobileCapabilities.Build(Config("windows-phone", "", "")));
+
+        Assert.Contains("MOBILE_PLATFORM", error.Message);
+{{else}}
+        Assert.That(() => MobileCapabilities.Build(Config("windows-phone", "", "")),
+            Throws.ArgumentException.With.Message.Contains("MOBILE_PLATFORM"));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void NeedsAnAppiumUrlBeforeItStartsASession()
+    {
+{{#if has.awesomeAssertions}}
+        var missing = () => MobileDriverFactory.Create(Config(DefaultPlatform, "", ""));
+        var invalid = () => MobileDriverFactory.ServerUrl(Config(DefaultPlatform, "not a url", ""));
+
+        missing.Should().Throw<InvalidOperationException>().WithMessage("*APPIUM_URL*");
+        invalid.Should().Throw<ArgumentException>().WithMessage("*APPIUM_URL*");
+        MobileDriverFactory.ServerUrl(Config(DefaultPlatform, "http://127.0.0.1:4723", "")).Port.Should().Be(4723);
+{{else if cs.xunit}}
+        var missing = Assert.Throws<InvalidOperationException>(() => MobileDriverFactory.Create(Config(DefaultPlatform, "", "")));
+        var invalid = Assert.Throws<ArgumentException>(() => MobileDriverFactory.ServerUrl(Config(DefaultPlatform, "not a url", "")));
+
+        Assert.Multiple(
+            () => Assert.Contains("APPIUM_URL", missing.Message, StringComparison.Ordinal),
+            () => Assert.Contains("APPIUM_URL", invalid.Message, StringComparison.Ordinal),
+            () => Assert.Equal(4723, MobileDriverFactory.ServerUrl(Config(DefaultPlatform, "http://127.0.0.1:4723", "")).Port));
+{{else if cs.mstest}}
+        var missing = Assert.ThrowsExactly<InvalidOperationException>(() => MobileDriverFactory.Create(Config(DefaultPlatform, "", "")));
+        var invalid = Assert.ThrowsExactly<ArgumentException>(() => MobileDriverFactory.ServerUrl(Config(DefaultPlatform, "not a url", "")));
+
+        Assert.Contains("APPIUM_URL", missing.Message);
+        Assert.Contains("APPIUM_URL", invalid.Message);
+        Assert.AreEqual(4723, MobileDriverFactory.ServerUrl(Config(DefaultPlatform, "http://127.0.0.1:4723", "")).Port);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(() => MobileDriverFactory.Create(Config(DefaultPlatform, "", "")),
+                Throws.InvalidOperationException.With.Message.Contains("APPIUM_URL"));
+            Assert.That(() => MobileDriverFactory.ServerUrl(Config(DefaultPlatform, "not a url", "")),
+                Throws.ArgumentException.With.Message.Contains("APPIUM_URL"));
+            Assert.That(MobileDriverFactory.ServerUrl(Config(DefaultPlatform, "http://127.0.0.1:4723", "")).Port, Is.EqualTo(4723));
+        }
+{{/if}}
+    }
+{{#if has.browserstack}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void AddsTheBrowserStackBlockFromEnvironmentCredentialsOnly() =>
+        AssertVendorBlock("browserstack", "bstack:options", "userName", "BROWSERSTACK_USERNAME");
+{{/if}}
+{{#if has.sauceLabs}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void AddsTheSauceLabsBlockFromEnvironmentCredentialsOnly() =>
+        AssertVendorBlock("sauce-labs", "sauce:options", "username", "SAUCE_USERNAME");
+{{/if}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void FindsTheLoginScreenElementsByAccessibilityId()
+    {
+        var driver = FakeDevice.Start(out var actions);
+        string[] expected =
+        [
+            $"{MobileBy.AccessibilityId("username")} type demo-user",
+            $"{MobileBy.AccessibilityId("password")} type demo-secret",
+            $"{MobileBy.AccessibilityId("login")} click",
+        ];
+
+        new LoginScreen(driver).LogIn("demo-user", "demo-secret");
+
+{{#if has.awesomeAssertions}}
+        actions.Should().Equal(expected);
+{{else if cs.xunit}}
+        Assert.Equal(expected, actions);
+{{else if cs.mstest}}
+        CollectionAssert.AreEqual(expected, actions);
+{{else}}
+        Assert.That(actions, Is.EqualTo(expected));
+{{/if}}
+    }
+
+    private static void AssertCapabilities(ICapabilities capabilities, string platform, string automation, string app)
+    {
+{{#if has.awesomeAssertions}}
+        Capability(capabilities, "platformName").Should().Be(platform);
+        Capability(capabilities, "appium:automationName").Should().Be(automation);
+        Capability(capabilities, "appium:app").Should().Be(app);
+        Capability(capabilities, "appium:newCommandTimeout").Should().Be("120", "the extra capability of MobileCapabilities is missing");
+        capabilities.HasCapability("appium:deviceName").Should().BeFalse("an empty device name must not be sent");
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Equal(platform, Capability(capabilities, "platformName")),
+            () => Assert.Equal(automation, Capability(capabilities, "appium:automationName")),
+            () => Assert.Equal(app, Capability(capabilities, "appium:app")),
+            () => Assert.Equal("120", Capability(capabilities, "appium:newCommandTimeout")),
+            () => Assert.False(capabilities.HasCapability("appium:deviceName"), "an empty device name must not be sent"));
+{{else if cs.mstest}}
+        Assert.AreEqual(platform, Capability(capabilities, "platformName"));
+        Assert.AreEqual(automation, Capability(capabilities, "appium:automationName"));
+        Assert.AreEqual(app, Capability(capabilities, "appium:app"));
+        Assert.AreEqual("120", Capability(capabilities, "appium:newCommandTimeout"), "the extra capability of MobileCapabilities is missing");
+        Assert.IsFalse(capabilities.HasCapability("appium:deviceName"), "an empty device name must not be sent");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Capability(capabilities, "platformName"), Is.EqualTo(platform));
+            Assert.That(Capability(capabilities, "appium:automationName"), Is.EqualTo(automation));
+            Assert.That(Capability(capabilities, "appium:app"), Is.EqualTo(app));
+            Assert.That(Capability(capabilities, "appium:newCommandTimeout"), Is.EqualTo("120"), "the extra capability of MobileCapabilities is missing");
+            Assert.That(capabilities.HasCapability("appium:deviceName"), Is.False, "an empty device name must not be sent");
+        }
+{{/if}}
+    }
+{{#if cs.mobileCloud}}
+
+    /// <summary>The vendor block needs both credentials and then carries them; fake values, no account is used.</summary>
+    private static void AssertVendorBlock(string cloud, string block, string userKey, string userVariable)
+    {
+        var expected = $"{userKey}=demo-user, accessKey=demo-key";
+{{#if has.awesomeAssertions}}
+        var withoutCredentials = () => MobileCapabilities.Build(CloudConfig(cloud, "", ""));
+
+        withoutCredentials.Should().Throw<InvalidOperationException>().WithMessage($"*{userVariable}*");
+        VendorBlock(MobileCapabilities.Build(CloudConfig(cloud, "demo-user", "demo-key")), block).Should().Be(expected);
+{{else if cs.xunit}}
+        var error = Assert.Throws<InvalidOperationException>(() => MobileCapabilities.Build(CloudConfig(cloud, "", "")));
+
+        Assert.Multiple(
+            () => Assert.Contains(userVariable, error.Message, StringComparison.Ordinal),
+            () => Assert.Equal(expected, VendorBlock(MobileCapabilities.Build(CloudConfig(cloud, "demo-user", "demo-key")), block)));
+{{else if cs.mstest}}
+        var error = Assert.ThrowsExactly<InvalidOperationException>(() => MobileCapabilities.Build(CloudConfig(cloud, "", "")));
+
+        Assert.Contains(userVariable, error.Message);
+        Assert.AreEqual(expected, VendorBlock(MobileCapabilities.Build(CloudConfig(cloud, "demo-user", "demo-key")), block));
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(() => MobileCapabilities.Build(CloudConfig(cloud, "", "")),
+                Throws.InvalidOperationException.With.Message.Contains(userVariable));
+            Assert.That(VendorBlock(MobileCapabilities.Build(CloudConfig(cloud, "demo-user", "demo-key")), block), Is.EqualTo(expected));
+        }
+{{/if}}
+    }
+
+    private static string? VendorBlock(AppiumOptions options, string block) =>
+        options.ToCapabilities().GetCapability(block) is IDictionary<string, object> vendor
+            ? string.Join(", ", vendor.Select(entry => $"{entry.Key}={entry.Value}"))
+            : null;
+
+    private static MobileConfig CloudConfig(string cloud, string user, string accessKey) =>
+        new(DefaultPlatform, "", "", "", "", cloud, user, accessKey);
+{{/if}}
+
+    private static string? Capability(ICapabilities capabilities, string name) => capabilities.GetCapability(name)?.ToString();
+
+    private static MobileConfig Config(string platform, string appiumUrl, string app) =>
+        new(platform, appiumUrl, app, "", ""{{#if cs.mobileCloud}}, "none", "", ""{{/if}});
+
+    /// <summary>A driver without a device: every element it finds records what the screen object asks it to do.</summary>
+    [SuppressMessage("Performance", "CA1852:Seal internal types", Justification = "DispatchProxy derives from it at run time.")]
+    private class FakeDevice : DispatchProxy
+    {
+        private readonly List<string> actions = [];
+
+        public static IWebDriver Start(out List<string> actions)
+        {
+            var driver = Create<IWebDriver, FakeDevice>();
+            actions = ((FakeDevice)(object)driver).actions;
+            return driver;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            targetMethod?.Name == nameof(ISearchContext.FindElement) && args?[0] is By locator
+                ? FakeElement.Of(locator, actions)
+                : throw new NotSupportedException($"The fake device does not support {targetMethod?.Name}.");
+    }
+
+    /// <summary>An element without a device: it records typing and clicks.</summary>
+    [SuppressMessage("Performance", "CA1852:Seal internal types", Justification = "DispatchProxy derives from it at run time.")]
+    private class FakeElement : DispatchProxy
+    {
+        private By? locator;
+        private List<string> actions = [];
+
+        public static IWebElement Of(By locator, List<string> actions)
+        {
+            var element = Create<IWebElement, FakeElement>();
+            var fake = (FakeElement)(object)element;
+            fake.locator = locator;
+            fake.actions = actions;
+            return element;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            switch (targetMethod?.Name)
+            {
+                case nameof(IWebElement.SendKeys):
+                    actions.Add($"{locator} type {args?[0]}");
+                    return null;
+                case nameof(IWebElement.Click):
+                    actions.Add($"{locator} click");
+                    return null;
+                default:
+                    throw new NotSupportedException($"The fake element does not support {targetMethod?.Name}.");
+            }
+        }
+    }
+}
+{{/if}}

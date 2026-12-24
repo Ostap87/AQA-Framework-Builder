@@ -1,0 +1,67 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reqnroll Di Nunit Playwright Multi",
+    "artifactId": "cs-reqnroll-di-nunit-playwright-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreqnrolldinunitplaywrightmulti",
+    "version": "0.1.0",
+    "description": "Reqnroll on NUnit with Microsoft.Extensions.DependencyInjection, Playwright in Chromium and Firefox, the Playwright request API and Appium for Android",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "api": [
+      "playwright-api"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "reqnroll-di"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": [],
+    "mobile": [
+      "appium-android"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 1,
+    "fullTestsMax": 1,
+    "fullRunExceedsSmoke": true
+  }
+}
