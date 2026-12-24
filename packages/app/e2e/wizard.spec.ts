@@ -9,7 +9,9 @@ import {
   navButton,
   nextButton,
   nextToProject,
+  FRESH_CATALOG_CLOCK,
   openApp,
+  STALE_CATALOG_CLOCK,
   STEP_TITLES,
   stepHeading,
   stepNav,
@@ -804,14 +806,16 @@ test('Compare options opens a table of the step options and closes it again', as
 });
 
 test('the Project step shows the complexity and the catalog freshness; old facts get a freshness badge', async ({ page }) => {
+  // Fixed clocks derived from the catalog: the real date would fail this test 90 days after the oldest verifiedAt.
+  await page.clock.setFixedTime(FRESH_CATALOG_CLOCK);
   await openApp(page);
   await navButton(page, 'Project').click();
   await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Complexity: (Lean|Moderate|Heavy) \(score \d+/);
   await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Approximate build time: about \d+ s/);
   await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('Every chosen option was verified in the last 90 days.');
 
-  // A year later every fact is past the 90-day cadence.
-  await page.clock.setFixedTime(new Date(Date.now() + 365 * 86_400_000));
+  // On the first day after the 90-day cadence of the newest fact, every fact is past it.
+  await page.clock.setFixedTime(STALE_CATALOG_CLOCK);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('of the chosen options were verified more than 90 days ago');
   await navButton(page, STEP_TITLES[0]!).click();
