@@ -4,11 +4,20 @@ import type { Catalog, I18n, Lang, Language, OptionId, SelectionIssue, Starter, 
 import { bundledCatalogs } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
 import { catalogOf } from './model/languages.ts';
-import { loadLanguageState, loadLearning, loadState, save, saveLearning } from './model/persist.ts';
+import { hasStoredState, loadLanguageState, loadLearning, loadState, save, saveLearning } from './model/persist.ts';
 import { resolution } from './model/resolution.ts';
 import type { CatalogUpdate } from './model/catalog-update.ts';
 import { openShareLink } from './model/share-open.ts';
-import { choosePreset, createReducer, differsFromDefaults, initialState, switchLanguage } from './model/state.ts';
+import {
+  choosePreset,
+  createReducer,
+  differsFromDefaults,
+  initialState,
+  PROJECT_STEP,
+  switchLanguage,
+  tutorialStep,
+  visitedSteps,
+} from './model/state.ts';
 import { isoDay, TodayContext } from './model/today.ts';
 import type { AppState } from './model/state.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
@@ -22,6 +31,7 @@ import { applyStarterWithDomain, StartersPanel } from './components/StartersPane
 import { StepNav } from './components/StepNav.tsx';
 import { StepView } from './components/StepView.tsx';
 import { TransferBar } from './components/TransferBar.tsx';
+import { TutorialPanel } from './components/TutorialPanel.tsx';
 import type { NoticeData } from './components/TransferBar.tsx';
 import './styles.css';
 
@@ -35,35 +45,50 @@ function browserLang(): Lang {
 
 const SHARE_PREFIX = '#cfg=';
 
+/** The steps opened earlier in `catalog`'s language, as saved in this browser (plan y4a). */
+const savedVisited = (catalog: Catalog): readonly StepId[] => loadLanguageState(catalog)?.visited ?? [];
+
 /**
  * Saved progress if there is any, otherwise defaults (of the first catalog: Java). The saved language wins; the browser
  * language is used when nothing (or no valid language) is saved. The saved selection's programming language picks the
  * catalog (absent: Java). A `#cfg=` share link takes precedence over the saved selection and opens on the Project step,
  * in the link's programming language; the saved state it replaced is returned as `previous` (so it can be restored),
  * and the hash itself is removed after mount.
+ *
+ * `firstVisit` (plan y4a): no learning-mode preference, nothing stored as the state, and no share link that opened.
  */
-function boot(catalogs: readonly Catalog[]): { state: AppState; notice: NoticeData | null; previous: AppState | null } {
+interface Boot {
+  state: AppState;
+  notice: NoticeData | null;
+  previous: AppState | null;
+  firstVisit: boolean;
+}
+
+function boot(catalogs: readonly Catalog[]): Boot {
   const lang = browserLang();
   const loaded = loadState(catalogs, undefined, lang);
   const base = loaded?.state ?? { ...initialState(catalogs[0]!), lang };
   const storedDropped = loaded?.dropped ?? [];
+  const firstVisit = loadLearning() === null && !hasStoredState();
   const hash = globalThis.location?.hash ?? '';
   if (hash.startsWith(SHARE_PREFIX)) {
-    const opened = openShareLink(catalogs, base, hash, loaded !== null);
+    const opened = openShareLink(catalogs, base, hash, loaded !== null, savedVisited);
     if (opened.ok) {
       return {
         state: opened.state,
         notice: { lead: 'transfer.sharedLoaded', dropped: opened.dropped },
         previous: opened.previous,
+        firstVisit: false,
       };
     }
     return {
       state: base,
       notice: { lead: 'transfer.sharedFailed', error: opened.error, dropped: storedDropped },
       previous: null,
+      firstVisit,
     };
   }
-  return { state: base, notice: storedDropped.length > 0 ? { dropped: storedDropped } : null, previous: null };
+  return { state: base, notice: storedDropped.length > 0 ? { dropped: storedDropped } : null, previous: null, firstVisit };
 }
 
 /** Removes a `#cfg=` hash from the address (without a history entry), so a reload uses saved progress. */
@@ -117,13 +142,16 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   const [day] = useState(() => today ?? isoDay(new Date()));
   const [catalogs] = useState<readonly Catalog[]>(() => given ?? (single !== undefined ? [single] : bundledCatalogs));
   // Each action runs against the catalog of the state's language; a state of another language (a switch, an import, a
-  // share link) brings its own catalog along, and the step index is kept inside that catalog's steps.
+  // share link) brings its own catalog along: the step index is kept inside that catalog's steps, and an imported
+  // selection gets the visited steps of its language (the other two bring theirs in the state).
   const reducer = useMemo(
     () => (current: AppState, action: Parameters<ReturnType<typeof createReducer>>[1]): AppState => {
       const next = createReducer(catalogOf(catalogs, current.selection))(current, action);
       if (selectionLanguage(next.selection) === selectionLanguage(current.selection)) return next;
       const target = catalogOf(catalogs, next.selection);
-      return next.stepIndex > target.steps.length ? { ...next, stepIndex: 0 } : next;
+      const stepIndex = next.stepIndex > target.steps.length ? 0 : next.stepIndex;
+      const visited = action.type === 'replaceSelection' ? (action.visited ?? []) : next.visited;
+      return { ...next, stepIndex, visited: visitedSteps(target, visited, stepIndex) };
     },
     [catalogs],
   );
@@ -141,7 +169,8 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   // Bumped on every new notice, so the live region announces a repeated, identical message again.
   const [noticeRevision, setNoticeRevision] = useState(0);
   // Learning mode (plan 5d): a UI preference of its own, not part of AppState (share links and export stay as they are).
-  const [learning, setLearningState] = useState(() => loadLearning());
+  // On for a first visit (plan y4a), else as the user left it.
+  const [learning, setLearningState] = useState(() => loadLearning() ?? initial.firstVisit);
   const setLearning = (on: boolean) => {
     setLearningState(on);
     saveLearning(on);
@@ -181,13 +210,17 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     latestState.current = state;
     save(state);
   }, [state]);
+  // The state is saved from the first render on, so a reload would look like a returning user: record the mode now.
+  useEffect(() => {
+    if (initial.firstVisit) saveLearning(true);
+  }, [initial]);
   // The share link has been read (boot); drop it from the address so a reload uses saved progress.
   useEffect(dropShareHash, []);
   // A share link pasted into this already open tab only changes the hash: open it the same way as on load.
   useEffect(() => {
     const onHashChange = () => {
       if (!location.hash.startsWith(SHARE_PREFIX)) return;
-      const opened = openShareLink(catalogs, latestState.current, location.hash, true);
+      const opened = openShareLink(catalogs, latestState.current, location.hash, true, savedVisited);
       if (opened.ok) {
         dispatch({ type: 'replaceState', state: opened.state });
         setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped }, opened.previous);
@@ -228,7 +261,14 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     if (previous === null) return;
     // The button disappears with the notice; keep focus on the step heading (moved again if the step changes).
     headingRef.current?.focus();
-    dispatch({ type: 'replaceState', state: { ...previous, lang } });
+    // Restoring brings the selection and the step back; the steps opened since in the same language stay visited.
+    const sameLanguage = selectionLanguage(previous.selection) === selectionLanguage(selection);
+    const visited = visitedSteps(
+      catalogOf(catalogs, previous.selection),
+      sameLanguage ? [...previous.visited, ...state.visited] : previous.visited,
+      previous.stepIndex,
+    );
+    dispatch({ type: 'replaceState', state: { ...previous, lang, visited } });
     setNotice({ lead: 'transfer.restored' });
   };
   /**
@@ -298,8 +338,13 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   };
   const pendingCatalog = pendingLanguage === null ? undefined : catalogs.find((c) => c.language === pendingLanguage);
   const navItems = [
-    ...shown.steps.map((s) => ({ id: s.id, title: s.title[lang] })),
-    { id: 'project', title: t('step.project') },
+    ...shown.steps.map((s) => ({
+      id: s.id,
+      title: s.title[lang],
+      // An empty step with an implicit default still uses that tool (plan y4b), so nothing is skipped there.
+      skippable: !s.required && s.implicitDefault === undefined && (selection.choices[s.id] ?? []).length === 0,
+    })),
+    { id: PROJECT_STEP, title: t('step.project') },
   ];
 
   return (
@@ -315,7 +360,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
                 selection={selection}
                 onReplace={(next) => {
                   setPendingLanguage(null);
-                  dispatch({ type: 'replaceSelection', selection: next });
+                  dispatch({ type: 'replaceSelection', selection: next, visited: savedVisited(catalogOf(catalogs, next)) });
                 }}
                 onNotice={setNotice}
               />
@@ -323,7 +368,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
               <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
             </>
           }
-          nav={<StepNav items={navItems} current={stepIndex} issues={navIssues} onGo={goTo} />}
+          nav={<StepNav items={navItems} current={stepIndex} visited={state.visited} issues={navIssues} onGo={goTo} />}
         >
           {pendingCatalog !== undefined && (
             <LanguageConfirm
@@ -367,6 +412,14 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
                 onApply={applyStarterChoice}
                 resultOf={starterResult}
               />
+              <TutorialPanel
+                catalog={shown}
+                selection={selection}
+                states={states}
+                onToggle={(stepId, optionId) => dispatch({ type: 'toggleOption', stepId, optionId })}
+                onGoToStep={goToStepId}
+                stepTitle={stepTitle}
+              />
             </>
           )}
           {step !== undefined ? (
@@ -383,6 +436,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
               learning={learning}
               selected={selectedIds}
               includeExamples={selection.project.includeExamples}
+              note={step.id === tutorialStep(catalog)?.id ? t('tutorial.sameChoice') : undefined}
             />
           ) : (
             <ProjectStep

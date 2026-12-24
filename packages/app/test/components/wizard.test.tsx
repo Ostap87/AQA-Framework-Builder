@@ -14,7 +14,8 @@ describe('wizard', () => {
   it('collapses the step list behind a "Step N of M" toggle', async () => {
     const { user } = renderWizard();
     const toggle = screen.getByRole('button', { name: /Step 1 of 6: Java version/ });
-    expect(toggle.textContent).toContain('Complete');
+    // Plan y4a: "Step 1 of 6" already says that it is the current step.
+    expect(toggle.querySelector('.step-status')).toBeNull();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.getAttribute('aria-controls')).toBe(stepNav().id);
     await user.click(toggle);
@@ -83,7 +84,7 @@ describe('wizard', () => {
   it('shows the required-empty status after clearing a required step', async () => {
     const { user } = renderWizard();
     const assertions = () => within(stepNav()).getByRole('button', { name: /Assertions/ });
-    expect(assertions().textContent).toContain('Complete');
+    expect(assertions().textContent).toContain('Not visited');
     await openStep(user, /Assertions/);
     await user.click(screen.getByRole('checkbox', { name: /AssertJ/ }));
     expect(assertions().textContent).toContain('Required, not chosen');

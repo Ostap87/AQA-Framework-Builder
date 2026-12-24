@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deriveArtifactId } from '@fb/engine';
 import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
-import { choosePreset, createReducer, DEFAULT_PROJECT, initialState } from '../../src/model/state.ts';
+import { choosePreset, createReducer, DEFAULT_PROJECT, initialState, visitedSteps } from '../../src/model/state.ts';
 import { presetCatalog, smallCatalog } from './fixtures.ts';
 
 const reduce = createReducer(smallCatalog);
@@ -116,6 +116,28 @@ describe('other actions', () => {
     const s0 = initialState(smallCatalog);
     expect(reduce(s0, { type: 'goToStep', index: 99 }).stepIndex).toBe(smallCatalog.steps.length);
     expect(reduce(s0, { type: 'goToStep', index: -4 }).stepIndex).toBe(0);
+  });
+
+  it('goToStep records every opened step once, in catalog order (plan y4a)', () => {
+    const s0 = initialState(smallCatalog);
+    expect(s0.visited).toEqual(['build']);
+    let s = reduce(s0, { type: 'goToStep', index: 99 });
+    expect(s.visited).toEqual(['build', 'project']);
+    s = reduce(s, { type: 'goToStep', index: 1 });
+    s = reduce(s, { type: 'goToStep', index: 1 });
+    expect(s.visited).toEqual(['build', 'web', 'project']);
+  });
+
+  it('a new selection of the same language and a domain keep the visited steps (plan y4a)', () => {
+    const s = reduce(initialState(smallCatalog), { type: 'goToStep', index: 2 });
+    expect(reduce(s, { type: 'replaceSelection', selection: s.selection }).visited).toEqual(s.visited);
+    const p = createReducer(presetCatalog)(initialState(presetCatalog), { type: 'goToStep', index: 2 });
+    expect(choosePreset(presetCatalog, p, 'shop').state.visited).toEqual(p.visited);
+  });
+
+  it('visitedSteps keeps known ids once, in catalog order, and always the current step', () => {
+    expect(visitedSteps(smallCatalog, ['project', 'web', 'gone', 'web', 3, null, '__proto__'], 0)).toEqual(['build', 'web', 'project']);
+    expect(visitedSteps(smallCatalog, [], 3)).toEqual(['project']);
   });
 
   it('renameModule sets and clears renames', () => {

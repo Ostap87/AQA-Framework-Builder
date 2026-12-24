@@ -18,7 +18,8 @@ const detailsOf = (container: HTMLElement) => [...container.querySelectorAll<HTM
 describe('learning mode (plan 5d)', () => {
   setupCleanWizard();
 
-  it('is off by default: no step explanation, option details closed', () => {
+  it('when off: no step explanation, option details closed', () => {
+    localStorage.setItem(LEARNING_KEY, 'off');
     const { container } = renderWizard({ catalog });
     expect(toggle().getAttribute('aria-pressed')).toBe('false');
     expect(screen.queryByText(learn.en)).toBeNull();
@@ -26,6 +27,7 @@ describe('learning mode (plan 5d)', () => {
   });
 
   it('shows the step explanation, opens every option card and remembers the choice outside the app state', async () => {
+    localStorage.setItem(LEARNING_KEY, 'off');
     const { user, container } = renderWizard({ catalog });
     await user.click(toggle());
     expect(toggle().getAttribute('aria-pressed')).toBe('true');

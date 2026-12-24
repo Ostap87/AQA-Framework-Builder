@@ -2,6 +2,7 @@ import { useContext, useId } from 'react';
 import { applyPreset } from '@fb/engine';
 import type { Catalog, PresetApplication, Selection, Starter } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
+import { TUTORIAL_STEP } from '../model/state.ts';
 
 export interface StartersPanelProps {
   starters: Starter[];
@@ -13,18 +14,25 @@ export interface StartersPanelProps {
 
 /**
  * The choices of a selection as a stable string (steps and ids sorted), to compare with a starter. An empty list (the
- * user chose nothing) differs from an absent step (the step's defaults apply).
+ * user chose nothing) differs from an absent step (the step's defaults apply). The tutorial does not count: it is chosen
+ * next to the starters and applying one keeps it (plan y4a).
  */
 function choicesKey(structure: Selection['structure'], choices: Selection['choices']): string {
   const entries = Object.entries(choices)
+    .filter(([step]) => step !== TUTORIAL_STEP)
     .map(([step, ids]) => [step, [...ids].sort()] as const)
     .sort(([a], [b]) => a.localeCompare(b));
   return JSON.stringify([structure, entries]);
 }
 
-/** The selection a starter produces: its structure and choices, the user's project, no module renames. */
+/**
+ * The selection a starter produces: its structure and choices, the user's project, no module renames. A tutorial the
+ * user has chosen stays unless the starter chooses its own (plan y4a).
+ */
 export function applyStarter(selection: Selection, starter: Starter): Selection {
   const choices = Object.fromEntries(Object.entries(starter.choices).map(([step, ids]) => [step, [...ids]]));
+  const tutorial = selection.choices[TUTORIAL_STEP] ?? [];
+  if (tutorial.length > 0 && (choices[TUTORIAL_STEP] ?? []).length === 0) choices[TUTORIAL_STEP] = [...tutorial];
   const applied: Selection = { project: selection.project, structure: starter.structure, choices };
   // A starter belongs to the selection's catalog, so its language stays (only non-Java selections carry one).
   return selection.language === undefined ? applied : { language: selection.language, ...applied };
