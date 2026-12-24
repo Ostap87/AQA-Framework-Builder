@@ -587,6 +587,15 @@ describe('databases (plan 10d)', () => {
     }
   });
 
+  it('starts no prose line of the README with a stray space (10d-int QA L2)', () => {
+    for (const name of [...combos.keys()].filter((n) => n.startsWith('cs-'))) {
+      const strays = text(gen(combo(name)), 'README.md')
+        .split('\n')
+        .filter((line) => /^ \S/.test(line));
+      expect(strays, name).toEqual([]);
+    }
+  });
+
   it('keeps the Db helpers but generates no database test without examples', () => {
     const paths = [...gen(combo('cs-db-no-examples-single')).keys()];
     expect(paths).toContain('tests/CsDbNoExamplesSingle.Tests/Db/SqlDatabase.cs');
