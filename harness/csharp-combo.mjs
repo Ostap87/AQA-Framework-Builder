@@ -137,6 +137,17 @@ export function csharpSmokeFilter(choices) {
   return (choices?.runner ?? []).includes('mstest') ? 'TestCategory=Smoke' : 'Category=Smoke';
 }
 
+/**
+ * The counted run of the Docker tests (plan 10d, R-C252): NUnit's explicit `[Category("Docker")]` tests run under a
+ * filter that names their category; xUnit v3's explicit tests also need `xUnit.Explicit=on`; MSTest's `[DockerRun]`
+ * ignores them unless RUN_DOCKER_TESTS is 1.
+ */
+export function csharpDockerRun(choices) {
+  const runner = choices?.runner ?? [];
+  if (runner.includes('mstest')) return { filter: 'TestCategory=Docker', settings: [], env: { RUN_DOCKER_TESTS: '1' } };
+  if (runner.includes('xunit-v3')) return { filter: 'Category=Docker', settings: ['xUnit.Explicit=on'], env: {} };
+  return { filter: 'Category=Docker', settings: [], env: {} };
+}
 /** The web tests drive the browser through Selenium WebDriver (plan 10b). */
 export function usesSelenium(choices) {
   return (choices?.web ?? []).includes('selenium');

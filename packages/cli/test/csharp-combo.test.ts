@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CSHARP_EXPECT_KEYS,
   csharpBrowserRuns,
+  csharpDockerRun,
   csharpExecutedTests,
   csharpExpectProblems,
   dotnetEnvironment,
@@ -95,6 +96,13 @@ describe('harness/csharp-combo.mjs', () => {
       return tree[key]!;
     };
     expect(testProjectDirs('p', list)).toEqual(['tests/A.Tests', 'tests/B.Tests']);
+  });
+
+  it('runs the Docker tests of each runner: NUnit by category, xUnit v3 with explicit tests on, MSTest with RUN_DOCKER_TESTS', () => {
+    expect(csharpDockerRun({ runner: ['nunit'] })).toEqual({ filter: 'Category=Docker', settings: [], env: {} });
+    expect(csharpDockerRun(undefined)).toEqual({ filter: 'Category=Docker', settings: [], env: {} });
+    expect(csharpDockerRun({ runner: ['xunit-v3'] })).toEqual({ filter: 'Category=Docker', settings: ['xUnit.Explicit=on'], env: {} });
+    expect(csharpDockerRun({ runner: ['mstest'] })).toEqual({ filter: 'TestCategory=Docker', settings: [], env: { RUN_DOCKER_TESTS: '1' } });
   });
 
   it('runs firefox and webkit only, and downloads them only on CI or when asked', () => {

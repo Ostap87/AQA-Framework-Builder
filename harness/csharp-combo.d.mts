@@ -23,6 +23,12 @@ export function testProjectDirs(
   projectDir: string,
   list?: (dir: string) => { name: string; isDirectory(): boolean }[],
 ): string[];
+/** The filter, run settings and extra environment of the counted run of the Docker tests of the combo's runner. */
+export function csharpDockerRun(choices: Record<string, string[]> | undefined): {
+  filter: string;
+  settings: string[];
+  env: Record<string, string>;
+};
 /** The Playwright browsers (firefox, webkit) the combo's browsers step asks the harness to install and run. */
 export function csharpBrowserRuns(choices: Record<string, string[]> | undefined): string[];
 /** Whether the harness may download Playwright browsers (CI=true or HARNESS_PLAYWRIGHT_INSTALL=1). */

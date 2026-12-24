@@ -202,9 +202,10 @@
 //   else chrome) unless BROWSER is set; their Firefox smoke run (BROWSER=firefox, Selenium Manager downloads the browser
 //   when it is missing) follows the download rule above.
 //   Plan 10d: `docker` must be set exactly when the db step has Testcontainers (its tests are explicit, in the Docker
-//   category, out of the smoke and the full run); with HARNESS_DOCKER=1 a further run filtered to the Docker category must
-//   pass and execute at least one test (none without examples); without HARNESS_DOCKER it prints that the docker run was
-//   skipped. `expect` key: docker.
+//   category, out of the smoke and the full run); with HARNESS_DOCKER=1 a further run filtered to the Docker category (per
+//   runner, csharpDockerRun: xUnit v3 adds xUnit.Explicit=on, MSTest RUN_DOCKER_TESTS=1) must pass and execute at least
+//   one test (none without examples); without HARNESS_DOCKER it prints that the docker run was skipped. `expect` key:
+//   docker.
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -213,7 +214,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
-  csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  csharpBrowserRuns, csharpExecutedTests, csharpDockerRun, csharpExpectProblems, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
@@ -1600,7 +1601,8 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   }
   if (testcontainers) {
     if (RUN_DOCKER) {
-      const docker = await countedRun('docker', { filter: 'Category=Docker' });
+      const dockerRun = csharpDockerRun(selection.choices);
+      const docker = await countedRun('docker', { filter: dockerRun.filter, settings: dockerRun.settings, runEnv: { ...env, ...dockerRun.env } });
       if (docker.failed) return docker.failed;
       counts.push(`docker: ${docker.executed} tests`);
       const runProblem = taggedRunCountProblem('docker', docker.executed, selection.project?.includeExamples !== false);
