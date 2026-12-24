@@ -6,8 +6,8 @@
     "uk": "Веб із контейнерами та інфраструктурою"
   },
   "summary": {
-    "en": "Playwright browser tests in Chromium and Firefox on pytest, plus a Dockerfile and compose.yaml, a Playwright server in Docker, a Keycloak token client and HashiCorp Vault secrets (Vault is BUSL-1.1; OpenBao is its MPL-2.0 fork). The smoke run stays local (local browsers, in-process OIDC and Vault stubs); the Playwright server, Keycloak and Vault are checked in Docker with pytest -m docker.",
-    "uk": "Браузерні тести Playwright у Chromium і Firefox на pytest, а також Dockerfile і compose.yaml, сервер Playwright у Docker, клієнт токенів Keycloak і секрети HashiCorp Vault (Vault поширюється під BUSL-1.1; OpenBao — його форк під MPL-2.0). Smoke-прогін лишається локальним (локальні браузери, заглушки OIDC і Vault у тому ж процесі); сервер Playwright, Keycloak і Vault перевіряються в Docker з pytest -m docker."
+    "en": "Playwright on pytest: web tests in Chromium and Firefox and an API client on Playwright's APIRequestContext, plus a Dockerfile and compose.yaml, a Playwright server in Docker, a Keycloak token client and HashiCorp Vault secrets (Vault is BUSL-1.1; OpenBao is its MPL-2.0 fork). The smoke run needs no Docker: the demo pages in both browsers, an API request to the demo app, and the token client and the Vault store against in-process stubs. pytest -m docker starts a Playwright server, Keycloak and Vault in containers and checks each: a remote Chromium opens the demo app, Keycloak issues tokens, a secret is written and read back.",
+    "uk": "Playwright на pytest: веб-тести в Chromium і Firefox та API-клієнт на APIRequestContext від Playwright, а також Dockerfile і compose.yaml, сервер Playwright у Docker, клієнт токенів Keycloak і секрети HashiCorp Vault (Vault поширюється під BUSL-1.1; OpenBao — його форк під MPL-2.0). Smoke-прогін не потребує Docker: демо-сторінки в обох браузерах, API-запит до демо-застосунку, а клієнт токенів і сховище Vault — на заглушках у тому ж процесі. pytest -m docker запускає в контейнерах сервер Playwright, Keycloak і Vault та перевіряє кожен: віддалений Chromium відкриває демо-застосунок, Keycloak видає токени, секрет записується і зчитується."
   },
   "harnessCombo": "py-starter-web-infrastructure-single",
   "structure": "single",
@@ -26,7 +26,9 @@
       "chrome",
       "firefox"
     ],
-    "api": [],
+    "api": [
+      "playwright-request"
+    ],
     "protocols": [],
     "db": [],
     "hardware": [],

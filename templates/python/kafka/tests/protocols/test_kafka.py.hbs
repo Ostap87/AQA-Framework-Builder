@@ -9,6 +9,7 @@ from confluent_kafka import Producer
 from testcontainers.community.kafka import KafkaContainer
 
 from {{dockerHelper.module}} import (
+    publish_port,
     require_docker,
 )
 from {{py.packages.protocols}}.protocols.kafka.kafka_client import (
@@ -47,11 +48,21 @@ def test_a_tombstone_has_no_value() -> None:
     assert from_kafka_message(KafkaMessage(b"order-1", None)) == KafkaEvent(key="order-1", value=None)
 
 
+class LocalKafkaContainer(KafkaContainer):
+    """Advertises 127.0.0.1 to the clients instead of localhost, which they may resolve to ::1: publish_port binds
+    the port to 127.0.0.1 only with a local Docker engine."""
+
+    def get_container_host_ip(self) -> str:
+        host: str = super().get_container_host_ip()
+        return "127.0.0.1" if host == "localhost" else host
+
+
 @pytest.fixture(scope="module")
 def bootstrap_servers() -> Iterator[str]:
     require_docker()
     # The first run pulls the image.
-    with KafkaContainer(KAFKA_IMAGE).with_kraft() as broker:
+    broker = LocalKafkaContainer(KAFKA_IMAGE).with_kraft()
+    with publish_port(broker, broker.port):
         yield broker.get_bootstrap_server()
 
 

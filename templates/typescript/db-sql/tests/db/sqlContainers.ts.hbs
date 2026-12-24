@@ -16,6 +16,7 @@ import { OracleDbContainer } from '@testcontainers/oraclefree';
 {{#if has.postgresql}}
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 {{/if}}
+{{fitImport "localContainer" "src/docker/localContainer.ts"}}
 
 {{#if has.postgresql}}
 const POSTGRES_IMAGE = 'postgres:17-alpine';
@@ -64,7 +65,7 @@ export const POSTGRESQL: SqlContainer = {
   name: 'PostgreSQL',
   duplicateError: /duplicate key value violates unique constraint/,
   start: async () => {
-    const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
+    const container = await localContainer(PostgreSqlContainer, POSTGRES_IMAGE).start();
     return started(container.getConnectionUri(), container);
   },
 };
@@ -75,7 +76,7 @@ export const MYSQL: SqlContainer = {
   name: 'MySQL',
   duplicateError: /Duplicate entry/,
   start: async () => {
-    const container = await new MySqlContainer(MYSQL_IMAGE).start();
+    const container = await localContainer(MySqlContainer, MYSQL_IMAGE).start();
     // MySQL 8 authenticates with caching_sha2_password; without TLS the client needs the server's public key.
     return started(`${container.getConnectionUri()}?allowPublicKeyRetrieval=true`, container);
   },
@@ -87,7 +88,7 @@ export const MARIADB: SqlContainer = {
   name: 'MariaDB',
   duplicateError: /Duplicate entry/,
   start: async () => {
-    const container = await new MariaDbContainer(MARIADB_IMAGE).start();
+    const container = await localContainer(MariaDbContainer, MARIADB_IMAGE).start();
     return started(container.getConnectionUri(), container);
   },
 };
@@ -98,7 +99,7 @@ export const MSSQL: SqlContainer = {
   name: 'SQL Server',
   duplicateError: /Violation of UNIQUE KEY constraint/,
   start: async () => {
-    const container = await new MSSQLServerContainer(MSSQL_IMAGE).acceptLicense().start();
+    const container = await localContainer(MSSQLServerContainer, MSSQL_IMAGE).acceptLicense().start();
     const password = encodeURIComponent(container.getPassword());
     const host = `${container.getHost()}:${container.getPort()}`;
     // The test server has no trusted certificate; a shared server should keep TLS on.
@@ -115,7 +116,7 @@ export const ORACLE: SqlContainer = {
   name: 'Oracle',
   duplicateError: /ORA-00001/,
   start: async () => {
-    const container = await new OracleDbContainer(ORACLE_IMAGE).start();
+    const container = await localContainer(OracleDbContainer, ORACLE_IMAGE).start();
     const password = encodeURIComponent(container.getPassword());
     const host = `${container.getHost()}:${container.getPort()}`;
     return started(`oracle://${container.getUsername()}:${password}@${host}/${container.getDatabase()}`, container);

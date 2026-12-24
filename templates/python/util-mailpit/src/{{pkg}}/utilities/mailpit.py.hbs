@@ -15,6 +15,8 @@ from typing import Any
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import HttpWaitStrategy
 
+{{pyImport dockerHelper.module "container_host, container_url, publish_port"}}
+
 MAILPIT_IMAGE = "axllent/mailpit:v1.35.1"
 _SMTP_PORT = 1025
 _HTTP_PORT = 8025
@@ -149,15 +151,10 @@ class MailpitServer:
 @contextmanager
 def start_mailpit() -> Iterator[MailpitServer]:
     """Starts Mailpit in a container (the first start pulls the image) and removes it afterwards."""
-    container = (
-        DockerContainer(MAILPIT_IMAGE)
-        .with_exposed_ports(_SMTP_PORT, _HTTP_PORT)
-        .waiting_for(HttpWaitStrategy(_HTTP_PORT, "/readyz"))
-    )
-    with container:
-        host = container.get_container_host_ip()
+    container = DockerContainer(MAILPIT_IMAGE).waiting_for(HttpWaitStrategy(_HTTP_PORT, "/readyz"))
+    with publish_port(publish_port(container, _SMTP_PORT), _HTTP_PORT):
         yield MailpitServer(
-            host,
+            container_host(container),
             container.get_exposed_port(_SMTP_PORT),
-            MailpitClient(f"http://{host}:{container.get_exposed_port(_HTTP_PORT)}"),
+            MailpitClient(container_url(container, _HTTP_PORT)),
         )
