@@ -235,10 +235,14 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
         expect(all, `${name}: tests/${entry}`).toContainEqual(expect.stringMatching(new RegExp(`^tests/${entry}`)));
       }
     }
+    const webOnly = text(gen(withChoices('ts-starter-web-infrastructure-single', { api: [] })), 'README.md');
+    expect(webOnly).toContain('and the web examples run against it.');
+    expect(webOnly).toContain('specs (*.spec.ts): web/, config.spec.ts\n');
+    expect(webOnly).toContain('Put page objects in `src/pages` and specs in `tests/`.');
     const starter = text(gen(combo('ts-starter-web-infrastructure-single')), 'README.md');
-    expect(starter).toContain('and the web examples run against it.');
-    expect(starter).toContain('specs (*.spec.ts): web/, config.spec.ts\n');
-    expect(starter).toContain('Put page objects in `src/pages` and specs in `tests/`.');
+    expect(starter).toContain('and the web and API examples run against it.');
+    expect(starter).toContain('specs (*.spec.ts): web/, api/, config.spec.ts\n');
+    expect(starter).toContain('Put page objects in `src/pages`, API clients in `src/api` and specs in `tests/`.');
     expect(starter).toContain(
       '`VAULT_NAMESPACE`). `docker compose --profile secrets up -d` starts a dev server.\n\nThe smoke tests use',
     );
