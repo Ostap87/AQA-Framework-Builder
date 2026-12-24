@@ -1,0 +1,98 @@
+{{#if cs.mobileCloud}}
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using OpenQA.Selenium;
+
+namespace {{cs.name}}.Mobile;
+
+/// <summary>
+/// Reports a test's result to the device cloud, so that its dashboard shows passed or failed rather than only that the
+/// session ended:{{#if has.browserstack}} BrowserStack's setSessionStatus{{#if has.sauceLabs}},{{/if}}{{/if}}{{#if has.sauceLabs}} Sauce Labs' sauce:job-result (with the reason as sauce:context){{/if}}. Opt-in with
+/// MOBILE_CLOUD_STATUS=1; without it, or with MOBILE_CLOUD=none, nothing is sent. The reason is sanitized first: one
+/// line, at most 256 characters, without the cloud credentials or the user info of a URL.
+/// </summary>
+public static partial class MobileCloudStatus
+{
+    /// <summary>The longest reason sent; a longer one is cut.</summary>
+    private const int MaxReasonLength = 256;
+
+    /// <summary>Sends the result when MOBILE_CLOUD_STATUS=1; a failure to send it is ignored (best effort).</summary>
+    public static void Report(IJavaScriptExecutor driver, MobileConfig config, bool passed, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(driver);
+        if (!MobileConfig.CloudStatusEnabled)
+        {
+            return;
+        }
+        foreach (var script in Scripts(config, passed, reason))
+        {
+            try
+            {
+                driver.ExecuteScript(script);
+            }
+            catch (WebDriverException)
+            {
+                // The status is a convenience: it never fails the test or hides its own result.
+            }
+        }
+    }
+
+    /// <summary>The scripts that report the result to the device cloud of <paramref name="config"/>; none for none.</summary>
+    public static IReadOnlyList<string> Scripts(MobileConfig config, bool passed, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        var status = passed ? "passed" : "failed";
+        var safeReason = Sanitize(reason, config);
+        var scripts = new List<string>();
+        switch (config.Cloud)
+        {
+{{#if has.browserstack}}
+            case "browserstack":
+                var command = new { action = "setSessionStatus", arguments = new { status, reason = safeReason } };
+                scripts.Add("browserstack_executor: " + JsonSerializer.Serialize(command));
+                break;
+{{/if}}
+{{#if has.sauceLabs}}
+            case "sauce-labs":
+                if (safeReason.Length > 0)
+                {
+                    scripts.Add("sauce:context=" + safeReason);
+                }
+                scripts.Add("sauce:job-result=" + status);
+                break;
+{{/if}}
+            default:
+                break;
+        }
+        return scripts;
+    }
+
+    /// <summary>
+    /// <paramref name="reason"/> as one line of at most 256 characters, without control characters, the cloud
+    /// credentials of <paramref name="config"/> or the user info of a URL (user:key@host).
+    /// </summary>
+    public static string Sanitize(string? reason, MobileConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        var builder = new StringBuilder(reason?.Length ?? 0);
+        foreach (var character in reason ?? "")
+        {
+            builder.Append(char.IsControl(character) ? ' ' : character);
+        }
+        var text = UrlUserInfo().Replace(builder.ToString(), "");
+        foreach (var secret in new[] { config.CloudAccessKey, config.CloudUser })
+        {
+            if (secret.Length > 0)
+            {
+                text = text.Replace(secret, "***", StringComparison.Ordinal);
+            }
+        }
+        text = text.Trim();
+        return text.Length <= MaxReasonLength ? text : text[..MaxReasonLength];
+    }
+
+    [GeneratedRegex(@"(?<=://)[^/\s@]+@")]
+    private static partial Regex UrlUserInfo();
+}
+{{/if}}

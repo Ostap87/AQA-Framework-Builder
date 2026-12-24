@@ -1,3 +1,4 @@
+using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 {{#if has.appiumAndroid}}
 using OpenQA.Selenium.Appium.Android;
@@ -37,11 +38,27 @@ public static class MobileDriverFactory
 {{/if}}
             _ => throw new ArgumentException($"Unsupported mobile platform \"{config.Platform}\"", nameof(config)),
         };
-        driver.Manage().Timeouts().ImplicitWait = ElementTimeout;
+        try
+        {
+            driver.Manage().Timeouts().ImplicitWait = ElementTimeout;
+        }
+        catch
+        {
+            // The session is open already (on a device cloud it is billed): end it, then report the original error.
+            QuietlyQuit(driver);
+            throw;
+        }
         return driver;
     }
 
-    /// <summary>The Appium server URL; fails with a message naming APPIUM_URL when it is missing or invalid.</summary>
+    /// <summary>
+    /// The Appium server URL. It fails with a message naming APPIUM_URL, never showing the URL itself, when the URL is
+    /// missing, not an absolute http(s) URL or carries credentials (user:key@host): those belong in environment variables.
+{{#if cs.mobileCloud}}
+    /// With a device cloud (MOBILE_CLOUD), the credentials go to that host only: it must be an https URL of the vendor
+    /// (*.browserstack.com for BrowserStack, ondemand.*.saucelabs.com for Sauce Labs).
+{{/if}}
+    /// </summary>
     public static Uri ServerUrl(MobileConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -51,8 +68,62 @@ public static class MobileDriverFactory
                 "APPIUM_URL is not set: start an Appium server (for example http://127.0.0.1:4723) or use a device cloud hub, "
                 + "and set the environment variable APPIUM_URL.");
         }
-        return Uri.TryCreate(config.AppiumUrl, UriKind.Absolute, out var server) && server.Scheme is "http" or "https"
-            ? server
-            : throw new ArgumentException($"Invalid APPIUM_URL \"{config.AppiumUrl}\": use an http(s) URL", nameof(config));
+        if (!Uri.TryCreate(config.AppiumUrl, UriKind.Absolute, out var server) || server.Scheme is not ("http" or "https"))
+        {
+            throw new ArgumentException("APPIUM_URL is not an absolute http(s) URL (its value is not shown).", nameof(config));
+        }
+        if (server.UserInfo.Length > 0)
+        {
+            throw new ArgumentException(
+                "APPIUM_URL must not contain credentials (user:key@host; the URL is not shown): "
+                + "set them in the environment variables instead, see the README, section \"Mobile tests\".", nameof(config));
+        }
+{{#if cs.mobileCloud}}
+        CheckCloudHost(config.Cloud, server);
+{{/if}}
+        return server;
+    }
+{{#if cs.mobileCloud}}
+
+    /// <summary>Sends the device cloud credentials only over https and only to the vendor's own hosts.</summary>
+    private static void CheckCloudHost(string cloud, Uri server)
+    {
+        if (cloud == "none")
+        {
+            return;
+        }
+        var host = server.IdnHost;
+        var allowed = cloud switch
+        {
+{{#if has.browserstack}}
+            "browserstack" => host.EndsWith(".browserstack.com", StringComparison.OrdinalIgnoreCase),
+{{/if}}
+{{#if has.sauceLabs}}
+            "sauce-labs" => host.StartsWith("ondemand.", StringComparison.OrdinalIgnoreCase)
+                && host.EndsWith(".saucelabs.com", StringComparison.OrdinalIgnoreCase),
+{{/if}}
+            _ => throw new ArgumentException(
+                $"Unsupported device cloud \"{cloud}\" (MOBILE_CLOUD): use none{{#if has.browserstack}} or browserstack{{/if}}{{#if has.sauceLabs}} or sauce-labs{{/if}}", nameof(cloud)),
+        };
+        if (!allowed || server.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new ArgumentException(
+                $"APPIUM_URL must be an https URL of the {cloud} hub (host {host} is not one): the device cloud credentials are "
+                + "sent to that host only. See the README, section \"Mobile tests\", for the hub URLs.", nameof(server));
+        }
+    }
+{{/if}}
+
+    /// <summary>Ends a session whose set-up failed; a failure here must not hide the error that made it fail.</summary>
+    private static void QuietlyQuit(AppiumDriver driver)
+    {
+        try
+        {
+            driver.Dispose();
+        }
+        catch (Exception e) when (e is WebDriverException or HttpRequestException or InvalidOperationException)
+        {
+            // The session may be gone already; the set-up error is the one to report.
+        }
     }
 }

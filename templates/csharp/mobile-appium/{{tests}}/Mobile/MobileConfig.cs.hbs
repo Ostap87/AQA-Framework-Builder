@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace {{cs.name}}.Mobile;
 
 /// <summary>
@@ -30,6 +32,42 @@ public sealed record MobileConfig(
 {
     /// <summary>Whether an Appium server (or a device cloud hub) is configured, so that the device tests can run.</summary>
     public bool HasAppiumServer => AppiumUrl.Length > 0;
+
+    /// <summary>
+    /// Whether the device tests may start a session (RUN_MOBILE=1): a set APPIUM_URL alone never makes a plain
+    /// dotnet test open a device or a paid device cloud session.
+    /// </summary>
+    public static bool DeviceTestsEnabled => Environment.GetEnvironmentVariable("RUN_MOBILE")?.Trim() == "1";
+{{#if cs.mobileCloud}}
+
+    /// <summary>Whether the device tests report their result to the device cloud (MOBILE_CLOUD_STATUS=1).</summary>
+    public static bool CloudStatusEnabled => Environment.GetEnvironmentVariable("MOBILE_CLOUD_STATUS")?.Trim() == "1";
+{{/if}}
+
+    /// <summary>
+    /// <paramref name="url"/> without what may carry a secret (user info, query, fragment): scheme, host, port and path
+    /// only, or a placeholder when it is not an absolute URL. Safe to show in messages and logs.
+    /// </summary>
+    public static string Redacted(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var parsed) && parsed.Scheme is "http" or "https"
+            ? parsed.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped)
+            : url.Length == 0 ? "" : "(not an http(s) URL)";
+
+    /// <summary>Keeps the hub URL's secrets and the device cloud credentials out of ToString, logs and test output.</summary>
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Platform = ").Append(Platform)
+            .Append(", AppiumUrl = ").Append(Redacted(AppiumUrl))
+            .Append(", App = ").Append(App)
+            .Append(", DeviceName = ").Append(DeviceName)
+            .Append(", PlatformVersion = ").Append(PlatformVersion);
+{{#if cs.mobileCloud}}
+        builder.Append(", Cloud = ").Append(Cloud)
+            .Append(", CloudUser = ").Append(CloudUser.Length > 0 ? "***" : "")
+            .Append(", CloudAccessKey = ").Append(CloudAccessKey.Length > 0 ? "***" : "");
+{{/if}}
+        return true;
+    }
 
     /// <summary>The settings of this run, from the environment variables.</summary>
     public static MobileConfig FromEnvironment()

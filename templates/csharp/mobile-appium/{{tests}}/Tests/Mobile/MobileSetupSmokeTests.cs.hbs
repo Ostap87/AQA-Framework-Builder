@@ -17,9 +17,9 @@ namespace {{cs.name}}.Tests.Mobile;
 
 /// <summary>
 /// Checks the mobile set-up without a device or an Appium server: the configuration loads, the capabilities are built,
-/// a missing APPIUM_URL fails with a clear message and the screen objects find their elements. The screen object runs
+/// a missing or unsafe APPIUM_URL fails with a clear message that shows no secret and the screen objects find their elements. The screen object runs
 /// against a fake driver that records what would be sent to the device. Real sessions run in
-/// <see cref="MobileSessionDeviceTests"/> (with an Appium server at APPIUM_URL).
+/// <see cref="MobileSessionDeviceTests"/> (opt-in: RUN_MOBILE=1 and an Appium server at APPIUM_URL).
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
@@ -139,7 +139,92 @@ public sealed class MobileSetupSmokeTests
         }
 {{/if}}
     }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void KeepsSecretsOutOfErrorsAndToString()
+    {
+        const string secret = "demo-secret-key";
+        var withCredentials = Config(DefaultPlatform, $"https://demo-user:{secret}@hub.example.com/wd/hub?key={secret}", "");
+        var notAUrl = Config(DefaultPlatform, $"{secret} is not a URL", "");
+        string[] errors =
+        [
+            ErrorOf<ArgumentException>(() => MobileDriverFactory.ServerUrl(withCredentials)),
+            ErrorOf<ArgumentException>(() => MobileDriverFactory.ServerUrl(notAUrl)),
+        ];
+        string[] texts =
+        [
+            .. errors,
+            withCredentials.ToString(),
+            notAUrl.ToString(),
+{{#if cs.mobileCloud}}
+            new MobileConfig(DefaultPlatform, "", "", "", "", "none", "demo-user", secret).ToString(),
+{{/if}}
+        ];
+
+        AssertAllContain(errors, "APPIUM_URL");
+        AssertNoneContains(texts, secret);
+        AssertNoneContains(texts, "demo-user");
+    }
 {{#if has.browserstack}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void SendsBrowserStackCredentialsOnlyToItsHubOverHttps() =>
+        AssertCloudHub("browserstack", "https://hub-cloud.browserstack.com/wd/hub",
+            "http://hub-cloud.browserstack.com/wd/hub", "https://browserstack.com.example.org/wd/hub",
+            "https://hub.example.org/wd/hub?host=hub-cloud.browserstack.com");
+{{/if}}
+{{#if has.sauceLabs}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void SendsSauceLabsCredentialsOnlyToItsHubOverHttps() =>
+        AssertCloudHub("sauce-labs", "https://ondemand.eu-central-1.saucelabs.com:443/wd/hub",
+            "http://ondemand.us-west-1.saucelabs.com/wd/hub", "https://ondemand.saucelabs.com.example.org/wd/hub",
+            "https://api.us-west-1.saucelabs.com/wd/hub");
+{{/if}}
+{{#if cs.mobileCloud}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void ReportsTheCloudStatusWithASanitizedReason()
+    {
+        var config = new MobileConfig(DefaultPlatform, "", "", "", "", {{#if has.browserstack}}"browserstack"{{else}}"sauce-labs"{{/if}}, "demo-user", "demo-secret-key");
+        var reason = "Login failed\nfor demo-user (demo-secret-key) at https://someone:hunter2@hub.example.com/wd/hub "
+            + new string('x', 400);
+
+        var scripts = MobileCloudStatus.Scripts(config, false, reason);
+
+        AssertAllContain([string.Join(" ", scripts)], {{#if has.browserstack}}"\"status\":\"failed\""{{else}}"sauce:job-result=failed"{{/if}});
+        AssertNoneContains(scripts, "demo-secret-key");
+        AssertNoneContains(scripts, "demo-user");
+        AssertNoneContains(scripts, "hunter2");
+        AssertNoneContains(scripts, "\n");
+        AssertNoneContains(scripts, "\\n");
+{{#if has.awesomeAssertions}}
+        MobileCloudStatus.Sanitize(reason, config).Should().HaveLength(256, "a long reason is cut");
+{{else if cs.xunit}}
+        Assert.Equal(256, MobileCloudStatus.Sanitize(reason, config).Length);
+{{else if cs.mstest}}
+        Assert.AreEqual(256, MobileCloudStatus.Sanitize(reason, config).Length, "a long reason is cut");
+{{else}}
+        Assert.That(MobileCloudStatus.Sanitize(reason, config), Has.Length.EqualTo(256), "a long reason is cut");
+{{/if}}
+    }
+{{/if}}{{#if has.browserstack}}
 
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
@@ -261,6 +346,68 @@ public sealed class MobileSetupSmokeTests
         new(DefaultPlatform, "", "", "", "", cloud, user, accessKey);
 {{/if}}
 
+{{#if cs.mobileCloud}}
+
+    /// <summary>The hub of the cloud is accepted; http and other hosts are rejected before any credential is sent.</summary>
+    private static void AssertCloudHub(string cloud, string hub, params string[] rejected)
+    {
+        string[] errors = [.. rejected.Select(url => ErrorOf<ArgumentException>(() => MobileDriverFactory.ServerUrl(CloudHub(cloud, url))))];
+        var accepted = MobileDriverFactory.ServerUrl(CloudHub(cloud, hub)).Host;
+
+        AssertAllContain(errors, "https URL of the " + cloud + " hub");
+        AssertAllContain([accepted], new Uri(hub).Host);
+    }
+
+    private static MobileConfig CloudHub(string cloud, string hub) =>
+        new(DefaultPlatform, hub, "", "", "", cloud, "demo-user", "demo-key");
+{{/if}}
+
+    /// <summary>The message of the <typeparamref name="TException"/> that <paramref name="action"/> throws.</summary>
+    private static string ErrorOf<TException>(Action action)
+        where TException : Exception
+    {
+{{#if has.awesomeAssertions}}
+        return action.Should().Throw<TException>().Which.Message;
+{{else if cs.xunit}}
+        return Assert.Throws<TException>(action).Message;
+{{else if cs.mstest}}
+        return Assert.ThrowsExactly<TException>(action).Message;
+{{else}}
+        return Assert.Throws<TException>(() => action())?.Message ?? "";
+{{/if}}
+    }
+
+    private static void AssertAllContain(IEnumerable<string> texts, string fragment)
+    {
+{{#if has.awesomeAssertions}}
+        texts.Should().OnlyContain(text => text.Contains(fragment, StringComparison.Ordinal));
+{{else if cs.xunit}}
+        Assert.All(texts, text => Assert.Contains(fragment, text, StringComparison.Ordinal));
+{{else if cs.mstest}}
+        foreach (var text in texts)
+        {
+            Assert.Contains(fragment, text);
+        }
+{{else}}
+        Assert.That(texts, Has.All.Contains(fragment));
+{{/if}}
+    }
+
+    private static void AssertNoneContains(IEnumerable<string> texts, string fragment)
+    {
+{{#if has.awesomeAssertions}}
+        texts.Should().NotContain(text => text.Contains(fragment, StringComparison.Ordinal), "\"{0}\" must not show", fragment);
+{{else if cs.xunit}}
+        Assert.All(texts, text => Assert.DoesNotContain(fragment, text, StringComparison.Ordinal));
+{{else if cs.mstest}}
+        foreach (var text in texts)
+        {
+            Assert.DoesNotContain(fragment, text);
+        }
+{{else}}
+        Assert.That(texts, Has.None.Contains(fragment));
+{{/if}}
+    }
     private static string? Capability(ICapabilities capabilities, string name) => capabilities.GetCapability(name)?.ToString();
 
     private static MobileConfig Config(string platform, string appiumUrl, string app) =>
