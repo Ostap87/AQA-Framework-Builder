@@ -694,7 +694,7 @@ describe('databases (plan 10d)', () => {
     }
   });
 
-  it('writes .env.example with DotNetEnv only, listing the keys of the chosen options commented out and empty (10d expert round 3)', () => {
+  it('writes .env.example with DotNetEnv and a database only, listing the keys of the chosen options commented out and empty (10d expert round 3, R-C271)', () => {
     const base = combo('cs-db-sqlite-ado-single');
     const example = (db: string[], config: string[]): string | undefined => {
       const files = gen({ ...base, choices: { ...base.choices, db, config } });
@@ -713,9 +713,14 @@ describe('databases (plan 10d)', () => {
     expect(db).toContain('# The database under test: postgresql, sqlite (default postgresql)');
     expect(db).toContain('#   postgresql: Host=localhost;Port=5432;Database=tests;Username=tests;Password=<password>\n#   sqlite: Data Source=tests.db\n');
     expect(db).not.toMatch(/mssql|oracle|mysql|BASEURL/);
-    const web = text(gen(combo('cs-defaults-single')), '.env.example');
-    expect(keys(web)).toEqual(['ENV=', 'TEST_BASEURL=', 'TEST_LOCALE=', 'TEST_VIEWPORTWIDTH=', 'TEST_VIEWPORTHEIGHT=']);
-    expect(web).not.toMatch(/TEST_DB|MONGO|REDIS/);
+    const redisOnly = example(['redis'], ['dotnetenv']);
+    expect(keys(redisOnly)).toEqual(['ENV=', 'TEST_REDISCONNECTIONSTRING=']);
+    // Without a database the C# output stays as on main (R-C271): no .env.example, also with DotNetEnv.
+    expect(gen(combo('cs-defaults-single')).has('.env.example')).toBe(false);
+    const web = gen({ ...combo('cs-defaults-single'), choices: { ...combo('cs-defaults-single').choices, db: ['ado-net', 'postgresql'], config: ['dotnetenv'] } });
+    expect(keys(text(web, '.env.example'))).toEqual([
+      'ENV=', 'TEST_BASEURL=', 'TEST_LOCALE=', 'TEST_VIEWPORTWIDTH=', 'TEST_VIEWPORTHEIGHT=', 'TEST_DBPROVIDER=', 'TEST_DBCONNECTIONSTRING=',
+    ]);
   });
 });
 
