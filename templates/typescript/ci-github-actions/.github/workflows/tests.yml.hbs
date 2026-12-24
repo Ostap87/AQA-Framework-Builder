@@ -49,6 +49,8 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
@@ -297,6 +299,8 @@ jobs:
   sonar:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     env:
       SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
       SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
@@ -372,6 +376,9 @@ jobs:
   nonfunctional:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours; the non-functional checks get an hour, like the
+    # whole Jenkins pipeline.
+    timeout-minutes: 60
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
 {{#if (or has.lighthouse has.artillery)}}
@@ -521,6 +528,8 @@ jobs:
   visual:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble
     env:

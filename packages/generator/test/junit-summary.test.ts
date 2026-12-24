@@ -19,14 +19,18 @@ const RERUN_FIXTURE = join(import.meta.dirname, 'fixtures', 'junit', 'pytest-rer
 
 type Step = { name?: string; 'continue-on-error'?: boolean; env?: Record<string, string>; run?: string };
 
-async function summaryStep(language: string, combo: string): Promise<Step> {
+async function workflowOf(language: string, combo: string): Promise<{ jobs: Record<string, { steps?: Step[]; uses?: string; 'timeout-minutes'?: number }> }> {
   const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', language));
   const parsed = parseSelectionDocument(readFileSync(join(ROOT, 'harness', 'combos', `${combo}.json`), 'utf8'));
   if (!parsed.ok) throw new Error(`${combo}: ${parsed.error.en}`);
   const tree = generate(resolve(catalog, parsed.selection), fsTemplateSource(join(ROOT, 'templates', language)), META);
   const content = tree.get('.github/workflows/tests.yml')?.content;
   if (typeof content !== 'string') throw new Error(`${combo}: no tests.yml`);
-  const jobs = Object.values(parse(content).jobs as Record<string, { steps?: Step[] }>);
+  return parse(content);
+}
+
+async function summaryStep(language: string, combo: string): Promise<Step> {
+  const jobs = Object.values((await workflowOf(language, combo)).jobs);
   const steps = jobs.flatMap((job) => job.steps ?? []).filter((step) => step.name === 'Summarise the test results');
   expect(steps, combo).toHaveLength(1);
   return steps[0]!;
@@ -61,6 +65,22 @@ function summarise(files: Record<string, string | null>, env: Record<string, str
 }
 
 const report = (cases: string) => `<?xml version="1.0" encoding="UTF-8"?><testsuite name="s">${cases}</testsuite>`;
+
+describe('GitHub Actions job timeouts (C-4, N-12)', () => {
+  it.each([
+    ['java', 'gradle-nf-all-selenium-junit6-single', { tests: 30, quality: 30, nonfunctional: 60, docker: 30 }],
+    ['java', 'infra-cucumber-sauce-oidc-aws-junit6-single', { sonar: 30 }],
+    ['typescript', 'ts-nf-a11y-visual-single', { tests: 30, nonfunctional: 60, visual: 30 }],
+    ['typescript', 'ts-quality-sonar-gitleaks-dependabot-single', { sonar: 30, secrets: 10 }],
+    ['python', 'py-nonfunctional-quality-single', { tests: 30, nonfunctional: 60, sonar: 30, secrets: 10, docker: 30 }],
+    ['python', 'py-9e-uv-assertions-data-files-xray-single', { 'tms-upload': 30 }],
+    ['csharp', 'cs-defaults-single', { tests: 30, secrets: 10 }],
+  ] as const)('%s %s: every job stops before GitHub\'s six hours', async (language, combo, expected) => {
+    const { jobs } = await workflowOf(language, combo);
+    for (const [name, minutes] of Object.entries(expected)) expect(jobs[name]?.['timeout-minutes'], `${combo} ${name}`).toBe(minutes);
+    for (const [name, job] of Object.entries(jobs)) if (!job.uses) expect(job['timeout-minutes'], `${combo} ${name}`).toBeGreaterThan(0);
+  });
+});
 
 describe('GitHub Actions test summary (C-6)', () => {
   it.each([

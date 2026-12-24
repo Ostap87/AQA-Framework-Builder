@@ -44,6 +44,8 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
 {{#if (or has.xray has.zephyrScale has.testrail)}}
     outputs:
       # success when the JUnit report was uploaded for the tms-upload job.
@@ -232,6 +234,8 @@ jobs:
     needs: tests
     if: $\{{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.tests.outputs.junit == 'success' }}
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     permissions: {}
     env:
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
@@ -330,6 +334,9 @@ jobs:
   nonfunctional:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours; the non-functional checks get an hour, like the
+    # whole Jenkins pipeline.
+    timeout-minutes: 60
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
     steps:
@@ -387,6 +394,8 @@ jobs:
   sonar:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     # HAS_SONAR tells the steps whether the secret exists; the token itself reaches only the analysis step.
     env:
       HAS_SONAR: $\{{ secrets.SONAR_TOKEN != '' }}

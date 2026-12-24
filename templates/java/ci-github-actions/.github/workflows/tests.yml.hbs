@@ -36,6 +36,8 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
 {{#if has.browserMatrix}}
     # One job per browser; the BROWSER_NAME variable overrides the browser.name key of the configuration.
     strategy:
@@ -255,6 +257,8 @@ jobs:
   quality:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -279,6 +283,8 @@ jobs:
   sonar:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     env:
       SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
       SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
@@ -342,6 +348,9 @@ jobs:
   nonfunctional:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours; the non-functional checks get an hour, like the
+    # whole Jenkins pipeline.
+    timeout-minutes: 60
 {{#if has.dependencyCheck}}
     env:
       # Dependency-Check runs only when NVD_API_KEY is set (a free key from https://nvd.nist.gov/developers/request-an-api-key);
