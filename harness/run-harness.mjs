@@ -211,7 +211,7 @@ import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
+import { basename, delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
@@ -1516,13 +1516,15 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   if (restored) return restored;
   const restoreSeconds = Number(((performance.now() - restoreStarted) / 1000).toFixed(1));
   // Licence policy (section 2): every package of the resolved graph of every test project.
+  const licenceCounts = [];
   for (const dir of testDirs) {
     const assets = JSON.parse(readFileSync(join(projectDir, dir, 'obj', 'project.assets.json'), 'utf8'));
     const audit = auditAssets(assets, assetsPackagesFolder(assets), tfm);
     appendLog(logPath, `> nuget-licence-audit ${dir}\n${audit.packages.map((p) => `${p.problem ? 'DENY' : 'ok  '} ${p.id} ${p.version}: ${p.licence}`).join('\n')}\n`);
     if (audit.problems.length > 0) return fail(`licence audit: ${audit.problems.join('; ')}`);
-    counts.push(`licences: ${audit.packages.length} packages allowed`);
+    licenceCounts.push(testDirs.length > 1 ? `${basename(dir)} ${audit.packages.length}` : `${audit.packages.length}`);
   }
+  counts.push(`licences: ${licenceCounts.join(', ')} packages allowed`);
   const built = await exec(dotnetBuildArgs(), 'dotnet build -warnaserror');
   if (built) return built;
   const formatted = await exec(['format', '--verify-no-changes', '--no-restore'], 'dotnet format --verify-no-changes');
