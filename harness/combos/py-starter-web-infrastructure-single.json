@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pystarterwebinfrastructuresingle",
     "version": "0.1.0",
-    "description": "Starter web-infrastructure: Playwright browser tests in Chromium and Firefox with Docker, a Playwright server, Keycloak and HashiCorp Vault (BUSL-1.1) as one uv project on Python 3.14",
+    "description": "Starter web-infrastructure: Playwright web tests in Chromium and Firefox and API tests with Docker, a Playwright server, Keycloak and HashiCorp Vault (BUSL-1.1) as one uv project on Python 3.14",
     "environments": [
       "dev",
       "stage"
@@ -29,7 +29,9 @@
       "chrome",
       "firefox"
     ],
-    "api": [],
+    "api": [
+      "playwright-request"
+    ],
     "protocols": [],
     "db": [],
     "hardware": [],
@@ -60,10 +62,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 116,
-    "smokeTestsMax": 116,
-    "fullTestsMin": 119,
-    "fullTestsMax": 119,
+    "smokeTestsMin": 119,
+    "smokeTestsMax": 119,
+    "fullTestsMin": 126,
+    "fullTestsMax": 126,
     "fullRunExceedsSmoke": true,
     "docker": true
   }

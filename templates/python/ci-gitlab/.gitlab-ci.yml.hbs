@@ -1,4 +1,4 @@
-# GitLab CI/CD pipeline for {{project.name}}; the jobs run in {{py.pm.ci.imageText}}.
+# GitLab CI/CD pipeline for {{commentText project.name}}; the jobs run in {{py.pm.ci.imageText}}.
 # - merge requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)

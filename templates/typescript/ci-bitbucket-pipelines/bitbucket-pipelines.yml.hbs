@@ -1,4 +1,4 @@
-# Bitbucket Pipelines for {{project.name}}; the steps run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
+# Bitbucket Pipelines for {{commentText project.name}}; the steps run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
 # - pull requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}}{{#if has.sonar}}, Sonar{{/if}}{{#if has.gitleaks}}, the secret scan{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke){{#if (or has.sonar has.gitleaks)}} as parallel steps{{/if}}
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
 # - custom pipeline "nightly-full": the full suite ({{@root.pm.test}}); schedule it in Pipelines > Schedules (for example daily)
