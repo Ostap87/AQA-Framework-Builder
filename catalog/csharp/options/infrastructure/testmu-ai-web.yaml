@@ -1,0 +1,69 @@
+id: testmu-ai-web
+step: infrastructure
+group: cloud-browsers
+name: TestMu AI (formerly LambdaTest)
+summary:
+  en: >-
+    Playwright or Selenium sessions on TestMu AI (formerly LambdaTest) when CLOUD_BROWSER=testmu-ai: the Playwright
+    endpoint wss://cdp.lambdatest.com/playwright with its capabilities, or https://hub.lambdatest.com/wd/hub with the
+    LT:Options block; the keys come from LT_USERNAME and LT_ACCESS_KEY. A cloud test opens a page in the farm.
+  uk: >-
+    Сесії Playwright або Selenium у TestMu AI (раніше LambdaTest), коли CLOUD_BROWSER=testmu-ai: endpoint Playwright
+    wss://cdp.lambdatest.com/playwright з його capabilities або https://hub.lambdatest.com/wd/hub із блоком LT:Options;
+    ключі беруться з LT_USERNAME і LT_ACCESS_KEY. Хмарний тест відкриває сторінку у фермі.
+details:
+  en: >-
+    Why chosen: many desktop browser and OS versions without a browser lab, through the plain WebDriver protocol or
+    Playwright's connect, so the generated code only adds the vendor's endpoint and capabilities. What is generated:
+    Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER picks the farm; CLOUD_BUILD names the build, default the artifact id;
+    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs, with Selenium DriverFactory.Create),
+    Infra/Browsers/TestMuAi.cs (TESTMU_PLATFORM, default Windows 11, and TESTMU_TUNNEL for the tunnel),
+    Tests/Infra/TestMuAiTests.cs (unit tests with fake keys, no network) and Tests/Infra/CloudBrowserTests.cs (the Cloud
+    category: a real session that opens a page; it fails without the keys, because the cloud run is chosen on purpose).
+    The pages must be reachable from the farm: a public base URL or the vendor's tunnel. The LambdaTest tunnel binary is
+    not generated. Commercial service with a free plan of limited minutes. When not: you run the browsers yourself (a
+    Playwright server or a Selenium Grid), or your company uses another farm.
+  uk: >-
+    Чому обирають: багато версій настільних браузерів і ОС без власної лабораторії через звичайний протокол WebDriver
+    або connect від Playwright, тож згенерований код лише додає endpoint і capabilities постачальника. Що генерується:
+    Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER обирає ферму; CLOUD_BUILD називає збірку, за замовчуванням — artifact
+    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs, із Selenium — DriverFactory.Create),
+    Infra/Browsers/TestMuAi.cs (TESTMU_PLATFORM, за замовчуванням Windows 11, і TESTMU_TUNNEL для тунелю),
+    Tests/Infra/TestMuAiTests.cs (модульні тести з фіктивними ключами, без мережі) і Tests/Infra/CloudBrowserTests.cs
+    (категорія Cloud: справжня сесія, що відкриває сторінку; без ключів падає, бо хмарний запуск обирають навмисно).
+    Сторінки мають бути доступні з ферми: публічна базова адреса або тунель постачальника. Бінарний файл тунелю
+    LambdaTest не генерується. Комерційний сервіс із безкоштовним тарифом з обмеженими хвилинами. Коли не підходить: ви
+    запускаєте браузери самі (сервер Playwright або Selenium Grid), або компанія користується іншою фермою.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: A free plan with limited minutes; paid plans for parallel sessions.
+    uk: Безкоштовний тариф з обмеженими хвилинами; платні тарифи для паралельних сесій.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Playwright or Selenium (Apache-2.0) only; the cloud is a commercial service.
+    uk: Згенерований код використовує лише Playwright або Selenium (Apache-2.0); хмара — комерційний сервіс.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright, selenium]
+    reason:
+      en: TestMu AI (formerly LambdaTest) runs the browsers of the web tests (Playwright or Selenium WebDriver); choose one of them in the Web UI step.
+      uk: TestMu AI (formerly LambdaTest) запускає браузери вебтестів (Playwright або Selenium WebDriver); оберіть один із них на кроці Web UI.
+    fixStep: web
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-base, infra-cloud, infra-testmu]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.lambdatest.com/support/docs/playwright-testing/
+  - https://www.lambdatest.com/support/docs/selenium-four-capabilities/
+  - https://www.lambdatest.com/pricing
+docsUrl: https://www.lambdatest.com/support/docs/
+githubRepo: LambdaTest/playwright-sample
