@@ -19,11 +19,16 @@ const RERUN_FIXTURE = join(import.meta.dirname, 'fixtures', 'junit', 'pytest-rer
 
 type Step = { name?: string; 'continue-on-error'?: boolean; env?: Record<string, string>; run?: string };
 
-async function workflowOf(language: string, combo: string): Promise<{ jobs: Record<string, { steps?: Step[]; uses?: string; 'timeout-minutes'?: number }> }> {
+async function workflowOf(
+  language: string,
+  combo: string,
+  choices: Record<string, string[]> = {},
+): Promise<{ jobs: Record<string, { steps?: Step[]; uses?: string; 'timeout-minutes'?: number }> }> {
   const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', language));
   const parsed = parseSelectionDocument(readFileSync(join(ROOT, 'harness', 'combos', `${combo}.json`), 'utf8'));
   if (!parsed.ok) throw new Error(`${combo}: ${parsed.error.en}`);
-  const tree = generate(resolve(catalog, parsed.selection), fsTemplateSource(join(ROOT, 'templates', language)), META);
+  const selection = { ...parsed.selection, choices: { ...parsed.selection.choices, ...choices } };
+  const tree = generate(resolve(catalog, selection), fsTemplateSource(join(ROOT, 'templates', language)), META);
   const content = tree.get('.github/workflows/tests.yml')?.content;
   if (typeof content !== 'string') throw new Error(`${combo}: no tests.yml`);
   return parse(content);
@@ -79,6 +84,32 @@ describe('GitHub Actions job timeouts (C-4, N-12)', () => {
     const { jobs } = await workflowOf(language, combo);
     for (const [name, minutes] of Object.entries(expected)) expect(jobs[name]?.['timeout-minutes'], `${combo} ${name}`).toBe(minutes);
     for (const [name, job] of Object.entries(jobs)) if (!job.uses) expect(job['timeout-minutes'], `${combo} ${name}`).toBeGreaterThan(0);
+  });
+});
+
+describe('GitHub Actions Microsoft Edge install (R-6, fix round 1 decision a)', () => {
+  const GHA = { vcs: ['github'], ci: ['github-actions'] };
+  it.each([
+    ['java', 'bdd-cucumber-junit6-playwright-multi', { ...GHA, browsers: ['firefox', 'edge'] }],
+    ['typescript', 'ts-browsers-all-github-actions-single', {}],
+    ['python', 'py-browsers-chrome-edge-single', GHA],
+    ['csharp', 'cs-webkit-edge-single', {}],
+  ])('%s %s: a runner job installs Edge only where the runner has none', async (language, combo, choices) => {
+    const { jobs } = await workflowOf(language, combo, choices);
+    // A container job (the TypeScript visual job in the Playwright image) keeps its install, like the container CIs.
+    const runnerSteps = Object.values(jobs)
+      .filter((job) => !(job as { container?: unknown }).container)
+      .flatMap((job) => job.steps ?? []);
+    const edgeSteps = runnerSteps.filter((step) => /msedge/.test(`${step.run ?? ''} ${Object.values(step.env ?? {}).join(' ')}`));
+    expect(edgeSteps.length, combo).toBeGreaterThan(0);
+    for (const step of edgeSteps) expect(step.run, `${combo} ${step.name}`).toContain('microsoft-edge-stable');
+    // Java installs the other browsers' system libraries in a step of its own; C# installs one browser per matrix row.
+    if (language === 'java' || language === 'csharp') return;
+    // The other browsers still install with their system libraries, before Edge.
+    for (const step of edgeSteps) {
+      expect(step.run, `${combo} ${step.name}`).toMatch(/playwright install --with-deps (chromium|firefox|webkit)[^\n]*\n/);
+      expect(step.run, `${combo} ${step.name}`).toMatch(/command -v microsoft-edge-stable >\/dev\/null \|\| .*playwright install --with-deps msedge\n$/);
+    }
   });
 });
 

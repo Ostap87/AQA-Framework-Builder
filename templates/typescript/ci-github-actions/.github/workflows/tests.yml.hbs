@@ -97,7 +97,17 @@ jobs:
 
 {{#if has.playwrightTest}}
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{#if @root.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.browsers.download}}
+          {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+{{else}}
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
 
 {{/if}}
       - name: Type check
@@ -407,7 +417,17 @@ jobs:
 {{#if has.axePlaywright}}
 
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{#if @root.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.browsers.download}}
+          {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+{{else}}
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
 {{/if}}
 {{#if has.gatlingJs}}
 {{#each options}}
@@ -708,7 +728,17 @@ jobs:
 
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
         if: steps.gate.outputs.run == 'true'
+{{#if @root.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.browsers.download}}
+          {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+{{else}}
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
 {{/if}}
 
       - name: Run {{@root.pm.run}} test:docker

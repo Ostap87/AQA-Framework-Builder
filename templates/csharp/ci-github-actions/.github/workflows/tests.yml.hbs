@@ -129,7 +129,17 @@ jobs:
 
       - name: Install {{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.title}}{{/if}} and its system libraries
         shell: pwsh
+{{#if cs.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright.ps1 install msedge reinstalls an installed Edge).
+        env:
+          BROWSER_INSTALL: {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
+        run: |
+          if ($env:BROWSER_INSTALL -eq 'msedge' -and (Get-Command microsoft-edge-stable -ErrorAction Ignore)) { 'Microsoft Edge is installed.'; exit 0 }
+          ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps $env:BROWSER_INSTALL
+{{else}}
         run: ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
+{{/if}}
 
       - name: Save the browser cache
         if: steps.browser-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'

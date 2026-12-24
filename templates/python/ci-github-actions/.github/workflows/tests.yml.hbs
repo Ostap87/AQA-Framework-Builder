@@ -74,7 +74,17 @@ jobs:
 {{#if has.playwrightWeb}}
 
       - name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{#if @root.py.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.py.browsers.download}}
+          {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
+{{else}}
         run: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+{{/if}}
 {{/if}}
 {{#if py.browsers.webDriver}}
 
@@ -351,7 +361,17 @@ jobs:
 {{#if ciInstallsBrowsers}}
 
       - name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{#if @root.py.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.py.browsers.download}}
+          {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
+{{else}}
         run: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+{{/if}}
 {{/if}}
 {{#if ciWebDriverA11y}}
 
@@ -521,7 +541,17 @@ jobs:
 
       - name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
         if: steps.gate.outputs.run == 'true'
+{{#if @root.py.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.py.browsers.download}}
+          {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
+{{else}}
         run: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+{{/if}}
 {{/if}}
 
       - name: Run the docker tests
