@@ -17,11 +17,27 @@ groups:
     title:
       en: "Containers"
       uk: "Контейнери"
+  - id: remote-browsers
+    title:
+      en: "Remote browsers"
+      uk: "Віддалені браузери"
+  - id: cloud-browsers
+    title:
+      en: "Cloud browser farms"
+      uk: "Хмарні ферми браузерів"
+  - id: auth
+    title:
+      en: "Authentication (OIDC tokens)"
+      uk: "Автентифікація (токени OIDC)"
+  - id: secrets
+    title:
+      en: "Secret store"
+      uk: "Сховище секретів"
 defaults:
   - id: local-browsers
     title:
       en: Local browsers
       uk: Локальні браузери
     summary:
-      en: Without a container the tests start the browsers of the machine; the smoke run always does.
-      uk: Без контейнера тести запускають браузери машини; smoke-запуск завжди так і робить.
+      en: Without a remote browser or a cloud the tests start the browsers of the machine; the smoke run always does.
+      uk: Без віддаленого браузера чи хмари тести запускають браузери машини; smoke-запуск завжди так і робить.

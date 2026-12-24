@@ -1,0 +1,73 @@
+id: sauce-labs-web
+step: infrastructure
+group: cloud-browsers
+name: Sauce Labs
+summary:
+  en: >-
+    Playwright or Selenium sessions on Sauce Labs when CLOUD_BROWSER=sauce-labs: a Playwright session requested from the
+    REST API of the region (SAUCE_REGION), or the WebDriver hub of the region with the sauce:options block; the keys
+    come from SAUCE_USERNAME and SAUCE_ACCESS_KEY. A cloud test opens a page in the farm.
+  uk: >-
+    Сесії Playwright або Selenium у Sauce Labs, коли CLOUD_BROWSER=sauce-labs: сесія Playwright, запитана через REST API
+    регіону (SAUCE_REGION), або хаб WebDriver регіону з блоком sauce:options; ключі беруться з SAUCE_USERNAME і
+    SAUCE_ACCESS_KEY. Хмарний тест відкриває сторінку у фермі.
+details:
+  en: >-
+    Why chosen: many desktop browser and OS versions without a browser lab, through the plain WebDriver protocol or
+    Playwright's connect, so the generated code only adds the vendor's endpoint and capabilities. What is generated:
+    Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER picks the farm; CLOUD_BUILD names the build, default the artifact id;
+    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs, with Selenium DriverFactory.Create),
+    Infra/Browsers/SauceLabs.cs (the regions us-west-1, us-east-4 and eu-central-1; a Playwright session through POST
+    /wd/hub/session and its redirects on the same origin, with a 3-minute limit, or sauce:options with
+    SAUCE_TUNNEL_NAME), Tests/Infra/SauceLabsTests.cs (unit tests against an in-process stub of the API, no network) and
+    Tests/Infra/CloudBrowserTests.cs (the Cloud category: a real session that opens a page; it fails without the keys,
+    because the cloud run is chosen on purpose). The pages must be reachable from the farm: a public base URL or the
+    vendor's tunnel. saucectl and the Sauce Connect tunnel are not generated. Commercial service with a free trial. When
+    not: you run the browsers yourself (a Playwright server or a Selenium Grid), or your company uses another farm.
+  uk: >-
+    Чому обирають: багато версій настільних браузерів і ОС без власної лабораторії через звичайний протокол WebDriver
+    або connect від Playwright, тож згенерований код лише додає endpoint і capabilities постачальника. Що генерується:
+    Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER обирає ферму; CLOUD_BUILD називає збірку, за замовчуванням — artifact
+    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs, із Selenium — DriverFactory.Create),
+    Infra/Browsers/SauceLabs.cs (регіони us-west-1, us-east-4 і eu-central-1; сесія Playwright через POST
+    /wd/hub/session і його перенаправлення в межах того самого origin з лімітом 3 хвилини, або sauce:options з
+    SAUCE_TUNNEL_NAME), Tests/Infra/SauceLabsTests.cs (модульні тести із заглушкою API в тому ж процесі, без мережі) і
+    Tests/Infra/CloudBrowserTests.cs (категорія Cloud: справжня сесія, що відкриває сторінку; без ключів падає, бо
+    хмарний запуск обирають навмисно). Сторінки мають бути доступні з ферми: публічна базова адреса або тунель
+    постачальника. saucectl і тунель Sauce Connect не генеруються. Комерційний сервіс із пробним періодом. Коли не
+    підходить: ви запускаєте браузери самі (сервер Playwright або Selenium Grid), або компанія користується іншою
+    фермою.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid plans; a free trial is available.
+    uk: Платні тарифи; є пробний період.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Microsoft.Playwright (MIT) or Selenium.WebDriver (Apache-2.0) and the .NET libraries only; the cloud is a commercial service.
+    uk: Згенерований код використовує лише Microsoft.Playwright (MIT) або Selenium.WebDriver (Apache-2.0) і бібліотеки .NET; хмара — комерційний сервіс.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright, selenium]
+    reason:
+      en: Sauce Labs runs the browsers of the web tests (Playwright or Selenium WebDriver); choose one of them in the Web UI step.
+      uk: Sauce Labs запускає браузери вебтестів (Playwright або Selenium WebDriver); оберіть один із них на кроці Web UI.
+    fixStep: web
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-base, infra-cloud, infra-sauce]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://docs.saucelabs.com/web-apps/automated-testing/playwright/
+  - https://docs.saucelabs.com/dev/test-configuration-options/
+  - https://docs.saucelabs.com/basics/data-center-endpoints/
+  - https://saucelabs.com/pricing
+docsUrl: https://docs.saucelabs.com/web-apps/automated-testing/selenium/
+githubRepo: saucelabs/saucectl

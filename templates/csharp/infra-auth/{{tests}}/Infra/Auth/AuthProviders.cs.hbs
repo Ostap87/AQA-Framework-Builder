@@ -1,0 +1,93 @@
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>The example values of a provider; an empty value is not sent.</summary>
+public sealed record ProviderPreset(string Issuer = "", string ClientId = "", string Scope = "", string Audience = "");
+
+/// <summary>
+/// The identity providers of this project and their example settings. AUTH_PROVIDER selects one (default:
+/// <see cref="Default"/>); every AUTH_* variable overrides its value. The examples are placeholders: put the real
+/// tenant, issuer and client id in {{#if has.dotnetenv}}.env or {{/if}}the environment or the CI variables, and the client secret only in
+/// AUTH_CLIENT_SECRET. The values are read from the environment, not from the test settings, so no secret is kept there.
+/// </summary>
+public static class AuthProviders
+{
+    public static IReadOnlyDictionary<string, ProviderPreset> Presets { get; } = new Dictionary<string, ProviderPreset>(StringComparer.Ordinal)
+    {
+{{#if has.keycloak}}
+        // The local Keycloak of the test realm Infra/Auth/aqa-realm.json (port 8180; the Docker tests start their own).
+        ["keycloak"] = new("http://localhost:8180/realms/aqa", "aqa-tests"),
+{{/if}}
+{{#if has.entraId}}
+        // Client credentials with the API's .default scope (Microsoft discourages the password grant). The tenant is its
+        // ID (a GUID).
+        ["entra-id"] = new("https://login.microsoftonline.com/<tenant-id>/v2.0", "<application-client-id>", "api://<api-application-id>/.default"),
+{{/if}}
+{{#if has.okta}}
+        // An Okta custom authorization server (the default one is "default"); the scope is one of its custom scopes.
+        ["okta"] = new("https://<your-org>.okta.com/oauth2/default", "<client-id>", "<custom-scope>"),
+{{/if}}
+{{#if has.auth0}}
+        // Auth0 needs the API identifier as the audience for an access token of that API.
+        ["auth0"] = new("https://<tenant>.auth0.com/", "<client-id>", Audience: "https://<api-identifier>"),
+{{/if}}
+{{#if has.genericOidc}}
+        // Any OpenID Connect provider (discovery), or any OAuth 2.0 token URL (AUTH_TOKEN_URL): fill in every value.
+        ["generic-oidc"] = new(),
+{{/if}}
+    };
+
+    public const string Default = "{{#if has.keycloak}}keycloak{{else if has.entraId}}entra-id{{else if has.okta}}okta{{else if has.auth0}}auth0{{else}}generic-oidc{{/if}}";
+
+    /// <summary>
+    /// The settings of the provider <paramref name="name"/> (default: AUTH_PROVIDER, else <see cref="Default"/>): its
+    /// example values, overridden by every AUTH_* variable that is set (<paramref name="environment"/>, default the
+    /// process environment). AUTH_ALLOW_HTTP=1 allows http to another host than this machine, for a test provider only.
+    /// </summary>
+    public static AuthSettings Settings(string? name = null, Func<string, string?>? environment = null)
+    {
+        var read = environment ?? EnvironmentVariables.Get;
+        string Value(string key, string example = "") => read(key)?.Trim() is { Length: > 0 } value ? value : example;
+
+        var provider = name ?? Value("AUTH_PROVIDER", Default);
+        if (!Presets.TryGetValue(provider, out var example))
+        {
+            throw new ArgumentException($"Unknown AUTH_PROVIDER \"{provider}\"; expected one of: {string.Join(", ", Presets.Keys)}.");
+        }
+        return new AuthSettings
+        {
+            Provider = provider,
+            Issuer = Value("AUTH_ISSUER", example.Issuer),
+            TokenUrl = Value("AUTH_TOKEN_URL"),
+            ClientId = Value("AUTH_CLIENT_ID", example.ClientId),
+            ClientSecret = Value("AUTH_CLIENT_SECRET"),
+            Scope = Value("AUTH_SCOPE", example.Scope),
+            Audience = Value("AUTH_AUDIENCE", example.Audience),
+            Username = Value("AUTH_USERNAME"),
+            Password = Value("AUTH_PASSWORD"),
+            AllowHttp = EnvironmentVariables.IsOn(read, "AUTH_ALLOW_HTTP"),
+        };
+    }
+
+    /// <summary>
+    /// The token client of the provider of <paramref name="settings"/>{{#if (or has.auth0 has.entraId)}} ({{#if has.auth0}}Auth0: its Authentication API SDK{{/if}}{{#if (and has.auth0 has.entraId)}}; {{/if}}{{#if has.entraId}}Microsoft Entra ID: MSAL{{/if}}{{#if (or has.keycloak has.okta has.genericOidc)}}; any other: OpenID Connect with Duende.IdentityModel{{/if}}){{/if}}.
+    /// <paramref name="handler"/> replaces the HTTP handler (a stub in the unit tests).
+    /// </summary>
+    public static ITokenClient Client(AuthSettings? settings = null, HttpMessageHandler? handler = null)
+    {
+        settings ??= Settings();
+        return settings.Provider switch
+        {
+{{#if has.auth0}}
+            "auth0" => new Auth0TokenClient(settings, handler),
+{{/if}}
+{{#if has.entraId}}
+            "entra-id" => new EntraTokenClient(settings, handler),
+{{/if}}
+{{#if (or has.keycloak has.okta has.genericOidc)}}
+            _ => new OidcTokenClient(settings, handler),
+{{else}}
+            _ => throw new ArgumentException($"No token client for the provider \"{settings.Provider}\"."),
+{{/if}}
+        };
+    }
+}

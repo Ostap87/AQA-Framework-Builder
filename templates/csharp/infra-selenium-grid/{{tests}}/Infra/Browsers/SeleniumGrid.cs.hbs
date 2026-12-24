@@ -1,0 +1,78 @@
+using System.Net.Http.Headers;
+using System.Text;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Remote;
+
+namespace {{cs.name}}.Infra.Browsers;
+
+/// <summary>
+/// The Selenium Grid of the WebDriver tests: BROWSER_REMOTE_URL (for example http://localhost:4444), read when a browser
+/// starts; empty means a browser on this machine. The URL may carry the user and password of a Grid behind basic
+/// authentication (SE_ROUTER_USERNAME and SE_ROUTER_PASSWORD of the Grid: http://user:password@grid.example.com:4444,
+/// percent-encoded). They go in the Authorization header of each request, never in a message: an error shows the scheme,
+/// host and port of the URL at most. A user and password go over http:// only to this machine, unless
+/// BROWSER_REMOTE_ALLOW_HTTP=1 (a test Grid).
+/// </summary>
+public sealed class SeleniumGrid
+{
+    /// <summary>The image of the Grid of the Docker test and of the README: open-source Chromium on Grid 4.55.0, the version of
+    /// Selenium.WebDriver, for amd64 and arm64 (the Chrome images are amd64 only). It answers BROWSER=chrome.</summary>
+    public const string Image = "selenium/standalone-chromium:156.0-chromedriver-156.0-grid-4.55.0-20261212";
+
+    private readonly string? authorization;
+
+    private SeleniumGrid(Uri url, string? authorization)
+    {
+        Url = url;
+        this.authorization = authorization;
+    }
+
+    /// <summary>The URL of the Grid without its user and password.</summary>
+    public Uri Url { get; }
+
+    /// <summary>The Grid of <paramref name="value"/> (default BROWSER_REMOTE_URL), or null for a browser on this machine when it is blank.</summary>
+    public static SeleniumGrid? FromEnvironment(string? value = null, Func<string, string?>? environment = null)
+    {
+        var read = environment ?? EnvironmentVariables.Get;
+        var raw = (value ?? read("BROWSER_REMOTE_URL"))?.Trim();
+        if (string.IsNullOrEmpty(raw))
+        {
+            return null;
+        }
+        var parsed = Endpoints.Parse("BROWSER_REMOTE_URL", raw, [Uri.UriSchemeHttp, Uri.UriSchemeHttps], userInfo: true);
+        if (parsed.Query.Length > 0)
+        {
+            throw new ArgumentException($"BROWSER_REMOTE_URL takes no query: {Endpoints.Shown(parsed)}.");
+        }
+        string? authorization = null;
+        if (parsed.UserInfo.Length > 0)
+        {
+            var separator = parsed.UserInfo.IndexOf(':', StringComparison.Ordinal);
+            if (separator <= 0 || separator == parsed.UserInfo.Length - 1)
+            {
+                throw new ArgumentException($"BROWSER_REMOTE_URL needs both a user and a password, or neither: {Endpoints.Shown(parsed)}.");
+            }
+            Endpoints.RequireTls("BROWSER_REMOTE_URL", parsed, EnvironmentVariables.IsOn(read, "BROWSER_REMOTE_ALLOW_HTTP"), "BROWSER_REMOTE_ALLOW_HTTP");
+            var pair = Uri.UnescapeDataString(parsed.UserInfo[..separator]) + ":" + Uri.UnescapeDataString(parsed.UserInfo[(separator + 1)..]);
+            authorization = Convert.ToBase64String(Encoding.UTF8.GetBytes(pair));
+        }
+        var url = new UriBuilder(parsed) { UserName = "", Password = "" }.Uri;
+        return new SeleniumGrid(url, authorization);
+    }
+
+    /// <summary>The Authorization header of the Grid's requests, or null without a user.</summary>
+    public AuthenticationHeaderValue? Authorization => authorization is null ? null : new("Basic", authorization);
+
+    /// <summary>A new browser of <paramref name="options"/> on the Grid; the caller quits it.</summary>
+    public IWebDriver Create(DriverOptions options)
+    {
+        var executor = new HttpCommandExecutor(Url, TimeSpan.FromMinutes(3));
+        if (authorization is not null)
+        {
+            executor.SendingRemoteHttpRequest += (_, request) => request.AddHeader("Authorization", "Basic " + authorization);
+        }
+        return new RemoteWebDriver(executor, options.ToCapabilities());
+    }
+
+    public override string ToString() => Endpoints.Shown(Url);
+}

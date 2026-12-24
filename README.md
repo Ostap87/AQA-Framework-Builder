@@ -752,9 +752,10 @@ The harness exits at the latest 30 s after its summary, even if a process it sta
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
 with no combo (more shards than combos) prints `Nothing to run` and exits 0, but with `HARNESS_REQUIRE_ALL=1` (as in
 CI) it fails with exit code 1, because there it means a wrong matrix. An empty combo list always fails with exit code 1.
-CI runs the harness in two shards (`1/2`, `2/2`) on both ubuntu-latest and windows-latest, as the jobs
-`harness (ubuntu-latest, 1/2)`, `harness (ubuntu-latest, 2/2)`, `harness (windows-latest, 1/2)` and
-`harness (windows-latest, 2/2)`, each with a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
+A full CI run (every push to `main`, a manual run) has three shards (`1/3` to `3/3`) on both ubuntu-latest and
+windows-latest, as the jobs `harness (ubuntu-latest, 1/3)` to `harness (windows-latest, 3/3)`; a pull request runs the
+combos the job `plan` selects (`harness/plan-combos.mjs`, passed in `HARNESS_COMBOS`) in one to three shards, or none.
+Each job has a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
 The harness step stops 15 minutes before that, so a hung job still fails and uploads its logs.
 An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness before it runs anything, with a
 one-line error and exit code 2 (a failed combo gives exit code 1).

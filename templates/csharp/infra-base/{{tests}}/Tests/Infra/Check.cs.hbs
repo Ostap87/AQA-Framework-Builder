@@ -1,0 +1,62 @@
+{{#if project.includeExamples}}
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>The assertions of the infrastructure tests, with the {{#if cs.nunit}}NUnit{{else if cs.xunit}}xUnit{{else}}MSTest{{/if}} asserts.</summary>
+internal static class Check
+{
+    public static void Equal<T>(T expected, T actual, string? message = null)
+    {
+{{#if cs.nunit}}
+        Assert.That(actual, Is.EqualTo(expected), message);
+{{else if cs.xunit}}
+        Assert.True(EqualityComparer<T>.Default.Equals(expected, actual), message ?? $"Expected {expected}, got {actual}.");
+{{else}}
+        Assert.AreEqual(expected, actual, message);
+{{/if}}
+    }
+
+    public static void True(bool condition, string message)
+    {
+{{#if cs.nunit}}
+        Assert.That(condition, Is.True, message);
+{{else if cs.xunit}}
+        Assert.True(condition, message);
+{{else}}
+        Assert.IsTrue(condition, message);
+{{/if}}
+    }
+
+    /// <summary><paramref name="value"/> as a <typeparamref name="T"/>; fails when it is null or of another type.</summary>
+    public static T As<T>(object? value)
+    {
+        True(value is T, $"Expected a {typeof(T).Name}, got {value?.GetType().Name ?? "null"}.");
+        return (T)value!;
+    }
+
+    /// <summary>The exception of exactly the type <typeparamref name="TException"/> that <paramref name="action"/> throws.</summary>
+    public static {{#unless cs.nunit}}async {{/unless}}Task<TException> ThrowsAsync<TException>(Func<Task> action)
+        where TException : Exception
+    {
+{{#if cs.nunit}}
+        return Task.FromResult(Assert.ThrowsAsync<TException>(async () => await action())!);
+{{else if cs.xunit}}
+        return await Assert.ThrowsAsync<TException>(action);
+{{else}}
+        return await Assert.ThrowsExactlyAsync<TException>(action);
+{{/if}}
+    }
+
+    /// <summary>The exception of exactly the type <typeparamref name="TException"/> that <paramref name="action"/> throws.</summary>
+    public static TException Throws<TException>(Action action)
+        where TException : Exception
+    {
+{{#if cs.nunit}}
+        return Assert.Throws<TException>(() => action())!;
+{{else if cs.xunit}}
+        return Assert.Throws<TException>(action);
+{{else}}
+        return Assert.ThrowsExactly<TException>(action);
+{{/if}}
+    }
+}
+{{/if}}

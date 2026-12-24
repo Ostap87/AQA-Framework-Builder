@@ -1,0 +1,91 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using System.Net;
+using System.Text.Json;
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Infra.Auth;
+using Testcontainers.Keycloak;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// The token client against a real Keycloak in Docker (the Docker run: dotnet test --filter {{cs.attrs.category}}=Docker), started for
+/// the test with the test realm of Infra/Auth/aqa-realm.json: the confidential client aqa-tests and the user tester,
+/// whose secret and password are fixtures of this local realm, not credentials (never import the realm into a shared
+/// Keycloak). The admin password is new on every run and the port is published on 127.0.0.1 only. Keycloak needs
+/// 20-60 seconds to start; without Docker the test is skipped, on CI it fails (DockerRuntime).
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class KeycloakTests
+{
+    private const string Image = "quay.io/keycloak/keycloak:26.8.2";
+    private const string ClientId = "aqa-tests";
+    // Fixtures of the local test realm, not credentials.
+    private const string ClientSecret = "aqa-tests-local-only-secret";
+    private const string TestPassword = "tester-local-only-password";
+
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.docker}}}
+    public async Task TheTokenClientGetsTokensFromKeycloak()
+    {
+        using var deadline = DockerRuntime.Deadline(Ct);
+        await using var keycloak = DockerRuntime.Build(
+            () => new KeycloakBuilder(Image)
+                .WithPassword(DockerRuntime.NewSecret())
+                .WithResourceMapping(FilePath.Of(Path.Combine(AppContext.BaseDirectory, "Infra", "Auth", "aqa-realm.json")), DirectoryPath.Of("/opt/keycloak/data/import/"))
+                .WithCommand("--import-realm")
+                .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await keycloak.StartAsync(deadline.Token);
+        var issuer = new Uri(new Uri(keycloak.GetBaseAddress()), "realms/aqa").ToString();
+
+        // AllowHttp: the container is a local test server; its host may be another than localhost (a remote engine).
+        using (var service = new OidcTokenClient(new AuthSettings { Issuer = issuer, ClientId = ClientId, ClientSecret = ClientSecret, AllowHttp = true }))
+        {
+            // Numbers and booleans only: a failed assertion prints its values, and the token is a credential.
+            var token = await service.GetAccessTokenAsync(deadline.Token);
+            var reused = await service.GetAccessTokenAsync(deadline.Token) == token;
+            Check.Equal(3, token.Split('.').Length, "the token is a JWT");
+            Check.True(reused, "The client did not reuse its cached token.");
+        }
+
+        using var user = new OidcTokenClient(new AuthSettings
+        {
+            Issuer = issuer,
+            ClientId = ClientId,
+            ClientSecret = ClientSecret,
+            Scope = "openid",
+            Username = "tester",
+            Password = TestPassword,
+            AllowHttp = true,
+        });
+        var userInfo = new Uri((await user.DiscoverAsync(deadline.Token)).UserInfoEndpoint!);
+        using var authorized = new HttpClient(new BearerTokenHandler(user) { InnerHandler = new HttpClientHandler() });
+        using var response = await authorized.GetAsync(userInfo, deadline.Token);
+        Check.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(deadline.Token));
+        Check.Equal("tester", body.RootElement.GetProperty("preferred_username").GetString());
+        Check.Equal("tester@example.com", body.RootElement.GetProperty("email").GetString());
+
+        using var anonymous = new HttpClient();
+        using var refused = await anonymous.GetAsync(userInfo, deadline.Token);
+        Check.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+    }
+}
+{{/if}}

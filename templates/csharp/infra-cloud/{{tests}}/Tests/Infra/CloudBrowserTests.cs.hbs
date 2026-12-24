@@ -1,0 +1,114 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using System.Text.Json;
+using {{cs.name}}.Infra.Browsers;
+{{#if cs.playwrightWeb}}
+using Microsoft.Playwright;
+{{/if}}
+{{#if cs.selenium}}
+using {{cs.name}}.Support;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Chrome;
+{{/if}}
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// CLOUD_BROWSER picks the cloud (no network), and a page in the cloud: dotnet test --filter {{cs.attrs.category}}=Cloud. Paid: never on
+/// pull requests, only by hand or a scheduled CI job with the keys of CLOUD_BROWSER in its secrets.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class CloudBrowserTests
+{
+{{#if (and cs.playwrightWeb has.sauceLabsWeb)}}
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
+{{/if}}
+    {{{cs.attrs.test}}}
+    public {{#if cs.playwrightWeb}}async Task{{else}}void{{/if}} WithoutCloudBrowserTheBrowsersRunLocallyAndAnUnknownCloudIsAnError()
+    {
+        Check.Equal(null, CloudBrowser.Selected(_ => null));
+        Check.Equal(null, CloudBrowser.Selected(_ => " "));
+        var unknown = Check.Throws<ArgumentException>(() => CloudBrowser.Selected(name => name == "CLOUD_BROWSER" ? "nowhere" : null));
+        Check.True(unknown.Message.StartsWith("Unknown CLOUD_BROWSER \"nowhere\"; expected one of: ", StringComparison.Ordinal), unknown.Message);
+        foreach (var cloud in CloudBrowser.Clouds)
+        {
+            // No keys: each cloud names the variables to set.
+            Func<string, string?> onlyTheCloud = name => name == "CLOUD_BROWSER" ? cloud : null;
+{{#if cs.playwrightWeb}}
+            var error = await Check.ThrowsAsync<ArgumentException>(() => CloudBrowser.ConnectOptionsAsync("chromium", onlyTheCloud{{#if has.sauceLabsWeb}}, cancellationToken: Ct{{/if}}));
+{{else}}
+            var error = Check.Throws<ArgumentException>(() => CloudBrowser.Capabilities(new ChromeOptions(), onlyTheCloud));
+{{/if}}
+            Check.True(error.Message.Contains(" needs ", StringComparison.Ordinal), error.Message);
+        }
+    }
+
+    {{{cs.attrs.test}}}
+    public void AnErrorShowsNeitherTheKeysNorTheQueryOfAnEndpoint()
+    {
+        const string key = "Fake/Key+9=Zq\"x";
+        Func<string, string?> keys = name => CloudBrowser.KeyVariables.Contains(name) ? key : null;
+        var json = JsonSerializer.Serialize(new { accessKey = key });
+        var text = $"401 at wss://cdp.example.com/playwright?caps={Uri.EscapeDataString(json)} for {key}, {Uri.EscapeDataString(key)} and {json}";
+        Check.Equal("401 at wss://cdp.example.com/playwright?*** for ***, *** and {\"accessKey\":\"***\"}", CloudBrowser.Masked(text, keys));
+        Check.Equal("no key here", CloudBrowser.Masked("no key here", name => CloudBrowser.KeyVariables.Contains(name) ? "abc" : null));
+    }
+{{#if cs.playwrightWeb}}
+
+    {{{cs.attrs.test}}}
+    public async Task AFailedConnectionIsMaskedAndKeepsNoInnerException()
+    {
+        const string key = "FakeKeyOfTheTest42";
+        using var playwright = await Playwright.CreateAsync();
+        // Nothing listens on port 9 of this machine: the connection fails at once, without a network.
+        var error = await Check.ThrowsAsync<InvalidOperationException>(() => CloudBrowser.ConnectAsync(
+            playwright.Chromium,
+            $"ws://127.0.0.1:9/playwright?caps={Uri.EscapeDataString(JsonSerializer.Serialize(new { accessKey = key }))}",
+            new() { Timeout = 10_000 },
+            name => CloudBrowser.KeyVariables.Contains(name) ? key : null));
+        Check.True(error.Message.StartsWith("The cloud browser did not start", StringComparison.Ordinal), error.Message);
+        Check.True(!error.ToString().Contains(key, StringComparison.Ordinal), "the key is masked");
+        Check.True(error.InnerException is null, "no inner exception");
+    }
+{{/if}}
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.cloud}}}
+    public {{#if cs.playwrightWeb}}async Task{{else}}void{{/if}} ACloudBrowserRendersAPage()
+    {
+{{#if cs.playwrightWeb}}
+        if (await CloudBrowser.ConnectOptionsAsync("chromium"{{#if has.sauceLabsWeb}}, cancellationToken: Ct{{/if}}) is not { } remote)
+        {
+            Assert.Fail($"Set CLOUD_BROWSER to one of: {string.Join(", ", CloudBrowser.Clouds)}, and the keys of that cloud (see the README).");
+            return;
+        }
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await CloudBrowser.ConnectAsync(playwright.Chromium, remote.Endpoint, remote.Options);
+        var page = await browser.NewPageAsync();
+        await page.SetContentAsync("<h1>Hello from the cloud</h1>");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Hello from the cloud" })).ToBeVisibleAsync();
+{{else}}
+        using var driver = CloudBrowser.Create(DriverFactory.Options());
+        if (driver is null)
+        {
+            Assert.Fail($"Set CLOUD_BROWSER to one of: {string.Join(", ", CloudBrowser.Clouds)}, and the keys of that cloud (see the README).");
+            return;
+        }
+        driver.Navigate().GoToUrl("data:text/html,<h1>Hello from the cloud</h1>");
+        Check.Equal("Hello from the cloud", driver.FindElement(By.TagName("h1")).Text);
+{{/if}}
+    }
+}
+{{/if}}
