@@ -212,6 +212,9 @@ hbs.registerHelper('js', (value: unknown) => jsString(String(value)));
 // a quoted expression literal (`${{ '...' }}`, single quotes doubled), so a `${{` in it is never evaluated; JSON quotes
 // make it a YAML double-quoted string.
 hbs.registerHelper('ghaString', (value: unknown) => JSON.stringify(`\${{ '${String(value).replace(/'/g, "''")}' }}`));
+// `{{commentText value}}` (plan z1): free text for a line comment of a generated file. A backslash becomes a slash, so
+// the text cannot hold a Unicode escape: a Groovy or Java lexer reads \u000a as a line feed, also inside a comment.
+hbs.registerHelper('commentText', (value: unknown) => String(value).replace(/\\/g, '/'));
 // `{{#cmd}}./mvnw test -Psmoke{{/cmd}}` (plan 6a): the Maven Wrapper commands inside, translated to Gradle in a Gradle build.
 hbs.registerHelper('cmd', function (this: unknown, options: Handlebars.HelperOptions) {
   const text = options.fn(this);

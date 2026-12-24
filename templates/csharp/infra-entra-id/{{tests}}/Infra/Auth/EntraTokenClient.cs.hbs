@@ -1,0 +1,91 @@
+using Microsoft.Identity.Client;
+
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>
+/// Microsoft Entra ID access tokens with MSAL (Microsoft.Identity.Client): client credentials only, the scope of the API
+/// with /.default (AUTH_SCOPE, api://&lt;api-application-id&gt;/.default), as Microsoft discourages the password grant.
+/// The issuer is https://login.microsoftonline.com/&lt;tenant-id&gt;/v2.0 (the authority is the issuer without /v2.0).
+/// An error names MSAL's error code and the HTTP status, never the secret.
+/// </summary>
+public sealed class EntraTokenClient : ITokenClient
+{
+    private readonly AuthSettings settings;
+    private readonly HttpClient? http;
+    private readonly TokenCache cache;
+    private readonly TimeProvider clock;
+    private IConfidentialClientApplication? application;
+
+    /// <param name="handler">A stub of the HTTP requests (the unit tests): MSAL's instance discovery is off then.</param>
+    public EntraTokenClient(AuthSettings settings, HttpMessageHandler? handler = null, TimeProvider? time = null)
+    {
+        this.settings = settings;
+        http = handler is null ? null : new HttpClient(handler, false);
+        clock = time ?? TimeProvider.System;
+        cache = new TokenCache(time);
+    }
+
+    public Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default) =>
+        cache.GetAsync(RequestAsync, cancellationToken);
+
+    public void Dispose()
+    {
+        http?.Dispose();
+        cache.Dispose();
+    }
+
+    private async Task<(string Token, double? ExpiresIn)> RequestAsync(CancellationToken cancellationToken)
+    {
+        settings.CheckPlaceholders();
+        if (settings.Username.Length > 0)
+        {
+            throw new AuthException("AuthClient: Microsoft Entra ID uses client credentials only here; unset AUTH_USERNAME and AUTH_PASSWORD.");
+        }
+        if (settings.ClientSecret.Length == 0)
+        {
+            throw new AuthException("AuthClient: Microsoft Entra ID needs the client secret (AUTH_CLIENT_SECRET).");
+        }
+        var scopes = settings.Scope.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (scopes.Length == 0)
+        {
+            throw new AuthException("AuthClient: Microsoft Entra ID needs the scope of the API (AUTH_SCOPE, api://<api-application-id>/.default).");
+        }
+        application ??= Build();
+        try
+        {
+            var result = await application.AcquireTokenForClient(scopes).ExecuteAsync(cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(result.TokenType, "Bearer", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new AuthException($"AuthClient: Microsoft Entra ID answered with the token type \"{result.TokenType}\"; the client sends Bearer tokens only.");
+            }
+            return (result.AccessToken, (result.ExpiresOn - clock.GetUtcNow()).TotalSeconds);
+        }
+        catch (MsalServiceException e)
+        {
+            throw new AuthException($"AuthClient: Microsoft Entra ID answered HTTP {e.StatusCode} ({e.ErrorCode}).");
+        }
+        catch (MsalClientException e)
+        {
+            throw new AuthException($"AuthClient: Microsoft Entra ID failed ({e.ErrorCode}).");
+        }
+    }
+
+    private IConfidentialClientApplication Build()
+    {
+        var issuer = settings.CheckedIssuer().ToString().TrimEnd('/');
+        var authority = issuer.EndsWith("/v2.0", StringComparison.OrdinalIgnoreCase) ? issuer[..^"/v2.0".Length] : issuer;
+        var builder = ConfidentialClientApplicationBuilder.Create(settings.ClientId)
+            .WithClientSecret(settings.ClientSecret)
+            .WithAuthority(authority);
+        if (http is not null)
+        {
+            builder = builder.WithHttpClientFactory(new FixedHttpClientFactory(http)).WithInstanceDiscovery(false);
+        }
+        return builder.Build();
+    }
+
+    private sealed class FixedHttpClientFactory(HttpClient client) : IMsalHttpClientFactory
+    {
+        public HttpClient GetHttpClient() => client;
+    }
+}

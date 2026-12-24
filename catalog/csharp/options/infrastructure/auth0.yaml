@@ -1,0 +1,68 @@
+id: auth0
+step: infrastructure
+group: auth
+name: Auth0
+summary:
+  en: >-
+    Access tokens from Auth0 through its Authentication API SDK 7.51.0 (Auth0.AuthenticationApi: client credentials for
+    the audience of your API), behind the token client of the auth options; a cloud test gets a real token of your
+    tenant.
+  uk: >-
+    Токени доступу від Auth0 через його SDK Authentication API 7.51.0 (Auth0.AuthenticationApi: client credentials для
+    audience вашого API) за клієнтом токенів опцій автентифікації; хмарний тест отримує справжній токен вашого тенанта.
+details:
+  en: >-
+    Why chosen: Auth0 is a common customer identity platform; its own SDK knows its endpoints and the audience parameter
+    that an access token of an API needs. What is generated: Infra/Auth/ (ITokenClient, AuthProviders with the presets
+    of the chosen providers, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER or AUTH_TOKEN_URL, AUTH_CLIENT_ID,
+    AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME and AUTH_PASSWORD, https only unless AUTH_ALLOW_HTTP=1;
+    a TokenCache renewed 30 seconds, at most half of the lifetime, before expiry; BearerTokenHandler for HttpClient) and
+    Tests/Infra/AuthTests.cs (unit tests against an in-process stub of the token endpoint, no network; a token or secret
+    is never printed), Infra/Auth/Auth0TokenClient.cs (the tenant domain of AUTH_ISSUER, AUTH_AUDIENCE as the API
+    identifier), the preset https://<tenant>.auth0.com/ and Tests/Infra/AuthCloudTests.cs (the Cloud category: a real
+    token of the provider of AUTH_PROVIDER; it fails without a test client, because the cloud run is chosen on purpose).
+    Auth0.AuthenticationApi is MIT. The password grant is deprecated (RFC 9700, section 2.4), removed in OAuth 2.1 and
+    fails for users with MFA or a federated login: prefer client credentials. When not: the system under test does not
+    use Auth0.
+  uk: >-
+    Чому обирають: Auth0 — поширена платформа ідентичності клієнтів; її власний SDK знає її endpoint і параметр
+    audience, потрібний для токена доступу API. Що генерується: Infra/Auth/ (ITokenClient, AuthProviders із наборами
+    обраних постачальників, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER або AUTH_TOKEN_URL, AUTH_CLIENT_ID,
+    AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME і AUTH_PASSWORD, лише https, якщо не задано
+    AUTH_ALLOW_HTTP=1; TokenCache, що оновлюється за 30 секунд, щонайбільше за половину строку дії, до його закінчення;
+    BearerTokenHandler для HttpClient) і Tests/Infra/AuthTests.cs (модульні тести із заглушкою endpoint токенів у тому ж
+    процесі, без мережі; токен чи секрет ніколи не друкується), Infra/Auth/Auth0TokenClient.cs (домен тенанта з
+    AUTH_ISSUER, AUTH_AUDIENCE як ідентифікатор API), набір https://<tenant>.auth0.com/ і Tests/Infra/AuthCloudTests.cs
+    (категорія Cloud: справжній токен постачальника AUTH_PROVIDER; без тестового клієнта падає, бо хмарний запуск
+    обирають навмисно). Auth0.AuthenticationApi має ліцензію MIT. Password grant застарілий (RFC 9700, розділ 2.4),
+    вилучений з OAuth 2.1 і не працює для користувачів з MFA або федеративним входом: обирайте client credentials. Коли
+    не підходить: система під тестом не використовує Auth0.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: A free plan; paid plans by monthly active users.
+    uk: Безкоштовний тариф; платні — за кількістю активних користувачів на місяць.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Auth0.AuthenticationApi (MIT) only; Auth0 is a commercial service.
+    uk: Згенерований код використовує лише Auth0.AuthenticationApi (MIT); Auth0 — комерційний сервіс.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 7.51.0
+    artifacts: []
+    nuget:
+      - id: Auth0.AuthenticationApi
+        version: 7.51.0
+    taggedRuns: [cloud]
+templates: [infra-base, infra-auth, infra-auth0, infra-auth-cloud]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/Auth0.AuthenticationApi/7.51.0
+  - https://auth0.com/docs/get-started/authentication-and-authorization-flow/client-credentials-flow
+  - https://auth0.com/pricing
+docsUrl: https://auth0.github.io/auth0.net/
+githubRepo: auth0/auth0.net

@@ -1,0 +1,54 @@
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Infra.Browsers;
+
+/// <summary>
+/// A Playwright server to connect the browsers of the tests to, instead of launching them on this machine:
+/// PW_TEST_CONNECT_WS_ENDPOINT (for example ws://localhost:3000/), read when the browser of a test class starts; empty
+/// means local browsers. The server runs the Playwright version of this project ({{cs.playwrightVersion}}): compose.yaml
+/// and the Docker test start it in the official image.
+/// </summary>
+public static class PlaywrightServer
+{
+    /// <summary>The official image with the browsers of this Playwright version.</summary>
+    public const string Image = "mcr.microsoft.com/playwright:v{{cs.playwrightVersion}}-noble";
+
+    /// <summary>The hosts a ws:// endpoint may name: this machine, or the server of compose.yaml next to the tests.</summary>
+    public static readonly IReadOnlyList<string> LocalHosts = ["localhost", "127.0.0.1", "::1", "playwright"];
+
+    /// <summary>The command that starts the server in <see cref="Image"/>, as compose.yaml runs it.</summary>
+    public static readonly string[] Command = ["npx", "-y", "playwright@{{cs.playwrightVersion}}", "run-server", "--port", "3000", "--host", "0.0.0.0"];
+
+    /// <summary>
+    /// The endpoint and the connect options of the server of <paramref name="value"/> (default
+    /// PW_TEST_CONNECT_WS_ENDPOINT), or null to launch the browsers locally. ws:// carries everything unencrypted, so it
+    /// is accepted for a local host only (localhost, 127.0.0.1, ::1 or the compose service playwright); any other server needs
+    /// wss://. For a local server ExposeNetwork "&lt;loopback&gt;" lets the remote browser open the addresses of this machine
+    /// through the connection, so the demo app and a local application under test need no extra network setup; a server
+    /// elsewhere gets no access to them. Do not set PW_CHANNEL with a server: it has its own browsers.
+    /// </summary>
+    public static (string Endpoint, BrowserTypeConnectOptions Options)? FromEnvironment(string? value = null)
+    {
+        var endpoint = (value ?? EnvironmentVariables.Get("PW_TEST_CONNECT_WS_ENDPOINT"))?.Trim();
+        if (string.IsNullOrEmpty(endpoint))
+        {
+            return null;
+        }
+        var uri = Endpoints.Parse("PW_TEST_CONNECT_WS_ENDPOINT", endpoint, [Uri.UriSchemeWss, Uri.UriSchemeWs]);
+        var local = IsLocalHost(uri.IdnHost.Trim('[', ']'));
+        if (uri.Scheme == Uri.UriSchemeWs && !local)
+        {
+            throw new ArgumentException(
+                $"PW_TEST_CONNECT_WS_ENDPOINT {Endpoints.Shown(uri)} needs wss://: ws:// is unencrypted and is accepted only for " +
+                "localhost, 127.0.0.1, ::1 or the compose service playwright.");
+        }
+        return (endpoint, local ? new BrowserTypeConnectOptions { ExposeNetwork = "<loopback>" } : new BrowserTypeConnectOptions());
+    }
+
+    /// <summary>
+    /// Whether the host is this machine or the server of compose.yaml next to the tests: localhost, 127.0.0.1, ::1 or
+    /// playwright. Any other name may resolve to another machine, so it needs wss:// and gets no access to this machine.
+    /// </summary>
+    public static bool IsLocalHost(string host) =>
+        LocalHosts.Contains(host, StringComparer.OrdinalIgnoreCase);
+}
