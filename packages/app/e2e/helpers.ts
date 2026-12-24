@@ -7,6 +7,7 @@ import { inflateRawSync } from 'node:zlib';
 import { expect } from '@playwright/test';
 import { parse } from 'yaml';
 import type { Download, Locator, Page } from '@playwright/test';
+import { STALE_AFTER_DAYS } from '@fb/engine';
 import type { Language } from '@fb/engine';
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -33,6 +34,25 @@ export const TS_STEP_TITLES: readonly string[] = stepTitles('typescript');
 export const PY_STEP_TITLES: readonly string[] = stepTitles('python');
 /** The C# steps (plan 10a). */
 export const CS_STEP_TITLES: readonly string[] = stepTitles('csharp');
+
+/** The top-level `verifiedAt` (`YYYY-MM-DD`) of every option of the Java catalog (the default language), sorted. */
+const JAVA_VERIFIED_AT: readonly string[] = readdirSync(join(REPO_ROOT, 'catalog', 'java', 'options'), { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.yaml'))
+  .map((file) => (parse(readFileSync(join(REPO_ROOT, 'catalog', 'java', 'options', file), 'utf8')) as { verifiedAt: string }).verifiedAt)
+  .sort();
+
+/** Noon, local time, `days` after the calendar day `day`: the wizard dates its freshness badges with the local date. */
+function localNoon(day: string, days: number): Date {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  return new Date(year, month - 1, date + days, 12);
+}
+
+/**
+ * Clocks for `page.clock.setFixedTime`, derived from the catalog so that no test depends on the day it runs (Z3-11):
+ * the last day on which the oldest Java fact is still fresh, and the first day on which every Java fact is stale.
+ */
+export const FRESH_CATALOG_CLOCK: Date = localNoon(JAVA_VERIFIED_AT[0]!, STALE_AFTER_DAYS);
+export const STALE_CATALOG_CLOCK: Date = localNoon(JAVA_VERIFIED_AT[JAVA_VERIFIED_AT.length - 1]!, STALE_AFTER_DAYS + 1);
 
 /** The heading of the current step (focusable, tabindex -1); the first step also has the starters heading. */
 export const stepHeading = (page: Page): Locator => page.locator('main h2[tabindex="-1"]');

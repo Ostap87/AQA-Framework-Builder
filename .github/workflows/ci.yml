@@ -1,15 +1,27 @@
 name: ci
 
+# Z3-9: a push runs CI only on main. A commit of a pull request runs once, by `pull_request` (a bare `push:` ran it a
+# second time); a branch without a pull request runs by hand (workflow_dispatch).
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# One run per pull request: a new commit cancels the run of the commit before it (Z3-9). A run on main and a manual
+# run get a group of their own (the run id), so GitHub neither cancels them nor drops one that waits behind another.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   unit:
     runs-on: ubuntu-latest
+    # About 2 min in Dec 2026.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -25,6 +37,8 @@ jobs:
   # Builds the wizard with the GitHub Pages base path and runs the Playwright E2E, axe and privacy checks.
   app:
     runs-on: ubuntu-latest
+    # 3 to 7 min in Dec 2026.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
