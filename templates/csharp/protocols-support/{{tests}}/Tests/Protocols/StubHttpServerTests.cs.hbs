@@ -1,6 +1,7 @@
 {{#if project.includeExamples}}
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using Microsoft.AspNetCore.Http;
@@ -17,8 +18,8 @@ namespace {{cs.name}}.Tests.Protocols;
 /// <summary>
 /// The stub server itself: many stubs started at once each get a port of their own and serve both HTTP and WebSocket,
 /// a handler that breaks fails the test when the stub is disposed (even when a cancellation callback breaks too),
-/// disposing cancels the requests in flight and waits for them, and it returns in time even when a handler ignores
-/// its token.
+/// disposing cancels the requests in flight and waits for them, and it stops listening and returns in time even when a
+/// handler ignores its token or a cancellation callback blocks.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
@@ -254,7 +255,7 @@ public sealed class StubHttpServerTests
             // The server dropped the connection of the stuck request.
         }
 
-        // The shutdown budget (five seconds for the handlers, eight in all) and a small margin.
+        // The caller waits at most eight seconds for the shutdown (five of them for the handlers); a small margin on top.
 {{#if has.awesomeAssertions}}
         elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
         failure.Should().NotBeNull();
@@ -345,6 +346,100 @@ public sealed class StubHttpServerTests
 {{/if}}
     }
 
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ABlockedCancellationCallbackDoesNotKeepTheServerRunning()
+    {
+        var cancellationToken = {{{cs.testToken}}};
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackLeft = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var gate = new ManualResetEventSlim();
+        var server = await StubHttpServer.StartAsync(
+            async (_, token) =>
+            {
+                // A cancellation callback that blocks until the test opens the gate, as badly written library code might.
+                using var callback = token.Register(() =>
+                {
+                    gate.Wait();
+                    callbackLeft.TrySetResult();
+                });
+                started.TrySetResult();
+                await release.Task;
+            },
+            cancellationToken);
+        using var client = new HttpClient { BaseAddress = server.Url };
+        var request = client.GetAsync(new Uri("blocked", UriKind.Relative), cancellationToken);
+        var stopwatch = Stopwatch.StartNew();
+        Task? disposal = null;
+        var stoppedAccepting = false;
+        TimeSpan elapsed;
+        AggregateException? failure = null;
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            stopwatch.Restart();
+            disposal = server.DisposeAsync().AsTask();
+
+            // The callback is still blocked here, yet the server must stop listening: a new connection is refused.
+            stoppedAccepting = await StopsAcceptingAsync(server.Url, TimeSpan.FromSeconds(5), cancellationToken);
+        }
+        finally
+        {
+            try
+            {
+                await (disposal ?? server.DisposeAsync().AsTask());
+            }
+            catch (AggregateException error)
+            {
+                failure = error;
+            }
+
+            elapsed = stopwatch.Elapsed;
+
+            // Opens the gate only after DisposeAsync returned, so the callback blocked during the whole shutdown.
+            gate.Set();
+            release.TrySetResult();
+        }
+
+        // The callback has left the gate before the test disposes it.
+        await callbackLeft.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        try
+        {
+            (await request).Dispose();
+        }
+        catch (HttpRequestException)
+        {
+            // The server dropped the connection of the blocked request.
+        }
+
+        // The caller waits at most eight seconds for the shutdown; a small margin on top.
+{{#if has.awesomeAssertions}}
+        stoppedAccepting.Should().BeTrue("the server stops listening even while a cancellation callback blocks");
+        elapsed.Should().BeLessThan(TimeSpan.FromSeconds(12));
+        failure.Should().NotBeNull();
+        failure!.InnerExceptions.OfType<TimeoutException>().Should().NotBeEmpty("the blocked callback is reported");
+{{else if cs.xunit}}
+        Assert.True(stoppedAccepting, "the server stops listening even while a cancellation callback blocks");
+        Assert.True(elapsed < TimeSpan.FromSeconds(12), $"Disposing took {elapsed}.");
+        Assert.Contains(failure?.InnerExceptions ?? [], error => error is TimeoutException);
+{{else if cs.mstest}}
+        Assert.IsTrue(stoppedAccepting, "the server stops listening even while a cancellation callback blocks");
+        Assert.IsLessThan(TimeSpan.FromSeconds(12), elapsed);
+        Assert.IsNotNull(failure);
+        Assert.Contains(error => error is TimeoutException, failure.InnerExceptions);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(stoppedAccepting, Is.True, "the server stops listening even while a cancellation callback blocks");
+            Assert.That(elapsed, Is.LessThan(TimeSpan.FromSeconds(12)));
+            Assert.That(failure?.InnerExceptions, Has.Some.InstanceOf<TimeoutException>());
+        }
+{{/if}}
+    }
+
     /// <summary>Stops every stub whose start succeeded; returns what failed, or null.</summary>
     private static async Task<Exception?> StopAllAsync(Task<StubHttpServer>[] starts)
     {
@@ -359,6 +454,28 @@ public sealed class StubHttpServerTests
             // Every failure, not only the first one that `await` rethrows.
             return stops.Exception;
         }
+    }
+
+    /// <summary>Opens new connections to the server until one is refused (true) or the time is up (false).</summary>
+    private static async Task<bool> StopsAcceptingAsync(Uri url, TimeSpan within, CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        while (stopwatch.Elapsed < within)
+        {
+            using var probe = new TcpClient();
+            try
+            {
+                await probe.ConnectAsync(url.Host, url.Port, cancellationToken);
+            }
+            catch (SocketException)
+            {
+                return true;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken);
+        }
+
+        return false;
     }
 
     /// <summary>Sends a running stub one HTTP request and one WebSocket message and checks the answers.</summary>
