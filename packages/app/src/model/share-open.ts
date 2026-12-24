@@ -25,7 +25,7 @@ export function openShareLink(catalogs: Catalogs, current: AppState, hash: strin
   const shared = fromShareHash(hash, catalogs);
   if (!shared.ok) return { ok: false, error: shared.error };
   const catalog = catalogOf(catalogList(catalogs), shared.selection);
-  const replaced = createReducer(catalog)(current, { type: 'replaceSelection', selection: shared.selection });
+  const replaced = createReducer(catalog)(current, { type: 'replaceSelection', selection: shared.selection, explicit: true });
   const state = { ...replaced, stepIndex: catalog.steps.length };
   const differs = canonicalJson(current.selection) !== canonicalJson(state.selection);
   return { ok: true, state, dropped: shared.dropped, previous: hasPrevious && differs ? current : null };

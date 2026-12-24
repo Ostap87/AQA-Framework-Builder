@@ -4,7 +4,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { validateSelection } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
 import { loadCatalogFromDir } from '../../../cli/src/fs-catalog.ts';
-import { initialState, toggleOutcome } from '../../src/model/state.ts';
+import { openShareLink } from '../../src/model/share-open.ts';
+import { toShareHash } from '../../src/model/share.ts';
+import { createReducer, initialState, toggleOutcome } from '../../src/model/state.ts';
+import { exportJson, importJson } from '../../src/model/transfer.ts';
 import { openStep, renderWizard, setupCleanWizard } from './helpers.tsx';
 
 /** Plan 10g review item 7 (R-C189): Allure, a default, yields to Reqnroll unless the user chose it. */
@@ -41,6 +44,36 @@ describe('a default that yields to the approach (R-C189)', () => {
     const { state, deselected } = toggleOutcome(csharp, initialState(csharp), 'runner', 'xunit-v3');
     expect(deselected).toEqual([]);
     expect(reports(state)).toContain('allure');
+  });
+});
+
+describe('an imported or shared selection counts as chosen (R-C201)', () => {
+  const exported = () => exportJson(initialState(csharp).selection, csharp.catalogVersion);
+
+  it('keeps an imported Allure when Reqnroll is chosen after the import', () => {
+    const imported = importJson(exported(), csharp);
+    expect(imported.ok).toBe(true);
+    if (!imported.ok) return;
+    const state = createReducer(csharp)(initialState(csharp), { type: 'replaceSelection', selection: imported.selection, explicit: true });
+    expect(state.userToggled).toContain('allure');
+    const outcome = toggleOutcome(csharp, state, 'approach', 'reqnroll');
+    expect(outcome.deselected).toEqual([]);
+    expect(reports(outcome.state)).toContain('allure');
+    expect(validateSelection(csharp, outcome.state.selection).map((i) => `${i.code}:${i.optionId}`)).toContain('SELECTED_DISABLED:allure');
+  });
+
+  it('keeps a shared Allure when Reqnroll is chosen after the link is opened', () => {
+    const opened = openShareLink(csharp, initialState(csharp), toShareHash(initialState(csharp).selection), false);
+    expect(opened.ok).toBe(true);
+    if (!opened.ok) return;
+    const outcome = toggleOutcome(csharp, opened.state, 'approach', 'reqnroll');
+    expect(outcome.deselected).toEqual([]);
+    expect(reports(outcome.state)).toContain('allure');
+  });
+
+  it('still lets a starter-replaced default Allure yield', () => {
+    const state = createReducer(csharp)(initialState(csharp), { type: 'replaceSelection', selection: initialState(csharp).selection });
+    expect(toggleOutcome(csharp, state, 'approach', 'reqnroll').deselected.map((d) => d.optionId)).toEqual(['allure']);
   });
 });
 

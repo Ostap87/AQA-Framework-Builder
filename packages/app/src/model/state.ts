@@ -122,7 +122,7 @@ export type Action =
   | { type: 'renameModule'; from: string; to: string }
   | { type: 'setLang'; lang: Lang }
   /** presetAdded: what a domain preset added to selection (a starter re-applying the domain); default none. */
-  | { type: 'replaceSelection'; selection: Selection; presetAdded?: OptionId[] }
+  | { type: 'replaceSelection'; selection: Selection; presetAdded?: OptionId[]; explicit?: boolean }
   /** Replaces the whole state (opening a share link in an open tab, restoring the state a link replaced). */
   | { type: 'replaceState'; state: AppState };
 
@@ -256,10 +256,13 @@ export function createReducer(catalog: Catalog): (state: AppState, action: Actio
         return action.state;
       case 'replaceSelection': {
         const p = action.selection.project;
-        // A replaced selection (a starter, an import) starts with nothing toggled by the user.
+        // A starter's selection starts with nothing toggled by the user. An imported or shared one (`explicit`) does not
+        // say which options were defaults, so every selected option counts as the user's choice (R-C201).
         const { userToggled: _toggled, ...rest } = state;
+        const chosen = action.explicit === true ? [...new Set(Object.values(action.selection.choices).flat())] : [];
         return {
           ...rest,
+          ...(chosen.length > 0 ? { userToggled: chosen } : {}),
           selection: action.selection,
           presetAdded: action.presetAdded ?? [],
           touched: {

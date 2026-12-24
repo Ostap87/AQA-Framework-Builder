@@ -324,7 +324,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
                 selection={selection}
                 onReplace={(next) => {
                   setPendingLanguage(null);
-                  dispatch({ type: 'replaceSelection', selection: next });
+                  dispatch({ type: 'replaceSelection', selection: next, explicit: true });
                 }}
                 onNotice={setNotice}
               />
