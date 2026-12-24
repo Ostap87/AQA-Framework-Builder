@@ -49,7 +49,7 @@ versions:
       - groupId: com.oracle.database.jdbc
         artifactId: ojdbc17
         scope: runtime
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-23"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/23.26.4.0.0/ojdbc17-23.26.4.0.0.pom
