@@ -71,7 +71,10 @@ function restore(catalog: Catalog, parsed: unknown, fallbackLang: Lang): { state
   const chosen = new Set(Object.values(selection.choices).flat());
   const rawAdded = selection.preset !== undefined && Array.isArray(parsed['presetAdded']) ? parsed['presetAdded'] : [];
   const presetAdded = rawAdded.filter((id): id is string => typeof id === 'string' && chosen.has(id));
-  return { state: { selection, lang, stepIndex, touched, presetAdded }, dropped };
+  const known = new Set(catalog.options.map((o) => o.id));
+  const rawToggled = Array.isArray(parsed['userToggled']) ? parsed['userToggled'] : [];
+  const userToggled = rawToggled.filter((id): id is string => typeof id === 'string' && known.has(id));
+  return { state: { selection, lang, stepIndex, touched, presetAdded, ...(userToggled.length > 0 ? { userToggled } : {}) }, dropped };
 }
 
 /**

@@ -427,7 +427,22 @@ A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screensh
 (`{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/screenshots/`) and attaches them to its result.
 {{/if}}
 {{#if cs.reqnroll}}
+
+Reqnroll's own reports (its formatters): an HTML report of the scenarios (`reqnroll_report.html`) and the Cucumber
+Messages of the run (`reqnroll_report.ndjson`, for the tools that read the Cucumber format). They are off by default;
+turn them on for one run with a variable, or for every run with the `formatters` section of `reqnroll.json`
+(`"formatters": { "html": { "outputFilePath": "reqnroll_report.html" } }`). The files are written to the test output
+(`{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/`).
+
+```bash
+REQNROLL_FORMATTERS_HTML=true REQNROLL_FORMATTERS_MESSAGE=true dotnet test
+```
+
+```powershell
+$env:REQNROLL_FORMATTERS_HTML='true'; $env:REQNROLL_FORMATTERS_MESSAGE='true'; dotnet test
+```
 {{#if has.web}}
+
 The file names end with the scenario title and a short id of the scenario's run (`<title>-<id>.png`), so every row of a
 Scenario Outline and every run keeps its own files. Keeping them is best effort: when a capture fails, the scenario still
 fails with its own error and the output says which file was not kept. {{#if cs.xunit}}With xUnit v3 the hooks attach the

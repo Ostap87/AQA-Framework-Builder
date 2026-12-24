@@ -20,6 +20,8 @@ export interface OptionCardProps {
   recommendation?: { domain: string; reason: I18n } | undefined;
   /** Learning mode (plan 5d): the "Why choose it" details start open. */
   detailsOpen?: boolean;
+  /** Set while the option is selected but unavailable and can be deselected: the "Remove" action (R-C189). */
+  onRemove?: (() => void) | undefined;
 }
 
 /** Catalog links are rendered only when they are plain https URLs. */
@@ -31,7 +33,7 @@ const isSafeUrl = (url: string | undefined): url is string => url !== undefined 
  * valid: interactive content is not allowed inside a `<label>`.
  */
 export function OptionCard(props: OptionCardProps) {
-  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, detailsOpen = false } = props;
+  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, detailsOpen = false, onRemove } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const today = useContext(TodayContext);
@@ -97,6 +99,11 @@ export function OptionCard(props: OptionCardProps) {
               </li>
             ))}
           </ul>
+          {selected && onRemove !== undefined && (
+            <button type="button" className="link-button" onClick={onRemove}>
+              {t('option.remove', { option: option.name })}
+            </button>
+          )}
         </div>
       )}
       {/* Keyed by the mode, so switching it re-applies the default even after the user toggled the disclosure. */}

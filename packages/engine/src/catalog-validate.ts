@@ -277,6 +277,13 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
           ...optionAt('constraints', ci, 'fixStep'),
         });
       }
+      if ('autoDeselectDefault' in c && c.autoDeselectDefault === true && (c.type !== 'conflictsWith' || option.default !== true)) {
+        issues.push({
+          optionId: option.id,
+          message: 'constraints[].autoDeselectDefault is allowed only on a conflictsWith of a default option',
+          ...optionAt('constraints', ci, 'autoDeselectDefault'),
+        });
+      }
     });
     (option.autoInclude ?? []).forEach((entry, k) => {
       for (const id of autoIncludeRefs({ ...option, autoInclude: [entry] })) unknownOption(option, 'autoInclude', id, jsonPointer('autoInclude', k));

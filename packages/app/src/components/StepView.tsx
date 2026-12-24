@@ -61,6 +61,7 @@ export function StepView(props: StepViewProps) {
         optionName={optionName}
         recommendation={recommendation?.(option.id)}
         detailsOpen={learning}
+        onRemove={single && step.required ? undefined : () => onToggle(option.id)}
       />
     );
   };

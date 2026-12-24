@@ -150,6 +150,10 @@
             "type": "array",
             "items": { "type": "string", "minLength": 1 }
           },
+          "autoDeselectDefault": {
+            "description": "conflictsWith only, on a default option (R-C189): when one of options is selected while this option is selected only as the catalog default (the user has not toggled it), the wizard deselects this option and says why. An option the user chose stays selected and blocks with the reason.",
+            "type": "boolean"
+          },
           "textsWith": {
             "description": "Plan 6c: the reason shown instead while the key option is selected (see the option's textsWith).",
             "type": "object",

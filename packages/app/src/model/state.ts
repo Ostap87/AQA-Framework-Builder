@@ -1,5 +1,5 @@
 import { applyPreset, defaultSelection, deriveArtifactId, derivePackage } from '@fb/engine';
-import type { Catalog, Lang, OptionId, PresetApplication, ProjectInfo, Selection } from '@fb/engine';
+import type { Catalog, I18n, Lang, OptionId, PresetApplication, ProjectInfo, Selection } from '@fb/engine';
 import { withCatalogLanguage } from './languages.ts';
 
 /**
@@ -16,6 +16,11 @@ export interface AppState {
    * Generic withdraws them first. Empty for Generic and after a share link, an import or a restore.
    */
   presetAdded: OptionId[];
+  /**
+   * Options the user has toggled (R-C189): a default option outside this list is still the implicit catalog default,
+   * which a conflict marked `autoDeselectDefault` deselects instead of blocking. Absent: none.
+   */
+  userToggled?: OptionId[];
 }
 
 export const DEFAULT_PROJECT: ProjectInfo = {
@@ -138,6 +143,55 @@ function setProjectField(state: AppState, change: ProjectFieldChange): AppState 
   return withProject(state, next, touched);
 }
 
+/**
+ * The default options that toggling makes yield (R-C189): selected, still the untouched catalog default, and in a
+ * `conflictsWith` marked `autoDeselectDefault` with an option that the toggle has just selected. With each, the
+ * constraint whose reason the notice shows.
+ */
+export function yieldingDefaults(
+  catalog: Catalog,
+  before: Selection,
+  after: Selection,
+  userToggled: readonly OptionId[],
+): { optionId: OptionId; reason: I18n }[] {
+  const was = new Set(Object.values(before.choices).flat());
+  const now = new Set(Object.values(after.choices).flat());
+  const yielding: { optionId: OptionId; reason: I18n }[] = [];
+  for (const option of catalog.options) {
+    if (option.default !== true || !now.has(option.id) || userToggled.includes(option.id)) continue;
+    const constraint = (option.constraints ?? []).find(
+      (c) =>
+        c.type === 'conflictsWith' &&
+        c.autoDeselectDefault === true &&
+        c.options.some((id) => now.has(id) && !was.has(id)),
+    );
+    if (constraint !== undefined) yielding.push({ optionId: option.id, reason: constraint.reason });
+  }
+  return yielding;
+}
+
+/** The state after the user toggles `optionId`, and the defaults that yielded to it (see `yieldingDefaults`). */
+export function toggleOutcome(
+  catalog: Catalog,
+  state: AppState,
+  stepId: string,
+  optionId: string,
+): { state: AppState; deselected: { optionId: OptionId; reason: I18n }[] } {
+  const toggled = toggleOption(catalog, state, stepId, optionId);
+  if (toggled === state) return { state, deselected: [] };
+  const userToggled = [...(state.userToggled ?? []).filter((id) => id !== optionId), optionId];
+  const deselected = yieldingDefaults(catalog, state.selection, toggled.selection, userToggled);
+  const gone = new Set(deselected.map((d) => d.optionId));
+  const choices: Selection['choices'] = {};
+  for (const [id, ids] of Object.entries(toggled.selection.choices)) {
+    const kept = ids.filter((o) => !gone.has(o));
+    if (kept.length > 0) choices[id] = kept;
+  }
+  const selection = gone.size === 0 ? toggled.selection : { ...toggled.selection, choices };
+  const presetAdded = toggled.presetAdded.filter((id) => !gone.has(id));
+  return { state: { ...toggled, selection, presetAdded, userToggled }, deselected };
+}
+
 function toggleOption(catalog: Catalog, state: AppState, stepId: string, optionId: string): AppState {
   const step = catalog.steps.find((s) => s.id === stepId);
   if (step === undefined) return state;
@@ -183,7 +237,7 @@ export function createReducer(catalog: Catalog): (state: AppState, action: Actio
   return (state, action) => {
     switch (action.type) {
       case 'toggleOption':
-        return toggleOption(catalog, state, action.stepId, action.optionId);
+        return toggleOutcome(catalog, state, action.stepId, action.optionId).state;
       case 'goToStep': {
         const index = Number.isFinite(action.index) ? Math.trunc(action.index) : 0;
         return { ...state, stepIndex: Math.min(Math.max(index, 0), catalog.steps.length) };
@@ -202,8 +256,10 @@ export function createReducer(catalog: Catalog): (state: AppState, action: Actio
         return action.state;
       case 'replaceSelection': {
         const p = action.selection.project;
+        // A replaced selection (a starter, an import) starts with nothing toggled by the user.
+        const { userToggled: _toggled, ...rest } = state;
         return {
-          ...state,
+          ...rest,
           selection: action.selection,
           presetAdded: action.presetAdded ?? [],
           touched: {

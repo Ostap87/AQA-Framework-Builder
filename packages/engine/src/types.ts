@@ -205,6 +205,11 @@ export type Constraint =
       reason: I18n;
       fixStep: StepId;
       alternatives?: OptionId[];
+      /**
+       * `conflictsWith` on a default option only (R-C189): the wizard deselects the option when one of `options` is
+       * selected while the option is still the untouched catalog default, instead of blocking.
+       */
+      autoDeselectDefault?: boolean;
       /** Plan 6c: the reason shown instead while the key option is selected (see `Option.textsWith`). */
       textsWith?: Record<OptionId, ConstraintTexts>;
     }

@@ -46,12 +46,14 @@ constraints:
       en: >-
         Allure.NUnit reports through the [AllureNUnit] attribute of the base test, which the test classes Reqnroll
         generates do not have; the Reqnroll integration (Allure.Reqnroll) is not offered yet. Choose the classic
-        approach.
+        approach, or use Reqnroll's own HTML report (REQNROLL_FORMATTERS_HTML=true; see the README).
       uk: >-
         Allure.NUnit звітує через атрибут [AllureNUnit] базового тесту, якого немає в тестових класах, що їх генерує
-        Reqnroll; інтеграцію з Reqnroll (Allure.Reqnroll) поки не пропонуємо. Оберіть класичний підхід.
+        Reqnroll; інтеграцію з Reqnroll (Allure.Reqnroll) поки не пропонуємо. Оберіть класичний підхід або
+        скористайтеся власним HTML-звітом Reqnroll (REQNROLL_FORMATTERS_HTML=true; див. README).
     fixStep: approach
     alternatives: [classic]
+    autoDeselectDefault: true
 default: true
 depth: full
 module: root
