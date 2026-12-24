@@ -1,4 +1,34 @@
 {{#if has.testcontainers}}
+{{#if cs.xunit}}
+using {{cs.name}}.Db;
+
+[assembly: AssemblyFixture(typeof({{cs.name}}.Tests.Db.DbTestRun))]
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>An assembly fixture around the database tests: xUnit disposes it after the last test, which removes the containers they started.</summary>
+public sealed class DbTestRun : IAsyncDisposable
+{
+    public ValueTask DisposeAsync() => new(DbContainers.DisposeAllAsync());
+}
+{{else if cs.mstest}}
+{{#unless (and cs.testRun (or has.restsharp cs.demoSut))}}
+using {{cs.name}}.Db;
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// Runs once after the tests of this project: it removes the containers they started (MSTest allows one
+/// [AssemblyCleanup] per project; with run hooks that stop the run, TestRunHooks does this).
+/// </summary>
+[TestClass]
+public static class DbTestRun
+{
+    [AssemblyCleanup]
+    public static Task StopContainersAsync() => DbContainers.DisposeAllAsync();
+}
+{{/unless}}
+{{else}}
 using {{cs.name}}.Db;
 
 namespace {{cs.name}}.Tests.Db;
@@ -10,4 +40,5 @@ public sealed class DbTestRun
     [OneTimeTearDown]
     public static Task StopContainersAsync() => DbContainers.DisposeAllAsync();
 }
+{{/if}}
 {{/if}}

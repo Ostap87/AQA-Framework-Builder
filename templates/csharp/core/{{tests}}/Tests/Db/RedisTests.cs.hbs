@@ -15,19 +15,25 @@ namespace {{cs.name}}.Tests.Db;
 
 /// <summary>
 /// Values in Redis: the JSON form in every run, the store against {{#if has.testcontainersRedis}}Redis in a Docker container only in the Docker
-/// run (dotnet test --filter Category=Docker){{else}}the server of the RedisConnectionString setting, when it is set{{/if}}.
+/// run ({{{cs.db.dockerRun}}}){{else}}the server of the RedisConnectionString setting, when it is set{{/if}}.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class RedisTests
 {
-    [Test]
+{{#if (and has.testcontainersRedis cs.attrs.contextProperty)}}
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void MasksThePassword()
     {
         var masked = KeyValueStore.Mask("cache.example.com:6379,user=tests,password=hidden-value,ssl=true");
@@ -36,6 +42,14 @@ public sealed class RedisTests
 {{#if has.awesomeAssertions}}
         masked.Should().NotContain("hidden-value").And.Contain("***").And.Contain("password=***,ssl=true");
         plain.Should().Be("cache.example.com:6379,ssl=true");
+{{else if cs.xunit}}
+        Assert.DoesNotContain("hidden-value", masked, StringComparison.Ordinal);
+        Assert.Contains("password=***,ssl=true", masked, StringComparison.Ordinal);
+        Assert.Equal("cache.example.com:6379,ssl=true", plain);
+{{else if cs.mstest}}
+        Assert.DoesNotContain("hidden-value", masked);
+        Assert.Contains("password=***,ssl=true", masked);
+        Assert.AreEqual("cache.example.com:6379,ssl=true", plain);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -47,39 +61,60 @@ public sealed class RedisTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void KeepsValuesAsJson()
     {
         var json = KeyValueStore.ToJson(new Session("alice", 3));
 
 {{#if has.awesomeAssertions}}
         KeyValueStore.FromJson<Session>(json).Should().Be(new Session("alice", 3));
+{{else if cs.xunit}}
+        Assert.Equal(new Session("alice", 3), KeyValueStore.FromJson<Session>(json));
+{{else if cs.mstest}}
+        Assert.AreEqual(new Session("alice", 3), KeyValueStore.FromJson<Session>(json));
 {{else}}
         Assert.That(KeyValueStore.FromJson<Session>(json), Is.EqualTo(new Session("alice", 3)));
 {{/if}}
     }
 
-    [Test]
+{{#if has.testcontainersRedis}}
+    {{{cs.db.dockerTest}}}
+{{else}}
+    {{{cs.attrs.test}}}
+{{/if}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
 {{#if has.testcontainersRedis}}
-    [Explicit("starts a Redis container: dotnet test --filter Category=Docker")]
+{{#if cs.xunit}}
+    [Trait("Category", "Docker")]
+{{else if cs.mstest}}
+    [DockerRun]
+    [TestCategory("Docker")]
+{{else}}
+    [Explicit("starts a Redis container: {{{cs.db.dockerRun}}}")]
     [Category("Docker")]
+{{/if}}
 {{/if}}
     public async Task StoresValuesThatExpire()
     {
 {{#if has.testcontainersRedis}}
-        await using var connection = await ConnectionMultiplexer.ConnectAsync(await DbContainers.ConnectionStringAsync("redis"));
+        await using var connection = await ConnectionMultiplexer.ConnectAsync(await DbContainers.ConnectionStringAsync("redis"{{{cs.ctArg}}}));
 {{else}}
         var connectionString = TestSettings.Current.RedisConnectionString;
         if (connectionString.Length == 0)
         {
+{{#if cs.xunit}}
+            Assert.Skip("Set RedisConnectionString (TEST_REDISCONNECTIONSTRING) to run this test.");
+{{else if cs.mstest}}
+            Assert.Inconclusive("Set RedisConnectionString (TEST_REDISCONNECTIONSTRING) to run this test.");
+{{else}}
             Assert.Ignore("Set RedisConnectionString (TEST_REDISCONNECTIONSTRING) to run this test.");
+{{/if}}
         }
         await using var connection = await ConnectionMultiplexer.ConnectAsync(connectionString);
 {{/if}}
@@ -95,6 +130,14 @@ public sealed class RedisTests
 {{#if has.awesomeAssertions}}
             stored.Should().Be(new Session("alice", 3));
             timeToLive.Should().BeGreaterThan(TimeSpan.Zero).And.BeLessThanOrEqualTo(TimeSpan.FromMinutes(5));
+{{else if cs.xunit}}
+            Assert.Equal(new Session("alice", 3), stored);
+            Assert.NotNull(timeToLive);
+            Assert.InRange(timeToLive.Value, TimeSpan.FromTicks(1), TimeSpan.FromMinutes(5));
+{{else if cs.mstest}}
+            Assert.AreEqual(new Session("alice", 3), stored);
+            Assert.IsNotNull(timeToLive);
+            Assert.IsInRange(TimeSpan.FromTicks(1), TimeSpan.FromMinutes(5), timeToLive.Value);
 {{else}}
             using (Assert.EnterMultipleScope())
             {

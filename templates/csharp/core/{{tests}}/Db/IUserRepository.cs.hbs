@@ -8,13 +8,13 @@ namespace {{cs.name}}.Db;
 public interface IUserRepository
 {
     /// <summary>Inserts <paramref name="user"/>; a taken id or user name makes the database reject it.</summary>
-    Task AddAsync(UserRow user);
+    Task AddAsync(UserRow user, CancellationToken cancellationToken = default);
 
     /// <summary>The user named <paramref name="username"/>, or null.</summary>
-    Task<UserRow?> FindByUsernameAsync(string username);
+    Task<UserRow?> FindByUsernameAsync(string username, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes the user named <paramref name="username"/>, if any.</summary>
-    Task DeleteAsync(string username);
+    Task DeleteAsync(string username, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The repository of a data access library ({{#each cs.db.access}}{{#unless @first}}, {{/unless}}<c>{{this}}</c>{{/each}}) on the database of

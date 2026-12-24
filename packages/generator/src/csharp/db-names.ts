@@ -21,4 +21,8 @@ export const CS_DB_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'Session', 'SqlClientFactory', 'SqlDatabase', 'SqliteFactory', 'StackExchange', 'Started', 'Targets', 'TContext',
   'Testcontainers', 'TestFixtureData', 'TestFixtureSource', 'ToJson', 'UpgradeEngineBuilder', 'UserRow',
   'UsersDbContext', 'UsersSchema',
+  // The xUnit v3 and MSTest database tests and the cancellable helpers (R-C250..R-C255).
+  'AggregateException', 'AttributeTargets', 'AttributeUsage', 'CommandDefinition', 'ConditionBaseAttribute',
+  'ConditionMode', 'DockerRun', 'DockerRunAttribute', 'Enabled', 'IAsyncDisposable', 'IgnoreMessage', 'TestDataRow',
+  'TheoryDataRow',
 ]);

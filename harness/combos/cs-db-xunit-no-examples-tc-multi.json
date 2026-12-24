@@ -1,0 +1,63 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Xunit No Examples Tc Multi",
+    "artifactId": "cs-db-xunit-no-examples-tc-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbxunitnoexamplestcmulti",
+    "version": "0.1.0",
+    "description": "xUnit v3, multi, no examples: every data access library on SQLite and PostgreSQL with FluentMigrator, MongoDB and Redis in containers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "dapper",
+      "ef-core",
+      "sqlite",
+      "postgresql",
+      "mongodb",
+      "redis",
+      "fluentmigrator",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0,
+    "fullRunExceedsSmoke": false,
+    "docker": true
+  }
+}

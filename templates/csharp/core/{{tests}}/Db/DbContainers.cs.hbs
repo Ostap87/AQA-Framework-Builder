@@ -66,34 +66,43 @@ public static class DbContainers
     private static readonly Lazy<Task<RedisContainer>> RedisServer = new(() => StartAsync(new RedisBuilder("redis:7-alpine").Build()));
 {{/if}}
 
-    /// <summary>The connection string of the container of <paramref name="provider"/>, started on first use.</summary>
-    public static async Task<string> ConnectionStringAsync(string provider) => provider switch
+    /// <summary>
+    /// The connection string of the container of <paramref name="provider"/>, started on first use. The tests share the
+    /// start: <paramref name="cancellationToken"/> stops this caller's wait, not the start the other tests wait for.
+    /// </summary>
+    public static async Task<string> ConnectionStringAsync(string provider, CancellationToken cancellationToken = default)
     {
+        return provider switch
+        {
 {{#if has.testcontainersPostgresql}}
-        "postgresql" => (await PostgreSqlServer.Value).GetConnectionString(),
+            "postgresql" => (await PostgreSqlServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
 {{/if}}
 {{#if has.testcontainersMysql}}
-        "mysql" => (await MySqlServer.Value).GetConnectionString(),
+            "mysql" => (await MySqlServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
 {{/if}}
 {{#if has.testcontainersMariadb}}
-        "mariadb" => (await MariaDbServer.Value).GetConnectionString(),
+            "mariadb" => (await MariaDbServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
 {{/if}}
 {{#if has.testcontainersMssql}}
-        "mssql" => (await MsSqlServer.Value).GetConnectionString(),
+            "mssql" => (await MsSqlServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
 {{/if}}
 {{#if has.testcontainersOracle}}
-        "oracle" => (await OracleServer.Value).GetConnectionString(),
+            "oracle" => (await OracleServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
 {{/if}}
 {{#if has.testcontainersMongodb}}
-        "mongodb" => (await MongoDbServer.Value).GetConnectionString(),
+            "mongodb" => (await MongoDbServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
 {{/if}}
 {{#if has.testcontainersRedis}}
-        "redis" => (await RedisServer.Value).GetConnectionString(),
+            "redis" => (await RedisServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
 {{/if}}
-        _ => throw new ArgumentException($"No container for the database provider \"{provider}\".", nameof(provider)),
-    };
+            _ => throw new ArgumentException($"No container for the database provider \"{provider}\".", nameof(provider)),
+        };
+    }
 
-    /// <summary>Stops and removes the containers this run started.</summary>
+    /// <summary>
+    /// Stops and removes the containers this run started: every one of them, even when another fails to stop (the
+    /// failures are thrown together afterwards).
+    /// </summary>
     public static async Task DisposeAllAsync()
     {
         IContainer[] containers;
@@ -102,9 +111,21 @@ public static class DbContainers
             containers = [.. Started];
             Started.Clear();
         }
+        var errors = new List<Exception>();
         foreach (var container in containers)
         {
-            await container.DisposeAsync();
+            try
+            {
+                await container.DisposeAsync();
+            }
+            catch (Exception error)
+            {
+                errors.Add(error);
+            }
+        }
+        if (errors.Count > 0)
+        {
+            throw new AggregateException("Some containers did not stop.", errors);
         }
     }
 

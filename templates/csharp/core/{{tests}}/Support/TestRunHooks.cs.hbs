@@ -51,8 +51,24 @@ public static class TestRunHooks
     public static void Start(TestContext context) => TestRun.Start();
 {{#if (or has.restsharp cs.demoSut)}}
 
+{{#if has.testcontainers}}
+    /// <summary>Stops the run and removes the database containers (MSTest allows one [AssemblyCleanup] per project).</summary>
+    [AssemblyCleanup]
+    public static async Task StopAsync()
+    {
+        try
+        {
+            TestRun.Stop();
+        }
+        finally
+        {
+            await global::{{cs.name}}.Db.DbContainers.DisposeAllAsync();
+        }
+    }
+{{else}}
     [AssemblyCleanup]
     public static void Stop() => TestRun.Stop();
+{{/if}}
 {{/if}}
 }
 {{/if}}

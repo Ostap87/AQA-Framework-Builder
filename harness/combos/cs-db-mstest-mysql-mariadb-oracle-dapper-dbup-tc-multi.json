@@ -1,0 +1,67 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Mstest Mysql Mariadb Oracle Dapper Dbup Tc Multi",
+    "artifactId": "cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbmstestmysqlmariadboracledapperdbuptcmulti",
+    "version": "0.1.0",
+    "description": "MSTest, multi: ADO.NET and Dapper on MySQL, MariaDB and Oracle with DbUp, MongoDB and Redis in containers, next to RestSharp API tests and AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "db": [
+      "ado-net",
+      "dapper",
+      "mysql",
+      "mariadb",
+      "oracle",
+      "mongodb",
+      "redis",
+      "dbup",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 999,
+    "fullTestsMin": 1,
+    "fullTestsMax": 999,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

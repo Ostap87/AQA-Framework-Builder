@@ -1,0 +1,59 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Mstest No Examples Tc Single",
+    "artifactId": "cs-db-mstest-no-examples-tc-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbmstestnoexamplestcsingle",
+    "version": "0.1.0",
+    "description": "MSTest, no examples: ADO.NET on PostgreSQL with DbUp and Redis in containers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "postgresql",
+      "redis",
+      "dbup",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0,
+    "fullRunExceedsSmoke": false,
+    "docker": true
+  }
+}

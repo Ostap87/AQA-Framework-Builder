@@ -7,9 +7,10 @@
  *
  * - `single`: one test project `tests/<Name>.Tests/` holds everything.
  * - `multi`: the framework code (settings, pages, steps, API clients, data, the demo application, logging) is the class
- *   library `src/<Name>.Framework/`; the tests are split into `tests/<Name>.Web.Tests/` (browser and end-to-end tests,
- *   with web tests) and `tests/<Name>.Api.Tests/` (API tests, with an API client), or one `tests/<Name>.Tests/` without
- *   either. Each test project references the framework. The templates still write every file under `{{tests}}`;
+ *   library `src/<Name>.Framework/` (with the database code of plan 10d); the tests are split into
+ *   `tests/<Name>.Web.Tests/` (browser and end-to-end tests, with web tests) and `tests/<Name>.Api.Tests/` (API tests,
+ *   with an API client, and the database tests, with a database: R-C251), or one `tests/<Name>.Tests/` without either.
+ *   Each test project references the framework. The templates still write every file under `{{tests}}`;
  *   {@link csRouteOf} moves it to its project.
  */
 import type { ResolvedProject } from '@fb/engine';
@@ -120,7 +121,7 @@ export function csLayoutOf(resolved: ResolvedProject): CsLayout {
   if (multi) {
     projects.push(project('framework', `${name}.Framework`, 'src'));
     if (stepChosen(resolved, 'web')) projects.push(project('web', `${name}.Web.Tests`, 'tests'));
-    if (stepChosen(resolved, 'api')) projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+    if (stepChosen(resolved, 'api') || stepChosen(resolved, 'db')) projects.push(project('api', `${name}.Api.Tests`, 'tests'));
   }
   if (projects.length <= 1) projects.push(project('tests', `${name}.Tests`, 'tests'));
   const main = projects.find((p) => p.role !== 'framework')!;
@@ -148,7 +149,7 @@ const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'MSTestSe
 /**
  * The project folders a file of the test project templates (`rel`: its path under `{{tests}}`) goes to: always the test
  * project with `single`; with `multi` the web tests get the browser and end-to-end tests and their base test, the API
- * tests the API tests and their base test, the main test project the other tests, every test project its own run
+ * tests the API and database tests and the API base test, the main test project the other tests, every test project its own run
  * settings and hooks, and the framework library everything else.
  */
 export function csRouteOf(layout: CsLayout, rel: string): string[] {
@@ -157,7 +158,7 @@ export function csRouteOf(layout: CsLayout, rel: string): string[] {
   const dirOf = (role: CsProject['role']): string => (tests.find((p) => p.role === role) ?? tests[0]!).dir;
   if (PER_TEST_PROJECT.has(rel)) return tests.map((p) => p.dir);
   if (/^Tests\/(Web|E2e)\//.test(rel) || rel === 'Support/BaseTest.cs') return [dirOf('web')];
-  if (rel.startsWith('Tests/Api/') || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
+  if (/^Tests\/(Api|Db)\//.test(rel) || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
   if (rel.startsWith('Tests/')) return [layout.testsDir];
   return [layout.frameworkDir];
 }

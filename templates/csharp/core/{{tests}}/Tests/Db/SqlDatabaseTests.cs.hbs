@@ -16,20 +16,34 @@ namespace {{cs.name}}.Tests.Db;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class SqlDatabaseTests
 {
-    [Test]
+{{#if (and has.sqlite cs.attrs.contextProperty)}}
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void MasksThePassword()
     {
         var masked = SqlDatabase.Mask("Server=db.example.com;User Id=tests;Password=hidden-value");
 
 {{#if has.awesomeAssertions}}
         masked.Should().NotContain("hidden-value").And.Contain("***").And.Contain("db.example.com");
+{{else if cs.xunit}}
+        Assert.DoesNotContain("hidden-value", masked, StringComparison.Ordinal);
+        Assert.Contains("***", masked, StringComparison.Ordinal);
+        Assert.Contains("db.example.com", masked, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.DoesNotContain("hidden-value", masked);
+        Assert.Contains("***", masked);
+        Assert.Contains("db.example.com", masked);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -40,17 +54,25 @@ public sealed class SqlDatabaseTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public void RejectsAnUnknownProvider()
     {
 {{#if has.awesomeAssertions}}
         var act = () => SqlDatabase.FactoryOf("unknown");
 
         act.Should().Throw<ArgumentException>().WithMessage("*unknown*");
+{{else if cs.xunit}}
+        var error = Assert.Throws<ArgumentException>(() => SqlDatabase.FactoryOf("unknown"));
+
+        Assert.Contains("unknown", error.Message, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        var error = Assert.ThrowsExactly<ArgumentException>(() => SqlDatabase.FactoryOf("unknown"));
+
+        Assert.Contains("unknown", error.Message);
 {{else}}
         var error = Assert.Throws<ArgumentException>(() => SqlDatabase.FactoryOf("unknown"));
 
@@ -59,21 +81,25 @@ public sealed class SqlDatabaseTests
     }
 {{#if has.sqlite}}
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
+    {{{cs.attrs.smoke}}}
     public async Task RunsAQueryOnSqliteInMemory()
     {
-        await using var connection = await SqlDatabase.OpenAsync("sqlite", "Data Source=:memory:");
+        await using var connection = await SqlDatabase.OpenAsync("sqlite", "Data Source=:memory:"{{{cs.ctArg}}});
         await using var command = connection.CreateCommand();
         command.CommandText = "SELECT 40 + 2";
 
-        var result = await command.ExecuteScalarAsync();
+        var result = await command.ExecuteScalarAsync({{{cs.testToken}}});
 
 {{#if has.awesomeAssertions}}
         Convert.ToInt32(result, CultureInfo.InvariantCulture).Should().Be(42);
+{{else if cs.xunit}}
+        Assert.Equal(42, Convert.ToInt32(result, CultureInfo.InvariantCulture));
+{{else if cs.mstest}}
+        Assert.AreEqual(42, Convert.ToInt32(result, CultureInfo.InvariantCulture));
 {{else}}
         Assert.That(Convert.ToInt32(result, CultureInfo.InvariantCulture), Is.EqualTo(42));
 {{/if}}

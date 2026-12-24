@@ -253,6 +253,8 @@ describe('runner attributes (R-C30)', () => {
       smoke: '[Category("Smoke")]',
       smokeFilter: 'Category=Smoke',
       retries: 0,
+      token: 'TestContext.CurrentContext.CancellationToken',
+      contextProperty: '',
     });
     expect(() => runnerAttrsOf('junit5', 0, 'playwright')).toThrow(/No runner attributes/);
   });
@@ -392,12 +394,94 @@ describe('databases (plan 10d)', () => {
         if (!/\/Tests\/Db\/\w+Tests\.cs$/.test(path)) continue;
         if (!docker) expect(content, `${name} ${path}`).not.toContain('Docker');
         else if (content.includes('DbContainers.')) {
+          // Per runner (R-C252): NUnit [Explicit] tests and fixtures, xUnit v3 explicit tests and rows, MSTest [DockerRun]
+          // tests and rows ignored unless RUN_DOCKER_TESTS is 1.
           const attributes = content.includes('[Explicit(') && content.includes('[Category("Docker")]');
           const fixtures = content.includes('PropertyNames.Category, "Docker"') && content.includes('.Explicit(');
-          expect(attributes || fixtures, `${name} ${path}`).toBe(true);
+          const xunit = content.includes('Explicit = true') && content.includes('"Category", "Docker"');
+          const mstest = (content.includes('[DockerRun]') && content.includes('[TestCategory("Docker")]')) ||
+            (content.includes('TestCategories = ["Docker"]') && content.includes('DockerRunAttribute.Enabled ? null'));
+          expect(attributes || fixtures || xunit || mstest, `${name} ${path}`).toBe(true);
         }
       }
     }
+  });
+
+  it('puts the database code in the framework library and its tests in the API tests with multi (R-C251)', () => {
+    const files = gen(combo('cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi'));
+    const paths = [...files.keys()];
+    const framework = 'src/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Framework';
+    const api = 'tests/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Api.Tests';
+    expect(paths).toEqual(expect.arrayContaining([
+      `${framework}/Db/SqlDatabase.cs`, `${framework}/Db/DbContainers.cs`, `${framework}/Db/Migrations/0001_create_users.sql`,
+      `${api}/Tests/Db/UserRepositoryTests.cs`, `${api}/Tests/Db/DockerRunAttribute.cs`,
+    ]));
+    expect(paths.filter((p) => p.includes('/Db/') && !p.startsWith(`${framework}/Db/`) && !p.startsWith(`${api}/Tests/Db/`))).toEqual([]);
+    const frameworkProject = text(files, `${framework}/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Framework.csproj`);
+    expect(frameworkProject).toContain('Include="Testcontainers.Oracle"');
+    expect(frameworkProject).toContain('Include="dbup-mysql"');
+    expect(frameworkProject).not.toMatch(/Include="(MSTest|AwesomeAssertions|JunitXml)/);
+    const apiProject = text(files, `${api}/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Api.Tests.csproj`);
+    expect(apiProject).not.toMatch(/Include="(Testcontainers|dbup|Dapper|MySqlConnector)/);
+    // A db step alone still gets the API test project, for its database tests.
+    const dbOnly = gen(combo('cs-db-xunit-no-examples-tc-multi'));
+    expect([...dbOnly.keys()].filter((p) => p.endsWith('.csproj'))).toEqual([
+      'src/CsDbXunitNoExamplesTcMulti.Framework/CsDbXunitNoExamplesTcMulti.Framework.csproj',
+      'tests/CsDbXunitNoExamplesTcMulti.Api.Tests/CsDbXunitNoExamplesTcMulti.Api.Tests.csproj',
+    ]);
+  });
+
+  it('passes the cancellation token of the running test to every database call of a test (R-C250)', () => {
+    const tokens: Record<string, string> = {
+      'cs-db-all-access-mongodb-redis-single': 'TestContext.CurrentContext.CancellationToken',
+      'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'TestContext.Current.CancellationToken',
+      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'TestContext.CancellationToken',
+    };
+    for (const [name, token] of Object.entries(tokens)) {
+      for (const [path, content] of textFiles(gen(combo(name)))) {
+        // StackExchange.Redis takes no cancellation token.
+        if (!/\/Tests\/Db\/\w+Tests\.cs$/.test(path) || path.endsWith('/RedisTests.cs')) continue;
+        expect(content, `${name} ${path}`).toContain(`cancellationToken: ${token}`);
+        // Every call of a repository, store or database with an argument list takes it, but the cleanup's.
+        const calls = content.match(/\b(?:users|repository|store|values|database|connection|command)\.\w+Async\([^;]*;/g) ?? [];
+        for (const call of calls) expect(call.includes(token) || /CancellationToken\.None|DisposeAsync\(\)/.test(call), `${name} ${call}`).toBe(true);
+      }
+    }
+  });
+
+  it('removes the containers after the run with the fixture of each runner, one MSTest [AssemblyCleanup] per project', () => {
+    const nunit = text(gen(combo('cs-db-postgresql-dapper-dbup-tc-single')), 'tests/CsDbPostgresqlDapperDbupTcSingle.Tests/Tests/Db/DbTestRun.cs');
+    expect(nunit).toContain('[SetUpFixture]');
+    expect(nunit).toContain('[OneTimeTearDown]');
+    const xunit = text(gen(combo('cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single')),
+      'tests/CsDbXunitSqlitePostgresqlAllAccessDbupTcSingle.Tests/Tests/Db/DbTestRun.cs');
+    expect(xunit).toContain('[assembly: AssemblyFixture(typeof(CsDbXunitSqlitePostgresqlAllAccessDbupTcSingle.Tests.Db.DbTestRun))]');
+    expect(xunit).toContain('public ValueTask DisposeAsync() => new(DbContainers.DisposeAllAsync());');
+    for (const name of ['cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single', 'cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi']) {
+      const files = textFiles(gen(combo(name)));
+      const byProject = new Map<string, string[]>();
+      for (const [path, content] of files) {
+        if (!path.endsWith('.cs') || !content.includes('[AssemblyCleanup]')) continue;
+        const project = path.split('/').slice(0, 2).join('/');
+        byProject.set(project, [...(byProject.get(project) ?? []), path]);
+      }
+      expect([...byProject.values()].every((paths) => paths.length === 1), `${name} ${JSON.stringify([...byProject])}`).toBe(true);
+      const cleanups = [...files].filter(([path, content]) => path.endsWith('.cs') && content.includes('[AssemblyCleanup]'));
+      for (const [path, content] of cleanups) expect(content, `${name} ${path}`).toContain('DbContainers.DisposeAllAsync()');
+    }
+  });
+
+  it('documents the Docker run of each runner in the README (R-C252)', () => {
+    const readme = (name: string): string => text(gen(combo(name)), 'README.md');
+    expect(readme('cs-db-postgresql-dapper-dbup-tc-single')).toContain('`dotnet test --filter Category=Docker`');
+    expect(readme('cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single')).toContain('`dotnet test --filter Category=Docker -- xUnit.Explicit=on`');
+    const mstest = readme('cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single');
+    expect(mstest).toContain('`RUN_DOCKER_TESTS=1 dotnet test --filter TestCategory=Docker`');
+    expect(mstest).toContain("`$env:RUN_DOCKER_TESTS = '1'; dotnet test --filter TestCategory=Docker`");
+    expect(readme('cs-db-nunit-postgresql-all-access-dbup-tc-multi')).toContain(
+      'The database code is in the framework library (`src/CsDbNunitPostgresqlAllAccessDbupTcMulti.Framework/Db/`), the database tests in ' +
+        '`tests/CsDbNunitPostgresqlAllAccessDbupTcMulti.Api.Tests/Tests/Db/`.',
+    );
   });
 
   it('keeps the Db helpers but generates no database test without examples', () => {

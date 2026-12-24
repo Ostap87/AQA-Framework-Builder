@@ -53,14 +53,14 @@ public static class SqlDatabase
     };
 
     /// <summary>Opens a connection of <paramref name="provider"/>; the caller disposes it.</summary>
-    public static async Task<DbConnection> OpenAsync(string provider, string connectionString)
+    public static async Task<DbConnection> OpenAsync(string provider, string connectionString, CancellationToken cancellationToken = default)
     {
         var connection = FactoryOf(provider).CreateConnection()
             ?? throw new InvalidOperationException($"The {provider} provider cannot create connections.");
         try
         {
             connection.ConnectionString = connectionString;
-            await connection.OpenAsync();
+            await connection.OpenAsync(cancellationToken);
             return connection;
         }
         catch

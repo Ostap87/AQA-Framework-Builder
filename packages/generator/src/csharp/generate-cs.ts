@@ -166,6 +166,14 @@ export interface CsDb {
   serverTitle: string;
   imageList: string;
   bigImageTitle: string;
+  /**
+   * The command of the Docker run (R-C252): the Testcontainers tests are opt-in with every runner. NUnit `[Explicit]`, xUnit
+   * explicit tests (`xUnit.Explicit=on`) and MSTest's `DockerRun` condition (`RUN_DOCKER_TESTS=1`), each with the
+   * `Docker` category of the filter.
+   */
+  dockerRun: string;
+  /** The test attribute of a Docker test: xUnit's carries `Explicit = true`, the others are `attrs.test`. */
+  dockerTest: string;
 }
 
 const SQL_DRIVERS: CsSqlDriver[] = [
@@ -183,7 +191,20 @@ const DB_ACCESS_TITLES: Record<string, string> = {
   'ef-core': 'Entity Framework Core',
 };
 
-export function csDbOf(resolved: ResolvedProject): CsDb {
+const DOCKER_RUNS: Record<string, string> = {
+  nunit: 'dotnet test --filter Category=Docker',
+  'xunit-v3': 'dotnet test --filter Category=Docker -- xUnit.Explicit=on',
+  mstest: 'RUN_DOCKER_TESTS=1 dotnet test --filter TestCategory=Docker',
+};
+
+/** `[Fact]` → `[Fact(Explicit = true)]`, `[RetryFact(3)]` → `[RetryFact(3, Explicit = true)]` (xUnit); otherwise `attrs.test`. */
+const dockerTestOf = (runner: string, attrs: CsRunnerAttrs): string =>
+  runner !== 'xunit-v3'
+    ? attrs.test
+    : attrs.test.replace(/^\[(\w+)(?:\((\d+)\))?\]$/, (_, name: string, attempts?: string) =>
+        attempts === undefined ? `[${name}(Explicit = true)]` : `[${name}(${attempts}, Explicit = true)]`);
+
+export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs): CsDb {
   const chosen = new Set(resolved.options.filter(({ option }) => option.step === 'db').map(({ option }) => option.id));
   const drivers = SQL_DRIVERS.filter((d) => chosen.has(d.id));
   const servers = drivers.filter((d) => d.server);
@@ -204,6 +225,8 @@ export function csDbOf(resolved: ResolvedProject): CsDb {
     serverTitle: joinTitles(servers.map((d) => d.title)),
     imageList: joinTitles(images.map((image) => `\`${image}\``)),
     bigImageTitle: joinTitles(servers.filter((d) => d.id === 'oracle' || d.id === 'mssql').map((d) => d.title)),
+    dockerRun: DOCKER_RUNS[resolved.runner] ?? DOCKER_RUNS['nunit']!,
+    dockerTest: dockerTestOf(resolved.runner, attrs),
   };
 }
 
@@ -234,6 +257,18 @@ export interface CsFacts extends CsLayout {
   mstest: boolean;
   /** The name of the runner in the texts: NUnit, xUnit v3 or MSTest. */
   runnerTitle: string;
+  /**
+   * The cancellation token of the running test, as a C# expression (`attrs.token`): NUnit's and xUnit's static test
+   * context, MSTest's `TestContext` property (the test class declares it: `attrs.contextProperty`).
+   */
+  testToken: string;
+  /**
+   * The cancellation token argument of a call in a test, with every runner (R-C250): a stopped or timed-out test cancels
+   * its I/O (xUnit's analyzer xUnit1051 also requires it). `ctArg` follows other arguments (`, cancellationToken: …`),
+   * `ctOnlyArg` is the only one.
+   */
+  ctArg: string;
+  ctOnlyArg: string;
   /**
    * NUnit with `single`: the run hooks are NUnit's own set-up fixture `TestRun` (plan 10a); otherwise `TestRun` is a
    * static class and every test project calls it from `Support/TestRunHooks.cs`.
@@ -452,6 +487,9 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',
     runnerTitle: RUNNER_TITLES[resolved.runner] ?? resolved.runner,
+    testToken: attrs.token,
+    ctArg: `, cancellationToken: ${attrs.token}`,
+    ctOnlyArg: `cancellationToken: ${attrs.token}`,
     nunitSingle: resolved.runner === 'nunit' && !layout.multi,
     selenium,
     testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),
@@ -467,7 +505,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     patterns: (resolved.catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [])
       .filter((d) => defaultApplies(d, chosen, examples))
       .map(({ id, title, summary }) => ({ id, title, summary: { en: flat(summary.en), uk: flat(summary.uk) } })),
-    db: csDbOf(resolved),
+    db: csDbOf(resolved, attrs),
     ci: csCiOf({
       testsDir: layout.testsDir,
       tfm: `net${resolved.runtimeVersion}.0`,

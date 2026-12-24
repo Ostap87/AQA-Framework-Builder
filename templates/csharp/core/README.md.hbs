@@ -33,7 +33,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 {{/if}}
 {{#if has.testcontainers}}
 - **Docker** (Docker Desktop, Rancher Desktop or Docker Engine) for the database tests in containers:
-  `docker version`. Only `dotnet test --filter Category=Docker` needs it.
+  `docker version`. Only `{{{cs.db.dockerRun}}}` needs it.
 {{/if}}
 - Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
 - Optional: opt out of telemetry. The .NET SDK and the test adapter (through `Microsoft.Testing.Extensions.Telemetry`,
@@ -80,7 +80,7 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | `HEADLESS=false dotnet test` | shows the browser (the web tests run headless by default) |
 {{/if}}
 {{#if has.testcontainers}}
-| `dotnet test --filter Category=Docker` | runs the database tests in Docker containers (explicit: only this filter selects them) |
+| `{{{cs.db.dockerRun}}}` | runs the database tests in Docker containers ({{#if cs.mstest}}ignored without `RUN_DOCKER_TESTS=1`{{else}}explicit: only this filter selects them{{/if}}) |
 {{/if}}
 {{#if has.dotnetFormat}}
 | `dotnet format` | formats the code and applies the analyzer fixes (`.editorconfig`); CI runs `dotnet format --verify-no-changes` |
@@ -187,6 +187,9 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{/if}}
 {{#if has.dataJson}}
   TestData/                     JSON test data, copied next to the tests
+{{/if}}
+{{#if (or cs.db.sql has.mongodb has.redis)}}
+  Db/                           database code: {{#if cs.db.sql}}SqlDatabase (connections){{#if (and project.includeExamples cs.db.access.length)}}, the users repository{{/if}}{{#if (or has.dbup has.fluentmigrator)}}, DatabaseMigrator and Migrations/{{/if}}{{/if}}{{#if has.mongodb}}{{#if cs.db.sql}}, {{/if}}DocumentDatabase{{/if}}{{#if has.redis}}{{#if (or cs.db.sql has.mongodb)}}, {{/if}}KeyValueStore{{/if}}{{#if has.testcontainers}}, DbContainers{{/if}}
 {{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
@@ -320,6 +323,10 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 
 ## Databases
 
+{{#if cs.multi}}
+The database code is in the framework library (`{{cs.frameworkDir}}/Db/`){{#if project.includeExamples}}, the database tests in `{{cs.apiTestsDir}}/Tests/Db/`{{/if}}.
+
+{{/if}}
 {{#if cs.db.sql}}
 `Db/SqlDatabase.cs` opens an ADO.NET connection by provider name ({{cs.db.providerList}}). The settings
 `DbProvider` (default `{{cs.db.defaultProvider}}`) and `DbConnectionString` name the database under test; keep the connection string,
@@ -362,8 +369,14 @@ store against it{{#unless has.testcontainers}} (ignored while the setting is emp
 
 With Testcontainers the server tests use a throwaway Docker container per database instead of the settings
 ({{cs.db.imageList}}, started on first use and removed after the run).
+{{#if cs.mstest}}
+They are in the `Docker` category and ignored unless `RUN_DOCKER_TESTS` is `1` (`[DockerRun]`), so `dotnet test` and the smoke tests
+leave them out: run them with `{{{cs.db.dockerRun}}}` (PowerShell: `$env:RUN_DOCKER_TESTS = '1'; dotnet test --filter TestCategory=Docker`)
+on a machine with Docker.
+{{else}}
 They are in the `Docker` category and explicit, so `dotnet test` and the smoke tests leave them out: run them with
-`dotnet test --filter Category=Docker` on a machine with Docker. The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about
+`{{{cs.db.dockerRun}}}` on a machine with Docker.
+{{/if}} The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about
 1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}.
 The tags follow a release line, so a new pull brings its fixes; for repeatable runs pin a patch tag or a digest
 (`image@sha256:...`) in `Db/DbContainers.cs`.{{#if has.mssql}} `MsSqlBuilder` sets `ACCEPT_EULA=Y`, accepting the SQL Server Developer Edition

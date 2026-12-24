@@ -1,0 +1,67 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Xunit Sqlite Postgresql All Access Dbup Tc Single",
+    "artifactId": "cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbxunitsqlitepostgresqlallaccessdbuptcsingle",
+    "version": "0.1.0",
+    "description": "xUnit v3: ADO.NET, Dapper and EF Core on SQLite and PostgreSQL with DbUp, MongoDB and Redis in containers, retries and AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "db": [
+      "ado-net",
+      "dapper",
+      "ef-core",
+      "sqlite",
+      "postgresql",
+      "mongodb",
+      "redis",
+      "dbup",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "retries"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 999,
+    "fullTestsMin": 1,
+    "fullTestsMax": 999,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}
