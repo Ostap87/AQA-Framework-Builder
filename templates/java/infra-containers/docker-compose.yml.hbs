@@ -17,6 +17,10 @@ services:
       - BROWSER_REMOTE_URL
       - BASE_URL
       - API_BASE_URL
+{{#if project.includeExamples}}
+      # false: the example tests use BASE_URL and API_BASE_URL instead of the demo application.
+      - DEMO_SUT_ENABLED
+{{/if}}
       - APP_USERNAME
       - APP_PASSWORD
 {{#if has.relationalDb}}
@@ -33,6 +37,9 @@ services:
 {{#if has.mobile}}
       - APPIUM_URL
       - MOBILE_APP
+{{/if}}
+{{#if has.mobileCloud}}
+      - MOBILE_CLOUD
 {{/if}}
 {{#if has.browserCloud}}
       - BROWSER_CLOUD

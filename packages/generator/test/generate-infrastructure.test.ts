@@ -388,11 +388,12 @@ describe('Infrastructure step (plan 3k)', () => {
       { web: ['selenium'], infrastructure: ['docker', 'browserstack-web', 'aws-secrets-manager'] },
       { web: ['selenium'], infrastructure: ['docker', 'sauce-labs-web'] },
       { web: ['selenium'], infrastructure: ['docker', 'testmu-ai-web'] },
+      { mobile: ['appium-android', 'browserstack'], infrastructure: ['docker'] },
     ];
     for (const choices of variants) {
       const tree = treeOf('single', choices);
       const documented = [...text(tree, '.env.example').matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]!);
-      expect(documented).toEqual(expect.arrayContaining(['BASE_URL', 'API_BASE_URL', 'APP_USERNAME', 'APP_PASSWORD']));
+      expect(documented).toEqual(expect.arrayContaining(['BASE_URL', 'API_BASE_URL', 'DEMO_SUT_ENABLED', 'APP_USERNAME', 'APP_PASSWORD']));
       const env = composeOf(tree).services['tests']!.environment as string[];
       // Names without a value: the only fixed one is BROWSER_HEADLESS.
       expect(env.filter((entry) => entry.includes('='))).toEqual(['BROWSER_HEADLESS=true']);
@@ -402,6 +403,10 @@ describe('Infrastructure step (plan 3k)', () => {
       const image = [...text(tree, 'Dockerfile').matchAll(/^ENV ([A-Z0-9_]+)=/gm)].map((match) => match[1]!);
       expect(image.filter((name) => env.includes(name))).toEqual([]);
     }
+    const mobile = composeOf(treeOf('single', variants.at(-1)!)).services['tests']!.environment;
+    expect(mobile).toEqual(expect.arrayContaining(['APPIUM_URL', 'MOBILE_CLOUD', 'BROWSERSTACK_USERNAME']));
+    const withoutExamples = treeOf('single', { infrastructure: ['docker'] }, false);
+    for (const path of ['docker-compose.yml', '.env.example']) expect(text(withoutExamples, path)).not.toContain('DEMO_SUT_ENABLED');
     // Only what the project reads.
     const plain = composeOf(treeOf('single', { infrastructure: ['docker'] })).services['tests']!.environment;
     expect(plain).not.toContainEqual(expect.stringMatching(/^(DB|MONGO|REDIS|AWS|BROWSERSTACK|SAUCE|LT|APPIUM|MOBILE)_/));

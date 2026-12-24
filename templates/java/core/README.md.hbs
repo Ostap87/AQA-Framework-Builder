@@ -735,6 +735,8 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 {{#if has.podman}}podman{{else}}docker{{/if}} compose build --no-cache tests               # rebuild after a change of the {{#if has.gradle}}build files{{else}}pom{{/if}}
 ```
 
+The `tests` service takes the variables named in `docker-compose.yml` from your shell or from the `.env` file next to it; the shell wins. Compose replaces `$b` in a value of `.env` unless the value is in single quotes (`NAME='a$b'`){{#if has.dotenv}}. `ConfigLoader` keeps these quotes when the tests run on this machine, so set such a value in the shell instead{{/if}}.
+
 `docker-compose.yml` has the `tests` service and, behind profiles, the services of this selection{{#if (or has.seleniumGrid has.playwrightServer has.keycloak has.hashicorpVault has.kafkaClients has.rabbitmq has.sonar)}}:{{else}} (none yet).{{/if}}
 {{#if has.seleniumGrid}}
 - `grid`: Selenium Grid 4 (hub on http://localhost:4444 and one node per browser of the project);
