@@ -2,6 +2,7 @@
 {{#if has.allure}}
 using Allure.NUnit;
 {{/if}}
+using System.Text.Json;
 using {{cs.name}}.Infra.Browsers;
 {{#if cs.playwrightWeb}}
 using Microsoft.Playwright;
@@ -47,6 +48,35 @@ public sealed class CloudBrowserTests
     }
 
     {{{cs.attrs.test}}}
+    public void AnErrorShowsNeitherTheKeysNorTheQueryOfAnEndpoint()
+    {
+        const string key = "Fake/Key+9=Zq\"x";
+        Func<string, string?> keys = name => CloudBrowser.KeyVariables.Contains(name) ? key : null;
+        var json = JsonSerializer.Serialize(new { accessKey = key });
+        var text = $"401 at wss://cdp.example.com/playwright?caps={Uri.EscapeDataString(json)} for {key}, {Uri.EscapeDataString(key)} and {json}";
+        Check.Equal("401 at wss://cdp.example.com/playwright?*** for ***, *** and {\"accessKey\":\"***\"}", CloudBrowser.Masked(text, keys));
+        Check.Equal("no key here", CloudBrowser.Masked("no key here", name => CloudBrowser.KeyVariables.Contains(name) ? "abc" : null));
+    }
+{{#if cs.playwrightWeb}}
+
+    {{{cs.attrs.test}}}
+    public async Task AFailedConnectionIsMaskedAndKeepsNoInnerException()
+    {
+        const string key = "FakeKeyOfTheTest42";
+        using var playwright = await Playwright.CreateAsync();
+        // Nothing listens on port 9 of this machine: the connection fails at once, without a network.
+        var error = await Check.ThrowsAsync<InvalidOperationException>(() => CloudBrowser.ConnectAsync(
+            playwright.Chromium,
+            $"ws://127.0.0.1:9/playwright?caps={Uri.EscapeDataString(JsonSerializer.Serialize(new { accessKey = key }))}",
+            new() { Timeout = 10_000 },
+            name => CloudBrowser.KeyVariables.Contains(name) ? key : null));
+        Check.True(error.Message.StartsWith("The cloud browser did not start", StringComparison.Ordinal), error.Message);
+        Check.True(!error.ToString().Contains(key, StringComparison.Ordinal), "the key is masked");
+        Check.True(error.InnerException is null, "no inner exception");
+    }
+{{/if}}
+
+    {{{cs.attrs.test}}}
     {{{cs.attrs.cloud}}}
     public {{#if cs.playwrightWeb}}async Task{{else}}void{{/if}} ACloudBrowserRendersAPage()
     {
@@ -57,7 +87,7 @@ public sealed class CloudBrowserTests
             return;
         }
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.ConnectAsync(remote.Endpoint, remote.Options);
+        await using var browser = await CloudBrowser.ConnectAsync(playwright.Chromium, remote.Endpoint, remote.Options);
         var page = await browser.NewPageAsync();
         await page.SetContentAsync("<h1>Hello from the cloud</h1>");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Hello from the cloud" })).ToBeVisibleAsync();

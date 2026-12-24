@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 {{#if cs.playwrightWeb}}
 using Microsoft.Playwright;
 {{/if}}
@@ -12,13 +15,34 @@ namespace {{cs.name}}.Infra.Browsers;
 /// <summary>
 /// The cloud browsers of the tests: CLOUD_BROWSER picks one ({{#each cs.clouds}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}); without it the browsers run
 /// {{#if has.playwrightServer}}on the Playwright server of PW_TEST_CONNECT_WS_ENDPOINT or {{/if}}{{#if has.seleniumGrid}}on the Selenium Grid of BROWSER_REMOTE_URL or {{/if}}on this machine. The keys come from the environment
-/// (EnvironmentVariables; on CI, the secrets of the pipeline) when a browser starts, never from the settings, and no
-/// message shows them. The cloud test runs only when asked for: dotnet test --filter {{cs.attrs.category}}=Cloud.
+/// (EnvironmentVariables; on CI, the secrets of the pipeline) when a browser starts, never from the settings.
+{{#if cs.playwrightWeb}}
+/// The Playwright endpoints of BrowserStack and TestMu AI carry them in their query: <see cref="ConnectAsync"/> masks them
+/// in its errors, and Playwright leaves the query out of the errors of the web tests' own connection.
+{{/if}}
+/// The cloud test runs only when asked for: dotnet test --filter {{cs.attrs.category}}=Cloud.
 /// </summary>
-public static class CloudBrowser
+public static partial class CloudBrowser
 {
     /// <summary>The values of CLOUD_BROWSER.</summary>
     public static readonly IReadOnlyList<string> Clouds = [{{#each cs.clouds}}{{#unless @first}}, {{/unless}}{{json this}}{{/each}}];
+
+    /// <summary>The variables of the users and keys of the clouds: <see cref="Masked"/> hides their values.</summary>
+    public static readonly IReadOnlyList<string> KeyVariables =
+    [
+{{#if has.browserstackWeb}}
+        "BROWSERSTACK_USERNAME",
+        "BROWSERSTACK_ACCESS_KEY",
+{{/if}}
+{{#if has.sauceLabsWeb}}
+        "SAUCE_USERNAME",
+        "SAUCE_ACCESS_KEY",
+{{/if}}
+{{#if has.testmuAiWeb}}
+        "LT_USERNAME",
+        "LT_ACCESS_KEY",
+{{/if}}
+    ];
 
     /// <summary>The cloud of CLOUD_BROWSER, or null without it.</summary>
     /// <exception cref="ArgumentException">An unknown cloud.</exception>
@@ -51,6 +75,35 @@ public static class CloudBrowser
     /// <summary>Whether the variable is "true" (any case).</summary>
     public static bool IsTrue(Func<string, string?> environment, string name) =>
         string.Equals(environment(name)?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <paramref name="text"/> with the query of every URL and every value of <see cref="KeyVariables"/> (as set,
+    /// percent-encoded or JSON-escaped; values shorter than 4 characters stay) replaced by ***: an error of a cloud may
+    /// repeat the endpoint or the capabilities that hold them.
+    /// </summary>
+    public static string Masked(string text, Func<string, string?>? environment = null)
+    {
+        var read = environment ?? EnvironmentVariables.Get;
+        var masked = UrlQuery().Replace(text, "${url}?***");
+        var forms = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var name in KeyVariables)
+        {
+            if (read(name)?.Trim() is not { Length: >= 4 } value)
+            {
+                continue;
+            }
+            var json = JsonEncodedText.Encode(value).ToString();
+            forms.UnionWith([value, Uri.EscapeDataString(value), WebUtility.UrlEncode(value), json, Uri.EscapeDataString(json)]);
+        }
+        foreach (var form in forms.OrderByDescending(form => form.Length))
+        {
+            masked = masked.Replace(form, "***", StringComparison.Ordinal);
+        }
+        return masked;
+    }
+
+    [GeneratedRegex("""(?<url>\b[a-z][a-z0-9+.-]*://[^\s?#"'<>]+)\?[^\s"'<>]+""", RegexOptions.IgnoreCase)]
+    private static partial Regex UrlQuery();
 {{#if cs.playwrightWeb}}
 
     /// <summary>
@@ -95,6 +148,27 @@ public static class CloudBrowser
         });
     }
 {{/if}}
+
+    /// <summary>
+    /// A browser of <paramref name="browserType"/> at the cloud <paramref name="endpoint"/>. A failed connection throws an
+    /// <see cref="InvalidOperationException"/> whose message is <see cref="Masked"/> and which keeps no inner exception, so
+    /// neither the message nor ToString() of a test result shows the keys of the endpoint.
+    /// </summary>
+    public static async Task<IBrowser> ConnectAsync(
+        IBrowserType browserType,
+        string endpoint,
+        BrowserTypeConnectOptions? options = null,
+        Func<string, string?>? environment = null)
+    {
+        try
+        {
+            return await browserType.ConnectAsync(endpoint, options);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            throw new InvalidOperationException($"The cloud browser did not start ({e.GetType().Name}): {Masked(e.Message, environment)}");
+        }
+    }
 {{/if}}
 {{#if cs.selenium}}
 
@@ -126,8 +200,25 @@ public static class CloudBrowser
         };
     }
 
-    /// <summary>A new browser of <paramref name="options"/> in the cloud of CLOUD_BROWSER, or null without it; the caller quits it.</summary>
-    public static IWebDriver? Create(DriverOptions options, Func<string, string?>? environment = null) =>
-        Capabilities(options, environment) is { } remote ? new RemoteWebDriver(remote.Hub, remote.Options.ToCapabilities(), TimeSpan.FromMinutes(3)) : null;
+    /// <summary>
+    /// A new browser of <paramref name="options"/> in the cloud of CLOUD_BROWSER, or null without it; the caller quits it.
+    /// The keys go in the capabilities of the session request; a refused session throws a <see cref="WebDriverException"/>
+    /// whose message is <see cref="Masked"/> and which keeps no inner exception.
+    /// </summary>
+    public static IWebDriver? Create(DriverOptions options, Func<string, string?>? environment = null)
+    {
+        if (Capabilities(options, environment) is not { } remote)
+        {
+            return null;
+        }
+        try
+        {
+            return new RemoteWebDriver(remote.Hub, remote.Options.ToCapabilities(), TimeSpan.FromMinutes(3));
+        }
+        catch (WebDriverException e)
+        {
+            throw new WebDriverException($"The cloud browser did not start ({e.GetType().Name}): {Masked(e.Message, environment)}");
+        }
+    }
 {{/if}}
 }
