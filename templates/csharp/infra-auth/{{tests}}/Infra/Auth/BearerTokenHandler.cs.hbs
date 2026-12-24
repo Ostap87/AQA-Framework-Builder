@@ -1,0 +1,16 @@
+using System.Net.Http.Headers;
+
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>
+/// Adds "Authorization: Bearer &lt;token&gt;" of the token client to every request of an HttpClient:
+/// new HttpClient(new BearerTokenHandler(tokens) { InnerHandler = new HttpClientHandler() }).
+/// </summary>
+public sealed class BearerTokenHandler(ITokenClient tokens) : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await tokens.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false));
+        return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+}

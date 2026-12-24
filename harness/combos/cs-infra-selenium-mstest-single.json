@@ -1,0 +1,73 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Infra Selenium Mstest Single",
+    "artifactId": "cs-infra-selenium-mstest-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csinfraseleniummstestsingle",
+    "version": "0.1.0",
+    "description": "Selenium WebDriver on MSTest with Selenium Grid, Sauce Labs, a generic OIDC provider and Okta",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [
+      "selenium-grid",
+      "sauce-labs-web",
+      "generic-oidc",
+      "okta"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 28,
+    "fullTestsMax": 28,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

@@ -33,6 +33,12 @@ pricing:
 license:
   spdx: Apache-2.0
 constraints:
+  - type: conflictsWith
+    options: [podman]
+    reason:
+      en: The container files are the same for Docker and Podman; choose the tool the README describes.
+      uk: Файли контейнерів однакові для Docker і Podman; оберіть інструмент, який описуватиме README.
+    fixStep: infrastructure
   - type: requiresAnyOf
     options: [playwright]
     reason:

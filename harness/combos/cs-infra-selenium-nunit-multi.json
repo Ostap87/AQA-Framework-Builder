@@ -1,0 +1,74 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Infra Selenium Nunit Multi",
+    "artifactId": "cs-infra-selenium-nunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csinfraseleniumnunitmulti",
+    "version": "0.1.0",
+    "description": "Selenium WebDriver on NUnit in a framework library and test projects with Selenium Grid, Sauce Labs, Keycloak, Entra ID and AWS Secrets Manager",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [
+      "selenium-grid",
+      "sauce-labs-web",
+      "keycloak",
+      "entra-id",
+      "aws-secrets-manager"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 31,
+    "fullTestsMax": 31,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}
