@@ -1,4 +1,4 @@
-import { AuthClient } from './authClient.ts';
+import { AuthClient, redactedAuthSettings } from './authClient.ts';
 import type { AuthSettings } from './authClient.ts';
 import { env } from '{{importOf "src/config/env.ts"}}';
 
@@ -51,14 +51,17 @@ function isProvider(name: string): name is AuthProviderName {
   return Object.hasOwn(AUTH_PROVIDERS, name);
 }
 
-/** The settings of the selected provider: the example values, overridden by every AUTH_* variable that is set. */
+/**
+ * The settings of the selected provider: the example values, overridden by every AUTH_* variable that is set. They print
+ * (console.log, JSON.stringify) without the client secret and the password: see redactedAuthSettings.
+ */
 export function authSettings(name: string = env.auth.provider): AuthSettings {
   if (!isProvider(name)) {
     throw new Error(`Unknown AUTH_PROVIDER "${name}"; expected one of: ${Object.keys(AUTH_PROVIDERS).join(', ')}.`);
   }
   const example = AUTH_PROVIDERS[name];
   const { auth } = env;
-  return {
+  return redactedAuthSettings({
     issuer: auth.issuer || example.issuer,
     tokenUrl: auth.tokenUrl,
     clientId: auth.clientId || example.clientId,
@@ -67,7 +70,8 @@ export function authSettings(name: string = env.auth.provider): AuthSettings {
     audience: auth.audience || example.audience,
     username: auth.username,
     password: auth.password,
-  };
+    allowHttp: auth.allowHttp,
+  });
 }
 
 /** An AuthClient of the selected provider. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { choosePreset, initialState } from '../../src/model/state.ts';
-import { LEARNING_KEY, load, loadLearning, loadState, save, saveLearning, STORAGE_KEY } from '../../src/model/persist.ts';
+import { choosePreset, createReducer, initialState } from '../../src/model/state.ts';
+import { hasStoredState, LEARNING_KEY, load, loadLearning, loadState, save, saveLearning, STORAGE_KEY } from '../../src/model/persist.ts';
 import { presetCatalog, smallCatalog } from './fixtures.ts';
 
 function fakeStorage(initial: Record<string, string> = {}): Storage {
@@ -24,7 +24,7 @@ describe('persist', () => {
 
   it('round-trips state', () => {
     const storage = fakeStorage();
-    const state = { ...initialState(smallCatalog), lang: 'en' as const, stepIndex: 2 };
+    const state = createReducer(smallCatalog)({ ...initialState(smallCatalog), lang: 'en' }, { type: 'goToStep', index: 2 });
     save(state, storage);
     expect(load(smallCatalog, storage)).toEqual(state);
   });
@@ -113,10 +113,32 @@ describe('persist: domain preset (plan 3l)', () => {
   });
 });
 
-describe('persist: learning mode (plan 5d)', () => {
-  it('round-trips on and off under its own key', () => {
+describe('persist: visited steps (plan y4a)', () => {
+  const stored = (extra: object) => fakeStorage({ [STORAGE_KEY]: JSON.stringify({ ...initialState(smallCatalog), ...extra }) });
+
+  it('keeps only known steps and always the current one', () => {
+    expect(load(smallCatalog, stored({ stepIndex: 1, visited: ['project', 'gone', 7, 'project'] }))?.visited).toEqual(['web', 'project']);
+  });
+
+  it('state without a usable list (an older version) counts the steps up to the saved one', () => {
+    expect(load(smallCatalog, stored({ stepIndex: 2, visited: undefined }))?.visited).toEqual(['build', 'web', 'logging']);
+    expect(load(smallCatalog, stored({ stepIndex: 99, visited: 'all' }))?.visited).toEqual(['build', 'web', 'logging', 'project']);
+  });
+});
+
+describe('persist: learning mode (plans 5d, y4a)', () => {
+  const blocked = {
+    getItem: () => {
+      throw new Error('blocked');
+    },
+    setItem: () => {
+      throw new Error('blocked');
+    },
+  };
+
+  it('round-trips on and off under its own key; nothing stored is no preference', () => {
     const storage = fakeStorage();
-    expect(loadLearning(storage)).toBe(false);
+    expect(loadLearning(storage)).toBeNull();
     saveLearning(true, storage);
     expect(storage.getItem(LEARNING_KEY)).toBe('on');
     expect(loadLearning(storage)).toBe(true);
@@ -125,17 +147,17 @@ describe('persist: learning mode (plan 5d)', () => {
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
   });
 
-  it('is off for anything unexpected and survives blocked storage', () => {
-    expect(loadLearning(fakeStorage({ [LEARNING_KEY]: 'true' }))).toBe(false);
-    const blocked = {
-      getItem: () => {
-        throw new Error('blocked');
-      },
-      setItem: () => {
-        throw new Error('blocked');
-      },
-    };
-    expect(loadLearning(blocked)).toBe(false);
+  it('has no preference for anything unexpected and survives blocked storage', () => {
+    expect(loadLearning(fakeStorage({ [LEARNING_KEY]: 'true' }))).toBeNull();
+    expect(loadLearning(blocked)).toBeNull();
     expect(() => saveLearning(true, blocked)).not.toThrow();
+  });
+
+  it('hasStoredState looks at the raw entry, readable or not; blocked storage has none', () => {
+    expect(hasStoredState(fakeStorage())).toBe(false);
+    expect(hasStoredState(fakeStorage({ [LEARNING_KEY]: 'on' }))).toBe(false);
+    expect(hasStoredState(fakeStorage({ [STORAGE_KEY]: '{oops' }))).toBe(true);
+    expect(hasStoredState(fakeStorage({ [STORAGE_KEY]: '' }))).toBe(true);
+    expect(hasStoredState(blocked)).toBe(false);
   });
 });

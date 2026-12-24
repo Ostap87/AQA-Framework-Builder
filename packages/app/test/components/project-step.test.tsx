@@ -95,7 +95,7 @@ describe('Project step', () => {
     seed();
     const { user } = renderApp();
     expect(issueList()).toBeNull();
-    expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Complete');
+    expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Current step');
     expect(buildButton().getAttribute('aria-disabled')).toBe('false');
     expect(screen.getByText('Everything is ready. The project is downloaded as my-test-framework.zip.')).toBeTruthy();
 

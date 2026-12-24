@@ -1226,31 +1226,42 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   finds the token endpoint through the issuer's discovery document and caches the token until 30 seconds (at most half
   of its lifetime) before it expires, for a day at most; a token without a positive `expires_in` is not cached, one
   without `expires_in` lives 300 seconds, and no refresh token is used (a new token is requested). `bearer_headers()`,
-  `BearerAuth(client)` and `AuthorizedSession(client)` (requests) send it; an error names the endpoint (only its scheme
-  when it has a query), the HTTP status and the provider's error code, never a secret.
+  `BearerAuth(client)` and `AuthorizedSession(client)` (requests) send it; an error names the endpoint (its query
+  masked: `?***`), the HTTP status and the provider's error code, never a secret.
   The password grant is deprecated (RFC 9700, section 2.4) and removed in OAuth 2.1, and it fails for users with MFA
   or a federated login: prefer client credentials.
 - **Token endpoint checks**: the client sends its secret only over https, or over http to `localhost`, `127.0.0.1` or
-  `::1` (`AUTH_ALLOW_HTTP=1` allows http to another host: a test provider only); it follows no redirect, accepts only a
-  discovery document whose `issuer` is the configured one (one trailing slash aside) and only `Bearer` tokens. A URL
-  with user info or an `@` in its path or fragment, a backslash, whitespace or a control character is refused, as URL
-  parsers could read another host in it (an internationalised host goes in punycode, `xn--...`), and so is a URL with a
-  fragment (`#`) or an issuer with a query (`?`): OpenID Connect issuers have neither, a token URL may have a query
-  (RFC 6749); a `<placeholder>` left in the issuer, the client id, the scope or the audience fails before any request.
+  `::1` (`AUTH_ALLOW_HTTP=1` allows http to another host: a test provider only); the token endpoint that the discovery
+  document of an https issuer names must be https too, whatever `AUTH_ALLOW_HTTP` says and also on `localhost`
+  (`AUTH_TOKEN_URL` is your own choice: its rules do not change). The `userinfo_endpoint` of the document, which a test
+  calls with the token, follows the rules of the token endpoint (call it with `allow_redirects=False`). The client
+  follows no redirect, accepts only a discovery document whose `issuer` is the configured one (one trailing slash aside)
+  and only `Bearer` tokens. A URL with user info or an `@` after its host (in its path, query or fragment:
+  `https://svc:12?<password>@idp` reads as the host `svc`), a backslash, whitespace or a control character is refused
+  without being echoed (percent-encode a literal `@` as `%40`), as URL parsers could read another host in it (an
+  internationalised host goes in punycode, `xn--...`), and so is a URL with a fragment (`#`) or an issuer with a query
+  (`?`): OpenID Connect issuers have neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in the
+  issuer, the client id, the scope or the audience fails before any request. `discovery()` checks both endpoints when
+  it reads the document and returns a copy of it: a test that changes the copy does not change the endpoints of the
+  client.
   The issuer is the provider's own: Auth0 `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`;
   `https://<tenant>.auth0.com/` for older US tenants) or your custom domain; Okta
   `https://<org>.okta.com/oauth2/default` (also `oktapreview.com`, `okta-emea.com`, `okta-gov.com`, `okta.mil`) or your
   custom domain; Microsoft Entra ID `https://login.microsoftonline.com/<tenant id>/v2.0` with the tenant id (a GUID, not
   a domain name or `common`; national clouds: `login.microsoftonline.us` for US Government,
   `login.partner.microsoftonline.cn` for the cloud operated by 21Vianet).
-- **Secrets in test output**: the errors and the `repr()` of the settings (a URL with user info or a fragment, or an
-  issuer with a query, shows its scheme only: `https://***`; a value that is no URL with a scheme only `***`) and of the
-  Authorization header hold no secret, and the example tests compare tokens and secrets as booleans. Never put
-  credentials in a URL: a token URL may have a query (RFC 6749), so a password that looks like a port, then a `?`
-  (`https://u:12?pw@idp/token`), cannot be told from a query, and the https and placeholder checks and the `repr()` of
-  the settings show such a URL (the errors of the token endpoint show only its scheme). `access_token()` returns a
-  `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments and local
-  variables it prints{{#if has.playwrightWeb}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
+- **Secrets in test output**: the errors and the `repr()` of the settings (a URL is shown up to its path, its query or
+  fragment masked: `https://idp/token?***`; a URL with user info or an `@` after its host shows its scheme only:
+  `https://***`; a value that is no URL with a scheme only `***`) and of the Authorization header hold no secret, and
+  the example tests compare tokens and secrets as booleans. Never put credentials in a URL: a token URL may have a query
+  (RFC 6749) without an `@`, which the errors and the `repr()` of the settings mask, as it can carry a key
+  (`?code=...`): a key goes in the query of `AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment
+  (`https://idp/<key>/token`), which is shown as is. The token fixtures mask a URL in a failed assertion for its user
+  info only, not for its query: assert on the host or the path of a token URL, not on the whole URL. Never compare two
+  `AuthSettings` in an assertion either: pytest's explanation of a failed `==` shows their raw URLs, the query of the
+  token URL included (not the client secret or the password). `access_token()`
+  returns a `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments
+  and local variables it prints{{#if has.playwrightWeb}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's
   explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a text that may hold the user
   info of a URL (an `@` after `//`, or `user:password@` at the start) with the masked token and the type and size of the
   other operand. The operands are searched in the fields of dataclasses, attrs classes and named tuples and the items of
@@ -1560,7 +1571,7 @@ require a minimum number of reviewers on the main branch there as well.
 | `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` | stops and removes the Playwright server (a `down` without the profile leaves it running) |
 {{/if}}
 
-The container reads `.env.<ENV>` when it exists and takes `BASE_URL`, the credentials{{#if (or has.playwrightServer (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}} and the remote browser keys{{/if}} from
+The container reads `.env.<ENV>` when it exists and takes `BASE_URL`, the credentials{{#if has.authClient}}, every `AUTH_*` key of the identity provider{{/if}}{{#if (or has.playwrightServer (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}} and the remote browser keys{{/if}} from
 your shell; `.dockerignore` keeps `.venv/`, the caches and the `.env` files out of the image. Keep the image tag in step
 with `playwright` in `pyproject.toml`: the browsers of the image belong to that version. The image has only Playwright's
 own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}}, so `compose.yaml` clears `PW_CHANNEL` (a `PW_CHANNEL=chrome` of `.env.<ENV>` would fail
