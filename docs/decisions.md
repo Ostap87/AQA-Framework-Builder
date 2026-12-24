@@ -2426,6 +2426,61 @@
 - ✅ **Рішення R-T620:** (QA 10a M-3) `variantDependencies` / `directDependencies` мають гілку `csharp`: кожен NuGet-пакет варіанта (`nuget`) — пряма залежність з екосистемою `nuget` і ключем `id` у нижньому регістрі (ідентифікатори NuGet нечутливі до регістру). Оцінка складності рахує їх, таблиця порівняння показує `Id` пакетів типового варіанта, а підсумок — `Id Version`, як `<PackageVersion>` у `Directory.Packages.props`. Позначки test/dev немає: усі пакети каталогу 10a посилаються лише з тестового проєкту, як усі PyPI-пакети Python лежать у групі `dev`. Рядок «Плагіни» для C# не показується (лише Java) — ціна помилки: низька.
 - ✅ **Рішення R-T621:** (QA 10a I-1) пороги складності C# — тимчасові 18/45. `lean` за правилом R-T615: половина бала типового вибору (36 = 15 опцій + 21 NuGet-пакет → 18). Доменних пресетів у каталозі C# ще немає, тож медіану пресетів не порахувати; `moderate` закінчується на типовому виборі плюс чверть (⌊36 × 1,25⌋ = 45) — це запас типового вибору Java і TypeScript (+24 %, +23 %). Найповніший вибір каталогу 10a (усі опції, один мовний варіант посібника) дає 45 і лишається `moderate`: у 10a немає протоколів, кількох рушіїв чи інших інструментів понад типовий проєкт; стартер `minimal` — 10 (`lean`), комбінації harness — 10–37. Коли каталог C# отримає доменні пресети, пороги перерахувати за медіаною їхніх балів; тест `complexity.test.ts` перевіряє правило і те, що пресетів ще немає (тест впаде, щойно вони з'являться) — ціна помилки: рівні C# до появи пресетів суб'єктивні.
 
+**C#: злиття етапу 10b в етап 10d (2026-12-24, гілка `plan/cs-10d-int`: `plan/cs-10d` d71de18 + main 0cc2b15)**
+
+- ✅ **Рішення R-C250:** кожен виклик бази даних у тестах 10d отримує токен скасування тесту з усіма раннерами: факти
+  `cs.testToken`, `cs.ctArg` і `cs.ctOnlyArg` беруться з `runner-attrs.ts` (`token`: NUnit
+  `TestContext.CurrentContext.CancellationToken`, xUnit `TestContext.Current.CancellationToken`, MSTest — властивість
+  `TestContext` класу, яку пише `contextProperty`). Допоміжні класи (`IUserRepository` і три його реалізації,
+  `MongoUserStore`, `UsersSchema`, `SqlDatabase`, `DbContainers.ConnectionStringAsync`) отримали параметр
+  `CancellationToken cancellationToken = default`; Dapper передає його через `CommandDefinition`. Без токена xUnit1051
+  з `-warnaserror` валить збирання xUnit v3, а зупинений чи прострочений тест не скасовує свій запит. Прибирання
+  (`DeleteAsync` після тесту) свідомо йде з `CancellationToken.None`: воно має пройти й після скасування.
+  StackExchange.Redis токенів не приймає, міграції DbUp / FluentMigrator синхронні — там токена немає. Назви фактів ті
+  самі, що в R-C40 гілки 10c (однакове значення), тож злиття 10c і 10d їх не роздвоїть — ціна помилки: низька.
+- ✅ **Рішення R-C251:** у розкладці `multi` код 10d лежить у бібліотеці фреймворку (`src/<Name>.Framework/Db/`,
+  міграції `Db/Migrations/*.sql` копіюються з неї), а пакети драйверів, Dapper, EF Core, DbUp, FluentMigrator і
+  Testcontainers — у її `.csproj` (це не тестові пакети, `isTestPackage`); тести баз даних (`Tests/Db/`) ідуть до
+  `Api.Tests`, який створюється для кроку API або кроку баз даних (`csLayoutOf`, `csRouteOf` у `layout.ts`). Так само,
+  як R-C32 / R-C33 для протоколів: код у бібліотеці, тести — у тестовому проєкті без Playwright. Вибір «лише база
+  даних» у `multi` дає бібліотеку й `Api.Tests` — ціна помилки: низька.
+- ✅ **Рішення R-C252:** тести з контейнерами (категорія `Docker`) лишаються добровільними з кожним раннером, кожен —
+  своїм засобом: NUnit `[Explicit]` (тести й фікстури, як у 10d), xUnit v3 `Explicit = true` на тесті й рядку даних
+  (`[Fact(Explicit = true)]`, факт `cs.db.dockerTest`; запуск `dotnet test --filter Category=Docker --
+  xUnit.Explicit=on`), MSTest — власний `[DockerRun]` (`ConditionBaseAttribute`, `ConditionMode.Include`): без
+  `RUN_DOCKER_TESTS=1` тест і рядок даних (`IgnoreMessage`) позначаються як пропущені (запуск `RUN_DOCKER_TESTS=1
+  dotnet test --filter TestCategory=Docker`). Команду README і коментарі бере з `cs.db.dockerRun`. MSTest 4 не має
+  «явних» тестів, а фільтр за категорією без умови запускав би контейнери у звичайному `dotnet test` на машині без
+  Docker. Альтернатива — `conflictsWith` Testcontainers з xUnit / MSTest — відкинута: обидва раннери це вміють —
+  ціна помилки: низька.
+- ✅ **Рішення R-C253:** `UserRepositoryTests` з xUnit v3 і MSTest — теорія з рядками даних (xUnit
+  `[MemberData]` з `TheoryDataRow`, MSTest `[DynamicData]` з `TestDataRow`) по одному на бібліотеку доступу й базу
+  даних; кожен тест підключається сам (`ConnectAsync` з токеном тесту), а клас як `IAsyncDisposable` видаляє додані ним
+  користувачі й закриває SQLite у пам'яті. NUnit лишає фікстури `TestFixtureSource` 10d. Параметризованих фікстур
+  класу, як `TestFixtureSource`, ні xUnit, ні MSTest не мають; спільну схему так само створює перший тест бази
+  (`SchemaGate`). Дублікат користувача: xUnit `Assert.ThrowsAnyAsync<Exception>`, MSTest `Assert.ThrowsAsync<Exception>`
+  (тип винятку залежить від драйвера) — ціна помилки: низька (число тестів у звіті рахує рядки, а не фікстури).
+- ✅ **Рішення R-C254:** контейнери прибирає після прогону власний механізм раннера: NUnit — `[SetUpFixture]`
+  `DbTestRun` з `[OneTimeTearDown]` (10d), xUnit v3 — фікстура збірки (`[assembly: AssemblyFixture]`, `DbTestRun` як
+  `IAsyncDisposable`), MSTest — `[AssemblyCleanup]`. MSTest дозволяє лише один `[AssemblyCleanup]` у збірці (UTA014),
+  тож коли `TestRunHooks` уже його має (запуск з RestSharp чи демо-застосунком), прибирання контейнерів додано туди
+  (`TestRun.Stop()`, потім `DbContainers.DisposeAllAsync()` у `finally`), а `DbTestRun` не генерується. У `multi`
+  `TestRunHooks` є в кожному тестовому проєкті: у `Web.Tests` виклик прибирання порожній (контейнерів там не
+  запускають) — ціна помилки: низька (тест генератора перевіряє один `[AssemblyCleanup]` на проєкт).
+- ✅ **Рішення R-C255:** `DbContainers.ConnectionStringAsync` чекає спільний старт контейнера через
+  `WaitAsync(cancellationToken)`: токен скасовує очікування одного тесту, а не старт, який чекають інші тести.
+  `DisposeAllAsync` зупиняє всі запущені контейнери, навіть коли один не зупинився, і кидає помилки разом
+  (`AggregateException`), як урок 10c про асинхронне звільнення — ціна помилки: низька.
+- ✅ **Рішення R-C256:** harness запускає Docker-прогін C# командою раннера: `csharpDockerRun` у
+  `harness/csharp-combo.mjs` дає фільтр (`Category=Docker` чи `TestCategory=Docker`), налаштування після `--`
+  (`xUnit.Explicit=on`) і змінні середовища (`RUN_DOCKER_TESTS=1`) — ті самі, що README (R-C252). Підрахунок (`Docker`
+  ≥ 1 виконаний тест з прикладами, 0 без них) не змінено — ціна помилки: низька.
+- ✅ **Рішення R-C257:** нові комбо harness покривають усі опції 10d з xUnit v3 і MSTest та `multi`: кожен драйвер
+  (SQLite, PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, MongoDB, Redis), кожну бібліотеку доступу (ADO.NET, Dapper,
+  EF Core 10 і 11 через .NET 11), обидва інструменти міграцій, Testcontainers із сервером і без нього, налаштовані
+  сервери без контейнерів, вибір без прикладів, а також NUnit з `multi`. Очікувані числа тестів — точні, з прогонів
+  harness — ціна помилки: низька.
+
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
 - ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).
