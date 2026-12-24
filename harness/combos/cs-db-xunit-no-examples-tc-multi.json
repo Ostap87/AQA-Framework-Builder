@@ -58,6 +58,7 @@
     "fullTestsMin": 0,
     "fullTestsMax": 0,
     "fullRunExceedsSmoke": false,
-    "docker": true
+    "docker": true,
+    "dockerTests": 0
   }
 }
