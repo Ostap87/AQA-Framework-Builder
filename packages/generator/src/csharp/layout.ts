@@ -98,7 +98,7 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'ValueTask', 'Variable', 'VendorBlock', 'Version', 'ViewportSize', 'Wait', 'WebDriver', 'WebDriverException',
   'WebDriverSession', 'WebDriverWait', 'When', 'Workers', 'Xunit',
   // Plan 10g, fix round 2: the guarded Appium transport and its fake-hub tests.
-  'CloudHubs', 'Command', 'ConcurrentQueue', 'DelegatingHandler', 'FakeHub', 'HttpCommandExecutor',
+  'CloudHubs', 'Collector', 'Command', 'ConcurrentQueue', 'DelegatingHandler', 'FakeHub', 'HttpCommandExecutor',
   'HttpMessageHandler', 'HttpRequestMessage', 'HttpResponseMessage', 'ILogContext', 'ILogHandler', 'LogEvent',
   'LogEventLevel', 'Messages', 'MobileCommandExecutor', 'MobileSetupSmokeTests', 'NetworkStream', 'NoRedirects',
   'Requests', 'Response', 'SeleniumLogCapture', 'SocketException', 'SocketsHttpHandler', 'Success', 'TcpClient',
