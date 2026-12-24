@@ -38,6 +38,7 @@ public sealed class KeycloakTests
     {{{cs.attrs.docker}}}
     public async Task TheTokenClientGetsTokensFromKeycloak()
     {
+        using var deadline = DockerRuntime.Deadline(Ct);
         await using var keycloak = DockerRuntime.Build(
             () => new KeycloakBuilder(Image)
                 .WithPassword(DockerRuntime.NewSecret())
@@ -46,15 +47,15 @@ public sealed class KeycloakTests
                 .WithCreateParameterModifier(DockerRuntime.OnLoopback)
                 .Build(),
             reason => {{cs.attrs.skip}}(reason));
-        await keycloak.StartAsync(Ct);
+        await keycloak.StartAsync(deadline.Token);
         var issuer = new Uri(new Uri(keycloak.GetBaseAddress()), "realms/aqa").ToString();
 
         // AllowHttp: the container is a local test server; its host may be another than localhost (a remote engine).
         using (var service = new OidcTokenClient(new AuthSettings { Issuer = issuer, ClientId = ClientId, ClientSecret = ClientSecret, AllowHttp = true }))
         {
             // Numbers and booleans only: a failed assertion prints its values, and the token is a credential.
-            var token = await service.GetAccessTokenAsync(Ct);
-            var reused = await service.GetAccessTokenAsync(Ct) == token;
+            var token = await service.GetAccessTokenAsync(deadline.Token);
+            var reused = await service.GetAccessTokenAsync(deadline.Token) == token;
             Check.Equal(3, token.Split('.').Length, "the token is a JWT");
             Check.True(reused, "The client did not reuse its cached token.");
         }
@@ -69,16 +70,16 @@ public sealed class KeycloakTests
             Password = TestPassword,
             AllowHttp = true,
         });
-        var userInfo = new Uri((await user.DiscoverAsync(Ct)).UserInfoEndpoint!);
+        var userInfo = new Uri((await user.DiscoverAsync(deadline.Token)).UserInfoEndpoint!);
         using var authorized = new HttpClient(new BearerTokenHandler(user) { InnerHandler = new HttpClientHandler() });
-        using var response = await authorized.GetAsync(userInfo, Ct);
+        using var response = await authorized.GetAsync(userInfo, deadline.Token);
         Check.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(deadline.Token));
         Check.Equal("tester", body.RootElement.GetProperty("preferred_username").GetString());
         Check.Equal("tester@example.com", body.RootElement.GetProperty("email").GetString());
 
         using var anonymous = new HttpClient();
-        using var refused = await anonymous.GetAsync(userInfo, Ct);
+        using var refused = await anonymous.GetAsync(userInfo, deadline.Token);
         Check.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
     }
 }

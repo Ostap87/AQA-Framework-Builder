@@ -88,8 +88,8 @@ public sealed class OidcTokenClient : ITokenClient
         var prefix = $"AuthClient: the token endpoint {Endpoints.Shown(tokenEndpoint)}";
         if (response.ErrorType == ResponseErrorType.Exception)
         {
-            // The request carries the secret: only the kind of the failure is shown.
-            throw new AuthException($"{prefix} is not reachable ({response.Exception?.GetType().Name}).");
+            // The secret is in the body of the request; the message of the failure names the host and the socket error only.
+            throw new AuthException($"{prefix} is not reachable: {response.Exception?.Message ?? response.Error}");
         }
         var status = (int)response.HttpStatusCode;
         if (status is >= 300 and < 400)

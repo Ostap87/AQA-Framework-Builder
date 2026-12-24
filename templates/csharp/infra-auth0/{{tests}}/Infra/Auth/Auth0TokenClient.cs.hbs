@@ -70,7 +70,7 @@ public sealed class Auth0TokenClient : ITokenClient
         }
         catch (HttpRequestException e)
         {
-            throw new AuthException($"{prefix} is not reachable ({e.GetType().Name}).");
+            throw new AuthException($"{prefix} is not reachable: {e.Message}");
         }
         if (string.IsNullOrEmpty(response.AccessToken))
         {

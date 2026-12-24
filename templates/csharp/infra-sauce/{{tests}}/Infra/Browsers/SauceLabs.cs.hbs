@@ -32,6 +32,9 @@ public static class SauceLabs
 
     /// <summary>The Session API holds each request while it looks for a browser; the connection and the whole search wait as long.</summary>
     public const int TimeoutSeconds = 180;
+
+    /// <summary>The pause between two questions to the Session API.</summary>
+    public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
 {{/if}}
 
     // The spellings of SAUCE_REGION other Sauce Labs tools use (Sauce Connect: us-west).
@@ -98,13 +101,17 @@ public static class SauceLabs
             Timeout = TimeSpan.FromSeconds(TimeoutSeconds),
         };
         var url = new Uri(origin, "/playwright/session");
-        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(SessionRequest(environment, engine)) };
+        var method = HttpMethod.Post;
         var deadline = clock.GetUtcNow().AddSeconds(TimeoutSeconds);
         while (true)
         {
+            using var request = new HttpRequestMessage(method, url);
             request.Headers.Authorization = authorization;
+            if (method == HttpMethod.Post)
+            {
+                request.Content = JsonContent.Create(SessionRequest(environment, engine));
+            }
             using var answer = await client.SendAsync(request, cancellationToken);
-            request.Dispose();
             if (answer.StatusCode != HttpStatusCode.SeeOther)
             {
                 var endpoint = WsEndpoint(url, answer.StatusCode, await answer.Content.ReadAsStringAsync(cancellationToken));
@@ -120,7 +127,9 @@ public static class SauceLabs
                 throw new InvalidOperationException($"Sauce Labs answered 303 with a Location outside {origin.GetLeftPart(UriPartial.Authority)}.");
             }
             url = next;
-            request = new HttpRequestMessage(HttpMethod.Get, url);
+            method = HttpMethod.Get;
+            // A pause between the questions: the API answers 303 at once while it has no browser yet.
+            await Task.Delay(PollInterval, clock, cancellationToken);
         }
     }
 

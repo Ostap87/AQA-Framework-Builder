@@ -372,13 +372,38 @@ account of a paid service){{/if}} out of a plain `dotnet test`; a `--filter` of 
 {{/if}}
 {{#if cs.dockerTests}}
 
-A Docker test without a Docker engine is skipped on this machine and fails when `CI` or `REQUIRE_DOCKER=1` is set
-(`REQUIRE_DOCKER=0` skips there too), so a CI run never passes without its containers. The first run pulls the images.
+A Docker test without a Docker engine is skipped on this machine and fails on a CI agent (`CI`, `TF_BUILD`,
+`JENKINS_URL`, `TEAMCITY_VERSION` or `GITLAB_CI` set) or with `REQUIRE_DOCKER=1`; `REQUIRE_DOCKER=0` skips there too.
+Set `REQUIRE_DOCKER=1` on a CI agent that none of those variables marks, so a CI run never passes without its
+containers. A Docker test fails after 5 minutes (`DockerRuntime.TimeLimit`, the first pull of its image included)
+instead of hanging the run. The "Run All" of an IDE (Visual Studio, Rider, VS Code) ignores the filter of
+`Directory.Build.props` and runs the `Docker`{{#if cs.cloudTests}} and `Cloud`{{/if}} tests too: without an engine{{#if cs.cloudTests}} or keys{{/if}} they are
+skipped or fail there, unlike in a plain `dotnet test`.
+
+- **Ryuk**: Testcontainers starts its cleanup container, Ryuk, next to the test containers; it removes them when the
+  test process ends, even after a crash. While the tests run, its port is published without authentication on every
+  interface of the engine: keep the firewall of this machine on. To turn it off on one machine, set
+  `TESTCONTAINERS_RYUK_DISABLED=true` or put `ryuk.disabled=true` in `~/.testcontainers.properties`; the tests still
+  remove their containers, and the ones a crash leaves behind go with
+  `docker rm -f $(docker ps -aq --filter label=org.testcontainers=true)`.
+- **Images**: the first run pulls them from Docker Hub{{#if has.keycloak}} (Keycloak from quay.io){{/if}}. Behind a mirror or a proxy
+  registry, set `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` (for example `registry.example.com/dockerhub/`): it goes before
+  every Docker Hub image.
+- **Ports**: every port is published on `127.0.0.1` only. With an engine on another machine (`DOCKER_HOST=tcp://…` of
+  another host, or `TESTCONTAINERS_HOST_OVERRIDE`) the ports stay on its interfaces, or the tests could not reach them:
+  use such an engine in a trusted network only.
+{{#if has.githubActions}}
+- **CI**: the `docker` job of `.github/workflows/tests.yml` runs `dotnet test --filter {{cs.attrs.category}}=Docker` with
+  `REQUIRE_DOCKER=1` nightly and on manual runs when the repository or organisation variable `RUN_DOCKER_TESTS` is
+  `true` (Settings > Secrets and variables > Actions > Variables).
+{{/if}}
 {{/if}}
 {{#if cs.cloudTests}}
 
 The paid services are optional: run their checks by hand or in a scheduled CI job with the keys in its secrets, never
-on pull requests (the CI runs the smoke tests, which leave `Cloud` out).
+on pull requests (the CI runs the smoke tests, which leave `Cloud` out). Give the tests accounts and keys of their own
+with the least privileges, never personal or admin ones, and in CI prefer the short-lived credentials of OIDC
+federation (an AWS IAM role, an Azure workload identity) to stored keys.
 {{/if}}
 {{/if}}
 {{#if (or has.playwrightServer cs.cloudBrowsers)}}
@@ -393,7 +418,7 @@ Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they
 The WebDriver tests start their browser in the cloud of `CLOUD_BROWSER`{{#if has.seleniumGrid}}, else on the Selenium Grid of `BROWSER_REMOTE_URL`{{/if}}; when it is
 empty they launch it on this machine (`DriverFactory`).
 {{/if}}
-The keys come from the environment ({{#if has.dotnetenv}}`.env` or {{/if}}the CI secrets), never from the settings, and no message shows them.
+The keys come from the environment ({{#if has.dotnetenv}}`.env` or {{/if}}the CI secrets), never from the settings.
 
 {{#if has.playwrightServer}}
 - **Playwright server** (`Infra/Browsers/PlaywrightServer.cs`): start one of Playwright {{cs.playwrightVersion}}{{#if (or has.docker has.podman)}}
@@ -415,6 +440,10 @@ The keys come from the environment ({{#if has.dotnetenv}}`.env` or {{/if}}the CI
   its cloud, so set `TEST_BASEURL` to a public address otherwise. `dotnet test --filter {{cs.attrs.category}}=Cloud` opens a page in
   a cloud browser.{{#if (and cs.playwrightWeb has.sauceLabsWeb)}} Sauce Labs runs only the Playwright versions it lists: a newer one is refused until
   it is supported.{{/if}}
+  An error of `CloudBrowser` shows `***` in place of the keys{{#if (and cs.playwrightWeb (or has.browserstackWeb has.testmuAiWeb))}} and of the query of an endpoint: the Playwright endpoints
+  of {{#if has.browserstackWeb}}BrowserStack{{/if}}{{#if (and has.browserstackWeb has.testmuAiWeb)}} and {{/if}}{{#if has.testmuAiWeb}}TestMu AI{{/if}} carry the keys in their query (`wss://…?caps=…`), which Playwright leaves
+  out of its own errors and call logs{{/if}}. Keep the keys in masked CI secrets, and do not publish the reports, traces or
+  logs of a cloud run where people outside the team can read them.
 {{/if}}
 {{/if}}
 {{#if has.seleniumGrid}}
@@ -428,14 +457,16 @@ password (`https://user:password@grid.example.com:4444`, percent-encoded). They 
 each request, never in a message: an error shows the scheme, host and port at most. A password goes over `http://`
 only to `localhost`, `127.0.0.1` or `::1`; for a test Grid elsewhere set `BROWSER_REMOTE_ALLOW_HTTP=1`, else use `https://`.
 
-A Grid of Chrome in Docker on this machine, its port on 127.0.0.1 only (add `-e SE_ROUTER_USERNAME=… -e
-SE_ROUTER_PASSWORD=…` for basic authentication):
+A Grid of Chromium in Docker on this machine, its port on 127.0.0.1 only (add `-e SE_ROUTER_USERNAME=… -e
+SE_ROUTER_PASSWORD=…` for basic authentication). The `standalone-chromium` images are open source and run on amd64 and
+arm64 (the `standalone-chrome` images hold Google Chrome, amd64 only):
 
 ```bash
-docker run -d --rm --name selenium-grid -p 127.0.0.1:4444:4444 --shm-size=2g selenium/standalone-chrome:159.0-chromedriver-159.0-grid-4.55.0-20261212
+docker run -d --rm --name selenium-grid -p 127.0.0.1:4444:4444 --shm-size=2g selenium/standalone-chromium:156.0-chromedriver-156.0-grid-4.55.0-20261212
 ```
 
-Then set `BROWSER_REMOTE_URL=http://localhost:4444` and `BROWSER=chrome`; `docker stop selenium-grid` removes the Grid.
+Then set `BROWSER_REMOTE_URL=http://localhost:4444` and `BROWSER=chrome` (Chromium answers the Chrome options);
+`docker stop selenium-grid` removes the Grid.
 Its browsers open the addresses from the Grid's side: set `TEST_BASEURL` to an address the Grid reaches. Keep the Grid
 version of the tag (`4.55.0`, `SeleniumGrid.Image`) in step with Selenium.WebDriver of `Directory.Packages.props`.
 {{#if project.includeExamples}}
@@ -457,12 +488,22 @@ request without them and opens a page in a Grid browser.
   `AUTH_PASSWORD`) overrides a value. The presets hold placeholders (`<tenant>`): one left in a value stops the client
   before any request. The secret goes only over https, or http to `localhost`, `127.0.0.1` or `::1`
   (`AUTH_ALLOW_HTTP=1` allows another host: a test provider only); a redirect is an error, and the errors name the
-  endpoint, the HTTP status and the provider's error code, never a secret.
+  endpoint, the HTTP status and the provider's error code, never a secret. Register a client of its own for the tests
+  with the fewest scopes and roles they need (and a test user without admin rights), never a production client.
 {{/if}}
 {{#if has.keycloak}}
 - **Keycloak** (`Infra/Auth/aqa-realm.json`): a local test realm with the client `aqa-tests` and the user `tester`;
   their secret and password are local fixtures, never import the realm into a shared Keycloak. The Docker run starts
-  Keycloak with Testcontainers and gets a token of the realm.
+  Keycloak with Testcontainers and gets a token of the realm. The `keycloak` preset expects Keycloak on
+  `localhost:8180`; start it with the realm (set `KC_BOOTSTRAP_ADMIN_PASSWORD` in your shell first, Docker passes it on):
+
+  ```bash
+  docker run -d --rm --name keycloak -p 127.0.0.1:8180:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD \
+    -v "$PWD/{{cs.frameworkDir}}/Infra/Auth/aqa-realm.json:/opt/keycloak/data/import/aqa-realm.json:ro" \
+    quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
+  ```
+
+  then `AUTH_PROVIDER=keycloak` and `AUTH_CLIENT_SECRET` of the realm; `docker stop keycloak` removes it.
 {{/if}}
 {{#if (or has.entraId has.okta has.auth0 has.genericOidc)}}
 - **Cloud check** (`dotnet test --filter {{cs.attrs.category}}=Cloud`): a real token from the provider of `AUTH_PROVIDER`; it needs the
@@ -471,14 +512,16 @@ request without them and opens a page in a Grid browser.
 {{#if has.hashicorpVault}}
 - **HashiCorp Vault** (`Infra/Secrets/VaultSecretStore.cs`, VaultSharp): `VaultSecretStore.FromEnvironment().GetAsync("aqa/app", "password")`
   reads a key of a secret of the KV version 2 engine (`VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_MOUNT`, `VAULT_NAMESPACE`); the
-  Docker run tests it against a Vault dev server. The token goes only to an https Vault, or to http on this machine
-  (`VAULT_ALLOW_HTTP=1` allows another host: a test server only), and a redirect is an error.
-  Licence: VaultSharp is Apache-2.0, but the Vault server (also the `hashicorp/vault` image of the Docker run) is under
-  the Business Source License 1.1, a source-available licence. Testing your own systems with it is allowed; for any
-  other use read HashiCorp's licensing FAQ (https://www.hashicorp.com/license-faq). OpenBao (https://openbao.org), the
-  MPL-2.0 fork of Vault, serves the same KV version 2 API: point `VAULT_ADDR` at it and set `VAULT_TOKEN` to an OpenBao
-  token; for the Docker run use the image `openbao/openbao` with the variables `BAO_DEV_ROOT_TOKEN_ID` and
-  `BAO_DEV_LISTEN_ADDRESS`.
+  Docker run tests it against a dev server. The token goes only to an https Vault, or to http on this machine
+  (`VAULT_ALLOW_HTTP=1` allows another host: a test server only), and a redirect is an error. Give the tests a token
+  of a read-only policy on their paths (`read` of `<mount>/data/<path>`), short-lived (`vault token create -policy=…
+  -ttl=1h`), never a root token. A cancelled read stops waiting at once; VaultSharp itself takes no cancellation token,
+  so its request ends with its 30-second timeout.
+  Licence: VaultSharp is Apache-2.0. The Docker run starts OpenBao (`openbao/openbao:2.7.4`, https://openbao.org), the
+  MPL-2.0 fork of Vault with the same KV version 2 API. `VAULT_TEST_SERVER=hashicorp` runs it against HashiCorp Vault
+  (`hashicorp/vault`) instead: that server and image are under the Business Source License 1.1, source-available, not
+  open source. Testing your own systems with it is allowed; for any other use read HashiCorp's licensing FAQ
+  (https://www.hashicorp.com/license-faq).
 {{/if}}
 {{#if has.awsSecretsManager}}
 - **AWS Secrets Manager** (`Infra/Secrets/AwsSecretStore.cs`, AWS SDK for .NET; a paid service):
@@ -486,14 +529,19 @@ request without them and opens a page in a Grid browser.
   credentials (`AWS_REGION`, `AWS_PROFILE` or the `AWS_*` keys, SSO, the role of a CI agent; `AWS_SECRETS_ENDPOINT` for
   another endpoint). The Docker run tests it against moto, an AWS emulator, with fake credentials; the cloud run reads
   the secret of `AWS_SECRET_ID`. `AWS_SECRETS_ENDPOINT` must be https, or http on this machine
-  (`AWS_SECRETS_ALLOW_HTTP=1` allows another host: a test emulator only).
+  (`AWS_SECRETS_ALLOW_HTTP=1` allows another host: a test emulator only). The identity of the tests needs
+  `secretsmanager:GetSecretValue` on the ARNs of their secrets only (and `kms:Decrypt` on the key of a secret encrypted
+  with a customer-managed KMS key); in CI, assume an IAM role through OIDC instead of storing access keys.
 {{/if}}
 {{#if has.azureKeyVault}}
 - **Azure Key Vault** (`Infra/Secrets/AzureKeyVaultSecretStore.cs`, Azure SDK; a paid service):
   `AzureKeyVaultSecretStore.FromEnvironment().GetAsync("aqa-app", "password")` reads a secret (or a key of a JSON
   secret) of the vault of `AZURE_KEY_VAULT_URL` with `DefaultAzureCredential` (`az login` or Visual Studio on a laptop,
   a workload or managed identity in CI, or `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET`). There is no
-  emulator: the cloud run reads the secret of `AZURE_KEY_VAULT_SECRET`.
+  emulator: the cloud run reads the secret of `AZURE_KEY_VAULT_SECRET`. `AZURE_TOKEN_CREDENTIALS=prod` keeps
+  `DefaultAzureCredential` to the environment, workload and managed identities (a CI agent then never picks up a
+  developer sign-in), `dev` to the developer tools. Give the identity of the tests the role "Key Vault Secrets User" on
+  that vault only (RBAC), not on the subscription; in CI, a workload identity federated through OIDC needs no secret.
 {{/if}}
 {{#if (or has.hashicorpVault has.awsSecretsManager has.azureKeyVault)}}
   A missing secret or key throws `SecretException` with the path and the key, never a value; the example tests compare

@@ -40,8 +40,8 @@ public sealed class PlaywrightServerTests
     {{{cs.attrs.test}}}
     public void WsIsForLocalHostsOnlyAndErrorsShowNoToken()
     {
-        // 167772165 is 10.0.0.5 written as a number: an address, not a compose service name.
-        foreach (var remote in new[] { "ws://grid.example.com:3000/", "ws://10.0.0.5:3000/", "ws://[fe80::1]:3000/", "ws://167772165:3000/" })
+        // A name without dots may still be another machine (a host of the network, or 167772165: 10.0.0.5 as a number).
+        foreach (var remote in new[] { "ws://grid.example.com:3000/", "ws://10.0.0.5:3000/", "ws://[fe80::1]:3000/", "ws://167772165:3000/", "ws://buildhost:3000/" })
         {
             var error = Check.Throws<ArgumentException>(() => PlaywrightServer.FromEnvironment(remote));
             Check.True(error.Message.Contains("needs wss://", StringComparison.Ordinal), error.Message);
@@ -54,6 +54,7 @@ public sealed class PlaywrightServerTests
     {{{cs.attrs.docker}}}
     public async Task ARemoteChromiumOpensTheAppOfThisMachine()
     {
+        using var deadline = DockerRuntime.Deadline(Ct);
         await using var server = DockerRuntime.Build(
             () => new ContainerBuilder(PlaywrightServer.Image)
                 .WithCommand(PlaywrightServer.Command)
@@ -70,7 +71,7 @@ public sealed class PlaywrightServerTests
                 .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Listening on"))
                 .Build(),
             reason => {{cs.attrs.skip}}(reason));
-        await server.StartAsync(Ct);
+        await server.StartAsync(deadline.Token);
         var (endpoint, options) = PlaywrightServer.FromEnvironment($"ws://{server.Hostname}:{server.GetMappedPublicPort(3000)}/")!.Value;
 
         using var playwright = await Playwright.CreateAsync();
