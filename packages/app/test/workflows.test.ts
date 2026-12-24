@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
@@ -222,9 +222,13 @@ describe('ci workflow', () => {
       APP: '${{ needs.app.result }}',
       HARNESS: '${{ needs.harness.result }}',
     });
-    // The script itself, run with every combination that matters.
+    // The script itself, run with every combination that matters. On Windows only Git Bash will do: `bash.exe` of
+    // System32 is WSL, which does not pass these variables on. CI always has a bash.
+    const gitBash = `${process.env['ProgramFiles'] ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe`;
+    const bash = process.platform === 'win32' ? gitBash : 'bash';
+    if (process.platform === 'win32' && !existsSync(bash)) return;
     const verdict = (env: Record<string, string>): number | null =>
-      spawnSync('bash', ['-c', check.run!], { env: { PATH: process.env['PATH'] ?? '', PLAN: 'success', UNIT: 'success', APP: 'success', ...env }, encoding: 'utf8' }).status;
+      spawnSync(bash, ['-c', check.run!], { env: { PATH: process.env['PATH'] ?? '', PLAN: 'success', UNIT: 'success', APP: 'success', ...env }, encoding: 'utf8' }).status;
     expect(verdict({ MODE: 'all', HARNESS: 'success' })).toBe(0);
     expect(verdict({ MODE: 'some', HARNESS: 'success' })).toBe(0);
     expect(verdict({ MODE: 'none', HARNESS: 'skipped' })).toBe(0);

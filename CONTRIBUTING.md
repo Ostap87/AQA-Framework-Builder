@@ -669,7 +669,9 @@ file and line in the "Files changed" tab, and the job summary lists the problems
 options, steps, starters and presets. The regular CI (`ci.yml`) runs the unit tests, the web app tests and the
 harness on Linux and Windows. On `main` and in a manual run that is the full harness (three shards on each,
 `HARNESS_SHARD`; plan 10a). For a pull request the job `plan` (`harness/plan-combos.mjs`) picks the combos: all of
-them when the change touches the harness, the workflows, the engine, the CLI, the lockfile or a path it does not know;
-none for documentation, the wizard and package tests; otherwise the combos that are new, whose JSON changed or whose
-generated project differs from the base commit. The job `ci-ok` sums up the run. To run everything on a branch, start
+them when the change touches the harness, the workflows, the engine, the CLI, a file the harness reads directly (a
+`package.json`, the lockfile, a few catalog files), a path it does not know, or when the pull request does not target
+`main`; none for documentation, the wizard and package tests; otherwise the combos that are new, whose JSON changed or
+whose generated project differs from the base commit, and all of them once that is more than half. The job `ci-ok` sums
+up the run. To run everything on a branch, start
 the workflow by hand: `gh workflow run ci.yml --ref <branch>`.

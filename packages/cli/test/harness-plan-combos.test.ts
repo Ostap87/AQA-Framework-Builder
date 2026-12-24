@@ -141,15 +141,21 @@ describe('plan-combos: the class of a changed path (Z3-10)', () => {
     const lines = readFileSync(join(HARNESS, 'run-harness.mjs'), 'utf8')
       .split('\n')
       .map((line) => line.trim())
-      .filter((line) => line.includes('REPO_ROOT') && !line.startsWith('//') && !line.includes('{ cwd: REPO_ROOT }'));
+      .filter((line) => !line.startsWith('//'))
+      // A working directory reads nothing by itself.
+      .map((line) => line.replace('{ cwd: REPO_ROOT }', '{}'))
+      .filter((line) => /REPO_ROOT|HARNESS_DIR|import\.meta\.(dirname|url|filename)/.test(line));
     expect(lines).toEqual([
+      'const HARNESS_DIR = import.meta.dirname;',
       "const REPO_ROOT = join(HARNESS_DIR, '..');",
+      "const COMBOS_DIR = join(HARNESS_DIR, 'combos');",
+      "const OUT_DIR = process.env.HARNESS_OUT_DIR ? resolvePath(process.env.HARNESS_OUT_DIR) : join(HARNESS_DIR, '.out');",
       "const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');",
       "const catalog = await loadCatalogFromDir(join(REPO_ROOT, 'catalog', 'python'));",
     ]);
     // The helper modules read nothing from the repository on their own.
-    for (const helper of ['python-combo.mjs', 'node-combo.mjs', 'csharp-combo.mjs', 'tutorial.mjs', 'time-limit.mjs', 'lock.mjs', 'shard.mjs', 'combo.mjs']) {
-      expect(readFileSync(join(HARNESS, helper), 'utf8'), helper).not.toMatch(/REPO_ROOT|import\.meta\.(dirname|url)|['"]catalog['"]|['"]templates['"]/);
+    for (const helper of ['python-combo.mjs', 'node-combo.mjs', 'csharp-combo.mjs', 'nuget-licence-audit.mjs', 'tutorial.mjs', 'time-limit.mjs', 'lock.mjs', 'shard.mjs', 'combo.mjs']) {
+      expect(readFileSync(join(HARNESS, helper), 'utf8'), helper).not.toMatch(/REPO_ROOT|import\.meta\.(dirname|url|filename)|['"]catalog['"]|['"]templates['"]/);
     }
   });
 });
@@ -553,6 +559,8 @@ chmodSync(join(dir, 'run.sh'), existsSync(join(root, 'templates', 'not-executabl
       const dir = join(work, `cmd${n++}`);
       const root = join(dir, 'repo');
       put(root, 'packages/cli/src/main.ts', CLI);
+      // Without a lockfile `npm ci` fails right here; without this file npm would look for a project in a parent folder.
+      put(root, 'package.json', '{"name":"x","version":"1.0.0","private":true}');
       put(root, 'catalog/version.txt', '2026.12.1\n');
       put(root, 'templates/web.hbs', 'web v1');
       put(root, 'docs/a.md', 'a');
