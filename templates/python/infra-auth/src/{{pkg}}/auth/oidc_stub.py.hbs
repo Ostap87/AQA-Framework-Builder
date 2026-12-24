@@ -121,6 +121,8 @@ class _StubHandler(BaseHTTPRequestHandler):
         return unquote_plus(client_id), unquote_plus(secret)
 
     def do_POST(self) -> None:
+        # Read the body before any answer: closing a connection with unread data can reset it and lose the answer.
+        body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
         if self.path == "/redirect-token":
             self.send_response(302)
             self.send_header("Location", "/token")
@@ -131,8 +133,7 @@ class _StubHandler(BaseHTTPRequestHandler):
         if urlsplit(self.path).path != "/token":
             self._json(404, {})
             return
-        length = int(self.headers.get("Content-Length", "0"))
-        form = dict(parse_qsl(self.rfile.read(length).decode()))
+        form = dict(parse_qsl(body.decode()))
         stub = self.server.stub
         stub.token_requests.append(form)
         credentials = self._basic_credentials()

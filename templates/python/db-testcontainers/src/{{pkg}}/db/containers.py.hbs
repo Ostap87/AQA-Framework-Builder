@@ -3,7 +3,8 @@
 Each function starts a container, yields its URL in the format of the settings and removes the container when the
 `with` block ends: `with postgresql_container() as url: ...`. The first run pulls the image{{#if (or has.mssql has.oracle)}} (SQL Server and Oracle
 about 1 GB each){{/if}}.
-A test calls `require_docker()` before it starts a container; the function lives in
+With a local Docker engine the port of a container is published on 127.0.0.1 only (`publish_port`).
+A test calls `require_docker()` before it starts a container; both functions live in
 {{dockerHelper.module}}.
 """
 
@@ -38,6 +39,8 @@ from testcontainers.community.redis import RedisContainer
 {{/if}}
 from testcontainers.core.container import DockerContainer
 
+{{pyImport dockerHelper.module "container_host, publish_port"}}
+
 {{#if has.postgresql}}
 POSTGRESQL_IMAGE = "postgres:17-alpine"
 {{/if}}
@@ -65,14 +68,15 @@ REDIS_IMAGE = "redis:7-alpine"
 
 def _address(container: DockerContainer, port: int) -> str:
     """host:port of the container's `port` as the tests reach it."""
-    return f"{container.get_container_host_ip()}:{container.get_exposed_port(port)}"
+    return f"{container_host(container)}:{container.get_exposed_port(port)}"
 {{#if has.postgresql}}
 
 
 @contextmanager
 def postgresql_container() -> Iterator[str]:
     """PostgreSQL in a container: postgresql://test:test@host:port/test."""
-    with PostgresContainer(POSTGRESQL_IMAGE, username="test", password="test", dbname="test") as container:
+    container = PostgresContainer(POSTGRESQL_IMAGE, username="test", password="test", dbname="test")
+    with publish_port(container, 5432):
         yield f"postgresql://test:test@{_address(container, 5432)}/test"
 {{/if}}
 {{#if has.mysql}}
@@ -81,7 +85,8 @@ def postgresql_container() -> Iterator[str]:
 @contextmanager
 def mysql_container() -> Iterator[str]:
     """MySQL in a container: mysql://test:test@host:port/test."""
-    with MySqlContainer(MYSQL_IMAGE, username="test", password="test", dbname="test") as container:
+    container = MySqlContainer(MYSQL_IMAGE, username="test", password="test", dbname="test")
+    with publish_port(container, 3306):
         yield f"mysql://test:test@{_address(container, 3306)}/test"
 {{/if}}
 {{#if has.mariadb}}
@@ -90,7 +95,8 @@ def mysql_container() -> Iterator[str]:
 @contextmanager
 def mariadb_container() -> Iterator[str]:
     """MariaDB in a container (MySqlContainer starts it too): mariadb://test:test@host:port/test."""
-    with MySqlContainer(MARIADB_IMAGE, username="test", password="test", dbname="test") as container:
+    container = MySqlContainer(MARIADB_IMAGE, username="test", password="test", dbname="test")
+    with publish_port(container, 3306):
         yield f"mariadb://test:test@{_address(container, 3306)}/test"
 {{/if}}
 {{#if has.mssql}}
@@ -99,7 +105,8 @@ def mariadb_container() -> Iterator[str]:
 @contextmanager
 def mssql_container() -> Iterator[str]:
     """SQL Server in a container: mssql://SA:password@host:port/tempdb."""
-    with SqlServerContainer(MSSQL_IMAGE) as container:
+    container = SqlServerContainer(MSSQL_IMAGE)
+    with publish_port(container, 1433):
         yield f"mssql://SA:{quote(container.password, safe='')}@{_address(container, 1433)}/tempdb"
 {{/if}}
 {{#if has.oracle}}
@@ -108,7 +115,8 @@ def mssql_container() -> Iterator[str]:
 @contextmanager
 def oracle_container() -> Iterator[str]:
     """Oracle Database Free in a container, with the user test: oracle://test:test@host:port/FREEPDB1."""
-    with OracleDbContainer(ORACLE_IMAGE, oracle_password="test", username="test", password="test") as container:
+    container = OracleDbContainer(ORACLE_IMAGE, oracle_password="test", username="test", password="test")
+    with publish_port(container, 1521):
         yield f"oracle://test:test@{_address(container, 1521)}/FREEPDB1"
 {{/if}}
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
@@ -139,7 +147,8 @@ SQL_CONTAINERS: dict[str, Callable[[], AbstractContextManager[str]]] = {
 @contextmanager
 def mongodb_container() -> Iterator[str]:
     """MongoDB in a container: mongodb://test:test@host:port/tests?authSource=admin."""
-    with MongoDbContainer(MONGODB_IMAGE, username="test", password="test", dbname="tests") as container:
+    container = MongoDbContainer(MONGODB_IMAGE, username="test", password="test", dbname="tests")
+    with publish_port(container, 27017):
         yield f"mongodb://test:test@{_address(container, 27017)}/tests?authSource=admin"
 {{/if}}
 {{#if has.redis}}
@@ -148,6 +157,7 @@ def mongodb_container() -> Iterator[str]:
 @contextmanager
 def redis_container() -> Iterator[str]:
     """Redis in a container: redis://host:port."""
-    with RedisContainer(REDIS_IMAGE) as container:
+    container = RedisContainer(REDIS_IMAGE)
+    with publish_port(container, 6379):
         yield f"redis://{_address(container, 6379)}"
 {{/if}}

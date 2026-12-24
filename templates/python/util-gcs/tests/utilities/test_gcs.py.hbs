@@ -10,7 +10,7 @@ from google.cloud.storage import Bucket, Client
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import HttpWaitStrategy
 
-from {{dockerHelper.module}} import require_docker
+{{pyImport dockerHelper.module "container_url, publish_port, require_docker"}}
 
 FAKE_GCS_IMAGE = "fsouza/fake-gcs-server:1.56.1"
 _GCS_PORT = 4443
@@ -36,11 +36,10 @@ def bucket() -> Iterator[Bucket]:
     emulator = (
         DockerContainer(FAKE_GCS_IMAGE)
         .with_command(f"-scheme http -port {_GCS_PORT}")
-        .with_exposed_ports(_GCS_PORT)
         .waiting_for(HttpWaitStrategy(_GCS_PORT, "/storage/v1/b"))
     )
-    with emulator:
-        endpoint = f"http://{emulator.get_container_host_ip()}:{emulator.get_exposed_port(_GCS_PORT)}"
+    with publish_port(emulator, _GCS_PORT):
+        endpoint = container_url(emulator, _GCS_PORT)
         # The emulator takes requests without credentials; against Google Cloud, Client() uses Application
         # Default Credentials.
         client = Client(project="test-project", credentials=anonymous(), client_options={"api_endpoint": endpoint})

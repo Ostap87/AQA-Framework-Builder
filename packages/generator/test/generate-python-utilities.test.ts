@@ -52,7 +52,7 @@ describe('Python utilities step (plan 9f, K1)', () => {
       ),
     );
     expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(true);
-    expect(text(tree, 'tests/utilities/test_gcs.py')).toContain(`from ${PKG}.docker.docker_runtime import require_docker`);
+    expect(text(tree, 'tests/utilities/test_gcs.py')).toContain(`from ${PKG}.docker.docker_runtime import container_url, publish_port, require_docker`);
     expect(paths(tree, 'tests/utilities/')).toHaveLength(18);
     expect(text(tree, 'tests/utilities/test_tenacity.py')).toContain(`from ${PKG}.utilities.waiting import`);
     const pyproject = text(tree, 'pyproject.toml');

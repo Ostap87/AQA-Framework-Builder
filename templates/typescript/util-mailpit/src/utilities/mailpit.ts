@@ -1,4 +1,5 @@
 import { GenericContainer, Wait } from 'testcontainers';
+import { localContainer } from '../docker/localContainer.ts';
 
 /** Mailpit (MIT): an SMTP server that keeps every message and shows them through a REST API. */
 export const MAILPIT_IMAGE = 'axllent/mailpit:v1.35.1';
@@ -100,7 +101,7 @@ export interface MailpitServer {
 
 /** Starts Mailpit in a container (the first start pulls the image); SMTP accepts any sender without a login. */
 export async function startMailpit(): Promise<MailpitServer> {
-  const container = await new GenericContainer(MAILPIT_IMAGE)
+  const container = await localContainer(GenericContainer, MAILPIT_IMAGE)
     .withExposedPorts(SMTP_PORT, HTTP_PORT)
     .withWaitStrategy(Wait.forHttp('/readyz', HTTP_PORT))
     .start();
