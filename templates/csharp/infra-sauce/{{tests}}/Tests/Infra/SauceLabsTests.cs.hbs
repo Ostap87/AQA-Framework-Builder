@@ -34,7 +34,12 @@ public sealed class SauceLabsTests
     };
 {{#if cs.playwrightWeb}}
 
-    private static CancellationToken Ct => {{#if cs.xunit}}TestContext.Current.CancellationToken{{else}}CancellationToken.None{{/if}};
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
 {{/if}}
 
     private static string? Read(string name) => Fake.GetValueOrDefault(name);
@@ -83,6 +88,10 @@ public sealed class SauceLabsTests
 
         var refusal = await Check.ThrowsAsync<InvalidOperationException>(() => SauceLabs.ConnectOptionsAsync(Read, "chromium", refused, cancellationToken: Ct));
         Check.True(refusal.Message.Contains("Unsupported Playwright version (HTTP 400", StringComparison.Ordinal), refusal.Message);
+        // A refusal that repeats the key comes back masked.
+        using var echoed = new StubHttpHandler(_ => StubHttpHandler.Json("""{"value":{"message":"Bad key fake-key"}}""", HttpStatusCode.Unauthorized));
+        var masked = await Check.ThrowsAsync<InvalidOperationException>(() => SauceLabs.ConnectOptionsAsync(Read, "chromium", echoed, cancellationToken: Ct));
+        Check.Equal($"Sauce Labs gave no browser: Bad key *** (HTTP 401 from {Origin}/playwright/session)", masked.Message);
         var foreign = await Check.ThrowsAsync<InvalidOperationException>(() => SauceLabs.ConnectOptionsAsync(Read, "chromium", elsewhere, cancellationToken: Ct));
         Check.True(foreign.Message.Contains("Location outside", StringComparison.Ordinal), foreign.Message);
         Check.Equal(1, elsewhere.Requests.Count);

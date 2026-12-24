@@ -23,7 +23,12 @@ public sealed class AuthTests
     // A test value of the stub, not a credential.
     private const string Secret = "env-only-secret";
 
-    private static CancellationToken Ct => {{#if cs.xunit}}TestContext.Current.CancellationToken{{else}}CancellationToken.None{{/if}};
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
 
     {{{cs.attrs.test}}}
     {{{cs.attrs.smoke}}}

@@ -33,7 +33,12 @@ public sealed class VaultTests
 
     private const string StubToken = "stub-only-token";
 
-    private static CancellationToken Ct => {{#if cs.xunit}}TestContext.Current.CancellationToken{{else}}CancellationToken.None{{/if}};
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
 
     {{{cs.attrs.test}}}
     public async Task ReadsOneKeyOrTheWholeSecret()

@@ -27,6 +27,14 @@ namespace {{cs.name}}.Tests.Infra;
 {{/if}}
 public sealed class CloudBrowserTests
 {
+{{#if (and cs.playwrightWeb has.sauceLabsWeb)}}
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
+{{/if}}
     {{{cs.attrs.test}}}
     public {{#if cs.playwrightWeb}}async Task{{else}}void{{/if}} WithoutCloudBrowserTheBrowsersRunLocallyAndAnUnknownCloudIsAnError()
     {
@@ -39,7 +47,7 @@ public sealed class CloudBrowserTests
             // No keys: each cloud names the variables to set.
             Func<string, string?> onlyTheCloud = name => name == "CLOUD_BROWSER" ? cloud : null;
 {{#if cs.playwrightWeb}}
-            var error = await Check.ThrowsAsync<ArgumentException>(() => CloudBrowser.ConnectOptionsAsync("chromium", onlyTheCloud{{#if (and cs.xunit has.sauceLabsWeb)}}, cancellationToken: TestContext.Current.CancellationToken{{/if}}));
+            var error = await Check.ThrowsAsync<ArgumentException>(() => CloudBrowser.ConnectOptionsAsync("chromium", onlyTheCloud{{#if has.sauceLabsWeb}}, cancellationToken: Ct{{/if}}));
 {{else}}
             var error = Check.Throws<ArgumentException>(() => CloudBrowser.Capabilities(new ChromeOptions(), onlyTheCloud));
 {{/if}}
@@ -81,7 +89,7 @@ public sealed class CloudBrowserTests
     public {{#if cs.playwrightWeb}}async Task{{else}}void{{/if}} ACloudBrowserRendersAPage()
     {
 {{#if cs.playwrightWeb}}
-        if (await CloudBrowser.ConnectOptionsAsync("chromium"{{#if (and cs.xunit has.sauceLabsWeb)}}, cancellationToken: TestContext.Current.CancellationToken{{/if}}) is not { } remote)
+        if (await CloudBrowser.ConnectOptionsAsync("chromium"{{#if has.sauceLabsWeb}}, cancellationToken: Ct{{/if}}) is not { } remote)
         {
             Assert.Fail($"Set CLOUD_BROWSER to one of: {string.Join(", ", CloudBrowser.Clouds)}, and the keys of that cloud (see the README).");
             return;

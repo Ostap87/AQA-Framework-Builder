@@ -252,6 +252,7 @@ describe('runner attributes (R-C30)', () => {
       docker: '[Category("Docker")]',
       cloud: '[Category("Cloud")]',
       skip: 'Assert.Ignore',
+      cancellationToken: 'TestContext.CurrentContext.CancellationToken',
     });
     expect(() => runnerAttrsOf('junit5', 0, 'playwright')).toThrow(/No runner attributes/);
   });
@@ -263,7 +264,7 @@ describe('runner attributes (R-C30)', () => {
     expect(runnerAttrsOf('mstest', 0, 'other')).toMatchObject({ testClass: '[TestClass]', test: '[TestMethod]', retry: '' });
     expect(runnerAttrsOf('mstest', 2, 'selenium')).toMatchObject({ retry: '[Retry(2)]', smoke: '[TestCategory("Smoke")]', smokeFilter: 'TestCategory=Smoke' });
     expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ category: 'Category', docker: '[Trait("Category", "Docker")]', skip: 'Assert.Skip' });
-    expect(runnerAttrsOf('mstest', 0, 'other')).toMatchObject({ category: 'TestCategory', cloud: '[TestCategory("Cloud")]', skip: 'Assert.Inconclusive' });
+    expect(runnerAttrsOf('mstest', 0, 'other')).toMatchObject({ category: 'TestCategory', cloud: '[TestCategory("Cloud")]', skip: 'Assert.Inconclusive', cancellationToken: 'TestContext.CancellationToken' });
     expect(nunitRetryAttribute(2, 'selenium')).toBe(
       '[Retry(3, RetryExceptions = new[] { typeof(global::OpenQA.Selenium.WebDriverException), typeof(global::System.TimeoutException) })]',
     );

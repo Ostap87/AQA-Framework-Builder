@@ -21,6 +21,12 @@ namespace {{cs.name}}.Tests.Infra;
 {{/if}}
 public sealed class AuthCloudTests
 {
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
     {{{cs.attrs.test}}}
     {{{cs.attrs.cloud}}}
     public async Task TheProviderIssuesAnAccessTokenToTheTestClient()
@@ -33,8 +39,8 @@ public sealed class AuthCloudTests
         using var client = AuthProviders.Client(settings);
 
         // Numbers and booleans only: a failed assertion prints its values, and the token is a credential.
-        var token = await client.GetAccessTokenAsync({{#if cs.xunit}}TestContext.Current.CancellationToken{{/if}});
-        var reused = await client.GetAccessTokenAsync({{#if cs.xunit}}TestContext.Current.CancellationToken{{/if}}) == token;
+        var token = await client.GetAccessTokenAsync(Ct);
+        var reused = await client.GetAccessTokenAsync(Ct) == token;
 
         Check.True(token.Length > 20, $"The provider issued a token of {token.Length} characters.");
         Check.True(reused, "The client did not reuse its cached token.");
