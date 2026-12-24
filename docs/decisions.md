@@ -2457,6 +2457,8 @@
   - EN: the harness treats atata as Selenium and passes BROWSER to Reqnroll Playwright runs; 8 new cs-* combos cover every runner with Reqnroll, both structures, all three web engines, DI and mobile (build + device-free smoke).
 - ⏸ **Відкладено:** `allure-reqnroll` (`Allure.Reqnroll`) — етап 10e разом з Allure для C#; catalogVersion і changelog каталогу C# — координатор.
   - EN: deferred — allure-reqnroll until stage 10e; catalogVersion and the C# changelog are left to the coordinator.
+- 🔵 Перевірено: identity 413 комбінацій Java, TypeScript і Python проти main 0cc2b15 (`harness/generate-all.mjs` + порівняння) — 0 відмінностей; harness (.NET SDK 10.0.405, Edge): 8 нових і 4 наявні комбінації `cs-*` (`cs-defaults-single`, `cs-selenium-xunit-multi`, `cs-mstest-playwright-multi`, `cs-starter-web-api-multi`) — 12 PASS (build `-warnaserror`, `dotnet format --verify-no-changes`, аудит ліцензій, smoke і повний прогін; сценарії Reqnroll виконано з NUnit, xUnit v3 і MSTest); `npm run typecheck`, повний `npx vitest run` (єдина очікувана помилка — незаписані зміни changelog C#), `npm run catalog:validate` (лише changelog C#), e2e застосунку `-g "C#"` — 20/20, gitleaks 8.30.1 — без знахідок.
+  - EN: verified — 413 non-C# combos byte-identical to main; 12 cs-* harness combos PASS (Reqnroll scenarios run on all three runners); typecheck, vitest, catalog:validate (only the C# changelog), C# app e2e 20/20, gitleaks clean.
 
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).

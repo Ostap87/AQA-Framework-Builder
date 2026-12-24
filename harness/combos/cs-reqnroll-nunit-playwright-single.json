@@ -60,10 +60,10 @@
     "mobile": []
   },
   "expect": {
-    "smokeTestsMin": 1,
-    "smokeTestsMax": 1,
-    "fullTestsMin": 1,
-    "fullTestsMax": 1,
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
     "fullRunExceedsSmoke": true
   }
 }
