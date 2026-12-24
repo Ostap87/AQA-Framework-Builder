@@ -9,7 +9,9 @@
   Smoke suite (group "smoke") for running from the IDE or with TestNG directly. Maven selects the same tests
   with "mvnw test -Psmoke" (Surefire runs TestNG on the JUnit Platform and filters by group).
 {{/if}}
-  Add parallel="methods" thread-count="4" to the suite element to run in parallel.
+  To run in parallel, add parallel="classes" thread-count="4" to the suite element: every class then runs in one
+  thread of its own. Do not use parallel="methods": TestNG runs all methods of a class on one object, and the test
+  classes keep the state of a test (the page or the driver of a UI test) in its fields.
 -->
 <suite name="Smoke">
   <test name="Smoke">
