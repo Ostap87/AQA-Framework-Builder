@@ -121,6 +121,8 @@ export interface UpgradeWork {
   stamp: UpgradeWrite;
   /** The text of the journal (journal.ts). */
   journal: string;
+  /** The same journal marked as finished: written once the stamp is in place, in case the journal cannot be deleted. */
+  finishedJournal: string;
   /** The run id in that journal; a resumed run keeps the id of the interrupted one. */
   id: string;
   /** The run whose journal is in the project now. */
@@ -151,12 +153,12 @@ async function kindOf(target: string): Promise<'missing' | 'folder' | 'file'> {
 }
 
 /**
- * Checks every target, writes the journal, applies the actions, replaces the stamp and removes the journal, in this
- * order. An error before the first change says so; a later one is an ApplyError, and the journal stays for the next
+ * Checks every target, writes the journal, applies the actions, replaces the stamp, marks the journal as finished and
+ * removes it, in this order. An error before the first change says so; a later one is an ApplyError, and the journal stays for the next
  * run. Returns whether the journal could be removed.
  */
 export async function applyActions(root: string, work: UpgradeWork): Promise<boolean> {
-  const { actions, stamp, journal, id, previous } = work;
+  const { actions, stamp, journal, finishedJournal, id, previous } = work;
   const resuming = previous?.unfinished ?? false;
   const unchanged = !resuming
     ? 'Nothing was changed.'
@@ -208,13 +210,17 @@ export async function applyActions(root: string, work: UpgradeWork): Promise<boo
     }
     applied++;
   }
+  // The upgrade is complete: without the mark a journal that stays is judged by the stamp and the files.
+  await replaceFile(journalTarget, journalTemporary, finishedJournal).catch(() => {});
   return removeJournal(root);
 }
 
-/** Deletes the journal; false when that fails (the upgrade itself is complete then). */
+/** Deletes the journal and its temporary file; false when that fails (the upgrade itself is complete then). */
 export async function removeJournal(root: string): Promise<boolean> {
   try {
-    await rm(await safeTarget(root, JOURNAL_PATH), { force: true });
+    const target = await safeTarget(root, JOURNAL_PATH);
+    await rm(target, { force: true });
+    await rm(`${target}${JOURNAL_TEMP_SUFFIX}`, { force: true }).catch(() => {});
     return true;
   } catch {
     return false;

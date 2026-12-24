@@ -7,7 +7,7 @@ import { generateAtCommit, git } from './git-source.ts';
 export const MAX_GIT_CANDIDATES = 6;
 
 /** Which generation is BASE, so an interrupted upgrade can rebuild the same one (plan z2b). */
-export type BaseIdentity = { kind: 'none'; reason?: string } | { kind: 'current' } | { kind: 'commit'; commit: string };
+export type BaseIdentity = { kind: 'none' } | { kind: 'current' } | { kind: 'commit'; commit: string };
 
 export interface BaseCandidate {
   /** For the report, e.g. "the current generator" or "git commit 0bd43e5 (Plan 6a…)". */
@@ -70,8 +70,7 @@ export async function chooseBase(
 }
 
 export function noBase(reason: string | undefined, notes: string[] = []): BaseResult {
-  const why = reason === undefined ? {} : { reason };
-  return { tree: null, source: null, identity: { kind: 'none', ...why }, ...why, notes };
+  return { tree: null, source: null, identity: { kind: 'none' }, ...(reason === undefined ? {} : { reason }), notes };
 }
 
 function firstLine(error: unknown): string {

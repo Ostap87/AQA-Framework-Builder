@@ -22,16 +22,20 @@ are again those of plan 8a.
 ## Design
 
 Order of a run: check every target (safe path, not read-only, temporary name free); write the journal; remove the
-temporary files of the run whose journal was there; apply the actions and the report; replace the stamp; delete the
-journal. Every file is written through `<file>.fb-upgrade-<id>.tmp` and a rename; the id is in the journal.
+temporary files of the run whose journal was there; apply the actions and the report; replace the stamp; mark the
+journal as finished; delete it. Every file is written through `<file>.fb-upgrade-<id>.tmp` and a rename; the id is in
+the journal.
 
 | Journal `.fb-upgrade.json` on the next run | What happens |
 |---|---|
 | none | a normal run |
-| new stamp and all files in place, same command | the journal is deleted, `UPGRADE.md` stays, exit 0 or 3 by the disk |
-| new stamp in place, otherwise | a normal run that also lists what the journal knows as unresolved |
+| finished, same command | the journal is deleted, `UPGRADE.md` stays, exit 0 or 3 by the disk |
+| finished, otherwise | a normal run that also lists what the journal knows as unresolved |
 | old stamp, same new stamp, generation and BASE | resume: recorded BASE, finished paths are not planned again |
 | anything else, or damaged | exit 1, nothing changed |
+
+Finished: it has the mark, or (killed just before it) the new stamp is in place and either differs from the old one or
+all files are as that run left them.
 
 The journal is checked, not trusted: on a resume the planner works out every recorded change again (for a merge from
 the original text in the journal), and a commit the search would not find needs a `--base-ref` that names it.

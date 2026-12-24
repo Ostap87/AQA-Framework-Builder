@@ -33,6 +33,8 @@ export interface JournalChange {
 
 export interface Journal {
   version: 1;
+  /** Set once the new stamp is in place; only the deletion of the journal was left then. */
+  finished?: true;
   /** Random; part of the names of the run's temporary files (disk.ts). A resumed run keeps it. */
   id: string;
   /** `contentHash` of framework-builder.json before the run and of the one it writes last. */
@@ -40,7 +42,7 @@ export interface Journal {
   newStamp: string;
   /** Hash of the whole new generation: a resumed run must write the same files. */
   generation: string;
-  /** The arguments after `fb upgrade` except the project folder, for messages. */
+  /** The arguments after `fb upgrade` except the project folder (`isOptions` limits them): for messages. */
   options: string[];
   base: BaseIdentity;
   /** The `--base-ref` of the run, null without one. It need not have led to `base`: the commit may not have fitted. */
@@ -76,7 +78,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isHash = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const isHashOrNull = (value: unknown) => value === null || isHash(value);
 
-const isLine = (value: unknown) => typeof value === 'string' && !/[\p{Cc}\u2028\u2029]/u.test(value);
+export const MAX_OPTIONS = 64;
+export const MAX_OPTION_LENGTH = 4096;
+/** Options a journal may hold: they are printed, so there is a limit. */
+export const isOptions = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.length <= MAX_OPTIONS &&
+  value.every((option) => typeof option === 'string' && option.length <= MAX_OPTION_LENGTH);
 
 function isPath(value: unknown): value is string {
   if (typeof value !== 'string') return false;
@@ -92,7 +100,7 @@ function isPath(value: unknown): value is string {
 function isBase(value: unknown): boolean {
   if (!isRecord(value)) return false;
   if (value.kind === 'commit') return typeof value.commit === 'string' && /^([0-9a-f]{40}|[0-9a-f]{64})$/.test(value.commit);
-  return value.kind === 'current' || (value.kind === 'none' && (value.reason === undefined || isLine(value.reason)));
+  return value.kind === 'current' || value.kind === 'none';
 }
 
 /** An entry as the planner makes it: a `.fb-new` file only with a status that needs the user. */
@@ -127,8 +135,8 @@ export function parseJournal(text: string): Journal | undefined {
     typeof value.id === 'string' &&
     /^[0-9a-f]{16}$/.test(value.id) &&
     [value.oldStamp, value.newStamp, value.generation].every(isHash) &&
-    Array.isArray(value.options) &&
-    value.options.every((option) => typeof option === 'string') &&
+    (value.finished === undefined || value.finished === true) &&
+    isOptions(value.options) &&
     isBase(value.base) &&
     (value.baseRef === null || typeof value.baseRef === 'string') &&
     isHashOrNull(value.baseTree) &&
@@ -142,20 +150,22 @@ export function parseJournal(text: string): Journal | undefined {
 export const renderJournal = (journal: Journal): string => `${JSON.stringify(journal, null, 2)}\n`;
 
 /**
- * The recorded options, one JSON string per line. The journal may come with somebody else's project, so this is data to
- * read, not a command to copy. Two things are guaranteed: a line holds printable ASCII only, with `"`, `$`, backticks and
- * everything outside that range (typographic quotes delimit strings in PowerShell) as \uXXXX, and it starts with `#`, a
- * comment in sh and in PowerShell. Nothing is promised about other shells.
+ * A string of the journal for a message, as a JSON string. The journal may come with somebody else's project, so its
+ * strings are data to read. Guaranteed: printable ASCII only, with `"`, `$`, backticks and everything outside that range
+ * (typographic quotes delimit strings in PowerShell) as \uXXXX, so nothing in it ends the quotes or starts a command in
+ * sh and in PowerShell. Nothing is promised about other shells.
  */
+export const printable = (text: string): string => `"${escaped(text)}"`;
+
+/** `printable` without the quotes, for a place that has its own. */
+export const escaped = (text: string): string =>
+  text
+    .replace(/\\/g, '\\\\')
+    .replace(/[^\x20-\x7e]|["$`]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+/** The recorded options, one per line, each a comment in sh and in PowerShell (an option may be a program of its own). */
 export const journalOptions = (journal: Journal): string =>
-  journal.options
-    .map((option) => {
-      const escaped = option
-        .replace(/\\/g, '\\\\')
-        .replace(/[^\x20-\x7e]|["$`]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
-      return `  # "${escaped}"\n`;
-    })
-    .join('');
+  journal.options.map((option) => `  # ${printable(option)}\n`).join('');
 
 /** The journal in the project: undefined when there is none, 'unreadable' when it is damaged. */
 export async function readJournal(root: string): Promise<Journal | 'unreadable' | undefined> {
