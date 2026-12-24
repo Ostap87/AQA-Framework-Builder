@@ -1,0 +1,71 @@
+{{#if (and has.testcontainers project.includeExamples)}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Db;
+using DotNet.Testcontainers.Configurations;
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// The containers of <see cref="DbContainers"/> publish their ports on the bind address only (127.0.0.1 unless
+/// TESTCONTAINERS_BIND_ADDRESS says otherwise), as Docker reports them: a Docker test ({{{cs.db.dockerRun}}}).
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class DbContainersTests
+{
+    private static readonly string[] Providers = [{{#each cs.db.images}}"{{id}}"{{#unless @last}}, {{/unless}}{{/each}}];
+{{#if cs.attrs.contextProperty}}
+
+    {{{cs.attrs.contextProperty}}}
+{{/if}}
+
+    {{{cs.db.dockerTest}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+{{#if cs.xunit}}
+    [Trait("Category", "Docker")]
+{{else if cs.mstest}}
+    [DockerRun]
+    [TestCategory("Docker")]
+{{else}}
+    [Explicit("starts the database containers: {{{cs.db.dockerRun}}}")]
+    [Category("Docker")]
+{{/if}}
+    public async Task PublishesThePortsOnTheBindAddressOnly()
+    {
+        var addresses = new List<string>();
+        using var docker = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
+        foreach (var provider in Providers)
+        {
+            var container = await DbContainers.ContainerAsync(provider{{{cs.ctArg}}});
+            var inspection = await docker.Containers.InspectContainerAsync(container.Id{{{cs.ctArg}}});
+            foreach (var bindings in inspection.NetworkSettings?.Ports?.Values ?? [])
+            {
+                addresses.AddRange((bindings ?? []).Select(binding => binding.HostIP));
+            }
+        }
+        var published = string.Join(", ", addresses.Distinct().Order());
+        var expected = DbContainers.BindAddress().ToString();
+
+{{#if has.awesomeAssertions}}
+        published.Should().Be(expected);
+{{else if cs.xunit}}
+        Assert.Equal(expected, published);
+{{else if cs.mstest}}
+        Assert.AreEqual(expected, published);
+{{else}}
+        Assert.That(published, Is.EqualTo(expected));
+{{/if}}
+    }
+}
+{{/if}}

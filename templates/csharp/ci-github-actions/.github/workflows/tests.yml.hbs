@@ -143,7 +143,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$SUITE" = full ]; then set --; else set -- --filter {{cs.attrs.smokeFilter}}; fi
+          if [ "$SUITE" = full ]; then set --{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}}; else set -- --filter {{cs.attrs.smokeFilter}}; fi
           # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the job.
           dotnet test --no-build --blame-hang-timeout 5m "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}} -- $\{{ matrix.settings }}{{/if}}{{/if}}
 

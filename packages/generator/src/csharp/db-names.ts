@@ -25,4 +25,6 @@ export const CS_DB_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'AggregateException', 'AttributeTargets', 'AttributeUsage', 'CommandDefinition', 'ConditionBaseAttribute',
   'ConditionMode', 'DockerRun', 'DockerRunAttribute', 'Enabled', 'IAsyncDisposable', 'IgnoreMessage', 'TestDataRow',
   'TheoryDataRow',
+  // The loopback ports of the containers and their binding test (R-C258).
+  'CreateContainerParameters', 'Docker', 'TestcontainersSettings',
 ]);

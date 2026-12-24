@@ -67,7 +67,7 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | Command | What it does |
 | --- | --- |
 | `dotnet build` | restores the packages and builds the solution |
-| `dotnet test` | runs every test |
+| `dotnet test` | runs every test{{#if has.testcontainers}} but the Docker tests (below){{/if}} |
 | `dotnet test --filter {{cs.attrs.smokeFilter}}` | runs the smoke tests (`{{{cs.attrs.smoke}}}`) |
 | `dotnet test --filter "FullyQualifiedName~Login"` | runs the tests whose name contains `Login` |
 {{#if cs.playwrightWeb}}
@@ -365,23 +365,56 @@ store against it{{#unless has.testcontainers}} (ignored while the setting is emp
 `Db/KeyValueStore.cs` keeps JSON values under prefixed keys on the Redis server of `RedisConnectionString`{{#if project.includeExamples}};
 `Tests/Db/RedisTests.cs` checks it against that server{{#unless has.testcontainers}} (ignored while the setting is empty){{/unless}}{{/if}}.
 {{/if}}
+{{#if (or has.dbup has.fluentmigrator has.redis)}}
+
+{{#if project.includeExamples}}The example tests pass the test's cancellation token to the database calls, so a stopped or timed-out
+test stops its call, but{{else}}A cancellation token stops a database call, but{{/if}}
+{{#if (or has.dbup has.fluentmigrator)}}the migrations take no token: {{#if has.dbup}}DbUp{{else}}FluentMigrator{{/if}} runs them synchronously to the end{{#if has.redis}}, and {{/if}}{{/if}}{{#if has.redis}}a Redis call takes
+none either: StackExchange.Redis ends it after its own timeouts (`syncTimeout`, `asyncTimeout`, 5 s by default){{/if}}.
+{{/if}}
 {{#if has.testcontainers}}
 
-With Testcontainers the server tests use a throwaway Docker container per database instead of the settings
-({{cs.db.imageList}}, started on first use and removed after the run).
+With Testcontainers the server tests use a throwaway Docker container per database instead of the settings, started on
+first use and removed after the run.
 {{#if cs.mstest}}
 They are in the `Docker` category and ignored unless `RUN_DOCKER_TESTS` is `1` (`[DockerRun]`), so `dotnet test` and the smoke tests
-leave them out: run them with `{{{cs.db.dockerRun}}}` (PowerShell: `$env:RUN_DOCKER_TESTS = '1'; dotnet test --filter TestCategory=Docker`)
-on a machine with Docker.
+leave them out: run them with `{{{cs.db.dockerRun}}}` on a machine with Docker. In PowerShell set the variable for that
+one run only: `$env:RUN_DOCKER_TESTS = '1'; try { dotnet test --filter TestCategory=Docker } finally { Remove-Item Env:RUN_DOCKER_TESTS }`.
 {{else}}
 They are in the `Docker` category and explicit, so `dotnet test` and the smoke tests leave them out: run them with
 `{{{cs.db.dockerRun}}}` on a machine with Docker.
-{{/if}} The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about
-1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}.
-The tags follow a release line, so a new pull brings its fixes; for repeatable runs pin a patch tag or a digest
-(`image@sha256:...`) in `Db/DbContainers.cs`.{{#if has.mssql}} `MsSqlBuilder` sets `ACCEPT_EULA=Y`, accepting the SQL Server Developer Edition
-license (development and tests only) for you.{{/if}}{{#if has.oracle}} The Oracle Database Free in `gvenzl/oracle-free` is under the Oracle
-Free Use Terms and Conditions.{{/if}}
+{{/if}}
+{{#if cs.xunit}}
+The JUnit XML report (JunitXml.TestLogger) lists an explicit xUnit test that did not run as a plain test case, as if it
+had passed, so there the Docker tests seem to pass in every run; {{#if has.ci}}the CI leaves them out by name (`--filter {{cs.db.fullFilter}}`), and {{/if}}the
+TRX report and the console count them as not run.
+{{/if}}
+The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about 1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}:
+
+| Database | Image (`Db/DbContainers.cs`) | Server license |
+| --- | --- | --- |
+{{#each cs.db.images}}
+| {{title}} | `{{{tag}}}` | {{#if nonOsi}}⚠ {{/if}}{{license}}{{#if nonOsi}}, not OSI-approved{{/if}} |
+{{/each}}
+
+{{#if cs.db.nonOsiImages.length}}
+⚠ The servers marked above are not under an open source (OSI-approved) license: read their terms before you use them
+beyond development and tests.{{#if has.mssql}} `MsSqlBuilder` sets `ACCEPT_EULA=Y`, accepting the SQL Server Developer Edition
+license (development and tests only) for you.{{/if}}
+
+{{/if}}
+Each image is pinned by the digest of its tag (`tag@sha256:...`), so every run uses the same build: for a newer build,
+`docker buildx imagetools inspect <tag>` prints the tag's current digest (Dependabot does not update them).
+
+The containers publish their ports on 127.0.0.1 only, and every server{{#if has.redis}} but Redis{{/if}} gets a new random password each
+run: nothing else on the network reaches the databases. The environment variables of the containers:
+
+- `TESTCONTAINERS_BIND_ADDRESS`: the address the ports are published on (default `127.0.0.1`). With a remote Docker host
+  (`DOCKER_HOST` on another machine) the tests cannot reach its loopback and fail with a hint: set an address of the
+  Docker host the tests reach; `0.0.0.0` opens the databases to the whole network of the Docker host.
+- `TESTCONTAINERS_START_TIMEOUT_MINUTES`: how long a container may take to pull its image and start (default `10`);
+  past it the tests that need it fail instead of hanging. Removing a container gets a minute, and Ryuk (the
+  Testcontainers resource reaper) removes what is left when the run ends.
 {{/if}}
 {{/if}}
 {{#if has.dotnetFormat}}

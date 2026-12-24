@@ -477,10 +477,71 @@ describe('databases (plan 10d)', () => {
     expect(readme('cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single')).toContain('`dotnet test --filter Category=Docker -- xUnit.Explicit=on`');
     const mstest = readme('cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single');
     expect(mstest).toContain('`RUN_DOCKER_TESTS=1 dotnet test --filter TestCategory=Docker`');
-    expect(mstest).toContain("`$env:RUN_DOCKER_TESTS = '1'; dotnet test --filter TestCategory=Docker`");
+    // PowerShell: the opt-in holds for that one run only (10d-int expert).
+    expect(mstest).toContain(
+      "`$env:RUN_DOCKER_TESTS = '1'; try { dotnet test --filter TestCategory=Docker } finally { Remove-Item Env:RUN_DOCKER_TESTS }`",
+    );
     expect(readme('cs-db-nunit-postgresql-all-access-dbup-tc-multi')).toContain(
       'The database code is in the framework library (`src/CsDbNunitPostgresqlAllAccessDbupTcMulti.Framework/Db/`), the database tests in ' +
         '`tests/CsDbNunitPostgresqlAllAccessDbupTcMulti.Api.Tests/Tests/Db/`.',
+    );
+  });
+
+  it('publishes the container ports on the bind address, with a random password and an image pinned by digest (10d-int expert B-1)', () => {
+    const dbCombos = [...combos.keys()].filter((n) => n.startsWith('cs-db-') && combo(n).choices['db']?.includes('testcontainers'));
+    expect(dbCombos.length).toBeGreaterThan(8);
+    for (const name of dbCombos) {
+      const files = [...textFiles(gen(combo(name)))];
+      const [, containers = ''] = files.find(([path]) => path.endsWith('/Db/DbContainers.cs')) ?? [];
+      const builders = containers.match(/new \w+Builder\("[^"]+"\)/g) ?? [];
+      expect(builders.length, name).toBeGreaterThan(0);
+      for (const builder of builders) expect(builder, name).toMatch(/:[\w.-]+@sha256:[0-9a-f]{64}"\)$/);
+      expect(containers.match(/\.WithCreateParameterModifier\(Publish\)/g), name).toHaveLength(builders.length);
+      const redis = builders.some((builder) => builder.startsWith('new RedisBuilder('));
+      expect(containers.match(/\.WithPassword\(NewPassword\(\)\)/g) ?? [], name).toHaveLength(builders.length - (redis ? 1 : 0));
+      expect(containers, name).toContain('binding.HostIP = address;');
+      expect(containers, name).toContain('return IPAddress.Loopback;');
+      // The start has its own deadline, the removal a short timeout of its own (10d-int expert N-1).
+      expect(containers, name).toContain('using var deadline = new CancellationTokenSource(timeout);');
+      expect(containers, name).toContain('await container.DisposeAsync().AsTask().WaitAsync(StopTimeout);');
+      const examples = combo(name).project.includeExamples;
+      const [, test] = files.find(([path]) => path.endsWith('/Tests/Db/DbContainersTests.cs')) ?? [];
+      if (!examples) expect(test, name).toBeUndefined();
+      else expect(test, name).toContain('public async Task PublishesThePortsOnTheBindAddressOnly()');
+    }
+    const mongoRedis = text(gen(combo('cs-db-mongodb-redis-tc-single')), 'tests/CsDbMongodbRedisTcSingle.Tests/Tests/Db/DbContainersTests.cs');
+    expect(mongoRedis).toContain('private static readonly string[] Providers = ["mongodb", "redis"];');
+    expect(text(gen(combo('cs-db-mongodb-redis-tc-single')), 'tests/CsDbMongodbRedisTcSingle.Tests/Db/DbContainers.cs')).toContain(
+      'new RedisBuilder("valkey/valkey:8-alpine@sha256:',
+    );
+    const configured = [...gen(combo('cs-db-postgresql-ado-configured-single')).keys()];
+    expect(configured.filter((path) => /DbContainers/.test(path))).toEqual([]);
+  });
+
+  it('leaves the Docker tests out of the full run of the generated CI by their category (10d-int expert N-2)', () => {
+    const files: Record<string, string> = {
+      'github-actions': '.github/workflows/tests.yml',
+      'gitlab-ci': '.gitlab-ci.yml',
+      jenkins: 'Jenkinsfile',
+    };
+    const full: Record<string, string> = {
+      'cs-db-postgresql-dapper-dbup-tc-single': 'set -- --filter Category!=Docker;',
+      'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'set -- --filter Category!=Docker;',
+      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'set -- --filter TestCategory!=Docker;',
+      'cs-db-postgresql-ado-configured-single': 'then set --; else',
+    };
+    for (const [name, run] of Object.entries(full)) {
+      const base = combo(name);
+      for (const [ci, path] of Object.entries(files)) {
+        const vcs = ci === 'github-actions' ? ['github'] : ci === 'gitlab-ci' ? ['gitlab'] : base.choices.vcs!;
+        expect(text(gen({ ...base, choices: { ...base.choices, ci: [ci], vcs } }), path), `${name} ${ci}`).toContain(run);
+      }
+    }
+    const xunit = text(gen(combo('cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single')), 'README.md').replace(/\s+/g, ' ');
+    expect(xunit).toContain('The JUnit XML report (JunitXml.TestLogger) lists an explicit xUnit test that did not run');
+    expect(text(gen(combo('cs-db-postgresql-dapper-dbup-tc-single')), 'README.md')).not.toContain('JunitXml.TestLogger) lists');
+    expect(text(gen(combo('cs-db-postgresql-dapper-dbup-tc-single')), 'README.md')).toContain(
+      '| `dotnet test` | runs every test but the Docker tests (below) |',
     );
   });
 
@@ -504,13 +565,15 @@ describe('databases (plan 10d)', () => {
     expect(mssql).toContain('by provider name (`postgresql` and `mssql`)');
     expect(mssql).toContain('every data access library (ADO.NET and Dapper)');
     expect(mssql).toContain('on PostgreSQL and SQL Server in Docker containers');
-    expect(mssql).toContain('(`postgres:17-alpine` and `mcr.microsoft.com/mssql/server:2022-latest`, started on first use');
-    expect(mssql).toContain('pulls the images (SQL Server about 1-1.5 GB).');
+    expect(mssql).toContain('| PostgreSQL | `postgres:17-alpine` | PostgreSQL License |');
+    expect(mssql).toContain('| SQL Server | `mcr.microsoft.com/mssql/server:2022-latest` | ⚠ SQL Server Developer Edition');
+    expect(mssql).toContain('pulls the images (SQL Server about 1-1.5 GB):');
     expect(mssql).not.toContain('Oracle');
     const both = readme(['dapper', 'mssql', 'oracle', 'redis', 'testcontainers']);
-    expect(both).toContain('pulls the images (SQL Server and Oracle Database about 1-1.5 GB each).');
-    expect(both).toContain('`gvenzl/oracle-free:23-slim-faststart` and `redis:7-alpine`, started');
-    expect(readme(['dapper', 'postgresql', 'testcontainers'])).toContain('The first run pulls the images.');
+    expect(both).toContain('pulls the images (SQL Server and Oracle Database about 1-1.5 GB each):');
+    expect(both).toContain('| Oracle Database Free | `gvenzl/oracle-free:23-slim-faststart` | ⚠ Oracle Free Use Terms and Conditions');
+    expect(both).toContain('| Valkey (Redis-compatible) | `valkey/valkey:8-alpine` | BSD-3-Clause |');
+    expect(readme(['dapper', 'postgresql', 'testcontainers'])).toContain('The first run pulls the images:');
   });
 
   it('explains the Microsoft.Bcl.Cryptography pin next to its version (QA 10d L-7)', () => {
@@ -543,7 +606,7 @@ describe('databases (plan 10d)', () => {
     expect(secrets(['dotnetenv'])).toBe('an environment variable or the git-ignored `.env`');
     expect(secrets(['ms-configuration', 'dotnetenv'])).toBe('an environment variable, the user secrets or the git-ignored `.env`');
     const mssql = readme(['dapper', 'mssql', 'testcontainers'], []);
-    expect(mssql).toContain('pin a patch tag or a digest');
+    expect(mssql).toContain('pinned by the digest of its tag');
     expect(mssql).toContain('`ACCEPT_EULA=Y`');
     expect(mssql).not.toContain('Oracle Free Use');
     const oracle = readme(['dapper', 'oracle', 'testcontainers'], []);

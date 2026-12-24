@@ -1,4 +1,7 @@
 {{#if has.testcontainers}}
+using System.Net;
+using System.Security.Cryptography;
+using Docker.DotNet.Models;
 using DotNet.Testcontainers.Containers;
 {{#if has.testcontainersMariadb}}
 using Testcontainers.MariaDb;
@@ -29,42 +32,106 @@ namespace {{cs.name}}.Db;
 /// first use, once per test run, and <see cref="DisposeAllAsync"/> removes them all at the end of the run.
 /// </summary>
 /// <remarks>
-/// The image tags follow a release line, so a new pull brings that line's fixes but two runs may use different builds.
-/// For repeatable runs pin a patch tag{{#if has.testcontainersMssql}} (for SQL Server a cumulative update tag,
-/// 2022-CU&lt;n&gt;-ubuntu-22.04){{/if}} or a digest (image@sha256:...).
+/// <para>
+/// The containers publish their ports on the loopback address (127.0.0.1) only, and every server{{#if has.testcontainersRedis}} but
+/// Redis{{/if}} gets a random password of its own each run: nothing else on the network reaches them. With a remote Docker
+/// host (DOCKER_HOST on another machine) the loopback of that host is out of reach: set
+/// <c>TESTCONTAINERS_BIND_ADDRESS</c> to an address of the Docker host the tests reach (0.0.0.0 publishes the ports on
+/// every interface of the Docker host, the databases open to its whole network).
+/// </para>
+/// <para>
+/// A container gets <c>TESTCONTAINERS_START_TIMEOUT_MINUTES</c> (10 by default) to pull its image and start; past it the
+/// start fails with a <see cref="TimeoutException"/> instead of hanging the run. Removing a container gets a minute:
+/// the Testcontainers resource reaper (Ryuk) removes what is left when the run ends.
+/// </para>
+/// <para>
+/// The images are pinned by the digest of their tag (image@sha256:...), so every run uses the same build. A newer build
+/// of the tag: <c>docker buildx imagetools inspect &lt;tag&gt;</c> prints its digest (Dependabot does not update them).
+/// </para>
 {{#if has.testcontainersMssql}}
+/// <para>
 /// MsSqlBuilder sets ACCEPT_EULA=Y: it accepts the SQL Server Developer Edition license (development and tests only)
 /// for you.
+/// </para>
 {{/if}}
 /// </remarks>
 public static class DbContainers
 {
+    /// <summary>The environment variable with the address the containers publish their ports on (127.0.0.1 by default).</summary>
+    public const string BindAddressVariable = "TESTCONTAINERS_BIND_ADDRESS";
+
+    /// <summary>The environment variable with the minutes a container gets to start (10 by default).</summary>
+    public const string StartTimeoutVariable = "TESTCONTAINERS_START_TIMEOUT_MINUTES";
+
+    private static readonly TimeSpan DefaultStartTimeout = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromMinutes(1);
     private static readonly Lock Gate = new();
     private static readonly List<IContainer> Started = [];
 {{#if has.testcontainersPostgresql}}
-    private static readonly Lazy<Task<PostgreSqlContainer>> PostgreSqlServer =
-        new(() => StartAsync(new PostgreSqlBuilder("postgres:17-alpine").Build()));
+    private static readonly Lazy<Task<PostgreSqlContainer>> PostgreSqlServer = new(() => StartAsync(() =>
+        new PostgreSqlBuilder("{{{cs.db.imageRef.postgresql}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(Publish)
+            .Build()));
 {{/if}}
 {{#if has.testcontainersMysql}}
-    private static readonly Lazy<Task<MySqlContainer>> MySqlServer = new(() => StartAsync(new MySqlBuilder("mysql:8.4").Build()));
+    private static readonly Lazy<Task<MySqlContainer>> MySqlServer = new(() => StartAsync(() =>
+        new MySqlBuilder("{{{cs.db.imageRef.mysql}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(Publish)
+            .Build()));
 {{/if}}
 {{#if has.testcontainersMariadb}}
-    private static readonly Lazy<Task<MariaDbContainer>> MariaDbServer = new(() => StartAsync(new MariaDbBuilder("mariadb:11.4").Build()));
+    private static readonly Lazy<Task<MariaDbContainer>> MariaDbServer = new(() => StartAsync(() =>
+        new MariaDbBuilder("{{{cs.db.imageRef.mariadb}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(Publish)
+            .Build()));
 {{/if}}
 {{#if has.testcontainersMssql}}
-    private static readonly Lazy<Task<MsSqlContainer>> MsSqlServer =
-        new(() => StartAsync(new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build()));
+    private static readonly Lazy<Task<MsSqlContainer>> MsSqlServer = new(() => StartAsync(() =>
+        new MsSqlBuilder("{{{cs.db.imageRef.mssql}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(Publish)
+            .Build()));
 {{/if}}
 {{#if has.testcontainersOracle}}
-    private static readonly Lazy<Task<OracleContainer>> OracleServer =
-        new(() => StartAsync(new OracleBuilder("gvenzl/oracle-free:23-slim-faststart").Build()));
+    private static readonly Lazy<Task<OracleContainer>> OracleServer = new(() => StartAsync(() =>
+        new OracleBuilder("{{{cs.db.imageRef.oracle}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(Publish)
+            .Build()));
 {{/if}}
 {{#if has.testcontainersMongodb}}
-    private static readonly Lazy<Task<MongoDbContainer>> MongoDbServer = new(() => StartAsync(new MongoDbBuilder("mongo:8.0").Build()));
+    private static readonly Lazy<Task<MongoDbContainer>> MongoDbServer = new(() => StartAsync(() =>
+        new MongoDbBuilder("{{{cs.db.imageRef.mongodb}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(Publish)
+            .Build()));
 {{/if}}
 {{#if has.testcontainersRedis}}
-    private static readonly Lazy<Task<RedisContainer>> RedisServer = new(() => StartAsync(new RedisBuilder("redis:7-alpine").Build()));
+    private static readonly Lazy<Task<RedisContainer>> RedisServer = new(() => StartAsync(() =>
+        new RedisBuilder("{{{cs.db.imageRef.redis}}}")
+            .WithCreateParameterModifier(Publish)
+            .Build()));
 {{/if}}
+
+    /// <summary>
+    /// The address the containers publish their ports on: <c>TESTCONTAINERS_BIND_ADDRESS</c>, or 127.0.0.1 without it.
+    /// </summary>
+    public static IPAddress BindAddress()
+    {
+        var value = Environment.GetEnvironmentVariable(BindAddressVariable);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return IPAddress.Loopback;
+        }
+        if (!IPAddress.TryParse(value.Trim(), out var address))
+        {
+            throw new InvalidOperationException($"{BindAddressVariable} is not an IP address: \"{value}\".");
+        }
+        return address;
+    }
 
     /// <summary>
     /// The connection string of the container of <paramref name="provider"/>, started on first use. The tests share the
@@ -99,9 +166,39 @@ public static class DbContainers
         };
     }
 
+    /// <summary>The container of <paramref name="provider"/>, started on first use (as <see cref="ConnectionStringAsync"/>).</summary>
+    public static async Task<IContainer> ContainerAsync(string provider, CancellationToken cancellationToken = default)
+    {
+        return provider switch
+        {
+{{#if has.testcontainersPostgresql}}
+            "postgresql" => await PostgreSqlServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersMysql}}
+            "mysql" => await MySqlServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersMariadb}}
+            "mariadb" => await MariaDbServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersMssql}}
+            "mssql" => await MsSqlServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersOracle}}
+            "oracle" => await OracleServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersMongodb}}
+            "mongodb" => await MongoDbServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersRedis}}
+            "redis" => await RedisServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+            _ => throw new ArgumentException($"No container for the database provider \"{provider}\".", nameof(provider)),
+        };
+    }
+
     /// <summary>
-    /// Stops and removes the containers this run started: every one of them, even when another fails to stop (the
-    /// failures are thrown together afterwards).
+    /// Stops and removes the containers this run started: every one of them, even when another fails to stop or takes
+    /// longer than a minute (the failures are thrown together afterwards).
     /// </summary>
     public static async Task DisposeAllAsync()
     {
@@ -116,7 +213,7 @@ public static class DbContainers
         {
             try
             {
-                await container.DisposeAsync();
+                await container.DisposeAsync().AsTask().WaitAsync(StopTimeout);
             }
             catch (Exception error)
             {
@@ -129,15 +226,77 @@ public static class DbContainers
         }
     }
 
-    private static async Task<T> StartAsync<T>(T container)
+    private static async Task<T> StartAsync<T>(Func<T> build)
         where T : IContainer
     {
+        var timeout = StartTimeout();
+        BindAddress();
+        var container = build();
         lock (Gate)
         {
             Started.Add(container);
         }
-        await container.StartAsync();
+        EnsureReachable(container);
+        using var deadline = new CancellationTokenSource(timeout);
+        try
+        {
+            await container.StartAsync(deadline.Token);
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                $"The container of {container.Image.FullName} did not start in {timeout.TotalMinutes} min ({StartTimeoutVariable}).");
+        }
+        EnsureReachable(container);
         return container;
     }
+
+    private static TimeSpan StartTimeout()
+    {
+        var value = Environment.GetEnvironmentVariable(StartTimeoutVariable);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return DefaultStartTimeout;
+        }
+        if (!int.TryParse(value.Trim(), out var minutes) || minutes <= 0)
+        {
+            throw new InvalidOperationException($"{StartTimeoutVariable} is not a positive number of minutes: \"{value}\".");
+        }
+        return TimeSpan.FromMinutes(minutes);
+    }
+
+    // The ports go on the bind address only: Testcontainers publishes them on every interface (0.0.0.0) otherwise.
+    private static void Publish(CreateContainerParameters parameters)
+    {
+        var address = BindAddress().ToString();
+        foreach (var bindings in parameters.HostConfig?.PortBindings?.Values ?? [])
+        {
+            foreach (var binding in bindings ?? [])
+            {
+                binding.HostIP = address;
+            }
+        }
+    }
+
+    // A loopback binding is reachable only from the Docker host itself: fail with a hint, not with a connection timeout.
+    private static void EnsureReachable(IContainer container)
+    {
+        if (!IPAddress.IsLoopback(BindAddress()) || IsLoopback(container.Hostname))
+        {
+            return;
+        }
+        throw new InvalidOperationException(
+            $"The containers publish their ports on {BindAddress()}, but the tests reach the Docker host as \"{container.Hostname}\" "
+            + $"(a remote DOCKER_HOST, TESTCONTAINERS_HOST_OVERRIDE or a run inside a container): set {BindAddressVariable} "
+            + "to an address of the Docker host the tests reach.");
+    }
+
+    private static bool IsLoopback(string hostname) =>
+        string.Equals(hostname, "localhost", StringComparison.OrdinalIgnoreCase)
+        || (IPAddress.TryParse(hostname, out var address) && IPAddress.IsLoopback(address));
+
+    // 27 letters and digits: SQL Server's complexity rules (upper and lower case letters, digits) and Oracle's 30
+    // character limit both hold.
+    private static string NewPassword() => "Tc0" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
 }
 {{/if}}

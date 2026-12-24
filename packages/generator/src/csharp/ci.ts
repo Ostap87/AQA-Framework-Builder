@@ -50,6 +50,8 @@ export interface CsCiInput {
   testsDir: string;
   tfm: string;
   smokeFilter: string;
+  /** The filter of the full run (the Docker category left out with Testcontainers, R-C265), or empty. */
+  fullFilter: string;
   browsers: CsBrowsers;
   /** Playwright drives the web tests (its browsers need installing). */
   playwrightWeb: boolean;
@@ -60,7 +62,8 @@ export interface CsCiInput {
 
 export function csCiOf(input: CsCiInput): CsCi {
   const test = 'dotnet test --no-build --blame-hang-timeout 5m';
-  const suite = `if [ "$SUITE" = full ]; then set --; else set -- --filter ${input.smokeFilter}; fi`;
+  const full = input.fullFilter ? ` --filter ${input.fullFilter}` : '';
+  const suite = `if [ "$SUITE" = full ]; then set --${full}; else set -- --filter ${input.smokeFilter}; fi`;
   const runs = (targets: { id: string; prefix: string; settings: string }[]): string[] =>
     targets.length === 1
       ? [suite, `${targets[0]!.prefix}${test} "$@"${targets[0]!.settings}`]
