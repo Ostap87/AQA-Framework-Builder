@@ -19,6 +19,7 @@ API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.
 - With the multi layout the clients, protocol helpers, schemas and .proto files live in the framework library (Grpc.Tools only as a build tool there); the protocol tests go to the API test project, which is created for any protocol other than Playwright WebSocket.
 - Playwright WebSocket adds the Playwright package of the chosen runner (NUnit, xUnit v3 or MSTest). The complexity limits for C# stay Lean up to 19 points and Moderate up to 47.
 - The demo application and the protocol stub server run on Kestrel, which binds a free loopback port itself (no port race), and a failing stub handler fails the test; every example call gets the test's cancellation token with all three runners; the HttpClient clients keep no cookies between tests; the Kafka broker test creates and deletes a topic of its own; the gRPC server package and server stubs are only in the project that hosts the example server.
+- Every project that hosts the demo application references the ASP.NET Core shared framework (Microsoft.AspNetCore.App); on .NET 11 the Microsoft.Extensions.Configuration packages it already contains are no longer referenced separately.
 
 ### Added
 
@@ -42,6 +43,17 @@ API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.
 - **Streaming manifests (HLS and DASH)** (`streaming-manifests`), step `protocols`: n/a.
 - **WebSocket (ClientWebSocket)** (`websocket`), step `protocols`: n/a.
 - **WireMock.Net** (`wiremock`), step `api`: 2.38.0.
+
+### Changed
+
+- **Microsoft.Extensions.Configuration** (`ms-configuration`): generated output changed (see the notes).
+- **MSTest** (`mstest`): generated output changed (see the notes).
+- **NUnit** (`nunit`): generated output changed (see the notes).
+- **Playwright for .NET** (`playwright`): generated output changed (see the notes).
+- **Playwright API (APIRequestContext)** (`playwright-api`): generated output changed (see the notes).
+- **RestSharp** (`restsharp`): generated output changed (see the notes).
+- **Selenium WebDriver** (`selenium`): generated output changed (see the notes).
+- **xUnit.net v3** (`xunit-v3`): generated output changed (see the notes).
 
 ## 2026.12.3 - 2026-12-24
 

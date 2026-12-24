@@ -17,6 +17,8 @@ entries:
         uk: "Playwright WebSocket додає пакет Playwright обраного раннера (NUnit, xUnit v3 або MSTest). Межі складності для C# не змінюються: «Легкий» до 19 балів, «Помірний» до 47."
       - en: The demo application and the protocol stub server run on Kestrel, which binds a free loopback port itself (no port race), and a failing stub handler fails the test; every example call gets the test's cancellation token with all three runners; the HttpClient clients keep no cookies between tests; the Kafka broker test creates and deletes a topic of its own; the gRPC server package and server stubs are only in the project that hosts the example server.
         uk: Демозастосунок і сервер-заглушка протоколів працюють на Kestrel, який сам займає вільний loopback-порт (без гонки за порт), а збій обробника заглушки валить тест; кожен виклик у прикладах отримує токен скасування тесту з усіма трьома раннерами; клієнти HttpClient не переносять cookies між тестами; тест Kafka з брокером створює й видаляє власний топік; серверний пакет і серверні заглушки gRPC — лише в проєкті, де працює приклад сервера.
+      - en: Every project that hosts the demo application references the ASP.NET Core shared framework (Microsoft.AspNetCore.App); on .NET 11 the Microsoft.Extensions.Configuration packages it already contains are no longer referenced separately.
+        uk: Кожен проєкт, де працює демозастосунок, посилається на спільний фреймворк ASP.NET Core (Microsoft.AspNetCore.App); на .NET 11 пакети Microsoft.Extensions.Configuration, які вже є в ньому, більше не підключаються окремо.
     changes:
       steps:
         added: [ protocols, utilities ]
@@ -112,6 +114,31 @@ entries:
             step: api
             status: active
             versions: [ 2.38.0 ]
+        changed:
+          - id: ms-configuration
+            name: Microsoft.Extensions.Configuration
+            output: true
+          - id: mstest
+            name: MSTest
+            output: true
+          - id: nunit
+            name: NUnit
+            output: true
+          - id: playwright
+            name: Playwright for .NET
+            output: true
+          - id: playwright-api
+            name: Playwright API (APIRequestContext)
+            output: true
+          - id: restsharp
+            name: RestSharp
+            output: true
+          - id: selenium
+            name: Selenium WebDriver
+            output: true
+          - id: xunit-v3
+            name: xUnit.net v3
+            output: true
   - catalogVersion: 2026.12.3
     date: 2026-12-24
     source: "C# 10h: infrastructure (Testcontainers/Docker, Selenium Grid, Playwright server, cloud browsers, Vault/AWS/Azure secrets, Keycloak/OIDC)"
