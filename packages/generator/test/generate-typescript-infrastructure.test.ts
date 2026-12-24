@@ -157,7 +157,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(compose).toContain('image: localstack/localstack:4.14.0\n');
     // The tests service reads .env.<ENV>, and compose.env names the settings of every chosen service, never a value.
     expect(compose).toContain('      - path: .env.${ENV:-dev}\n        required: false\n');
-    for (const name of ['AUTH_CLIENT_SECRET', 'AUTH_USERNAME', 'VAULT_NAMESPACE', 'AWS_SECRET_ID', 'AWS_PROFILE']) {
+    for (const name of ['AUTH_CLIENT_SECRET', 'AUTH_USERNAME', 'VAULT_NAMESPACE', 'AWS_SECRET_ID', 'AWS_SESSION_TOKEN']) {
       expect(text(many, 'compose.env').split('\n')).toContain(name);
     }
     expect(text(many, 'compose.env')).not.toMatch(/^[^#\n]*=/m);
