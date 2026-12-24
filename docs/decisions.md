@@ -2474,7 +2474,10 @@
 - ✅ **Рішення R-C256:** harness запускає Docker-прогін C# командою раннера: `csharpDockerRun` у
   `harness/csharp-combo.mjs` дає фільтр (`Category=Docker` чи `TestCategory=Docker`), налаштування після `--`
   (`xUnit.Explicit=on`) і змінні середовища (`RUN_DOCKER_TESTS=1`) — ті самі, що README (R-C252). Підрахунок (`Docker`
-  ≥ 1 виконаний тест з прикладами, 0 без них) не змінено — ціна помилки: низька.
+  ≥ 1 виконаний тест з прикладами, 0 без них) не змінено. Повний прогін комбо з Testcontainers відфільтровує категорію
+  Docker (`csharpFullFilter`: `Category!=Docker`, з MSTest `TestCategory!=Docker`): JunitXml.TestLogger записує
+  невиконані explicit-тести xUnit v3 як звичайні testcase без `<skipped>`, тож без фільтра harness рахував би їх
+  виконаними; явні тести NUnit і ігноровані MSTest фільтр не змінює — ціна помилки: низька.
 - ✅ **Рішення R-C257:** нові комбо harness покривають усі опції 10d з xUnit v3 і MSTest та `multi`: кожен драйвер
   (SQLite, PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, MongoDB, Redis), кожну бібліотеку доступу (ADO.NET, Dapper,
   EF Core 10 і 11 через .NET 11), обидва інструменти міграцій, Testcontainers із сервером і без нього, налаштовані
