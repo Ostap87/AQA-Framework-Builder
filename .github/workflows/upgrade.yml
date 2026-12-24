@@ -7,9 +7,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# One run per pull request: a new commit cancels the run of the commit before it (Z3-9). A run on main and a manual
+# run get a group of their own (the run id), so GitHub neither cancels them nor drops one that waits behind another.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   upgrade:
@@ -18,6 +25,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # 3 to 5 min in Dec 2026.
+    timeout-minutes: 30
     steps:
       # The merge base of an upgrade is regenerated from the commit that produced the project: full history.
       - uses: actions/checkout@v7
