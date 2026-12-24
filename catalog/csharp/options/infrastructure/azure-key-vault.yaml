@@ -1,0 +1,63 @@
+id: azure-key-vault
+step: infrastructure
+group: secrets
+name: Azure Key Vault
+summary:
+  en: >-
+    A secret store on Azure.Security.KeyVault.Secrets 4.12.0 and Azure.Identity 1.21.0 reads the secrets of the vault of
+    AZURE_KEY_VAULT_URL with DefaultAzureCredential (az login, a managed identity or the AZURE_* variables of a service
+    principal). A cloud test reads AZURE_KEY_VAULT_SECRET.
+  uk: >-
+    Сховище секретів на Azure.Security.KeyVault.Secrets 4.12.0 і Azure.Identity 1.21.0 читає секрети сховища з
+    AZURE_KEY_VAULT_URL через DefaultAzureCredential (az login, керована ідентичність або змінні AZURE_* сервісного
+    принципала). Хмарний тест читає AZURE_KEY_VAULT_SECRET.
+details:
+  en: >-
+    Why chosen: the systems under test run on Azure, and Key Vault is where their test credentials live; the pipelines
+    sign in without a stored secret (workload identity federation). What is generated: Infra/Secrets/ISecretStore.cs
+    (one interface: a secret by name, or one key of a JSON secret; a missing secret is an error that names it, never its
+    value), Infra/Secrets/AzureKeyVaultSecretStore.cs (AZURE_KEY_VAULT_URL, https only) and
+    Tests/Infra/AzureKeyVaultTests.cs (unit tests against an in-process stub of the vault, no network; the Cloud
+    category: AZURE_KEY_VAULT_SECRET of your vault, failing without it). The Azure SDK is MIT. There is no local Key
+    Vault emulator from Microsoft, so there is no Docker test. When not: the system under test does not run on Azure.
+  uk: >-
+    Чому обирають: системи під тестом працюють в Azure, і Key Vault — місце, де зберігаються їхні тестові облікові дані;
+    конвеєри входять без збереженого секрету (workload identity federation). Що генерується:
+    Infra/Secrets/ISecretStore.cs (один інтерфейс: секрет за назвою або один ключ JSON-секрету; відсутній секрет —
+    помилка, що називає його, але ніколи не значення), Infra/Secrets/AzureKeyVaultSecretStore.cs (AZURE_KEY_VAULT_URL,
+    лише https) і Tests/Infra/AzureKeyVaultTests.cs (модульні тести із заглушкою сховища в тому ж процесі, без мережі;
+    категорія Cloud: AZURE_KEY_VAULT_SECRET вашого сховища, без нього падає). Azure SDK має ліцензію MIT. Локального
+    емулятора Key Vault від Microsoft немає, тож Docker-тесту немає. Коли не підходить: система під тестом не працює в
+    Azure.
+status: active
+pricing:
+  model: paid
+  note:
+    en: "Paid per 10,000 operations (Standard tier); the SDK is free."
+    uk: Оплата за 10 000 операцій (рівень Standard); SDK безкоштовний.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Azure.Security.KeyVault.Secrets and Azure.Identity (MIT) only; Azure Key Vault is a commercial service.
+    uk: Згенерований код використовує лише Azure.Security.KeyVault.Secrets і Azure.Identity (MIT); Azure Key Vault — комерційний сервіс.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 4.12.0
+    artifacts: []
+    nuget:
+      - id: Azure.Identity
+        version: 1.21.0
+      - id: Azure.Security.KeyVault.Secrets
+        version: 4.12.0
+    taggedRuns: [cloud]
+templates: [infra-base, infra-secrets, infra-azure-key-vault]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/Azure.Security.KeyVault.Secrets/4.12.0
+  - https://www.nuget.org/packages/Azure.Identity/1.21.0
+  - https://learn.microsoft.com/en-us/dotnet/api/overview/azure/security.keyvault.secrets-readme
+  - https://azure.microsoft.com/en-us/pricing/details/key-vault/
+docsUrl: https://learn.microsoft.com/en-us/azure/key-vault/secrets/
+githubRepo: Azure/azure-sdk-for-net

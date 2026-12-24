@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   CSHARP_EXPECT_KEYS,
   csharpBrowserRuns,
+  csharpCategoryFilter,
   csharpExecutedTests,
   csharpExpectProblems,
+  csharpGatedCategories,
   dotnetEnvironment,
   dotnetExitProblem,
   dotnetTestArgs,
@@ -59,6 +61,16 @@ describe('harness/csharp-combo.mjs', () => {
       '"expect.smokeTestsMin" must be a non-negative integer',
       '"expect.container" must be true or false',
     ]);
+  });
+
+  it('filters a category by the property of the runner and reads the categories Directory.Build.props leaves out', () => {
+    expect(csharpCategoryFilter({ runner: ['nunit'] }, 'Docker')).toBe('Category=Docker');
+    expect(csharpCategoryFilter({ runner: ['mstest'] }, 'Docker')).toBe('TestCategory=Docker');
+    const props = (filter: string) => `<Project><PropertyGroup><VSTestTestCaseFilter>${filter}</VSTestTestCaseFilter></PropertyGroup></Project>`;
+    expect(csharpGatedCategories(props('TestCategory!=Docker&amp;TestCategory!=Cloud'))).toEqual(['Docker', 'Cloud']);
+    expect(csharpGatedCategories(props('Category!=Cloud'))).toEqual(['Cloud']);
+    expect(csharpGatedCategories('<Project />')).toEqual([]);
+    expect(csharpExpectProblems({ docker: 'yes' })).toEqual(['"expect.docker" must be true or false']);
   });
 
   it('puts the run settings overrides after the double dash and the results in the given folder', () => {

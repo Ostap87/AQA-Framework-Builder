@@ -1,0 +1,7 @@
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>Gets an access token of the identity provider for the API under test, cached until shortly before it expires.</summary>
+public interface ITokenClient : IDisposable
+{
+    Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default);
+}

@@ -1,0 +1,97 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using System.Net;
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Infra.Browsers;
+using OpenQA.Selenium.Chrome;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// The Selenium Grid of BROWSER_REMOTE_URL: its URL checks, and a Grid in Docker behind a random user and password (the
+/// Docker run: dotnet test --filter {{cs.attrs.category}}=Docker; the port on 127.0.0.1 only). The first run pulls the
+/// image (about 1 GB to download).
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class SeleniumGridTests
+{
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
+
+    {{{cs.attrs.test}}}
+    public void TheUrlOfTheGridKeepsItsPasswordOutOfMessages()
+    {
+        Check.True(SeleniumGrid.FromEnvironment("", _ => null) is null, "a blank URL means a browser on this machine");
+        var grid = SeleniumGrid.FromEnvironment("http://tester:pa%40ss%3Aword@localhost:4444/wd/hub", _ => null)!;
+        Check.Equal("http://localhost:4444/wd/hub", grid.Url.ToString());
+        Check.Equal("Basic dGVzdGVyOnBhQHNzOndvcmQ=", grid.Authorization!.ToString());
+        Check.True(!grid.ToString().Contains("word", StringComparison.Ordinal), "The grid shows its password.");
+        foreach (var url in new[] { "localhost:4444", "ftp://localhost:4444", "http://tester:pw-only-here@grid.example:4444", "http://tester@localhost:4444", "http://localhost:4444/?pw-only-here" })
+        {
+            var error = Check.Throws<ArgumentException>(() => SeleniumGrid.FromEnvironment(url, _ => null));
+            Check.True(!error.Message.Contains("pw-only-here", StringComparison.Ordinal), $"The message shows the password: {error.Message}");
+        }
+        // A user and password over http to another machine only with BROWSER_REMOTE_ALLOW_HTTP=1 (a test Grid).
+        Check.True(SeleniumGrid.FromEnvironment("http://tester:password@grid.example:4444", name => name == "BROWSER_REMOTE_ALLOW_HTTP" ? "1" : null) is not null, "BROWSER_REMOTE_ALLOW_HTTP=1 allows http");
+        Check.True(SeleniumGrid.FromEnvironment("https://tester:password@grid.example:4444", _ => null) is not null, "https takes a user");
+    }
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.docker}}}
+    public async Task ABrowserOnTheGridOpensAPageAndTheGridRefusesRequestsWithoutThePassword()
+    {
+        using var deadline = DockerRuntime.Deadline(Ct);
+        var user = "grid-" + DockerRuntime.NewSecret()[..8];
+        // The password has an @ and a : that the URL percent-encodes.
+        var password = DockerRuntime.NewSecret() + "@:";
+        await using var container = DockerRuntime.Build(
+            () => new ContainerBuilder(SeleniumGrid.Image)
+                .WithEnvironment("SE_ROUTER_USERNAME", user)
+                .WithEnvironment("SE_ROUTER_PASSWORD", password)
+                .WithPortBinding(4444, true)
+                .WithCreateParameterModifier(parameters =>
+                {
+                    DockerRuntime.OnLoopback(parameters);
+                    parameters.HostConfig ??= new();
+                    parameters.HostConfig.ShmSize = 2L * 1024 * 1024 * 1024;
+                })
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request
+                    .ForPort(4444)
+                    .ForPath("/status")
+                    .WithBasicAuthentication(user, password)
+                    .ForResponseMessageMatching(async response => (await response.Content.ReadAsStringAsync()).Replace(" ", "", StringComparison.Ordinal).Contains("\"ready\":true", StringComparison.Ordinal))))
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await container.StartAsync(deadline.Token);
+        var address = new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(4444));
+
+        using (var anonymous = new HttpClient())
+        using (var refused = await anonymous.GetAsync(new Uri(address.Uri, "status"), deadline.Token))
+        {
+            Check.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        }
+
+        address.UserName = Uri.EscapeDataString(user);
+        address.Password = Uri.EscapeDataString(password);
+        // A remote Docker engine gets the password over http: a test Grid of this run.
+        var grid = SeleniumGrid.FromEnvironment(address.Uri.ToString(), name => name == "BROWSER_REMOTE_ALLOW_HTTP" ? "1" : null)!;
+        var options = new ChromeOptions();
+        options.AddArgument("--headless=new");
+        using var driver = grid.Create(options);
+        driver.Navigate().GoToUrl("data:text/html,<title>Hello from the Grid</title>");
+        Check.Equal("Hello from the Grid", driver.Title);
+    }
+}
+{{/if}}

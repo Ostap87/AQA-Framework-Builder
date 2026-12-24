@@ -1,0 +1,19 @@
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>A token or provider error; its message never holds a secret, a token or a full URL.</summary>
+public sealed class AuthException : Exception
+{
+    public AuthException()
+    {
+    }
+
+    public AuthException(string message)
+        : base(message)
+    {
+    }
+
+    public AuthException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
