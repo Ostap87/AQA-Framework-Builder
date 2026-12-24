@@ -25,8 +25,10 @@ entries:
         uk: "Microsoft Edge: образи Ubuntu GitHub Actions і Azure Pipelines його вже мають, тож завдання ставлять його через Playwright лише тоді, коли `microsoft-edge-stable` немає; інші браузери ставляться, як і раніше. CI-системи на контейнерах не змінено."
       - en: "Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver."
         uk: "Sonar: примітка до ліцензії пояснює, що SonarScanner має LGPL-3.0, але аналізатори мов, які він завантажує, — SSAL v1, рушій SonarQube Community Build — LGPL-3.0, а SonarQube Cloud — хмарний сервіс із безкоштовним тарифом і платними планами. Опцію позначено як обмежувальну, як драйвер Oracle."
-      - en: "Only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date); also the catalogVersion string. No versions change."
-        uk: "Змінюються лише згенеровані файли: файли CI, CODEOWNERS, README.md, а в проєктах з ADR — запис про систему контролю версій (новий текст GitLab) і запис про якість коду, якщо обрано Sonar (нова дата); і рядок catalogVersion. Версії не змінилися."
+      - en: "Starter `web-infrastructure` (plan Y3): it now also selects the Playwright API client (`playwright-request`), and its description says what the smoke run and the Docker run check. A project generated from the same choices is unchanged."
+        uk: "Стартер `web-infrastructure` (план Y3): тепер він обирає також API-клієнт Playwright (`playwright-request`), а його опис пояснює, що перевіряють smoke-прогін і прогін у Docker. Проєкт, згенерований з тих самих виборів, не змінюється."
+      - en: "Apart from the starter, only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date); also the catalogVersion string. No versions change."
+        uk: "Крім стартера, змінюються лише згенеровані файли: файли CI, CODEOWNERS, README.md, а в проєктах з ADR — запис про систему контролю версій (новий текст GitLab) і запис про якість коду, якщо обрано Sonar (нова дата); і рядок catalogVersion. Версії не змінилися."
     changes:
       options:
         changed:
