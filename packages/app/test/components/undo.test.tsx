@@ -7,20 +7,22 @@ import { App } from '../../src/App.tsx';
 import { bundledCatalogFor } from '../../src/data/catalog-bundle.ts';
 import { LANGUAGES_KEY, LEARNING_KEY, STORAGE_KEY, UNDO_KEY } from '../../src/model/persist.ts';
 import { toShareHash } from '../../src/model/share.ts';
-import { initialState } from '../../src/model/state.ts';
+import { initialState, visitedSteps } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
+import { selectionKey } from '../../src/model/undo.ts';
 import { exportJson } from '../../src/model/transfer.ts';
 import { FIXTURE_TODAY, setupCleanWizard } from './helpers.tsx';
 
 const java = bundledCatalogFor('java')!;
 const ts = bundledCatalogFor('typescript')!;
+const py = bundledCatalogFor('python')!;
 const BRING_BACK = 'Bring back the replaced selection';
 const DISCARD = 'Discard the replaced selection';
 
 /** The defaults of `catalog` with the project called `name`. */
 function named(catalog: Catalog, name: string, stepIndex = 0): AppState {
   const state = initialState(catalog);
-  return { ...state, lang: 'en', stepIndex, selection: { ...state.selection, project: { ...state.selection.project, name } } };
+  return { ...state, lang: 'en', stepIndex, visited: visitedSteps(catalog, [], stepIndex), selection: { ...state.selection, project: { ...state.selection.project, name } } };
 }
 const read = (key: string): unknown => JSON.parse(localStorage.getItem(key) ?? 'null');
 const stored = () => read(STORAGE_KEY) as AppState;
@@ -50,6 +52,34 @@ async function upload(user: ReturnType<typeof userEvent.setup>, selection: Selec
   const file = new File([exportJson(selection, 'x')], 's.json', { type: 'application/json' });
   await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, file);
   await screen.findByText(/The selection was imported\./);
+}
+
+interface StoredRecord {
+  state: AppState;
+  languages: Record<string, AppState | null>;
+  applied: string | null;
+}
+const stack = () => read(UNDO_KEY) as StoredRecord[] | null;
+const names = () => stack()?.map((r) => r.state.selection.project.name);
+const nameBox = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Project name' });
+const shownName = () => stored().selection.project.name;
+async function rename(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
+  await user.clear(nameBox());
+  await user.type(nameBox(), name);
+}
+/** Chooses `name` in the language picker and confirms if asked. */
+async function pick(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
+  await user.click(screen.getByRole('radio', { name }));
+  const confirm = screen.queryByRole('alertdialog');
+  if (confirm !== null) await user.click(within(confirm).getAllByRole('button')[0]!);
+}
+/** Makes writes of `key` fail while `denied()` is true. */
+function denyWrites(denied: (key: string, value: string) => boolean): void {
+  const setItem = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+    if (denied(key, value)) throw new Error('quota');
+    setItem.call(this, key, value);
+  });
 }
 
 describe('undo of a share link and an import (plan z2a)', () => {
@@ -89,18 +119,20 @@ describe('undo of a share link and an import (plan z2a)', () => {
   });
 
   it('the record holds the replaced state, the overwritten entries and what the link produced, also under StrictMode', () => {
-    seed(mine, { typescript: { odd: 1 } });
+    const myTs = named(ts, 'My TS');
+    seed(mine, { typescript: myTs });
     history.replaceState(null, '', `/${toShareHash(tsLink)}`);
     render(
       <StrictMode>
         <App today={FIXTURE_TODAY} />
       </StrictMode>,
     );
-    const record = read(UNDO_KEY) as { state: AppState; languages: unknown; applied: string };
+    expect(stack()).toHaveLength(1);
+    const record = stack()![0]!;
     expect(Object.keys(record).sort()).toEqual(['applied', 'languages', 'state']);
     expect(record.state.selection).toEqual(mine.selection);
-    expect(record.languages).toEqual({ typescript: { odd: 1 } });
-    expect(JSON.parse(record.applied)).toEqual(stored().selection);
+    expect(record.languages).toEqual({ typescript: myTs });
+    expect(JSON.parse(record.applied!)).toEqual(stored().selection);
   });
 
   it.each(['on load', 'in the open tab'])('a link in another language, opened %s: the overwritten entry comes back too', async (how) => {
@@ -161,7 +193,10 @@ describe('undo of a share link and an import (plan z2a)', () => {
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), ' edited');
     pasteLink(tsLink);
     await user.click(bringBack());
-    expect(stored().selection.project.name).toBe('Link edited');
+    expect(shownName()).toBe('Link edited');
+    // The first replaced state is still below it.
+    await user.click(bringBack());
+    expect(stored().selection).toEqual(mine.selection);
   });
 
   it('discard forgets the replaced state for good and keeps the current one', async () => {
@@ -211,6 +246,315 @@ describe('undo of a share link and an import (plan z2a)', () => {
     await user.click(bringBack());
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Java' }).checked).toBe(true);
     expect(bar()).toBeNull();
+  });
+
+  it('R1: bringing back keeps the work done since the link, and bringing back again returns to it', async () => {
+    seed(mine);
+    const { user, unmount } = open(toShareHash(link));
+    await rename(user, 'Weeks of work');
+    await user.click(bringBack());
+    expect(shownName()).toBe('Mine');
+    expect(bar(), 'the work done since is offered').not.toBeNull();
+    expect(names()).toEqual(['Weeks of work']);
+    unmount();
+    const again = open();
+    await again.user.click(bringBack());
+    expect(shownName()).toBe('Weeks of work');
+    expect(names()).toEqual(['Mine']);
+    // The restored state is own work too: a link over it does not lose it.
+    pasteLink(link);
+    await again.user.click(bringBack());
+    expect(shownName()).toBe('Weeks of work');
+    expect(names()).toEqual(['Mine']);
+  });
+
+  it('D1a: a link, a language switch without an edit, a link in that language: the first work is kept', async () => {
+    seed(named(java, 'JAVA0'), { typescript: named(ts, 'TS0') });
+    const { user } = open(toShareHash(link));
+    await pick(user, 'Python');
+    pasteLink(named(py, 'PY link').selection);
+    await user.click(bringBack());
+    if (shownName() !== 'JAVA0') await user.click(bringBack());
+    expect(shownName()).toBe('JAVA0');
+    expect(languages()['typescript']!.selection.project.name).toBe('TS0');
+  });
+
+  it('D1b: a TypeScript link, a switch back to Java, a Java import: the overwritten TypeScript entry is kept', async () => {
+    seed(named(java, 'JAVA0'), { typescript: named(ts, 'TS0') });
+    const { user } = open(toShareHash(tsLink));
+    await pick(user, 'Java');
+    await upload(user, link);
+    await user.click(bringBack());
+    expect(shownName()).toBe('JAVA0');
+    await user.click(bringBack());
+    expect(languages()['typescript']!.selection.project.name).toBe('TS0');
+  });
+
+  it('R3: a link in another language, one edit, another link: the overwritten entry is kept', async () => {
+    seed(mine, { typescript: named(ts, 'TS0') });
+    const { user } = open(toShareHash(tsLink));
+    await user.type(nameBox(), '!');
+    pasteLink(link);
+    await user.click(bringBack());
+    expect(shownName()).toBe('TS link!');
+    await user.click(bringBack());
+    expect(shownName()).toBe('Mine');
+    expect(languages()['typescript']!.selection.project.name).toBe('TS0');
+    // And the edited link is not lost either.
+    expect(names()).toEqual(['TS link!']);
+  });
+
+  it('D2: a stack that cannot be written leaves no older one in storage; the bar says it will not survive a reload', async () => {
+    seed(named(java, 'ANCIENT'));
+    const { user, unmount } = open(toShareHash(link));
+    await rename(user, 'RECENT');
+    denyWrites((key) => key === UNDO_KEY);
+    pasteLink(named(java, 'Link 2').selection);
+    expect(localStorage.getItem(UNDO_KEY)).toBeNull();
+    expect(bar()!.textContent).toMatch(/will survive a reload/);
+    unmount();
+    open();
+    expect(bar()).toBeNull();
+  });
+
+  it('D2: the stack kept in memory still brings the work back', async () => {
+    seed(mine);
+    denyWrites((key) => key === UNDO_KEY);
+    const { user } = open(toShareHash(link));
+    expect(bar()!.textContent).toMatch(/will survive a reload/);
+    await user.click(bringBack());
+    expect(stored().selection).toEqual(mine.selection);
+    expect(bar()).toBeNull();
+  });
+
+  it('D3: a restore that cannot be written changes nothing and says so', async () => {
+    seed(mine, { typescript: named(ts, 'TS0') });
+    const { user } = open(toShareHash(tsLink));
+    const before = [STORAGE_KEY, LANGUAGES_KEY, UNDO_KEY].map((key) => localStorage.getItem(key));
+    let full = true;
+    denyWrites((key, value) => full && key === LANGUAGES_KEY && value.includes('TS0'));
+    await user.click(bringBack());
+    await waitFor(() => expect(notice().textContent).toContain('could not be brought back'));
+    expect(notice().textContent).not.toContain('restored');
+    expect(nameBox().value).toBe('TS link');
+    expect([STORAGE_KEY, LANGUAGES_KEY, UNDO_KEY].map((key) => localStorage.getItem(key))).toEqual(before);
+    full = false;
+    await user.click(bringBack());
+    expect(shownName()).toBe('Mine');
+    expect(languages()['typescript']!.selection.project.name).toBe('TS0');
+  });
+
+  it('a state that could not be saved is kept from memory, not from the stale storage', async () => {
+    seed(mine);
+    const { user } = open(toShareHash(link));
+    let full = true;
+    denyWrites((key) => full && key === STORAGE_KEY);
+    await rename(user, 'Only in memory');
+    pasteLink(named(java, 'Link 2').selection);
+    full = false;
+    await user.click(bringBack());
+    expect(nameBox().value).toBe('Only in memory');
+  });
+
+  describe('two tabs', () => {
+    const fromOtherTab = (records: object[] | null) => {
+      if (records === null) localStorage.removeItem(UNDO_KEY);
+      else localStorage.setItem(UNDO_KEY, JSON.stringify(records));
+    };
+    const storageEvent = () => act(() => void window.dispatchEvent(new StorageEvent('storage', { key: UNDO_KEY })));
+    const newer = { state: named(java, 'Newer, from tab B'), languages: {}, applied: null };
+
+    it('the bar follows the storage event', () => {
+      seed(mine);
+      open();
+      expect(bar()).toBeNull();
+      fromOtherTab([newer]);
+      storageEvent();
+      expect(bar()).not.toBeNull();
+      fromOtherTab(null);
+      storageEvent();
+      expect(bar()).toBeNull();
+    });
+
+    it.each([BRING_BACK, DISCARD])('a click on a stale bar only refreshes it: %s', async (button) => {
+      seed(mine);
+      const { user } = open(toShareHash(link));
+      const records = [...stack()!, newer];
+      fromOtherTab(records);
+      await user.click(screen.getByRole('button', { name: button }));
+      expect(shownName()).toBe('Link');
+      expect(stack()).toEqual(records);
+      expect(bar()!.textContent).toContain('(2)');
+      await user.click(bringBack());
+      expect(shownName()).toBe('Newer, from tab B');
+    });
+
+    it('a stale bar over a stack discarded elsewhere disappears and restores nothing', async () => {
+      seed(mine);
+      const { user } = open(toShareHash(link));
+      fromOtherTab(null);
+      await user.click(bringBack());
+      expect(bar()).toBeNull();
+      expect(shownName()).toBe('Link');
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Project' }));
+    });
+
+    it('a link and a restore keep what the other tab saved last', async () => {
+      seed(mine);
+      const { user } = open();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(named(java, 'Edited in tab B')));
+      pasteLink(link);
+      expect(names()).toEqual(['Edited in tab B']);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(named(java, 'Edited again in tab B')));
+      await user.click(bringBack());
+      expect(shownName()).toBe('Edited in tab B');
+      expect(names()).toEqual(['Edited again in tab B']);
+    });
+  });
+
+  it('hostile entries never reach the saved languages', async () => {
+    seed(mine);
+    const old = named(java, 'Old');
+    localStorage.setItem(
+      UNDO_KEY,
+      JSON.stringify([
+        { state: old, languages: { cobol: 'junk' }, applied: '' },
+        { state: named(java, 'Bad'), languages: { typescript: [1] }, applied: '' },
+        { state: named(java, 'Bad too'), languages: { typescript: 'junk' }, applied: '' },
+      ]),
+    );
+    const { user } = open();
+    await user.click(bringBack());
+    expect(shownName()).toBe('Old');
+    expect(Object.keys(languages())).toEqual(['java']);
+  });
+
+  it.each([{}, { choices: null }, { choices: { build: null } }, { choices: 'junk', project: 7 }])('a stored selection of a wrong shape does no harm: %j', async (selection) => {
+    seed(mine);
+    localStorage.setItem(UNDO_KEY, JSON.stringify([{ state: { selection }, languages: {}, applied: null }]));
+    const { user } = open();
+    await user.click(bringBack());
+    await waitFor(() => expect(notice().textContent).toContain('Your previous selection was restored.'));
+    expect(names()).toEqual(['Mine']);
+  });
+
+  it('m4: the notice after a restore names the options the catalog no longer has', async () => {
+    seed(mine);
+    const old = named(java, 'Old');
+    const stale = { ...old, selection: { ...old.selection, choices: { ...old.selection.choices, reports: ['ghost'] } } };
+    localStorage.setItem(UNDO_KEY, JSON.stringify([{ state: stale, languages: {}, applied: null }]));
+    const { user } = open();
+    await user.click(bringBack());
+    await waitFor(() => expect(notice().textContent).toContain('Your previous selection was restored.'));
+    expect(notice().textContent).toContain('reports/ghost');
+  });
+
+  it('keeps the last five replaced selections, also after a reload, and says so', async () => {
+    seed(named(java, 'Work 0'));
+    const { user, unmount } = open();
+    expect(screen.queryByText(/Only the last 5/)).toBeNull();
+    for (let i = 0; i <= 5; i++) {
+      pasteLink(named(java, `Link ${i}`).selection);
+      if (i < 5) await rename(user, `Work ${i + 1}`);
+    }
+    const kept = ['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Work 5'];
+    expect(names()).toEqual(kept);
+    unmount();
+    const again = open();
+    expect(bar()!.textContent).toContain('Only the last 5 replaced selections are kept');
+    expect(names()).toEqual(kept);
+    await again.user.click(screen.getByRole('button', { name: 'Discard all replaced selections (5)' }));
+    expect(bar()).toBeNull();
+    expect(localStorage.getItem(UNDO_KEY)).toBeNull();
+  }, 20_000);
+
+  it('a value of another build is left alone until the next replacement', () => {
+    seed(mine);
+    const other = JSON.stringify({ version: 2 });
+    localStorage.setItem(UNDO_KEY, other);
+    open();
+    expect(bar()).toBeNull();
+    expect(localStorage.getItem(UNDO_KEY)).toBe(other);
+    pasteLink(link);
+    expect(names()).toEqual(['Mine']);
+  });
+
+  describe('storage that cannot be written (Z2-A)', () => {
+    const WARNING = 'not everything you do here will survive a reload';
+    const buildTool = () => within(screen.getByRole('navigation', { name: 'Wizard steps' })).getByRole('button', { name: /^Build tool/ });
+    const gradle = () => screen.getByRole<HTMLInputElement>('radio', { name: /^Gradle/ });
+    const block = () => {
+      for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+        vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+          throw new Error('blocked');
+        });
+      }
+    };
+
+    it.each(['blocked', 'full'])('a language switch and back keeps the selection: storage %s', async (how) => {
+      if (how === 'blocked') block();
+      else denyWrites((key) => key === LANGUAGES_KEY);
+      const { user } = open();
+      await user.click(buildTool());
+      await user.click(gradle());
+      await pick(user, 'TypeScript');
+      await pick(user, 'Java');
+      await user.click(buildTool());
+      expect(gradle().checked).toBe(true);
+    });
+
+    it('blocked: bringing back a selection also brings back the entry of the link language', async () => {
+      block();
+      const { user } = open();
+      await user.click(buildTool());
+      await user.click(gradle());
+      await pick(user, 'TypeScript');
+      pasteLink(link);
+      await user.click(bringBack());
+      await pick(user, 'Java');
+      await user.click(buildTool());
+      expect(gradle().checked).toBe(true);
+    });
+
+    it('warns once, next to the message of the moment', async () => {
+      seed(mine);
+      denyWrites(() => true);
+      const { user } = open(toShareHash(named(java, 'Mine', 2).selection));
+      await waitFor(() => expect(notice().textContent).toContain(WARNING));
+      expect(notice().textContent).toContain('The selection from the link was opened.');
+      await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+      await user.type(nameBox(), '!');
+      expect(notice().textContent).toBe('');
+    });
+  });
+
+  describe('the restore button of a starter or a domain (Z2-B)', () => {
+    const RESTORE = 'Restore my previous selection';
+
+    it('keeps the edits made since the starter was applied', async () => {
+      seed({ ...mine, stepIndex: 0 });
+      const { user } = open();
+      await user.click(screen.getByRole('button', { name: 'Use API only' }));
+      await user.click(within(screen.getByRole('navigation', { name: 'Wizard steps' })).getByRole('button', { name: /^Project/ }));
+      await rename(user, 'Edited since');
+      const edited = selectionKey(stored().selection);
+      await user.click(screen.getByRole('button', { name: RESTORE }));
+      expect(stored().selection).toEqual(mine.selection);
+      expect(bar(), 'the edits are offered').not.toBeNull();
+      expect(names()).toEqual(['Edited since']);
+      await user.click(bringBack());
+      expect(selectionKey(stored().selection)).toBe(edited);
+      expect(names()).toEqual(['Mine']);
+    });
+
+    it('a starter without later edits is taken back as before, with nothing to keep', async () => {
+      seed({ ...mine, stepIndex: 0 });
+      const { user } = open();
+      await user.click(screen.getByRole('button', { name: 'Use API only' }));
+      await user.click(screen.getByRole('button', { name: RESTORE }));
+      expect(stored().selection).toEqual(mine.selection);
+      expect(bar()).toBeNull();
+    });
   });
 
   it('a leftover record does not change the first visit, and a malformed one is ignored', () => {

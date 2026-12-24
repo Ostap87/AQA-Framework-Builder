@@ -1,61 +1,121 @@
 import { describe, expect, it } from 'vitest';
+import type { Selection } from '@fb/engine';
 import { withCatalogLanguage } from '../../src/model/languages.ts';
 import { canonicalJson, initialState } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
-import { keepReplaced } from '../../src/model/undo.ts';
+import { bringBackTop, keepReplaced, leaveApplied, MAX_UNDO } from '../../src/model/undo.ts';
+import type { UndoRecord } from '../../src/model/undo.ts';
 import { smallCatalog } from './fixtures.ts';
 
+type Lang = 'java' | 'typescript' | 'python';
 /** A state of `language` whose project is called `name`. */
-function named(name: string, language: 'java' | 'typescript' | 'python' = 'java'): AppState {
+function named(name: string, language: Lang = 'java'): AppState {
   const state = initialState(smallCatalog);
   const selection = withCatalogLanguage({ ...smallCatalog, language }, state.selection);
   return { ...state, selection: { ...selection, project: { ...selection.project, name } } };
 }
+const now = (state: AppState) => ({ stored: state, state });
+/** Saved entries by language; no entry: `null`. */
+const entries = (saved: Partial<Record<Lang, AppState>> = {}) => (language: string) => saved[language as Lang] ?? null;
+const push = (records: readonly UndoRecord[], current: AppState, next: Selection, saved: Partial<Record<Lang, AppState>> = {}) =>
+  keepReplaced(records, now(current), next, entries(saved));
 
-describe('keepReplaced: the undo record of a replacement (plan z2a)', () => {
-  const mine = named('Mine');
-  const link = named('Link');
+const mine = named('Mine');
+const link = named('Link');
+const ts0 = named('TS0', 'typescript');
+const tsLink = named('TS link', 'typescript');
+const pyLink = named('PY link', 'python');
 
-  it('keeps the replaced state and what the replacement produced; the same language needs no entry', () => {
-    expect(keepReplaced(null, mine, link.selection, { old: true })).toEqual({
-      state: mine,
-      languages: {},
-      applied: canonicalJson(link.selection),
-    });
+describe('keepReplaced: a link or an import (plan z2a)', () => {
+  it('pushes the replaced state, the overwritten entry of another language and what was produced', () => {
+    expect(push([], mine, link.selection)).toEqual([{ state: mine, languages: {}, applied: canonicalJson(link.selection) }]);
+    expect(push([], mine, tsLink.selection, { typescript: ts0 })[0]!.languages).toEqual({ typescript: ts0 });
+    expect(push([], mine, tsLink.selection)[0]!.languages).toEqual({ typescript: null });
   });
 
-  it('keeps the overwritten entry of another language as stored, or null when there was none', () => {
-    const ts = named('TS link', 'typescript');
-    expect(keepReplaced(null, mine, ts.selection, { any: ['shape'] }).languages).toEqual({ typescript: { any: ['shape'] } });
-    expect(keepReplaced(null, mine, ts.selection, null).languages).toEqual({ typescript: null });
+  it('keeps the state as it was stored, not as it was read', () => {
+    const stored = { ...mine, selection: { ...mine.selection, choices: { build: ['gone'] } } };
+    expect(keepReplaced([], { stored, state: mine }, link.selection, entries())[0]!.state).toBe(stored);
   });
 
-  it('a replacement of an untouched replacement keeps the first state and the earliest entries', () => {
-    const ts = named('TS link', 'typescript');
-    const ts2 = named('TS link 2', 'typescript');
-    const py = named('PY link', 'python');
-    const first = keepReplaced(null, mine, ts.selection, 'my ts');
-    const second = keepReplaced(first, ts, ts2.selection, 'the first link');
-    expect(second).toEqual({ state: mine, languages: { typescript: 'my ts' }, applied: canonicalJson(ts2.selection) });
-    const third = keepReplaced(second, ts2, py.selection, null);
-    expect(third).toEqual({ state: mine, languages: { typescript: 'my ts', python: null }, applied: canonicalJson(py.selection) });
-    // Back in the language of the kept state: that state itself covers its entry.
-    expect(keepReplaced(third, py, link.selection, 'java entry').languages).toEqual(third.languages);
+  it('an empty step and an absent one are the same selection', () => {
+    const empty = { ...link, selection: { ...link.selection, choices: { ...link.selection.choices, web: [] } } };
+    const records = push([], mine, empty.selection);
+    expect(push(records, link, empty.selection)).toBe(records);
+    expect(bringBackTop(records, now(link), entries())).toEqual([]);
   });
 
-  it('a null entry counts as kept: a later one does not replace it', () => {
-    const ts = named('TS link', 'typescript');
-    const first = keepReplaced(null, mine, ts.selection, null);
-    expect(keepReplaced(first, ts, named('TS link 2', 'typescript').selection, 'the first link').languages).toEqual({ typescript: null });
+  it('pushes nothing for the same selection', () => {
+    const records = push([], mine, link.selection);
+    expect(push(records, link, link.selection)).toBe(records);
   });
 
-  it('work done since the last replacement is the one kept: the new record replaces the old one', () => {
-    const first = keepReplaced(null, mine, named('TS link', 'typescript').selection, 'my ts');
+  it('pushes nothing over an untouched replacement, but still keeps the entry of a further language (the earliest wins)', () => {
+    const first = push([], mine, tsLink.selection, { typescript: ts0 });
+    const second = push(first, tsLink, named('TS link 2', 'typescript').selection, { typescript: tsLink });
+    expect(second).toEqual([{ ...first[0]!, applied: canonicalJson(named('TS link 2', 'typescript').selection) }]);
+    const third = push(first, tsLink, pyLink.selection);
+    expect(third).toEqual([{ state: mine, languages: { typescript: ts0, python: null }, applied: canonicalJson(pyLink.selection) }]);
+  });
+
+  it('pushes a second record after an edit, and after a language switch without an edit', () => {
+    const first = push([], mine, tsLink.selection, { typescript: ts0 });
     const edited = named('TS link, edited', 'typescript');
-    expect(keepReplaced(first, edited, link.selection, 'my java')).toEqual({
-      state: edited,
-      languages: { java: 'my java' },
-      applied: canonicalJson(link.selection),
-    });
+    expect(push(first, edited, link.selection, { java: mine })).toEqual([
+      first[0],
+      { state: edited, languages: { java: mine }, applied: canonicalJson(link.selection) },
+    ]);
+    const left = leaveApplied(first);
+    expect(left).toEqual([{ ...first[0]!, applied: null }]);
+    expect(push(left, tsLink, link.selection, { java: mine })).toHaveLength(2);
+    expect(leaveApplied(left)).toBe(left);
+  });
+
+  it('keeps the newest records up to the limit', () => {
+    let records: readonly UndoRecord[] = [];
+    for (let i = 0; i <= MAX_UNDO; i++) records = push(records, named(`Work ${i}`), named(`Link ${i}`).selection);
+    expect(MAX_UNDO).toBe(5);
+    expect(records.map((r) => r.state.selection.project.name)).toEqual(['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Work 5']);
+  });
+});
+
+describe('bringBackTop: the stack once its newest record is brought back (plan z2a)', () => {
+  it('an untouched link leaves nothing behind', () => {
+    const records = push(push([], named('Older'), named('Link 0').selection), mine, link.selection);
+    expect(bringBackTop(records, now(link), entries())).toEqual([records[0]]);
+  });
+
+  it('work done since takes the place of the record, with every entry the restore overwrites', () => {
+    const records = push([], mine, tsLink.selection, { typescript: ts0 });
+    const py = named('My Python', 'python');
+    const tsNew = named('TS new', 'typescript');
+    const mineNew = named('Mine, newer');
+    // Python is current; TypeScript and Java were edited too.
+    expect(bringBackTop(leaveApplied(records), now(py), entries({ java: mineNew, typescript: tsNew }))).toEqual([
+      { state: py, languages: { java: mineNew, typescript: tsNew }, applied: null },
+    ]);
+  });
+
+  it('the same current selection still keeps a changed entry of another language', () => {
+    const records = leaveApplied(push([], mine, tsLink.selection, { typescript: ts0 }));
+    const tsNew = named('TS new', 'typescript');
+    expect(bringBackTop(records, now(mine), entries({ typescript: tsNew }))).toEqual([{ state: mine, languages: { typescript: tsNew }, applied: null }]);
+    expect(bringBackTop(records, now(mine), entries({ typescript: ts0 }))).toEqual([]);
+  });
+
+  it('what a restore produced is own work: the next link or restore pushes it', () => {
+    const edited = named('Link, edited');
+    const swapped = bringBackTop(push([], mine, link.selection), now(edited), entries());
+    expect(swapped).toEqual([{ state: edited, languages: {}, applied: null }]);
+    expect(push(swapped, mine, link.selection).map((r) => r.state)).toEqual([edited, mine]);
+    expect(bringBackTop(swapped, now(mine), entries()).map((r) => r.state)).toEqual([mine]);
+  });
+
+  it('stays within the limit for a restore outside the stack (a starter or a domain)', () => {
+    let records: readonly UndoRecord[] = [];
+    for (let i = 0; i < MAX_UNDO; i++) records = push(records, named(`Work ${i}`), named(`Link ${i}`).selection);
+    const starter = { state: mine, languages: {}, applied: canonicalJson(link.selection) };
+    const names = bringBackTop([...records, starter], now(named('Edited')), entries()).map((r) => r.state.selection.project.name);
+    expect(names).toEqual(['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Edited']);
   });
 });

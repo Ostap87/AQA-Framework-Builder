@@ -472,12 +472,14 @@ describe('Share link on load', () => {
     await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
     expect(stored().selection.project.artifactId).toBe('shared');
 
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Bring back the replaced selection' }));
     expect(screen.getByRole('heading', { level: 2, name: bundledCatalog.steps[2]!.title.en })).toBeTruthy();
     expect(stored().selection).toEqual(saved.selection);
     expect(stored().stepIndex).toBe(2);
     await waitFor(() => expect(notice().textContent).toContain('Your previous selection was restored.'));
     expect(screen.queryByRole('button', { name: 'Bring back the replaced selection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
   });
 
@@ -499,6 +501,7 @@ describe('Share link on load', () => {
     renderApp();
     await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
     expect(screen.queryByRole('button', { name: 'Bring back the replaced selection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
     cleanup();
 
     const saved = seed(undefined, 2);
@@ -506,6 +509,7 @@ describe('Share link on load', () => {
     renderApp();
     await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
     expect(screen.queryByRole('button', { name: 'Bring back the replaced selection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
   });
 
   it('keeps saved progress and reports a damaged link', async () => {
@@ -554,6 +558,7 @@ describe('Share link pasted into an open tab', () => {
     expect(location.search).toBe('?x=1');
     expect(stored().selection.project.artifactId).toBe('pasted');
 
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Bring back the replaced selection' }));
     expect(stored().selection).toEqual(saved.selection);
     expect(stored().stepIndex).toBe(1);
@@ -567,6 +572,7 @@ describe('Share link pasted into an open tab', () => {
     expect(stored().selection).toEqual(saved.selection);
     expect(location.hash).toBe('');
     expect(screen.queryByRole('button', { name: 'Bring back the replaced selection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
   });
 
   it('ignores a hash that is not a share link', () => {

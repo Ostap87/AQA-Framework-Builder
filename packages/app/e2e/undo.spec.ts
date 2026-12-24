@@ -113,7 +113,62 @@ test('an import is undone after another notice; discarding a second one keeps th
   await expect(bar(page)).toHaveCount(0);
 });
 
-test('blocked localStorage: the app works and the replaced selection comes back from memory', async ({ page }) => {
+test('two links with work in between: both replaced selections survive a reload and come back one after the other', async ({ page }) => {
+  await openApp(page);
+  await language(page, 'TypeScript').click();
+  await ownWork(page, 'My TypeScript');
+  await language(page, 'Java').click();
+  await ownWork(page, 'My Java');
+  await visitLink(page, TS_LINK_SELECTION);
+  await projectName(page).fill('From Link, edited');
+  await visitLink(page, LINK_SELECTION);
+  await page.reload();
+  await expect(bar(page)).toContainText('Only the last 5 replaced selections are kept.');
+  await expect(bar(page).getByRole('button', { name: 'Discard all replaced selections (2)' })).toBeVisible();
+
+  await bringBack(page).click();
+  await expect(projectName(page)).toHaveValue('From Link, edited');
+  await bringBack(page).click();
+  await expect(projectName(page)).toHaveValue('My Java');
+  // The entry the first link overwrote is back, and the edited link is still offered.
+  await language(page, 'TypeScript').click();
+  await expect(page.getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(projectName(page)).toHaveValue('My TypeScript');
+  await page.reload();
+  await bringBack(page).click();
+  await expect(projectName(page)).toHaveValue('From Link, edited');
+});
+
+test('work done after a link is kept by bringing back; doing it twice returns to that work', async ({ page }) => {
+  await openApp(page);
+  await ownWork(page, 'My Own Work');
+  await visitLink(page, LINK_SELECTION);
+  await projectName(page).fill('Days of work');
+  await bringBack(page).click();
+  await expect(projectName(page)).toHaveValue('My Own Work');
+  await page.reload();
+  await bringBack(page).click();
+  await expect(projectName(page)).toHaveValue('Days of work');
+  await bringBack(page).click();
+  await expect(projectName(page)).toHaveValue('My Own Work');
+});
+
+test('two tabs: a discard in one removes the bar in the other', async ({ page, context }) => {
+  await openApp(page);
+  await ownWork(page, 'My Own Work');
+  const other = await context.newPage();
+  await other.goto('./');
+  await expect(stepHeading(other)).toHaveText('Project');
+  await expect(bar(other)).toHaveCount(0);
+  await visitLink(page, LINK_SELECTION);
+  await expect(bar(other)).toBeVisible();
+  await bar(other).getByRole('button', { name: 'Discard the replaced selection' }).click();
+  await expect(bar(page)).toHaveCount(0);
+  await expect(projectName(page)).toHaveValue('From Link');
+});
+
+test('blocked localStorage: the app warns once, keeps every language and brings the replaced selection back from memory', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => {
@@ -123,10 +178,24 @@ test('blocked localStorage: the app works and the replaced selection comes back 
       },
     });
   });
+  const warning = 'not everything you do here will survive a reload';
   await openApp(page);
+  await expect(page.locator('.notice-region')).toContainText(warning);
+  await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
   await ownWork(page, 'My Own Work');
+  await expect(page.locator('.notice-region')).toHaveText('');
+  await navButton(page, 'Build tool').click();
+  await page.locator('label.card-label', { hasText: /^Gradle/ }).click();
+  await language(page, 'TypeScript').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Switch to TypeScript' }).click();
+  await language(page, 'Java').click();
+  await navButton(page, 'Build tool').click();
+  await expect(page.getByRole('radio', { name: /^Gradle/ })).toBeChecked();
+
+  await navButton(page, 'Project').click();
   await page.evaluate((hash) => void (location.hash = hash), hashOf(TS_LINK_SELECTION));
   await expect(projectName(page)).toHaveValue('From Link');
+  await expect(bar(page)).toContainText(warning);
   await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
   await bringBack(page).click();
   await expect(projectName(page)).toHaveValue('My Own Work');

@@ -1,11 +1,12 @@
 import { selectionLanguage } from '@fb/engine';
-import type { Catalog, Lang, Language } from '@fb/engine';
+import type { Catalog, Lang } from '@fb/engine';
 import { catalogForSelection, catalogList } from './languages.ts';
 import type { Catalogs } from './languages.ts';
 import { sanitize } from './sanitize.ts';
 import { DEFAULT_LANG, visitedSteps } from './state.ts';
 import type { AppState } from './state.ts';
-import type { UndoRecord } from './undo.ts';
+import { MAX_UNDO } from './undo.ts';
+import type { ReplacedState, UndoRecord } from './undo.ts';
 
 /**
  * The wizard state of the current language (as before plan 7a: a state without `selection.language` is Java, so
@@ -19,8 +20,9 @@ export const STORAGE_KEY = 'fb.state.v1';
 export const LANGUAGES_KEY = 'fb.languages.v1';
 
 /**
- * Plan z2a: what a share link or an import replaced (`UndoRecord`), present only while it can be brought back. A key of
- * its own, because the two entries above are rewritten by the very replacement it undoes.
+ * Plan z2a: what share links, imports and restores replaced: a list of at most `MAX_UNDO` `UndoRecord`s, newest last,
+ * present only while something can be brought back. A key of its own, because the two entries above are rewritten by the
+ * very replacement it undoes.
  */
 export const UNDO_KEY = 'fb.undo.v1';
 
@@ -50,17 +52,19 @@ function readLanguages(storage: StorageLike | undefined): Record<string, unknown
 
 /**
  * Saves `state` as the current state and as the last state of its language. Best effort: private mode or a full quota
- * must not break the app.
+ * must not break the app. Returns whether both entries were written.
  */
-export function save(state: AppState, storage: StorageLike | undefined = defaultStorage()): void {
+export function save(state: AppState, storage: StorageLike | undefined = defaultStorage()): boolean {
+  if (storage === undefined) return false;
   try {
     const text = JSON.stringify(state);
-    storage?.setItem(STORAGE_KEY, text);
+    storage.setItem(STORAGE_KEY, text);
     const languages = readLanguages(storage);
     languages[selectionLanguage(state.selection)] = state;
-    storage?.setItem(LANGUAGES_KEY, JSON.stringify(languages));
+    storage.setItem(LANGUAGES_KEY, JSON.stringify(languages));
+    return true;
   } catch {
-    // ignore
+    return false;
   }
 }
 
@@ -88,6 +92,22 @@ function restore(catalog: Catalog, parsed: unknown, fallbackLang: Lang): { state
   return { state: { selection, lang, stepIndex, touched, presetAdded, visited }, dropped };
 }
 
+/** The parsed value stored under `key`; `null` when there is none, it is not JSON or storage is blocked. */
+function readJson(key: string, storage: StorageLike | undefined): unknown {
+  try {
+    return JSON.parse(storage?.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** A stored state made safe against the catalog of its language; `null` when it is no state or has no catalog. */
+function readState(catalogs: Catalogs, raw: unknown, fallbackLang: Lang): { state: AppState; dropped: string[] } | null {
+  if (!isRecord(raw) || !isRecord(raw['selection'])) return null;
+  const picked = catalogForSelection(catalogList(catalogs), raw['selection']);
+  return picked.ok ? restore(picked.catalog, raw, fallbackLang) : null;
+}
+
 /**
  * Like `load`, but also reports what had to be dropped from stale state. `fallbackLang` is used when
  * the saved state has no valid language (the app passes the browser-derived one). The saved selection's programming
@@ -99,17 +119,7 @@ export function loadState(
   storage: StorageLike | undefined = defaultStorage(),
   fallbackLang: Lang = DEFAULT_LANG,
 ): { state: AppState; dropped: string[] } | null {
-  let parsed: unknown;
-  try {
-    const text = storage?.getItem(STORAGE_KEY);
-    if (text === null || text === undefined) return null;
-    parsed = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (!isRecord(parsed) || !isRecord(parsed['selection'])) return null;
-  const picked = catalogForSelection(catalogList(catalogs), parsed['selection']);
-  return picked.ok ? restore(picked.catalog, parsed, fallbackLang) : null;
+  return readState(catalogs, readJson(STORAGE_KEY, storage), fallbackLang);
 }
 
 /** The saved state, or `null` when nothing usable is stored (missing, invalid JSON, wrong shape). */
@@ -126,11 +136,7 @@ export function loadLanguageState(
   storage: StorageLike | undefined = defaultStorage(),
   fallbackLang: Lang = DEFAULT_LANG,
 ): AppState | null {
-  const language: Language = catalog.language;
-  const entry = readLanguages(storage)[language];
-  if (!isRecord(entry) || !isRecord(entry['selection'])) return null;
-  const picked = catalogForSelection(catalog, entry['selection']);
-  return picked.ok ? (restore(catalog, entry, fallbackLang)?.state ?? null) : null;
+  return readState(catalog, readLanguages(storage)[catalog.language], fallbackLang)?.state ?? null;
 }
 
 /**
@@ -170,61 +176,145 @@ export function saveLearning(on: boolean, storage: StorageLike | undefined = def
   }
 }
 
-/** The saved entry of `language`, exactly as stored (not sanitized); `null` when there is none. */
-export function storedLanguageEntry(language: Language, storage: StorageLike | undefined = defaultStorage()): unknown {
-  return readLanguages(storage)[language] ?? null;
+/** The current state as stored, with what the wizard reads from it (plan z2a); `null` when nothing usable is stored. */
+export function storedState(
+  catalogs: Catalogs,
+  storage: StorageLike | undefined = defaultStorage(),
+  fallbackLang: Lang = DEFAULT_LANG,
+): ReplacedState | null {
+  const raw = readJson(STORAGE_KEY, storage);
+  const read = readState(catalogs, raw, fallbackLang);
+  return read === null ? null : { stored: raw as AppState, state: read.state };
 }
 
-/** Writes entries read by `storedLanguageEntry` back; `null` removes the language's entry. Best effort, like `save`. */
-export function restoreLanguageEntries(
-  entries: Readonly<Record<string, unknown>>,
+/** The saved entry of `catalog`'s language as stored; `null` when there is none the wizard could open. */
+export function storedLanguageEntry(catalog: Catalog, storage: StorageLike | undefined = defaultStorage()): AppState | null {
+  const raw = readLanguages(storage)[catalog.language];
+  return readState(catalog, raw, DEFAULT_LANG) === null ? null : (raw as AppState);
+}
+
+/** An undo record made safe against the catalogs: what bringing it back writes, and what had to be dropped. */
+export interface OpenedRecord {
+  state: AppState;
+  languages: Record<string, AppState | null>;
+  dropped: string[];
+}
+
+/** Reads one stored record: entries of languages without a catalog are ignored; `null` for any other malformed part. */
+export function openRecord(catalogs: Catalogs, raw: unknown, fallbackLang: Lang = DEFAULT_LANG): OpenedRecord | null {
+  if (!isRecord(raw) || !isRecord(raw['languages'])) return null;
+  if (raw['applied'] !== null && typeof raw['applied'] !== 'string') return null;
+  const read = readState(catalogs, raw['state'], fallbackLang);
+  if (read === null) return null;
+  const opened: OpenedRecord = { state: read.state, languages: {}, dropped: [...read.dropped] };
+  for (const catalog of catalogList(catalogs)) {
+    if (!Object.hasOwn(raw['languages'], catalog.language)) continue;
+    const entry = raw['languages'][catalog.language];
+    if (entry === null) {
+      opened.languages[catalog.language] = null;
+      continue;
+    }
+    const readEntry = readState(catalog, entry, fallbackLang);
+    if (readEntry === null) return null;
+    opened.languages[catalog.language] = readEntry.state;
+    opened.dropped.push(...readEntry.dropped);
+  }
+  return opened;
+}
+
+/** The undo stack of this tab. */
+export interface UndoStack {
+  /** Newest last. */
+  records: readonly UndoRecord[];
+  /** The text under `UNDO_KEY` when the stack was read or written: another text means another tab changed it. */
+  text: string | null;
+  /** The stack could not be written: it lives in this tab's memory only. */
+  volatile: boolean;
+}
+
+/** The raw text under `UNDO_KEY`; `null` when there is none or storage is blocked. */
+export function undoText(storage: StorageLike | undefined = defaultStorage()): string | null {
+  try {
+    return storage?.getItem(UNDO_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The stored undo stack without its malformed records. Writes nothing: an unreadable value may be a newer build's. */
+export function loadUndo(catalogs: Catalogs, storage: StorageLike | undefined = defaultStorage()): UndoStack {
+  const raw = readJson(UNDO_KEY, storage);
+  const records: UndoRecord[] = [];
+  for (const value of Array.isArray(raw) ? (raw as unknown[]) : []) {
+    const opened = openRecord(catalogs, value);
+    if (opened === null) continue;
+    const { state, languages, applied } = value as UndoRecord;
+    const known = Object.keys(opened.languages).map((language) => [language, languages[language]!] as const);
+    records.push({ state, languages: Object.fromEntries(known), applied });
+  }
+  return { records: records.slice(-MAX_UNDO), text: undoText(storage), volatile: false };
+}
+
+/**
+ * Saves the stack (an empty one removes the key). When it does not fit, the oldest records are dropped one by one; when
+ * not even the newest fits, the key is removed, so no older stack stays behind, and the stack is `volatile`.
+ */
+export function saveUndo(records: readonly UndoRecord[], storage: StorageLike | undefined = defaultStorage()): UndoStack {
+  if (storage !== undefined) {
+    for (let from = 0; from < records.length; from++) {
+      const kept = records.slice(from);
+      const text = JSON.stringify(kept);
+      try {
+        storage.setItem(UNDO_KEY, text);
+        return { records: kept, text, volatile: false };
+      } catch {
+        // try without the oldest record
+      }
+    }
+    try {
+      storage.removeItem(UNDO_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  return { records, text: undoText(storage), volatile: records.length > 0 };
+}
+
+/**
+ * Writes a restored state and the entries of other languages (`null` removes one): everything or, when a write fails,
+ * nothing (`failed`). With `blocked` storage there is nothing to write to: the caller keeps the state in memory.
+ */
+export function restoreStored(
+  state: AppState,
+  entries: Readonly<Record<string, AppState | null>>,
   storage: StorageLike | undefined = defaultStorage(),
-): void {
-  if (Object.keys(entries).length === 0) return;
+): 'written' | 'blocked' | 'failed' {
+  const before: [string, string | null][] = [];
+  try {
+    if (storage === undefined) return 'blocked';
+    for (const key of [LANGUAGES_KEY, STORAGE_KEY]) before.push([key, storage.getItem(key)]);
+  } catch {
+    return 'blocked';
+  }
   try {
     const languages = readLanguages(storage);
     for (const [language, entry] of Object.entries(entries)) {
       if (entry === null) delete languages[language];
       else languages[language] = entry;
     }
-    storage?.setItem(LANGUAGES_KEY, JSON.stringify(languages));
+    languages[selectionLanguage(state.selection)] = state;
+    storage.setItem(LANGUAGES_KEY, JSON.stringify(languages));
+    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return 'written';
   } catch {
-    // ignore
-  }
-}
-
-/** The stored undo record, its state made safe like any stored state; anything malformed is no record. Never throws. */
-export function loadUndo(
-  catalogs: Catalogs,
-  storage: StorageLike | undefined = defaultStorage(),
-  fallbackLang: Lang = DEFAULT_LANG,
-): UndoRecord | null {
-  try {
-    const parsed: unknown = JSON.parse(storage?.getItem(UNDO_KEY) ?? 'null');
-    if (!isRecord(parsed) || !isRecord(parsed['state']) || !isRecord(parsed['languages'])) return null;
-    if (typeof parsed['applied'] !== 'string') return null;
-    const picked = catalogForSelection(catalogList(catalogs), parsed['state']['selection']);
-    const state = picked.ok ? restore(picked.catalog, parsed['state'], fallbackLang)?.state : undefined;
-    return state === undefined ? null : { state, languages: parsed['languages'], applied: parsed['applied'] };
-  } catch {
-    return null;
-  }
-}
-
-/** Best effort, like `save`. */
-export function saveUndo(record: UndoRecord, storage: StorageLike | undefined = defaultStorage()): void {
-  try {
-    storage?.setItem(UNDO_KEY, JSON.stringify(record));
-  } catch {
-    // ignore
-  }
-}
-
-/** Best effort, like `save`. */
-export function clearUndo(storage: StorageLike | undefined = defaultStorage()): void {
-  try {
-    storage?.removeItem(UNDO_KEY);
-  } catch {
-    // ignore
+    for (const [key, text] of before) {
+      try {
+        if (text === null) storage.removeItem(key);
+        else storage.setItem(key, text);
+      } catch {
+        // ignore: the old text fitted before
+      }
+    }
+    return 'failed';
   }
 }

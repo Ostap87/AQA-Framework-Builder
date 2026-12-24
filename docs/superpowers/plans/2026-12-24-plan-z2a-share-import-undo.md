@@ -6,18 +6,18 @@ programming language that the replacement overwrote.
 
 **Architecture:**
 
-- **Storage:** a new key `fb.undo.v1` (`model/persist.ts`): `{ state, languages, applied }`. The shapes of
-  `fb.state.v1`, `fb.languages.v1` and `fb.learning.v1` do not change.
-- **Rules:** `keepReplaced` in `model/undo.ts`, a pure function: which state and which language entries a replacement
-  keeps (decisions R-U120..R-U124).
-- **UI:** `components/UndoBar.tsx`, separate from `Notice`: "Bring back the replaced selection" and "Discard the
-  replaced selection". Starters and domains keep their own restore button in the notice.
+- **Storage:** a new key `fb.undo.v1` (`model/persist.ts`): a stack of at most five records `{ state, languages, applied }`,
+  newest last. The shapes of `fb.state.v1`, `fb.languages.v1` and `fb.learning.v1` do not change.
+- **Rules:** `model/undo.ts`, pure functions: what a link or an import pushes (`keepReplaced`), what bringing a selection
+  back pushes (`bringBackTop`), what a language switch changes (`leaveApplied`). Decisions R-U120..R-U129.
+- **UI:** `components/UndoBar.tsx`, separate from `Notice`: "Bring back the replaced selection" and "Discard …". Starters and
+  domains keep their own restore button in the notice; the edits made since go onto the stack.
 
 ## Global constraints
 
 - The record never goes into links, exports, ZIPs or requests.
 - The first-visit logic (plan y4a) does not read the new key.
-- Storage is best effort: with blocked storage the bar works in memory.
+- Storage is best effort: with blocked storage the bar and the language switch work in memory, and the wizard says so once.
 
 ## Tasks
 
@@ -27,3 +27,5 @@ programming language that the replacement overwrote.
 - [x] **Task 3:** `e2e/undo.spec.ts` (reload, another language, import, blocked storage, axe in both colour schemes);
   `e2e/privacy.spec.ts` checks the storage keys with and without a record; `e2e/language.spec.ts` clicks the bar.
 - [x] **Task 4:** decisions in `docs/decisions.md`.
+- [x] **Task 5 (iteration 2, after review and browser QA):** the single record became a stack; failed writes, two tabs,
+  validation of stored records; the last state of every language also in memory; the restore button of starters and domains.
