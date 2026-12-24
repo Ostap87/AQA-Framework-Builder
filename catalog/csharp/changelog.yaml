@@ -4,6 +4,90 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.3
+    date: 2026-12-24
+    source: "C# 10h: infrastructure (Testcontainers/Docker, Selenium Grid, Playwright server, cloud browsers, Vault/AWS/Azure secrets, Keycloak/OIDC)"
+    summary:
+      en: "Infrastructure step: Testcontainers Docker tests (Docker or Podman), Selenium Grid 4, a Playwright server, the cloud browsers of BrowserStack, Sauce Labs and TestMu AI, secrets from HashiCorp Vault (tested on OpenBao), AWS Secrets Manager and Azure Key Vault, and access tokens from Keycloak, Auth0, Okta, Microsoft Entra ID or any OpenID Connect provider (plan 10h)."
+      uk: "Крок інфраструктури: Docker-тести на Testcontainers (Docker або Podman), Selenium Grid 4, сервер Playwright, хмарні браузери BrowserStack, Sauce Labs і TestMu AI, секрети з HashiCorp Vault (тестується на OpenBao), AWS Secrets Manager і Azure Key Vault, токени доступу від Keycloak, Auth0, Okta, Microsoft Entra ID чи будь-якого провайдера OpenID Connect (план 10h)."
+    notes:
+      - en: "The tests that need Docker or a paid account carry the categories Docker and Cloud: a plain dotnet test leaves them out, and dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. Without an engine a Docker test is skipped locally and fails on a CI agent or with REQUIRE_DOCKER=1; GitHub Actions gets an optional nightly docker job (repository variable RUN_DOCKER_TESTS)."
+        uk: "Тести, яким потрібен Docker або платний обліковий запис, мають категорії Docker і Cloud: звичайний dotnet test їх не запускає, а dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) запускає. Без рушія Docker-тест локально пропускається, а на CI-агенті чи з REQUIRE_DOCKER=1 падає; GitHub Actions отримує необовʼязковий нічний job docker (змінна репозиторію RUN_DOCKER_TESTS)."
+      - en: Container ports are published on 127.0.0.1 only and test servers get random passwords; keys come from the environment or .env (a generated .env.example lists them) and are masked in the errors of the cloud browsers. The paid services are never defaults; HashiCorp Vault is BUSL-1.1, so its Docker test runs OpenBao (MPL-2.0) unless VAULT_TEST_SERVER=hashicorp.
+        uk: Порти контейнерів публікуються лише на 127.0.0.1, тестові сервери отримують випадкові паролі; ключі беруться з оточення або .env (згенерований .env.example їх перелічує) і маскуються в помилках хмарних браузерів. Платні сервіси ніколи не типові; HashiCorp Vault має ліцензію BUSL-1.1, тому його Docker-тест запускає OpenBao (MPL-2.0), якщо не задано VAULT_TEST_SERVER=hashicorp.
+    changes:
+      options:
+        added:
+          - id: auth0
+            name: Auth0
+            step: infrastructure
+            status: active
+            versions: [ 7.51.0 ]
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            step: infrastructure
+            status: active
+            versions: [ 4.1.100.1 ]
+          - id: azure-key-vault
+            name: Azure Key Vault
+            step: infrastructure
+            status: active
+            versions: [ 4.12.0 ]
+          - id: browserstack-web
+            name: BrowserStack Automate
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: entra-id
+            name: Microsoft Entra ID
+            step: infrastructure
+            status: active
+            versions: [ 4.94.0 ]
+          - id: generic-oidc
+            name: Generic OIDC provider
+            step: infrastructure
+            status: active
+            versions: [ 8.1.0 ]
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            step: infrastructure
+            status: active
+            versions: [ 2.2.2 ]
+          - id: keycloak
+            name: Keycloak
+            step: infrastructure
+            status: active
+            versions: [ 26.8.2 ]
+          - id: okta
+            name: Okta
+            step: infrastructure
+            status: active
+            versions: [ 8.1.0 ]
+          - id: playwright-server
+            name: Playwright server (Docker)
+            step: infrastructure
+            status: active
+            versions: [ 1.66.1 ]
+          - id: podman
+            name: Podman
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: sauce-labs-web
+            name: Sauce Labs
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: selenium-grid
+            name: Selenium Grid 4
+            step: infrastructure
+            status: active
+            versions: [ 4.55.0 ]
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.2
     date: 2026-12-23
     source: plan 10b

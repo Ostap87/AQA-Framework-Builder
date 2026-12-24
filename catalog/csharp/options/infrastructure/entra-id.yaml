@@ -1,0 +1,68 @@
+id: entra-id
+step: infrastructure
+group: auth
+name: Microsoft Entra ID
+summary:
+  en: >-
+    Access tokens from Microsoft Entra ID through MSAL.NET 4.94.0 (Microsoft.Identity.Client: client credentials with
+    the .default scope of the API, cached by MSAL), behind the token client of the auth options; a cloud test gets a
+    real token of your tenant.
+  uk: >-
+    Токени доступу від Microsoft Entra ID через MSAL.NET 4.94.0 (Microsoft.Identity.Client: client credentials зі scope
+    .default API, кешуються MSAL) за клієнтом токенів опцій автентифікації; хмарний тест отримує справжній токен вашого
+    тенанта.
+details:
+  en: >-
+    Why chosen: the identity provider of Microsoft 365 and Azure; MSAL is Microsoft's own client, so the tenant's rules
+    (authority, .default scope, token cache) are followed. What is generated: Infra/Auth/ (ITokenClient, AuthProviders
+    with the presets of the chosen providers, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER or AUTH_TOKEN_URL,
+    AUTH_CLIENT_ID, AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME and AUTH_PASSWORD, https only unless
+    AUTH_ALLOW_HTTP=1; a TokenCache renewed 30 seconds, at most half of the lifetime, before expiry; BearerTokenHandler
+    for HttpClient) and Tests/Infra/AuthTests.cs (unit tests against an in-process stub of the token endpoint, no
+    network; a token or secret is never printed), Infra/Auth/EntraTokenClient.cs (a confidential client of the tenant of
+    AUTH_ISSUER, https://login.microsoftonline.com/<tenant-id>/v2.0), the preset of the tenant and
+    Tests/Infra/AuthCloudTests.cs (the Cloud category: a real token of the provider of AUTH_PROVIDER; it fails without a
+    test client, because the cloud run is chosen on purpose). MSAL.NET is MIT. Microsoft discourages the password grant
+    (ROPC): use client credentials. When not: the system under test does not use Entra ID.
+  uk: >-
+    Чому обирають: постачальник ідентичності Microsoft 365 і Azure; MSAL — власний клієнт Microsoft, тож правила тенанта
+    (authority, scope .default, кеш токенів) дотримано. Що генерується: Infra/Auth/ (ITokenClient, AuthProviders із
+    наборами обраних постачальників, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER або AUTH_TOKEN_URL, AUTH_CLIENT_ID,
+    AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME і AUTH_PASSWORD, лише https, якщо не задано
+    AUTH_ALLOW_HTTP=1; TokenCache, що оновлюється за 30 секунд, щонайбільше за половину строку дії, до його закінчення;
+    BearerTokenHandler для HttpClient) і Tests/Infra/AuthTests.cs (модульні тести із заглушкою endpoint токенів у тому ж
+    процесі, без мережі; токен чи секрет ніколи не друкується), Infra/Auth/EntraTokenClient.cs (конфіденційний клієнт
+    тенанта з AUTH_ISSUER, https://login.microsoftonline.com/<tenant-id>/v2.0), набір тенанта і
+    Tests/Infra/AuthCloudTests.cs (категорія Cloud: справжній токен постачальника AUTH_PROVIDER; без тестового клієнта
+    падає, бо хмарний запуск обирають навмисно). MSAL.NET має ліцензію MIT. Microsoft не радить password grant (ROPC):
+    використовуйте client credentials. Коли не підходить: система під тестом не використовує Entra ID.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: Entra ID Free comes with Azure; P1 and P2 are paid per user.
+    uk: Entra ID Free входить в Azure; P1 і P2 платні за користувача.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses MSAL.NET (MIT) only; Entra ID is a commercial service.
+    uk: Згенерований код використовує лише MSAL.NET (MIT); Entra ID — комерційний сервіс.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 4.94.0
+    artifacts: []
+    nuget:
+      - id: Microsoft.Identity.Client
+        version: 4.94.0
+    taggedRuns: [cloud]
+templates: [infra-base, infra-auth, infra-entra-id, infra-auth-cloud]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.Identity.Client/4.94.0
+  - https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow
+  - https://learn.microsoft.com/en-us/entra/msal/dotnet/acquiring-tokens/web-apps-apis/client-credential-flows
+  - https://www.microsoft.com/en-us/security/business/microsoft-entra-pricing
+docsUrl: https://learn.microsoft.com/en-us/entra/msal/dotnet/
+githubRepo: AzureAD/microsoft-authentication-library-for-dotnet

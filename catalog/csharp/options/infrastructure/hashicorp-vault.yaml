@@ -1,0 +1,68 @@
+id: hashicorp-vault
+step: infrastructure
+group: secrets
+name: HashiCorp Vault
+summary:
+  en: >-
+    A secret store on VaultSharp 1.17.5.1 reads the KV v2 secrets of HashiCorp Vault (VAULT_ADDR, VAULT_TOKEN,
+    VAULT_MOUNT, VAULT_NAMESPACE). A Docker test starts OpenBao 2.7.4 (MPL-2.0; HashiCorp Vault 2.2.2 with
+    VAULT_TEST_SERVER=hashicorp) in dev mode through Testcontainers 4.17.0, writes a secret and reads it back.
+  uk: >-
+    Сховище секретів на VaultSharp 1.17.5.1 читає секрети KV v2 з HashiCorp Vault (VAULT_ADDR, VAULT_TOKEN, VAULT_MOUNT,
+    VAULT_NAMESPACE). Docker-тест запускає OpenBao 2.7.4 (MPL-2.0; HashiCorp Vault 2.2.2 з VAULT_TEST_SERVER=hashicorp)
+    у dev-режимі через Testcontainers 4.17.0, записує секрет і читає його назад.
+details:
+  en: >-
+    Why chosen: the test credentials stay in the company's Vault instead of the CI variables of every project. What is
+    generated: Infra/Secrets/ISecretStore.cs (one interface: a secret by name, or one key of a JSON secret; a missing
+    secret is an error that names it, never its value), Infra/Secrets/VaultSecretStore.cs (token auth; https unless
+    VAULT_ALLOW_HTTP=1 or the Vault is on this machine) and Tests/Infra/VaultTests.cs (unit tests of the settings; the
+    Docker category: a dev server bound to 127.0.0.1 with a random root token, a secret written and read through the
+    store; skipped without Docker locally, failing with REQUIRE_DOCKER=1 or on CI). The dev server is OpenBao
+    (openbao/openbao, MPL-2.0), the open-source fork of Vault with the same API; VAULT_TEST_SERVER=hashicorp runs
+    hashicorp/vault (BUSL-1.1) instead. VaultSharp is Apache-2.0. When not: the CI variables or the secret store of your
+    cloud keep the test credentials.
+  uk: >-
+    Чому обирають: тестові облікові дані лишаються у Vault компанії, а не в змінних CI кожного проєкту. Що генерується:
+    Infra/Secrets/ISecretStore.cs (один інтерфейс: секрет за назвою або один ключ JSON-секрету; відсутній секрет —
+    помилка, що називає його, але ніколи не значення), Infra/Secrets/VaultSecretStore.cs (автентифікація токеном; https,
+    якщо не задано VAULT_ALLOW_HTTP=1 і Vault не на цій машині) і Tests/Infra/VaultTests.cs (модульні тести налаштувань;
+    категорія Docker: dev-сервер, прив’язаний до 127.0.0.1, з випадковим root-токеном, секрет записується і читається
+    через сховище; без Docker локально пропускається, з REQUIRE_DOCKER=1 або на CI падає). Dev-сервер — OpenBao
+    (openbao/openbao, MPL-2.0), відкритий форк Vault з тим самим API; VAULT_TEST_SERVER=hashicorp запускає натомість
+    hashicorp/vault (BUSL-1.1). VaultSharp має ліцензію Apache-2.0. Коли не підходить: тестові облікові дані
+    зберігаються у змінних CI або у сховищі секретів вашої хмари.
+status: active
+pricing:
+  model: free
+  note:
+    en: Free to self-host; HCP Vault (managed) is paid.
+    uk: Безкоштовний для самостійного розгортання; HCP Vault (керований) платний.
+license:
+  spdx: BUSL-1.1
+  restrictive: true
+  note:
+    en: "The Vault server (and the hashicorp/vault image of VAULT_TEST_SERVER=hashicorp) is Business Source License 1.1: using it to test your own systems is allowed, offering Vault as a competing service is not. The generated code uses VaultSharp (Apache-2.0) and Testcontainers (MIT); the Docker test runs OpenBao (MPL-2.0) by default."
+    uk: "Сервер Vault (і образ hashicorp/vault для VAULT_TEST_SERVER=hashicorp) має ліцензію Business Source License 1.1: використовувати його для тестування власних систем можна, пропонувати Vault як конкурентний сервіс — ні. Згенерований код використовує VaultSharp (Apache-2.0) і Testcontainers (MIT); Docker-тест типово запускає OpenBao (MPL-2.0)."
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.2.2
+    artifacts: []
+    nuget:
+      - id: VaultSharp
+        version: 1.17.5.1
+      - id: Testcontainers
+        version: 4.17.0
+    taggedRuns: [docker]
+templates: [infra-base, infra-docker-tests, infra-secrets, infra-vault]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/VaultSharp/1.17.5.1
+  - https://hub.docker.com/r/openbao/openbao/tags
+  - https://hub.docker.com/r/hashicorp/vault/tags
+  - https://developer.hashicorp.com/vault/api-docs/secret/kv/kv-v2
+  - https://github.com/openbao/openbao
+docsUrl: https://developer.hashicorp.com/vault/docs
+githubRepo: hashicorp/vault

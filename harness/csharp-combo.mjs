@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { junitCounts, junitExecutedTests } from './python-combo.mjs';
 
 /** `expect` keys a C# combo may use. */
-export const CSHARP_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container'];
+export const CSHARP_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
-const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container'];
+const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container', 'docker'];
 
 /** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
 export function csharpExpectProblems(expect) {
@@ -134,7 +134,21 @@ export function testProjectDirs(projectDir, list = (d) => readdirSync(d, { withF
  * TestCategory, NUnit's `[Category]` and xUnit's `[Trait("Category", ...)]` the property Category.
  */
 export function csharpSmokeFilter(choices) {
-  return (choices?.runner ?? []).includes('mstest') ? 'TestCategory=Smoke' : 'Category=Smoke';
+  return csharpCategoryFilter(choices, 'Smoke');
+}
+
+/** The `dotnet test --filter` of the tests of one category (Smoke, or Docker of plan 10h) for the runner of `choices`. */
+export function csharpCategoryFilter(choices, category) {
+  return `${(choices?.runner ?? []).includes('mstest') ? 'TestCategory' : 'Category'}=${category}`;
+}
+
+/**
+ * The categories Directory.Build.props leaves out of a `dotnet test` without `--filter` (plan 10h, R-C100): the
+ * `!=` terms of its VSTestTestCaseFilter (Docker, Cloud), none without one.
+ */
+export function csharpGatedCategories(props) {
+  const filter = /<VSTestTestCaseFilter>([^<]*)<\/VSTestTestCaseFilter>/.exec(props)?.[1] ?? '';
+  return [...filter.replaceAll('&amp;', '&').matchAll(/!=(\w+)/g)].map((m) => m[1]);
 }
 
 /** The web tests drive the browser through Selenium WebDriver (plan 10b). */

@@ -32,3 +32,8 @@ export function nothingToRun(listed, names, shard, requireAll) {
   const what = `shard ${shard.index}/${shard.count} has no combo (more shards than combos)`;
   return requireAll ? { error: `${what}; HARNESS_REQUIRE_ALL=1 makes this an error` } : { note: `Nothing to run: ${what}` };
 }
+
+/** Z3-10: the combo names of HARNESS_COMBOS (separated by whitespace); none when it is unset or blank. */
+export function combosFromEnv(value) {
+  return (value ?? '').split(/\s+/).filter((name) => name !== '');
+}
