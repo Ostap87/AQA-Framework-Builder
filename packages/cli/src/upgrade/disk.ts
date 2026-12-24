@@ -5,6 +5,9 @@ import { assertSafeTreePath, JOURNAL_PATH } from '@fb/generator';
 import type { FileContent, UpgradeAction, UpgradeWrite } from '@fb/generator';
 import { git } from './git-source.ts';
 
+/** The codes of a path that does not exist, also because it is below a file. */
+const MISSING = ['ENOENT', 'ENOTDIR'];
+
 function inside(root: string, target: string): boolean {
   const rel = relative(root, target);
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
@@ -27,7 +30,8 @@ export async function safeTarget(root: string, path: string): Promise<string> {
       }
       break;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      // ENOTDIR: a parent is a file, so nothing is there.
+      if (!MISSING.includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
       existing = dirname(existing);
     }
   }
@@ -65,8 +69,10 @@ export class ApplyError extends Error {
 const quoted = (paths: readonly string[]) => paths.map((path) => `"${path}"`).join(', ');
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** One fixed name per target, so a killed run leaves at most one such file and the run that resumes it removes it. */
-const TEMP_SUFFIX = '.fb-upgrade-tmp';
+/** The temporary file of a run next to a file. The run's id, kept in its journal, tells it from a file of the user. */
+const tempName = (file: string, id: string) => `${file}.fb-upgrade-${id}.tmp`;
+/** The journal's own temporary file: there is no id to look up before the journal exists, so the name is reserved. */
+const JOURNAL_TEMP_SUFFIX = '.fb-upgrade-tmp';
 
 /** Virus scanners and indexers hold a file open for a moment on Windows; a rename over it then fails with these. */
 const BUSY = ['EPERM', 'EACCES', 'EBUSY'];
@@ -84,8 +90,7 @@ async function renameOver(from: string, to: string): Promise<void> {
 }
 
 /** Writes a file through a temporary one next to it: a failure or a kill leaves the old content, never a part. */
-async function replaceFile(target: string, content: FileContent, mode?: number): Promise<void> {
-  const temporary = `${target}${TEMP_SUFFIX}`;
+async function replaceFile(target: string, temporary: string, content: FileContent, mode?: number): Promise<void> {
   await mkdir(dirname(target), { recursive: true });
   const wanted = mode ?? (await stat(target).catch(() => undefined))?.mode;
   try {
@@ -116,8 +121,23 @@ export interface UpgradeWork {
   stamp: UpgradeWrite;
   /** The text of the journal (journal.ts). */
   journal: string;
-  /** Resuming: the paths in the journal of the interrupted run, which may have left a temporary file for them. */
-  interrupted?: readonly string[];
+  /** The run id in that journal; a resumed run keeps the id of the interrupted one. */
+  id: string;
+  /** The run whose journal is in the project now. */
+  previous?: PreviousRun;
+}
+
+export interface PreviousRun {
+  id: string;
+  /** The files it wrote or deleted, the stamp included: it may have left a temporary file for each. */
+  paths: readonly string[];
+  /** Interrupted, and this run resumes it; otherwise only its journal is left. */
+  unfinished: boolean;
+}
+
+/** Removes the temporary files a run left next to its files; one that cannot be removed stays. */
+export async function removeTemporaries(root: string, id: string, paths: Iterable<string>): Promise<void> {
+  for (const path of paths) await rm(tempName(await safeTarget(root, path), id), { force: true }).catch(() => {});
 }
 
 /** What is at `target`; a path below a file counts as missing. */
@@ -125,7 +145,7 @@ async function kindOf(target: string): Promise<'missing' | 'folder' | 'file'> {
   try {
     return (await lstat(target)).isDirectory() ? 'folder' : 'file';
   } catch (error) {
-    if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) return 'missing';
+    if (MISSING.includes((error as NodeJS.ErrnoException).code ?? '')) return 'missing';
     throw error;
   }
 }
@@ -136,11 +156,11 @@ async function kindOf(target: string): Promise<'missing' | 'folder' | 'file'> {
  * run. Returns whether the journal could be removed.
  */
 export async function applyActions(root: string, work: UpgradeWork): Promise<boolean> {
-  const { actions, stamp, journal, interrupted } = work;
-  const unchanged =
-    interrupted === undefined
-      ? 'Nothing was changed.'
-      : `This run changed nothing; the project is still half upgraded, so keep ${JOURNAL_PATH} and run the same command again.`;
+  const { actions, stamp, journal, id, previous } = work;
+  const resuming = previous?.unfinished ?? false;
+  const unchanged = !resuming
+    ? 'Nothing was changed.'
+    : `This run changed nothing; the project is still half upgraded, so keep ${JOURNAL_PATH} and run the same command again.`;
   const targets = new Map<string, string>();
   for (const { path } of [...actions, stamp]) targets.set(path, await safeTarget(root, path));
   const journalTarget = await safeTarget(root, JOURNAL_PATH);
@@ -155,33 +175,34 @@ export async function applyActions(root: string, work: UpgradeWork): Promise<boo
     throw new Error(`The upgrade must change read-only files, make them writable first: ${quoted(readOnly)}. ${unchanged}`);
   }
 
-  // Temporary files of the interrupted run (and of its journal) are ours; any other file with such a name is not.
-  const stale = [`${journalTarget}${TEMP_SUFFIX}`];
-  const ours = new Set(interrupted === undefined ? [] : [...interrupted, stamp.path]);
-  for (const path of ours) stale.push(`${await safeTarget(root, path)}${TEMP_SUFFIX}`);
+  // The journal's temporary name is reserved; the others are ours only with the id of the interrupted run.
+  const journalTemporary = `${journalTarget}${JOURNAL_TEMP_SUFFIX}`;
   const taken: string[] = [];
-  for (const path of new Set([JOURNAL_PATH, ...ours, ...targets.keys()])) {
-    const kind = await kindOf(`${await safeTarget(root, path)}${TEMP_SUFFIX}`);
-    if (kind === 'folder' || (kind === 'file' && path !== JOURNAL_PATH && !ours.has(path))) taken.push(`${path}${TEMP_SUFFIX}`);
+  if ((await kindOf(journalTemporary)) === 'folder') taken.push(`${JOURNAL_PATH}${JOURNAL_TEMP_SUFFIX}`);
+  for (const [path, target] of targets) {
+    const kind = await kindOf(tempName(target, id));
+    if (kind === 'folder' || (kind === 'file' && !resuming)) taken.push(tempName(path, id));
   }
   if (taken.length) {
     throw new Error(`The upgrade needs these names for temporary files, move or delete them first: ${quoted(taken)}. ${unchanged}`);
   }
 
   try {
-    await rm(stale[0]!, { force: true });
-    await replaceFile(journalTarget, journal);
+    await rm(journalTemporary, { force: true });
+    await replaceFile(journalTarget, journalTemporary, journal);
   } catch (error) {
     throw new Error(`Could not write "${JOURNAL_PATH}": ${errorText(error)}. ${unchanged}`, { cause: error });
   }
-  for (const temporary of stale) await rm(temporary, { force: true }).catch(() => {});
+  if (previous !== undefined) {
+    await removeTemporaries(root, previous.id, new Set([...previous.paths, ...(resuming ? targets.keys() : [])]));
+  }
 
   let applied = 0;
   for (const action of [...actions, stamp]) {
     const target = targets.get(action.path)!;
     try {
       if (action.kind === 'delete') await unlink(target);
-      else await replaceFile(target, action.content, action.mode);
+      else await replaceFile(target, tempName(target, id), action.content, action.mode);
     } catch (error) {
       throw new ApplyError(action, error, applied);
     }

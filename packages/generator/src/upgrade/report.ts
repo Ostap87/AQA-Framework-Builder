@@ -20,9 +20,11 @@ export interface UpgradeReportMeta {
   dryRun: boolean;
 }
 
+const SIDE_FILES = 'A `.fb-new` file is the generator\'s and is written again by every run, so edit your own file, not the `.fb-new` file.';
+
 const SECTIONS: { status: UpgradeStatus; title: string; help: string }[] = [
-  { status: 'conflict', title: 'Conflicts', help: 'Resolve the `<<<<<<< yours` / `=======` / `>>>>>>> generated` blocks and remove every marker line (a file that still has one is not merged). Where a `.fb-new` file is listed, take what you need from it by hand and delete the `.fb-new` file when you are done.' },
-  { status: 'side-file', title: 'Kept, new version next to it', help: 'Your file differs and was not merged, because there was no original generation to merge with, the `.fb-new` file of an earlier upgrade is still there, or (where it says so) the file was changed after the upgrade was interrupted: compare it with the `.fb-new` file, take what you need, delete the `.fb-new` file when you are done. `fb upgrade` lists the file until then.' },
+  { status: 'conflict', title: 'Conflicts', help: 'Resolve the `<<<<<<< yours` / `=======` / `>>>>>>> generated` blocks and remove every marker line (a file that still has one is not merged). Where a `.fb-new` file is listed, take what you need from it by hand and delete the `.fb-new` file when you are done. ' + SIDE_FILES },
+  { status: 'side-file', title: 'Kept, new version next to it', help: 'Your file differs and was not merged, because there was no original generation to merge with, the `.fb-new` file of an earlier upgrade is still there, or (where it says so) the file was changed after the upgrade was interrupted: compare it with the `.fb-new` file, take what you need, delete the `.fb-new` file when you are done. `fb upgrade` lists the file until then. ' + SIDE_FILES },
   { status: 'merged', title: 'Merged', help: 'Your changes and the generator\'s changes were combined without conflicts; review the diff.' },
   { status: 'updated', title: 'Updated', help: 'You had not changed these files; they now hold the new generation.' },
   { status: 'added', title: 'Added', help: 'New files of the generation.' },

@@ -784,19 +784,27 @@ templates, new selection) and the file on disk.
   of `mvnw`/`gradlew` are kept.
 - `framework-builder.json` gets the new selection and catalog version. It is written last.
 - If the upgrade is interrupted or fails half-way (exit code 1), `.fb-upgrade.json` stays in the project and records
-  what was done. Fix the cause and run the same command again (with `--force` in a git work tree, which now has
-  uncommitted changes): it goes on from there and deletes the file at the end. A command that asks for another
-  result, or whose `--base-ref` is not the original generation the interrupted run used, is refused until then; to give
-  up instead, restore the project and delete `.fb-upgrade.json`. A file you change after the interruption is not merged
-  again: it stays as it is and the new version goes to `<file>.fb-new`.
-- While it runs, the upgrade writes `<file>.fb-upgrade-tmp` next to a file and then renames it. If a file of yours
-  already has such a name, or a file to change or delete is read-only, the upgrade stops before the first change.
+  what was done, with the original text of the files it merges. Fix the cause and run the same command again (with
+  `--force` in a git work tree, which now has uncommitted changes): it goes on from there and deletes the file at the
+  end. A command that asks for another result, a `--base-ref` that is neither the one of the interrupted run nor its
+  original generation, or a journal that does not match the files the upgrade writes is refused until then; to give up
+  instead, restore the project and delete `.fb-upgrade.json`. If the journal names a commit that `fb upgrade` would not
+  find itself, pass it as `--base-ref`: the generator of that commit is run. A file you change after the interruption is
+  not merged again: it stays as it is and the new version goes to `<file>.fb-new`.
+- If only the deletion of `.fb-upgrade.json` failed, the same command deletes it, keeps `UPGRADE.md` and exits with 3
+  while one of the files has a marker line or a `.fb-new` file that differs from it, else 0. Any other command runs as
+  usual, lists what that upgrade left unresolved and deletes the file at the end; if it is refused, the file stays.
+- While it runs, the upgrade writes `<file>.fb-upgrade-<random id>.tmp` next to a file and then renames it. After an
+  interruption the next run removes only the files with the id in `.fb-upgrade.json`. The one fixed name is
+  `.fb-upgrade.json.fb-upgrade-tmp`: it is reserved for `fb upgrade`, and every run replaces it. If another temporary
+  name is taken, or a file to change or delete is read-only, the upgrade stops before the first change.
 - Unresolved files stay reported with exit code 3, and `fb upgrade` leaves them alone: a file that differs from the new
   generation while its `.fb-new` file exists, and a file that still has a `<<<<<<< yours` or `>>>>>>> generated` line.
+  A `.fb-new` file is the generator's and is written again by every run, so edit your own file, not the `.fb-new` file.
   Delete the `.fb-new` file when you are done with it, also when you keep your own version. A `.fb-new` file that is no
   longer needed is only listed for you to delete. A file that has such a marker line on purpose is reported too, until
   you change the line. Exception: a file with markers that is no longer generated is reported only by the run that
-  dropped it.
+  dropped it (and by the next one while `.fb-upgrade.json` is still there).
 - `UPGRADE.md` lists every file by status, the option changes and the catalog changelog since your version.
 - Python: `fb upgrade` never runs or edits `uv.lock` / `poetry.lock`. When a `pyproject.toml` changes, `UPGRADE.md`
   names the command that refreshes the lockfile (`uv lock` or `poetry lock`, then `uv sync` / `poetry install`): run

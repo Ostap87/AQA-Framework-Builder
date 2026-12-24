@@ -162,3 +162,11 @@ describe('planUpgrade: resuming an interrupted upgrade (plan z2b)', () => {
     expect(p.actions).toEqual([]);
   });
 });
+
+describe('renderUpgradeReport: .fb-new files (plan z2b)', () => {
+  it('says that a .fb-new file is written by the generator, wherever such files are listed', () => {
+    for (const ours of ['mine\n', MARKED]) {
+      expect(report(plan(null, { 'a.txt': 'new\n' }, { 'a.txt': ours }))).toMatch(/written again by every run.*edit your own file/);
+    }
+  });
+});

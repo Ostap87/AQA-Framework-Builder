@@ -151,6 +151,13 @@ export async function commitsWithCatalogVersion(
   return out;
 }
 
+/** Whether the search could have found `commit` for `catalogVersion`: in HEAD's first-parent history, with that version. */
+export async function isSearchable(repoRoot: string, language: string, commit: string, catalogVersion: string | undefined): Promise<boolean> {
+  if (catalogVersion === undefined || !(await isGitRoot(repoRoot))) return false;
+  const history = (await git(repoRoot, ['rev-list', '--first-parent', 'HEAD'])).split('\n');
+  return history.includes(commit) && (await catalogVersionAt(repoRoot, commit, language)) === catalogVersion;
+}
+
 /** The git paths whose content decides what `fb generate` produces (the CLI only reads and writes files). */
 export function generationInputs(language: string): string[] {
   return ['packages/engine/src', 'packages/generator/src', `catalog/${language}`, `templates/${language}`];

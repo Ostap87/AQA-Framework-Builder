@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -9,8 +9,8 @@ import type { FileTree } from '@fb/generator';
 import { run } from '../src/main.ts';
 import { chooseBase } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
-import { applyActions } from '../src/upgrade/disk.ts';
-import { parseJournal } from '../src/upgrade/journal.ts';
+import { applyActions, safeTarget } from '../src/upgrade/disk.ts';
+import { contentHash, parseJournal } from '../src/upgrade/journal.ts';
 
 // Plan z2b: an upgrade that stops half-way can be run again, and what an upgrade left for the user stays reported.
 const REPO = join(import.meta.dirname, '..', '..', '..');
@@ -63,7 +63,7 @@ function snapshot(dir: string): Record<string, string> {
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       const full = join(current, entry.name);
       if (entry.isDirectory()) walk(full);
-      else files[relative(dir, full).split(sep).join('/')] = readFileSync(full).toString('base64');
+      else if (entry.isFile()) files[relative(dir, full).split(sep).join('/')] = readFileSync(full).toString('base64');
     }
   };
   walk(dir);
@@ -91,6 +91,28 @@ async function failOnce(dir: string, args: string[], blocked: string): Promise<s
   rmSync(at(dir, blocked), { recursive: true });
   return message;
 }
+
+/** Puts the journal of the interrupted run back after the upgrade finished, as if only its deletion had failed. */
+function leaveJournal(dir: string, text: string): void {
+  const journal = JSON.parse(text);
+  journal.changes.find((c: { path: string }) => c.path === 'UPGRADE.md').after = sha(readFileSync(at(dir, 'UPGRADE.md')));
+  write(dir, JOURNAL_PATH, JSON.stringify(journal));
+}
+
+/** An upgrade with GRADLE that is finished except for its journal. */
+async function finishedWithJournal(dir: string, code: number): Promise<void> {
+  await failOnce(dir, GRADLE, GRADLEW);
+  const journal = read(dir, JOURNAL_PATH);
+  expect((await upgrade([dir, ...GRADLE])).code).toBe(code);
+  leaveJournal(dir, journal);
+}
+
+const gitIn = (cwd: string, ...args: string[]) =>
+  execFileSync(
+    'git',
+    ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', ...args],
+    { cwd, encoding: 'utf8', stdio: 'pipe' },
+  ).trim();
 
 const GRADLE = ['--add', 'gradle'];
 // New with GRADLE, sorts after framework-builder.json and before settings.gradle.kts.
@@ -192,7 +214,7 @@ describe('fb upgrade that fails half-way (plan z2b)', { timeout: 120_000 }, () =
       const result = await upgrade([dir, ...args]);
       expect(result.code).toBe(1);
       expect(result.err).toContain('interrupted');
-      expect(result.err).toContain('  "--add"\n  "gradle"\n');
+      expect(result.err).toContain('  # "--add"\n  # "gradle"\n');
       expect(result.err).toContain('for this folder');
       expect(result.err).toContain(`delete ${JOURNAL_PATH}`);
       expect(snapshot(dir)).toEqual(before);
@@ -204,14 +226,18 @@ describe('fb upgrade that fails half-way (plan z2b)', { timeout: 120_000 }, () =
     await failOnce(dir, GRADLE, GRADLEW);
     const journal = JSON.parse(read(dir, JOURNAL_PATH));
     expect(JSON.stringify(journal)).not.toContain(JSON.stringify(dir).slice(1, -1));
-    journal.options = ['--selection', '"; rm -rf ~; "', '$(touch pwned)', '`touch pwned`', 'line\nbreak\u202e'];
+    journal.options = [
+      ...['--selection', '"; rm -rf ~; "', '$(touch pwned)', '`touch pwned`', 'line\nbreak\u202e', './x.sh', 'a\\b'],
+      // PowerShell takes the typographic quotes for real ones.
+      ...['x\u201d; New-Item pwned; \u201c', '\u201e; New-Item pwned; \u201e', '\u2018; New-Item pwned; \u2019', '\u{1f600}'],
+    ];
     write(dir, JOURNAL_PATH, JSON.stringify(journal));
     const { code, err } = await upgrade([dir]);
     expect(code).toBe(1);
     const options = err.split('\n').filter((line) => line.startsWith('  '));
-    // Still JSON strings, but with no character that ends the quotes or starts a substitution in a shell.
-    expect(options.map((line) => JSON.parse(line))).toEqual(journal.options);
-    for (const line of options) expect(line).toMatch(/^ {2}"[^"$`\u202e]*"$/);
+    expect(options.map((line) => JSON.parse(line.replace(/^ {2}# /, '')))).toEqual(journal.options);
+    // A comment in sh and PowerShell, printable ASCII only, and nothing in it ends the quotes or starts a substitution.
+    for (const line of options) expect(line).toMatch(/^ {2}# "[ !#%-_a-~]*"$/);
   });
 
   it('refuses a --base-ref that is not the recorded original generation', async () => {
@@ -323,7 +349,7 @@ describe('fb upgrade that fails half-way (plan z2b)', { timeout: 120_000 }, () =
       write(dir, JOURNAL_PATH, JSON.stringify(journal));
       const next = await upgrade([dir, '--add', 'datafaker']);
       expect(next.code, next.err).toBe(code);
-      expect(next.out).toContain('already complete');
+      expect(next.out).toMatch(/\.fb-upgrade\.json.*deleted/);
       expect(existsSync(at(dir, JOURNAL_PATH))).toBe(false);
       expect(read(dir, STAMP)).toContain('datafaker');
     }
@@ -378,12 +404,7 @@ describe('fb upgrade that fails half-way (plan z2b)', { timeout: 120_000 }, () =
     expect(err).not.toContain('--force');
 
     const inGit = copy(pristine);
-    const git = (...args: string[]) =>
-      execFileSync(
-        'git',
-        ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', ...args],
-        { cwd: inGit, stdio: 'pipe' },
-      );
+    const git = (...args: string[]) => gitIn(inGit, ...args);
     git('init', '-q');
     git('add', '-A');
     git('commit', '-q', '-m', 'generated');
@@ -423,6 +444,7 @@ describe('fb upgrade that fails half-way with a BASE from git history (plan z2b)
     expect(other.code).toBe(1);
     expect(other.err).toContain(`git commit ${OLD}`);
     // No --base-ref: the journal names the commit.
+    const interrupted = read(dir, JOURNAL_PATH);
     const result = await upgrade([dir, ...GRADLE]);
     expect(result.code, result.err).toBe(0);
     expect(read(dir, 'UPGRADE.md')).toContain(`git commit ${OLD}`);
@@ -431,6 +453,11 @@ describe('fb upgrade that fails half-way with a BASE from git history (plan z2b)
     expect(existsSync(at(dir, 'settings.gradle.kts'))).toBe(true);
     expect(existsSync(at(dir, 'pom.xml'))).toBe(false);
     expect(existsSync(at(dir, JOURNAL_PATH))).toBe(false);
+    // The journal left over: OLD does not reproduce the new stamp, but the upgrade is complete and nothing is unresolved.
+    leaveJournal(dir, interrupted);
+    const complete = await upgrade([dir, ...GRADLE, '--base-ref', OLD]);
+    expect(complete.code, complete.out).toBe(0);
+    expect(complete.out).toContain('already complete');
   });
 });
 
@@ -445,22 +472,26 @@ describe('applyActions (plan z2b)', () => {
     return dir;
   }
 
-  const TMP = '.fb-upgrade-tmp';
+  const id = '0123456789abcdef';
+  const TMP = `.fb-upgrade-${id}.tmp`;
+  const JOURNAL_TMP = `${JOURNAL_PATH}.fb-upgrade-tmp`;
 
   it('replaces the stamp last and removes the journal; a stale temporary journal does not matter', async () => {
     const dir = root('apply-ok');
-    writeFileSync(join(dir, `${JOURNAL_PATH}${TMP}`), 'cut sho');
-    writeFileSync(join(dir, 'z.txt.fb-tmp'), 'a file of the user');
-    await applyActions(dir, { actions: [z], stamp, journal });
-    expect(readdirSync(dir).sort()).toEqual([STAMP, 'z.txt', 'z.txt.fb-tmp']);
+    writeFileSync(join(dir, JOURNAL_TMP), 'cut sho');
+    writeFileSync(join(dir, 'z.txt.fb-upgrade-tmp'), 'a file of the user');
+    await applyActions(dir, { actions: [z], stamp, journal, id });
+    expect(readdirSync(dir).sort()).toEqual([STAMP, 'z.txt', 'z.txt.fb-upgrade-tmp']);
     expect(read(dir, STAMP)).toBe('new\n');
   });
 
   it('resuming removes the temporary files of the interrupted run', async () => {
     const dir = root('apply-stale');
     for (const path of [STAMP, 'z.txt', 'other.txt']) writeFileSync(join(dir, `${path}${TMP}`), 'cut sho');
-    await applyActions(dir, { actions: [z], stamp, journal, interrupted: ['z.txt', 'other.txt'] });
-    expect(readdirSync(dir).sort()).toEqual([STAMP, 'z.txt']);
+    const foreign = ['z.txt.fb-upgrade-tmp', 'other.txt.fb-upgrade-tmp', 'z.txt.fb-upgrade-fedcba9876543210.tmp'];
+    for (const path of foreign) writeFileSync(join(dir, path), 'a file of the user');
+    await applyActions(dir, { actions: [z], stamp, journal, id, previous: { id, paths: ['z.txt', 'other.txt', STAMP], unfinished: true } });
+    expect(readdirSync(dir).sort()).toEqual([STAMP, 'z.txt', ...foreign].sort());
   });
 
   it('otherwise a file or folder with a temporary name is not touched: fails before the first change and names it', async () => {
@@ -468,7 +499,7 @@ describe('applyActions (plan z2b)', () => {
       const dir = root(`apply-temp-${kind}`);
       if (kind === 'file') writeFileSync(join(dir, `z.txt${TMP}`), 'mine');
       else mkdirSync(join(dir, `z.txt${TMP}`));
-      await expect(applyActions(dir, { actions: [z], stamp, journal })).rejects.toThrow(/"z\.txt\.fb-upgrade-tmp".*Nothing was changed/s);
+      await expect(applyActions(dir, { actions: [z], stamp, journal, id })).rejects.toThrow(/"z\.txt\.fb-upgrade-0123456789abcdef\.tmp".*Nothing was changed/s);
       expect(readdirSync(dir).sort()).toEqual([STAMP, `z.txt${TMP}`]);
     }
   });
@@ -476,7 +507,7 @@ describe('applyActions (plan z2b)', () => {
   it('writes the journal before the first change and keeps it when a change fails', async () => {
     const dir = root('apply-journal');
     mkdirSync(join(dir, 'a.txt', 'in-the-way'), { recursive: true });
-    await expect(applyActions(dir, { actions: [{ ...z, path: 'a.txt' }, z], stamp, journal })).rejects.toThrow(/Could not write "a\.txt"/);
+    await expect(applyActions(dir, { actions: [{ ...z, path: 'a.txt' }, z], stamp, journal, id })).rejects.toThrow(/Could not write "a\.txt"/);
     expect(existsSync(join(dir, 'a.txt', 'in-the-way'))).toBe(true);
     expect(readdirSync(dir).sort()).toEqual([JOURNAL_PATH, 'a.txt', STAMP].sort());
     expect(read(dir, JOURNAL_PATH)).toBe(journal);
@@ -486,10 +517,10 @@ describe('applyActions (plan z2b)', () => {
   it('changes nothing when the journal cannot be written', async () => {
     const dir = root('apply-no-journal');
     mkdirSync(join(dir, JOURNAL_PATH, 'in-the-way'), { recursive: true });
-    await expect(applyActions(dir, { actions: [z], stamp, journal })).rejects.toThrow(/Nothing was changed/);
+    await expect(applyActions(dir, { actions: [z], stamp, journal, id })).rejects.toThrow(/Nothing was changed/);
     expect(readdirSync(dir).sort()).toEqual([JOURNAL_PATH, STAMP]);
     // While resuming, "nothing was changed" would be wrong: the project is half upgraded.
-    const resumed = applyActions(dir, { actions: [z], stamp, journal, interrupted: [] });
+    const resumed = applyActions(dir, { actions: [z], stamp, journal, id, previous: { id, paths: [], unfinished: true } });
     await expect(resumed).rejects.toThrow(/still half upgraded.*keep \.fb-upgrade\.json/s);
     await expect(resumed).rejects.not.toThrow(/Nothing was changed/);
   });
@@ -498,13 +529,13 @@ describe('applyActions (plan z2b)', () => {
     const dir = root('apply-count');
     mkdirSync(join(dir, 'b.txt', 'in-the-way'), { recursive: true });
     const blocked = { ...z, path: 'b.txt' };
-    await expect(applyActions(dir, { actions: [blocked, z], stamp, journal })).rejects.toMatchObject({ applied: 0 });
-    await expect(applyActions(dir, { actions: [z, blocked], stamp, journal, interrupted: [] })).rejects.toMatchObject({ applied: 1 });
+    await expect(applyActions(dir, { actions: [blocked, z], stamp, journal, id })).rejects.toMatchObject({ applied: 0 });
+    await expect(applyActions(dir, { actions: [z, blocked], stamp, journal, id, previous: { id, paths: [], unfinished: true } })).rejects.toMatchObject({ applied: 1 });
   });
 
   it('checks every target, the stamp included, before the first change', async () => {
     const dir = root('apply-check');
-    await expect(applyActions(dir, { actions: [z], stamp: { ...stamp, path: '../x' }, journal })).rejects.toThrow(/Unsafe/);
+    await expect(applyActions(dir, { actions: [z], stamp: { ...stamp, path: '../x' }, journal, id })).rejects.toThrow(/Unsafe/);
     expect(readdirSync(dir)).toEqual([STAMP]);
   });
 
@@ -516,7 +547,7 @@ describe('applyActions (plan z2b)', () => {
       const before = snapshot(dir);
       chmodSync(join(dir, path), 0o444);
       try {
-        const run = applyActions(dir, { actions: [{ kind: 'delete', path: 'gone.txt' }, z], stamp, journal });
+        const run = applyActions(dir, { actions: [{ kind: 'delete', path: 'gone.txt' }, z], stamp, journal, id });
         await expect(run, path).rejects.toThrow(new RegExp(`read-only.*"${path.replace('.', '\\.')}".*Nothing was changed`, 's'));
         expect(snapshot(dir)).toEqual(before);
       } finally {
@@ -606,5 +637,283 @@ describe('fb upgrade again while something is unresolved (plan z2b)', { timeout:
     write(dir, 'mvnw.cmd', `<<<<<<< yours\n${read(dir, 'mvnw.cmd')}`);
     expect((await upgrade([dir, ...GRADLE])).code).toBe(3);
     expect(read(dir, 'UPGRADE.md')).toMatch(/## Conflicts[^\n]*\n[\s\S]*`mvnw\.cmd`/);
+  });
+});
+
+describe('fb upgrade and a journal of a finished upgrade (plan z2b)', { timeout: 120_000 }, () => {
+  // Not in the new generation any more, so only the journal remembers the conflict.
+  const marked = () => {
+    const dir = copy(pristine);
+    write(dir, 'mvnw.cmd', `<<<<<<< yours\n${read(dir, 'mvnw.cmd')}`);
+    return dir;
+  };
+
+  it('the same command exits 3 while markers are left, 0 once they are gone; --dry-run agrees', async () => {
+    const dir = marked();
+    await finishedWithJournal(dir, 3);
+    const journal = read(dir, JOURNAL_PATH);
+    const { id } = JSON.parse(journal);
+    const before = snapshot(dir);
+    expect((await upgrade([dir, ...GRADLE, '--dry-run'])).code).toBe(3);
+    expect(snapshot(dir)).toEqual(before);
+    // Temporary files of that run go with the journal; other files with such names do not.
+    for (const path of ['pom.xml', 'gradlew', STAMP]) write(dir, `${path}.fb-upgrade-${id}.tmp`, 'cut sho');
+    write(dir, 'gradlew.fb-upgrade-tmp', 'mine');
+    const complete = await upgrade([dir, ...GRADLE]);
+    expect(complete.code).toBe(3);
+    expect(complete.out).toContain('already complete');
+    expect(complete.out).toContain('mvnw.cmd');
+    const { [JOURNAL_PATH]: _journal, ...rest } = before;
+    expect(snapshot(dir)).toEqual({ ...rest, 'gradlew.fb-upgrade-tmp': Buffer.from('mine').toString('base64') });
+
+    write(dir, 'mvnw.cmd', read(dir, 'mvnw.cmd').replace('<<<<<<< yours\n', ''));
+    write(dir, JOURNAL_PATH, journal);
+    expect((await upgrade([dir, ...GRADLE])).code).toBe(0);
+    expect(existsSync(at(dir, JOURNAL_PATH))).toBe(false);
+  });
+
+  it('the same command exits 3 while a .fb-new file differs, 0 once it equals the file', async () => {
+    const dir = copy(pristine);
+    write(dir, 'build.gradle.kts', '// our own file\n');
+    await finishedWithJournal(dir, 3);
+    const journal = read(dir, JOURNAL_PATH);
+    expect((await upgrade([dir, ...GRADLE])).code).toBe(3);
+    write(dir, JOURNAL_PATH, journal);
+    write(dir, 'build.gradle.kts', read(dir, 'build.gradle.kts.fb-new'));
+    expect((await upgrade([dir, ...GRADLE])).code).toBe(0);
+  });
+
+  it('exits 0 when nothing is unresolved, also with a --base-ref that a new run could not merge with', async () => {
+    const dir = copy(pristine);
+    write(dir, 'README.md', `${read(dir, 'README.md')}\nOur note.\n`);
+    await finishedWithJournal(dir, 0);
+    const { repo, side } = fakeRepo('fake-complete', '9999.01.01');
+    const result = await upgrade([dir, ...GRADLE, '--base-ref', side, ...CATALOG], repo);
+    expect(result.code, result.out).toBe(0);
+    expect(result.out).toContain('already complete');
+  });
+
+  it('a different command that is refused changes nothing: the journal stays', async () => {
+    const other = ['--add', 'datafaker'];
+    const refused: Record<string, (dir: string) => string[]> = {
+      'read-only target': (dir) => (chmodSync(at(dir, 'README.md'), 0o444), other),
+      'a folder in the way': (dir) => (mkdirSync(at(dir, `${JOURNAL_PATH}.fb-upgrade-tmp`)), other),
+      'bogus --base-ref': () => [...other, '--base-ref', 'no-such-ref'],
+      'bogus --base-ref, files edited since': (dir) => (write(dir, 'settings.gradle.kts', '// edit\n'), [...GRADLE, '--base-ref', 'no-such-ref']),
+      'dirty git tree': (dir) => (gitIn(dir, 'init', '-q'), other),
+      'dry run': () => [...other, '--dry-run'],
+    };
+    const start = copy(pristine);
+    await finishedWithJournal(start, 0);
+    for (const [name, prepare] of Object.entries(refused)) {
+      if (name === 'read-only target' && process.getuid?.() === 0) continue;
+      const dir = copy(start);
+      const args = prepare(dir);
+      const before = snapshot(dir);
+      const report = read(dir, 'UPGRADE.md');
+      const code = await upgrade([dir, ...args]).then((result) => result.code, () => 1);
+      expect(code, name).toBe(name === 'dry run' ? 0 : 1);
+      expect(existsSync(at(dir, JOURNAL_PATH)), name).toBe(true);
+      expect(snapshot(dir), name).toEqual(before);
+      expect(read(dir, 'UPGRADE.md'), name).toBe(report);
+      if (name === 'read-only target') chmodSync(at(dir, 'README.md'), 0o644);
+    }
+  });
+
+  it('a different command that succeeds still names the conflict only the journal knew, also when it is interrupted', async () => {
+    const start = marked();
+    await finishedWithJournal(start, 3);
+    const blocked = 'api-tests/src/test/java/com/example/apionly/tests/data/DatafakerExampleTest.java';
+    for (const interrupted of [false, true]) {
+      const dir = copy(start);
+      if (interrupted) {
+        mkdirSync(at(dir, blocked), { recursive: true });
+        await expect(upgrade([dir, '--add', 'datafaker'])).rejects.toThrow(/Could not write/);
+        rmSync(at(dir, blocked), { recursive: true });
+      }
+      const result = await upgrade([dir, '--add', 'datafaker']);
+      expect(result.code, result.err).toBe(3);
+      expect(existsSync(at(dir, JOURNAL_PATH))).toBe(false);
+      expect(read(dir, 'UPGRADE.md')).toMatch(/## Conflicts[^\n]*\n[\s\S]*`mvnw\.cmd` \(1 conflict/);
+      if (!interrupted) expect(result.out).toMatch(/\.fb-upgrade\.json.*deleted/);
+    }
+    // Resolved in the meantime: not carried on.
+    write(start, 'mvnw.cmd', read(start, 'mvnw.cmd').replace('<<<<<<< yours\n', ''));
+    expect((await upgrade([start, '--add', 'datafaker'])).code).toBe(0);
+  });
+});
+
+const CATALOG = ['--catalog', join(REPO, 'catalog', 'java'), '--templates', join(REPO, 'templates', 'java')];
+
+/** A git repository whose `fb generate` only leaves a file `executed`; `side` is a commit outside the first-parent history. */
+function fakeRepo(name: string, catalogVersion: string) {
+  const repo = join(tmp, name);
+  const executed = join(tmp, `${name}-executed`);
+  const put = (path: string, text: string) => {
+    mkdirSync(join(at(repo, path), '..'), { recursive: true });
+    write(repo, path, text);
+  };
+  for (const pkg of ['engine', 'generator', 'cli']) put(`packages/${pkg}/package.json`, '{"type":"module"}\n');
+  put('packages/cli/src/main.ts', `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(executed)}, '');\nprocess.exit(1);\n`);
+  put('catalog/java/catalog.json', JSON.stringify({ catalogVersion }));
+  put('templates/java/x.txt', 'x\n');
+  gitIn(repo, 'init', '-q');
+  gitIn(repo, 'add', '-A');
+  gitIn(repo, 'commit', '-q', '-m', 'main');
+  const main = gitIn(repo, 'rev-parse', 'HEAD');
+  gitIn(repo, 'checkout', '-q', '--detach');
+  gitIn(repo, 'commit', '-q', '--allow-empty', '-m', 'side');
+  const side = gitIn(repo, 'rev-parse', 'HEAD');
+  gitIn(repo, 'checkout', '-q', '--detach', main);
+  // git prints the long form of a Windows path; the temporary folder may come in the 8.3 form.
+  return { repo: realpathSync.native(repo), main, side, executed };
+}
+
+describe('fb upgrade: what a journal may decide (plan z2b)', { timeout: 120_000 }, () => {
+  it('an interrupted two-way upgrade goes on with the same --base-ref, and without it', async () => {
+    const start = copy(pristine);
+    write(start, STAMP, `${JSON.stringify({ ...JSON.parse(read(start, STAMP)), catalogVersion: '2026.01.01' }, null, 2)}\n`);
+    const { repo, main, side } = fakeRepo('fake-two-way', '2026.01.01');
+    const args = [...GRADLE, ...CATALOG];
+    const run2 = (dir: string, ...more: string[]) => upgrade([dir, ...args, ...more], repo);
+    const full = copy(start);
+    const { code } = await run2(full, '--base-ref', main);
+    mkdirSync(at(start, GRADLEW));
+    await expect(run2(start, '--base-ref', main)).rejects.toThrow(/Could not write "gradlew"/);
+    rmSync(at(start, GRADLEW), { recursive: true });
+    const journal = JSON.parse(read(start, JOURNAL_PATH));
+    expect(journal.base.kind).toBe('none');
+
+    const before = snapshot(start);
+    expect((await run2(start, '--base-ref', main, '--dry-run')).code).toBe(code);
+    const refused = await run2(start, '--base-ref', side);
+    expect(refused.code).toBe(1);
+    expect(refused.err).toContain('none (two-way mode)');
+    expect(snapshot(start)).toEqual(before);
+    for (const more of [['--base-ref', main], []]) {
+      const dir = copy(start);
+      const result = await run2(dir, ...more);
+      expect(result.code, result.err).toBe(code);
+      expect(snapshot(dir)).toEqual(snapshot(full));
+    }
+    expect(journal.baseRef).toBe(main);
+  });
+
+  it('does not run the generator of a commit the search would not find, unless --base-ref names it', async () => {
+    const dir = copy(pristine);
+    await failOnce(dir, GRADLE, GRADLEW);
+    const journal = JSON.parse(read(dir, JOURNAL_PATH));
+    const version = JSON.parse(read(dir, STAMP)).catalogVersion;
+    const { repo, main, side, executed } = fakeRepo('fake-commit', version);
+    const other = fakeRepo('fake-other-version', '2026.01.01');
+    // The recorded ref alone is not enough: the journal may be made up, and a ref may have moved.
+    const point = (commit: string) => write(dir, JOURNAL_PATH, JSON.stringify({ ...journal, base: { kind: 'commit', commit }, baseRef: 'HEAD' }));
+    for (const [r, commit] of [[repo, side], [other.repo, other.main]] as const) {
+      point(commit);
+      const before = snapshot(dir);
+      for (const more of [[], ['--dry-run'], ...(r === repo ? [['--base-ref', 'HEAD']] : [])]) {
+        const result = await upgrade([dir, ...GRADLE, ...CATALOG, ...more], r);
+        expect(result.code).toBe(1);
+        expect(result.err).toContain(`--base-ref ${commit}`);
+      }
+      expect(snapshot(dir)).toEqual(before);
+    }
+    expect(existsSync(executed)).toBe(false);
+    expect(existsSync(other.executed)).toBe(false);
+    point(side);
+    await expect(upgrade([dir, ...GRADLE, ...CATALOG, '--base-ref', side], repo)).rejects.toThrow(/Cannot resume/);
+    expect(existsSync(executed)).toBe(true);
+    rmSync(executed);
+    point(main);
+    await expect(upgrade([dir, ...GRADLE, ...CATALOG], repo)).rejects.toThrow(/Cannot resume/);
+    expect(existsSync(executed)).toBe(true);
+  });
+
+  const isDamaged = async (dir: string, label: string, journal: unknown) => {
+    write(dir, JOURNAL_PATH, JSON.stringify(journal));
+    const before = snapshot(dir);
+    for (const more of [[], ['--dry-run']]) {
+      const result = await upgrade([dir, ...GRADLE, ...more]);
+      expect(result.code, label).toBe(1);
+      expect(result.err, label).toContain('Nothing was changed');
+      expect(result.err, label).toMatch(/Restore the project.*delete \.fb-upgrade\.json/s);
+      expect(snapshot(dir), label).toEqual(before);
+    }
+  };
+
+  it('refuses a journal whose hashes are not those of the files this upgrade writes', async () => {
+    const dir = copy(pristine);
+    write(dir, 'README.md', `${read(dir, 'README.md')}\nOur note.\n`);
+    await failOnce(dir, GRADLE, GRADLEW);
+    const good = JSON.parse(read(dir, JOURNAL_PATH));
+    const onDisk = (path: string) => (existsSync(at(dir, path)) ? contentHash(new Uint8Array(readFileSync(at(dir, path)))) : null);
+    type Change = { path: string; before: string | null; after: string | null; original?: string };
+    const edit = (fn: (change: Change) => Change) => ({ ...good, changes: good.changes.map(fn) });
+    const only = (path: string, more: Partial<Change>) => edit((c) => (c.path === path ? { ...c, ...more } : c));
+    await isDamaged(dir, 'after = what is on disk', edit((c) => ({ ...c, after: onDisk(c.path) })));
+    await isDamaged(dir, 'one missing file as done', only('settings.gradle.kts', { after: null }));
+    await isDamaged(dir, 'one missing file as deleted', only('settings.gradle.kts', { before: 'f'.repeat(64), after: null }));
+    expect(good.changes.find((c: Change) => c.path === 'README.md').original).toContain('Our note.');
+    await isDamaged(dir, 'a merge of another text', only('README.md', { before: sha('x\n'), original: 'x\n' }));
+    await isDamaged(dir, 'a merge of a text without its hash', only('README.md', { original: 'x\n' }));
+    write(dir, JOURNAL_PATH, JSON.stringify(good));
+    expect((await upgrade([dir, ...GRADLE])).code).toBe(0);
+  });
+
+  it('refuses a journal with a path that leads out of the project, or with fields of a wrong type', async () => {
+    const dir = copy(pristine);
+    await failOnce(dir, GRADLE, GRADLEW);
+    const good = JSON.parse(read(dir, JOURNAL_PATH));
+    const outside = join(tmp, 'outside');
+    mkdirSync(outside);
+    writeFileSync(join(outside, 'x'), 'keep');
+    symlinkSync(outside, at(dir, 'link'), 'junction');
+    // Windows drops the dots and spaces at the end of a name, so these two mean `..` there.
+    for (const path of ['link/x', ...(process.platform === 'win32' ? ['.. /outside/x', '.../outside/x'] : [])]) {
+      await isDamaged(dir, path, { ...good, changes: [...good.changes, { path, before: null, after: null }] });
+      await isDamaged(dir, path, { ...good, entries: [...good.entries, { path, status: 'conflict', conflicts: 1 }] });
+    }
+    expect(readFileSync(join(outside, 'x'), 'utf8')).toBe('keep');
+
+    const entry = (more: object) => ({ ...good, entries: [{ path: 'a', status: 'conflict', ...more }, ...good.entries] });
+    const cases: Record<string, unknown> = {
+      conflicts: entry({ conflicts: '1\n- forged' }),
+      'conflicts below 1': entry({ conflicts: 0.5 }),
+      changedSince: entry({ changedSince: 'yes' }),
+      sideFile: entry({ sideFile: 'b.fb-new' }),
+      'sideFile with a status that needs nothing': entry({ status: 'current', sideFile: 'a.fb-new' }),
+      'path with a line break': entry({ path: 'a\n- forged' }),
+      baseRef: { ...good, baseRef: 1 },
+      'base.reason': { ...good, base: { kind: 'none', reason: 1 }, baseTree: null },
+      'base.reason with a line break': { ...good, base: { kind: 'none', reason: 'x\n# forged' }, baseTree: null },
+      'short commit': { ...good, base: { kind: 'commit', commit: 'abcdef0' } },
+      original: { ...good, changes: [{ ...good.changes[0], original: 1 }] },
+      'no id': { ...good, id: undefined },
+      'id with a path': { ...good, id: '../../../../../a' },
+      'upper-case id': { ...good, id: 'ABCDEF0123456789' },
+    };
+    for (const [label, journal] of Object.entries(cases)) await isDamaged(dir, label, journal);
+  });
+
+  it('resuming removes the temporary files of that run only', async () => {
+    const dir = copy(pristine);
+    await failOnce(dir, GRADLE, GRADLEW);
+    const { id } = JSON.parse(read(dir, JOURNAL_PATH));
+    const paths = ['README.md', 'pom.xml', 'settings.gradle.kts', STAMP];
+    for (const path of paths) {
+      write(dir, `${path}.fb-upgrade-tmp`, 'mine');
+      write(dir, `${path}.fb-upgrade-${id}.tmp`, 'cut sho');
+    }
+    expect((await upgrade([dir, ...GRADLE])).code).toBe(0);
+    for (const path of paths) {
+      expect(read(dir, `${path}.fb-upgrade-tmp`)).toBe('mine');
+      expect(existsSync(at(dir, `${path}.fb-upgrade-${id}.tmp`))).toBe(false);
+    }
+    expect(id).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it('a path below a file is missing, not an error', async () => {
+    const dir = copy(pristine);
+    expect(await safeTarget(dir, 'README.md/x/y')).toBe(at(dir, 'README.md/x/y'));
   });
 });

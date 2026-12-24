@@ -132,7 +132,7 @@ const lines = (text: string) => normalizeText(text).split('\n');
  * one forgotten line counts); 0 when `generated` has such lines itself. A rule on the text alone: a file that has such
  * a line on purpose counts too.
  */
-function unresolvedConflicts(disk: Content, generated: Content | undefined): number {
+export function unresolvedConflicts(disk: Content, generated: Content | undefined): number {
   const { open, close } = conflictMarkers();
   const count = (content: Content | undefined) => {
     const text = content === undefined ? null : decodeText(content);
