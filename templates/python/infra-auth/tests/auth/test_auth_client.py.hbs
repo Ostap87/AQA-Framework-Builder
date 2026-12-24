@@ -2,11 +2,13 @@
 """The token client against the in-process OIDC stub (oidc_stub.py): no identity provider and no network."""
 
 import os
+import re
 import subprocess  # nosec B404  # runs pytest itself on a generated test file, no shell
 import sys
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -47,6 +49,9 @@ USER_INFO_PASSWORD = "user-info-password-of-the-leak-check"  # nosec B105  # a f
 USER_INFO_LEAK_TESTS = """
 import os
 from collections import deque
+from types import SimpleNamespace
+
+import requests
 
 {{pyImport py.packages.core ".auth.auth_client" "AuthClient, AuthSettings"}}
 
@@ -95,6 +100,51 @@ def test_compares_user_info_without_a_scheme():
 
 def test_compares_a_deque_with_a_url():
     assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])
+
+
+def discover(monkeypatch, key, form):
+    # The document is built in the fake requests.get, which returns before the failure: no frame of the test holds it.
+    def get(url, **_):
+        issuer = url.removesuffix("/.well-known/openid-configuration")
+        document = {"issuer": issuer, "token_endpoint": issuer + "/token"}
+        document[key] = form.format(url=os.environ["LEAK_CHECK_URL"], password=os.environ["LEAK_CHECK_PASSWORD"])
+        return SimpleNamespace(status_code=200, json=lambda: document)
+
+    monkeypatch.setattr(requests, "get", get)
+    AuthClient(AuthSettings(issuer="https://idp.example.com", client_id="stub-client")).access_token()
+
+
+def test_a_discovered_userinfo_endpoint_with_user_info(monkeypatch):
+    discover(monkeypatch, "userinfo_endpoint", "{url}/userinfo")
+
+
+def test_a_discovered_userinfo_endpoint_with_an_at_in_its_query(monkeypatch):
+    discover(monkeypatch, "userinfo_endpoint", "https://idp.example.com/userinfo?x={password}@evil")
+
+
+def test_a_discovered_token_endpoint_with_user_info(monkeypatch):
+    discover(monkeypatch, "token_endpoint", "{url}/token")
+
+
+def test_a_discovery_document_of_an_issuer_with_user_info(monkeypatch):
+    discover(monkeypatch, "issuer", "{url}")
+
+
+def test_a_token_url_with_a_key_in_its_query_answered_401(monkeypatch):
+    # A query may carry a key (RFC 6749 allows a query): the token request fails, and no frame shows the URL.
+    def send(adapter, request, **_):
+        response = requests.Response()
+        response.status_code = 401
+        response._content = b'{"error": "invalid_client"}'
+        response.headers["Content-Type"] = "application/json"
+        response.request, response.url = request, request.url
+        return response
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
+    # No local of this frame holds the URL; the settings mask its query.
+    AuthClient(
+        AuthSettings(token_url="https://idp.example.com/token?code=" + os.environ["LEAK_CHECK_PASSWORD"], client_id="c")
+    ).access_token()
 """
 
 
@@ -185,6 +235,11 @@ def test_a_secret_is_sent_only_over_https_or_to_localhost(oidc_stub: OidcStub) -
     ):
         with pytest.raises(AuthError, match=r"must be an https URL \(http only to localhost, or with AUTH_ALLOW_HTTP"):
             AuthClient(settings).access_token()
+    # A key in the query of the token URL (?code=...) is not shown: the URL only up to its path.
+    with_key = AuthSettings(token_url="http://idp.example.com/token?code=stub-password", client_id=STUB_CLIENT_ID)  # nosec B106  # a token URL, not a token
+    with pytest.raises(AuthError, match=r"\(http://idp\.example\.com/token\?\*\*\*\) must be an https URL") as error:
+        AuthClient(with_key).access_token()
+    assert "stub-password" not in str(error.value)
     assert oidc_stub.token_requests == []
 
 
@@ -217,18 +272,25 @@ def test_a_placeholder_in_the_client_id_scope_or_audience_is_never_sent(oidc_stu
         "http://user:stub-password@127.0.0.1",
         "http://user:12/stub-password@127.0.0.1",
         "http://user:12#stub-password@127.0.0.1",
+        "http://user:12?stub-password@127.0.0.1",
+        "http://user:12/realms?stub-password@127.0.0.1",
         "http://local host",
         "http://127.0.0.1/\t",
     ],
 )
 def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub: OidcStub, issuer: str) -> None:
     # urllib.parse reads 127.0.0.1 in the first one, urllib3 (which sends the request) evil.example; a password with a
-    # / or # ends the authority early (host user, port 12), so an @ in the path or the fragment is refused too.
-    refused = r"the issuer \(AUTH_ISSUER\) must be a plain URL, without user info, an @ in its path or fragment"
-    with pytest.raises(AuthError, match=refused) as error:
-        AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
-    shown = "stub-password" in str(error.value)
-    assert not shown, "the URL with its user info is in the message"
+    # / ? or # ends the authority early (host user, port 12), so an @ after the host is refused too, in the token URL
+    # as well (it may have a query, but not one with an @: a literal @ goes as %40).
+    plain = r"must be a plain URL, without user info, an @ after its host \(percent-encode a literal @ as %40\)"
+    for settings, what in (
+        (AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID), r"the issuer \(AUTH_ISSUER\)"),
+        (AuthSettings(token_url=issuer, client_id=STUB_CLIENT_ID), r"the token URL \(AUTH_TOKEN_URL\)"),
+    ):
+        with pytest.raises(AuthError, match=f"{what} {plain}") as error:
+            AuthClient(settings).access_token()
+        shown = "stub-password" in str(error.value) or "stub-password" in repr(settings)
+        assert not shown, "the URL with its user info is in the message or in the repr of the settings"
     assert oidc_stub.token_requests == []
 
 
@@ -237,16 +299,14 @@ def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub:
     "issuer",
     [
         "http://127.0.0.1/realms/aqa?stub-password",
-        "http://user:12?stub-password@127.0.0.1",
-        "http://user:12/realms?stub-password@127.0.0.1",
         "https://idp.example.com/realms/aqa#frag",
         "https://idp.example.com/realms/aqa#a?stub-password",
     ],
 )
 def test_an_issuer_with_a_query_or_fragment_is_refused(issuer: str) -> None:
     # An issuer has no query or fragment (OpenID Connect Discovery 1.0, section 3); a password that looks like a port,
-    # then a ?, reads as a query of host user, so neither the message nor the repr of the settings shows the URL. The
-    # check runs before any request: the message is the evidence.
+    # then a ?, reads as a query of host user (with an @ after it, see the test above), so neither the message nor the
+    # repr of the settings shows the URL. The check runs before any request: the message is the evidence.
     refused = r"the issuer \(AUTH_ISSUER\) must be a URL without a query \(\?\) or fragment \(#\)"
     with pytest.raises(AuthError, match=refused) as error:
         AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
@@ -256,24 +316,36 @@ def test_an_issuer_with_a_query_or_fragment_is_refused(issuer: str) -> None:
 
 @pytest.mark.smoke
 def test_the_token_url_may_have_a_query() -> None:
-    # RFC 6749, section 3.2: the token endpoint may have a query; repr() keeps an @ in it.
-    url = "https://idp.example.com/token?tenant=me@corp.example"
+    # RFC 6749, section 3.2: the token endpoint may have a query; a literal @ in it goes percent-encoded (%40) and is
+    # sent as it is, a bare @ is refused without the URL: `https://svc:12?pw@idp` reads as host svc. The repr of the
+    # settings masks the query, which can carry a key (?code=...).
+    url = "https://idp.example.com/token?tenant=me%40corp.example"
     assert AuthClient(AuthSettings(token_url=url)).token_endpoint() == url
-    assert f"token_url='{url}'" in repr(AuthSettings(token_url=url))
+    assert "token_url='https://idp.example.com/token?***'" in repr(AuthSettings(token_url=url))
+    assert "tenant" not in repr(AuthSettings(token_url=url))
+    bare = "https://idp.example.com/token?tenant=me@stub-password.example"
+    with pytest.raises(AuthError, match=r"\(percent-encode a literal @ as %40\)") as error:
+        AuthClient(AuthSettings(token_url=bare)).token_endpoint()
+    assert "stub-password" not in str(error.value)
+    assert "token_url='https://***'" in repr(AuthSettings(token_url=bare))
 
 
 @pytest.mark.smoke
 @pytest.mark.parametrize(
-    "url", ["https://idp.example.com/token#frag", "https://idp.example.com/token?tenant=me#stub-password"]
+    ("url", "shown"),
+    [
+        ("https://idp.example.com/token#frag", "https://idp.example.com/token#***"),
+        ("https://idp.example.com/token?tenant=me#stub-password", "https://idp.example.com/token?***"),
+    ],
 )
-def test_a_token_url_with_a_fragment_is_refused(url: str) -> None:
-    # RFC 6749, section 3.2: the token endpoint has no fragment, even with a query; neither the message nor the repr
-    # of the settings shows the URL.
+def test_a_token_url_with_a_fragment_is_refused(url: str, shown: str) -> None:
+    # RFC 6749, section 3.2: the token endpoint has no fragment, even with a query; the message does not show the URL,
+    # the repr of the settings only up to its path.
     refused = r"the token URL \(AUTH_TOKEN_URL\) must be a URL without a fragment \(#\)\.$"
     with pytest.raises(AuthError, match=refused) as error:
         AuthClient(AuthSettings(token_url=url)).token_endpoint()
     assert url not in str(error.value), "the URL is in the message"
-    assert "token_url='https://***'" in repr(AuthSettings(token_url=url))
+    assert f"token_url='{shown}'" in repr(AuthSettings(token_url=url))
 
 
 @pytest.mark.smoke
@@ -284,14 +356,13 @@ def test_http_to_another_host_is_allowed_with_the_opt_in() -> None:
 
 
 @pytest.mark.smoke
-def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: OidcStub) -> None:
-    # A password that looks like a port, then a ?, reads as a query (`https://u:12?pw@idp`): the errors of the token
-    # endpoint show only the scheme of such a URL.
+def test_an_error_of_a_token_url_with_a_query_masks_the_query(oidc_stub: OidcStub) -> None:
+    # A query can carry a key (?code=...): the errors of the token endpoint show the URL only up to its path.
     client = AuthClient(
         stub_settings(oidc_stub, token_url=f"{oidc_stub.issuer}/token?tenant=stub-password", client_secret="wrong")  # nosec B106  # test values of the stub, not credentials
     )
 
-    masked = r"the token endpoint http://\*\*\* answered HTTP 401 \(invalid_client"
+    masked = rf"the token endpoint {re.escape(oidc_stub.issuer)}/token\?\*\*\* answered HTTP 401 \(invalid_client"
     with pytest.raises(AuthError, match=masked) as error:
         client.access_token()
     assert "stub-password" not in str(error.value)
@@ -310,16 +381,18 @@ def test_an_error_of_a_token_url_with_a_query_shows_only_its_scheme(oidc_stub: O
         ("tester:stub-password@idp.example.com:8443", "***"),
         ("https://idp.example.com/me@corp.example#a@b", "https://***"),
         ("https://idp.example.com/x?email=me@corp.example", "https://***"),
-        ("https://idp.example.com/realms/aqa#frag", "https://***"),
+        ("https://idp.example.com/realms/aqa#frag", "https://idp.example.com/realms/aqa#***"),
+        ("https://idp.example.com/realms/aqa?code=stub-password", "https://idp.example.com/realms/aqa?***"),
         ("https://idp.example.com/realms/aqa", "https://idp.example.com/realms/aqa"),
     ],
 )
 def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:
-    # An issuer that is not plain (user info, also with a / ? or # in the password, an @ in the path or the fragment, a
-    # query or fragment, or no scheme) shows only its scheme; the token URL may have a query, but no fragment
-    # (test_the_token_url_may_have_a_query, test_a_token_url_with_a_fragment_is_refused).
+    # A URL that is not plain (user info, also with a / ? or # in the password, an @ in the path, the query or the
+    # fragment, or no scheme) shows only its scheme; a plain one is shown up to its path, its query or fragment masked
+    # (a key: ?code=...).
     assert f"issuer='{shown}'" in repr(AuthSettings(issuer=url))
-    assert "password" not in repr(AuthSettings(token_url=url))
+    assert f"token_url='{shown}'" in repr(AuthSettings(token_url=url))
+    assert "password" not in repr(AuthSettings(issuer=url, token_url=url))
 
 
 @pytest.mark.smoke
@@ -350,7 +423,8 @@ def test_the_hook_checks_a_long_text_with_many_colons_quickly() -> None:
 def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options: list[str]) -> None:
     # pytest prints the arguments of every frame of a traceback (--tb=long), the locals (-l) and both sides of a failed
     # assert and its diff of their fields: the settings mask the user info of their URLs, the hook of the token
-    # fixtures masks the diff, and the URL check leaves no frame that holds it.
+    # fixtures masks the diff, and the URL check, the check of the discovery document and a failed token request (a
+    # key in the query of the token URL) leave no frame that holds it.
     (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     (tmp_path / "test_user_info_leak_check.py").write_text(USER_INFO_LEAK_TESTS, encoding="utf-8")
     environment = {
@@ -371,8 +445,10 @@ def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options
     )
     output = run.stdout + run.stderr
 
-    assert "7 failed" in run.stdout, run.stdout[-2000:]
+    assert "12 failed" in run.stdout, run.stdout[-2000:]
     assert "must be a plain URL" in output, "The URL check did not stop the client."
+    assert "the userinfo endpoint of the discovery document must be a plain URL" in output, "Discovery did not stop."
+    assert "https://idp.example.com/token?*** answered HTTP 401 (invalid_client)" in output, "No token request failed."
     assert "issuer='https://***'" in output, "The failures do not show the masked settings."
     assert "or a URL with user info" in output, "The comparison of the settings keeps pytest's diff of their fields."
     leaked = USER_INFO_PASSWORD in output
@@ -422,17 +498,89 @@ def test_the_token_endpoint_of_the_discovery_document_follows_the_url_rules(
     oidc_stub: OidcStub, announced: str, refused: str
 ) -> None:
     # The same rules as AUTH_TOKEN_URL: a query is allowed, a fragment, user info or http to another host is not, and
-    # the check runs before the token request.
+    # the check runs when the document is read, before the token request.
     oidc_stub.token_endpoint = announced.format(issuer=oidc_stub.issuer)
     client = AuthClient(stub_settings(oidc_stub))
     if not refused:
         assert client.access_token() == "token-1"
         assert client.token_endpoint() == oidc_stub.token_endpoint
+        # discovery() returns a copy: a test that changes it does not change the endpoint of the client.
+        elsewhere = "http://u:stub-password@127.0.0.1/token"
+        client.discovery()["token_endpoint"] = elsewhere
+        assert client.token_endpoint() == oidc_stub.token_endpoint
         return
-    with pytest.raises(AuthError, match=f"the token endpoint of the discovery document {refused}") as error:
-        client.access_token()
-    assert "stub-password" not in str(error.value)
+    for call in (client.discovery, client.access_token):
+        with pytest.raises(AuthError, match=f"the token endpoint of the discovery document {refused}") as error:
+            call()
+        assert "stub-password" not in str(error.value)
     assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_the_token_endpoint_of_an_https_issuer_is_https(oidc_stub: OidcStub, monkeypatch: pytest.MonkeyPatch) -> None:
+    # AUTH_ALLOW_HTTP=1 and localhost are for an http test provider: the discovery document of an https issuer that
+    # announces http, to another host or to a local port, would send the credentials in clear text. The documents are
+    # served here (the stub has no TLS); the refused endpoints include the stub's, so a request would show there.
+    announced: dict[str, str] = {}
+
+    def discovery(url: str, **_: object) -> SimpleNamespace:
+        issuer = url.removesuffix("/.well-known/openid-configuration")
+        document = {"issuer": issuer, "token_endpoint": announced[issuer]}
+        return SimpleNamespace(status_code=200, json=lambda: document)
+
+    monkeypatch.setattr(requests, "get", discovery)
+    tls = "https://idp.example.test/realms/aqa"
+    refused = r"the token endpoint of the discovery document \(http://.*\) must be an https URL, as the issuer is"
+    for endpoint in (f"{oidc_stub.issuer}/token", "http://localhost:8180/token", "http://idp.example.test/token"):
+        announced[tls] = endpoint
+        client = AuthClient(stub_settings(oidc_stub, issuer=tls, allow_http=True))
+        for call in (client.discovery, client.access_token):
+            with pytest.raises(AuthError, match=refused):
+                call()
+    assert oidc_stub.token_requests == []
+    announced[tls] = "https://idp.example.test/token"
+    assert AuthClient(stub_settings(oidc_stub, issuer=tls)).token_endpoint() == "https://idp.example.test/token"
+    # An http issuer keeps its rules: http to localhost, or to another host with AUTH_ALLOW_HTTP=1.
+    plain = "http://idp.example.test/realms/aqa"
+    announced[plain] = "http://idp.example.test/token"
+    assert AuthClient(stub_settings(oidc_stub, issuer=plain, allow_http=True)).token_endpoint() == announced[plain]
+
+
+@pytest.mark.smoke
+def test_the_userinfo_endpoint_of_the_discovery_document_follows_the_url_rules(
+    oidc_stub: OidcStub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A test sends the bearer token to it: the rules of the token endpoint, https when the issuer is (also on localhost
+    # and with AUTH_ALLOW_HTTP=1); discovery() fails without the URL, before any token request.
+    announced: dict[str, object] = {}
+
+    def discovery(url: str, **_: object) -> SimpleNamespace:
+        issuer = url.removesuffix("/.well-known/openid-configuration")
+        document = {"issuer": issuer, "token_endpoint": f"{issuer}/token", "userinfo_endpoint": announced[issuer]}
+        return SimpleNamespace(status_code=200, json=lambda: document)
+
+    monkeypatch.setattr(requests, "get", discovery)
+    plain = "http://127.0.0.1:8180/realms/aqa"
+    tls = "https://idp.example.test/realms/aqa"
+    https = r"must be an https URL \(http only to localhost"
+    for issuer, userinfo, refused in (
+        (plain, "http://u:stub-password@127.0.0.1/me", r"must be a plain URL, without user info"),
+        (plain, "http://127.0.0.1/me?id=stub-password@corp", r"must be a plain URL, without user info"),
+        (plain, "http://127.0.0.1/me#stub-password", r"must be a URL without a fragment \(#\)\.$"),
+        (plain, "http://idp.example.com/me?stub-password", rf"\(http://idp\.example\.com/me\?\*\*\*\) {https}"),
+        (tls, "http://localhost:8180/me", r"\(http://localhost:8180/me\) must be an https URL, as the issuer is"),
+    ):
+        announced[issuer] = userinfo
+        with pytest.raises(AuthError, match=f"the userinfo endpoint of the discovery document {refused}") as error:
+            AuthClient(stub_settings(oidc_stub, issuer=issuer, allow_http=issuer == tls)).discovery()
+        assert "stub-password" not in str(error.value)
+    assert oidc_stub.token_requests == []
+    announced[tls] = "https://idp.example.test/userinfo"
+    assert AuthClient(stub_settings(oidc_stub, issuer=tls)).discovery().get("userinfo_endpoint") == announced[tls]
+    # A value that is no URL is left out, as when the document has none.
+    for missing in ("", None, 42):
+        announced[plain] = missing
+        assert "userinfo_endpoint" not in AuthClient(stub_settings(oidc_stub, issuer=plain)).discovery()
 
 
 @pytest.mark.smoke

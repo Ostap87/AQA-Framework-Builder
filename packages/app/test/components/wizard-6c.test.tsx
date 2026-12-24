@@ -41,7 +41,8 @@ describe('texts that depend on the selection (plan 6c)', () => {
 
   it('shows the catalog texts until the key option is selected, then its override', async () => {
     const { user } = renderWizard({ catalog });
-    await user.click(screen.getByRole('button', { name: /Learning mode/ }));
+    // A first visit has learning mode on (plan y4a), so the step explanation shows.
+    expect(screen.getByRole('button', { name: /Learning mode/ }).getAttribute('aria-pressed')).toBe('true');
     await openStep(user, /Assertions/);
     expect(screen.getByText('Hamcrest summary (en)')).toBeTruthy();
     expect(screen.getByText(learn.en)).toBeTruthy();
