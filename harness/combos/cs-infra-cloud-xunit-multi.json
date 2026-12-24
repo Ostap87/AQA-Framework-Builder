@@ -1,0 +1,74 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Infra Cloud Xunit Multi",
+    "artifactId": "cs-infra-cloud-xunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csinfracloudxunitmulti",
+    "version": "0.1.0",
+    "description": "Playwright on xUnit v3 in a framework library and test projects with the cloud identity providers, Azure Key Vault and Sauce Labs: no container",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [
+      "entra-id",
+      "auth0",
+      "okta",
+      "generic-oidc",
+      "azure-key-vault",
+      "sauce-labs-web"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 29,
+    "fullTestsMax": 29,
+    "fullRunExceedsSmoke": true
+  }
+}

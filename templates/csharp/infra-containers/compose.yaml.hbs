@@ -1,16 +1,67 @@
-# The tests: docker compose run --rm tests (smoke on the {{defaultEnv}} environment); another command after the service
-# name, e.g. docker compose run --rm tests dotnet test --no-build. The reports land in ./TestResults.
+# The tests: {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests (smoke on the {{defaultEnv}} environment); another command after the service
+# name, e.g. {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests dotnet test --no-build. The reports land in ./TestResults.
+{{#if has.playwrightServer}}
+# The Playwright server starts only when it is named: {{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright.
+{{/if}}
+{{#if cs.dockerTests}}
+# The Docker tests (Testcontainers) run on the host with dotnet test --filter {{cs.attrs.category}}=Docker, not in this container: it
+# has no container runtime of its own.
+{{/if}}
 services:
   tests:
     build: .
     init: true
-    # Chromium needs more shared memory than the default 64 MB.
-    ipc: host
+    # Chromium needs more shared memory than the default 64 MB; its own /dev/shm, not the IPC namespace of the host.
+    shm_size: 2g
     environment:
       # The image has Playwright's own browser only: a PW_CHANNEL of your shell (e.g. msedge) is cleared.
       - PW_CHANNEL=
       - ENV
       # Passed through from your shell when set; never write secrets into this file.
       - TEST_BASEURL
+{{#if has.playwrightServer}}
+      - PW_TEST_CONNECT_WS_ENDPOINT
+{{/if}}
+{{#if cs.cloudBrowsers}}
+      - CLOUD_BROWSER
+      - CLOUD_BUILD
+{{/if}}
+{{#if has.browserstackWeb}}
+      - BROWSERSTACK_USERNAME
+      - BROWSERSTACK_ACCESS_KEY
+      - BROWSERSTACK_BROWSER
+      - BROWSERSTACK_LOCAL
+{{/if}}
+{{#if has.sauceLabsWeb}}
+      - SAUCE_USERNAME
+      - SAUCE_ACCESS_KEY
+      - SAUCE_REGION
+      - SAUCE_TUNNEL_NAME
+{{/if}}
+{{#if has.testmuAiWeb}}
+      - LT_USERNAME
+      - LT_ACCESS_KEY
+      - TESTMU_BROWSER
+      - TESTMU_PLATFORM
+      - TESTMU_TUNNEL
+{{/if}}
     volumes:
       - ./TestResults:/tests/{{cs.testsDir}}/TestResults
+{{#if has.playwrightServer}}
+
+  # Playwright server ({{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright); PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/ from the host,
+  # ws://playwright:3000/ from the tests service. The version must equal Microsoft.Playwright in Directory.Packages.props;
+  # the server runs that playwright package of npm. It has no authentication: the port is published on 127.0.0.1 only,
+  # for this machine.
+  playwright:
+    profiles: [playwright]
+    image: mcr.microsoft.com/playwright:v{{cs.playwrightVersion}}-noble
+    init: true
+    # Chromium needs more shared memory than the default 64 MB; its own /dev/shm, not the IPC namespace of the host.
+    shm_size: 2g
+    user: pwuser
+    working_dir: /home/pwuser
+    command: ["npx", "-y", "playwright@{{cs.playwrightVersion}}", "run-server", "--port", "3000", "--host", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:3000:3000"
+{{/if}}

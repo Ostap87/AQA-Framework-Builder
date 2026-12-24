@@ -1,0 +1,49 @@
+namespace {{cs.name}}.Infra.Auth;
+
+/// <summary>
+/// One cached access token: renewed 30 seconds before it expires, but not before half its lifetime (a token of 40 seconds
+/// is renewed after 20) and at the latest after a day;
+/// kept 5 minutes when the provider gives no expires_in and not kept when it is 0 or less. Callers wait for one request.
+/// </summary>
+public sealed class TokenCache(TimeProvider? time = null) : IDisposable
+{
+    private static readonly TimeSpan Margin = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Unknown = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan Longest = TimeSpan.FromDays(1);
+
+    private readonly TimeProvider clock = time ?? TimeProvider.System;
+    private readonly SemaphoreSlim gate = new(1, 1);
+    private string? token;
+    private DateTimeOffset renewAt;
+
+    /// <summary>The cached token, or the one of <paramref name="request"/> (the token and its lifetime in seconds, if given).</summary>
+    public async Task<string> GetAsync(Func<CancellationToken, Task<(string Token, double? ExpiresIn)>> request, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (token is not null && clock.GetUtcNow() < renewAt)
+            {
+                return token;
+            }
+            var (value, expiresIn) = await request(cancellationToken).ConfigureAwait(false);
+            if (expiresIn is <= 0)
+            {
+                token = null;
+                return value;
+            }
+            var lifetime = expiresIn is { } seconds ? TimeSpan.FromSeconds(Math.Min(seconds, Longest.TotalSeconds)) : Unknown;
+            var keep = lifetime - Margin;
+            var half = lifetime / 2;
+            token = value;
+            renewAt = clock.GetUtcNow() + (keep > half ? keep : half);
+            return value;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public void Dispose() => gate.Dispose();
+}
