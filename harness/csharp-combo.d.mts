@@ -52,9 +52,9 @@ export const EVIDENCE_CHECK_FEATURE: string;
 /** Why the evidence check failed, or undefined. */
 export function evidenceCheckProblem(
   check: { extensions: string[]; rows: number },
-  result: { files: string[]; failed: number; attached: number },
+  result: { files: string[]; failed: number; attached: string[][] },
 ): string | undefined;
-/** The number of result files (`<ResultFile path=...>`) of TRX reports (their texts). */
-export function trxResultFiles(trx: string[]): number;
+/** The result files (`<ResultFile path=...>`) of each failed result of TRX reports (their texts). */
+export function trxFailedResultFiles(trx: string[]): string[][];
 /** The failed tests (failures plus errors) of JUnit reports (their texts). */
 export function junitFailedTests(reports: string[]): number;

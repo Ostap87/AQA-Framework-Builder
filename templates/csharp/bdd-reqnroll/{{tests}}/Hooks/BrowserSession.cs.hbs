@@ -116,23 +116,24 @@ public sealed class BrowserSession
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            NotKept("the evidence folder", e);
             return;
         }
         var name = EvidenceFileName(testName);
         var screenshot = Path.Combine(folder, $"{name}.png");
         var trace = Path.Combine(folder, $"{name}.zip");
-        if (page is not null && await TryCaptureAsync(() => page.ScreenshotAsync(new() { Path = screenshot, FullPage = true })))
+        if (page is not null && await TryCaptureAsync("the screenshot", () => page.ScreenshotAsync(new() { Path = screenshot, FullPage = true })))
         {
             files.Add(screenshot);
         }
-        if (await TryCaptureAsync(() => current.Tracing.StopAsync(new() { Path = trace })) && File.Exists(trace))
+        if (await TryCaptureAsync("the trace", () => current.Tracing.StopAsync(new() { Path = trace })) && File.Exists(trace))
         {
             files.Add(trace);
         }
     }
 
-    /// <summary>Runs one capture; a closed or crashed page or a file error costs this file only.</summary>
-    private static async Task<bool> TryCaptureAsync(Func<Task> capture)
+    /// <summary>Runs one capture; a closed or crashed page or a file error costs this file only, with a short note.</summary>
+    private static async Task<bool> TryCaptureAsync(string what, Func<Task> capture)
     {
         try
         {
@@ -141,6 +142,7 @@ public sealed class BrowserSession
         }
         catch (Exception e) when (e is PlaywrightException or IOException or UnauthorizedAccessException)
         {
+            NotKept(what, e);
             return false;
         }
     }
@@ -240,24 +242,25 @@ public sealed class BrowserSession
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            NotKept("the evidence folder", e);
             return files;
         }
         var name = EvidenceFileName(testName);
         var screenshot = Path.Combine(folder, $"{name}.png");
         var source = Path.Combine(folder, $"{name}.html");
-        if (TryCapture(() => ((ITakesScreenshot)browser).GetScreenshot().SaveAsFile(screenshot)))
+        if (TryCapture("the screenshot", () => ((ITakesScreenshot)browser).GetScreenshot().SaveAsFile(screenshot)))
         {
             files.Add(screenshot);
         }
-        if (TryCapture(() => File.WriteAllText(source, browser.PageSource)))
+        if (TryCapture("the page source", () => File.WriteAllText(source, browser.PageSource)))
         {
             files.Add(source);
         }
         return files;
     }
 
-    /// <summary>Runs one capture; a closed or crashed browser or a file error costs this file only.</summary>
-    private static bool TryCapture(Action capture)
+    /// <summary>Runs one capture; a closed or crashed browser or a file error costs this file only, with a short note.</summary>
+    private static bool TryCapture(string what, Action capture)
     {
         try
         {
@@ -266,10 +269,18 @@ public sealed class BrowserSession
         }
         catch (Exception e) when (e is WebDriverException or IOException or UnauthorizedAccessException)
         {
+            NotKept(what, e);
             return false;
         }
     }
 {{/if}}
+
+    /// <summary>
+    /// Notes on the error output that a piece of evidence was not kept; the scenario's own error stays the one reported.
+    /// Only the type of the error is shown: its message may hold the URL of a remote browser.
+    /// </summary>
+    private static void NotKept(string what, Exception error) =>
+        Console.Error.WriteLine($"[evidence] {what} of the failed scenario was not kept: {error.GetType().Name}");
 
     /// <summary>
     /// The test name as a file name that is valid on Windows, Linux and macOS: unsafe characters become "_", the name is

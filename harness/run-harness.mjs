@@ -217,7 +217,7 @@ import { readCombo } from './combo.mjs';
 import {
   csharpBrowserRuns, csharpExecutedTests, csharpExpectProblems, csharpSmokeFilter, seleniumBrowser, usesReqnroll, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
-  chromeInstalled, EVIDENCE_CHECK_FEATURE, evidenceCheckProblem, junitFailedTests, reqnrollEvidenceCheck, seleniumChromeRun, trxResultFiles,
+  chromeInstalled, EVIDENCE_CHECK_FEATURE, evidenceCheckProblem, junitFailedTests, reqnrollEvidenceCheck, seleniumChromeRun, trxFailedResultFiles,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
@@ -1666,7 +1666,7 @@ async function runEvidenceCheck({ name, check, projectDir, featuresDir, exec, en
     problem = evidenceCheckProblem(check, {
       files: existsSync(evidenceDir) ? readdirSync(evidenceDir) : [],
       failed: junitFailedTests(reports.filter((file) => file.endsWith('.junit.xml')).map(read)),
-      attached: trxResultFiles(reports.filter((file) => file.endsWith('.trx')).map(read)),
+      attached: trxFailedResultFiles(reports.filter((file) => file.endsWith('.trx')).map(read)),
     });
   } catch (error) {
     problem = `the evidence check: ${error instanceof Error ? error.message : error}`;

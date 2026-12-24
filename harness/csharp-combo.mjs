@@ -227,7 +227,8 @@ Feature: Harness evidence check
 
 /**
  * Why the evidence check failed, or undefined. `files`: the file names in the evidence folder after the run; `failed`:
- * the failed tests of its JUnit reports; `attached`: the result files of its TRX reports.
+ * the failed tests of its JUnit reports; `attached`: the result files of each failed result of its TRX reports (review
+ * 10g r2 NB3, R-C202: every failed row must carry its own file of each kind, not just enough files in total).
  */
 export function evidenceCheckProblem(check, { files, failed, attached }) {
   if (failed !== check.rows) return `the evidence check failed ${failed} tests, expected its ${check.rows} rows`;
@@ -235,14 +236,26 @@ export function evidenceCheckProblem(check, { files, failed, attached }) {
     const kept = new Set(files.filter((file) => file.endsWith(extension))).size;
     if (kept !== check.rows) return `the evidence check kept ${kept} ${extension} files, expected one per failed row (${check.rows})`;
   }
-  const expected = check.rows * check.extensions.length;
-  if (attached < expected) return `the evidence check attached ${attached} files to the TRX results, expected ${expected}`;
+  if (attached.length !== check.rows) {
+    return `the evidence check found ${attached.length} failed results in the TRX reports, expected ${check.rows}`;
+  }
+  for (const [index, row] of attached.entries()) {
+    const missing = check.extensions.filter((extension) => !row.some((file) => file.endsWith(extension)));
+    if (missing.length > 0) return `the evidence check: failed row ${index + 1} has no ${missing.join(' + ')} attached in the TRX`;
+  }
   return undefined;
 }
 
-/** The result files (`<ResultFile path=...>`) of the TRX reports `trx` (their texts). */
-export function trxResultFiles(trx) {
-  return trx.reduce((sum, text) => sum + (text.match(/<ResultFile\b/g) ?? []).length, 0);
+/** The result files (`<ResultFile path=...>`) of each failed `<UnitTestResult>` of the TRX reports `trx` (their texts). */
+export function trxFailedResultFiles(trx) {
+  const rows = [];
+  for (const text of trx) {
+    for (const [, attributes, body] of text.matchAll(/<UnitTestResult\b([^>]*?)(?:\/>|>([\s\S]*?)<\/UnitTestResult>)/g)) {
+      if (!/\boutcome="Failed"/.test(attributes)) continue;
+      rows.push([...(body ?? '').matchAll(/<ResultFile\b[^>]*\bpath="([^"]*)"/g)].map((match) => match[1]));
+    }
+  }
+  return rows;
 }
 
 /** The failed tests (failures plus errors) of JUnit reports (their texts). */

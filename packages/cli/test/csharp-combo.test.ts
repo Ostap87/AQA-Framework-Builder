@@ -18,7 +18,7 @@ import {
   reqnrollEvidenceCheck,
   seleniumChromeRun,
   targetFrameworkOf,
-  trxResultFiles,
+  trxFailedResultFiles,
   testProjectDirs,
   usesReqnroll,
   usesSelenium,
@@ -50,17 +50,27 @@ describe('harness/csharp-combo.mjs', () => {
     expect(EVIDENCE_CHECK_FEATURE).toMatch(/@EvidenceCheck[\s\S]*Scenario Outline:[\s\S]*row 1 \|\n[\s\S]*row 2 \|/);
 
     const kept = ['a-1.png', 'a-1.zip', 'a-2.png', 'a-2.zip'];
-    expect(evidenceCheckProblem(playwright, { files: kept, failed: 2, attached: 4 })).toBeUndefined();
+    const attached = [['a-1.png', 'a-1.zip'], ['a-2.zip', 'a-2.png']];
+    expect(evidenceCheckProblem(playwright, { files: kept, failed: 2, attached })).toBeUndefined();
     // Two rows of one title that overwrite each other's files keep one file per kind.
-    expect(evidenceCheckProblem(playwright, { files: ['a.png', 'a.zip'], failed: 2, attached: 4 })).toMatch(/kept 1 \.png files/);
-    expect(evidenceCheckProblem(playwright, { files: kept, failed: 1, attached: 4 })).toMatch(/failed 1 tests/);
-    expect(evidenceCheckProblem(playwright, { files: kept, failed: 2, attached: 2 })).toMatch(/attached 2 files/);
+    expect(evidenceCheckProblem(playwright, { files: ['a.png', 'a.zip'], failed: 2, attached })).toMatch(/kept 1 \.png files/);
+    expect(evidenceCheckProblem(playwright, { files: kept, failed: 1, attached })).toMatch(/failed 1 tests/);
+    // Review 10g r2 NB3 (R-C202): enough files in total is not enough, each failed row needs its own of each kind.
+    const lopsided = [['a-1.png', 'a-1.zip', 'a-2.png', 'a-2.zip'], []];
+    expect(evidenceCheckProblem(playwright, { files: kept, failed: 2, attached: lopsided })).toMatch(/failed row 2 has no \.png \+ \.zip/);
+    expect(evidenceCheckProblem(playwright, { files: kept, failed: 2, attached: [['a-1.png', 'a-1.zip'], ['a-2.png']] })).toMatch(/row 2 has no \.zip/);
+    expect(evidenceCheckProblem(playwright, { files: kept, failed: 2, attached: [attached[0]!] })).toMatch(/found 1 failed results/);
   });
 
   it('counts the failed tests of JUnit reports and the result files of TRX reports', () => {
     const failing = DOTNET_JUNIT.replace('failures="0" errors="0"', 'failures="2" errors="1"');
     expect(junitFailedTests([failing, DOTNET_JUNIT])).toBe(3);
-    expect(trxResultFiles(['<ResultFiles><ResultFile path="a.png" /><ResultFile path="b.zip" /></ResultFiles>', '<x/>'])).toBe(2);
+    const trx =
+      '<Results><UnitTestResult testName="t1" outcome="Failed"><ResultFiles><ResultFile path="h\\a.png" />' +
+      '<ResultFile path="h\\a.zip" /></ResultFiles></UnitTestResult><UnitTestResult testName="t2" outcome="Passed">' +
+      '<ResultFiles><ResultFile path="b.png" /></ResultFiles></UnitTestResult>' +
+      '<UnitTestResult testName="t3" outcome="Failed" /></Results>';
+    expect(trxFailedResultFiles([trx, '<x/>'])).toEqual([['h\\a.png', 'h\\a.zip'], []]);
   });
 
   it('runs a Selenium or Atata combo with Chrome once more in Chrome, when installed (review 10g, R-C191)', () => {
