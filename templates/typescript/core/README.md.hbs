@@ -1025,6 +1025,9 @@ The shell wins with Docker Compose 2.35 or later (`docker compose version`). An 
 `.env.<ENV>` when both set a variable; pass it with `run --rm -e BASE_URL=... tests` there. Compose also reads a file
 named `.env` next to `compose.yaml` as if it were your shell, so its values win over `.env.<ENV>` too.
 
+Set `ENV` itself in the shell, not with `run -e ENV=...`: Compose picks the file `.env.<ENV>` by the `ENV` of your shell,
+so `-e` changes the name of the environment in the container but still reads the file of the other one.
+
 A variable set to an empty value in the shell also wins: unset it to use the file. Put a value of `.env.<ENV>` with a `$`
 in single quotes (`APP_PASSWORD='pa$word'`): Compose replaces `$word` with a variable otherwise.
 {{#unless browsers.edge}}
