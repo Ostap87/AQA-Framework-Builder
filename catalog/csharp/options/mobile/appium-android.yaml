@@ -5,12 +5,12 @@ name: Appium — Android (UiAutomator2)
 summary:
   en: >-
     Appium .NET client 9.1.0 for native Android apps through the UiAutomator2 driver: capabilities, a driver factory and
-    screen objects in Mobile/ of the framework. The smoke tests run without a device; the device test needs an Appium
-    server (APPIUM_URL) and is skipped without it.
+    screen objects in Mobile/ of the framework. The smoke tests run without a device; the device test is opt-in
+    (RUN_MOBILE=1 and an Appium server at APPIUM_URL).
   uk: >-
     .NET-клієнт Appium 9.1.0 для нативних Android-застосунків через драйвер UiAutomator2: capabilities, фабрика
-    драйвера й об'єкти екранів у Mobile/ фреймворку. Smoke-тести працюють без пристрою; тест на пристрої потребує
-    сервера Appium (APPIUM_URL) і без нього пропускається.
+    драйвера й об'єкти екранів у Mobile/ фреймворку. Smoke-тести працюють без пристрою; тест на пристрої вмикається
+    явно (RUN_MOBILE=1 і сервер Appium в APPIUM_URL).
 details:
   en: >-
     Why chosen: Appium is the W3C WebDriver standard for mobile automation, the same client drives a local emulator, a
@@ -20,7 +20,8 @@ details:
     MOBILE_DEVICE_NAME, MOBILE_PLATFORM_VERSION and MOBILE_CLOUD from the environment), MobileCapabilities
     (AppiumOptions with UiAutomator2), MobileDriverFactory (an AndroidDriver), a BaseScreen and an example LoginScreen
     with accessibility-id locators. The smoke tests check the configuration, the capabilities and the screen wiring
-    without any device; the device test (category Mobile) is skipped while APPIUM_URL is empty. With multi the mobile
+    without any device; the device test (category Mobile) runs only with RUN_MOBILE=1 and APPIUM_URL,
+    so a plain dotnet test never opens a device session. With multi the mobile
     tests are the project tests/<Name>.Mobile.Tests. With Reqnroll no mobile tests are generated (the mobile layer is
     ready for your own steps). You install the Appium server (npm i -g appium) and the driver (appium driver install
     uiautomator2) yourself, plus the Android SDK and an emulator or a device. CI runs no device test. When not: a
@@ -33,7 +34,8 @@ details:
     MOBILE_APP, MOBILE_DEVICE_NAME, MOBILE_PLATFORM_VERSION і MOBILE_CLOUD із середовища), MobileCapabilities
     (AppiumOptions з UiAutomator2), MobileDriverFactory (AndroidDriver), BaseScreen і приклад LoginScreen з локаторами
     accessibility id. Smoke-тести перевіряють конфігурацію, capabilities і зв'язування екранів без пристрою; тест на
-    пристрої (категорія Mobile) пропускається, поки APPIUM_URL порожній. З multi мобільні тести — це проєкт
+    пристрої (категорія Mobile) запускається лише з RUN_MOBILE=1 і APPIUM_URL, тож звичайний dotnet test не
+    відкриває сесії на пристрої. З multi мобільні тести — це проєкт
     tests/<Name>.Mobile.Tests. З Reqnroll мобільні тести не генеруються (мобільний шар готовий для ваших кроків).
     Сервер Appium (npm i -g appium) і драйвер (appium driver install uiautomator2) ви встановлюєте самі, а також
     Android SDK та емулятор чи пристрій. CI не запускає тестів на пристрої. Коли не підходить: застосунок на Flutter,

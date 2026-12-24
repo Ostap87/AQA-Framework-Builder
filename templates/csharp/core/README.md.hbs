@@ -33,7 +33,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 {{/if}}
 {{#if cs.mobile}}
 - Optional, {{#if cs.reqnroll}}for the mobile steps you add{{else}}for the device tests only{{/if}}: an Appium 2 server with the {{#if has.appiumAndroid}}UiAutomator2{{#if has.appiumIos}} and {{/if}}{{/if}}{{#if has.appiumIos}}XCUITest{{/if}} driver{{#if has.appiumAndroid}}{{#if has.appiumIos}}s{{/if}}{{/if}} and a
-  device or emulator{{#if cs.mobileCloud}}, or a device cloud account{{/if}} (see [Mobile tests](#mobile-tests)){{#unless cs.reqnroll}}; without one the device tests are skipped{{/unless}}.
+  device or emulator{{#if cs.mobileCloud}}, or a device cloud account{{/if}} (see [Mobile tests](#mobile-tests)){{#unless cs.reqnroll}}; the device test runs only with `RUN_MOBILE=1`{{/unless}}.
 {{/if}}
 - Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
 - Optional: opt out of telemetry. The .NET SDK and the test adapter (through `Microsoft.Testing.Extensions.Telemetry`,
@@ -330,7 +330,10 @@ lands in the repository:
 
 | Variable | What it sets |
 | --- | --- |
-| `APPIUM_URL` | the Appium server{{#if cs.mobileCloud}} or the device cloud hub{{/if}}, e.g. `http://127.0.0.1:4723`{{#unless cs.reqnroll}}; unset: the device tests are skipped{{/unless}} |
+| `APPIUM_URL` | the Appium server{{#if cs.mobileCloud}} or the device cloud hub{{/if}}, e.g. `http://127.0.0.1:4723`; a URL with credentials (`user:key@host`) is rejected |
+{{#unless cs.reqnroll}}
+| `RUN_MOBILE` | `1` to run the device test; unset: it is skipped, even with `APPIUM_URL` set |
+{{/unless}}
 | `MOBILE_PLATFORM` | {{#if has.appiumAndroid}}`android`{{#if has.appiumIos}} or `ios`{{/if}}{{else}}`ios`{{/if}} (default `{{#if has.appiumAndroid}}android{{else}}ios{{/if}}`) |
 | `MOBILE_APP` | the app: a local {{#if has.appiumAndroid}}`.apk`{{#if has.appiumIos}}, {{/if}}{{/if}}{{#if has.appiumIos}}`.ipa` or `.app`{{/if}} path{{#if cs.mobileCloud}} or the app id of the device cloud{{/if}} |
 | `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION` | the device and the OS version (optional) |
@@ -342,11 +345,42 @@ lands in the repository:
 {{#if has.sauceLabs}}
 | `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY` | the Sauce Labs account (`sauce:options`; a paid service) |
 {{/if}}
+| `MOBILE_CLOUD_STATUS` | `1` to report passed or failed to the device cloud dashboard (`Mobile/MobileCloudStatus.cs`) |
+{{/if}}
+
+{{#if cs.mobileCloud}}
+The cloud credentials go in the variables above, never in `APPIUM_URL`: with `MOBILE_CLOUD` set, `MobileDriverFactory`
+accepts only an https URL of the vendor's hub, so the key is never sent anywhere else, and no error message shows the
+URL. Examples (no credentials in the URL):
+
+| Device cloud | `APPIUM_URL` | `MOBILE_APP` |
+| --- | --- | --- |
+{{#if has.browserstack}}
+| BrowserStack App Automate | `https://hub-cloud.browserstack.com/wd/hub` (any `*.browserstack.com` hub) | `bs://<app-id>`, the `app_url` that the upload returns: `curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@app.apk"` |
+{{/if}}
+{{#if has.sauceLabs}}
+| Sauce Labs | the data centre of the account: `https://ondemand.us-west-1.saucelabs.com/wd/hub`, `https://ondemand.eu-central-1.saucelabs.com/wd/hub` or `https://ondemand.us-east-4.saucelabs.com/wd/hub` (no virtual devices there) | an app of Sauce Storage: `storage:filename=app.apk` or `storage:<file-id>` |
 {{/if}}
 
 {{#unless cs.reqnroll}}
-The setup tests (category `Smoke`) check the capabilities without a device; the device test opens the app and finds the
-login screen, and is skipped while `APPIUM_URL` is unset.
+With `MOBILE_CLOUD_STATUS=1` the device test reports its result:{{#if has.browserstack}} BrowserStack's `setSessionStatus`{{/if}}{{#if has.sauceLabs}} Sauce Labs' `sauce:job-result` (the reason as
+`sauce:context`){{/if}}. Without it the dashboard shows only that the session ended. Call
+`MobileCloudStatus.Report(driver, config, passed, reason)` the same way in the tests you add: the reason is cut to one
+line of 256 characters, without the credentials; a failure to report is ignored.
+{{/unless}}
+{{#if cs.reqnroll}}
+`MobileCloudStatus.Report(driver, config, passed, reason)` reports the result of the steps you add (with
+`MOBILE_CLOUD_STATUS=1`): the reason is cut to one line of 256 characters, without the credentials.
+{{/if}}
+{{else}}
+A URL with credentials (`user:key@host`) is rejected, and no error message shows the URL.
+{{/if}}
+
+{{#unless cs.reqnroll}}
+The setup tests (category `Smoke`) check the capabilities, the URL rules and the redaction of secrets without a device.
+The device test (category `Mobile`) is opt-in: with `RUN_MOBILE=1` and `APPIUM_URL` it starts a session and checks that
+the Appium server returned a session id (`RUN_MOBILE=1 dotnet test --filter {{#if cs.mstest}}TestCategory{{else}}Category{{/if}}=Mobile`); otherwise it is skipped, so a
+plain `dotnet test` never opens a device{{#if cs.mobileCloud}} or a paid device cloud{{/if}} session.
 {{/unless}}
 A screen object of `Mobile/Screens/` finds its elements by accessibility id, which Android and iOS both support.
 {{/if}}
