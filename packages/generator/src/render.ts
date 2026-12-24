@@ -2,6 +2,7 @@ import Handlebars from 'handlebars';
 import type { I18n, ModuleNode, OptionId, ProjectInfo, Selection } from '@fb/engine';
 import type { AdrRecord } from './adr.ts';
 import { gradleCommands } from './commands.ts';
+import { junitSummaryScript } from './junit-summary.ts';
 
 export interface TemplateContext {
   project: ProjectInfo;
@@ -193,6 +194,8 @@ hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
 hbs.registerHelper('ghaStepsIf', (steps: unknown, condition: unknown) =>
   String(steps).replace(/^( *)- (?:uses|name): .*$/gm, (line, indent: string) => `${line}\n${indent}  if: ${String(condition)}`),
 );
+// `{{junitSummaryScript 10}}`: the test summary script of the GitHub Actions workflows of every language, indented by 10.
+hbs.registerHelper('junitSummaryScript', (indent: unknown) => junitSummaryScript(Number(indent)));
 // `{{minorVersion "1.65.2"}}` -> `1.65`.
 hbs.registerHelper('minorVersion', (value: unknown) => String(value).split('.').slice(0, 2).join('.'));
 // `{{majorVersion "2.0.5"}}` -> `2`; with `lookup`: `{{#if (eq (majorVersion (lookup versions "testcontainers.version")) "2")}}`.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="0.248" timestamp="2026-12-24T03:42:26.914487+02:00" hostname="runner"><testcase classname="test_flaky" name="test_flaky_then_passes" time="0.003" /><testcase classname="test_flaky" name="test_flaky_then_passes" time="0.005" /><testcase classname="test_flaky" name="test_always_fails" time="0.001" /><testcase classname="test_flaky" name="test_always_fails" time="0.001" /><testcase classname="test_flaky" name="test_always_fails" time="0.001"><failure message="AssertionError: broken &lt;b&gt;`x`&lt;/b&gt;&#10;assert False">def test_always_fails():
+&gt;       assert False, 'broken &lt;b&gt;`x`&lt;/b&gt;'
+E       AssertionError: broken &lt;b&gt;`x`&lt;/b&gt;
+E       assert False
+
+test_flaky.py:10: AssertionError</failure></testcase><testcase classname="test_flaky" name="test_passes" time="0.000" /></testsuite></testsuites>

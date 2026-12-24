@@ -131,44 +131,16 @@ jobs:
 {{/if}}
 
       # The counts of the JUnit reports and the names of up to 30 failed tests go to the summary page of the run (a
-      # Python script of the runner, no third-party action).
+      # Python script of the runner, no third-party action); a problem of the summary is a warning, never a failed job.
       - name: Summarise the test results
         if: $\{{ !cancelled() }}
+        continue-on-error: true
         shell: python3 {0}
         env:
           JUNIT_REPORTS: '**/target/surefire-reports/TEST-*.xml'
           TITLE: Test results of the $\{{ env.SUITE }} suite{{#if has.browserMatrix}} ($\{{ matrix.browser }}){{/if}}
         run: |
-          import glob, os, xml.etree.ElementTree as ET
-          files = sorted({f for pattern in os.environ['JUNIT_REPORTS'].split() for f in glob.glob(pattern, recursive=True)})
-          counts = dict(passed=0, failed=0, skipped=0)
-          failed = []
-          for path in files:
-              try:
-                  report = ET.parse(path).getroot()
-              except ET.ParseError as error:
-                  print(f'::warning file={path}::not a JUnit XML report: {error}')
-                  continue
-              for case in report.iter('testcase'):
-                  if case.find('failure') is not None or case.find('error') is not None:
-                      counts['failed'] += 1
-                      failed.append('.'.join(part for part in (case.get('classname'), case.get('name')) if part))
-                  elif case.find('skipped') is not None:
-                      counts['skipped'] += 1
-                  else:
-                      counts['passed'] += 1
-          lines = [f"### {os.environ['TITLE']}", '']
-          if not files:
-              lines.append('No JUnit report: the run stopped before the tests.')
-          else:
-              lines += ['| Passed | Failed | Skipped |', '| ---: | ---: | ---: |']
-              lines.append(f"| {counts['passed']} | {counts['failed']} | {counts['skipped']} |")
-          if failed:
-              lines += ['', 'Failed tests:', ''] + [f'- `{name}`' for name in failed[:30]]
-              if len(failed) > 30:
-                  lines.append(f'- and {len(failed) - 30} more (the uploaded reports have them all)')
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
-              summary.write('\n'.join(lines) + '\n')
+{{junitSummaryScript 10}}
 {{#if has.xray}}
 
       # Every test module writes target/xray-reports/TEST-xray.xml; they are copied into one folder under unique names
