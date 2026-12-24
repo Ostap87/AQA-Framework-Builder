@@ -11,7 +11,8 @@ namespace {{cs.name}}.Mobile;
 /// cloud credentials in its capabilities) is sent to the configured hub only;</item>
 /// <item>has no request/response body logging (Selenium's diagnostics handler logs bodies at Trace level){{#if cs.mobileCloud}}, and with a
 /// device cloud it also silences Selenium's Debug log of the commands and responses{{/if}};</item>
-/// <item>shows its transport errors without any URL{{#if cs.mobileCloud}} or cloud credential{{/if}} (<see cref="MobileConfig.Masked"/>).</item>
+/// <item>shows its transport errors, a refused connection included, without any URL or the server's host:port{{#if cs.mobileCloud}} and without the
+/// cloud credentials{{/if}} (<see cref="MobileConfig.Masked"/>).</item>
 /// </list>
 /// It replaces Appium's own executor, so Appium's direct connect (off by default) and its X-Idempotency-Key header of the
 /// session request are not used.

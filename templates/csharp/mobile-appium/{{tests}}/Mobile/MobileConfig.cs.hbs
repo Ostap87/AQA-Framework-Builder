@@ -55,9 +55,10 @@ public sealed partial record MobileConfig(
             : url.Length == 0 ? "" : "(not an http(s) URL)";
 
     /// <summary>
-    /// <paramref name="text"/> (an error message) with APPIUM_URL and every other URL replaced by a placeholder{{#if cs.mobileCloud}} and the device cloud user and
-    /// access key by ***{{/if}}: the transport and session errors of <see cref="MobileDriverFactory"/> show neither the hub URL nor
-    /// what it may carry. Other secrets in the text (one the server echoes in its own words) are not known here.
+    /// <paramref name="text"/> (an error message) with APPIUM_URL and every other URL replaced by a placeholder, the host:port
+    /// of APPIUM_URL (which a connection error names) by another{{#if cs.mobileCloud}} and the device cloud user and access key by ***{{/if}}: the
+    /// transport and session errors of <see cref="MobileDriverFactory"/> show neither the hub URL nor what it may carry.
+    /// Other secrets in the text (one the server echoes in its own words) are not known here.
     /// </summary>
     public string Masked(string? text)
     {
@@ -67,6 +68,10 @@ public sealed partial record MobileConfig(
             masked = masked.Replace(AppiumUrl, "[URL hidden]", StringComparison.Ordinal);
         }
         masked = AnyUrl().Replace(masked, "[URL hidden]");
+        if (Uri.TryCreate(AppiumUrl, UriKind.Absolute, out var server) && server.Host.Length > 0)
+        {
+            masked = masked.Replace($"{server.Host}:{server.Port}", "[server hidden]", StringComparison.OrdinalIgnoreCase);
+        }
 {{#if cs.mobileCloud}}
         foreach (var secret in new[] { CloudAccessKey, CloudUser })
         {

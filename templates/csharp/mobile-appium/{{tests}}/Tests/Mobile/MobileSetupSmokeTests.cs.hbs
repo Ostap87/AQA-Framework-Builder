@@ -194,9 +194,37 @@ public sealed class MobileSetupSmokeTests
 
         AssertAllContain([error], "redirect");
         AssertAllContain([string.Join(" ", hub.Requests)], "/session");
+{{#if cs.mobileCloud}}
+        AssertAllContain([string.Join(" ", hub.Requests)], "demo-secret-key");
+{{/if}}
         AssertNoneContains(elsewhere.Requests, "HTTP/1.1");
-        AssertHidden(error, hub, elsewhere);
+        AssertHidden(error, hub.Url, elsewhere.Url);
         AssertAllContain([string.Join(" ", logs.Messages)], "probe: the log capture works");
+        AssertNoneContains(logs.Messages, "automationName");
+{{#if cs.mobileCloud}}
+        AssertNoneContains(logs.Messages, "demo-secret-key");
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void MasksAConnectionError()
+    {
+        Uri closed;
+        using (var hub = new FakeHub(_ => ""))
+        {
+            closed = hub.Url;
+        }
+        using var logs = new SeleniumLogCapture();
+
+        var error = ErrorOf<WebDriverException>(() => StartSession(HubConfig(closed), closed));
+
+        AssertAllContain([error], "was not started");
+        AssertHidden(error, closed);
+        AssertNoneContains(logs.Messages, "automationName");
 {{#if cs.mobileCloud}}
         AssertNoneContains(logs.Messages, "demo-secret-key");
 {{/if}}
@@ -219,7 +247,7 @@ public sealed class MobileSetupSmokeTests
         AssertAllContain([error], "no device for");
         AssertNoneContains([error], "hunter2");
         AssertNoneContains([error], "hub.example.com");
-        AssertHidden(error, hub);
+        AssertHidden(error, hub.Url);
 {{#if cs.mobileCloud}}
         AssertNoneContains(logs.Messages, "demo-secret-key");
 {{/if}}
@@ -435,13 +463,13 @@ public sealed class MobileSetupSmokeTests
 {{/if}}
 
     /// <summary>The error names no hub (address, port or URL){{#if cs.mobileCloud}} and no cloud credential{{/if}}.</summary>
-    private static void AssertHidden(string error, params FakeHub[] hubs)
+    private static void AssertHidden(string error, params Uri[] hubs)
     {
         AssertNoneContains([error], "127.0.0.1");
         AssertNoneContains([error], "://");
         foreach (var hub in hubs)
         {
-            AssertNoneContains([error], ":" + hub.Url.Port.ToString(CultureInfo.InvariantCulture));
+            AssertNoneContains([error], ":" + hub.Port.ToString(CultureInfo.InvariantCulture));
         }
 {{#if cs.mobileCloud}}
         AssertNoneContains([error], "demo-secret-key");
