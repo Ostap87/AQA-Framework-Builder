@@ -48,7 +48,7 @@ function localNoon(day: string, days: number): Date {
 }
 
 /**
- * Clocks for `page.clock.setFixedTime`, derived from the catalog so that no test depends on the day it runs (Z3-11):
+ * Clocks for `page.clock.setFixedTime`, derived from the catalog so that the freshness tests do not depend on the day they run (Z3-11):
  * the last day on which the oldest Java fact is still fresh, and the first day on which every Java fact is stale.
  */
 export const FRESH_CATALOG_CLOCK: Date = localNoon(JAVA_VERIFIED_AT[0]!, STALE_AFTER_DAYS);

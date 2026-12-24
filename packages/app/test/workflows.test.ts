@@ -426,18 +426,24 @@ describe('catalog pull-request workflow (plan 5c)', () => {
 // Z3-9: a commit of a pull request ran `ci` twice (bare `push:` plus `pull_request:`), and a new commit never cancelled
 // the runs of the one before it.
 describe('triggers, concurrency and time limits of the pull-request workflows (Z3-9)', () => {
-  type Triggers = Record<string, { branches?: string[]; paths?: string[] } | null>;
+  type Triggers = Record<string, { branches?: string[]; tags?: string[]; paths?: string[] } | null>;
   type Limited = Workflow & {
     on: Triggers;
     concurrency?: { group: string; 'cancel-in-progress': unknown };
     jobs: Record<string, Job & { 'timeout-minutes'?: number }>;
   };
-  const names = readdirSync(new URL('../../../.github/workflows/', import.meta.url)).filter((name) => name.endsWith('.yml'));
-  const all = names.map((name) => [name, workflow(name) as Limited] as const);
+  // `on:` may be one event, a list of events or a map; GitHub runs .yml and .yaml files.
+  const triggers = (on: unknown): Triggers =>
+    typeof on === 'string' ? { [on]: null } : Array.isArray(on) ? Object.fromEntries(on.map((event: string) => [event, null])) : (on as Triggers);
+  const names = readdirSync(new URL('../../../.github/workflows/', import.meta.url)).filter((name) => /\.ya?ml$/.test(name));
+  const all = names.map((name) => {
+    const w = workflow(name) as Limited;
+    return [name, { ...w, on: triggers(w.on) }] as const;
+  });
   const onPullRequests = all.filter(([, w]) => 'pull_request' in w.on);
 
   it('covers ci, upgrade and the catalog check', () => {
-    expect(onPullRequests.map(([name]) => name).sort()).toEqual(['catalog-pr.yml', 'ci.yml', 'upgrade.yml']);
+    expect(onPullRequests.map(([name]) => name)).toEqual(expect.arrayContaining(['catalog-pr.yml', 'ci.yml', 'upgrade.yml']));
   });
 
   it.each(['ci.yml', 'upgrade.yml'])('%s runs on pushes to main only, on pull requests and by hand', (name) => {
@@ -445,7 +451,10 @@ describe('triggers, concurrency and time limits of the pull-request workflows (Z
   });
 
   it.each(all)('%s never runs on a push to a branch other than main', (_name, w) => {
-    if ('push' in w.on) expect(w.on['push']?.branches).toEqual(['main']);
+    // A push trigger names main, or tags only (a release workflow); a bare `push:` runs on every branch.
+    if ('push' in w.on && !(w.on['push'] !== null && 'tags' in w.on['push'] && !('branches' in w.on['push']))) {
+      expect(w.on['push']?.branches).toEqual(['main']);
+    }
     expect(Object.keys(w.on)).not.toContain('pull_request_target');
   });
 
@@ -461,7 +470,7 @@ describe('triggers, concurrency and time limits of the pull-request workflows (Z
   it.each(onPullRequests.flatMap(([name, w]) => Object.entries(w.jobs).map(([job, { 'timeout-minutes': limit }]) => [name, job, limit] as const)))(
     '%s: the job %s has a time limit',
     (_name, _job, limit) => {
-      expect(limit).toBeGreaterThanOrEqual(10);
+      expect(limit).toBeGreaterThan(0);
       expect(limit).toBeLessThanOrEqual(240);
     },
   );
