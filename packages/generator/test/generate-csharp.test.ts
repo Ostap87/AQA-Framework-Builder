@@ -569,4 +569,22 @@ describe('infrastructure (plan 10h)', () => {
     expect(codes(['docker'])).toEqual([]);
     expect(codes(['podman', 'docker']).length).toBeGreaterThan(0);
   });
+
+  it('runs the Docker tests in the docker job of GitHub Actions only with RUN_DOCKER_TESTS, and lists their variables in .env.example (expert 10h F3, F10)', () => {
+    const tree = gen(combo('cs-infra-api-mstest-single'));
+    const workflow = text(tree, '.github/workflows/tests.yml');
+    const job = workflow.slice(workflow.indexOf('\n  docker:\n'));
+    expect(job).toMatch(/^\n {2}docker:\n {4}if: github\.event_name != 'pull_request'\n/);
+    expect(job).toContain('RUN_DOCKER_TESTS: ${{ vars.RUN_DOCKER_TESTS }}');
+    expect(job).toContain("REQUIRE_DOCKER: '1'");
+    expect(job).toContain('run: dotnet test --no-build --blame-hang-timeout 10m --filter TestCategory=Docker');
+    expect(job).not.toContain('docker compose config');
+    expect(job).not.toMatch(/\n\n\n/);
+    const env = text(tree, '.env.example');
+    for (const variable of ['VAULT_TOKEN', 'VAULT_TEST_SERVER', 'AWS_SECRET_ID', 'AUTH_CLIENT_SECRET', 'REQUIRE_DOCKER']) {
+      expect(env).toMatch(new RegExp(`^# ${variable}=$`, 'm'));
+    }
+    expect(env).not.toMatch(/^[A-Z_]+=/m);
+    expect(text(gen(combo('cs-infra-playwright-nunit-single')), '.env.example')).toMatch(/^# BROWSERSTACK_ACCESS_KEY=$/m);
+  });
 });
