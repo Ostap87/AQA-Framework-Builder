@@ -564,11 +564,20 @@ describe('Flyway migrations', () => {
     expect(sql).toContain("'demo-user'");
   });
 
-  it('DemoDatabase calls Migrations.migrate for every URL', () => {
+  it('DemoDatabase migrates an embedded H2 only, and any other database only with db.migrate=true (plan z1, finding 3)', () => {
     const demo = text(tree, `${MAIN}/db/DemoDatabase.java`);
-    expect(demo).toContain('Migrations.migrate(dataSource)');
     expect(demo).not.toContain('schema.sql');
-    expect(demo).not.toContain('H2_URL_PREFIX');
+    // The guard: the URL of the connection decides, the opt-in comes from the configuration (db.migrate, DB_MIGRATE).
+    expect(demo).toContain('return optIn || url.startsWith(H2_URL_PREFIX) && !server;');
+    // An H2 server is a shared database like any other.
+    expect(demo).toContain('url.startsWith(H2_URL_PREFIX + "tcp:") || url.startsWith(H2_URL_PREFIX + "ssl:")');
+    expect(demo).toContain('if (migrates(url, ConfigLoader.getBoolean(OPT_IN_KEY, false))) {\n            Migrations.migrate(dataSource);');
+    expect(demo).toContain('private static final String OPT_IN_KEY = "db.migrate";');
+    expect(demo.match(/Migrations\.migrate\(dataSource\)/g)).toHaveLength(1);
+    // Off: a warning that names the database without its password and says how to opt in; nothing is changed.
+    expect(demo).toContain('DbConfig.maskUrl(url)');
+    expect(demo).toContain('DB_MIGRATE=true');
+    expect(demo).not.toMatch(/for every database URL/);
   });
 
   it('the migration, the changelog and schema.sql use SMALLINT and no BOOLEAN or TRUE', () => {
@@ -602,10 +611,13 @@ describe('Flyway migrations', () => {
     expect([...t.keys()].filter((p) => p.endsWith('V1__users.sql'))).toHaveLength(1);
   });
 
-  it('the README says migrations run for every database URL and schema.sql is not generated', () => {
+  it('the README says only an embedded H2 is migrated without db.migrate=true and schema.sql is not generated', () => {
     const readme = text(tree, 'README.md');
     expect(readme).toContain('V1__users.sql');
-    expect(readme).toContain('for every database URL');
+    expect(readme).not.toContain('for every database URL');
+    expect(readme).toContain('only for an embedded H2 database (in memory or a file)');
+    expect(readme).toContain('an H2 server (`jdbc:h2:tcp:`)');
+    expect(readme).toContain('`db.migrate=true` (`-Ddb.migrate=true` or the environment variable `DB_MIGRATE=true`)');
     expect(readme).toContain('`db/schema.sql` is not generated');
   });
 
