@@ -618,6 +618,9 @@ describe('Flyway migrations', () => {
     expect(readme).toContain('only for an embedded H2 database (in memory or a file)');
     expect(readme).toContain('an H2 server (`jdbc:h2:tcp:`)');
     expect(readme).toContain('`db.migrate=true` (`-Ddb.migrate=true` or the environment variable `DB_MIGRATE=true`)');
+    // What to do when the tests fail on a database without the schema.
+    expect(readme).toContain('If the example tests then fail because the `users` table does not exist');
+    expect(readme).toContain('or go back to the H2 demo database: the default environment without your `DB_URL`');
     expect(readme).toContain('`db/schema.sql` is not generated');
   });
 
