@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { choosePreset, createReducer, initialState } from '../../src/model/state.ts';
-import { hasStoredState, LEARNING_KEY, load, loadLearning, loadState, save, saveLearning, STORAGE_KEY } from '../../src/model/persist.ts';
+import {
+  clearUndo,
+  hasStoredState,
+  LANGUAGES_KEY,
+  LEARNING_KEY,
+  load,
+  loadLearning,
+  loadState,
+  loadUndo,
+  restoreLanguageEntries,
+  save,
+  saveLearning,
+  saveUndo,
+  STORAGE_KEY,
+  storedLanguageEntry,
+  UNDO_KEY,
+} from '../../src/model/persist.ts';
 import { presetCatalog, smallCatalog } from './fixtures.ts';
 
 function fakeStorage(initial: Record<string, string> = {}): Storage {
@@ -134,6 +150,9 @@ describe('persist: learning mode (plans 5d, y4a)', () => {
     setItem: () => {
       throw new Error('blocked');
     },
+    removeItem: () => {
+      throw new Error('blocked');
+    },
   };
 
   it('round-trips on and off under its own key; nothing stored is no preference', () => {
@@ -159,5 +178,84 @@ describe('persist: learning mode (plans 5d, y4a)', () => {
     expect(hasStoredState(fakeStorage({ [STORAGE_KEY]: '{oops' }))).toBe(true);
     expect(hasStoredState(fakeStorage({ [STORAGE_KEY]: '' }))).toBe(true);
     expect(hasStoredState(blocked)).toBe(false);
+  });
+});
+
+describe('persist: the undo record (plan z2a)', () => {
+  const blocked = {
+    getItem: () => {
+      throw new Error('blocked');
+    },
+    setItem: () => {
+      throw new Error('quota');
+    },
+    removeItem: () => {
+      throw new Error('blocked');
+    },
+  };
+  const record = () => ({
+    state: createReducer(smallCatalog)({ ...initialState(smallCatalog), lang: 'en' as const }, { type: 'goToStep', index: 2 }),
+    languages: { typescript: { any: ['shape'] }, python: null },
+    applied: '{"a":1}',
+  });
+
+  it('round-trips under its own key and is removed by clearUndo; the other keys are not touched', () => {
+    const storage = fakeStorage();
+    expect(UNDO_KEY).toBe('fb.undo.v1');
+    expect(loadUndo(smallCatalog, storage)).toBeNull();
+    saveUndo(record(), storage);
+    expect(loadUndo(smallCatalog, storage)).toEqual(record());
+    expect(storage.length).toBe(1);
+    expect(hasStoredState(storage)).toBe(false);
+    expect(loadLearning(storage)).toBeNull();
+    clearUndo(storage);
+    expect(storage.getItem(UNDO_KEY)).toBeNull();
+    expect(loadUndo(smallCatalog, storage)).toBeNull();
+  });
+
+  it('sanitizes the kept state against the catalog, like a stored state', () => {
+    const { state, ...rest } = record();
+    const stale = { ...state, stepIndex: 99, selection: { ...state.selection, choices: { build: ['maven'], gone: ['x'] } } };
+    const loaded = loadUndo(smallCatalog, fakeStorage({ [UNDO_KEY]: JSON.stringify({ ...rest, state: stale }) }));
+    expect(loaded?.state.selection.choices).toEqual({ build: ['maven'] });
+    expect(loaded?.state.stepIndex).toBe(smallCatalog.steps.length);
+  });
+
+  it.each([
+    ['invalid JSON', '{oops'],
+    ['not an object', '[1]'],
+    ['null', 'null'],
+    ['no state', JSON.stringify({ ...record(), state: undefined })],
+    ['a state without a selection', JSON.stringify({ ...record(), state: { lang: 'en' } })],
+    ['a state of an unknown language', JSON.stringify({ ...record(), state: { selection: { language: 'cobol' } } })],
+    ['languages of a wrong shape', JSON.stringify({ ...record(), languages: ['typescript'] })],
+    ['no languages', JSON.stringify({ ...record(), languages: undefined })],
+    ['applied that is not a string', JSON.stringify({ ...record(), applied: 7 })],
+  ])('a malformed record is no record: %s', (_name, text) => {
+    expect(loadUndo(smallCatalog, fakeStorage({ [UNDO_KEY]: text }))).toBeNull();
+  });
+
+  it('never throws when storage is blocked or full', () => {
+    expect(loadUndo(smallCatalog, blocked)).toBeNull();
+    expect(storedLanguageEntry('typescript', blocked)).toBeNull();
+    expect(() => saveUndo(record(), blocked)).not.toThrow();
+    expect(() => clearUndo(blocked)).not.toThrow();
+    expect(() => restoreLanguageEntries({ typescript: null }, blocked)).not.toThrow();
+  });
+
+  it('reads a language entry exactly as stored, null when there is none', () => {
+    const storage = fakeStorage({ [LANGUAGES_KEY]: JSON.stringify({ typescript: { odd: 1 } }) });
+    expect(storedLanguageEntry('typescript', storage)).toEqual({ odd: 1 });
+    expect(storedLanguageEntry('python', storage)).toBeNull();
+    expect(storedLanguageEntry('java', fakeStorage())).toBeNull();
+  });
+
+  it('writes kept language entries back: null removes the entry, the others stay', () => {
+    const storage = fakeStorage({ [LANGUAGES_KEY]: JSON.stringify({ java: 'j', typescript: 'link', python: 'link' }) });
+    restoreLanguageEntries({ typescript: { odd: 1 }, python: null }, storage);
+    expect(JSON.parse(storage.getItem(LANGUAGES_KEY)!)).toEqual({ java: 'j', typescript: { odd: 1 } });
+    const empty = fakeStorage();
+    restoreLanguageEntries({}, empty);
+    expect(empty.length).toBe(0);
   });
 });

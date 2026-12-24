@@ -1,14 +1,27 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { applyTexts, evaluate, selectionLanguage, validateSelection } from '@fb/engine';
-import type { Catalog, I18n, Lang, Language, OptionId, SelectionIssue, Starter, StepId } from '@fb/engine';
+import type { Catalog, I18n, Lang, Language, OptionId, Selection, SelectionIssue, Starter, StepId } from '@fb/engine';
 import { bundledCatalogs } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
 import { catalogOf } from './model/languages.ts';
-import { hasStoredState, loadLanguageState, loadLearning, loadState, save, saveLearning } from './model/persist.ts';
+import {
+  clearUndo,
+  hasStoredState,
+  loadLanguageState,
+  loadLearning,
+  loadState,
+  loadUndo,
+  restoreLanguageEntries,
+  save,
+  saveLearning,
+  saveUndo,
+  storedLanguageEntry,
+} from './model/persist.ts';
 import { resolution } from './model/resolution.ts';
 import type { CatalogUpdate } from './model/catalog-update.ts';
 import { openShareLink } from './model/share-open.ts';
 import {
+  canonicalJson,
   choosePreset,
   createReducer,
   differsFromDefaults,
@@ -20,6 +33,8 @@ import {
 } from './model/state.ts';
 import { isoDay, TodayContext } from './model/today.ts';
 import type { AppState } from './model/state.ts';
+import { keepReplaced } from './model/undo.ts';
+import type { UndoRecord } from './model/undo.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
 import { LanguageConfirm, LanguagePicker } from './components/LanguagePicker.tsx';
 import { Layout } from './components/Layout.tsx';
@@ -32,6 +47,7 @@ import { StepNav } from './components/StepNav.tsx';
 import { StepView } from './components/StepView.tsx';
 import { TransferBar } from './components/TransferBar.tsx';
 import { TutorialPanel } from './components/TutorialPanel.tsx';
+import { UndoBar } from './components/UndoBar.tsx';
 import type { NoticeData } from './components/TransferBar.tsx';
 import './styles.css';
 
@@ -52,15 +68,15 @@ const savedVisited = (catalog: Catalog): readonly StepId[] => loadLanguageState(
  * Saved progress if there is any, otherwise defaults (of the first catalog: Java). The saved language wins; the browser
  * language is used when nothing (or no valid language) is saved. The saved selection's programming language picks the
  * catalog (absent: Java). A `#cfg=` share link takes precedence over the saved selection and opens on the Project step,
- * in the link's programming language; the saved state it replaced is returned as `previous` (so it can be restored),
- * and the hash itself is removed after mount.
+ * in the link's programming language; the saved state it replaced goes into the undo record (plan z2a), and the hash
+ * itself is removed after mount.
  *
  * `firstVisit` (plan y4a): no learning-mode preference, nothing stored as the state, and no share link that opened.
  */
 interface Boot {
   state: AppState;
   notice: NoticeData | null;
-  previous: AppState | null;
+  undo: UndoRecord | null;
   firstVisit: boolean;
 }
 
@@ -70,6 +86,7 @@ function boot(catalogs: readonly Catalog[]): Boot {
   const base = loaded?.state ?? { ...initialState(catalogs[0]!), lang };
   const storedDropped = loaded?.dropped ?? [];
   const firstVisit = loadLearning() === null && !hasStoredState();
+  const undo = loadUndo(catalogs, undefined, lang);
   const hash = globalThis.location?.hash ?? '';
   if (hash.startsWith(SHARE_PREFIX)) {
     const opened = openShareLink(catalogs, base, hash, loaded !== null, savedVisited);
@@ -77,18 +94,22 @@ function boot(catalogs: readonly Catalog[]): Boot {
       return {
         state: opened.state,
         notice: { lead: 'transfer.sharedLoaded', dropped: opened.dropped },
-        previous: opened.previous,
+        // The entry the link is about to overwrite is read here, before the first save.
+        undo:
+          opened.previous === null
+            ? undo
+            : keepReplaced(undo, opened.previous, opened.state.selection, storedLanguageEntry(selectionLanguage(opened.state.selection))),
         firstVisit: false,
       };
     }
     return {
       state: base,
       notice: { lead: 'transfer.sharedFailed', error: opened.error, dropped: storedDropped },
-      previous: null,
+      undo,
       firstVisit,
     };
   }
-  return { state: base, notice: storedDropped.length > 0 ? { dropped: storedDropped } : null, previous: null, firstVisit };
+  return { state: base, notice: storedDropped.length > 0 ? { dropped: storedDropped } : null, undo, firstVisit };
 }
 
 /** Removes a `#cfg=` hash from the address (without a history entry), so a reload uses saved progress. */
@@ -164,8 +185,10 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   // After a confirmed switch the dialog is gone: focus goes to the heading of the new language's first step.
   const focusAfterSwitch = useRef(false);
   const [notice, setNoticeData] = useState(initial.notice);
-  // The state a share link replaced; the share notice offers to restore it. Kept in memory only.
-  const [previous, setPrevious] = useState(initial.previous);
+  // The state a starter or a domain replaced; its notice offers to restore it. Kept in memory only.
+  const [previous, setPrevious] = useState<AppState | null>(null);
+  // What a share link or an import replaced (plan z2a): saved, and offered by its own bar whatever the notice shows.
+  const [undo, setUndo] = useState(initial.undo);
   // Bumped on every new notice, so the live region announces a repeated, identical message again.
   const [noticeRevision, setNoticeRevision] = useState(0);
   // Learning mode (plan 5d): a UI preference of its own, not part of AppState (share links and export stay as they are).
@@ -180,6 +203,11 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     setNoticeData(next);
     setPrevious(restorable);
     setNoticeRevision((r) => r + 1);
+  };
+  const keepForUndo = (replaced: AppState, next: Selection) => {
+    // Read now: by the time React runs the updater again, the entry may be overwritten.
+    const overwritten = storedLanguageEntry(selectionLanguage(next));
+    setUndo((existing) => keepReplaced(existing, replaced, next, overwritten));
   };
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownStep = useRef(state.stepIndex);
@@ -206,6 +234,11 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     [issues, resolved.problem],
   );
 
+  // Before the state is saved, so the replaced one is stored first.
+  useEffect(() => {
+    if (undo === null) clearUndo();
+    else saveUndo(undo);
+  }, [undo]);
   useEffect(() => {
     latestState.current = state;
     save(state);
@@ -222,8 +255,9 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
       if (!location.hash.startsWith(SHARE_PREFIX)) return;
       const opened = openShareLink(catalogs, latestState.current, location.hash, true, savedVisited);
       if (opened.ok) {
+        if (opened.previous !== null) keepForUndo(opened.previous, opened.state.selection);
         dispatch({ type: 'replaceState', state: opened.state });
-        setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped }, opened.previous);
+        setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped });
       } else {
         setNotice({ lead: 'transfer.sharedFailed', error: opened.error });
       }
@@ -257,9 +291,8 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     const index = id === 'project' ? projectIndex : catalog.steps.findIndex((s) => s.id === id);
     if (index >= 0) goTo(index);
   };
-  const restorePrevious = () => {
-    if (previous === null) return;
-    // The button disappears with the notice; keep focus on the step heading (moved again if the step changes).
+  const bringBack = (previous: AppState) => {
+    // The button disappears; keep focus on the step heading (moved again if the step or the language changes).
     headingRef.current?.focus();
     // Restoring brings the selection and the step back; the steps opened since in the same language stay visited.
     const sameLanguage = selectionLanguage(previous.selection) === selectionLanguage(selection);
@@ -268,8 +301,20 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
       sameLanguage ? [...previous.visited, ...state.visited] : previous.visited,
       previous.stepIndex,
     );
+    focusAfterSwitch.current = !sameLanguage;
+    setPendingLanguage(null);
     dispatch({ type: 'replaceState', state: { ...previous, lang, visited } });
     setNotice({ lead: 'transfer.restored' });
+  };
+  /** Brings back what a link or an import replaced, with the saved entries of other languages it overwrote. */
+  const restoreReplaced = (record: UndoRecord) => {
+    restoreLanguageEntries(record.languages);
+    setUndo(null);
+    bringBack(record.state);
+  };
+  const discardReplaced = () => {
+    headingRef.current?.focus();
+    setUndo(null);
   };
   /**
    * Replaces structure and choices with the starter's (project fields stay) and re-applies the chosen domain; the
@@ -360,6 +405,9 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
                 selection={selection}
                 onReplace={(next) => {
                   setPendingLanguage(null);
+                  // Reading the file took a while: compare with the state of now.
+                  const current = latestState.current;
+                  if (canonicalJson(current.selection) !== canonicalJson(next)) keepForUndo(current, next);
                   dispatch({ type: 'replaceSelection', selection: next, visited: savedVisited(catalogOf(catalogs, next)) });
                 }}
                 onNotice={setNotice}
@@ -388,7 +436,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
             onDismiss={() => setNotice(null)}
           >
             {previous !== null && (
-              <button type="button" onClick={restorePrevious}>
+              <button type="button" onClick={() => bringBack(previous)}>
                 {t('transfer.restorePrevious')}
               </button>
             )}
@@ -403,6 +451,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
               />
             )}
           </Notice>
+          {undo !== null && <UndoBar onRestore={() => restoreReplaced(undo)} onDiscard={discardReplaced} />}
           {stepIndex === 0 && (
             <>
               <DomainPanel catalog={shown} selection={selection} onChoose={chooseDomain} />

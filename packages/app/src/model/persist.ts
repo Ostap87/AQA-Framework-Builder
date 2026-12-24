@@ -5,6 +5,7 @@ import type { Catalogs } from './languages.ts';
 import { sanitize } from './sanitize.ts';
 import { DEFAULT_LANG, visitedSteps } from './state.ts';
 import type { AppState } from './state.ts';
+import type { UndoRecord } from './undo.ts';
 
 /**
  * The wizard state of the current language (as before plan 7a: a state without `selection.language` is Java, so
@@ -17,7 +18,13 @@ export const STORAGE_KEY = 'fb.state.v1';
  */
 export const LANGUAGES_KEY = 'fb.languages.v1';
 
-type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+/**
+ * Plan z2a: what a share link or an import replaced (`UndoRecord`), present only while it can be brought back. A key of
+ * its own, because the two entries above are rewritten by the very replacement it undoes.
+ */
+export const UNDO_KEY = 'fb.undo.v1';
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const defaultStorage = (): StorageLike | undefined => {
   try {
@@ -158,6 +165,65 @@ export function hasStoredState(storage: StorageLike | undefined = defaultStorage
 export function saveLearning(on: boolean, storage: StorageLike | undefined = defaultStorage()): void {
   try {
     storage?.setItem(LEARNING_KEY, on ? 'on' : 'off');
+  } catch {
+    // ignore
+  }
+}
+
+/** The saved entry of `language`, exactly as stored (not sanitized); `null` when there is none. */
+export function storedLanguageEntry(language: Language, storage: StorageLike | undefined = defaultStorage()): unknown {
+  return readLanguages(storage)[language] ?? null;
+}
+
+/** Writes entries read by `storedLanguageEntry` back; `null` removes the language's entry. Best effort, like `save`. */
+export function restoreLanguageEntries(
+  entries: Readonly<Record<string, unknown>>,
+  storage: StorageLike | undefined = defaultStorage(),
+): void {
+  if (Object.keys(entries).length === 0) return;
+  try {
+    const languages = readLanguages(storage);
+    for (const [language, entry] of Object.entries(entries)) {
+      if (entry === null) delete languages[language];
+      else languages[language] = entry;
+    }
+    storage?.setItem(LANGUAGES_KEY, JSON.stringify(languages));
+  } catch {
+    // ignore
+  }
+}
+
+/** The stored undo record, its state made safe like any stored state; anything malformed is no record. Never throws. */
+export function loadUndo(
+  catalogs: Catalogs,
+  storage: StorageLike | undefined = defaultStorage(),
+  fallbackLang: Lang = DEFAULT_LANG,
+): UndoRecord | null {
+  try {
+    const parsed: unknown = JSON.parse(storage?.getItem(UNDO_KEY) ?? 'null');
+    if (!isRecord(parsed) || !isRecord(parsed['state']) || !isRecord(parsed['languages'])) return null;
+    if (typeof parsed['applied'] !== 'string') return null;
+    const picked = catalogForSelection(catalogList(catalogs), parsed['state']['selection']);
+    const state = picked.ok ? restore(picked.catalog, parsed['state'], fallbackLang)?.state : undefined;
+    return state === undefined ? null : { state, languages: parsed['languages'], applied: parsed['applied'] };
+  } catch {
+    return null;
+  }
+}
+
+/** Best effort, like `save`. */
+export function saveUndo(record: UndoRecord, storage: StorageLike | undefined = defaultStorage()): void {
+  try {
+    storage?.setItem(UNDO_KEY, JSON.stringify(record));
+  } catch {
+    // ignore
+  }
+}
+
+/** Best effort, like `save`. */
+export function clearUndo(storage: StorageLike | undefined = defaultStorage()): void {
+  try {
+    storage?.removeItem(UNDO_KEY);
   } catch {
     // ignore
   }

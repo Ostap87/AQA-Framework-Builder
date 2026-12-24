@@ -655,6 +655,21 @@ a {
   margin-top: 1.5rem;
 }
 
+/* The selection a link or an import replaced (plan z2a): the notice look, with the buttons wrapping on narrow screens */
+.undo-bar {
+  flex-wrap: wrap;
+}
+
+.undo-bar p {
+  flex: 1 1 16rem;
+}
+
+.undo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* Header transfer actions */
 
 .transfer-bar {
