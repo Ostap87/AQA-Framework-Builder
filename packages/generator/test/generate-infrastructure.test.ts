@@ -381,6 +381,32 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(readme).toContain('from a `config/<env>` file, so never put them there.');
   });
 
+  it('compose passes every variable of .env.example through to the tests service, by name only (R-YR50)', () => {
+    const variants: Selection['choices'][] = [
+      { infrastructure: ['docker'] },
+      { web: ['selenium'], db: ['jdbi', 'mongodb', 'jedis'], infrastructure: ['docker', 'selenium-grid', 'keycloak', 'hashicorp-vault'] },
+      { web: ['selenium'], infrastructure: ['docker', 'browserstack-web', 'aws-secrets-manager'] },
+      { web: ['selenium'], infrastructure: ['docker', 'sauce-labs-web'] },
+      { web: ['selenium'], infrastructure: ['docker', 'testmu-ai-web'] },
+    ];
+    for (const choices of variants) {
+      const tree = treeOf('single', choices);
+      const documented = [...text(tree, '.env.example').matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]!);
+      expect(documented).toEqual(expect.arrayContaining(['BASE_URL', 'API_BASE_URL', 'APP_USERNAME', 'APP_PASSWORD']));
+      const env = composeOf(tree).services['tests']!.environment as string[];
+      // Names without a value: the only fixed one is BROWSER_HEADLESS.
+      expect(env.filter((entry) => entry.includes('='))).toEqual(['BROWSER_HEADLESS=true']);
+      expect(new Set(env).size).toBe(env.length);
+      expect(documented.filter((name) => !env.includes(name))).toEqual([]);
+      // Compose removes an ENV of the image when its name is listed here and not set.
+      const image = [...text(tree, 'Dockerfile').matchAll(/^ENV ([A-Z0-9_]+)=/gm)].map((match) => match[1]!);
+      expect(image.filter((name) => env.includes(name))).toEqual([]);
+    }
+    // Only what the project reads.
+    const plain = composeOf(treeOf('single', { infrastructure: ['docker'] })).services['tests']!.environment;
+    expect(plain).not.toContainEqual(expect.stringMatching(/^(DB|MONGO|REDIS|AWS|BROWSERSTACK|SAUCE|LT|APPIUM|MOBILE)_/));
+  });
+
   it('compose passes every AUTH_* setting of AuthClient through to the tests service (FU-14)', () => {
     const tree = treeOf('single', { infrastructure: ['docker', 'okta'] });
     const env = composeOf(tree).services['tests']!.environment as string[];
