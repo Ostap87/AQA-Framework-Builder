@@ -7,7 +7,8 @@
 # The database tags follow a version line ({{#if has.postgresql}}postgres:17-alpine{{else if has.mysql}}mysql:8.4{{else if has.mariadb}}mariadb:11.4{{else if has.mongodb}}mongo:8.0{{else if (or has.ioredis has.nodeRedis)}}redis:7-alpine{{else if has.mssql}}mcr.microsoft.com/mssql/server:2022-latest{{else}}gvenzl/oracle-free:23-slim-faststart{{/if}}, for example).
 {{/if}}
 {{/if}}
-# The tests service reads .env.<ENV> (dev by default) when it exists, and the variables below from your shell.
+# The tests service reads .env.<ENV> ({{defaultEnv}} by default) when it exists; a variable that compose.env names and your shell
+# (or the CI) sets wins over that file.
 # The ports of the services are published on 127.0.0.1 only: they have no authentication (or a local-only login), so
 # other machines on the network must not reach them.
 # The @docker tests (Testcontainers) run on the host with {{pm.run}} test:docker, not in this container: it has no
@@ -18,64 +19,18 @@ services:
     init: true
     ipc: host
     env_file:
-      - path: .env.${ENV:-dev}
+      - path: .env.${ENV:-{{defaultEnv}}{{!}}}
         required: false
+      # Names only: the values come from your shell. It must stay the last file, so that they win.
+      - path: compose.env
+    # Only fixed values here. A name without a value (- BASE_URL) would delete the value of .env.<ENV> whenever your shell
+    # does not set it; add the name to compose.env instead.
     environment:
-      - ENV
-      - BASE_URL
-      - API_BASE_URL
-      # Passed through from your shell when set (see .env.example); never write secrets into this file.
-      - APP_USERNAME
-      - APP_PASSWORD
-{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}
-      - DB_URL
-{{/if}}
-{{#if has.mongodb}}
-      - MONGODB_URI
-{{/if}}
-{{#if (or has.ioredis has.nodeRedis)}}
-      - REDIS_URL
-{{/if}}
-{{#if has.playwrightServer}}
-      - PW_TEST_CONNECT_WS_ENDPOINT
-{{/if}}
-{{#if has.testmuAiWeb}}
-      - CLOUD_BROWSER
-      - LT_USERNAME
-      - LT_ACCESS_KEY
-      - TESTMU_BROWSER
-      - TESTMU_PLATFORM
-      - TESTMU_TUNNEL
-{{/if}}
-{{#if has.authClient}}
-      - AUTH_PROVIDER
-      - AUTH_ISSUER
-      - AUTH_TOKEN_URL
-      - AUTH_CLIENT_ID
-      - AUTH_CLIENT_SECRET
-      - AUTH_SCOPE
-      - AUTH_AUDIENCE
-      - AUTH_USERNAME
-      - AUTH_PASSWORD
-      # http to a provider that is not localhost, such as http://keycloak:8080 of the auth profile (see .env.example).
-      - AUTH_ALLOW_HTTP
-{{/if}}
-{{#if has.hashicorpVault}}
-      - VAULT_ADDR
-      - VAULT_TOKEN
-      - VAULT_MOUNT
-      - VAULT_NAMESPACE
-{{/if}}
-{{#if has.awsSecretsManager}}
-      - AWS_REGION
-      - AWS_SECRETS_ENDPOINT
-      - AWS_SECRET_ID
-      # The AWS credential chain: keys, a session token, or a profile of a mounted ~/.aws.
-      - AWS_ACCESS_KEY_ID
-      - AWS_SECRET_ACCESS_KEY
-      - AWS_SESSION_TOKEN
-      - AWS_PROFILE
-{{/if}}
+      - ENV=${ENV:-{{defaultEnv}}{{!}}}
+{{#unless browsers.edge}}
+      # The image has Playwright's own browsers only: a PW_CHANNEL of .env.<ENV> (e.g. msedge) is cleared.
+      - PW_CHANNEL=
+{{/unless}}
 {{#if has.postgresql}}
 
   # PostgreSQL: {{#if has.podman}}podman{{else}}docker{{/if}} compose --profile db up -d; DB_URL=postgresql://aqa:aqa-local-only@localhost:5432/aqa from the host,

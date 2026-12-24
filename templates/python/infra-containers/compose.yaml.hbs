@@ -3,7 +3,8 @@
 {{#if has.playwrightServer}}
 # The Playwright server starts only when it is named: {{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright.
 {{/if}}
-# The tests service reads .env.<ENV> ({{defaultEnv}} by default) when it exists, and the variables below from your shell.
+# The tests service reads .env.<ENV> ({{defaultEnv}} by default) when it exists; a variable that compose.env names and your shell
+# (or the CI) sets wins over that file.
 {{#if dockerHelper}}
 # The docker tests (Testcontainers) run on the host with {{py.pm.run}}pytest -m docker, not in this container: it has no
 # container runtime of its own.
@@ -17,62 +18,14 @@ services:
     env_file:
       - path: .env.${ENV:-{{defaultEnv}}{{!}}}
         required: false
+      # Names only: the values come from your shell. It must stay the last file, so that they win.
+      - path: compose.env
+    # Only fixed values here. A name without a value (- BASE_URL) would delete the value of .env.<ENV> whenever your shell
+    # does not set it; add the name to compose.env instead.
     environment:
+      - ENV=${ENV:-{{defaultEnv}}{{!}}}
       # The image has Playwright's own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}} only: a PW_CHANNEL of .env.<ENV> (e.g. chrome) is cleared.
       - PW_CHANNEL=
-      - ENV
-      - BASE_URL
-      - API_BASE_URL
-      # Passed through from your shell when set (see .env.example); never write secrets into this file.
-      - APP_USERNAME
-      - APP_PASSWORD
-{{#if has.authClient}}
-      # The identity provider: every AUTH_* key of {{py.infraDirs.auth}} (see .env.example).
-      - AUTH_PROVIDER
-      - AUTH_ISSUER
-      - AUTH_TOKEN_URL
-      - AUTH_CLIENT_ID
-      - AUTH_CLIENT_SECRET
-      - AUTH_SCOPE
-      - AUTH_AUDIENCE
-      - AUTH_USERNAME
-      - AUTH_PASSWORD
-      - AUTH_STORAGE_KEY
-      # http to a provider that is not localhost: a test provider only, never a real one.
-      - AUTH_ALLOW_HTTP
-{{/if}}
-{{#if has.playwrightServer}}
-      - PW_TEST_CONNECT_WS_ENDPOINT
-{{/if}}
-{{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
-      - CLOUD_BROWSER
-      - CLOUD_BUILD
-{{/if}}
-{{#if has.azurePlaywright}}
-      - PLAYWRIGHT_SERVICE_URL
-      - PLAYWRIGHT_SERVICE_ACCESS_TOKEN
-      - PLAYWRIGHT_SERVICE_OS
-      - PLAYWRIGHT_SERVICE_RUN_ID
-{{/if}}
-{{#if has.browserstackWeb}}
-      - BROWSERSTACK_USERNAME
-      - BROWSERSTACK_ACCESS_KEY
-      - BROWSERSTACK_BROWSER
-      - BROWSERSTACK_LOCAL
-{{/if}}
-{{#if has.sauceLabsWeb}}
-      - SAUCE_USERNAME
-      - SAUCE_ACCESS_KEY
-      - SAUCE_REGION
-      - SAUCE_TUNNEL_NAME
-{{/if}}
-{{#if has.testmuAiWeb}}
-      - LT_USERNAME
-      - LT_ACCESS_KEY
-      - TESTMU_BROWSER
-      - TESTMU_PLATFORM
-      - TESTMU_TUNNEL
-{{/if}}
 {{#if has.playwrightServer}}
 
   # Playwright server ({{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright); PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/ from the host,
