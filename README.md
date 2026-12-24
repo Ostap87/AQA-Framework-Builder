@@ -947,3 +947,12 @@ run.
 The `pages` workflow builds the app and deploys it to GitHub Pages on every push to `main` (it can also
 be started by hand). One-time step for the repository owner: **Settings → Pages → Source: GitHub
 Actions**. Until then the workflow cannot publish the site; the other workflows are not affected.
+
+## License
+
+AQA Framework Builder is licensed under the [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE).
+
+Generated projects are yours. As an additional permission, the output of the builder, including the template content
+copied into a generated project, may be used, modified and distributed for any purpose without restriction and without
+attribution. Third-party files that a generated project contains keep their own licences: the options that add such a
+file say so in the generated project (for example axe-core under the Mozilla Public License 2.0).
