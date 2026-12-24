@@ -147,7 +147,7 @@ export interface CsSqlDriver {
 }
 
 /**
- * The Docker image of a Testcontainers module (R-C261, R-C262): its tag, the digest of the tag's image index that pins it
+ * The Docker image of a Testcontainers module (R-C262, R-C263): its tag, the digest of the tag's image index that pins it
  * (`docker buildx imagetools inspect <tag>`), and the licence of the database server inside, which the README lists.
  */
 export interface CsDbImage {
