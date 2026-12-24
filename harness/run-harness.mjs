@@ -203,10 +203,14 @@
 //   when it is missing) follows the download rule above.
 //   Plan 10d: `docker` must be set exactly when the db step has Testcontainers (its tests are explicit, in the Docker
 //   category, out of the smoke and the full run: the full run filters Category!=Docker, TestCategory!=Docker with MSTest,
-//   csharpFullFilter, because the JUnit logger reports xUnit v3's unrun explicit tests as executed); with HARNESS_DOCKER=1 a further run filtered to the Docker category (per
-//   runner, csharpDockerRun: xUnit v3 adds xUnit.Explicit=on, MSTest RUN_DOCKER_TESTS=1) must pass and execute at least
-//   one test (none without examples); without HARNESS_DOCKER it prints that the docker run was skipped. `expect` key:
-//   docker.
+//   csharpFullFilter, because the JUnit logger reports xUnit v3's unrun explicit tests as executed). An unfiltered run
+//   without the Docker opt-in follows (plain `dotnet test`): it must pass with the full run's tests (with xUnit v3 plus
+//   the unrun explicit Docker tests the logger lists, csharpUnfilteredRunProblem). With HARNESS_DOCKER=1 docker events must
+//   then list no Testcontainers container created since the smoke run (the window in the Docker daemon's clock from
+//   docker info, R-C270), and a further run filtered to the Docker category
+//   (per runner, csharpDockerRun: xUnit v3 adds xUnit.Explicit=on, MSTest RUN_DOCKER_TESTS=1) must pass and execute
+//   exactly `dockerTests` tests (0 without examples); without HARNESS_DOCKER it prints that the docker run was skipped.
+//   `expect` keys: docker, dockerTests (required with docker).
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -215,7 +219,8 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
-  csharpBrowserRuns, csharpExecutedTests, csharpDockerRun, csharpExpectProblems, csharpFullFilter, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  csharpBrowserRuns, csharpExecutedTests, csharpDockerRun, csharpExpectProblems, csharpFullFilter, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  DOCKER_SYSTEM_TIME_ARGS, dockerSystemSeconds, testcontainersCreatedArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
@@ -1546,6 +1551,18 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   // The main runs use Playwright's chromium name with the PW_CHANNEL channel (Directory.Build.props), whatever the first
   // browser of the browsers step is; the other browsers get runs of their own below.
   const mainSettings = playwright ? ['Playwright.BrowserName=chromium'] : [];
+  const testcontainers = (selection.choices?.db ?? []).includes('testcontainers');
+  // The Docker daemon's clock in Unix seconds (R-C270): docker events counts in it, and Docker Desktop's VM clock can lag
+  // the host's by minutes (a host-clock `--until` then kept docker events waiting past the probe's time limit).
+  const daemonSeconds = () => {
+    const info = probeSync('docker', DOCKER_SYSTEM_TIME_ARGS, { encoding: 'utf8' });
+    return info.status === 0 ? dockerSystemSeconds(info.stdout) : undefined;
+  };
+  // From here to the Docker run no test may start a container (checked below with docker events); 1 s early for the
+  // rounding of the daemon's clock.
+  const watchContainers = testcontainers && RUN_DOCKER;
+  const noContainersSince = watchContainers ? daemonSeconds() : undefined;
+  if (watchContainers && noContainersSince === undefined) return fail(`docker ${DOCKER_SYSTEM_TIME_ARGS.join(' ')} printed no time`);
   const smokeStarted = performance.now();
   const smoke = await countedRun('smoke', { filter: smokeFilter, settings: mainSettings });
   const smokeSeconds = Number(((performance.now() - smokeStarted) / 1000).toFixed(1));
@@ -1596,18 +1613,35 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       counts.push(`${downloads.join(', ')} runs skipped`);
     }
   }
-  const testcontainers = (selection.choices?.db ?? []).includes('testcontainers');
   if (Boolean(expect?.docker) !== testcontainers) {
     return fail(`expect.docker must be set exactly when the db step has Testcontainers (testcontainers: ${testcontainers ? 'yes' : 'no'})`);
   }
   if (testcontainers) {
+    // The plain `dotnet test` of a machine without Docker: no filter and no Docker opt-in (10d-int expert). It must pass
+    // with the full run's tests and start no container: without a Docker daemon a start fails the run; with one (HARNESS_DOCKER)
+    // docker events must list no Testcontainers container created since the smoke run.
+    const { RUN_DOCKER_TESTS: _optIn, ...withoutOptIn } = env;
+    const unfiltered = await countedRun('unfiltered', { settings: mainSettings, runEnv: withoutOptIn });
+    if (unfiltered.failed) return unfiltered.failed;
+    const unfilteredProblem = csharpUnfilteredRunProblem(selection.choices, { executed: unfiltered.executed, full: full.executed, dockerTests: expect.dockerTests });
+    if (unfilteredProblem) return fail(unfilteredProblem);
+    counts.push(`unfiltered: ${unfiltered.executed} tests`);
     if (RUN_DOCKER) {
+      // A container of another Testcontainers user of this Docker daemon in the same minutes is a false alarm: the
+      // harness lock keeps out other harness runs only.
+      const until = daemonSeconds();
+      if (until === undefined) return fail(`docker ${DOCKER_SYSTEM_TIME_ARGS.join(' ')} printed no time`);
+      const created = probeSync('docker', testcontainersCreatedArgs(noContainersSince - 1, until + 1), { encoding: 'utf8' });
+      appendLog(logPath, `> docker events: Testcontainers containers created since ${noContainersSince} (exit ${created.status})\n${created.stdout ?? ''}${created.stderr ?? ''}\n`);
+      if (created.status !== 0) return fail(`docker events failed (exit code ${created.status})`);
+      const ids = (created.stdout ?? '').split(/\s+/).filter(Boolean);
+      if (ids.length > 0) return fail(`the smoke, full and unfiltered runs started ${ids.length} Testcontainers containers (${ids.join(', ')})`);
+      counts.push('no container without the opt-in');
       const dockerRun = csharpDockerRun(selection.choices);
       const docker = await countedRun('docker', { filter: dockerRun.filter, settings: dockerRun.settings, runEnv: { ...env, ...dockerRun.env } });
       if (docker.failed) return docker.failed;
       counts.push(`docker: ${docker.executed} tests`);
-      const runProblem = taggedRunCountProblem('docker', docker.executed, selection.project?.includeExamples !== false);
-      if (runProblem) return fail(runProblem);
+      if (docker.executed !== expect.dockerTests) return fail(`the docker run executed ${docker.executed} tests, expected exactly ${expect.dockerTests}`);
     } else {
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');

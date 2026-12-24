@@ -2652,6 +2652,11 @@ Python-паритет до FU-6, FU-7 і FU-14 Java й TypeScript (рев'ю S-1
   Добровільний запуск MSTest Docker-тестів у PowerShell задає змінну лише на один прогін (`$env:RUN_DOCKER_TESTS = '1';
   try { dotnet test --filter TestCategory=Docker } finally { Remove-Item Env:RUN_DOCKER_TESTS }`), щоб наступні
   `dotnet test` у тій самій сесії не запускали контейнери — ціна помилки: низька.
+- ✅ **Рішення R-C270:** вікно перевірки `docker events` (R-C266) рахується за годинником демона Docker
+  (`docker info --format {{.SystemTime}}`, `dockerSystemSeconds`), а не хоста: `docker events --until` чекає, доки
+  годинник демона дійде до межі, а годинник VM Docker Desktop може відставати від хоста на хвилини — з межею за
+  годинником хоста перевірка висіла до ліміту `probeSync` (300 с) і валила комбо; без читабельного часу демона комбо
+  FAIL — ціна помилки: низька (лише harness).
 
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).

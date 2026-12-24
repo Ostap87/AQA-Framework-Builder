@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { junitCounts, junitExecutedTests } from './python-combo.mjs';
 
 /** `expect` keys a C# combo may use. */
-export const CSHARP_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker'];
-const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
+export const CSHARP_EXPECT_KEYS = [
+  'smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker', 'dockerTests',
+];
+const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'dockerTests'];
 const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container', 'docker'];
 
 /** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
@@ -22,6 +24,9 @@ export function csharpExpectProblems(expect) {
   for (const key of BOOLEAN_KEYS) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
+  // The Docker run counts exactly (10d-int expert): the number of its tests goes with `docker`, and only with it.
+  if (expect.docker === true && !('dockerTests' in expect)) problems.push('"expect.dockerTests" is required with "expect.docker"');
+  if ('dockerTests' in expect && expect.docker !== true) problems.push('"expect.dockerTests" needs "expect.docker": true');
   return problems;
 }
 
@@ -159,6 +164,44 @@ export function csharpFullFilter(choices) {
   if (!(choices?.db ?? []).includes('testcontainers')) return undefined;
   return (choices?.runner ?? []).includes('mstest') ? 'TestCategory!=Docker' : 'Category!=Docker';
 }
+
+/**
+ * Why the unfiltered run of a Testcontainers combo (no filter, no Docker opt-in: what `dotnet test` does on a machine
+ * without Docker) counted wrong, or undefined. It must execute what the full run executed; with xUnit v3 the JUnit logger
+ * also lists the explicit Docker tests it did not run (R-C256), so there it is the full run plus the Docker tests.
+ */
+export function csharpUnfilteredRunProblem(choices, { executed, full, dockerTests }) {
+  const xunit = (choices?.runner ?? []).includes('xunit-v3');
+  const expected = xunit ? full + dockerTests : full;
+  if (executed === expected) return undefined;
+  return `the unfiltered run executed ${executed} tests, expected ${expected} (the full run's ${full}${xunit ? ` and the ${dockerTests} unrun explicit Docker tests the JUnit logger lists` : ''})`;
+}
+
+/** The `docker info` arguments that print the Docker daemon's clock (RFC 3339 with nanoseconds). */
+export const DOCKER_SYSTEM_TIME_ARGS = ['info', '--format', '{{.SystemTime}}'];
+
+/** Unix seconds of the `docker info` SystemTime `text`, or undefined when it is not one. */
+export function dockerSystemSeconds(text) {
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)$/.exec(String(text ?? '').trim());
+  if (!match) return undefined;
+  const millis = Date.parse(`${match[1]}${match[2]}`);
+  return Number.isNaN(millis) ? undefined : Math.floor(millis / 1000);
+}
+
+/**
+ * The `docker events` arguments that list the IDs of the Testcontainers containers (label org.testcontainers=true)
+ * created between `since` and `until` (Unix seconds of the daemon's clock, R-C270: the command waits until the daemon's
+ * clock passes `until`, and Docker Desktop's VM clock can lag the host's by minutes). Docker 29 has the ID of an event
+ * under `Actor` only.
+ */
+export function testcontainersCreatedArgs(since, until) {
+  return [
+    'events', '--since', String(since), '--until', String(until),
+    '--filter', 'type=container', '--filter', 'event=create', '--filter', 'label=org.testcontainers=true',
+    '--format', '{{.Actor.ID}}',
+  ];
+}
+
 /** The web tests drive the browser through Selenium WebDriver (plan 10b). */
 export function usesSelenium(choices) {
   return (choices?.web ?? []).includes('selenium');

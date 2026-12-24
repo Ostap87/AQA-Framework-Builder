@@ -25,6 +25,17 @@ export function testProjectDirs(
 ): string[];
 /** The `dotnet test --filter` of the full run: the Docker category left out with Testcontainers, else undefined. */
 export function csharpFullFilter(choices: Record<string, string[]> | undefined): string | undefined;
+/** Why the unfiltered run of a Testcontainers combo counted other than the full run (plus xUnit's unrun Docker tests). */
+export function csharpUnfilteredRunProblem(
+  choices: Record<string, string[]> | undefined,
+  counts: { executed: number; full: number; dockerTests: number },
+): string | undefined;
+/** The `docker info` arguments that print the Docker daemon's clock. */
+export const DOCKER_SYSTEM_TIME_ARGS: string[];
+/** Unix seconds of the `docker info` SystemTime text, or undefined when it is not one. */
+export function dockerSystemSeconds(text: string | undefined): number | undefined;
+/** The `docker events` arguments listing the Testcontainers containers created between `since` and `until` (daemon s). */
+export function testcontainersCreatedArgs(since: number, until: number): string[];
 /** The filter, run settings and extra environment of the counted run of the Docker tests of the combo's runner. */
 export function csharpDockerRun(choices: Record<string, string[]> | undefined): {
   filter: string;

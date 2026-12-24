@@ -7,6 +7,9 @@ import {
   csharpExecutedTests,
   csharpExpectProblems,
   csharpFullFilter,
+  csharpUnfilteredRunProblem,
+  DOCKER_SYSTEM_TIME_ARGS,
+  dockerSystemSeconds,
   dotnetEnvironment,
   dotnetExitProblem,
   dotnetTestArgs,
@@ -14,6 +17,7 @@ import {
   junitReportsIn,
   playwrightDownloadsAllowed,
   targetFrameworkOf,
+  testcontainersCreatedArgs,
   testProjectDirs,
 } from '../../../harness/csharp-combo.mjs';
 import { nodeCountProblem } from '../../../harness/node-combo.mjs';
@@ -60,6 +64,41 @@ describe('harness/csharp-combo.mjs', () => {
       `"expect" key "allureResults" is not supported for C# combos (allowed: ${CSHARP_EXPECT_KEYS.join(', ')})`,
       '"expect.smokeTestsMin" must be a non-negative integer',
       '"expect.container" must be true or false',
+    ]);
+  });
+
+  it('requires the exact count of the Docker run with docker, and only with it (10d-int expert)', () => {
+    expect(csharpExpectProblems({ docker: true, dockerTests: 0 })).toEqual([]);
+    expect(csharpExpectProblems({ docker: true })).toEqual(['"expect.dockerTests" is required with "expect.docker"']);
+    expect(csharpExpectProblems({ dockerTests: 3 })).toEqual(['"expect.dockerTests" needs "expect.docker": true']);
+    expect(csharpExpectProblems({ docker: true, dockerTests: 1.5 })).toEqual(['"expect.dockerTests" must be a non-negative integer']);
+  });
+
+  it('expects the unfiltered run to count the full run, plus the unrun explicit Docker tests the logger lists with xUnit v3', () => {
+    expect(csharpUnfilteredRunProblem({ runner: ['nunit'] }, { executed: 9, full: 9, dockerTests: 3 })).toBeUndefined();
+    expect(csharpUnfilteredRunProblem({ runner: ['mstest'] }, { executed: 9, full: 9, dockerTests: 3 })).toBeUndefined();
+    expect(csharpUnfilteredRunProblem({ runner: ['xunit-v3'] }, { executed: 12, full: 9, dockerTests: 3 })).toBeUndefined();
+    expect(csharpUnfilteredRunProblem({ runner: ['nunit'] }, { executed: 12, full: 9, dockerTests: 3 })).toBe(
+      "the unfiltered run executed 12 tests, expected 9 (the full run's 9)",
+    );
+    expect(csharpUnfilteredRunProblem({ runner: ['xunit-v3'] }, { executed: 9, full: 9, dockerTests: 3 })).toBe(
+      "the unfiltered run executed 9 tests, expected 12 (the full run's 9 and the 3 unrun explicit Docker tests the JUnit logger lists)",
+    );
+  });
+
+  it("reads the Docker daemon's clock from docker info, for the docker events window (R-C270)", () => {
+    expect(DOCKER_SYSTEM_TIME_ARGS).toEqual(['info', '--format', '{{.SystemTime}}']);
+    expect(dockerSystemSeconds('2026-12-24T11:15:40.082467579Z\n')).toBe(1798110940);
+    expect(dockerSystemSeconds('2026-12-24T13:15:40+02:00')).toBe(1798110940);
+    expect(dockerSystemSeconds('')).toBeUndefined();
+    expect(dockerSystemSeconds('Cannot connect to the Docker daemon')).toBeUndefined();
+    expect(dockerSystemSeconds(undefined)).toBeUndefined();
+  });
+
+  it('asks docker events for the Testcontainers containers created in a time window', () => {
+    expect(testcontainersCreatedArgs(100, 160)).toEqual([
+      'events', '--since', '100', '--until', '160', '--filter', 'type=container', '--filter', 'event=create',
+      '--filter', 'label=org.testcontainers=true', '--format', '{{.Actor.ID}}',
     ]);
   });
 
