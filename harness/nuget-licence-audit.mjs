@@ -46,8 +46,14 @@ export const LICENCE_FILES = {
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
 };
 
-/** Packages with only a licence URL: exact id (lower case) -> URL -> SPDX id (none is allowed today). */
-export const LICENCE_URLS = {};
+/**
+ * Packages with only a licence URL: exact id (lower case) -> URL -> SPDX id.
+ * - system.security.cryptography.protecteddata 4.5.0 (plan 10h): Azure.Identity reaches it through
+ *   Microsoft.Identity.Client.Extensions.Msal; the URL is the MIT licence of the archived dotnet/corefx repository.
+ */
+export const LICENCE_URLS = {
+  'system.security.cryptography.protecteddata': { 'https://github.com/dotnet/corefx/blob/master/LICENSE.TXT': 'MIT' },
+};
 
 /** The text of a licence file as hashed: LF line ends, no trailing spaces, no leading or trailing blank lines. */
 export function normaliseLicenceText(text) {
