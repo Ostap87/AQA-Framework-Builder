@@ -38,6 +38,8 @@ pricing:
     uk: SonarQube Cloud безкоштовний до 50 000 рядків приватного коду (Team від $34 на місяць); сервер Community Build безкоштовний.
 license:
   spdx: LGPL-3.0-only
+  # The scanner is LGPL-3.0, but the analyzers it runs are SSAL v1 (not OSI-approved): flagged as restrictive.
+  restrictive: true
   note:
     en: >-
       The SonarScanner for npm is LGPL-3.0 and runs only as a dev tool. It downloads the scanner engine and the language

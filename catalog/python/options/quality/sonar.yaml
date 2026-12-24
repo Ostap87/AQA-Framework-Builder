@@ -20,7 +20,7 @@ details:
     on pull requests and manual runs (Jenkins: every build except the nightly and pull request ones, so the code of a
     pull request never gets the token) that skips with a notice while SONAR_TOKEN is not set. SONAR_HOST_URL selects a
     SonarQube Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION). The scanner downloads its Java
-    runtime from the server. Licence: LGPL-3.0 (the scanner, a dev tool only). When not: the team has no Sonar
+    runtime from the server. Licence: LGPL-3.0 (the scanner, a dev tool only); the analyzers it runs are SSAL v1, not OSI-approved, so it is marked restrictive. When not: the team has no Sonar
     instance and no wish for a hosted service; Ruff, mypy and Bandit cover the checks locally.
   uk: >-
     Чому обирають: SonarQube — платформа якості коду, яку вже використовує більшість компаній, з бар'єром якості на
@@ -30,7 +30,7 @@ details:
     нічної та збірок pull request, тож код pull request ніколи не отримує токен), яке з повідомленням
     пропускається, поки не задано SONAR_TOKEN. SONAR_HOST_URL обирає SonarQube Server (без нього — SonarQube Cloud,
     якому потрібен ще й SONAR_ORGANIZATION). Сканер завантажує своє середовище Java із сервера. Ліцензія: LGPL-3.0
-    (сканер, лише інструмент розробки). Коли не підходить: команда не має екземпляра Sonar і не хоче хмарного сервісу;
+    (сканер, лише інструмент розробки); аналізатори, які він запускає, — SSAL v1, не схвалена OSI, тож опцію позначено як обмежувальну. Коли не підходить: команда не має екземпляра Sonar і не хоче хмарного сервісу;
     Ruff, mypy і Bandit покривають перевірки локально.
 status: active
 pricing:
@@ -40,6 +40,8 @@ pricing:
     uk: SonarQube Cloud безкоштовний до 50 000 рядків приватного коду (Team від $34 на місяць); сервер Community Build безкоштовний.
 license:
   spdx: LGPL-3.0-only
+  # The scanner is LGPL-3.0, but the analyzers it runs are SSAL v1 (not OSI-approved): flagged as restrictive.
+  restrictive: true
   note:
     en: >-
       The SonarScanner for Python is LGPL-3.0 and runs only as a dev tool. It downloads the scanner engine and the
