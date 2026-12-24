@@ -11,8 +11,8 @@ services:
   tests:
     build: .
     init: true
-    # Chromium needs more shared memory than the default 64 MB.
-    ipc: host
+    # Chromium needs more shared memory than the default 64 MB; its own /dev/shm, not the IPC namespace of the host.
+    shm_size: 2g
     environment:
       # The image has Playwright's own browser only: a PW_CHANNEL of your shell (e.g. msedge) is cleared.
       - PW_CHANNEL=
@@ -57,7 +57,8 @@ services:
     profiles: [playwright]
     image: mcr.microsoft.com/playwright:v{{cs.playwrightVersion}}-noble
     init: true
-    ipc: host
+    # Chromium needs more shared memory than the default 64 MB; its own /dev/shm, not the IPC namespace of the host.
+    shm_size: 2g
     user: pwuser
     working_dir: /home/pwuser
     command: ["npx", "-y", "playwright@{{cs.playwrightVersion}}", "run-server", "--port", "3000", "--host", "0.0.0.0"]

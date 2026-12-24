@@ -47,6 +47,7 @@ public sealed class SeleniumGridTests
     {{{cs.attrs.docker}}}
     public async Task ABrowserOnTheGridOpensAPageAndTheGridRefusesRequestsWithoutThePassword()
     {
+        using var deadline = DockerRuntime.Deadline(Ct);
         var user = "grid-" + DockerRuntime.NewSecret()[..8];
         // The password has an @ and a : that the URL percent-encodes.
         var password = DockerRuntime.NewSecret() + "@:";
@@ -68,11 +69,11 @@ public sealed class SeleniumGridTests
                     .ForResponseMessageMatching(async response => (await response.Content.ReadAsStringAsync()).Replace(" ", "", StringComparison.Ordinal).Contains("\"ready\":true", StringComparison.Ordinal))))
                 .Build(),
             reason => {{cs.attrs.skip}}(reason));
-        await container.StartAsync(Ct);
+        await container.StartAsync(deadline.Token);
         var address = new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(4444));
 
         using (var anonymous = new HttpClient())
-        using (var refused = await anonymous.GetAsync(new Uri(address.Uri, "status"), Ct))
+        using (var refused = await anonymous.GetAsync(new Uri(address.Uri, "status"), deadline.Token))
         {
             Check.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
         }

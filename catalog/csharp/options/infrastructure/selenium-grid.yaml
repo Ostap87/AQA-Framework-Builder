@@ -6,11 +6,13 @@ summary:
   en: >-
     DriverFactory starts the browsers on a Selenium Grid 4 when BROWSER_REMOTE_URL is set (RemoteWebDriver; the user and
     password of the URL go in the Authorization header, never in a message). A Docker test starts
-    selenium/standalone-chrome of Grid 4.55.0 with a password through Testcontainers 4.17.0 and opens a page on it.
+    selenium/standalone-chromium of Grid 4.55.0 (amd64 and arm64) with a password through Testcontainers 4.17.0 and opens a
+    page on it.
   uk: >-
     DriverFactory запускає браузери на Selenium Grid 4, коли задано BROWSER_REMOTE_URL (RemoteWebDriver; користувач і
     пароль з URL ідуть у заголовок Authorization, ніколи в повідомлення). Docker-тест запускає
-    selenium/standalone-chrome з Grid 4.55.0 з паролем через Testcontainers 4.17.0 і відкриває на ньому сторінку.
+    selenium/standalone-chromium з Grid 4.55.0 (amd64 і arm64) з паролем через Testcontainers 4.17.0 і відкриває на ньому
+    сторінку.
 details:
   en: >-
     Why chosen: one Grid runs the browsers of many agents in parallel and keeps the browser versions in one place; it is
@@ -18,7 +20,7 @@ details:
     starts; the Grid credentials SE_ROUTER_USERNAME/SE_ROUTER_PASSWORD may be in the URL, percent-encoded, and are sent
     as HTTP Basic in a header; over http only to this machine unless BROWSER_REMOTE_ALLOW_HTTP=1), DriverFactory.Create
     (the Grid when set, else the local browser, the same options), Tests/Infra/SeleniumGridTests.cs (unit tests of the
-    URL rules; the Docker test: a Grid with a password, a request without it is refused, a headless Chrome on it opens a
+    URL rules; the Docker test: a Grid with a password, a request without it is refused, a headless Chromium on it opens a
     page; skipped without Docker locally, failing with REQUIRE_DOCKER=1 or on CI) and a README section with the docker
     run command, bound to 127.0.0.1. Apache-2.0. When not: the browsers run on the agent itself, or in a cloud farm.
   uk: >-
@@ -28,7 +30,7 @@ details:
     й надсилаються як HTTP Basic у заголовку; через http лише до цієї машини, якщо не задано
     BROWSER_REMOTE_ALLOW_HTTP=1), DriverFactory.Create (Grid, коли його задано, інакше локальний браузер з тими самими
     параметрами), Tests/Infra/SeleniumGridTests.cs (модульні тести правил URL; Docker-тест: Grid із паролем, запит без
-    нього відхиляється, headless Chrome на ньому відкриває сторінку; без Docker локально пропускається, з
+    нього відхиляється, headless Chromium на ньому відкриває сторінку; без Docker локально пропускається, з
     REQUIRE_DOCKER=1 або на CI падає) і розділ README з командою docker run, прив’язаною до 127.0.0.1. Apache-2.0. Коли
     не підходить: браузери працюють на самому агенті або у хмарній фермі.
 status: active
@@ -36,6 +38,9 @@ pricing:
   model: free
 license:
   spdx: Apache-2.0
+  note:
+    en: Selenium Grid and the selenium/standalone-chromium image are Apache-2.0 (Chromium inside is BSD-3-Clause); Testcontainers is MIT.
+    uk: Selenium Grid і образ selenium/standalone-chromium мають ліцензію Apache-2.0 (Chromium у ньому — BSD-3-Clause); Testcontainers — MIT.
 constraints:
   - type: requiresAnyOf
     options: [selenium]
@@ -57,7 +62,7 @@ templates: [infra-base, infra-docker-tests, infra-selenium-grid]
 verifiedAt: "2026-12-24"
 sourceUrls:
   - https://www.nuget.org/packages/Testcontainers/4.17.0
-  - https://hub.docker.com/r/selenium/standalone-chrome/tags
+  - https://hub.docker.com/r/selenium/standalone-chromium/tags
   - https://github.com/SeleniumHQ/docker-selenium#basic-auth
   - https://www.selenium.dev/documentation/webdriver/drivers/remote_webdriver/
 docsUrl: https://www.selenium.dev/documentation/grid/

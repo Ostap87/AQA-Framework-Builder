@@ -15,8 +15,9 @@ namespace {{cs.name}}.Infra.Browsers;
 /// </summary>
 public sealed class SeleniumGrid
 {
-    /// <summary>The image of the Grid of the Docker test and of the README: Chrome on Grid 4.55.0, the version of Selenium.WebDriver.</summary>
-    public const string Image = "selenium/standalone-chrome:159.0-chromedriver-159.0-grid-4.55.0-20261212";
+    /// <summary>The image of the Grid of the Docker test and of the README: open-source Chromium on Grid 4.55.0, the version of
+    /// Selenium.WebDriver, for amd64 and arm64 (the Chrome images are amd64 only). It answers BROWSER=chrome.</summary>
+    public const string Image = "selenium/standalone-chromium:156.0-chromedriver-156.0-grid-4.55.0-20261212";
 
     private readonly string? authorization;
 
