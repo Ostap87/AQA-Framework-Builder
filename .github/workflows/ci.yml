@@ -83,8 +83,9 @@ jobs:
   # it cannot judge a change by the generated output, and fails only when the head does not generate a combo.
   plan:
     runs-on: ubuntu-latest
-    # About 3 min when both commits are generated (Dec 2026, 436 combos).
-    timeout-minutes: 30
+    # Generating both commits (436 combos each, Dec 2026) took 15 to 20 min in a container on a fully loaded PC; not yet
+    # measured on a GitHub runner. A plan that runs out of time fails `ci-ok`; it never passes for a skipped harness.
+    timeout-minutes: 45
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       combos: ${{ steps.plan.outputs.combos }}
