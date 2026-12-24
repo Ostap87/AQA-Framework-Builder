@@ -166,10 +166,13 @@ public sealed class StubHttpServer : IAsyncDisposable
         // The wait below gives up at the deadline, but a blocked callback may still fail after that. This continuation
         // reads the error of this task (so it is not left as an unobserved task exception) and passes it on to
         // onCancellationCallbackError; once DisposeAsync has stopped waiting, it does not reach the caller.
+        // It always runs later on a pool thread (no ExecuteSynchronously): the hook is the caller's code, and when
+        // CancelAsync has already failed, a synchronous continuation would run it right here, before StopAsync, so a
+        // hook that stalls would keep the server listening.
         _ = cancelling.ContinueWith(
             task => ReportCallbackErrors(task.Exception!),
             CancellationToken.None,
-            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskContinuationOptions.OnlyOnFaulted,
             TaskScheduler.Default);
 
         // Kestrel stops accepting new connections, waits for the open requests until the deadline, then drops them.

@@ -520,6 +520,120 @@ public sealed class StubHttpServerTests
 {{/if}}
     }
 
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AHookThatBlocksDoesNotKeepTheServerRunning()
+    {
+        // A deadline of its own, so a shutdown that hangs fails this test instead of hanging the run.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource({{{cs.testToken}}});
+        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var cancellationToken = deadline.Token;
+        var callbackError = new InvalidOperationException("callback failed at once");
+
+        // The hook blocks until the test opens the gate, as a slow logger might (a TaskCompletionSource needs no disposal).
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var hookEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reports = new ConcurrentQueue<Exception>();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = await StubHttpServer.StartAsync(
+            async (_, token) =>
+            {
+                // The delay is registered on the token first, so it is still cancelled after the broken callback.
+                var wait = Task.Delay(Timeout.Infinite, token);
+
+                // This callback throws as soon as the server cancels the token, so the cancellation fails at once.
+                using var callback = token.Register(() => throw callbackError);
+                started.TrySetResult();
+                try
+                {
+                    await wait;
+                }
+                catch (OperationCanceledException)
+                {
+                    // The server is stopping: the request ends normally.
+                }
+            },
+            onCancellationCallbackError: error =>
+            {
+                reports.Enqueue(error);
+                hookEntered.TrySetResult();
+                WaitFor(gate.Task);
+            },
+            cancellationToken);
+        using var client = new HttpClient { BaseAddress = server.Url };
+        var request = client.GetAsync(new Uri("slow", UriKind.Relative), cancellationToken);
+        var stopwatch = new Stopwatch();
+        Task? disposal = null;
+        var stoppedAccepting = false;
+        var elapsed = TimeSpan.Zero;
+        AggregateException? failure = null;
+        try
+        {
+            await started.Task.WaitAsync(cancellationToken);
+            stopwatch.Start();
+            disposal = DisposeOnPoolThreadAsync(server);
+
+            // The hook now runs and blocks, yet the server must stop listening (a new connection is refused) and
+            // DisposeAsync must return without waiting for the hook.
+            await hookEntered.Task.WaitAsync(cancellationToken);
+            stoppedAccepting = await StopsAcceptingAsync(server.Url, TimeSpan.FromSeconds(5), cancellationToken);
+            failure = await FailureOfAsync(disposal, cancellationToken);
+            elapsed = stopwatch.Elapsed;
+        }
+        finally
+        {
+            // Always, even when the test failed early: only now is the hook let go.
+            gate.TrySetResult();
+            await FailureOfAsync(disposal ?? DisposeOnPoolThreadAsync(server), cancellationToken);
+        }
+
+        try
+        {
+            (await request).Dispose();
+        }
+        catch (HttpRequestException)
+        {
+            // The server went away in the middle of the request: the client may see the connection drop.
+        }
+
+        // The callback's error came in time, so the caller gets it too; nothing ran out of time.
+        var callerErrors = failure?.Flatten().InnerExceptions.ToArray() ?? [];
+{{#if has.awesomeAssertions}}
+        stoppedAccepting.Should().BeTrue("the server stops listening even while the hook blocks");
+        elapsed.Should().BeLessThan(TimeSpan.FromSeconds(12));
+        callerErrors.Should().Contain(callbackError);
+        callerErrors.OfType<TimeoutException>().Should().BeEmpty("a hook that blocks does not hold up the shutdown");
+        reports.Should().ContainSingle().Which.Should().BeSameAs(callbackError);
+{{else if cs.xunit}}
+        Assert.True(stoppedAccepting, "the server stops listening even while the hook blocks");
+        Assert.True(elapsed < TimeSpan.FromSeconds(12), $"Disposing took {elapsed}.");
+        Assert.Contains(callbackError, callerErrors);
+        Assert.DoesNotContain(callerErrors, error => error is TimeoutException);
+        Assert.Same(callbackError, Assert.Single(reports));
+{{else if cs.mstest}}
+        Assert.IsTrue(stoppedAccepting, "the server stops listening even while the hook blocks");
+        Assert.IsLessThan(TimeSpan.FromSeconds(12), elapsed);
+        Assert.Contains(callbackError, callerErrors);
+        Assert.IsEmpty(callerErrors.OfType<TimeoutException>(), "a hook that blocks does not hold up the shutdown");
+        Assert.AreSame(callbackError, Assert.ContainsSingle(reports));
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(stoppedAccepting, Is.True, "the server stops listening even while the hook blocks");
+            Assert.That(elapsed, Is.LessThan(TimeSpan.FromSeconds(12)));
+            Assert.That(callerErrors, Does.Contain(callbackError));
+            Assert.That(callerErrors, Has.None.InstanceOf<TimeoutException>(), "a hook that blocks does not hold up the shutdown");
+            Assert.That(reports, Has.Count.EqualTo(1));
+            Assert.That(reports.FirstOrDefault(), Is.SameAs(callbackError));
+        }
+{{/if}}
+    }
+
+    // A hook is synchronous, so it blocks its thread here until the gate opens.
+    private static void WaitFor(Task gate) => gate.Wait();
+
     /// <summary>Starts DisposeAsync on a pool thread and returns at once, so it cannot hold up the test.</summary>
     private static async Task DisposeOnPoolThreadAsync(StubHttpServer server)
     {
