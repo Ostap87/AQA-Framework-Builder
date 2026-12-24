@@ -313,7 +313,20 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 {{/if}}
 {{/if}}
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit has.toxiproxy has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
-- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running
+- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running,
+  and `localContainer(Class, image)`, which creates a Testcontainers container that publishes its ports on 127.0.0.1 only
+  when the Docker engine is on this machine. When the tests themselves run in a container (a dev container, a container
+  job in CI), with a remote engine and with Testcontainers Cloud the ports stay on every interface, as Testcontainers
+  publishes them. Create your own containers with `localContainer` too: with a plain `new`, the ports of Kafka, LocalStack
+  and the Google Cloud emulators stay on every interface. Once a test process has imported `localContainer`, the rule
+  also covers the containers that Testcontainers starts itself: Ryuk, which removes what a killed run leaves behind, and
+  the SSH server of `exposeHostPorts`. A Ryuk that another project has already started is used as it is, with a warning
+  if its port is open{{#if (eq @root.pm.name "yarn")}}.{{/if}}
+{{#if (eq @root.pm.name "yarn")}}
+  With Yarn a container module may bring its own copy of `testcontainers`, and importing `localContainer` alone does not
+  cover that copy: a module container that you create with a plain `new` before the first `localContainer` call for a class
+  of that copy publishes its own ports and the port of Ryuk on every interface
+{{/if}}
 {{/if}}
 {{#if project.includeExamples}}
 {{#if has.webdriverio}}
@@ -1185,8 +1198,9 @@ with the header `X-Vault-Token`), so the store works with it unchanged: point `V
 `VAULT_TOKEN` to an OpenBao token. For a dev server use the image `openbao/openbao:2.7.4` and the variables
 `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS` instead of `VAULT_DEV_ROOT_TOKEN_ID` and `VAULT_DEV_LISTEN_ADDRESS`:
 the OpenBao image reads only the `BAO_` names{{#if (or has.docker has.podman)}} (the `vault` service of `compose.yaml`){{/if}}.{{#if project.includeExamples}} In `{{pathOf "tests/infra/vaultSecretStore.spec.ts"}}`,
-start `new VaultContainer('openbao/openbao:2.7.4')` and add `.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next
-to `.withVaultToken(ROOT_TOKEN)`, which sets only the `VAULT_` names.{{/if}}
+start `localContainer(VaultContainer, 'openbao/openbao:2.7.4')` and add
+`.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next to `.withVaultToken(ROOT_TOKEN)`, which sets only the
+`VAULT_` names.{{/if}}
 {{#if has.githubActions}}
 
 Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request

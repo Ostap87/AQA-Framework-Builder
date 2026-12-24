@@ -1,4 +1,5 @@
 import { GenericContainer, Wait } from 'testcontainers';
+import { localContainer } from '../docker/localContainer.ts';
 
 /**
  * RustFS, an S3-compatible server (Apache-2.0). MinIO no longer publishes images of its server, so the tests use this
@@ -22,7 +23,7 @@ export interface S3TestServer {
 export async function startS3TestServer(): Promise<S3TestServer> {
   const accessKey = 'test-access-key';
   const secretKey = 'test-secret-key';
-  const container = await new GenericContainer(S3_TEST_SERVER_IMAGE)
+  const container = await localContainer(GenericContainer, S3_TEST_SERVER_IMAGE)
     .withExposedPorts(S3_PORT)
     .withEnvironment({ RUSTFS_ACCESS_KEY: accessKey, RUSTFS_SECRET_KEY: secretKey })
     // `/health` answers before the S3 API does (which returns 503 for a moment); `/health/ready` waits for the API.
