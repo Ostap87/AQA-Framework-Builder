@@ -316,6 +316,16 @@ Visual Studio, Rider or VS Code finds the step of a line and the lines without a
 `Data/TestDataLoader` loads the JSON test data of `TestData/` for the steps you add; the data-driven test class of the
 classic approach is not generated (Gherkin's `Scenario Outline` with `Examples` covers that).
 {{/if}}
+{{#if project.includeExamples}}
+{{#if has.restsharp}}
+{{#if has.playwrightApi}}
+With both API clients chosen, the steps of `Features/Users.feature` use RestSharp (`Api/UsersClient.cs`);
+`Api/PlaywrightUsersClient.cs` takes a request context (`playwright.APIRequest.NewContextAsync`, as
+`Hooks/PlaywrightHost.cs` gives the Playwright instance) for the steps you add. With the Playwright request API alone,
+`Hooks/ApiSession.cs` starts that context for every `@Api` scenario and the steps use it.
+{{/if}}
+{{/if}}
+{{/if}}
 {{#if cs.mobile}}
 The mobile tests are not generated as scenarios: `Mobile/` holds the Appium session and the screen objects for the
 steps you add.
