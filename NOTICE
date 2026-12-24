@@ -1,0 +1,11 @@
+AQA Framework Builder
+Copyright 2026 AQA Framework Builder contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party files distributed in this repository:
+
+- templates/python/nf-axe-selenium/vendor/axe-core/axe.min.js
+  axe-core 4.14.1, Copyright Deque Systems, Inc., Mozilla Public License 2.0.
+  Source and licence text: https://github.com/dequelabs/axe-core
+  The file is unchanged; its origin and checksum are described in the README next to it.
