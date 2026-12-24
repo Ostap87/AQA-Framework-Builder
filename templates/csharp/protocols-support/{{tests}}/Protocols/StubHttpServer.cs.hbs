@@ -56,8 +56,9 @@ public sealed class StubHttpServer : IAsyncDisposable
     /// Starts a server that hands every request to <paramref name="handler"/>. <paramref name="onCancellationCallbackError"/>
     /// (optional) is called, on a pool thread, with each error that a cancellation callback of a handler throws while
     /// the server stops. An error that comes in time is also reported by <see cref="DisposeAsync"/>; one that comes after
-    /// DisposeAsync stopped waiting reaches only this callback (handy for logging). It should return quickly and must
-    /// not throw.
+    /// DisposeAsync stopped waiting reaches only this callback (handy for logging). The call is queued, so it may come
+    /// after DisposeAsync has returned, even for an error that DisposeAsync also reports; wait for it if you need it.
+    /// It should return quickly and must not throw.
     /// </summary>
     public static async Task<StubHttpServer> StartAsync(Func<HttpContext, CancellationToken, Task> handler, Action<Exception>? onCancellationCallbackError, CancellationToken cancellationToken = default)
     {

@@ -666,6 +666,8 @@ describe('API clients and protocols with every runner and multi (plan 10c after 
     const report = /_ = cancelling\.ContinueWith\(\s*task => ReportCallbackErrors\(task\.Exception!\),\s*CancellationToken\.None,\s*TaskContinuationOptions\.OnlyOnFaulted,\s*TaskScheduler\.Default\);/;
     expect(teardown).toMatch(report);
     expect(server).not.toContain('TaskContinuationOptions.ExecuteSynchronously');
+    expect(teardown.split('ReportCallbackErrors(').length - 1).toBe(1);
+    expect(teardown).not.toContain('onCancellationCallbackError(');
     const order = ['shutdown.CancelAsync()', 'cancelling.ContinueWith(', 'app.StopAsync(', 'cancelling.WaitAsync('].map((step) => teardown.indexOf(step));
     expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]!)), String(order)).toBe(true);
   });

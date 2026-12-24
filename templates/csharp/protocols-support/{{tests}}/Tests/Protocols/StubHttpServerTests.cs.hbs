@@ -631,7 +631,8 @@ public sealed class StubHttpServerTests
 {{/if}}
     }
 
-    // A hook is synchronous, so it blocks its thread here until the gate opens.
+    // A hook is synchronous, so it blocks its thread here until the gate opens (a helper, not inline, so the blocking
+    // wait is explicit and outside the test method).
     private static void WaitFor(Task gate) => gate.Wait();
 
     /// <summary>Starts DisposeAsync on a pool thread and returns at once, so it cannot hold up the test.</summary>
