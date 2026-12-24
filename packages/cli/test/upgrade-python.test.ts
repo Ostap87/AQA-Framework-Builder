@@ -134,6 +134,16 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect(read(dir, 'UPGRADE.md')).toContain('run `uv lock`');
   });
 
+  it('uv: the lockfile note says "changed" only in the run that wrote the conflict markers (plan z2b)', async () => {
+    const dir = project(UV_SINGLE);
+    write(dir, 'pyproject.toml', read(dir, 'pyproject.toml').replace(/^requires-python = .*$/m, 'requires-python = ">=3.14,<3.15" # ours'));
+    for (const [args, what] of [[['--add', 'python-313'], 'changed'], [[], 'has unresolved conflicts']] as const) {
+      expect((await upgrade([dir, ...args])).code).toBe(3);
+      const note = read(dir, 'UPGRADE.md').split('\n').find((line) => line.startsWith('- Lockfile:'));
+      expect(note).toContain(`\`pyproject.toml\` ${what}: resolve the conflicts in \`pyproject.toml\` first, then run \`uv lock\``);
+    }
+  });
+
   it('Poetry multi-module: module edits merge, path dependencies stay, poetry.lock is left alone', async () => {
     const dir = project(POETRY_MULTI);
     write(dir, 'poetry.lock', LOCK_TEXT);
