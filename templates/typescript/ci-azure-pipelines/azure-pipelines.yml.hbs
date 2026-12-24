@@ -1,4 +1,4 @@
-# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with Node.js {{runtimeVersion}} (.nvmrc).
+# Azure Pipelines for {{commentText project.name}} on a Microsoft-hosted Ubuntu agent with Node.js {{runtimeVersion}} (.nvmrc).
 # - pull requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{@root.pm.test}})

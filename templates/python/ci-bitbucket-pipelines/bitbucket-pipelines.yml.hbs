@@ -1,4 +1,4 @@
-# Bitbucket Pipelines for {{project.name}}; the steps run in {{py.pm.ci.imageText}}.
+# Bitbucket Pipelines for {{commentText project.name}}; the steps run in {{py.pm.ci.imageText}}.
 # - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
 # - custom pipeline "nightly-full": the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}; schedule it in Pipelines > Schedules (for example daily)

@@ -8,7 +8,9 @@
   Regression suite (every test) for running from the IDE or with TestNG directly. Maven runs the same tests
 {{/if}}
   with "mvnw test -Pregression".
-  Add parallel="methods" thread-count="4" to the suite element to run in parallel.
+  To run in parallel, add parallel="classes" thread-count="4" to the suite element: every class then runs in one
+  thread of its own. Do not use parallel="methods": TestNG runs all methods of a class on one object, and the test
+  classes keep the state of a test (the page or the driver of a UI test) in its fields.
 -->
 <suite name="Regression">
   <test name="Regression">
