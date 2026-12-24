@@ -19,7 +19,12 @@ namespace {{cs.name}}.Protocols;
 /// </summary>
 public sealed class StubHttpServer : IAsyncDisposable
 {
+    // The time the handlers get to finish once the server stops.
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
+
+    // The longest DisposeAsync waits: the handlers' time and a margin for Kestrel to drop their connections and for the
+    // host to be released.
+    private static readonly TimeSpan DisposeTimeout = ShutdownTimeout + TimeSpan.FromSeconds(3);
 
     private readonly Func<HttpContext, CancellationToken, Task> handler;
     private readonly CancellationTokenSource shutdown = new();
@@ -28,14 +33,10 @@ public sealed class StubHttpServer : IAsyncDisposable
     private readonly WebApplication app;
     private int disposed;
 
-    private StubHttpServer(Func<HttpContext, CancellationToken, Task> handler)
+    private StubHttpServer(Func<HttpContext, CancellationToken, Task> handler, WebApplication app)
     {
         this.handler = handler;
-        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-        builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
-        app = builder.Build();
-        app.UseWebSockets();
-        app.Run(ServeAsync);
+        this.app = app;
     }
 
     /// <summary>The base address of the server, with a trailing slash.</summary>
@@ -48,10 +49,16 @@ public sealed class StubHttpServer : IAsyncDisposable
     public static async Task<StubHttpServer> StartAsync(Func<HttpContext, CancellationToken, Task> handler, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        var server = new StubHttpServer(handler);
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
+        var server = new StubHttpServer(handler, builder.Build());
         try
         {
+            server.app.UseWebSockets();
+            server.app.Run(server.ServeAsync);
             await server.app.StartAsync(cancellationToken);
+            server.Url = new Uri($"{server.app.Urls.First().TrimEnd('/')}/");
+            return server;
         }
         catch
         {
@@ -68,9 +75,6 @@ public sealed class StubHttpServer : IAsyncDisposable
             server.shutdown.Dispose();
             throw;
         }
-
-        server.Url = new Uri($"{server.app.Urls.First().TrimEnd('/')}/");
-        return server;
     }
 
     /// <summary>Writes a complete response with a text body.</summary>
@@ -93,9 +97,10 @@ public sealed class StubHttpServer : IAsyncDisposable
     }
 
     /// <summary>
-    /// Stops the server within five seconds in all: cancels the handlers, stops Kestrel and waits for the requests in
-    /// flight. The server is released even when a step fails or runs out of time, and then an
-    /// <see cref="AggregateException"/> reports every unexpected handler failure and every failed shutdown step.
+    /// Stops the server: cancels the handlers, stops Kestrel, waits for the requests in flight and releases the host,
+    /// always in this order. The handlers get five seconds to finish; then Kestrel drops their connections. The call
+    /// returns within eight seconds in any case, and then an <see cref="AggregateException"/> reports
+    /// every unexpected handler failure and every shutdown step that failed or ran out of time.
     /// </summary>
     public async ValueTask DisposeAsync()
     {
@@ -104,44 +109,52 @@ public sealed class StubHttpServer : IAsyncDisposable
             return;
         }
 
-        // One time budget for the whole shutdown, so a stuck step cannot hang the test run.
-        using var deadline = new CancellationTokenSource(ShutdownTimeout);
-        var teardown = new List<Exception>();
+        var teardown = TearDownAsync();
+        List<Exception> errors;
         try
         {
-            // Each step records its failure and lets the next one run. Once the budget is spent the later steps still
-            // run, but do not wait: StopAsync with a cancelled token aborts the open connections at once.
-            await RunStepAsync("cancel the handlers", () => shutdown.CancelAsync(), teardown, deadline.Token);
-            await RunStepAsync("stop the server", () => app.StopAsync(deadline.Token), teardown, deadline.Token);
-            await RunStepAsync("finish the requests in flight", () => Task.WhenAll(inFlight.Keys), teardown, deadline.Token);
+            errors = await teardown.WaitAsync(DisposeTimeout);
         }
-        finally
+        catch (TimeoutException)
         {
-            // Always release the port and the token source, whatever happened above.
-            try
-            {
-                await app.DisposeAsync();
-            }
-            catch (Exception error)
-            {
-                teardown.Add(error);
-            }
-
-            shutdown.Dispose();
+            // A timed-out wait does not stop the work: the teardown keeps running in the background. It cannot fail
+            // unobserved there, because TearDownAsync catches every error itself.
+            errors = [new TimeoutException($"The stub server did not shut down within {DisposeTimeout.TotalSeconds} s; it goes on shutting down in the background.")];
         }
 
-        Exception[] errors = [.. failures, .. teardown];
-        if (errors.Length > 0)
+        Exception[] all = [.. failures, .. errors];
+        if (all.Length > 0)
         {
-            throw new AggregateException("The stub server failed while serving the test or shutting down.", errors);
+            throw new AggregateException("The stub server failed while serving the test or shutting down.", all);
         }
+    }
+
+    // The one shutdown sequence of the server. Every step runs, in order, even when an earlier one failed, so the host
+    // is released only after Kestrel was told to stop. Returns the errors of the steps; never throws.
+    private async Task<List<Exception>> TearDownAsync()
+    {
+        var errors = new List<Exception>();
+        using var deadline = new CancellationTokenSource(ShutdownTimeout);
+
+        await RunStepAsync("cancel the handlers", () => shutdown.CancelAsync(), errors, deadline.Token);
+
+        // Kestrel waits for open requests until the deadline, then drops their connections.
+        await RunStepAsync("stop the server", () => app.StopAsync(deadline.Token), errors, deadline.Token);
+
+        // A timed-out wait does not stop the work: a handler that ignores its token keeps running after this step
+        // gives up (its connection is already dropped), and it is reported as a timeout.
+        await RunStepAsync("finish the requests in flight", () => Task.WhenAll(inFlight.Keys).WaitAsync(deadline.Token), errors, deadline.Token);
+
+        await RunStepAsync("release the server", () => app.DisposeAsync().AsTask(), errors, deadline.Token);
+        shutdown.Dispose();
+        return errors;
     }
 
     private static async Task RunStepAsync(string step, Func<Task> action, List<Exception> errors, CancellationToken deadline)
     {
         try
         {
-            await action().WaitAsync(deadline);
+            await action();
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested)
         {
@@ -152,6 +165,7 @@ public sealed class StubHttpServer : IAsyncDisposable
             errors.Add(error);
         }
     }
+
     private async Task ServeAsync(HttpContext context)
     {
         using var request = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token, context.RequestAborted);

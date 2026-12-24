@@ -1,4 +1,5 @@
 {{#if project.includeExamples}}
+using System.Diagnostics;
 using System.Net;
 using System.Net.WebSockets;
 using System.Text;
@@ -15,8 +16,9 @@ namespace {{cs.name}}.Tests.Protocols;
 
 /// <summary>
 /// The stub server itself: many stubs started at once each get a port of their own and serve both HTTP and WebSocket,
-/// a handler that breaks fails the test when the stub is disposed, and disposing cancels the requests in flight and
-/// waits for them.
+/// a handler that breaks fails the test when the stub is disposed (even when a cancellation callback breaks too),
+/// disposing cancels the requests in flight and waits for them, and it returns in time even when a handler ignores
+/// its token.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
@@ -70,10 +72,22 @@ public sealed class StubHttpServerTests
             Assert.That(ports, Is.Unique);
 {{/if}}
         }
-        finally
+        catch (Exception failure)
         {
-            // Task.WhenAll above waited for every start, so this stops each stub that started, even if another failed.
-            await Task.WhenAll(starts.Where(start => start.IsCompletedSuccessfully).Select(start => start.Result.DisposeAsync().AsTask()));
+            // Stops every stub that started; when that fails too, the test reports both errors, not just the last one.
+            var cleanupFailure = await StopAllAsync(starts);
+            if (cleanupFailure is not null)
+            {
+                throw new AggregateException(failure, cleanupFailure);
+            }
+
+            throw;
+        }
+
+        var stopFailure = await StopAllAsync(starts);
+        if (stopFailure is not null)
+        {
+            throw stopFailure;
         }
     }
 
@@ -185,6 +199,166 @@ public sealed class StubHttpServerTests
             Assert.That(failure?.InnerExceptions[0].Message, Is.EqualTo("broken stub"));
         }
 {{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task DisposingReturnsInTimeEvenWhenAHandlerIgnoresCancellation()
+    {
+        var cancellationToken = {{{cs.testToken}}};
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = await StubHttpServer.StartAsync(
+            async (_, _) =>
+            {
+                started.TrySetResult();
+
+                // A handler that ignores its token: only the test lets it finish.
+                await release.Task;
+            },
+            cancellationToken);
+        using var client = new HttpClient { BaseAddress = server.Url };
+        var request = client.GetAsync(new Uri("stuck", UriKind.Relative), cancellationToken);
+        TimeSpan elapsed;
+        AggregateException? failure = null;
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        }
+        finally
+        {
+            var stopwatch = Stopwatch.StartNew();
+            try
+            {
+                await server.DisposeAsync();
+            }
+            catch (AggregateException error)
+            {
+                failure = error;
+            }
+
+            elapsed = stopwatch.Elapsed;
+
+            // Lets the stuck handler end, so it does not outlive the test.
+            release.TrySetResult();
+        }
+
+        try
+        {
+            (await request).Dispose();
+        }
+        catch (HttpRequestException)
+        {
+            // The server dropped the connection of the stuck request.
+        }
+
+        // The shutdown budget (five seconds for the handlers, eight in all) and a small margin.
+{{#if has.awesomeAssertions}}
+        elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+        failure.Should().NotBeNull();
+        failure!.InnerExceptions.OfType<TimeoutException>().Should().NotBeEmpty("the stuck handler is reported");
+{{else if cs.xunit}}
+        Assert.True(elapsed < TimeSpan.FromSeconds(10), $"Disposing took {elapsed}.");
+        Assert.Contains(failure?.InnerExceptions ?? [], error => error is TimeoutException);
+{{else if cs.mstest}}
+        Assert.IsLessThan(TimeSpan.FromSeconds(10), elapsed);
+        Assert.IsNotNull(failure);
+        Assert.Contains(error => error is TimeoutException, failure.InnerExceptions);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(elapsed, Is.LessThan(TimeSpan.FromSeconds(10)));
+            Assert.That(failure?.InnerExceptions, Has.Some.InstanceOf<TimeoutException>());
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ACancellationCallbackThatThrowsDoesNotHideTheHandlerFailure()
+    {
+        var cancellationToken = {{{cs.testToken}}};
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = await StubHttpServer.StartAsync(
+            async (_, token) =>
+            {
+                // The delay is registered on the token first, so it is still cancelled after the broken callback.
+                var wait = Task.Delay(Timeout.Infinite, token);
+
+                // A broken callback on the token, as some library code may register one.
+                using var callback = token.Register(() => throw new InvalidOperationException("broken callback"));
+                started.TrySetResult();
+                try
+                {
+                    await wait;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw new InvalidOperationException("broken stub");
+                }
+            },
+            cancellationToken);
+        using var client = new HttpClient { BaseAddress = server.Url };
+        var request = client.GetAsync(new Uri("slow", UriKind.Relative), cancellationToken);
+        AggregateException? failure = null;
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        }
+        finally
+        {
+            try
+            {
+                await server.DisposeAsync();
+            }
+            catch (AggregateException error)
+            {
+                failure = error;
+            }
+        }
+
+        try
+        {
+            (await request).Dispose();
+        }
+        catch (HttpRequestException)
+        {
+            // The server went away in the middle of the request: the client may see the connection drop.
+        }
+
+        // Both errors are reported: the callback's (from cancelling the handlers) and the handler's own.
+        var messages = failure?.Flatten().InnerExceptions.Select(error => error.Message).ToArray() ?? [];
+{{#if has.awesomeAssertions}}
+        messages.Should().Contain(["broken callback", "broken stub"]);
+{{else if cs.xunit}}
+        Assert.Contains("broken callback", messages);
+        Assert.Contains("broken stub", messages);
+{{else if cs.mstest}}
+        Assert.Contains("broken callback", messages);
+        Assert.Contains("broken stub", messages);
+{{else}}
+        Assert.That(messages, Does.Contain("broken callback").And.Contain("broken stub"));
+{{/if}}
+    }
+
+    /// <summary>Stops every stub whose start succeeded; returns what failed, or null.</summary>
+    private static async Task<Exception?> StopAllAsync(Task<StubHttpServer>[] starts)
+    {
+        var stops = Task.WhenAll(starts.Where(start => start.IsCompletedSuccessfully).Select(start => start.Result.DisposeAsync().AsTask()));
+        try
+        {
+            await stops;
+            return null;
+        }
+        catch (Exception)
+        {
+            // Every failure, not only the first one that `await` rethrows.
+            return stops.Exception;
+        }
     }
 
     /// <summary>Sends a running stub one HTTP request and one WebSocket message and checks the answers.</summary>
