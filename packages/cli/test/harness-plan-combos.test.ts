@@ -1,12 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import {
+  changedFiles,
   classifyPath,
   COMBOS_PER_SHARD,
+  HeadDefect,
   matrixFor,
   mergeCommitOf,
   ownPackages,
@@ -52,7 +54,6 @@ describe('plan-combos: the class of a changed path (Z3-10)', () => {
     ['templates/python/core/README.md.hbs', 'output'],
     ['packages/generator/src/render.ts', 'output'],
     ['packages/generator/src/zip.ts', 'output'],
-    ['packages/cli/src/upgrade/disk.ts', 'output'],
     // Inputs of the harness itself: every combo.
     ['harness/run-harness.mjs', 'harness-input'],
     ['harness/plan-combos.mjs', 'harness-input'],
@@ -67,6 +68,8 @@ describe('plan-combos: the class of a changed path (Z3-10)', () => {
     ['packages/cli/src/fs-catalog.ts', 'harness-input'],
     ['packages/cli/src/main.ts', 'harness-input'],
     ['packages/cli/src/fs-templates.ts', 'harness-input'],
+    ['packages/cli/src/upgrade/disk.ts', 'harness-input'],
+    ['packages/cli/src/validate/command.ts', 'harness-input'],
     ['packages/app/package.json', 'harness-input'],
     ['packages/generator/package.json', 'harness-input'],
     ['catalog/python/options/build/python-314.yaml', 'harness-input'],
@@ -124,12 +127,30 @@ describe('plan-combos: the class of a changed path (Z3-10)', () => {
     expect(outside.filter((file) => classifyPath(file) !== 'harness-input')).toEqual([]);
   });
 
-  it('covers every catalog path the scripts and cache keys of the harness job do not get from the generated project', () => {
+  it('covers every catalog path the `run:` scripts of the harness job read', () => {
     const job = (parse(readFileSync(join(REPO, '.github', 'workflows', 'ci.yml'), 'utf8')) as { jobs: Record<string, { steps: { run?: string }[] }> }).jobs['harness']!;
     const read = job.steps.flatMap((step) => [...(step.run ?? '').matchAll(/catalog\/[A-Za-z0-9_./*-]+/g)].map((m) => m[0]));
     expect(read.length).toBeGreaterThanOrEqual(4);
     // A directory named in a message counts as a file in it.
     for (const path of read) expect(classifyPath(/\.[a-z]+$/.test(path) ? path.replace('*', 'x') : `${path}/x.yaml`), path).toBe('harness-input');
+  });
+
+  it('knows every place where run-harness.mjs reads the repository itself', () => {
+    // A new read of the catalog, the templates or another repository file inside the harness is an input the generated
+    // output does not show: add its path to HARNESS_INPUT of plan-combos.mjs, then extend this list.
+    const lines = readFileSync(join(HARNESS, 'run-harness.mjs'), 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.includes('REPO_ROOT') && !line.startsWith('//') && !line.includes('{ cwd: REPO_ROOT }'));
+    expect(lines).toEqual([
+      "const REPO_ROOT = join(HARNESS_DIR, '..');",
+      "const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');",
+      "const catalog = await loadCatalogFromDir(join(REPO_ROOT, 'catalog', 'python'));",
+    ]);
+    // The helper modules read nothing from the repository on their own.
+    for (const helper of ['python-combo.mjs', 'node-combo.mjs', 'csharp-combo.mjs', 'tutorial.mjs', 'time-limit.mjs', 'lock.mjs', 'shard.mjs', 'combo.mjs']) {
+      expect(readFileSync(join(HARNESS, helper), 'utf8'), helper).not.toMatch(/REPO_ROOT|import\.meta\.(dirname|url)|['"]catalog['"]|['"]templates['"]/);
+    }
   });
 });
 
@@ -179,6 +200,12 @@ describe('plan-combos: decisions without generating (Z3-10)', () => {
     expect(prePlan(pullRequest([{ status: 'D', path: 'harness/combos/gone.json' }]))).toEqual({ mode: 'compare', deleted: ['gone'] });
     expect(() => prePlan(pullRequest([{ status: 'D', path: 'harness/combos/gone.json' }], []))).toThrow('harness/combos has no combo file');
     expect(() => prePlan({ ...pullRequest([], []), event: 'push' })).toThrow('harness/combos has no combo file');
+    expect(() => prePlan(pullRequest([], []))).toThrow(HeadDefect);
+  });
+
+  it.each(['a b', 'a\nmode=none', 'a\tb', '', 'ünï', 'a;b', 'a$b'])('refuses the combo name %j, which would not survive the list of names', (name) => {
+    expect(() => prePlan(pullRequest([M('docs/a.md')], ['fine-1.x_y', name]))).toThrow(HeadDefect);
+    expect(() => prePlan({ ...pullRequest([], ['fine', name]), event: 'push' })).toThrow('combo names may hold only');
   });
 });
 
@@ -289,7 +316,7 @@ describe('HARNESS_COMBOS (Z3-10)', () => {
 // Every scenario starts git and the stand-in CLI a dozen times: slow on a loaded Windows machine.
 describe('plan-combos: a pull request from the merge commit to the plan (Z3-10)', { timeout: 180_000 }, () => {
   const work = mkdtempSync(join(tmpdir(), 'plan-combos-test-'));
-  afterAll(() => rmSync(work, { recursive: true, force: true }));
+  afterAll(() => rmSync(work, { recursive: true, force: true, maxRetries: 5 }), 180_000);
   const CLI = `
 import { mkdirSync, readFileSync, writeFileSync, chmodSync, existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -460,6 +487,11 @@ chmodSync(join(dir, 'run.sh'), existsSync(join(root, 'templates', 'not-executabl
     mkdirSync(join(own, 'node_modules', '@fb', 'engine'), { recursive: true });
     expect(() => ownPackages(own)).not.toThrow();
     expect(() => ownPackages(join(work, 'missing'))).toThrow();
+    // The identity trap: node_modules/@fb/engine links to the package of another checkout.
+    const borrowed = join(work, 'borrowed');
+    mkdirSync(join(borrowed, 'node_modules', '@fb'), { recursive: true });
+    symlinkSync(join(own, 'node_modules', '@fb', 'engine'), join(borrowed, 'node_modules', '@fb', 'engine'), 'junction');
+    expect(() => ownPackages(borrowed)).toThrow('outside it');
     // This repository: node_modules/@fb/engine is a link to packages/engine of the same checkout.
     expect(() => ownPackages(REPO)).not.toThrow();
   });
@@ -487,6 +519,105 @@ chmodSync(join(dir, 'run.sh'), existsSync(join(root, 'templates', 'not-executabl
     expect(mergeCommitOf(root, prHead)).toEqual({ ok: true, base: mainTip });
     expect(mergeCommitOf(root, mainTip).ok).toBe(false);
     expect(mergeCommitOf(root, undefined).ok).toBe(false);
+  });
+
+  it('reads a rename as a deletion and an addition, so a harness file moved into docs still means every combo', () => {
+    const root = join(work, 'rename');
+    put(root, 'harness/tool.mjs', 'export const a = 1;\n'.repeat(20));
+    put(root, 'harness/combos/one.json', '{}');
+    put(root, 'docs/with space é.md', 'x');
+    git(root, 'init', '-q', '-b', 'main');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'base');
+    git(root, 'mv', 'harness/tool.mjs', 'docs/tool.md');
+    git(root, 'mv', 'docs/with space é.md', 'docs/renamed é.md');
+    git(root, 'commit', '-q', '-m', 'moved');
+    const changed = changedFiles(root, 'HEAD^', 'HEAD');
+    expect(changed).toEqual(
+      expect.arrayContaining([
+        { status: 'D', path: 'harness/tool.mjs' },
+        { status: 'A', path: 'docs/tool.md' },
+        { status: 'D', path: 'docs/with space é.md' },
+        { status: 'A', path: 'docs/renamed é.md' },
+      ]),
+    );
+    expect(changed).toHaveLength(4);
+    expect(prePlan(pullRequest(changed, ['one']))).toMatchObject({ mode: 'all' });
+  });
+
+  // The script as the plan job runs it: the event, the merge commit, GITHUB_OUTPUT and the exit code.
+  describe('as a command', () => {
+    const SCRIPT = join(HARNESS, 'plan-combos.mjs');
+    let n = 0;
+    function run(event: string, change: ((root: string) => void) | undefined) {
+      const dir = join(work, `cmd${n++}`);
+      const root = join(dir, 'repo');
+      put(root, 'packages/cli/src/main.ts', CLI);
+      put(root, 'catalog/version.txt', '2026.12.1\n');
+      put(root, 'templates/web.hbs', 'web v1');
+      put(root, 'docs/a.md', 'a');
+      put(root, 'harness/combos/web-only.json', JSON.stringify({ choices: ['web'] }));
+      put(root, 'harness/combos/plain.json', JSON.stringify({ choices: ['other'] }));
+      git(root, 'init', '-q', '-b', 'main');
+      git(root, 'add', '-A');
+      git(root, 'commit', '-q', '-m', 'base');
+      let head = git(root, 'rev-parse', 'HEAD');
+      if (change) {
+        git(root, 'checkout', '-q', '-b', 'pr');
+        change(root);
+        git(root, 'add', '-A');
+        git(root, 'commit', '-q', '-m', 'pr');
+        head = git(root, 'rev-parse', 'HEAD');
+        git(root, 'checkout', '-q', 'main');
+        git(root, 'merge', '-q', '--no-ff', '-m', 'merge', 'pr');
+      }
+      const eventPath = join(dir, 'event.json');
+      writeFileSync(eventPath, JSON.stringify({ pull_request: { head: { sha: head } }, repository: { default_branch: 'main' } }));
+      const output = join(dir, 'output.txt');
+      const temp = join(dir, 'temp');
+      mkdirSync(temp);
+      const result = spawnSync(process.execPath, [SCRIPT, '--head-root', root], {
+        encoding: 'utf8',
+        env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_EVENT_PATH: eventPath, GITHUB_BASE_REF: event === 'pull_request' ? 'main' : '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(dir, 'summary.md'), RUNNER_TEMP: temp },
+      });
+      const outputs = Object.fromEntries((existsSync(output) ? readFileSync(output, 'utf8') : '').split('\n').filter(Boolean).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+      return { ...result, outputs, summary: existsSync(join(dir, 'summary.md')) ? readFileSync(join(dir, 'summary.md'), 'utf8') : '' };
+    }
+
+    it('a push: every combo in six jobs, written once to GITHUB_OUTPUT', () => {
+      const r = run('push', undefined);
+      expect(r.status).toBe(0);
+      expect(r.outputs).toEqual({ mode: 'all', combos: '', count: '0', matrix: JSON.stringify(matrixFor('all', 0)) });
+      expect(r.summary).toContain('## Harness plan: every combo');
+    });
+
+    it('a pull request with documentation only: no combo', () => {
+      const r = run('pull_request', (root) => put(root, 'docs/a.md', 'b'));
+      expect(r.status).toBe(0);
+      expect(r.outputs).toEqual({ mode: 'none', combos: '', count: '0', matrix: JSON.stringify(matrixFor('none', 0)) });
+    });
+
+    it('a pull request whose base cannot be prepared (no lockfile for npm ci here): every combo, with a warning', () => {
+      const r = run('pull_request', (root) => put(root, 'templates/web.hbs', 'web v2'));
+      expect(r.status).toBe(0);
+      expect(r.outputs['mode']).toBe('all');
+      expect(r.stdout).toContain('::warning::plan-combos runs every combo: the comparison with the base failed');
+    });
+
+    it('a pull request event on a checkout that is not its merge commit: every combo', () => {
+      const r = run('pull_request', undefined);
+      expect(r.status).toBe(0);
+      expect(r.outputs['mode']).toBe('all');
+      expect(r.summary).toContain('the checkout is not the merge commit of the pull request');
+    });
+
+    it('a head that does not generate a combo: exit code 1 and no output at all', () => {
+      const r = run('pull_request', (root) => put(root, 'templates/broken', 'web-only'));
+      expect(r.status).toBe(1);
+      expect(r.outputs).toEqual({});
+      expect(r.stderr).toContain('::error::plan-combos: the head does not generate 1 combo(s): web-only');
+      expect(r.stderr).toContain('boom web-only');
+    });
   });
 
   it('keeps the real combos readable: every combo file is one of the head combos the planner lists', () => {

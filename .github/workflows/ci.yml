@@ -96,12 +96,12 @@ jobs:
         with:
           fetch-depth: 2
 
+      # Only a pull request installs and generates anything; without an install there is no npm cache to save.
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ github.event_name == 'pull_request' && 'npm' || '' }}
 
-      # Only a pull request generates anything.
       - if: github.event_name == 'pull_request'
         run: npm ci
 
@@ -308,7 +308,8 @@ jobs:
           PW_CHANNEL: ${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}
           # C# combos download Firefox and WebKit (plan 10a) into the cached folder restored above.
           HARNESS_PLAYWRIGHT_BROWSERS: ${{ runner.temp }}/cs-ms-playwright
-          # The part of the combos this job runs (R-P642, R-P671; plan 10a: three shards): 1/3 to 3/3 on Ubuntu and on Windows.
+          # The part of the combos this job runs (R-P642, R-P671; plan 10a): 1/3 to 3/3 of a full run on Ubuntu and on
+          # Windows; a partial run (Z3-10) has one to three shards.
           HARNESS_SHARD: ${{ matrix.shard }}
           # The combos the plan job selected (Z3-10); empty for a full run: every combo.
           HARNESS_COMBOS: ${{ needs.plan.outputs.combos }}

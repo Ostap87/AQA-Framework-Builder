@@ -32,6 +32,11 @@ export interface Generated {
   differing: readonly { name: string; why: string }[];
 }
 
+/** A defect of the head commit: the plan job fails instead of answering. */
+export class HeadDefect extends Error {
+  constructor(message: string, details?: string);
+  details: string | undefined;
+}
 export const OSES: string[];
 export const COMBOS_PER_SHARD: number;
 export const MAX_SHARDS: number;
@@ -40,7 +45,7 @@ export const HARNESS_INPUT: RegExp[];
 export function classifyPath(path: string): PathClass;
 /** The matrix of the harness job for a plan. */
 export function matrixFor(mode: Plan['mode'], count: number): { include: MatrixEntry[] };
-/** What can be decided without generating; throws when the head has no combo. */
+/** What can be decided without generating; throws a HeadDefect for a head without combos or with an unsafe combo name. */
 export function prePlan(input: PrePlanInput): Plan | { mode: 'compare'; deleted: string[] };
 /** The plan from the two generations. */
 export function selectAffected(pre: { deleted?: string[] }, data: Generated): Plan;

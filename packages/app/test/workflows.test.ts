@@ -234,6 +234,11 @@ describe('ci workflow', () => {
       { MODE: 'all', HARNESS: 'failure' },
       { MODE: 'some', HARNESS: 'cancelled' },
       { MODE: 'none', HARNESS: 'success' },
+      { MODE: 'none', HARNESS: 'failure' },
+      { MODE: 'none', HARNESS: 'cancelled' },
+      { MODE: 'all', HARNESS: 'cancelled' },
+      { MODE: 'some', HARNESS: 'failure' },
+      { MODE: 'all', HARNESS: 'success', PLAN: 'cancelled' },
       { MODE: '', HARNESS: 'skipped' },
       { MODE: '', HARNESS: 'success' },
       { MODE: 'none', HARNESS: 'skipped', PLAN: 'failure' },
@@ -244,7 +249,7 @@ describe('ci workflow', () => {
     ]) {
       expect(verdict(env), JSON.stringify(env)).toBe(1);
     }
-    // Fifteen bash processes: slow on a loaded Windows machine.
+    // Twenty bash processes: slow on a loaded Windows machine.
   }, 120_000);
 
   it('checks the ZIP in the unit job, which runs for every plan (Z3-10)', () => {
