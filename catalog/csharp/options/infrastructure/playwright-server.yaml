@@ -1,0 +1,68 @@
+id: playwright-server
+step: infrastructure
+group: remote-browsers
+name: Playwright server (Docker)
+summary:
+  en: >-
+    The Playwright tests connect to a Playwright server when PW_TEST_CONNECT_WS_ENDPOINT is set (the ConnectOptionsAsync
+    of the base test). A Docker test starts the server in the official Playwright image of the project's version through
+    Testcontainers 4.17.0 and opens a page in its browser.
+  uk: >-
+    Тести Playwright підключаються до сервера Playwright, коли задано PW_TEST_CONNECT_WS_ENDPOINT (ConnectOptionsAsync
+    базового тесту). Docker-тест запускає сервер в офіційному образі Playwright версії проєкту через Testcontainers
+    4.17.0 і відкриває сторінку в його браузері.
+details:
+  en: >-
+    Why chosen: the browsers run in one container image of the exact Playwright version, so the runs of every machine
+    and agent are the same, and the agents need no browsers. What is generated: Infra/Browsers/PlaywrightServer.cs
+    (PW_TEST_CONNECT_WS_ENDPOINT: wss://, or ws:// only to this machine or a compose service; the local network of the
+    test machine is exposed to the remote browser for a server on this machine), the ConnectOptionsAsync override of
+    Support/BaseTest.cs, Tests/Infra/PlaywrightServerTests.cs (unit tests of the endpoint rules; the Docker test:
+    mcr.microsoft.com/playwright with the server of the project's Playwright version, bound to 127.0.0.1, opens the demo
+    login page; skipped without Docker locally, failing with REQUIRE_DOCKER=1 or on CI), with the Docker or Podman
+    option a playwright service of compose.yaml, and a README section. The server and the client must have the same
+    Playwright version. Apache-2.0. When not: the agents have the browsers already, or the browsers run in a cloud farm.
+  uk: >-
+    Чому обирають: браузери працюють в одному образі контейнера точної версії Playwright, тож запуски на всіх машинах і
+    агентах однакові, а агентам не потрібні браузери. Що генерується: Infra/Browsers/PlaywrightServer.cs
+    (PW_TEST_CONNECT_WS_ENDPOINT: wss:// або ws:// лише до цієї машини чи сервісу compose; для сервера на цій машині
+    локальна мережа тестової машини відкривається віддаленому браузеру), перевизначення ConnectOptionsAsync у
+    Support/BaseTest.cs, Tests/Infra/PlaywrightServerTests.cs (модульні тести правил endpoint; Docker-тест:
+    mcr.microsoft.com/playwright із сервером версії Playwright проєкту, прив’язаний до 127.0.0.1, відкриває
+    демонстраційну сторінку входу; без Docker локально пропускається, з REQUIRE_DOCKER=1 або на CI падає), з опцією
+    Docker чи Podman — сервіс playwright у compose.yaml, і розділ README. Сервер і клієнт мають мати однакову версію
+    Playwright. Apache-2.0. Коли не підходить: на агентах уже є браузери, або браузери працюють у хмарній фермі.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: The Playwright server and the mcr.microsoft.com/playwright image are Apache-2.0; Microsoft.Playwright and Testcontainers are MIT.
+    uk: Сервер Playwright і образ mcr.microsoft.com/playwright мають ліцензію Apache-2.0; Microsoft.Playwright і Testcontainers — MIT.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: The Playwright server serves the browsers of Playwright web tests; choose Playwright in the Web UI step.
+      uk: Сервер Playwright обслуговує браузери вебтестів Playwright; оберіть Playwright на кроці Web UI.
+    fixStep: web
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 1.66.1
+    artifacts: []
+    nuget:
+      - id: Testcontainers
+        version: 4.17.0
+    taggedRuns: [docker]
+templates: [infra-base, infra-docker-tests, infra-remote-playwright]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/Testcontainers/4.17.0
+  - https://playwright.dev/dotnet/docs/docker#remote-connection
+  - https://mcr.microsoft.com/en-us/artifact/mar/playwright/tags
+  - https://playwright.dev/dotnet/docs/test-runners#connecting-to-a-remote-browser
+docsUrl: https://playwright.dev/dotnet/docs/docker
+githubRepo: microsoft/playwright

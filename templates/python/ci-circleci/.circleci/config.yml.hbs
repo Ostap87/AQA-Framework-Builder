@@ -1,4 +1,4 @@
-# CircleCI configuration for {{project.name}}; the jobs run in {{py.pm.ci.imageText}}.
+# CircleCI configuration for {{commentText project.name}}; the jobs run in {{py.pm.ci.imageText}}.
 # - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true

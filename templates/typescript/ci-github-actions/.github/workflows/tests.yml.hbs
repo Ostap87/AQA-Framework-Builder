@@ -223,19 +223,20 @@ jobs:
 
       # trcli adds a test run with test-results/junit.xml; a result is matched to a case by the test_id annotation (a
       # property of the test case in the report). TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are repository
-      # variables.
+      # variables. trcli reads them and the key from the TR_CLI_* variables, so the key is never on its command line;
+      # the project name reaches the script only as the PROJECT_NAME variable.
       - name: Send the results to TestRail
         if: always() && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
         env:
-          TESTRAIL_URL: $\{{ vars.TESTRAIL_URL }}
-          TESTRAIL_USER: $\{{ vars.TESTRAIL_USER }}
-          TESTRAIL_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
-          TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
+          TR_CLI_HOST: $\{{ vars.TESTRAIL_URL }}
+          TR_CLI_USERNAME: $\{{ vars.TESTRAIL_USER }}
+          TR_CLI_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
+          TR_CLI_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
+          PROJECT_NAME: {{ghaString project.name}}
         run: |
           pip install trcli==1.16.1
-          trcli -y -h "$TESTRAIL_URL" --project "$TESTRAIL_PROJECT" -u "$TESTRAIL_USER" -k "$TESTRAIL_API_KEY" \
-            parse_junit -f test-results/junit.xml --case-matcher property \
-            --title "{{project.name}} $\{{ env.SUITE }} run $\{{ github.run_number }}"
+          trcli -y parse_junit -f test-results/junit.xml --case-matcher property \
+            --title "$PROJECT_NAME $SUITE run $GITHUB_RUN_NUMBER"
 {{/if}}
 
       - name: Upload the reports
