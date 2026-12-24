@@ -23,6 +23,8 @@ export function testProjectDirs(
   projectDir: string,
   list?: (dir: string) => { name: string; isDirectory(): boolean }[],
 ): string[];
+/** The `dotnet test --filter` of the full run: the Docker category left out with Testcontainers, else undefined. */
+export function csharpFullFilter(choices: Record<string, string[]> | undefined): string | undefined;
 /** The filter, run settings and extra environment of the counted run of the Docker tests of the combo's runner. */
 export function csharpDockerRun(choices: Record<string, string[]> | undefined): {
   filter: string;

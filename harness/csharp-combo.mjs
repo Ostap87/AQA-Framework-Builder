@@ -148,6 +148,17 @@ export function csharpDockerRun(choices) {
   if (runner.includes('xunit-v3')) return { filter: 'Category=Docker', settings: ['xUnit.Explicit=on'], env: {} };
   return { filter: 'Category=Docker', settings: [], env: {} };
 }
+
+/**
+ * The `dotnet test --filter` of the full run (R-C256): with Testcontainers the Docker category is left out by name.
+ * JunitXml.TestLogger writes xUnit v3's explicit tests that did not run as plain test cases, without `<skipped>`, so an
+ * unfiltered full run would count them as executed; NUnit's explicit tests and MSTest's ignored ones are excluded
+ * either way. Undefined without Testcontainers (the full run stays unfiltered).
+ */
+export function csharpFullFilter(choices) {
+  if (!(choices?.db ?? []).includes('testcontainers')) return undefined;
+  return (choices?.runner ?? []).includes('mstest') ? 'TestCategory!=Docker' : 'Category!=Docker';
+}
 /** The web tests drive the browser through Selenium WebDriver (plan 10b). */
 export function usesSelenium(choices) {
   return (choices?.web ?? []).includes('selenium');

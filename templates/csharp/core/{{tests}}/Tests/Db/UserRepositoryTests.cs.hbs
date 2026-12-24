@@ -320,11 +320,14 @@ public sealed class UserRepositoryTests : IAsyncDisposable
 
     /// <summary>A row of the Docker category, ignored unless the Docker run ({{{cs.db.dockerRun}}}) asks for it.</summary>
     private static TestDataRow<(string Access, string Provider, string Target)> InDocker(
-        (string Access, string Provider, string Target) target, string database) => new(target)
+        (string Access, string Provider, string Target) target, string database)
     {
-        TestCategories = ["Docker"],
-        IgnoreMessage = DockerRunAttribute.Enabled ? null : $"starts a {database} container: {{{cs.db.dockerRun}}}",
-    };
+        return new(target)
+        {
+            TestCategories = ["Docker"],
+            IgnoreMessage = DockerRunAttribute.Enabled ? null : $"starts a {database} container: {{{cs.db.dockerRun}}}",
+        };
+    }
 {{/if}}
 {{/if}}
 

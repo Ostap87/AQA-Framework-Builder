@@ -6,6 +6,7 @@ import {
   csharpDockerRun,
   csharpExecutedTests,
   csharpExpectProblems,
+  csharpFullFilter,
   dotnetEnvironment,
   dotnetExitProblem,
   dotnetTestArgs,
@@ -103,6 +104,14 @@ describe('harness/csharp-combo.mjs', () => {
     expect(csharpDockerRun(undefined)).toEqual({ filter: 'Category=Docker', settings: [], env: {} });
     expect(csharpDockerRun({ runner: ['xunit-v3'] })).toEqual({ filter: 'Category=Docker', settings: ['xUnit.Explicit=on'], env: {} });
     expect(csharpDockerRun({ runner: ['mstest'] })).toEqual({ filter: 'TestCategory=Docker', settings: [], env: { RUN_DOCKER_TESTS: '1' } });
+  });
+
+  it('leaves the Docker category out of the full run only with Testcontainers', () => {
+    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net', 'testcontainers'] })).toBe('Category!=Docker');
+    expect(csharpFullFilter({ db: ['testcontainers'] })).toBe('Category!=Docker');
+    expect(csharpFullFilter({ runner: ['mstest'], db: ['testcontainers'] })).toBe('TestCategory!=Docker');
+    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net'] })).toBeUndefined();
+    expect(csharpFullFilter(undefined)).toBeUndefined();
   });
 
   it('runs firefox and webkit only, and downloads them only on CI or when asked', () => {
