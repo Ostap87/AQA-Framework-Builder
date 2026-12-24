@@ -45,8 +45,12 @@ constraints:
   - type: conflictsWith
     options: [playwright, selenium]
     reason:
-      en: One web engine per project; Atata drives the browser of the web tests through its own WebDriver session.
-      uk: Один вебрушій на проєкт; Atata керує браузером вебтестів через власну сесію WebDriver.
+      en: >-
+        One web engine per project; Atata drives the browser of the web tests through its own WebDriver session. To
+        choose Atata, untick Playwright for .NET or Selenium WebDriver (or untick Atata to keep them).
+      uk: >-
+        Один вебрушій на проєкт; Atata керує браузером вебтестів через власну сесію WebDriver. Щоб обрати Atata, зніміть
+        позначку з Playwright for .NET або Selenium WebDriver (або зніміть її з Atata, щоб лишити їх).
     fixStep: web
 default: false
 depth: full

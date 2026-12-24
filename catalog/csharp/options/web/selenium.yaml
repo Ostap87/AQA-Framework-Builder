@@ -42,8 +42,12 @@ constraints:
   - type: conflictsWith
     options: [playwright, atata]
     reason:
-      en: One web engine per project; Selenium, Playwright and Atata all drive the browser of the web tests.
-      uk: Один вебрушій на проєкт; і Selenium, і Playwright, і Atata керують браузером вебтестів.
+      en: >-
+        One web engine per project; Selenium, Playwright and Atata all drive the browser of the web tests. To choose
+        another engine, untick the one that is selected.
+      uk: >-
+        Один вебрушій на проєкт; і Selenium, і Playwright, і Atata керують браузером вебтестів. Щоб обрати інший рушій,
+        зніміть позначку з обраного.
     fixStep: web
 default: false
 depth: full
