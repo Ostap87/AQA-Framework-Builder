@@ -1,0 +1,26 @@
+{{#if has.dotnetenv}}
+using {{cs.name}}.Config;
+
+{{/if}}
+namespace {{cs.name}}.Infra;
+
+/// <summary>
+/// The environment variables of the infrastructure (identity provider, secret stores, remote browsers): read when a
+/// client starts, never kept in the test settings, so no key is printed with them{{#if has.dotnetenv}}. The .env file is loaded into the
+/// environment first (TestSettings){{/if}}. On CI they come from the secrets of the pipeline.
+/// </summary>
+public static class EnvironmentVariables
+{
+    /// <summary>The value of the variable without surrounding blanks, or null when it is unset or blank.</summary>
+    public static string? Get(string name)
+    {
+{{#if has.dotnetenv}}
+        _ = TestSettings.Current;
+{{/if}}
+        var value = Environment.GetEnvironmentVariable(name)?.Trim();
+        return string.IsNullOrEmpty(value) ? null : value;
+    }
+
+    /// <summary>Whether the variable of <paramref name="read"/> is "1" (any other value is off).</summary>
+    public static bool IsOn(Func<string, string?> read, string name) => read(name)?.Trim() == "1";
+}
