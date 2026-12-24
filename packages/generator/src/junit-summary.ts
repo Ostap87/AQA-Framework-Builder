@@ -1,10 +1,13 @@
 /**
  * The Python script of the "Summarise the test results" step in the generated GitHub Actions workflows of every language
- * (C-6; fix round 1 B-3, N-1, N-3, N-4, N-5). The step env gives `JUNIT_REPORTS` (glob patterns, space-separated),
+ * (C-6; fix round 1 B-3, N-1, N-3, N-4, N-5, QA I-4). The step env gives `JUNIT_REPORTS` (glob patterns, space-separated),
  * `TITLE` and, in Python, `DEDUPE_RERUNS: 'true'`: pytest-rerunfailures writes every rerun as one more `<testcase>`, so
  * only the last result of a (report, classname, name) counts and the reruns get a column of their own.
  *
  * The script never fails the job: any error becomes a `::warning::` and the step also has `continue-on-error: true`.
+ * A file that is not readable XML with a `testsuites` or `testsuite` root is skipped with a warning; without one JUnit
+ * report the summary says "No JUnit report found" (QA I-4). One blank line separates the functions, as the generated
+ * files never have two blank lines in a row.
  * Test names are HTML-escaped inside `<code>` (a backtick or `<` in a name cannot break the Markdown), and workflow
  * command data is escaped (`%`, CR, LF) as the runner expects.
  */
@@ -12,10 +15,8 @@ export const JUNIT_SUMMARY_SCRIPT = `import glob, html, os, sys, xml.etree.Eleme
 
 sys.stdout.reconfigure(errors='replace')
 
-
 def command_data(text):
     return str(text).replace('%', '%25').replace('\\r', '%0D').replace('\\n', '%0A')
-
 
 def shown(name):
     name = ' '.join(name.split())
@@ -23,19 +24,23 @@ def shown(name):
         name = name[:197] + '...'
     return f'<code>{html.escape(name)}</code>'
 
-
 def summarise():
     dedupe = os.environ.get('DEDUPE_RERUNS') == 'true'
     files = sorted({path for pattern in os.environ['JUNIT_REPORTS'].split()
                     for path in glob.glob(pattern, recursive=True) if os.path.isfile(path)})
     results = {}
     runs = 0
+    reports = 0
     for path in files:
         try:
             report = ET.parse(path).getroot()
         except (ET.ParseError, OSError) as error:
             print('::warning::' + command_data(f'{path} is not a JUnit XML report: {error}'))
             continue
+        if report.tag not in ('testsuites', 'testsuite'):
+            print('::warning::' + command_data(f'{path} is not a JUnit XML report: the root is <{report.tag}>'))
+            continue
+        reports += 1
         for index, case in enumerate(report.iter('testcase')):
             runs += 1
             name = '.'.join(part for part in (case.get('classname'), case.get('name')) if part)
@@ -52,7 +57,7 @@ def summarise():
         counts[outcome] += 1
     failed = [name for outcome, name in results.values() if outcome == 'failed']
     lines = [f"### {os.environ['TITLE']}", '']
-    if not files:
+    if not reports:
         lines.append('No JUnit report found: the tests did not run, did not finish, or wrote no report.')
     elif dedupe:
         lines += ['| Passed | Failed | Skipped | Reruns |', '| ---: | ---: | ---: | ---: |']
@@ -66,7 +71,6 @@ def summarise():
             lines.append(f'- and {len(failed) - 30} more (the uploaded reports have them all)')
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
         summary.write('\\n'.join(lines) + '\\n')
-
 
 try:
     summarise()

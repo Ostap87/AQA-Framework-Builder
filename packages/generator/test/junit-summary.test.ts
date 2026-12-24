@@ -130,6 +130,32 @@ describe('GitHub Actions test summary (C-6)', () => {
       expect(result.summary).toContain(`- <code>${shortened}</code>\n`);
     });
 
+    it('reports no JUnit report when every report is malformed, empty or another XML document (QA I-4)', () => {
+      const result = summarise(
+        {
+          'test-results/junit-broken.xml': '<testsuite><testcase',
+          'test-results/junit-empty.xml': '',
+          'test-results/junit-page.xml': '<html><body><testcase name="not a test"/></body></html>',
+        },
+        { JUNIT_REPORTS: 'test-results/junit*.xml' },
+      );
+      expect(result.status).toBe(0);
+      expect(result.stdout).toMatch(/junit-broken\.xml is not a JUnit XML report: /);
+      expect(result.stdout).toMatch(/junit-empty\.xml is not a JUnit XML report: /);
+      expect(result.stdout).toMatch(/junit-page\.xml is not a JUnit XML report: the root is <html>\n/);
+      expect(result.summary).toBe(
+        '### Test results of the smoke suite\n\nNo JUnit report found: the tests did not run, did not finish, or wrote no report.\n',
+      );
+    });
+
+    it('keeps a test name with a newline on one Markdown line', () => {
+      const result = summarise(
+        { 'r.xml': report('<testcase classname="a.B" name="first&#10;- second&#13;&#10;`third`&#9;end"><failure/></testcase>') },
+        { JUNIT_REPORTS: 'r.xml' },
+      );
+      expect(result.summary).toContain('\n- <code>a.B.first - second `third` end</code>\n');
+    });
+
     it('turns any other error into a warning and still exits 0', () => {
       const result = summarise({ 'r.xml': report('<testcase name="ok"/>') }, { JUNIT_REPORTS: 'r.xml' }, false);
       expect(result.status).toBe(0);
