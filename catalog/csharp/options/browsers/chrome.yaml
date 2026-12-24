@@ -3,11 +3,13 @@ step: browsers
 name: Chromium / Chrome
 summary:
   en: >-
-    The web tests run in Chromium, the engine of Chrome and Edge: Playwright's own Chromium build, or the installed
-    Chrome when PW_CHANNEL=chrome. With another browser chosen too, the CI runs the web tests once per browser.
+    The web tests run in Chromium, the engine of Chrome and Edge: with Playwright in its own Chromium build (or the
+    installed Chrome when PW_CHANNEL=chrome), with Selenium or Atata in the installed Chrome (BROWSER=chrome). With
+    another browser chosen too, the CI runs the web tests once per browser.
   uk: >-
-    Вебтести працюють у Chromium, рушії Chrome і Edge: у власній збірці Chromium від Playwright або у встановленому
-    Chrome, якщо PW_CHANNEL=chrome. Якщо обрано ще один браузер, CI запускає вебтести окремо для кожного браузера.
+    Вебтести працюють у Chromium, рушії Chrome і Edge: з Playwright — у власній збірці Chromium (або у встановленому
+    Chrome, якщо PW_CHANNEL=chrome), із Selenium чи Atata — у встановленому Chrome (BROWSER=chrome). Якщо обрано ще
+    один браузер, CI запускає вебтести окремо для кожного браузера.
 details:
   en: >-
     Why chosen: most users browse with a Chromium-based browser, and Playwright's Chromium needs nothing beyond pwsh
