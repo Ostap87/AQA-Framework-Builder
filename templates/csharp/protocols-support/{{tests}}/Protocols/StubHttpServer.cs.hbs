@@ -21,7 +21,8 @@ public sealed class StubHttpServer : IAsyncDisposable
 {
     // The shutdown contract: the requests in flight get 5 s to finish gracefully (ShutdownTimeout), and the caller waits
     // at most 8 s for the whole shutdown (DisposeTimeout, a margin for Kestrel to drop connections and release the
-    // host). The cleanup may go on after that; its later errors are caught, but they do not reach the caller.
+    // host). The cleanup may go on after that; its later errors are observed (they never become unobserved task
+    // exceptions), but they may not reach the caller.
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan DisposeTimeout = ShutdownTimeout + TimeSpan.FromSeconds(3);
 
@@ -96,12 +97,13 @@ public sealed class StubHttpServer : IAsyncDisposable
     }
 
     /// <summary>
-    /// Stops the server. Kestrel stops accepting connections at once and the handlers' tokens are cancelled; the
-    /// requests in flight then get five seconds to finish gracefully, after which Kestrel drops their connections and
-    /// the host is released. The caller waits at most eight seconds for all of it, even when a cancellation callback or
-    /// a handler blocks; the cleanup may go on in the background after that. An <see cref="AggregateException"/>
-    /// reports every handler failure and every shutdown step that failed or ran out of time by then; errors that come
-    /// later are caught, but they do not reach the caller.
+    /// Stops the server. Kestrel stops accepting connections at once and cancellation of the handlers' tokens is
+    /// requested (a cancellation callback that blocks can delay it for the other requests); the requests in flight then
+    /// get five seconds to finish gracefully, after which Kestrel drops their connections and the host is released. The
+    /// caller waits at most eight seconds for all of it, even when a cancellation callback or a handler blocks; the
+    /// cleanup may go on in the background after that. An <see cref="AggregateException"/> reports every handler failure
+    /// and every shutdown step that failed or ran out of time by then; errors that come later are observed (they never
+    /// become unobserved task exceptions), but they may not reach the caller.
     /// </summary>
     public async ValueTask DisposeAsync()
     {
@@ -124,12 +126,13 @@ public sealed class StubHttpServer : IAsyncDisposable
         catch (OperationCanceledException) when (callerWait.IsCancellationRequested)
         {
             // A timed-out wait does not stop the work: the cleanup goes on in the background. It never throws (each step
-            // catches its own error), so nothing is left unobserved, but what it records from now on does not reach the
+            // records its own error), so nothing is left unobserved, but what it records from now on does not reach the
             // caller. The errors recorded so far are kept.
             errors.Enqueue(new TimeoutException($"The stub server did not shut down within {DisposeTimeout.TotalSeconds} s; it goes on shutting down in the background."));
         }
 
-        Exception[] all = [.. failures, .. errors];
+        // ToArray takes a snapshot first: the background cleanup may still add errors while this line runs.
+        Exception[] all = [.. failures.ToArray(), .. errors.ToArray()];
         if (all.Length > 0)
         {
             throw new AggregateException("The stub server failed while serving the test or shutting down.", all);
@@ -143,9 +146,18 @@ public sealed class StubHttpServer : IAsyncDisposable
     {
         using var deadline = new CancellationTokenSource(ShutdownTimeout);
 
-        // CancelAsync cancels the handlers' tokens at once and runs their callbacks on a pool thread. It is awaited only
-        // after Kestrel was told to stop: a cancellation callback that blocks must not keep the server running.
+        // CancelAsync requests cancellation of the handlers' tokens and runs their callbacks on a pool thread, one after
+        // another (so a callback that blocks delays the cancellation of the other requests). It is awaited only after
+        // Kestrel was told to stop: a cancellation callback that blocks must not keep the server running.
         var cancelling = shutdown.CancelAsync();
+
+        // The wait below gives up at the deadline, but a blocked callback may still fail after that. This continuation
+        // reads such a late error, so it never becomes an unobserved task exception (it does not reach the caller).
+        _ = cancelling.ContinueWith(
+            static task => _ = task.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
 
         // Kestrel stops accepting connections at once, waits for the open requests until the deadline, then drops them.
         await RunStepAsync("stop the server", () => app.StopAsync(deadline.Token), errors, deadline.Token);
