@@ -17,10 +17,11 @@ details:
     cancellation token, a normal close on dispose) and, with the examples, Protocols/StubHttpServer.cs (a Kestrel stub on
     loopback port 0 that also accepts WebSocket connections), Tests/Protocols/WebSocketTests.cs (an echo and messages
     pushed by the server) and Tests/Protocols/StubHttpServerTests.cs (many stubs in parallel, a failing handler fails
-    the test; disposing stops listening at once, requests cancellation of the requests in flight and gives them 5
-    seconds, and the test waits at most 8 seconds for it, even when a handler ignores the cancellation or a cancellation
-    callback blocks; the cleanup may go on after that, and its later errors are observed (they never become unobserved
-    task exceptions) but may not reach the test). MIT (part of .NET).
+    the test; disposing stops accepting new connections, requests cancellation of the requests in flight and gives them
+    5 seconds, and the test waits at most 8 seconds for it, even when a handler ignores the cancellation or a
+    cancellation callback blocks; the cleanup may go on after that, and what fails then may not reach the test; a
+    cancellation callback that fails late is still observed and passed to an optional hook of StartAsync). MIT (part of
+    .NET).
     When not: you check the WebSocket traffic of a web page (choose Playwright WebSocket), or the product uses SignalR
     (use its client).
   uk: >-
@@ -30,10 +31,10 @@ details:
     тесту, звичайне закриття під час звільнення), з прикладами — Protocols/StubHttpServer.cs (заглушка на Kestrel на
     loopback-порту 0, що приймає й WebSocket-з'єднання), Tests/Protocols/WebSocketTests.cs (відлуння й повідомлення від
     сервера) і Tests/Protocols/StubHttpServerTests.cs (багато заглушок паралельно, збій обробника провалює тест;
-    звільнення одразу припиняє приймати з'єднання, запитує скасування запитів у польоті й дає їм 5 секунд, а тест чекає
+    звільнення припиняє приймати нові з'єднання, запитує скасування запитів у польоті й дає їм 5 секунд, а тест чекає
     на нього щонайбільше 8 секунд, навіть коли обробник ігнорує скасування або колбек скасування блокується; прибирання
-    може тривати й після цього, а його пізніші помилки спостерігаються (не стають неспостереженими винятками задач), але
-    можуть не дійти до тесту). MIT (частина .NET).
+    може тривати й після цього, і те, що збоїть тоді, може не дійти до тесту; колбек скасування, що збоїть пізно, усе
+    одно спостерігається й передається необов'язковому хуку StartAsync). MIT (частина .NET).
     Коли не підходить: ви перевіряєте WebSocket-трафік вебсторінки (оберіть Playwright WebSocket) або продукт працює на
     SignalR (використовуйте його клієнт).
 status: active
