@@ -411,7 +411,7 @@ version }]` свого варіанта, з точними id NuGet; `fb validat
 `.csproj` і `.slnx`; решта береться з `templates/csharp/<folder>/`. Згенерований код має збиратися з `-warnaserror` і
 проходити `dotnet format --verify-no-changes`: harness запускає обидва для кожної комбінації `cs-*`, потім аудит ліцензій
 NuGet (`harness/nuget-licence-audit.mjs`: SPDX-вирази з дозволеного списку, файл ліцензії лише з SHA-256 відомого тексту
-в `LICENCE_FILES`, URL ліцензії лише якщо його містить `LICENCE_URLS`), smoke-запуск (`Category=Smoke`, з MSTest `TestCategory=Smoke`) і повний запуск,
+в `LICENCE_FILES`, URL ліцензії лише якщо `LICENCE_URLS` містить його для цієї версії пакета і, коли пакет постачає текст, з його SHA-256), smoke-запуск (`Category=Smoke`, з MSTest `TestCategory=Smoke`) і повний запуск,
 лічені з JUnit XML. Новому пакету з файлом ліцензії потрібен його хеш там, після перевірки тексту. План 10b додає
 структуру `multi` (аудит ліцензій для кожного тестового проєкту, результати Allure сумуються), xUnit.net v3, MSTest,
 Selenium, .NET 11 (комбінаціям `cs-dotnet11-*` і `cs-selenium-mstest-single` потрібен SDK .NET 11) та інші CI- і
@@ -426,6 +426,11 @@ VCS-хости; `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;
   `LicenseRef-Proprietary-Service` для SaaS). Встановіть `restrictive: true` для ліцензій, що обмежують використання
   чи поширення (BUSL, FSL, …).
+  Каталог C# застосовує одне правило до кожної опції (R-C118): комерційний хостований сервіс (SaaS, хмара) —
+  `LicenseRef-Proprietary-Service`; сервер чи інструмент, який команда запускає сама, має власну ліцензію (Keycloak
+  `Apache-2.0`, HashiCorp Vault `BUSL-1.1` з `restrictive: true`); без постачальника (generic OpenID Connect) —
+  `NOASSERTION`. Примітка `note` називає ліцензії пакетів NuGet і контейнерних образів згенерованого проєкту, якщо вони
+  відрізняються від `spdx`.
 - `pricing.model`: `free`, `freemium` або `paid`, з приміткою `note` про ліміти й плани. Платні й обмежувальні
   інструменти ніколи не бувають типовими й не входять до доменних пресетів.
 

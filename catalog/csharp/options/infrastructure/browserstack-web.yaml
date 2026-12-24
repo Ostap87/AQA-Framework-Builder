@@ -45,8 +45,8 @@ pricing:
 license:
   spdx: LicenseRef-Proprietary-Service
   note:
-    en: The generated code uses Playwright or Selenium (Apache-2.0) only; the cloud is a commercial service.
-    uk: Згенерований код використовує лише Playwright або Selenium (Apache-2.0); хмара — комерційний сервіс.
+    en: The generated code uses Microsoft.Playwright (MIT) or Selenium.WebDriver (Apache-2.0) only; the cloud is a commercial service.
+    uk: Згенерований код використовує лише Microsoft.Playwright (MIT) або Selenium.WebDriver (Apache-2.0); хмара — комерційний сервіс.
 constraints:
   - type: requiresAnyOf
     options: [playwright, selenium]

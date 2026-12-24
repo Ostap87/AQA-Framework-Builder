@@ -37,6 +37,9 @@ pricing:
   model: free
 license:
   spdx: Apache-2.0
+  note:
+    en: The Playwright server and the mcr.microsoft.com/playwright image are Apache-2.0; Microsoft.Playwright and Testcontainers are MIT.
+    uk: Сервер Playwright і образ mcr.microsoft.com/playwright мають ліцензію Apache-2.0; Microsoft.Playwright і Testcontainers — MIT.
 constraints:
   - type: requiresAnyOf
     options: [playwright]

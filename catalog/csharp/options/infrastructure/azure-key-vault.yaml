@@ -36,10 +36,10 @@ pricing:
     en: "Paid per 10,000 operations (Standard tier); the SDK is free."
     uk: Оплата за 10 000 операцій (рівень Standard); SDK безкоштовний.
 license:
-  spdx: MIT
+  spdx: LicenseRef-Proprietary-Service
   note:
-    en: The Azure SDK packages are MIT; Azure Key Vault is a commercial service.
-    uk: Пакети Azure SDK мають ліцензію MIT; Azure Key Vault — комерційний сервіс.
+    en: The generated code uses Azure.Security.KeyVault.Secrets and Azure.Identity (MIT) only; Azure Key Vault is a commercial service.
+    uk: Згенерований код використовує лише Azure.Security.KeyVault.Secrets і Azure.Identity (MIT); Azure Key Vault — комерційний сервіс.
 depth: wired
 module: root
 versions:
