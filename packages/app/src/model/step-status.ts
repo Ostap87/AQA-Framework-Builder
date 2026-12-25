@@ -6,7 +6,10 @@ export type StepStatus = 'issue' | 'requiredEmpty' | 'current' | 'skipped' | 'vi
 export interface StepStatusItem {
   /** A catalog step id or `project`. */
   id: string;
-  /** An optional catalog step with nothing chosen and no implicit default: once left or passed it counts as skipped. */
+  /**
+   * An optional catalog step with nothing chosen or added automatically and no implicit default: once left or passed
+   * it counts as skipped.
+   */
   skippable?: boolean;
 }
 
