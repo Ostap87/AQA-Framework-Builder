@@ -98,6 +98,12 @@ for (const locale of ['en-US', 'uk-UA']) {
       await page.goto('./');
       const picker = page.locator('.language-picker button');
       await expect(picker).toHaveCount(4);
+      // Wide fonts, like the ones of many Linux systems: a word that just fits on Windows does not fit there.
+      await page.evaluate(() => {
+        const fonts = new CSSStyleSheet();
+        fonts.replaceSync('* { font-family: Verdana, sans-serif !important; } code, pre, code *, pre * { font-family: "Courier New", monospace !important; }');
+        document.adoptedStyleSheets = [fonts];
+      });
       const wide: string[] = [];
       for (let language = 0; language < 4; language++) {
         await picker.nth(language).click();
