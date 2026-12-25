@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { lstatSync, realpathSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, realpathSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 /**
@@ -27,6 +27,9 @@ export function isolatedRepository(repo: string, dir: string): { dir: string; un
   const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
   git(repo, 'init', '-q', dir);
   writeFileSync(join(dir, '.git', 'objects', 'info', 'alternates'), `${resolve(repo, git(repo, 'rev-parse', '--git-path', 'objects'))}\n`);
+  // Where a shallow clone ends: without it git looks for the parents the clone does not have.
+  const shallow = resolve(repo, git(repo, 'rev-parse', '--git-path', 'shallow'));
+  if (existsSync(shallow)) copyFileSync(shallow, join(dir, '.git', 'shallow'));
   git(dir, 'update-ref', 'HEAD', git(repo, 'rev-parse', 'HEAD'));
   const link = join(dir, 'node_modules');
   symlinkSync(join(repo, 'node_modules'), link, 'junction');

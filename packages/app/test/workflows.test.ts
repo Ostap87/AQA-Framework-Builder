@@ -95,6 +95,7 @@ describe('publishing the wizard to GitHub Pages', () => {
     const gitBash = `${process.env['ProgramFiles'] ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe`;
     const bash = process.platform === 'win32' ? gitBash : 'bash';
     if (process.platform === 'win32' && !existsSync(bash)) return;
+    expect(pages.steps[tip]?.run).toContain('"repos/$GITHUB_REPOSITORY/commits/main"');
     // `gh` is replaced by a function that prints the tip of main, or fails as `gh` does without an answer.
     const run = (gh: string) => {
       const dir = mkdtempSync(join(tmpdir(), 'fb-pages-'));
@@ -143,6 +144,9 @@ describe('ci workflow', () => {
     expect(harness.env?.['HARNESS_SHARD']).toBe('${{ matrix.shard }}');
     expect(harness.env?.['HARNESS_COMBOS']).toBe('${{ needs.plan.outputs.combos }}');
     expect(harness.env?.['HARNESS_COMBO_TIMEOUT_MINUTES']).toBe('20');
+    // A combo the runner cannot run FAILs instead of being skipped, and the Docker checks run where Docker is (QA W5).
+    expect(harness.env?.['HARNESS_REQUIRE_ALL']).toBe('1');
+    expect(harness.env?.['HARNESS_DOCKER']).toBe("${{ matrix.os == 'ubuntu-latest' && '1' || '' }}");
     // The step stops before the job, so a hung harness FAILs and still uploads its logs.
     expect(harness['timeout-minutes']).toBe(225);
     const logs = job.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'))!;
@@ -363,6 +367,7 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     outputs?: Record<string, string>;
     strategy?: { 'fail-fast': boolean; matrix: string };
     'timeout-minutes'?: number;
+    'continue-on-error'?: boolean;
     steps: Step[];
   }
   const bot = workflow('catalog-freshness.yml') as unknown as { permissions?: Record<string, string>; jobs: Record<string, BotJob> };
@@ -396,10 +401,13 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     expect(harness['timeout-minutes']).toBe(240);
     expect(check.steps.some(runsHarness)).toBe(false);
     const run = harness.steps.find(runsHarness) as Step & { 'continue-on-error'?: boolean; 'timeout-minutes'?: number };
+    expect(run.env?.['HARNESS_REQUIRE_ALL']).toBe('1');
+    expect(run.env?.['HARNESS_DOCKER']).toBe('1');
     expect(run.env?.['HARNESS_SHARD']).toBe('${{ matrix.shard }}');
     expect(run.env?.['HARNESS_COMBOS']).toBe('${{ needs.freshness.outputs.harness-combos }}');
     // `needs.harness.result` would be "success" after a tolerated failure.
     expect(run['continue-on-error']).toBeUndefined();
+    expect(harness['continue-on-error']).toBeUndefined();
     expect(run['timeout-minutes']).toBeLessThan(harness['timeout-minutes']!);
     // The combos and shards are fixed before any gate runs a bumped package.
     const shards = index(check.steps, (s) => s.id === 'shards');
@@ -416,10 +424,102 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     expect(apply).toBeLessThan(index(harness.steps, (s) => s.run === 'npm ci'));
   });
 
+  const gitBash = `${process.env['ProgramFiles'] ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe`;
+  const bash = process.platform === 'win32' ? gitBash : 'bash';
+  const noBash = process.platform === 'win32' && !existsSync(bash);
+
+  /** Runs a step's script in `cwd` and returns what it wrote to GITHUB_OUTPUT. */
+  function outputsOf(script: string, cwd: string, env: Record<string, string>): Record<string, string> {
+    const output = join(cwd, 'github-output');
+    writeFileSync(output, '');
+    const unix = (path: string) => path.replaceAll('\\', '/');
+    const { status, stderr } = spawnSync(bash, ['-e', '-c', script], {
+      cwd,
+      env: { ...process.env, ...env, GITHUB_OUTPUT: unix(output), RUNNER_TEMP: unix(cwd) },
+      encoding: 'utf8',
+    });
+    expect(status, stderr).toBe(0);
+    return Object.fromEntries(readFileSync(output, 'utf8').trim().split('\n').map((line) => line.split(/=(.*)/s).slice(0, 2)));
+  }
+
+  /** A git repository with the version file and the metrics of each language, all committed. */
+  function catalogRepository(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'fb-bot-'));
+    for (const language of ['java', 'typescript', 'python']) {
+      mkdirSync(join(dir, 'catalog', language), { recursive: true });
+      for (const name of ['x.yaml', 'metrics.json']) writeFileSync(join(dir, 'catalog', language, name), 'old\n');
+    }
+    const git = (...args: string[]) => expect(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir }).status).toBe(0);
+    git('init', '-q');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    return dir;
+  }
+
+  it('tells the jobs which languages changed; new metrics alone need no harness (QA W5)', () => {
+    const flags = { java: 'false', typescript: 'false', python: 'false' };
+    for (const flag of ['changed', 'versions', ...Object.keys(flags)]) {
+      expect(check.outputs?.[flag], flag).toBe(`\${{ steps.diff.outputs.${flag} }}`);
+    }
+    const shards = check.steps.find((s) => s.id === 'shards');
+    expect(shards?.if).toBe("steps.diff.outputs.versions == 'true'");
+    expect(shards?.env).toEqual({
+      JAVA: '${{ steps.diff.outputs.java }}',
+      TYPESCRIPT: '${{ steps.diff.outputs.typescript }}',
+      PYTHON: '${{ steps.diff.outputs.python }}',
+    });
+    if (noBash) return;
+    const script = check.steps.find((s) => s.id === 'diff')!.run!;
+    const dir = catalogRepository();
+    try {
+      expect(outputsOf(script, dir, {})).toEqual({ ...flags, changed: 'false', versions: 'false' });
+      for (const language of ['java', 'typescript', 'python']) {
+        writeFileSync(join(dir, 'catalog', language, 'metrics.json'), 'new\n');
+        expect(outputsOf(script, dir, {}), `${language} metrics`).toEqual({ ...flags, changed: 'true', versions: 'false' });
+        writeFileSync(join(dir, 'catalog', language, 'x.yaml'), 'new\n');
+        expect(outputsOf(script, dir, {}), `${language} versions`).toEqual({ ...flags, [language]: 'true', changed: 'true', versions: 'true' });
+        for (const name of ['x.yaml', 'metrics.json']) writeFileSync(join(dir, 'catalog', language, name), 'old\n');
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('makes the pull request a draft when any gate failed, the harness included (QA W5)', () => {
+    const create = publish.steps.find((s) => s.uses?.startsWith('peter-evans/create-pull-request@'));
+    expect(create?.with?.['draft']).toBe("${{ steps.body.outputs.failed == 'true' && 'always-true' || 'false' }}");
+    const body = publish.steps.find((s) => s.id === 'body')!;
+    expect(body.env?.['TYPECHECK']).toBe('${{ needs.freshness.outputs.typecheck }}');
+    expect(body.env?.['UNIT']).toBe('${{ needs.freshness.outputs.unit }}');
+    expect(body.env?.['IDENTITY']).toBe('${{ needs.freshness.outputs.identity }}');
+    if (noBash) return;
+    const dir = catalogRepository();
+    try {
+      const passed = { TYPECHECK: 'success', UNIT: 'success', HARNESS: 'success', IDENTITY: 'success', JAVA: 'false', TYPESCRIPT: 'true', PYTHON: 'false' };
+      // No report file: the script then needs no jq, which a Windows computer may not have.
+      const failed = (env: Record<string, string>) => outputsOf(body.run!, dir, { REPORT: 'no-report', ...passed, ...env })['failed'];
+      expect(failed({})).toBe('false');
+      expect(failed({ HARNESS: 'skipped', IDENTITY: 'skipped' })).toBe('false');
+      for (const gate of ['TYPECHECK', 'UNIT', 'HARNESS', 'IDENTITY']) expect(failed({ [gate]: 'failure' }), gate).toBe('true');
+      expect(failed({ HARNESS: 'cancelled' })).toBe('true');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('gives the harness job the tools of the combos it runs (QA W5)', () => {
+    const java = "needs.freshness.outputs.java == 'true'";
+    expect(harness.steps.find((s) => s.uses?.startsWith('actions/setup-java@'))?.if).toBe(java);
+    const python = harness.steps.filter((s) => s.id === 'uv-version' || s.run?.startsWith('uv python install'));
+    expect(python.map((s) => s.if)).toEqual(Array(2).fill(`${java} || needs.freshness.outputs.python == 'true'`));
+    for (const major of [22, 26]) {
+      const record = index(harness.steps, (s) => s.run?.includes(`HARNESS_NODE_${major}=`));
+      expect(harness.steps[record - 1]?.with?.['node-version'], String(major)).toBe(major);
+    }
+  });
+
   it('applies the patch in the harness job only when its hash is right', () => {
-    const gitBash = `${process.env['ProgramFiles'] ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe`;
-    const bash = process.platform === 'win32' ? gitBash : 'bash';
-    if (process.platform === 'win32' && !existsSync(bash)) return;
+    if (noBash) return;
     const script = harness.steps.find((s) => s.run?.includes('git apply "$patch"'))!.run!;
     const dir = mkdtempSync(join(tmpdir(), 'fb-patch-'));
     try {
@@ -483,6 +583,10 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     // A week: the failed harness shards or the publish job can still be run again on a later day.
     expect(check.steps[upload]?.with?.['retention-days']).toBe(7);
     expect(Math.max(patch, upload, report)).toBeLessThan(gate);
+    // The publish job runs whenever something changed, metrics included, and always reads the reports.
+    expect(check.steps[patch]?.if).toBe("steps.diff.outputs.changed == 'true'");
+    expect(check.steps[upload]?.if).toBe("steps.diff.outputs.changed == 'true'");
+    expect(check.steps[report]?.if).toBe('always()');
     expect(check.outputs?.['patch-sha256']).toBe('${{ steps.patch.outputs.sha256 }}');
   });
 
