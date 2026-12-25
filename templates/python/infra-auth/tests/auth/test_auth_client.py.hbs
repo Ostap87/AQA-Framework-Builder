@@ -251,7 +251,7 @@ def test_an_unfilled_placeholder_is_named_before_any_request() -> None:
         assert "auth0.com" not in str(refused.value)
     # No frame that pytest shows holds the settings, which --showlocals would print.
     with pytest.raises(AuthError, match="replace the placeholder in the token URL") as refused:
-        AuthClient(AuthSettings(issuer="", token_url="https://idp.example/<tenant>/token")).access_token()
+        AuthClient(AuthSettings(issuer="", token_url="https://idp.example/<tenant>/token")).access_token()  # nosec B106  # an endpoint URL, not a token
     assert not any("settings" in entry.frame.f_locals for entry in refused.traceback.filter(refused))
 
 
@@ -265,7 +265,7 @@ def test_a_placeholder_in_a_setting_is_never_sent_or_shown(oidc_stub: OidcStub) 
         (replace(settings, audience=placeholder), r"the audience \(AUTH_AUDIENCE\)"),
         (replace(settings, client_secret=placeholder), r"the client secret \(AUTH_CLIENT_SECRET\)"),
         (replace(settings, username=placeholder), r"the username \(AUTH_USERNAME\)"),
-        (replace(settings, username="<user>@example.com", password="stub"), r"the username \(AUTH_USERNAME\)"),
+        (replace(settings, username="<user>@example.com", password="stub"), r"the username \(AUTH_USERNAME\)"),  # nosec B106  # a test value, not a credential
         (replace(settings, username="tester", password=placeholder), r"the password \(AUTH_PASSWORD\)"),
     ):
         with pytest.raises(AuthError, match=f"replace the placeholder in {what}") as refused:
