@@ -61,7 +61,7 @@ export interface CsRunnerAttrs {
   /** The number of repeats (`retries`). */
   retries: number;
   /**
-   * The member a test class declares to reach `token`: MSTest's `TestContext` property (set by MSTest), empty with
+   * The member a test class declares to reach `cancellationToken`: MSTest's `TestContext` property (set by MSTest), empty with
    * NUnit and xUnit (static contexts). A class deriving from a base test that declares it (Selenium, Playwright) must not.
    */
   contextProperty: string;
