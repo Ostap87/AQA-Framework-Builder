@@ -1,5 +1,6 @@
 // Pure helpers of `runCsharpCombo` in harness/run-harness.mjs (plan 10a, section 5.3): the `expect` keys of a C# combo,
 // the dotnet environment and commands, the JUnit reports of a run and the rule that fails a run.
+import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { junitCounts, junitExecutedTests } from './python-combo.mjs';
@@ -49,6 +50,35 @@ export function dotnetEnvironment(env) {
     NUGET_XMLDOC_MODE: 'skip',
     ...(env.HARNESS_NUGET_PACKAGES ? { NUGET_PACKAGES: env.HARNESS_NUGET_PACKAGES } : {}),
   };
+}
+
+const REGISTRY_ENVIRONMENTS = [
+  'HKCU\\Environment',
+  'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment',
+];
+
+/**
+ * Why the ReportPortal load check must not run on this computer, or undefined: ReportPortal.Shared also reads the user
+ * and machine variables of Windows from the registry, which dotnetEnvironment cannot drop, so with RP_ENABLED=true the
+ * run would send results to the server they name. Only the names are reported, never the values.
+ */
+export function reportPortalRegistryProblem(
+  platform = process.platform,
+  query = (key) => execFileSync('reg', ['query', key], { encoding: 'utf8', windowsHide: true }),
+) {
+  if (platform !== 'win32') return undefined;
+  const names = [];
+  for (const key of REGISTRY_ENVIRONMENTS) {
+    let output;
+    try {
+      output = query(key);
+    } catch {
+      return `the Windows variables of ${key} cannot be read, so the ReportPortal check could reach a real server`;
+    }
+    for (const [, name] of output.matchAll(/^\s+(\S+)\s+REG_\w+/gm)) if (/^(RP|REPORTPORTAL)_/i.test(name)) names.push(name);
+  }
+  if (names.length === 0) return undefined;
+  return `the Windows user or machine variables ${names.join(', ')} would send the ReportPortal check to a real server: remove them first`;
 }
 
 /** The build arguments: `-warnaserror` always, so every analyzer finding of the generated code fails the combo (R-C28). */

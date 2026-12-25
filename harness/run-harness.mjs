@@ -220,7 +220,7 @@ import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
   csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpGatedCategories, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
-  downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, reportPortalLoadProblem, targetFrameworkOf, testProjectDirs,
+  downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, reportPortalLoadProblem, reportPortalRegistryProblem, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
@@ -1589,7 +1589,9 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     // Plan 10e, R-C304: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
     // without a server URL it stops the run, while the runs above (ReportPortal.json "enabled": false) passed. Only
     // that failure counts: the run's own part of the log must name the missing Server:Url.
-    // env has no RP_* variable (dotnetEnvironment): only RP_ENABLED is set.
+    // env has no RP_* variable (dotnetEnvironment): only RP_ENABLED is set; Windows user and machine variables stop here.
+    const registryProblem = reportPortalRegistryProblem();
+    if (registryProblem) return fail(registryProblem);
     const rpEnv = { ...env, RP_ENABLED: 'true' };
     const resultsDir = join(OUT_DIR, `${name}.reportportal`);
     rmSync(resultsDir, { recursive: true, force: true });

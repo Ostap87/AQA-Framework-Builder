@@ -14,6 +14,7 @@ import {
   junitReportsIn,
   playwrightDownloadsAllowed,
   reportPortalLoadProblem,
+  reportPortalRegistryProblem,
   targetFrameworkOf,
   testProjectDirs,
 } from '../../../harness/csharp-combo.mjs';
@@ -28,6 +29,22 @@ const DOTNET_JUNIT =
   '<testcase classname="A.Tests.Web.LoginTests" name="Opens" time="1.2" /></testsuite></testsuites>';
 
 describe('harness/csharp-combo.mjs', () => {
+  it('stops the ReportPortal check when Windows user or machine variables name a server (R-C304)', () => {
+    const query = (machine: string) => (key: string) =>
+      `\r\n${key}\r\n    Path    REG_EXPAND_SZ    C:\\RP_tools\r\n${key.startsWith('HKLM') ? machine : ''}\r\n`;
+    expect(reportPortalRegistryProblem('win32', query(''))).toBeUndefined();
+    for (const name of ['RP_SERVER_URL', 'reportportal_server_apikey']) {
+      const problem = reportPortalRegistryProblem('win32', query(`    ${name}    REG_SZ    secret-value`));
+      expect(problem).toContain(name);
+      expect(problem).not.toContain('secret-value');
+    }
+    const unreadable = () => {
+      throw new Error('access denied');
+    };
+    expect(reportPortalRegistryProblem('win32', unreadable)).toMatch(/cannot be read/);
+    expect(reportPortalRegistryProblem('linux', unreadable)).toBeUndefined();
+  });
+
   it('counts the executed tests of the JUnit reports of a run without the skipped ones', () => {
     expect(csharpExecutedTests([DOTNET_JUNIT, DOTNET_JUNIT])).toBe(8);
     expect(csharpExecutedTests([])).toBe(0);
