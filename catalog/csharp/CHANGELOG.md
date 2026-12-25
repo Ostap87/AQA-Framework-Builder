@@ -19,6 +19,7 @@ Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, J
 - The tests that need a server or a tool start it in Docker and carry the Docker category: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them, and in GitHub Actions the docker job does with the variable RUN_DOCKER_TESTS.
 - The type names of the new options are reserved: a project whose artifact id equals one of them, such as users, messenger or load-tests, now gets the suffix Framework in its namespace, solution and folders (UsersFramework). Projects you already generated do not change; choose another id to avoid the suffix in a new one.
 - With StyleCop and Roslynator, .editorconfig switches off the rules that disagree with the code style of the generated project; the reasons stand next to them. Renovate cannot be chosen together with Dependabot, which is on by default.
+- README of projects with infrastructure options: the project structure lists the folder Infra/, and the Docker section names the registries of the images that do not come from Docker Hub.
 
 ### Added
 
@@ -58,6 +59,22 @@ Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, J
 - **Toxiproxy** (`toxiproxy`), step `nonfunctional`: 2.13.0.
 - **Visual comparison (Magick.NET)** (`visual-comparator`), step `nonfunctional`: 15.1.2.
 - **ZAP baseline scan** (`zap`), step `nonfunctional`: 2.17.1.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Azure Key Vault** (`azure-key-vault`): generated output changed (see the notes).
+- **BrowserStack Automate** (`browserstack-web`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Sauce Labs** (`sauce-labs-web`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`): generated output changed (see the notes).
 
 ## 2026.12.4 - 2026-12-24
 

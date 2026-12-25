@@ -459,8 +459,8 @@ interface of the machine.
 {{#if has.k6}}
 - **Load test with k6** (`Nonfunctional/K6Runner.cs`, `Nonfunctional/K6/*.k6.js`): runs a k6 script in the
   `grafana/k6` image; the thresholds of the script decide the result. The environment variables
-  `PERF_USERS` (new users per second) and `PERF_SECONDS` set the load (5 and 5 without them); the test ends after
-  5 minutes with the pull of the image, so give a longer load its own deadline in `LoadTests.cs`.
+  `PERF_USERS` (new users per second) and `PERF_SECONDS` set the load (5 and 5 without them).{{#if project.includeExamples}} The example
+  test ends after 5 minutes with the pull of the image: give a longer load its own deadline in `LoadTests.cs`.{{/if}}
 {{/if}}
 {{#if has.zap}}
 - **Security scan with ZAP** (`Nonfunctional/ZapScanner.cs`): the ZAP baseline scan in the `zaproxy/zap-stable` image,
@@ -692,9 +692,9 @@ skipped or fail there, unlike in a plain `dotnet test`.
   `TESTCONTAINERS_RYUK_DISABLED=true` or put `ryuk.disabled=true` in `~/.testcontainers.properties`; the tests still
   remove their containers, and the ones a crash leaves behind go with
   `docker rm -f $(docker ps -aq --filter label=org.testcontainers=true)`.
-- **Images**: the first run pulls them from Docker Hub{{#if has.keycloak}} (Keycloak from quay.io){{/if}}{{#if (or has.toxiproxy has.sshNet has.azureSdk has.opcua)}}; not from there:{{#if has.toxiproxy}} Toxiproxy (ghcr.io){{/if}}{{#if has.sshNet}}{{#if has.toxiproxy}},{{/if}} OpenSSH (lscr.io){{/if}}{{#if has.azureSdk}}{{#if (or has.toxiproxy has.sshNet)}},{{/if}} Azurite (mcr.microsoft.com){{/if}}{{#if has.opcua}}{{#if (or has.toxiproxy has.sshNet has.azureSdk)}},{{/if}} the OPC PLC simulator (mcr.microsoft.com){{/if}}{{/if}}. Behind a mirror or a proxy
+- **Images**: the first run pulls them from Docker Hub{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua)}}; not from there:{{#if has.keycloak}} Keycloak (quay.io){{/if}}{{#if has.playwrightServer}}{{#if has.keycloak}},{{/if}} Playwright (mcr.microsoft.com){{/if}}{{#if has.toxiproxy}}{{#if (or has.keycloak has.playwrightServer)}},{{/if}} Toxiproxy (ghcr.io){{/if}}{{#if has.sshNet}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy)}},{{/if}} OpenSSH (lscr.io){{/if}}{{#if has.azureSdk}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet)}},{{/if}} Azurite (mcr.microsoft.com){{/if}}{{#if has.opcua}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk)}},{{/if}} the OPC PLC simulator (mcr.microsoft.com){{/if}}{{/if}}. Behind a mirror or a proxy
   registry, set `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` (for example `registry.example.com/dockerhub/`): it goes before
-  every Docker Hub image{{#if (or has.toxiproxy has.sshNet has.azureSdk has.opcua)}}, not before those of the other registries{{/if}}.
+  every Docker Hub image{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua)}}, not before those of the other registries{{/if}}.
 - **Ports**: every port of the test containers is published on `127.0.0.1` only. With an engine on another machine
   (`DOCKER_HOST=tcp://…` of another host, or `TESTCONTAINERS_HOST_OVERRIDE`) the ports stay on its interfaces, or the
   tests could not reach them: use such an engine in a trusted network only.

@@ -17,6 +17,8 @@ entries:
         uk: "Імена типів нових опцій зарезервовано: проєкт, artifact id якого збігається з одним із них, наприклад users, messenger чи load-tests, тепер отримує суфікс Framework у просторі імен, рішенні й теках (UsersFramework). Уже згенеровані проєкти не змінюються; щоб у новому не було суфікса, оберіть інший id."
       - en: With StyleCop and Roslynator, .editorconfig switches off the rules that disagree with the code style of the generated project; the reasons stand next to them. Renovate cannot be chosen together with Dependabot, which is on by default.
         uk: Зі StyleCop і Roslynator .editorconfig вимикає правила, які суперечать стилю коду згенерованого проєкту; причини записано поруч. Renovate не можна обрати разом із Dependabot, який увімкнено типово.
+      - en: "README of projects with infrastructure options: the project structure lists the folder Infra/, and the Docker section names the registries of the images that do not come from Docker Hub."
+        uk: "README проєктів з опціями інфраструктури: структура проєкту показує теку Infra/, а розділ про Docker називає реєстри образів, які беруться не з Docker Hub."
     changes:
       steps:
         added: [ hardware, nonfunctional ]
@@ -192,6 +194,46 @@ entries:
             step: nonfunctional
             status: active
             versions: [ 2.17.1 ]
+        changed:
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            output: true
+          - id: azure-key-vault
+            name: Azure Key Vault
+            output: true
+          - id: browserstack-web
+            name: BrowserStack Automate
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: okta
+            name: Okta
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: sauce-labs-web
+            name: Sauce Labs
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            output: true
   - catalogVersion: 2026.12.4
     date: 2026-12-24
     source: plan 10c
