@@ -338,6 +338,12 @@ What the app offers:
 - **Export, import and share.** Export the selection as JSON, import it again later, or copy a link
   that contains the selection. The exported file can be passed to the CLI as is (`--selection`). Both
   the app and the CLI also read a bare selection and a generated project's `framework-builder.json`.
+- **Bring back a replaced selection.** A share link or an import replaces your current selection. The replaced one stays in
+  the browser's local storage, together with your saved selection of another language if the link or file overwrote it. A
+  bar above the steps lists the replaced selections with their project name and language, also after a reload; "Bring back"
+  opens any of them, and what you changed since then joins the list. Only the last five replaced selections are kept: a
+  sixth one pushes out the oldest. If the browser storage is full or blocked, the wizard says so: some or all of them
+  then last only until you reload the page, and one may not be brought back until there is room again.
 - **Interface languages.** English and Ukrainian; the generated project is always in English (only the optional `TUTORIAL.md`
   follows the language you pick for it).
 - **Learning mode.** Explains for beginners what each step is for and opens the details of every option. It is on when

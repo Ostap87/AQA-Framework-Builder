@@ -1,6 +1,6 @@
 import lzString from 'lz-string';
 import { expect, test } from '@playwright/test';
-import { buildButton, download, exportSelection, nextToProject, openApp } from './helpers.ts';
+import { buildButton, download, downloadBytes, exportSelection, navButton, nextToProject, openApp } from './helpers.ts';
 
 // lz-string is CommonJS: Node (the test runner) gives it as the default export only.
 const { decompressFromEncodedURIComponent } = lzString;
@@ -54,4 +54,44 @@ test('a full session makes no request outside the app origin', async ({ page, co
   expect(network.filter((url) => new URL(url).origin !== appOrigin)).toEqual([]);
   // Explicitly allowed: the downloads are blob: URLs created in the page.
   expect(requests.filter(local).every((url) => url.startsWith(`blob:${appOrigin}/`) || url.startsWith('data:'))).toBe(true);
+});
+
+/** Plan z2a: the replaced selection is one more localStorage entry while it can be brought back, and never leaves the browser. */
+test('the undo record stays in this browser: a fourth key only while it exists, nothing of it in links, exports, ZIPs or requests', async ({ page, context, baseURL }) => {
+  const appOrigin = new URL(baseURL ?? '').origin;
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
+  const keys = () => page.evaluate(() => Object.keys(localStorage).sort());
+  const threeKeys = ['fb.languages.v1', 'fb.learning.v1', 'fb.state.v1'];
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(page);
+  await navButton(page, 'Project').click();
+  const imported = (await exportSelection(page)).bytes;
+  const projectName = page.getByLabel('Project name', { exact: true });
+  await projectName.fill('Replaced Secret');
+  expect(await keys()).toEqual(threeKeys);
+  await page.locator('input[type="file"]').setInputFiles({ name: 'selection.json', mimeType: 'application/json', buffer: imported });
+  await expect(projectName).toHaveValue('My Test Framework');
+  const bringBack = page.getByRole('button', { name: /^Bring back: 1\. / });
+  await expect(bringBack).toBeVisible();
+  expect(await keys()).toEqual([...threeKeys, 'fb.undo.v1']);
+  expect(await page.evaluate(() => localStorage.getItem('fb.undo.v1'))).toContain('Replaced Secret');
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+
+  // Everything that leaves on request is the same as without the record.
+  expect((await exportSelection(page)).bytes.equals(imported)).toBe(true);
+  await page.getByRole('button', { name: 'Copy link', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'The link to this selection was copied.' })).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const shared = JSON.parse(decompressFromEncodedURIComponent(link.slice(link.indexOf('#cfg=') + '#cfg='.length))) as unknown;
+  expect(shared).toEqual((JSON.parse(imported.toString('utf8')) as { selection: unknown }).selection);
+  const zipWith = await downloadBytes(await download(page, buildButton(page)));
+  await page.getByRole('button', { name: 'Discard the replaced selection' }).click();
+  await expect(bringBack).toHaveCount(0);
+  expect(await keys()).toEqual(threeKeys);
+  const zipWithout = await downloadBytes(await download(page, buildButton(page)));
+  expect(zipWith.equals(zipWithout)).toBe(true);
+  expect(requests.filter((r) => !/^(data|blob):/.test(r) && !r.startsWith(`${appOrigin}/`))).toEqual([]);
+  expect(requests.filter((r) => /Replaced|fb\.undo/.test(r))).toEqual([]);
 });
