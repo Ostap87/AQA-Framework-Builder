@@ -34,19 +34,21 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
         {failed && (
           <div className="start-failed" role="alert">
             <p>{translate(lang, 'start.failed')}</p>
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                setFailed(false);
-                setAttempt((n) => n + 1);
-              }}
-            >
-              {translate(lang, 'load.retry')}
-            </button>{' '}
-            <button type="button" onClick={() => location.reload()}>
-              {translate(lang, 'build.reload')}
-            </button>
+            <div className="start-failed-actions">
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  setFailed(false);
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                {translate(lang, 'load.retry')}
+              </button>
+              <button type="button" onClick={() => location.reload()}>
+                {translate(lang, 'build.reload')}
+              </button>
+            </div>
           </div>
         )}
       </main>

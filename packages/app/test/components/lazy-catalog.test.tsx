@@ -174,6 +174,16 @@ describe('the wizard loads a catalog when it needs it (plan w1)', () => {
     expect(location.hash).toBe('');
   });
 
+  it('dismissing the failure of a link gives the link up', async () => {
+    const { net, user } = await open();
+    location.hash = toShareHash(named(py, 'Shared').selection);
+    await waitFor(() => expect(net.pending()).toEqual(['python']));
+    await net.answer(false);
+    await user.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    expect(location.hash).toBe('');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('a replaced selection of a language that is not loaded is offered, and brought back after its catalog came', async () => {
     const record = { id: 'r', state: named(ts, 'Older'), languages: { python: named(py, 'Oldest') }, applied: null };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));

@@ -744,7 +744,7 @@ export function App({ catalog: single, catalogs: given, source: from, today }: A
           <Notice
             message={notice !== null ? noticeMessage(lang, notice) : null}
             revision={noticeRevision}
-            onDismiss={() => setNotice(null)}
+            onDismiss={() => (retry !== null ? giveUp() : setNotice(null))}
           >
             {offersSummary && (
               <button type="button" className="primary" onClick={() => goTo(projectIndex)}>
