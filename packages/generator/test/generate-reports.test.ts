@@ -81,10 +81,10 @@ describe('Utilities step and catalog version', () => {
     expect(catalog.steps.find((s) => s.id === 'ci')?.order).toBe(22);
   });
 
-  it('the generated framework-builder.json carries the catalog version 2026.12.34', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.34');
+  it('the generated framework-builder.json carries the catalog version 2026.12.35', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.35');
     const json = JSON.parse(text(treeOf('multi'), 'framework-builder.json')) as { catalogVersion: string };
-    expect(json.catalogVersion).toBe('2026.12.34');
+    expect(json.catalogVersion).toBe('2026.12.35');
   });
 });
 
@@ -262,6 +262,8 @@ describe('Playwright trace and video kept for failed tests only', () => {
     expect(factory).toContain('tracing().start');
     expect(factory).toContain('setRecordVideoDir');
     expect(factory).toContain('public static void keepArtifacts(String testName)');
+    // The first name stays: a failed clean-up does not rename the trace and video of the test (R-J709).
+    expect(factory).toMatch(/if \(FAILED_TEST\.get\(\) == null\) \{\n\s+FAILED_TEST\.set\(/);
     expect(factory).toContain('public static List<Path> closeContext()');
     expect(factory).toContain('ArtifactPaths.next("traces"');
     expect(factory).toContain('ArtifactPaths.next("videos"');
@@ -297,6 +299,29 @@ describe('Playwright trace and video kept for failed tests only', () => {
     const other = text(treeOf('single', { web: ['selenium'] }), '.github/workflows/tests.yml');
     expect(other).not.toContain('target/traces');
     expect(other).not.toContain('target/videos');
+  });
+
+  it('the evidence covers a failed set-up method and keeps the original error (R-J709)', () => {
+    for (const web of ['playwright', 'selenide', 'selenium']) {
+      for (const runner of ['junit5', 'junit6', 'testng']) {
+        const shot = find(treeOf('single', { runner: [runner], web: [web] }), `/tests/ui/${web}/ScreenshotOnFailure.java`);
+        if (runner === 'testng') {
+          expect(shot, web).toContain('method.isTestMethod() || method.getTestMethod().isAfterMethodConfiguration()');
+          continue;
+        }
+        expect(shot, web).toContain('implements AfterTestExecutionCallback, LifecycleMethodExecutionExceptionHandler {');
+        for (const phase of ['Before', 'After']) {
+          const from = shot.indexOf(`void handle${phase}EachMethodExecutionException(ExtensionContext context, Throwable failure)`);
+          expect(from, `${web} ${phase}`).toBeGreaterThan(-1);
+          const body = shot.slice(from, shot.indexOf('\n    }\n', from));
+          expect(body, `${web} ${phase}`).toContain('collect(testName(context), failure);');
+          expect(body.trimEnd().endsWith('throw failure;'), `${web} ${phase}`).toBe(true);
+          // A skipped test (an assumption) leaves no evidence; a test that already failed has its own.
+          const guard = phase === 'Before' ? 'if (!(failure instanceof TestAbortedException)) {' : 'if (context.getExecutionException().isEmpty()) {';
+          expect(body, `${web} ${phase}`).toContain(guard);
+        }
+      }
+    }
   });
 
   it('failure hooks mark the context before it is closed', () => {
