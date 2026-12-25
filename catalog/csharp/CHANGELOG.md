@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.5 - 2026-12-25
+## 2026.12.6 - 2026-12-25
 
 Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, snapshots (Snapshooter), Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (plan 10e). _(plan 10e)_
 
@@ -49,6 +49,36 @@ Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.Depe
 - **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
 - **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+
+## 2026.12.5 - 2026-12-25
+
+Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04 (C-4, C-5, C-6, C-9, R-6))_
+
+- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions all other jobs get 30 minutes.
+- Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly.
+- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.
+- CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files.
+- Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged.
+- The project name in the first comment line of the CI files can no longer add a line to the Jenkinsfile: a backslash in it becomes a slash.
+- Only generated files change; no versions change.
+
+### Changed
+
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Azure DevOps Repos** (`azure-repos`): generated output changed (see the notes).
+- **Bitbucket Cloud** (`bitbucket`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **GitHub** (`github`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab** (`gitlab`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **gitleaks** (`gitleaks`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+- **Tutorial in English** (`tutorial-en`): generated output changed (see the notes).
+- **Tutorial in Ukrainian** (`tutorial-uk`): generated output changed (see the notes).
 
 ## 2026.12.4 - 2026-12-24
 

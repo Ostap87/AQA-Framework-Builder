@@ -1,4 +1,4 @@
-# GitLab CI/CD pipeline for {{project.name}}; the jobs run in the .NET {{runtimeVersion}} SDK image (global.json).
+# GitLab CI/CD pipeline for {{commentText project.name}}; the jobs run in the .NET {{runtimeVersion}} SDK image (global.json).
 # - merge requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite (dotnet test)
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
@@ -92,6 +92,8 @@ tests:
 # image user may not own it).
 secrets:
   stage: test
+  # A hung scan stops here instead of after the project's job timeout.
+  timeout: 10 minutes
   image: {{cs.sdkImage}}
   interruptible: true
   rules:

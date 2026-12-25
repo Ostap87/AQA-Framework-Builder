@@ -18,8 +18,8 @@ details:
     librdkafka binary (Windows x64, Linux, macOS), so the project allows that one script for npm, pnpm and Yarn. What
     is generated: protocols/kafka/kafkaClient.ts, tests/protocols/kafka.spec.ts (smoke: the event and message mapping;
     @docker: starts confluentinc/cp-kafka:8.4.1 in KRaft mode with @testcontainers/kafka 12.2.2, produces and consumes
-    events, times out on an empty topic) and docker/dockerRuntime.ts (the @docker tests skip themselves without
-    Docker). test and test:smoke leave the @docker tests out; test:docker runs them. When not: the product uses another
+    events, times out on an empty topic) and docker/dockerRuntime.ts (without Docker test:docker fails and says
+    why). test and test:smoke leave the @docker tests out; test:docker runs them. When not: the product uses another
     broker, or the tests reach Kafka only through a REST proxy or the product's own API.
   uk: >-
     Чому обирають: Kafka-клієнт, який підтримує Confluent, побудований на librdkafka, з API, сумісним із KafkaJS, і
@@ -27,8 +27,8 @@ details:
     готовий бінарний файл librdkafka (Windows x64, Linux, macOS), тож проєкт дозволяє саме цей скрипт для npm, pnpm і
     Yarn. Що генерується: protocols/kafka/kafkaClient.ts, tests/protocols/kafka.spec.ts (smoke: перетворення подій і
     повідомлень; @docker: запускає confluentinc/cp-kafka:8.4.1 у режимі KRaft через @testcontainers/kafka 12.2.2,
-    надсилає й читає події, чекає до тайм-ауту на порожньому топіку) і docker/dockerRuntime.ts (тести @docker
-    пропускаються без Docker). test і test:smoke не запускають тести @docker; їх запускає test:docker. Коли не
+    надсилає й читає події, чекає до тайм-ауту на порожньому топіку) і docker/dockerRuntime.ts (без Docker
+    test:docker падає з поясненням). test і test:smoke не запускають тести @docker; їх запускає test:docker. Коли не
     підходить: продукт використовує інший брокер або тести звертаються до Kafka лише через REST-проксі чи власний API
     продукту.
 status: active

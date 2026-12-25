@@ -1,4 +1,4 @@
-// TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
+// TeamCity settings for {{commentText project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
 // The agents need the .NET {{runtimeVersion}} SDK of global.json{{#if has.playwright}}{{#if cs.browsers.download}}, PowerShell and the Linux libraries of Playwright's {{cs.browsers.downloadTitle}}: install
 // the libraries once per agent (as root) with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install-deps {{cs.browsers.download}}` after a
@@ -208,6 +208,11 @@ object SecretScan : BuildType({
     triggers {
         vcs {
         }
+    }
+
+    // A hung scan stops here instead of running on.
+    failureConditions {
+        executionTimeoutMin = 10
     }
 })
 {{/if}}

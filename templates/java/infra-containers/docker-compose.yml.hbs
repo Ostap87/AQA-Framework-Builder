@@ -17,6 +17,11 @@ services:
       - BROWSER_REMOTE_URL
       - BASE_URL
       - API_BASE_URL
+      - TIMEOUT_SECONDS
+{{#if has.httpApi}}
+      - API_CONNECT_TIMEOUT_SECONDS
+      - API_READ_TIMEOUT_SECONDS
+{{/if}}
 {{#if project.includeExamples}}
       # false: the example tests use BASE_URL and API_BASE_URL instead of the demo application.
       - DEMO_SUT_ENABLED
@@ -32,11 +37,32 @@ services:
       - RP_ENDPOINT
       - RP_API_KEY
       - RP_PROJECT
+      - RP_LAUNCH
+{{/if}}
+{{#if has.qase}}
+      # Read by the Qase reporter, not by ConfigLoader.
+      - QASE_MODE
+      - QASE_TESTOPS_API_TOKEN
+      - QASE_TESTOPS_PROJECT
+{{/if}}
+{{#if has.multiWeb}}
+      - UI_ENGINE
+{{/if}}
+{{#if has.playwright}}
+      - PLAYWRIGHT_TRACE
+      - PLAYWRIGHT_VIDEO
+{{/if}}
+{{#if has.hardware}}
+      - QAT_STATION
+      - QAT_OPERATOR
 {{/if}}
 {{#if has.relationalDb}}
       - DB_URL
       - DB_USER
       - DB_PASSWORD
+{{#if (or has.flyway has.liquibase)}}
+      - DB_MIGRATE
+{{/if}}
 {{/if}}
 {{#if has.mongodb}}
       - MONGO_URI
@@ -46,7 +72,10 @@ services:
 {{/if}}
 {{#if has.mobile}}
       - APPIUM_URL
+      - MOBILE_PLATFORM_NAME
       - MOBILE_APP
+      - MOBILE_DEVICE_NAME
+      - MOBILE_PLATFORM_VERSION
 {{/if}}
 {{#if has.mobileCloud}}
       - MOBILE_CLOUD
@@ -80,6 +109,8 @@ services:
 {{/if}}
 {{#if has.hashicorpVault}}
       - VAULT_ADDR
+      - VAULT_MOUNT
+      - VAULT_NAMESPACE
       - VAULT_TOKEN
 {{/if}}
 {{#if has.awsSecretsManager}}
@@ -88,6 +119,7 @@ services:
       - AWS_SECRET_ACCESS_KEY
       - AWS_SESSION_TOKEN
       - AWS_SECRET_ID
+      - AWS_SECRETS_ENDPOINT
 {{/if}}
 {{#if has.seleniumGrid}}
 

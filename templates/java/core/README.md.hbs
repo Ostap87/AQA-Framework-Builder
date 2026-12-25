@@ -394,9 +394,11 @@ Credentials stay out of the Karate log and its reports: `src/test/resources/kara
 scenario, masks the values of `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of
 its list, the text fields of JSON, form and XML bodies whose name ends with `token`, `secret`, `password`, `assertion` or `apiKey`, and
 bearer and basic credentials elsewhere in a body or a header. Add the headers and fields of your API there. Not masked: a
-credential under another name, a value nested in an object or a list under such a name, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
+credential under another name (or under one with more than 40 characters before `token`, `secret`...), a value nested in an
+object or a list under such a name, XML text next to a CDATA section, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
 `match` shows the actual value and a failed `status` shows the response body. So keep secrets in variables, not in the `.feature`
-file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The logger
+file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The Apache HTTP client under Karate has loggers
+of its own (`org.apache.hc`) that print requests with their headers and bodies at DEBUG and TRACE, past the mask: keep the root level at INFO. The logger
 `io.karatelabs.js` prints the value of every expression at TRACE: {{#if has.logging}}the logging configuration keeps it at INFO{{else}}keep it at INFO{{/if}}.
 {{/if}}
 {{#if has.json-schema-validator}}
@@ -782,6 +784,31 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 ```
 
 The `tests` service takes the variables named in `docker-compose.yml` from your shell or from the `.env` file next to it; the shell wins. Compose replaces `$b` in a value of `.env` unless the value is in single quotes (`NAME='a$b'`){{#if has.dotenv}}. `ConfigLoader` keeps these quotes when the tests run on this machine, so set such a value in the shell instead{{/if}}.
+
+The tests run as an unprivileged user ({{#if (or has.selenium has.selenide has.serenity)}}`seluser`{{else if has.playwright}}`pwuser`{{else}}`tests`{{/if}}), not as root. To keep the reports, name the container and copy them out of it after the run{{#if root.children.length}} (the reports are in `target/` of each tests module{{#if has.allure}}, the Allure results in `target/` of the project root{{/if}}){{/if}}:
+
+```bash
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --name aqa-run tests
+{{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/{{#if root.children.length}}tests ./container-tests{{else}}target ./container-target{{/if}}
+{{#if (and root.children.length has.allure)}}
+{{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/target ./container-target
+{{/if}}
+{{#if has.podman}}podman{{else}}docker{{/if}} rm aqa-run
+```
+{{#unless (or has.selenium has.selenide has.serenity)}}
+
+Or mount a report folder{{#if root.children.length}}, one for each tests module{{#if has.allure}} and one for the Allure results{{/if}}{{/if}}. On a Linux host the folder belongs to you, so run the container as your user{{#if has.podman}}: `podman run` maps it with `--userns=keep-id`, which `compose run` does not have. It reads neither `.env` nor your shell: pass each variable with `-e NAME`, and add `--network` to reach the services below by name. With SELinux (Fedora, RHEL) add `:Z` to the end of each `-v` value. Create the folder first:{{else}} (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:{{/if}}
+
+```bash
+mkdir -p container-target{{#if (and root.children.length has.allure)}} container-allure{{/if}}
+{{#if has.podman}}
+podman build -t {{project.artifactId}} .
+podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" --shm-size=2g -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{#if (and root.children.length has.allure)}}-v "$PWD/container-allure:/tests/target" {{/if}}{{project.artifactId}}
+{{else}}
+docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{#if (and root.children.length has.allure)}}-v "$PWD/container-allure:/tests/target" {{/if}}tests
+{{/if}}
+```
+{{/unless}}
 {{#if has.webUi}}
 
 `BROWSER_NAME` is not passed on, because the image does not have every browser: {{#if (or has.selenium has.selenide has.serenity)}}it has only {{defaultBrowser}}. Set it for one run together with a remote browser (`BROWSER_REMOTE_URL`) that has the other one{{else}}it has Playwright's own browsers, but not Edge. Set it for one run{{/if}}:
@@ -1224,7 +1251,7 @@ set `reportVersion` to `3.33.0`.
 ### Failure evidence
 {{/if}}
 
-When a UI test fails, the browser is still open and the framework saves, in `target/`:
+When a UI {{#if has.cucumber}}scenario{{else}}test{{/if}} fails, the browser is still open and the framework saves, in `target/`:
 
 - `screenshots/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.png`: a screenshot of the page;
 - `page-sources/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.html`: the HTML of the page{{#if has.allure}};
@@ -1234,6 +1261,11 @@ A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the 
 (`ArtifactPaths` reserves the names). {{#if has.cucumber}}Both are attached to the scenario as well. If collecting the evidence itself fails, the error is written to
 the scenario log and the scenario result does not change.{{else}}If collecting the evidence itself fails, that error is added to
 the test failure as a suppressed exception; it never hides the failure.{{/if}}
+
+{{#if has.cucumber}}A failed step or `@Before` hook counts as a failed scenario.{{else}}{{#if has.testng}}A test that is skipped because `@BeforeMethod` failed while the browser is open leaves the same evidence; a failed `@AfterMethod`
+leaves it named after that method: `<Class>.<configuration method>`. TestNG then skips the other tests of
+the class with the same error, so each of them leaves its evidence as well, often of an empty page.{{else}}A `@BeforeEach` or `@AfterEach` method that fails while the browser is open leaves the same evidence, named after the test it
+belongs to.{{/if}}{{/if}} When the browser itself does not start, there is no page to capture.
 {{/if}}
 {{#if has.playwright}}
 
@@ -2238,6 +2270,7 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 
 Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs and Surefire reports{{#if has.serenity}} and the
 Serenity results{{/if}}{{#if has.extentreports}}{{#if has.chaintest}}, the ExtentReports and ChainTest reports{{else}}, the ExtentReports report{{/if}}{{else if has.chaintest}}, the ChainTest report{{/if}}{{#unless has.serenity}}{{#if (or has.playwright has.selenium has.selenide)}} and the failure screenshots and page sources{{/if}}{{/unless}} (`test-logs`) as artifacts.
+The summary page of each run shows the passed, failed and skipped counts of the Surefire reports and the names of the failed tests.
 {{#if has.qualityChecks}}
 The `quality` job runs the code checks on pull requests and manual runs.
 {{/if}}
@@ -2257,7 +2290,8 @@ Jenkins runs the declarative pipeline in `Jenkinsfile` on a Linux agent with JDK
 Pipeline (or a Pipeline from SCM) for the repository:
 
 - every build: the chosen suite (`SUITE`, smoke by default) against the chosen environment (`ENV`, `{{defaultEnv}}` by default);
-- nightly around 02:00 (cron `H 2 * * *`): the regression suite.
+- nightly around 02:00 on the main branch (cron `H 2 * * *`; the other branches get no timer): the regression suite. A Multibranch
+  Pipeline registers the timer of `main` after the first build of `main`; a Pipeline from SCM builds its one branch nightly.
 
 {{#if has.qualityChecks}}
 The `Quality` stage runs the code checks, except on the nightly build. {{/if}}{{#if has.sonar}}The `Sonar` stage runs the analysis when
@@ -2283,7 +2317,7 @@ when the `SONAR_TOKEN` CI/CD variable exists (mark it masked).{{/if}}
 {{/if}}
 {{#if has.azurePipelines}}
 
-Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-latest` agents with JDK {{javaVersion}} and a Maven cache.
+Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-24.04` agents with JDK {{javaVersion}} and a Maven cache.
 Create the pipeline from the existing YAML file (Pipelines > New pipeline):
 
 - every pull request into any branch: the smoke suite against `{{defaultEnv}}` (for Azure Repos add a build validation
@@ -2377,7 +2411,8 @@ Branches): require a pull request{{#if has.githubActions}} and the `tests`{{#if 
 {{#if has.gitlab}}
 The repository is meant for GitLab. `.gitlab/merge_request_templates/Default.md` is offered for every new merge request
 (set it as the default in Settings > Merge requests), and `.gitlab/CODEOWNERS` lists reviewers by path once you replace
-its placeholders (required approval needs GitLab Premium). Protect the main branch: Settings > Repository > Protected branches.
+its placeholders (Code Owners is a GitLab Premium/Ultimate feature; on GitLab Free the file has no effect). Protect the
+main branch: Settings > Repository > Protected branches.
 {{/if}}
 {{#if has.bitbucket}}
 The repository is meant for Bitbucket Cloud. `.bitbucket/CODEOWNERS` adds reviewers by path once you replace its
@@ -2387,7 +2422,8 @@ default description in Repository settings > Default description. Protect the ma
 {{#if has.azureRepos}}
 The repository is meant for Azure Repos. `.azuredevops/pull_request_template.md` fills every new pull request with a
 checklist. Reviewers by path are set as branch policies (Project settings > Repositories > Policies > Automatically
-included reviewers), not in a file; require a minimum number of reviewers on the main branch there as well.
+included reviewers), not in a file{{#if has.anyCi}}: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) too{{/if}};
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
 `init-git.sh` (Windows: `init-git.ps1`) creates the local repository with a first commit{{#if has.gitleaks}} and enables the secret-scanning

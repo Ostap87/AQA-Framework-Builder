@@ -35,7 +35,9 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
 {{#if has.browserMatrix}}
     # One job per browser; the BROWSER_NAME variable overrides the browser.name key of the configuration.
     strategy:
@@ -135,6 +137,18 @@ jobs:
 {{else}}
         run: ./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}
 {{/if}}
+
+      # The counts of the JUnit reports and the names of up to 30 failed tests go to the summary page of the run (a
+      # Python script of the runner, no third-party action); a problem of the summary is a warning, never a failed job.
+      - name: Summarise the test results
+        if: $\{{ !cancelled() }}
+        continue-on-error: true
+        shell: python3 {0}
+        env:
+          JUNIT_REPORTS: '**/target/surefire-reports/TEST-*.xml'
+          TITLE: Test results of the $\{{ env.SUITE }} suite{{#if has.browserMatrix}} ($\{{ matrix.browser }}){{/if}}
+        run: |
+{{junitSummaryScript 10}}
 {{#if has.xray}}
 
       # Every test module writes target/xray-reports/TEST-xray.xml; they are copied into one folder under unique names
@@ -268,7 +282,9 @@ jobs:
   # The code checks (mvnw verify without the tests) run on pull requests and manual runs, not on the nightly run.
   quality:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -292,7 +308,9 @@ jobs:
   # SonarQube Server (none: SonarQube Cloud, which also needs the SONAR_ORGANIZATION variable); SONAR_PROJECT_KEY is optional.
   sonar:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     # HAS_SONAR_TOKEN tells the steps whether the secret exists; the token itself reaches only the analysis step.
     env:
       HAS_SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN != '' }}
@@ -334,7 +352,9 @@ jobs:
   # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
   secrets:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung scan stops here instead of after GitHub's six hours.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -356,7 +376,10 @@ jobs:
   # The non-functional checks (Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}) run nightly and on manual runs, not on pull requests.
   nonfunctional:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours; the non-functional checks get an hour, like the
+    # whole Jenkins pipeline.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -417,7 +440,7 @@ jobs:
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read

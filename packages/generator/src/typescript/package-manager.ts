@@ -30,6 +30,8 @@ export interface PackageManager {
    * creates it.
    */
   installCi: string;
+  /** `installCi` without `setup`: for an image whose earlier step ran `setup` as root (the Dockerfile). */
+  installOnly: string;
   /**
    * The install line of a CI agent that runs as a user without root (Jenkins, TeamCity): nothing is installed globally;
    * for pnpm and Yarn it checks that `agentSetup` was run on the agent and says so when it was not, then installs like
@@ -82,6 +84,7 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         install: 'npm install',
         ci: 'npm ci',
         installCi: lockIf('package-lock.json', 'npm ci', 'npm install'),
+        installOnly: lockIf('package-lock.json', 'npm ci', 'npm install'),
         installAgent: lockIf('package-lock.json', 'npm ci', 'npm install'),
         agentSetup: '',
         lockOnly: 'npm install --package-lock-only --ignore-scripts',
@@ -103,6 +106,7 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         ci: 'pnpm install --frozen-lockfile',
         // pnpm defaults to --frozen-lockfile on a CI server, which fails before the lockfile is committed.
         installCi: `${COREPACK_SETUP} && ${lockIf('pnpm-lock.yaml', 'pnpm install --frozen-lockfile', 'pnpm install --no-frozen-lockfile')}`,
+        installOnly: lockIf('pnpm-lock.yaml', 'pnpm install --frozen-lockfile', 'pnpm install --no-frozen-lockfile'),
         installAgent: `${agentCheck('pnpm')}; ${lockIf('pnpm-lock.yaml', 'pnpm install --frozen-lockfile', 'pnpm install --no-frozen-lockfile')}`,
         agentSetup: AGENT_SETUP,
         lockOnly: 'pnpm install --lockfile-only --ignore-scripts',
@@ -124,6 +128,7 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         ci: 'yarn install --immutable',
         // Yarn makes installs immutable on a CI server, which fails before the lockfile is committed.
         installCi: `${COREPACK_SETUP} && ${lockIf('yarn.lock', 'yarn install --immutable', 'yarn install --no-immutable')}`,
+        installOnly: lockIf('yarn.lock', 'yarn install --immutable', 'yarn install --no-immutable'),
         installAgent: `${agentCheck('yarn')}; ${lockIf('yarn.lock', 'yarn install --immutable', 'yarn install --no-immutable')}`,
         agentSetup: AGENT_SETUP,
         lockOnly: 'yarn install --mode=update-lockfile',

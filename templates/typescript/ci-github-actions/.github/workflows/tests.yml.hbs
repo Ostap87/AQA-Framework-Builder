@@ -48,7 +48,9 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
@@ -95,7 +97,20 @@ jobs:
 
 {{#if has.playwrightTest}}
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{#if @root.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.browsers.download}}
+          {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{@root.pm.exec}} playwright install ffmpeg
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+{{else}}
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
 
 {{/if}}
       - name: Type check
@@ -181,6 +196,18 @@ jobs:
 {{else}}
         run: if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
 {{/if}}
+
+      # The counts of the JUnit reports and the names of up to 30 failed tests go to the summary page of the run (a
+      # Python script of the runner, no third-party action); a problem of the summary is a warning, never a failed job.
+      - name: Summarise the test results
+        if: $\{{ !cancelled() }}
+        continue-on-error: true
+        shell: python3 {0}
+        env:
+          JUNIT_REPORTS: test-results/junit.xml
+          TITLE: Test results of the $\{{ env.SUITE }} suite
+        run: |
+{{junitSummaryScript 10}}
 {{#if has.xray}}
 
       # Imports test-results/junit.xml into Xray Cloud as a new test execution of the Jira project XRAY_PROJECT_KEY (a
@@ -289,7 +316,9 @@ jobs:
   # SonarQube Server (none: SonarQube Cloud, which also needs the SONAR_ORGANIZATION variable); SONAR_PROJECT_KEY is optional.
   sonar:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     # HAS_SONAR_TOKEN tells the steps whether the secret exists; the token itself reaches only the analysis step, not the
     # install of the dependencies.
     env:
@@ -343,7 +372,9 @@ jobs:
   # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
   secrets:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung scan stops here instead of after GitHub's six hours.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -366,7 +397,10 @@ jobs:
   # failed one too, and the reports of every tool are kept.
   nonfunctional:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours; the non-functional checks get an hour, like the
+    # whole Jenkins pipeline.
+    timeout-minutes: 60
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
 {{#if (or has.lighthouse has.artillery)}}
@@ -395,7 +429,20 @@ jobs:
 {{#if has.axePlaywright}}
 
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{#if @root.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.browsers.download}}
+          {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{@root.pm.exec}} playwright install ffmpeg
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+{{else}}
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
 {{/if}}
 {{#if has.gatlingJs}}
 {{#each options}}
@@ -515,7 +562,9 @@ jobs:
   # later fail the job.
   visual:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble
     env:
@@ -628,7 +677,7 @@ jobs:
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -694,7 +743,20 @@ jobs:
 
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
         if: steps.gate.outputs.run == 'true'
+{{#if @root.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright install msedge reinstalls an installed Edge).
+        run: |
+{{#if @root.browsers.download}}
+          {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{@root.pm.exec}} playwright install ffmpeg
+{{/if}}
+          command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+{{else}}
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
 {{/if}}
 
       - name: Run {{@root.pm.run}} test:docker

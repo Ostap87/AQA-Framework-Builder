@@ -48,7 +48,7 @@ jobs:
 {{#if cs.browsers.matrix}}
     name: tests ($\{{ matrix.browser }})
 {{/if}}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # A hung run stops here instead of after GitHub's six hours.
     timeout-minutes: 30
 {{#if (or has.xray has.zephyrScale has.testrail)}}
@@ -144,7 +144,22 @@ jobs:
 
       - name: Install {{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.title}}{{/if}} and its system libraries
         shell: pwsh
+{{#if cs.browsers.edge}}
+        # Playwright runs Edge through the installed Microsoft Edge: the GitHub-hosted image has it, so only a runner without
+        # it installs it here (with CI set, playwright.ps1 install msedge reinstalls an installed Edge). Each run installs
+        # exactly one browser (more than one browser always makes the matrix), so there is no other browser to split off.
+        env:
+          BROWSER_INSTALL: {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
+        run: |
+          if ($env:BROWSER_INSTALL -eq 'msedge' -and (Get-Command microsoft-edge-stable -ErrorAction Ignore)) {
+            'Microsoft Edge is installed; only the ffmpeg of Playwright, which records the videos, is downloaded.'
+            ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install ffmpeg
+          } else {
+            ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps $env:BROWSER_INSTALL
+          }
+{{else}}
         run: ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
+{{/if}}
 
       - name: Save the browser cache
         if: steps.browser-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
@@ -214,6 +229,18 @@ jobs:
           dotnet test --no-build --blame-hang-timeout 5m --blame-hang-dump-type none "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}} -- $\{{ matrix.settings }}{{/if}}{{/if}}
 {{/if}}
 
+      # The counts of the JUnit reports and the names of up to 30 failed tests go to the summary page of the run (a
+      # Python script of the runner, no third-party action); a problem of the summary is a warning, never a failed job.
+      - name: Summarise the test results
+        if: $\{{ !cancelled() }}
+        continue-on-error: true
+        shell: python3 {0}
+        env:
+          JUNIT_REPORTS: '{{cs.ci.junit}}'
+          TITLE: Test results of the $\{{ env.SUITE }} suite{{#if cs.browsers.matrix}} ($\{{ matrix.browser }}){{/if}}
+        run: |
+{{junitSummaryScript 10}}
+
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -251,7 +278,7 @@ jobs:
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -332,7 +359,9 @@ jobs:
   # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
   secrets:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung scan stops here instead of after GitHub's six hours.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:

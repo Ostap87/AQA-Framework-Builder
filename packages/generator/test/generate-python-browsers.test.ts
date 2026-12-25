@@ -220,13 +220,17 @@ describe('browsers step (R-P37)', () => {
     const ci = (browsers: string[], vcs: string, option: string, file: string): string =>
       text(gen({ browsers, vcs: [vcs], ci: [option] }), file);
     const all = ['chrome', 'edge', 'firefox', 'webkit'];
+    // GitHub Actions (fix round 1, decision a): the hosted runner has Edge too, so msedge is installed only where it is missing.
     expect(ci(all, 'github', 'github-actions', '.github/workflows/tests.yml')).toContain(
-      'run: uv run playwright install --with-deps chromium firefox webkit msedge\n',
+      'run: |\n          uv run playwright install --with-deps chromium firefox webkit\n' +
+        '          command -v microsoft-edge-stable >/dev/null || uv run playwright install --with-deps msedge\n',
     );
     expect(ci(all, 'gitlab', 'gitlab-ci', '.gitlab-ci.yml')).toContain('- uv run playwright install --with-deps chromium firefox webkit msedge\n');
-    expect(ci(all, 'azure-repos', 'azure-pipelines', 'azure-pipelines.yml')).toContain(
-      'bash: uv run playwright install --with-deps chromium firefox webkit msedge\n',
-    );
+    // Azure Pipelines (R-6): the hosted image has Edge, so msedge is installed only where it is missing.
+    const azure = ci(all, 'azure-repos', 'azure-pipelines', 'azure-pipelines.yml');
+    expect(azure).toContain('bash: uv run playwright install --with-deps chromium firefox webkit\n');
+    expect(azure).toContain('bash: command -v microsoft-edge-stable >/dev/null || uv run playwright install --with-deps msedge\n');
+    expect(ci(['edge'], 'azure-repos', 'azure-pipelines', 'azure-pipelines.yml')).not.toMatch(/install --with-deps (?!msedge)/);
     expect(ci(all, 'github', 'circleci', '.circleci/config.yml')).toContain(
       'command: uv run playwright install --with-deps chromium firefox webkit msedge\n',
     );

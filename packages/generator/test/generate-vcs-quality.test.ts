@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { applyRequiredDefaults, defaultSelection, evaluate, resolve, validateSelection } from '@fb/engine';
+import { applyRequiredDefaults, defaultSelection, evaluate, parseSelectionDocument, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import { versionProperties } from '../src/pom.ts';
@@ -94,6 +95,73 @@ describe('Version control step', () => {
     expect(hostFiles).toEqual(files);
   });
 
+  it('CODEOWNERS lists the root CI files of the chosen CI next to the host folder', () => {
+    const gitlab = text(treeOf({ vcs: ['gitlab'], ci: ['gitlab-ci', 'jenkins'] }), '.gitlab/CODEOWNERS');
+    expect(gitlab).toContain('# /.gitlab/                  @your-group/qa-leads');
+    expect(gitlab).toContain('# /.gitlab-ci.yml            @your-group/qa-leads');
+    expect(gitlab).toContain('# /Jenkinsfile               @your-group/qa-leads');
+    expect(gitlab).not.toContain('/.teamcity/');
+    const bitbucket = text(treeOf({ vcs: ['bitbucket'], ci: ['bitbucket-pipelines'] }), '.bitbucket/CODEOWNERS');
+    expect(bitbucket).toContain('# /.bitbucket/               @your-workspace/qa-leads');
+    expect(bitbucket).toContain('# /bitbucket-pipelines.yml   @your-workspace/qa-leads');
+    const github = text(treeOf({ vcs: ['github'], ci: ['github-actions'] }), '.github/CODEOWNERS');
+    expect(github.match(/\/\.github\//g)).toHaveLength(1);
+  });
+
+  it.each([
+    ['ts-vitest-eslint-strict-gitlab-single', 'vitest.config.ts'],
+    ['ts-pnpm-jest-biome-gitleaks-multi', 'jest.config.ts'],
+  ])('%s: CODEOWNERS names the config file of the chosen runner (review F-6)', async (combo, config) => {
+    const root = join(import.meta.dirname, '../../..');
+    const parsed = parseSelectionDocument(readFileSync(join(root, 'harness', 'combos', `${combo}.json`), 'utf8'));
+    if (!parsed.ok) throw new Error(`${combo}: ${parsed.error.en}`);
+    const tsCatalog = await loadCatalogFromDir(join(root, 'catalog', 'typescript'));
+    for (const [vcs, ci, file] of [
+      ['github', 'github-actions', '.github/CODEOWNERS'],
+      ['gitlab', 'gitlab-ci', '.gitlab/CODEOWNERS'],
+      ['bitbucket', 'bitbucket-pipelines', '.bitbucket/CODEOWNERS'],
+    ] as const) {
+      const selection = { ...parsed.selection, choices: { ...parsed.selection.choices, vcs: [vcs], ci: [ci] } };
+      const tree = generate(resolve(tsCatalog, selection), fsTemplateSource(join(root, 'templates', 'typescript')), META);
+      expect([...tree.keys()], vcs).toContain(config);
+      expect(text(tree, file).match(/\S+\.config\.ts/g), vcs).toEqual([config]);
+    }
+  });
+
+  // C-9, N-7, N-8 and the Azure Repos note in every language.
+  it.each([
+    ['java', 'ci-bitbucket-pipelines-java17-single'],
+    ['typescript', 'ts-defaults-node24-single'],
+    ['python', 'py-defaults-single'],
+    ['csharp', 'cs-defaults-single'],
+  ])('%s: CODEOWNERS owns the CI files and .gitleaks.toml; Azure Repos points at the reviewer policy', async (language, combo) => {
+    const root = join(import.meta.dirname, '../../..');
+    const langCatalog = await loadCatalogFromDir(join(root, 'catalog', language));
+    const parsed = parseSelectionDocument(readFileSync(join(root, 'harness', 'combos', `${combo}.json`), 'utf8'));
+    if (!parsed.ok) throw new Error(`${combo}: ${parsed.error.en}`);
+    const langTree = (choices: Record<string, string[]>) => {
+      const selection = { ...parsed.selection, choices: { ...parsed.selection.choices, ...choices } };
+      return generate(resolve(langCatalog, selection), fsTemplateSource(join(root, 'templates', language)), META);
+    };
+    const quality = (parsed.selection.choices['quality'] ?? []).filter((id) => id !== 'gitleaks' && id !== 'dependabot');
+
+    const github = text(langTree({ vcs: ['github'], ci: ['github-actions'], quality: [...quality, 'gitleaks'] }), '.github/CODEOWNERS');
+    expect(github).toContain('a private repository needs GitHub Pro, Team or Enterprise');
+    expect(github).toContain('# /.gitleaks.toml            @your-org/qa-leads');
+    if (language === 'typescript') expect(github).toMatch(/^# playwright\.config\.ts +@your-org\/qa-leads$/m);
+    const gitlab = text(langTree({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: [...quality, 'gitleaks'] }), '.gitlab/CODEOWNERS');
+    expect(gitlab).toContain('# /.gitlab-ci.yml            @your-group/qa-leads');
+    expect(gitlab).toContain('# /.gitleaks.toml            @your-group/qa-leads');
+    const bitbucket = text(langTree({ vcs: ['bitbucket'], ci: ['bitbucket-pipelines'], quality }), '.bitbucket/CODEOWNERS');
+    expect(bitbucket).toContain('# /bitbucket-pipelines.yml   @your-workspace/qa-leads');
+    expect(bitbucket).not.toContain('.gitleaks.toml');
+
+    const azure = text(langTree({ vcs: ['azure-repos'], ci: ['azure-pipelines', 'jenkins'], quality }), 'README.md');
+    expect(azure).toContain('Automatically\nincluded reviewers)');
+    expect(azure).toContain('(`/azure-pipelines.yml` and `/Jenkinsfile`)');
+    expect(text(langTree({ vcs: ['github'], ci: ['github-actions'], quality }), 'README.md')).not.toContain('included reviewers');
+  });
+
   it('GitHub Actions and Dependabot need GitHub; the fix points at the Version control step', () => {
     for (const id of ['github-actions', 'dependabot']) {
       const state = stateOf({ vcs: ['gitlab'], ci: [], quality: [] }, id);
@@ -120,7 +188,7 @@ describe('Jenkins', () => {
   it('writes a declarative Jenkinsfile with the suite, the environments and the nightly regression run', () => {
     const jenkinsfile = text(treeOf({ ci: ['jenkins'], reports: ['allure'], quality: ['spotless'] }), 'Jenkinsfile');
     expect(jenkinsfile).toContain("choice(name: 'ENV', choices: ['dev', 'stage']");
-    expect(jenkinsfile).toContain("cron('H 2 * * *')");
+    expect(jenkinsfile).toContain("cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')");
     expect(jenkinsfile).toContain("getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause')");
     expect(jenkinsfile).toContain('./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"');
     expect(jenkinsfile).toContain("stage('Quality')");
