@@ -459,6 +459,13 @@ describe('Infrastructure step (plan 3k)', () => {
     }
   });
 
+  it('SimpleJson passes the PMD rules of the project: no assignment in an operand, the cause is kept (R-J712)', () => {
+    const tree = treeOf('single', { infrastructure: ['auth0'], quality: ['pmd'] });
+    const source = text(tree, [...tree.keys()].find((path) => path.endsWith('/SimpleJson.java'))!);
+    expect(source).not.toMatch(/\(pos(\+\+|--)\)/);
+    expect(source).toMatch(/catch \(NumberFormatException e\) \{\n\s+throw new IllegalArgumentException\(.+, e\);/);
+  });
+
   it('the tests run as an unprivileged user in every image (R-J711)', () => {
     const lines = (choices: Choices) =>
       text(treeOf('single', { infrastructure: ['docker'], ...choices }), 'Dockerfile').split('\n');
