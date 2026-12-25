@@ -58,9 +58,9 @@ const REGISTRY_ENVIRONMENTS = [
 ];
 
 /**
- * Why the ReportPortal load check must not run on this computer, or undefined: ReportPortal.Shared also reads the user
- * and machine variables of Windows from the registry, which dotnetEnvironment cannot drop, so with RP_ENABLED=true the
- * run would send results to the server they name. Only the names are reported, never the values.
+ * Why the tests of a project with ReportPortal must not run on this computer, or undefined: ReportPortal.Shared also
+ * reads the user and machine variables of Windows from the registry, which dotnetEnvironment cannot drop. They override
+ * ReportPortal.json, so any run could send results to the server they name. Only the names are reported, never the values.
  */
 export function reportPortalRegistryProblem(
   platform = process.platform,
@@ -73,12 +73,12 @@ export function reportPortalRegistryProblem(
     try {
       output = query(key);
     } catch {
-      return `the Windows variables of ${key} cannot be read, so the ReportPortal check could reach a real server`;
+      return `the Windows variables of ${key} cannot be read, so the test runs could reach a real ReportPortal server`;
     }
     for (const [, name] of output.matchAll(/^\s+(\S+)\s+REG_\w+/gm)) if (/^(RP|REPORTPORTAL)_/i.test(name)) names.push(name);
   }
   if (names.length === 0) return undefined;
-  return `the Windows user or machine variables ${names.join(', ')} would send the ReportPortal check to a real server: remove them first`;
+  return `the Windows user or machine variables ${names.join(', ')} could send the test runs to a real ReportPortal server: remove them first`;
 }
 
 /** The build arguments: `-warnaserror` always, so every analyzer finding of the generated code fails the combo (R-C28). */

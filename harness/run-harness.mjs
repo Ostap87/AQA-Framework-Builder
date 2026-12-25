@@ -1510,6 +1510,11 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   if (testDirs.length === 0) return fail('the project has no test project (tests/<Name>.Tests/*.csproj)');
   const tfm = targetFrameworkOf(readFileSync(join(projectDir, 'Directory.Build.props'), 'utf8'));
   if (!tfm) return fail('Directory.Build.props names no TargetFramework');
+  if ((selection.choices?.reports ?? []).includes('reportportal')) {
+    // Before the first test run: these variables override ReportPortal.json ("enabled": false) in every run (R-C304).
+    const registryProblem = reportPortalRegistryProblem();
+    if (registryProblem) return fail(registryProblem);
+  }
 
   const restoreStarted = performance.now();
   const restored = await exec(['restore', '--disable-build-servers'], 'dotnet restore');
@@ -1589,9 +1594,7 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     // Plan 10e, R-C304: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
     // without a server URL it stops the run, while the runs above (ReportPortal.json "enabled": false) passed. Only
     // that failure counts: the run's own part of the log must name the missing Server:Url.
-    // env has no RP_* variable (dotnetEnvironment): only RP_ENABLED is set; Windows user and machine variables stop here.
-    const registryProblem = reportPortalRegistryProblem();
-    if (registryProblem) return fail(registryProblem);
+    // env has no RP_* variable (dotnetEnvironment): only RP_ENABLED is set.
     const rpEnv = { ...env, RP_ENABLED: 'true' };
     const resultsDir = join(OUT_DIR, `${name}.reportportal`);
     rmSync(resultsDir, { recursive: true, force: true });

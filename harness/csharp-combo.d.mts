@@ -20,7 +20,7 @@ export function dotnetExitProblem(outcome: { code?: number | null; error?: unkno
  * the output of that run.
  */
 export function reportPortalLoadProblem(outcome: { code?: number | null; error?: unknown }, log: string, runner?: string): string | undefined;
-/** Why the ReportPortal load check must not run: RP_* or REPORTPORTAL_* user or machine variables of Windows, or undefined. */
+/** Why no test of a project with ReportPortal may run: RP_* or REPORTPORTAL_* user or machine variables of Windows, or undefined. */
 export function reportPortalRegistryProblem(platform?: string, query?: (key: string) => string): string | undefined;
 /** The `*.junit.xml` files of a results directory, sorted; none when it is missing. */
 export function junitReportsIn(dir: string, list?: (dir: string) => string[]): string[];
