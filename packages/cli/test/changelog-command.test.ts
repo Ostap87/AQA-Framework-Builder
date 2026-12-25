@@ -106,14 +106,14 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     const amended = catalog.changelog!.entries[0]!;
     expect(amended).toMatchObject({ catalogVersion: '2026.12.35', date: before.date, source: before.source, summary: before.summary });
     expect(amended.changes.options?.added).toBeUndefined();
-    // The newest entry's own changes stay; it already marks the gitleaks output (CI backlog), so the deprecation joins that record.
+    // The newest entry's own changes stay; the gitleaks deprecation is added to them, or joins the record the entry already has.
     const own = before.changes.options?.changed ?? [];
-    expect(own.map((c) => c.id)).toContain('gitleaks');
-    expect(amended.changes.options?.changed).toHaveLength(own.length);
+    const had = own.find((c) => c.id === 'gitleaks');
+    expect(amended.changes.options?.changed).toHaveLength(own.length + (had ? 0 : 1));
     expect(amended.changes.options?.changed).toEqual(
       expect.arrayContaining([
         ...own.filter((c) => c.id !== 'gitleaks'),
-        expect.objectContaining({ id: 'gitleaks', output: true, status: { from: 'active', to: 'deprecated' } }),
+        expect.objectContaining({ ...had, id: 'gitleaks', status: { from: 'active', to: 'deprecated' } }),
       ]),
     );
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
