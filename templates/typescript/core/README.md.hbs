@@ -1160,7 +1160,14 @@ export PLAYWRIGHT_SERVICE_URL='wss://<region>.api.playwright.microsoft.com/playw
 
 `{{pathOf "src/auth/authClient.ts"}}` gets OAuth 2.0 access tokens from an OpenID Connect provider (discovery, then the client
 credentials grant, or the password grant when `AUTH_USERNAME` is set) and keeps a token until 30 seconds before it
-expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token. `{{pathOf "src/auth/authProviders.ts"}}`
+expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token and masks it in
+the text of failed requests and of `expect(response).toBeOK()` (`authorization: ***`). It uses an internal of Playwright
+and fails with a clear error if another Playwright version changed it. Not masked: a token that the server repeats in a
+response body, and the Playwright trace. With the default `trace: 'retain-on-failure'` the `trace.zip` of every failed
+test, and an HTML or blob report that contains it, hold the request headers with the token: keep `test-results/`,
+`playwright-report/` and `blob-report/` private, or turn the trace off for these tests with `test.use({ trace: 'off' })`
+at the top of the spec file. `DEBUG=pw:api` prints the token too, in the console and in every report, even with the trace
+off: do not set it for these tests in CI. `{{pathOf "src/auth/authProviders.ts"}}`
 holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
 `AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with

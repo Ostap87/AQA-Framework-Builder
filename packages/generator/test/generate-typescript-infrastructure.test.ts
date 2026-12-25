@@ -337,8 +337,10 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
     expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(17);
     for (const name of [
+      'the errors of the request context leave out the bearer token',
+      'a Playwright whose requests cannot be masked is refused, without the token',
       'a URL that can hide a password is refused without showing it',
       'http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set',
       'the discovery document must name the configured issuer',
@@ -377,7 +379,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
     expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(17);
     const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
     expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");
