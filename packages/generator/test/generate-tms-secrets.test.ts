@@ -56,8 +56,9 @@ function secretArguments(script: string): string[] {
     .replace(/\\\n\s*/g, ' ')
     .split(/\n|\|(?!\|)/)
     .map((command) => command.trim())
-    // Builtins of the shell start no process, and `[ -z … ]` is one of them; an assignment starts with the command inside.
-    .filter((command) => !/^(printf|echo|export|\[|if \[)/.test(command))
+    // Builtins of the shell start no process, and `[ -z … ]` is one of them, unless they hold a command substitution; an
+    // assignment starts with the command inside.
+    .filter((command) => !/^(printf|echo|export|\[|if \[)/.test(command) || /\$\(|`/.test(command))
     .filter((command) => /\$\{?(token|XRAY_CLIENT_ID|XRAY_CLIENT_SECRET|ZEPHYR_TOKEN|TR_CLI_KEY|TESTRAIL_API_KEY)\b|<(token|client id|client secret)>|\$\{\{ *secrets\./.test(command));
 }
 
@@ -81,6 +82,9 @@ describe('uploads to the test management systems (plan h2)', () => {
     const job = jobsOf(text(tree, '.github/workflows/tests.yml')).find(({ steps }) => steps.some(({ name }) => name === stepName))!;
     const step = job.steps.find(({ name }) => name === stepName)!;
     expect(noPullRequest(job.if) || noPullRequest(step.if), `${job.if} / ${step.if}`).toBe(true);
+    // Python for trcli is set up only when the results are sent.
+    const setup = job.steps.filter(({ uses, if: condition }) => uses?.startsWith('actions/setup-python') && condition?.includes('TESTRAIL'));
+    if (tms === 'testrail' && language !== 'python') expect(setup.map(({ if: condition }) => condition)).toEqual([step.if]);
     expect(secretArguments(step.run!)).toEqual([]);
     // Without pipefail a failed login would go on with an empty token.
     if (step.run!.includes('|')) expect(step.run).toContain('set -euo pipefail');
@@ -98,6 +102,7 @@ describe('uploads to the test management systems (plan h2)', () => {
     expect(secretArguments('curl -H "Authorization: Bearer $ZEPHYR_TOKEN" https://x')).toHaveLength(1);
     expect(secretArguments('./mvnw -B x:import \\\n  -Dxray.clientSecret="$XRAY_CLIENT_SECRET"')).toHaveLength(1);
     expect(secretArguments('curl -H "Authorization: Bearer ${{ secrets.ZEPHYR_TOKEN }}" https://x')).toHaveLength(1);
+    expect(secretArguments('echo "$(curl -H "Authorization: Bearer $token" https://x)"')).toHaveLength(1);
     expect(secretArguments('printf \'Authorization: Bearer %s\\n\' "$token" \\\n  | curl -H @- https://x')).toEqual([]);
   });
 });

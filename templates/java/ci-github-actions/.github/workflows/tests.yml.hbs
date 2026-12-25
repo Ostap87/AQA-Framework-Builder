@@ -188,7 +188,7 @@ jobs:
       # The upload runs only when the ZEPHYR_TOKEN secret (a Zephyr Scale API access token) exists, and never for a pull
       # request; the token goes to curl on stdin. The Jira project key is the repository variable ZEPHYR_PROJECT_KEY.
       - name: Send the results to Zephyr Scale
-        if: always() && github.event_name != 'pull_request' && env.HAS_ZEPHYR_TOKEN == 'true'
+        if: always() && github.event_name != 'pull_request' && env.HAS_ZEPHYR_TOKEN == 'true' && hashFiles('**/target/surefire-reports/TEST-*.xml') != ''
         shell: bash
         env:
           ZEPHYR_PROJECT_KEY: $\{{ vars.ZEPHYR_PROJECT_KEY }}
@@ -207,7 +207,7 @@ jobs:
 {{#if has.testrail}}
 
       - uses: actions/setup-python@v7
-        if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true'
+        if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('**/target/surefire-reports/TEST-*.xml') != ''
         with:
           python-version: '3.13'
 
@@ -217,7 +217,7 @@ jobs:
       # TESTRAIL_PROJECT. trcli reads all four from the TR_CLI_* variables, so the key is never on its command line; the
       # project name reaches the script only as the PROJECT_NAME variable.
       - name: Send the results to TestRail
-        if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true'
+        if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('**/target/surefire-reports/TEST-*.xml') != ''
         env:
           TR_CLI_HOST: $\{{ vars.TESTRAIL_URL }}
           TR_CLI_USERNAME: $\{{ vars.TESTRAIL_USER }}
