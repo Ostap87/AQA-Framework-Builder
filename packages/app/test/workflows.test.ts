@@ -449,7 +449,9 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
       mkdirSync(join(dir, 'catalog', language), { recursive: true });
       for (const name of ['x.yaml', 'metrics.json']) writeFileSync(join(dir, 'catalog', language, name), 'old\n');
     }
-    const git = (...args: string[]) => expect(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir }).status).toBe(0);
+    // The settings of the developer's own git (signing, line endings) must not decide the test.
+    const config = ['user.name=t', 'user.email=t@example.com', 'commit.gpgsign=false', 'core.autocrlf=false'].flatMap((value) => ['-c', value]);
+    const git = (...args: string[]) => expect(spawnSync('git', [...config, ...args], { cwd: dir }).status).toBe(0);
     git('init', '-q');
     git('add', '-A');
     git('commit', '-q', '-m', 'base');
@@ -473,12 +475,13 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     const dir = catalogRepository();
     try {
       expect(outputsOf(script, dir, {})).toEqual({ ...flags, changed: 'false', versions: 'false' });
-      for (const language of ['java', 'typescript', 'python']) {
-        writeFileSync(join(dir, 'catalog', language, 'metrics.json'), 'new\n');
-        expect(outputsOf(script, dir, {}), `${language} metrics`).toEqual({ ...flags, changed: 'true', versions: 'false' });
+      // The metrics of every language stay changed below, so each flag also proves that it ignores them.
+      for (const language of Object.keys(flags)) writeFileSync(join(dir, 'catalog', language, 'metrics.json'), 'new\n');
+      expect(outputsOf(script, dir, {}), 'metrics only').toEqual({ ...flags, changed: 'true', versions: 'false' });
+      for (const language of Object.keys(flags)) {
         writeFileSync(join(dir, 'catalog', language, 'x.yaml'), 'new\n');
         expect(outputsOf(script, dir, {}), `${language} versions`).toEqual({ ...flags, [language]: 'true', changed: 'true', versions: 'true' });
-        for (const name of ['x.yaml', 'metrics.json']) writeFileSync(join(dir, 'catalog', language, name), 'old\n');
+        writeFileSync(join(dir, 'catalog', language, 'x.yaml'), 'old\n');
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });
