@@ -12,6 +12,33 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.35 - 2026-12-25
+
+A failed `@BeforeEach`, `@AfterEach` or `@AfterMethod` now leaves the same evidence as a failed UI test: screenshot, page source and, with Playwright, trace and video. The tests in the container run as an unprivileged user, and Docker Compose passes on the settings it used to drop, such as `MOBILE_PLATFORM_NAME`. _(UI failure evidence and the test container (plan w3))_
+
+- Evidence (Playwright, Selenide, Selenium): the original error stays the error of the test. A test skipped by an assumption in `@BeforeEach` leaves none. In TestNG a failed `@BeforeMethod` was covered before.
+- Container: the user is `pwuser` in the Playwright image and `tests` in the Temurin image; the Selenium image already had `seluser`. If you mount a report folder on a Linux host, run the container as your user: the README has the commands, also for Podman and for the Allure results of a multi-module project.
+- Docker Compose now also passes, where the project reads them, `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION`, `QASE_*`, `RP_LAUNCH`, `UI_ENGINE`, `QAT_*`, `DB_MIGRATE`, `TIMEOUT_SECONDS`, `API_*_TIMEOUT_SECONDS`, `PLAYWRIGHT_TRACE`, `PLAYWRIGHT_VIDEO`, `VAULT_MOUNT`, `VAULT_NAMESPACE` and `AWS_SECRETS_ENDPOINT`.
+- A project with `AuthClient`, Vault or AWS Secrets Manager and PMD passes its own `verify` again. Only generated files change; no versions change.
+
+### Changed
+
+- **Appium — Android (UiAutomator2)** (`appium-android`): generated output changed (see the notes).
+- **Appium — iOS (XCUITest)** (`appium-ios`): generated output changed (see the notes).
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Karate** (`karate`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Playwright for Java** (`playwright`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **Selenide** (`selenide`): generated output changed (see the notes).
+- **Selenium WebDriver 4** (`selenium`): generated output changed (see the notes).
+
 ## 2026.12.34 - 2026-12-25
 
 API clients have timeouts: 10 seconds for the connection and 30 seconds for the server by default (`api.connect.timeout.seconds`, `api.read.timeout.seconds`). `AuthClient` refuses placeholders left in its settings and tokens that are not Bearer. Karate masks credentials in its log and reports. _(API client timeouts, AuthClient checks and Karate masking (plan w3))_
