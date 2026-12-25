@@ -186,7 +186,9 @@ test('long project names at 360 px: every row stays low, the button and the titl
   await expect(bar(page).locator('.undo-name').first()).toHaveAttribute('title', full);
   for (const row of await bar(page).getByRole('listitem').all()) expect((await row.boundingBox())!.height).toBeLessThan(140);
   await expect(bar(page).getByText('(TypeScript) · also your Java choices', { exact: true })).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // The bar itself: at this width the language picker of the header is wider than the page.
+  expect(await bar(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await bar(page).evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(360);
 });
 
 test('two tabs: a discard in one removes the bar in the other', async ({ page, context }) => {
@@ -246,9 +248,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openApp(page);
       await ownWork(page, 'My Own Work');
       await importFile(page, LINK_SELECTION);
-      await projectName(page).fill('From Link, edited');
+      await ownWork(page, 'From Link, edited');
       await importFile(page, TS_LINK_SELECTION);
-      await projectName(page).fill('A much longer project name '.repeat(6).trim());
+      await ownWork(page, 'A much longer project name '.repeat(6).trim());
       await importFile(page, LINK_SELECTION);
       await expect(bar(page).getByRole('listitem')).toHaveCount(3);
       const violations = async () => {

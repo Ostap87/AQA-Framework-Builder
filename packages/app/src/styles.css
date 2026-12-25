@@ -667,6 +667,8 @@ a {
 .undo-list {
   flex: 1 1 100%;
   display: grid;
+  /* Not `auto`: an uncut project name would widen the column, and the page with it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   margin: 0;
   padding: 0;
