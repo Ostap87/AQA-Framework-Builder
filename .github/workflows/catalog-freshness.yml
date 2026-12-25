@@ -499,7 +499,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: catalog-freshness-harness-logs-${{ matrix.shard-id }}
-          path: harness/.out/*.log
+          path: |
+            harness/.out/results.json
+            harness/.out/*.log
           # harness/.out is a hidden directory, which upload-artifact skips by default.
           include-hidden-files: true
           if-no-files-found: ignore

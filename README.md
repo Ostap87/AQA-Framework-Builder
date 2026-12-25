@@ -749,6 +749,18 @@ has a limit of its own: after 5 minutes it is killed, with any process it starte
 ran out of time starts no further check. The check's command line and its output so far go to the combo log.
 The harness exits at the latest 30 s after its summary, even if a process it started survived the kill.
 
+Every command of a combo has a limit too, `HARNESS_COMMAND_TIMEOUT_MINUTES` (default: half of the combo limit, so 10 in
+CI; `0` or `off` turns it off). At the limit the harness writes the command's processes and a thread dump of every JVM
+among them to `<combo>.threads.log`, kills them and marks the combo FAIL. It stops only what it started: the process tree
+of the command, the Gradle daemons of its own registry (`.gradle-daemons` in the output folder) and, on Linux, processes
+that outlived their parent. On Windows such an orphan, other than a Gradle daemon, keeps running.
+
+A combo that FAILs runs once more (`HARNESS_RETRIES=0` turns this off; at most 5 combos per run). If it passes then, its
+result is `FLAKY`: not a pass, though the run stays green. The summary shows it with the reason of the failure, GitHub
+also as a warning, and the log of the first attempt stays in `<combo>.attempt-1.log`. A combo that fails twice FAILs.
+`results.json` in the output folder has the result, note and duration of every attempt and the totals; CI uploads it for
+every shard as `harness-results-<os>-<shard>`.
+
 `HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, without
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
 with no combo (more shards than combos) prints `Nothing to run` and exits 0, but with `HARNESS_REQUIRE_ALL=1` (as in
@@ -758,8 +770,8 @@ windows-latest, as the jobs `harness (ubuntu-latest, 1/3)` to `harness (windows-
 combos the job `plan` selects (`harness/plan-combos.mjs`, passed in `HARNESS_COMBOS`) in one to three shards, or none.
 Each job has a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
 The harness step stops 15 minutes before that, so a hung job still fails and uploads its logs.
-An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness before it runs anything, with a
-one-line error and exit code 2 (a failed combo gives exit code 1).
+An invalid `HARNESS_COMBO_TIMEOUT_MINUTES`, `HARNESS_COMMAND_TIMEOUT_MINUTES`, `HARNESS_RETRIES` or `HARNESS_SHARD` stops
+the harness before it runs anything, with a one-line error and exit code 2 (a failed combo gives exit code 1).
 
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
 generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
