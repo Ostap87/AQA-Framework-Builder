@@ -451,6 +451,7 @@ describe('Infrastructure step (plan 3k)', () => {
       [['UI_ENGINE'], { web: ['playwright', 'selenium'] }, { web: ['playwright'] }],
       [['QAT_STATION', 'QAT_OPERATOR'], { hardware: ['scpi-socket'] }, {}],
       [['DB_MIGRATE'], { db: ['jdbi', 'flyway'] }, { db: ['jdbi'] }],
+      [['API_CONNECT_TIMEOUT_SECONDS', 'API_READ_TIMEOUT_SECONDS'], { api: ['okhttp'] }, { api: [] }],
     ];
     for (const [expected, read, notRead] of cases) {
       expect(names('single', read)).toEqual(expect.arrayContaining(expected));

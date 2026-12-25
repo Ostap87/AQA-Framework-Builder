@@ -17,6 +17,10 @@ services:
       - BROWSER_REMOTE_URL
       - BASE_URL
       - API_BASE_URL
+{{#if has.httpApi}}
+      - API_CONNECT_TIMEOUT_SECONDS
+      - API_READ_TIMEOUT_SECONDS
+{{/if}}
 {{#if project.includeExamples}}
       # false: the example tests use BASE_URL and API_BASE_URL instead of the demo application.
       - DEMO_SUT_ENABLED
