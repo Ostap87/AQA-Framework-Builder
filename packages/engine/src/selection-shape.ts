@@ -1,4 +1,5 @@
 import { JAVA_ONLY_FIELDS } from './project.ts';
+import { LANGUAGES } from './types.ts';
 import type { I18n, ProjectInfo } from './types.ts';
 
 const TEXT_FIELDS = ['name', 'artifactId', 'groupId', 'basePackage', 'version', 'description'] as const satisfies readonly (keyof ProjectInfo)[];
@@ -19,9 +20,10 @@ function kind(value: unknown): I18n {
 /**
  * What is wrong with the JSON types of a selection read from a file: a hand-edited or damaged file would otherwise stop
  * the engine with a TypeError. Only the types: `validateSelection` checks the values (also `structure` and
- * `includeExamples`). The wizard repairs such a file instead (`sanitize`).
+ * `includeExamples`). `language` overrides the file's, as `--language` does. The wizard repairs such a file instead
+ * (`sanitize`).
  */
-export function selectionShapeProblems(selection: unknown): I18n[] {
+export function selectionShapeProblems(selection: unknown, languageOverride?: string): I18n[] {
   const problems: I18n[] = [];
   const wrong = (path: string, value: unknown, en: string, uk: string) => {
     problems.push(
@@ -44,7 +46,13 @@ export function selectionShapeProblems(selection: unknown): I18n[] {
     problems.push({ en: `"${path}" must be ${en}: one entry is ${entry.en}.`, uk: `"${path}" має бути ${uk}: один з елементів — ${entry.uk}.` });
   };
 
-  const { project, choices, moduleRenames, preset, language } = (isRecord(selection) ? selection : {}) as Record<string, unknown>;
+  const { project, choices, moduleRenames, preset, language: own } = (isRecord(selection) ? selection : {}) as Record<string, unknown>;
+  const language = languageOverride ?? own;
+  if (language !== undefined && !LANGUAGES.some((l) => l === language)) {
+    const shown = typeof language === 'string' ? { en: `"${language}"`, uk: `"${language}"` } : kind(language);
+    const list = LANGUAGES.join(', ');
+    problems.push({ en: `"language" must be one of ${list}, not ${shown.en}.`, uk: `"language" має бути одним із: ${list}, а не ${shown.uk}.` });
+  }
   if (!isRecord(project)) {
     wrong('project', project, 'an object with the project fields', 'об’єкт із полями проєкту');
   } else {
@@ -59,6 +67,7 @@ export function selectionShapeProblems(selection: unknown): I18n[] {
     wrong('choices', choices, 'an object with a list of option ids for each step', 'об’єкт зі списком id опцій для кожного кроку');
   } else {
     for (const [step, ids] of Object.entries(choices)) {
+      if (ids === null) continue; // the engine reads it as "nothing chosen"
       textList(`choices.${step}`, ids, 'a list of option ids', 'список id опцій');
     }
   }

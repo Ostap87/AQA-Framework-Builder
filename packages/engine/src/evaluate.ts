@@ -128,8 +128,8 @@ function structureIssue(catalog: Catalog, structure: unknown): I18n | null {
     return { en: `The project structure is missing; ${choose.en}.`, uk: `Структуру проєкту не вказано; ${choose.uk}.` };
   }
   if (!STRUCTURES.some((s) => s === structure)) {
-    const value = JSON.stringify(structure);
-    return { en: `Unknown project structure ${value}; ${choose.en}.`, uk: `Невідома структура проєкту ${value}; ${choose.uk}.` };
+    const value = typeof structure === 'object' ? '' : ` ${JSON.stringify(structure)}`;
+    return { en: `Unknown project structure${value}; ${choose.en}.`, uk: `Невідома структура проєкту${value}; ${choose.uk}.` };
   }
   return {
     en: `The ${catalog.language} catalog does not support the "${structure}" project structure; ${choose.en}.`,

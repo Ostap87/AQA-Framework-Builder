@@ -28,6 +28,7 @@ describe('explainUnknownOption', () => {
           expect(found.implicitDefaultOf, `${language} ${step}`).toBe('buildtool');
           expect(found.reason.en).toContain(`is what step "buildtool" uses when nothing is chosen there, so it has no option id: leave "buildtool" out or empty`);
           expect(found.reason.en).toContain(`(other choices: ${others})`);
+          expect(found.reason.en.includes('Remove it from step'), String(step)).toBe(step !== undefined && step !== 'buildtool');
           expect(found.reason.uk).toContain('"buildtool"');
         }
       }

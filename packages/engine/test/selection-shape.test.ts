@@ -30,8 +30,12 @@ describe('selectionShapeProblems', () => {
 
   it('wants a list of option ids in every step', () => {
     expect(problems({ ...selection, choices: { web: 'playwright' } })).toEqual(['"choices.web" must be a list of option ids, for example ["playwright"], not a text.']);
-    expect(problems({ ...selection, choices: { web: null } })).toEqual(['"choices.web" must be a list of option ids, for example [], not null.']);
+    expect(problems({ ...selection, choices: { web: 5 } })).toEqual(['"choices.web" must be a list of option ids, for example [], not a number.']);
     expect(problems({ ...selection, choices: { web: [['x']] } })).toEqual(['"choices.web" must be a list of option ids: one entry is a list.']);
+  });
+
+  it('takes null for a step without a choice, as the engine does', () => {
+    expect(problems({ ...selection, choices: { ...selection.choices, web: null } })).toEqual([]);
   });
 
   it('checks the optional keys when they are there', () => {
@@ -44,7 +48,18 @@ describe('selectionShapeProblems', () => {
     const { groupId: _g, basePackage: _b, ...rest } = project;
     expect(problems({ ...selection, language: 'typescript', project: rest })).toEqual([]);
     expect(problems({ ...selection, project: rest })).toHaveLength(2);
+    // `--language` decides over the file.
+    expect(selectionShapeProblems({ ...selection, project: rest }, 'typescript')).toEqual([]);
+    expect(selectionShapeProblems({ ...selection, language: 'typescript', project: rest }, 'java')).toHaveLength(2);
     expect(problems({ ...selection, language: 'typescript', project: { ...rest, groupId: 1 } })).toHaveLength(1);
+  });
+
+  it('names an unknown language, unless another one is given', () => {
+    const list = 'java, typescript, python, csharp';
+    for (const [language, shown] of [['ruby', '"ruby"'], [null, 'null'], [5, 'a number'], [[], 'a list']] as const) {
+      expect(problems({ ...selection, language })).toEqual([`"language" must be one of ${list}, not ${shown}.`]);
+      expect(selectionShapeProblems({ ...selection, language }, 'java')).toEqual([]);
+    }
   });
 
   it('lists every problem at once, in both languages', () => {

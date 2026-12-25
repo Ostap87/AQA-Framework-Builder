@@ -7,32 +7,46 @@ export class InvalidSelectionError extends Error {}
 
 const ADVICE = 'Correct the file, or export the selection from the wizard again.';
 
-/** Where `JSON.parse` stopped in `text`, for example ` (line 9, column 5)`; the end of the text when it was cut off. */
-function jsonErrorPlace(text: string): string {
+function parseError(text: string): string | undefined {
   try {
     JSON.parse(text);
-    return '';
+    return undefined;
   } catch (error) {
-    const position = /at position (\d+)/.exec((error as Error).message)?.[1];
-    const lines = text.slice(0, position === undefined ? text.length : Number(position)).split('\n');
-    return position === undefined && !/end of JSON/.test((error as Error).message)
-      ? ''
-      : ` The error is at line ${lines.length}, column ${lines.at(-1)!.length + 1}.`;
+    return (error as Error).message;
   }
 }
 
+/** Where `JSON.parse` stopped in `text`, as a sentence; the end of the text when it was cut off. */
+function jsonErrorPlace(text: string): string {
+  const message = parseError(text);
+  if (message === undefined) return '';
+  const given = /at position (\d+)/.exec(message)?.[1];
+  let position = given === undefined ? text.length : Number(given);
+  if (given === undefined && message.startsWith('Unexpected token')) {
+    // Node names this token without its place: it ends the shortest beginning of the text that fails the same way.
+    let low = 0;
+    while (low < position) {
+      const middle = (low + position) >> 1;
+      if (parseError(text.slice(0, middle + 1))?.startsWith('Unexpected token')) position = middle;
+      else low = middle + 1;
+    }
+  }
+  const lines = text.slice(0, position).split('\n');
+  return ` The error is at line ${lines.length}, column ${lines.at(-1)!.length + 1}.`;
+}
+
 /** Throws an `InvalidSelectionError` that lists every field of `selection` with a wrong JSON type. */
-export function checkSelectionShape(selection: Selection, where: string): void {
-  const problems = selectionShapeProblems(selection);
+export function checkSelectionShape(selection: Selection, where: string, language?: string): void {
+  const problems = selectionShapeProblems(selection, language);
   if (problems.length === 0) return;
   throw new InvalidSelectionError([`${where} has wrong fields:`, ...problems.map((p) => `  - ${p.en}`), ADVICE].join('\n'));
 }
 
 /**
  * The selection in the file `path`, read as the wizard's import does (export envelope, bare selection or
- * framework-builder.json; BOM ignored). Errors name the file, what is wrong with it and what to do.
+ * framework-builder.json; BOM ignored). `language` is the one of `--language`, when given. Errors name the file, what is wrong with it and what to do.
  */
-export async function readSelectionFile(path: string): Promise<Selection> {
+export async function readSelectionFile(path: string, language?: string): Promise<Selection> {
   const where = `Selection file "${path}"`;
   let bytes: Buffer;
   try {
@@ -53,6 +67,6 @@ export async function readSelectionFile(path: string): Promise<Selection> {
     const place = parsed.code === 'INVALID_JSON' ? jsonErrorPlace(text) : '';
     throw new Error(`${where}: ${parsed.error.en}${place} ${ADVICE}`);
   }
-  checkSelectionShape(parsed.selection, where);
+  checkSelectionShape(parsed.selection, where, language);
   return parsed.selection;
 }

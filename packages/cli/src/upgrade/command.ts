@@ -111,7 +111,7 @@ function knownKeys(selection: Selection): Selection {
   return {
     project,
     structure,
-    choices: Object.fromEntries(Object.entries(choices).map(([step, ids]) => [step, [...ids]])),
+    choices: Object.fromEntries(Object.entries(choices).map(([step, ids]) => [step, [...(ids ?? [])]])),
     ...(moduleRenames === undefined ? {} : { moduleRenames }),
     ...(preset === undefined ? {} : { preset }),
     ...(language === undefined ? {} : { language }),
@@ -127,11 +127,20 @@ interface Edits {
 }
 
 /** What to pass instead of the unknown option `id`; the default build tool is chosen by removing the other one. */
-function unknownOptionAdvice(catalog: Catalog, selection: Selection, id: string): string {
+function unknownOptionAdvice(catalog: Catalog, selection: Selection, id: string, edits: Edits): string {
   const { reason, implicitDefaultOf } = explainUnknownOption(catalog, id);
   if (implicitDefaultOf === undefined) return reason.en;
   const chosen = selection.choices[implicitDefaultOf] ?? [];
-  const next = chosen.length === 0 ? 'The project already uses it.' : `To switch to it, use ${chosen.map((x) => `--remove ${x}`).join(' ')}.`;
+  const removal = chosen.map((x) => `--remove ${x}`).join(' ');
+  const others = catalog.options.filter((o) => o.step === implicitDefaultOf && o.status !== 'hidden').map((o) => `--add ${o.id}`);
+  let next: string;
+  if (edits.remove.includes(id)) {
+    next = chosen.length > 0 ? `The project does not use it: drop --remove ${id}.` : `To leave it, add another choice instead: ${others.join(' or ')}.`;
+  } else if (chosen.length === 0) {
+    next = `The project already uses it: drop --add ${id}.`;
+  } else {
+    next = chosen.every((x) => edits.remove.includes(x)) ? `To switch to it, ${removal} is enough: drop --add ${id}.` : `To switch to it, use ${removal}.`;
+  }
   return `${reason.en} ${next}`;
 }
 
@@ -141,7 +150,7 @@ function editSelection(catalog: Catalog, start: Selection, edits: Edits): { sele
   const messages: string[] = [];
   const byId = new Map(catalog.options.map((o) => [o.id, o]));
   for (const id of [...edits.remove, ...edits.add]) {
-    if (!byId.has(id)) return { error: `Unknown option "${id}". ${unknownOptionAdvice(catalog, selection, id)}` };
+    if (!byId.has(id)) return { error: `Unknown option "${id}". ${unknownOptionAdvice(catalog, selection, id, edits)}` };
   }
   for (const id of edits.remove) {
     const step = byId.get(id)!.step;
@@ -260,6 +269,9 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   } catch (error) {
     if (error instanceof ResolveError) {
       for (const issue of error.issues) deps.stderr(`${formatIssue(issue)}\n`);
+      if (values.selection === undefined && error.issues.some((issue) => issue.code === 'PROJECT_INVALID')) {
+        deps.stderr(`To change the project fields, pass a corrected copy of ${STAMP_PATH}: --selection <file>.\n`);
+      }
       return EXIT_INVALID_SELECTION;
     }
     throw error;

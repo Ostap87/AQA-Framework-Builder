@@ -36,13 +36,12 @@ describe('validateProject and the reserved Windows names', () => {
     }
   });
 
-  it('rejects a reserved project name with an extension or in another case', () => {
-    for (const name of ['NUL', 'con.txt', 'Com1', 'Lpt9.tests']) expect(errors({ name }).map((e) => e.field), name).toEqual(['name']);
-    expect(errors({ name: 'Console tests' })).toEqual([]);
+  it('accepts a reserved word as the display name, which names no file or folder', () => {
+    for (const name of ['NUL', 'con.txt', 'Aux']) expect(errors({ name }), name).toEqual([]);
   });
 
   it('rejects the artifact ID the wizard derives from a reserved name', () => {
-    expect(errors({ name: 'Nul', artifactId: deriveArtifactId('Nul') }).map((e) => e.field)).toEqual(['name', 'artifactId']);
+    expect(errors({ name: 'Nul', artifactId: deriveArtifactId('Nul') }).map((e) => e.field)).toEqual(['artifactId']);
   });
 
   it('rejects a reserved environment and a reserved package segment, which become a file and a folder', () => {

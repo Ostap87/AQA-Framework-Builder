@@ -44,9 +44,9 @@ export function languageDirs(language: Language, root: string = REPO_ROOT): { ca
   return { catalog: join(root, 'catalog', language), templates: join(root, 'templates', language) };
 }
 
-function parseLanguage(value: unknown, where: string): Language {
-  if (typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value)) return value as Language;
-  throw new UsageError(`${where} must be one of ${LANGUAGES.join(', ')}, got ${JSON.stringify(value)}.`);
+function parseLanguage(value: string): Language {
+  if ((LANGUAGES as readonly string[]).includes(value)) return value as Language;
+  throw new UsageError(`--language must be one of ${LANGUAGES.join(', ')}, got ${JSON.stringify(value)}.`);
 }
 
 /** Resolves `path` below `root`; throws if it would land outside. */
@@ -106,17 +106,13 @@ async function generateCommand(argv: string[], io: Io, root: string): Promise<nu
   if (!values.selection) throw new UsageError('Missing --selection.');
   if (!values.out) throw new UsageError('Missing --out.');
 
-  const parsed = await readSelectionFile(values.selection);
+  const given = values.language === undefined ? undefined : parseLanguage(values.language);
+  const parsed = await readSelectionFile(values.selection, given);
   // Known keys only (as the browser's import keeps), so a harness `expect` block or any other extra top-level key of
   // the file does not end up in the generated framework-builder.json and the CLI ZIP equals the browser ZIP.
   const { project, structure, choices, moduleRenames, preset } = parsed;
   // Plan 7a: --language, else the file's language, else Java; the key is kept for a non-Java language only.
-  const language =
-    values.language !== undefined
-      ? parseLanguage(values.language, '--language')
-      : parsed.language === undefined
-        ? 'java'
-        : parseLanguage(parsed.language, `The selection's "language"`);
+  const language = given ?? parsed.language ?? 'java';
   const selection: Selection = {
     ...(language === 'java' ? {} : { language }),
     project,

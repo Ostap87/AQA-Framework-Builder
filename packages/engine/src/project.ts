@@ -63,7 +63,7 @@ const JAVA_KEYWORDS = new Set([
 
 export function derivePackage(groupId: string, artifactId: string): string {
   const segments = [...groupId.split('.'), artifactId.replace(/-/g, '')].filter((s) => s !== '');
-  return segments.map((s) => (JAVA_KEYWORDS.has(s) || /^[0-9]/.test(s) ? `_${s}` : s)).join('.');
+  return segments.map((s) => (JAVA_KEYWORDS.has(s) || /^[0-9]/.test(s) || isReservedWindowsName(s) ? `_${s}` : s)).join('.');
 }
 
 const GROUP_ID = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
@@ -102,12 +102,6 @@ export function validateProject(
       'name',
       'Project name must be a single line without control characters.',
       'Назва проєкту має бути одним рядком без керівних символів.',
-    );
-  } else if (isReservedWindowsName(p.name)) {
-    add(
-      'name',
-      `Project name "${p.name}" is a reserved device name on Windows. Choose another one, for example "${p.name.trim().split('.')[0]!.trimEnd()} tests".`,
-      `Назва проєкту "${p.name}" — зарезервоване ім’я пристрою у Windows. Оберіть іншу, наприклад "${p.name.trim().split('.')[0]!.trimEnd()} tests".`,
     );
   }
   if (CONTROL_CHARS.test(p.description)) {

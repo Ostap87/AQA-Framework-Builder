@@ -20,11 +20,12 @@ export function explainUnknownOption(catalog: Catalog, optionId: string, stepId?
   if (implicit !== undefined) {
     const { title } = implicit.implicitDefault!;
     const others = idsOf(implicit.id);
+    const elsewhere = stepId !== undefined && stepId !== implicit.id;
     return {
       implicitDefaultOf: implicit.id,
       reason: {
-        en: `${title.en} is what step "${implicit.id}" uses when nothing is chosen there, so it has no option id: leave "${implicit.id}" out or empty${others === '' ? '' : ` (other choices: ${others})`}.`,
-        uk: `${title.uk} — те, що крок "${implicit.id}" використовує, коли там нічого не обрано, тож id опції він не має: не вказуйте "${implicit.id}" або лишіть порожнім${others === '' ? '' : ` (інші варіанти: ${others})`}.`,
+        en: `${title.en} is what step "${implicit.id}" uses when nothing is chosen there, so it has no option id: leave "${implicit.id}" out or empty${others === '' ? '' : ` (other choices: ${others})`}.${elsewhere ? ` Remove it from step "${stepId}".` : ''}`,
+        uk: `${title.uk} — те, що крок "${implicit.id}" використовує, коли там нічого не обрано, тож id опції він не має: не вказуйте "${implicit.id}" або лишіть порожнім${others === '' ? '' : ` (інші варіанти: ${others})`}.${elsewhere ? ` Приберіть його з кроку "${stepId}".` : ''}`,
       },
     };
   }
