@@ -934,6 +934,16 @@ describe('reports, test management and snapshots (plan 10e)', () => {
     expect([...off.keys()].some((p) => p.endsWith('/ResultFiles.cs'))).toBe(false);
   });
 
+  it('names the files a failed web test really sends to Qase and Allure TestOps', () => {
+    for (const name of ['cs-tms-qase-single', 'cs-tms-allure-testops-single']) {
+      const base = combo(name);
+      for (const web of ['playwright', 'selenium']) {
+        const readme = text(gen({ ...base, choices: { ...base.choices, web: [web] } }), 'README.md').replace(/\s+/g, ' ');
+        expect(readme, `${name} ${web}`).toContain(`screenshot and ${web === 'selenium' ? 'page source' : 'Playwright trace'} of a failed test`);
+      }
+    }
+  });
+
   it('copies the whole TestData folder for the file helpers, also without the examples (R-C311)', () => {
     for (const name of ['cs-data-files-single', 'cs-data-files-xunit-single', 'cs-data-files-mstest-multi']) {
       for (const includeExamples of [true, false]) {

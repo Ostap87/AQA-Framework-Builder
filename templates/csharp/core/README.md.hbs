@@ -491,8 +491,9 @@ once per report.
   `QASE_MODE` is not set or `off`; with `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` (the project code) and
   `QASE_TESTOPS_API_TOKEN` it sends every result to a new test run of that project while the tests run. The namespace
   has an `IgnoreAttribute` of its own: in a file that uses both, write NUnit's as `[NUnit.Framework.Ignore("...")]`.
-  The reporter sends no files unless `QASE_NATIVE_ATTACHMENTS=true`{{#if has.web}}; with it, the screenshot and Playwright
-  trace of a failed test (NUnit attachments) go to Qase too, which record the values typed into the page: run the tests
+  The reporter sends no files unless `QASE_NATIVE_ATTACHMENTS=true`{{#if has.web}}; with it, the screenshot and {{#if cs.selenium}}page
+  source{{else}}Playwright
+  trace{{/if}} of a failed test (NUnit attachments) go to Qase too, which record the values typed into the page: run the tests
   against test accounts, not real credentials{{/if}}.{{#if has.githubActions}}
   The GitHub Actions workflow sets `QASE_MODE=testops` once the QASE_TESTOPS_API_TOKEN secret exists, on the nightly
   and manual runs only (never for a pull request; the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}
