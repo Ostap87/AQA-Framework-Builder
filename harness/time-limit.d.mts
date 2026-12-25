@@ -5,6 +5,8 @@ export const PROBE_TIMEOUT_MS: number;
 
 export interface ComboGuard {
   readonly expired: boolean;
+  /** Messages of the commands that ran into the time limit per command (W5). */
+  readonly commandTimeouts: string[];
   /** Notes for the combo log: probes that timed out or were refused (R-P672). */
   readonly notes: string[];
   record(note: string): void;

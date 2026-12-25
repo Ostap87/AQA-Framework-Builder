@@ -150,6 +150,8 @@ export function createComboGuard() {
   const notes = [];
   let expired = false;
   return {
+    /** Messages of the commands that ran into the time limit per command (W5, command-limit.mjs). */
+    commandTimeouts: [],
     get expired() {
       return expired;
     },
