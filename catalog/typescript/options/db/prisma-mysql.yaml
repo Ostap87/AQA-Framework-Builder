@@ -15,7 +15,7 @@ details:
     option (3.5.5) the project has two copies of the connector.
   uk: >-
     Додається автоматично, самостійно не обирається. @prisma/adapter-mariadb 7.10.1 (Apache-2.0), той самий випуск, що
-    й Prisma, — адаптер Prisma і для MySQL; він приносить конектор mariadb 3.5.4, під який зібраний, тож з опцією
+    й Prisma, — адаптер Prisma і для MySQL; він приносить конектор mariadb 3.5.4, під який зібраний, тож з варіантом
     MariaDB (3.5.5) у проєкті дві копії конектора.
 status: hidden
 pricing:

@@ -20,7 +20,7 @@ details:
     masks AUTH_CLIENT_SECRET and AUTH_PASSWORD in the test reports. Authlib is BSD-3-Clause, types-authlib (typeshed)
     and Requests are Apache-2.0.
   uk: >-
-    Додається автоматично опціями Keycloak, Microsoft Entra ID, Okta, Auth0 і загального постачальника OIDC:
+    Додається автоматично варіантами Keycloak, Microsoft Entra ID, Okta, Auth0 і загального постачальника OIDC:
     src/<пакет>/auth/ (auth_client.py на OAuth2Session з Authlib для Requests, providers.py, fixtures.py; з вебтестами
     Playwright — storage_state.py, із запитами Playwright — api_request.py), рядок pytest_plugins у кореневому
     conftest.py і smoke-тести tests/auth/ із заглушкою OIDC у тому ж процесі. Маскування звітів src/<пакет>/infra/

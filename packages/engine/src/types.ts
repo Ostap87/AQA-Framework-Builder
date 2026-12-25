@@ -386,6 +386,8 @@ export interface AppliesWhen {
 export interface ImplicitDefault {
   title: I18n;
   summary: I18n;
+  /** Why to keep it, for the "Why choose it" disclosure, like `Option.details` (plan w1, R-U209). */
+  details?: I18n;
   license: { spdx: string };
   docsUrl: string;
 }

@@ -15,7 +15,7 @@ notes:
       Card messages (ISO 8583) are not offered as an option: jPOS, the usual Java library, is AGPL-3.0 (network copyleft;
       a commercial licence exists) and jPOS 3.x needs Java 24. Add org.jpos:jpos yourself after a licence review.
     uk: >-
-      Карткові повідомлення (ISO 8583) не пропонуються як опція: jPOS, звична Java-бібліотека, має ліцензію AGPL-3.0
+      Карткові повідомлення (ISO 8583) не пропонуються як варіант: jPOS, звична Java-бібліотека, має ліцензію AGPL-3.0
       (мережевий копілефт; є комерційна ліцензія), а jPOS 3.x потребує Java 24. Додайте org.jpos:jpos самі після
       перевірки ліцензії.
   - en: >-

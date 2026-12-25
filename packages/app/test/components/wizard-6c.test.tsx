@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Catalog, Option } from '@fb/engine';
-import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalog } from '../bundled-catalogs.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
 import { openStep, renderWizard, setupCleanWizard } from './helpers.tsx';
 

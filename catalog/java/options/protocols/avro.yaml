@@ -25,7 +25,7 @@ details:
     генерується: src/test/avro/order-event.avsc, AvroCodec (бінарне кодування й декодування згенерованих записів; він
     додає пакет generated до довірених пакетів Avro, бо Avro 1.12 відмовляється створювати класи поза ними) і
     AvroProtocolTest. POM імпортує jackson-bom 2.21.9 і фіксує commons-io, commons-codec і commons-lang3 (їх приносить
-    commons-compress) на версіях, які використовують інші опції. Коли не підходить: контракти в Protocol Buffers чи JSON,
+    commons-compress) на версіях, які використовують інші варіанти. Коли не підходить: контракти в Protocol Buffers чи JSON,
     або потрібні серіалізатори Confluent Schema Registry (не пропонуються: їх немає на Maven Central, а реєстр
     поширюється за Confluent Community License).
 textsWith:
@@ -55,7 +55,7 @@ textsWith:
         генерується: src/test/avro/order-event.avsc, AvroCodec (бінарне кодування й декодування згенерованих записів;
         він додає пакет generated до довірених пакетів Avro, бо Avro 1.12 відмовляється створювати класи поза ними) і
         AvroProtocolTest. Збірка імпортує jackson-bom 2.21.9 як platform і фіксує commons-io, commons-codec і
-        commons-lang3 (їх приносить commons-compress) на версіях, які використовують інші опції. Коли не підходить:
+        commons-lang3 (їх приносить commons-compress) на версіях, які використовують інші варіанти. Коли не підходить:
         контракти в Protocol Buffers чи JSON, або потрібні серіалізатори Confluent Schema Registry (не пропонуються:
         їх немає на Maven Central, а реєстр поширюється за Confluent Community License).
 status: active

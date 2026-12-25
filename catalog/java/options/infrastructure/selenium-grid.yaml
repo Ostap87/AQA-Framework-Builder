@@ -28,7 +28,7 @@ details:
     профіль grid у docker-compose.yml (selenium/hub і selenium/node-chrome, node-firefox, node-edge 4.54.0-20261124 для
     обраних браузерів), tests/infra/RemoteBrowserSmokeTest (smoke: за замовчуванням перемикач вимкнено) і
     tests/infra/SeleniumGridContainerTest (тег docker; відкриває демо-SUT у selenium/standalone-chrome). Serenity BDD
-    налаштовує віддалений драйвер у serenity.conf, тож із цією опцією не поєднується. Образи лише для amd64.
+    налаштовує віддалений драйвер у serenity.conf, тож із цим варіантом не поєднується. Образи лише для amd64.
     Apache-2.0. Коли не підходить: тести йдуть на одній машині або браузери запускає хмарна ферма.
 status: active
 pricing:

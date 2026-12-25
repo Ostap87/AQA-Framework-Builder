@@ -1,54 +1,52 @@
 import { useContext, useEffect, useId, useRef } from 'react';
-import type { Catalog, Lang, Language } from '@fb/engine';
+import type { Lang, Language } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
+import type { LanguageInfo } from '../model/languages.ts';
 
 /** The name of a language in the picker: the catalog's `title` (plan 7a), else its id. */
-export function languageTitle(catalog: Catalog, lang: Lang): string {
-  return catalog.title?.[lang] ?? catalog.language;
+export function languageTitle(of: Pick<LanguageInfo, 'language' | 'title'>, lang: Lang): string {
+  return of.title?.[lang] ?? of.language;
 }
 
 export interface LanguagePickerProps {
-  /** Every catalog the wizard offers, in the picker's order. */
-  catalogs: readonly Catalog[];
+  /** Every language the wizard offers, in the picker's order; their catalogs need not be loaded (plan w1). */
+  languages: readonly LanguageInfo[];
   language: Language;
   /** A language other than the current one was chosen (the app may ask before switching). */
   onChoose: (language: Language) => void;
 }
 
 /**
- * The programming-language choice in the header, before step 1 (plan 7a R-T12): a radio group shown as a segmented
- * control, one radio per catalog. Nothing is shown when the app offers a single language. The radios stay on the
- * current language until the app switches, so a cancelled switch leaves them unchanged.
+ * The programming-language choice in the header, before step 1 (plan 7a R-T12): one toggle button per catalog with the
+ * number of its options, counted from the catalog (plan w1, R-U204 and R-U212). Buttons, not radios: a radio switches on
+ * every arrow key, and a switch replaces the whole wizard. Nothing is shown when the app offers a single language. The
+ * pressed button follows the app, so a cancelled switch leaves it unchanged.
  */
-export function LanguagePicker({ catalogs, language, onChoose }: LanguagePickerProps) {
+export function LanguagePicker({ languages, language, onChoose }: LanguagePickerProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
-  if (catalogs.length < 2) return null;
+  if (languages.length < 2) return null;
   return (
-    <fieldset className="language-picker">
-      <legend id={`${id}-legend`}>{t('language.legend')}</legend>
+    <div className="language-picker" role="group" aria-labelledby={`${id}-legend`}>
+      <span className="language-legend" id={`${id}-legend`}>
+        {t('language.legend')}
+      </span>
       <div className="segmented">
-        {catalogs.map((catalog) => (
-          <label key={catalog.language} className={catalog.language === language ? 'is-current' : undefined}>
-            <input
-              type="radio"
-              name={`${id}-language`}
-              value={catalog.language}
-              checked={catalog.language === language}
-              onChange={() => onChoose(catalog.language)}
-            />
-            {languageTitle(catalog, lang)}
-          </label>
+        {languages.map((info) => (
+          <button key={info.language} type="button" aria-pressed={info.language === language} onClick={() => onChoose(info.language)}>
+            <span className="language-name">{languageTitle(info, lang)}</span>{' '}
+            <span className="language-size">{t('language.size', { count: info.options })}</span>
+          </button>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }
 
 export interface LanguageConfirmProps {
-  current: Catalog;
-  target: Catalog;
+  current: Pick<LanguageInfo, 'language' | 'title'>;
+  target: LanguageInfo;
   onConfirm: () => void;
   onCancel: () => void;
 }

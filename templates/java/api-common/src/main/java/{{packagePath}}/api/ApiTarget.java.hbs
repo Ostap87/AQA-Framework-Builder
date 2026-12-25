@@ -12,6 +12,16 @@ public final class ApiTarget {
     private ApiTarget() {
     }
 
+    /** How long a client waits for the connection: {@code api.connect.timeout.seconds}. */
+    public static Duration connectTimeout() {
+        return Duration.ofSeconds(Config.apiConnectTimeoutSeconds());
+    }
+
+    /** How long a client waits for the answer of the server: {@code api.read.timeout.seconds}. */
+    public static Duration readTimeout() {
+        return Duration.ofSeconds(Config.apiReadTimeoutSeconds());
+    }
+
 {{#if project.includeExamples}}
     /**
      * The base URL of the configured target: the local API stubs when {@code demo.sut.enabled=true},
@@ -26,14 +36,4 @@ public final class ApiTarget {
         return Config.apiBaseUrl();
     }
 {{/if}}
-
-    /** How long a client waits for the connection: {@code api.connect.timeout.seconds}. */
-    public static Duration connectTimeout() {
-        return Duration.ofSeconds(Config.apiConnectTimeoutSeconds());
-    }
-
-    /** How long a client waits for the answer of the server: {@code api.read.timeout.seconds}. */
-    public static Duration readTimeout() {
-        return Duration.ofSeconds(Config.apiReadTimeoutSeconds());
-    }
 }

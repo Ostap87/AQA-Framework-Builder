@@ -42,10 +42,6 @@
 
   <Loggers>
     <Logger name="{{project.basePackage}}" level="DEBUG"/>
-{{#if has.karate}}
-    <!-- At TRACE this one prints the value of every expression of a feature, credentials too, past the mask of karate-config.js. -->
-    <Logger name="io.karatelabs.js" level="INFO"/>
-{{/if}}
 
     <Root level="INFO">
       <AppenderRef ref="CONSOLE"/>
@@ -55,5 +51,10 @@
       <AppenderRef ref="REPORTPORTAL"/>
 {{/if}}
     </Root>
+{{#if has.karate}}
+
+    <!-- At TRACE this one prints the value of every expression of a feature, credentials too, past the mask of karate-config.js. -->
+    <Logger name="io.karatelabs.js" level="INFO"/>
+{{/if}}
   </Loggers>
 </Configuration>

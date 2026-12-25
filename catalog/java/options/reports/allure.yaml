@@ -26,7 +26,7 @@ details:
     керуються через allure-bom. Ліцензія Apache-2.0, релізи щомісяця. Звіт будує плагін allure-maven з
     reportVersion 2.46.2: він завантажує командний рядок Allure 2 з Maven Central і потребує Java, але не
     Node.js. Коли reportVersion не задано, плагін будує Allure Report 3, тому збірка фіксує версію.
-    Allure Report 3 (опція «Allure Report 3», Node.js 22.18 або новіший, його завантажує плагін) —
+    Allure Report 3 (варіант «Allure Report 3», Node.js 22.18 або новіший, його завантажує плагін) —
     альтернативний генератор над тими самими файлами результатів. Коли не підходить: ви вже користуєтеся іншою системою звітів,
     наприклад ReportPortal. Allure Java 3 потребує Java 17+; старого артефакту allure-junit5 у 3.x немає (у 2.35.x це лише relocation на allure-jupiter).
 textsWith:
@@ -54,7 +54,7 @@ textsWith:
         Чому обирають: Allure Java 3.1.1 офіційно підтримує JUnit 6 через allure-jupiter і TestNG через allure-testng;
         з JUnit 5 використовується лінійка 2.35.6 (теж allure-jupiter). Версії адаптерів керуються через allure-bom.
         Ліцензія Apache-2.0, релізи щомісяця. У збірці немає плагіна Allure: звіт будує командний рядок Allure 2.46.2,
-        встановлений один раз, який потребує Java, але не Node.js. Allure Report 3 (опція «Allure Report 3», npm-пакет
+        встановлений один раз, який потребує Java, але не Node.js. Allure Report 3 (варіант «Allure Report 3», npm-пакет
         allure, Node.js 22.18 або новіший) — альтернативний генератор над тими самими файлами результатів. Коли не
         підходить: ви вже користуєтеся іншою системою звітів, наприклад ReportPortal. Allure Java 3 потребує Java 17+;
         старого артефакту allure-junit5 у 3.x немає (у 2.35.x це лише relocation на allure-jupiter).

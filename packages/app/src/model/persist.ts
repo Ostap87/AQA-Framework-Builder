@@ -1,5 +1,5 @@
 import { selectionLanguage } from '@fb/engine';
-import type { Catalog, Lang } from '@fb/engine';
+import type { Catalog, Lang, Language } from '@fb/engine';
 import { catalogForSelection, catalogList } from './languages.ts';
 import type { Catalogs } from './languages.ts';
 import { sanitize } from './sanitize.ts';
@@ -99,6 +99,24 @@ function readJson(key: string, storage: StorageLike | undefined): unknown {
   } catch {
     return null;
   }
+}
+
+/** The programming language of the stored state (absent: Java), known before its catalog is loaded; `null`: none (plan w1). */
+export function storedLanguage(storage: StorageLike | undefined = defaultStorage()): string | null {
+  return stateLanguage(readJson(STORAGE_KEY, storage));
+}
+
+/** The UI language of the stored state; `null` when there is none. */
+export function storedLang(storage: StorageLike | undefined = defaultStorage()): Lang | null {
+  const raw = readJson(STORAGE_KEY, storage);
+  return isRecord(raw) && (raw['lang'] === 'en' || raw['lang'] === 'uk') ? raw['lang'] : null;
+}
+
+/** The programming language a stored state (already parsed) says it is of; `null` when it is no state. */
+function stateLanguage(raw: unknown): string | null {
+  if (!isRecord(raw) || !isRecord(raw['selection'])) return null;
+  const language = raw['selection']['language'] ?? 'java';
+  return typeof language === 'string' ? language : null;
 }
 
 /** A stored state made safe against the catalog of its language; `null` when it is no state or has no catalog. */
@@ -222,6 +240,24 @@ export function openRecord(catalogs: Catalogs, raw: unknown, fallbackLang: Lang 
   return opened;
 }
 
+/** The languages a record holds selections of: the ones whose catalogs bringing it back needs (plan w1). */
+export function recordLanguages(record: UndoRecord): string[] {
+  return [...new Set([stateLanguage(record.state) ?? 'java', ...Object.keys(record.languages)])];
+}
+
+/**
+ * A stored record of a language whose catalog is not loaded: only its shape can be checked now, the rest when it is
+ * brought back. `null` when it is malformed; `languages` keeps the entries of `known` languages.
+ */
+function unopened(raw: unknown, known: readonly string[]): Pick<OpenedRecord, 'languages'> | null {
+  if (!isRecord(raw) || !isRecord(raw['languages'])) return null;
+  if (raw['applied'] !== null && typeof raw['applied'] !== 'string') return null;
+  if (!known.includes(stateLanguage(raw['state']) ?? '')) return null;
+  const entries = Object.entries(raw['languages']).filter(([language]) => known.includes(language));
+  if (entries.some(([language, entry]) => entry !== null && stateLanguage(entry) !== language)) return null;
+  return { languages: Object.fromEntries(entries) as OpenedRecord['languages'] };
+}
+
 /** The undo stack of this tab. */
 export interface UndoStack {
   /** Newest last. */
@@ -263,17 +299,29 @@ function storedIds(raw: unknown): string[] {
   return [...seen];
 }
 
-/** The stored undo stack without its malformed records. Writes nothing: an unreadable value may be a newer build's. */
-export function loadUndo(catalogs: Catalogs, storage: StorageLike | undefined = defaultStorage()): UndoStack {
+/**
+ * The stored undo stack without its malformed records. Writes nothing: an unreadable value may be a newer build's.
+ * `known`: every language the app offers; a record of one whose catalog is not loaded yet stays on the stack (plan w1).
+ */
+export function loadUndo(
+  catalogs: Catalogs,
+  storage: StorageLike | undefined = defaultStorage(),
+  known: readonly Language[] = [],
+): UndoStack {
+  const loaded = catalogList(catalogs).map((c) => c.language as string);
+  const waits = (value: unknown) =>
+    isRecord(value) &&
+    isRecord(value['languages']) &&
+    recordLanguages(value as unknown as UndoRecord).some((l) => !loaded.includes(l) && known.includes(l as Language));
   const raw = readJson(UNDO_KEY, storage);
   const records: UndoRecord[] = [];
   const ids = storedIds(raw);
   for (const [i, value] of (Array.isArray(raw) ? (raw as unknown[]) : []).entries()) {
-    const opened = openRecord(catalogs, value);
+    const opened = waits(value) ? unopened(value, known) : openRecord(catalogs, value);
     if (opened === null) continue;
     const { state, languages, applied } = value as UndoRecord;
-    const known = Object.keys(opened.languages).map((language) => [language, languages[language]!] as const);
-    records.push({ id: ids[i]!, state, languages: Object.fromEntries(known), applied });
+    const entries = Object.keys(opened.languages).map((language) => [language, languages[language]!] as const);
+    records.push({ id: ids[i]!, state, languages: Object.fromEntries(entries), applied });
   }
   return { records: records.slice(-MAX_UNDO), text: undoText(storage), volatile: false };
 }

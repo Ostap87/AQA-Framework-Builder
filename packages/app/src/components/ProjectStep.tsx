@@ -1,9 +1,10 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { displayProject, evaluate, selectionLanguage } from '@fb/engine';
 import type { Catalog, I18n, OptionId, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { downloadBytes } from '../model/download.ts';
+import { LoadError, loadPart } from '../model/load-part.ts';
 import type { Resolution } from '../model/resolution.ts';
 import { hasWebAndApi, supportedStructures } from '../model/state.ts';
 import type { Action } from '../model/state.ts';
@@ -28,7 +29,7 @@ export interface ProjectStepProps {
   onGoToStep: (stepId: StepId) => void;
 }
 
-type BuildState = 'idle' | 'working' | 'failed';
+type BuildState = { kind: 'idle' | 'working' | 'failedLoad' } | { kind: 'done'; file: string } | { kind: 'failed'; message: string };
 
 /** The last step: project fields, structure and modules, a summary, complexity and catalog freshness, Build and a file preview. */
 export function ProjectStep({
@@ -45,10 +46,10 @@ export function ProjectStep({
   const t = useT();
   const lang = useContext(LangContext);
   const domain = catalog.presets?.find((p) => p.id === selection.preset);
-  const [build, setBuild] = useState<BuildState>('idle');
+  const [build, setBuild] = useState<BuildState>({ kind: 'idle' });
   const { resolved, defaultModules, problem } = resolution;
-  // A failure belongs to the selection it was built from; any change clears it.
-  useEffect(() => setBuild((b) => (b === 'failed' ? 'idle' : b)), [selection]);
+  // A result belongs to the selection it was built from; any change clears it. A part that did not load stays missing.
+  useEffect(() => setBuild((b) => (b.kind === 'failed' || b.kind === 'done' ? { kind: 'idle' } : b)), [selection]);
   const fieldErrors = useMemo(() => {
     const errors: Partial<Record<keyof ProjectInfo, I18n[]>> = {};
     for (const issue of issues) {
@@ -72,17 +73,35 @@ export function ProjectStep({
   const renames = selection.moduleRenames ?? {};
   const structures = supportedStructures(catalog);
 
+  // The selection on the screen, for a build that ends after a change: its result says nothing about the new one.
+  const current = useRef(selection);
+  current.current = selection;
   const onBuild = async () => {
-    if (blocked || build === 'working') return;
-    setBuild('working');
+    if (blocked || build.kind === 'working') return;
+    setBuild({ kind: 'working' });
     try {
       // The generator and templates load on first use, outside the initial chunk.
-      const { buildZip } = await import('../model/build.ts');
+      const { buildZip } = await loadPart(() => import('../model/build.ts'));
       const bytes = await buildZip(selection, catalog);
       downloadBytes(bytes, zipName, 'application/zip');
-      setBuild('idle');
-    } catch {
-      setBuild('failed');
+      setBuild(current.current === selection ? { kind: 'done', file: zipName } : { kind: 'idle' });
+    } catch (error) {
+      if (current.current !== selection && !(error instanceof LoadError)) setBuild({ kind: 'idle' });
+      else setBuild(error instanceof LoadError ? { kind: 'failedLoad' } : { kind: 'failed', message: error instanceof Error ? error.message : String(error) });
+    }
+  };
+  const buildStatus = () => {
+    switch (build.kind) {
+      case 'idle':
+        return '';
+      case 'working':
+        return t('build.working');
+      case 'done':
+        return t('build.done', { file: build.file });
+      case 'failed':
+        return t('build.failed', { message: build.message });
+      case 'failedLoad':
+        return t('build.failedLoad');
     }
   };
 
@@ -172,7 +191,7 @@ export function ProjectStep({
         <h3 id="project-summary-title">{t('summary.title')}</h3>
         {domain !== undefined && <p className="summary-domain">{t('summary.domain', { name: domain.title[lang] })}</p>}
         {summaryOptions !== null ? (
-          <Summary options={summaryOptions} warnings={warnings} language={selectionLanguage(selection)} />
+          <Summary options={summaryOptions} steps={shown.steps} warnings={warnings} language={selectionLanguage(selection)} />
         ) : (
           <p className="field-hint">{t('summary.unavailable')}</p>
         )}
@@ -184,7 +203,7 @@ export function ProjectStep({
         <button
           type="button"
           className="primary"
-          aria-disabled={blocked || build === 'working'}
+          aria-disabled={blocked || build.kind === 'working'}
           aria-describedby="build-note"
           onClick={() => void onBuild()}
         >
@@ -193,9 +212,14 @@ export function ProjectStep({
         <p id="build-note" className="field-hint">
           {blocked ? t('build.blocked') : t('build.ready', { file: zipName })}
         </p>
-        <p role="status" className="build-status">
-          {build === 'working' ? t('build.working') : build === 'failed' ? t('build.failed') : ''}
+        <p role="status" className={build.kind === 'done' ? 'build-status is-done' : 'build-status'}>
+          {buildStatus()}
         </p>
+        {build.kind === 'failedLoad' && (
+          <button type="button" onClick={() => location.reload()}>
+            {t('build.reload')}
+          </button>
+        )}
       </div>
 
       <section aria-labelledby="project-files-title">

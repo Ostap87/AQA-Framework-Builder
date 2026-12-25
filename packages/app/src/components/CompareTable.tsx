@@ -1,9 +1,10 @@
 import { useContext, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { directDependencies } from '@fb/engine';
-import type { CatalogMetrics, Criterion, CriterionValue, Lang, Language, Option, OptionId, VersionVariant } from '@fb/engine';
+import type { CatalogMetrics, Criterion, CriterionValue, ImplicitDefault, Lang, Language, Option, OptionId, VersionVariant } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
+import { DefaultBadge } from './Badges.tsx';
 
 export interface CompareTableProps {
   stepTitle: string;
@@ -15,6 +16,8 @@ export interface CompareTableProps {
   criteria?: Criterion[] | undefined;
   /** The catalog's GitHub metrics (A3 tier 2): a column when given. */
   metrics?: CatalogMetrics | undefined;
+  /** The tool the step uses without a choice (plan w1, R-U209): the first row. */
+  implicitDefault?: ImplicitDefault | undefined;
 }
 
 const isSafeUrl = (url: string | undefined): url is string => url !== undefined && /^https:\/\/[^\s]+$/.test(url);
@@ -125,12 +128,18 @@ function SourceLink({ href, label }: { href: string; label: string }): ReactNode
  * The step's visible options side by side, behind a disclosure button (`aria-expanded`), as a plain table so the
  * comparison is read row by row with screen readers and needs no dialog (plan 3f R-P7).
  */
-export function CompareTable({ stepTitle, options, optionName, language, criteria = [], metrics }: CompareTableProps) {
+export function CompareTable({ stepTitle, options, optionName, language, criteria = [], metrics, implicitDefault }: CompareTableProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
   const [open, setOpen] = useState(false);
-  if (options.length < 2) return null;
+  if (options.length + (implicitDefault === undefined ? 0 : 1) < 2) return null;
+  // The catalog describes the default tool only briefly; the columns it has no facts for say so.
+  const unknown = (key: string) => (
+    <td key={key}>
+      <span className="compare-none">{t('compare.notCompared')}</span>
+    </td>
+  );
   const list = (items: string[]) =>
     items.length === 0 ? (
       <span className="compare-none">{t('compare.none')}</span>
@@ -173,6 +182,25 @@ export function CompareTable({ stepTitle, options, optionName, language, criteri
               </tr>
             </thead>
             <tbody>
+              {implicitDefault !== undefined && (
+                <tr>
+                  <th scope="row">
+                    {implicitDefault.title[lang]} <DefaultBadge />
+                  </th>
+                  <td>{implicitDefault.summary[lang]}</td>
+                  <td>{implicitDefault.license.spdx}</td>
+                  {['pricing', 'status', 'version', 'dependencies', 'constraints', ...criteria.map((c) => `criterion-${c.id}`)].map(unknown)}
+                  {metrics !== undefined && unknown('metrics')}
+                  {unknown('verified')}
+                  <td>
+                    {isSafeUrl(implicitDefault.docsUrl) && (
+                      <a href={implicitDefault.docsUrl} target="_blank" rel="noopener noreferrer">
+                        {implicitDefault.title[lang]} <span className="visually-hidden">{t('option.newTab')}</span>
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              )}
               {options.map((option) => (
                 <tr key={option.id}>
                   <th scope="row">{option.name}</th>

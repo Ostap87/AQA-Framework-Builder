@@ -26,12 +26,12 @@ const tutorialPanel = (page: Page) => page.getByRole('region', { name: 'Tutorial
 const starters = (page: Page) => page.getByRole('region', { name: 'Start from a preset' });
 const step = (page: Page, name: string) => stepNav(page).getByRole('button', { name, exact: true });
 
-test('a first visit has learning mode on and the tutorial right after the starters; both survive a reload', async ({ page }) => {
+test('a first visit has learning mode on and the tutorial before the domain and the presets; both survive a reload', async ({ page }) => {
   await openApp(page);
   await expect(learningToggle(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.step-learn')).toContainText('What is this step for: The tests are Java code');
-  await expect(page.locator('details.card-details:not([open])')).toHaveCount(0);
-  await expect(page.locator('.starters + .tutorial')).toBeVisible();
+  await expect(page.locator('details.card-details[open]')).toHaveCount(0);
+  await expect(page.locator('.tutorial + .domain + .starters')).toBeVisible();
   await expect(tutorialPanel(page).getByRole('radio')).toHaveCount(3);
   await expect(tutorialPanel(page).getByRole('radio', { name: 'None' })).toBeChecked();
 
@@ -51,9 +51,10 @@ test('learning mode switched off on the first visit stays off after a reload', a
   await expect(page.locator('.step-learn')).toHaveCount(0);
 });
 
-test('a share link on an empty browser opens with learning mode off and only the Project step opened', async ({ page, browser }) => {
+test('a share link on an empty browser opens in the learning mode of the sender (off) and with only the Project step opened', async ({ page, browser }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(page);
+  await learningToggle(page).click();
   await page.getByRole('button', { name: 'Copy link', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'The link to this selection was copied.' })).toBeVisible();
   const link = await page.evaluate(() => navigator.clipboard.readText());
