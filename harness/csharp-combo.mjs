@@ -30,13 +30,19 @@ export function dotnetExecutable(env) {
   return env.HARNESS_DOTNET || 'dotnet';
 }
 
+const REPORTER_VARIABLE = /^(RP|REPORTPORTAL|QASE|ALLURE)_/i;
+
 /**
  * The environment of every dotnet command: no telemetry, banner or first-run experience, no XML docs unpacked, and the
- * shared packages folder of HARNESS_NUGET_PACKAGES when set (else NUGET_PACKAGES or ~/.nuget/packages as usual).
+ * shared packages folder of HARNESS_NUGET_PACKAGES when set (else NUGET_PACKAGES or ~/.nuget/packages as usual). The
+ * reporter variables of the developer's shell (RP_*, REPORTPORTAL_*, QASE_*, ALLURE_*, in any case, RP__Server__Url
+ * too) are dropped, so no run sends results to a real server; Snapshooter runs in strict mode, as in CI (a missing
+ * snapshot fails instead of being written).
  */
 export function dotnetEnvironment(env) {
   return {
-    ...env,
+    ...Object.fromEntries(Object.entries(env).filter(([key]) => !REPORTER_VARIABLE.test(key))),
+    SNAPSHOOTER_STRICT_MODE: 'true',
     DOTNET_CLI_TELEMETRY_OPTOUT: '1',
     DOTNET_NOLOGO: '1',
     DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
@@ -73,6 +79,23 @@ export function dotnetExitProblem(outcome, run) {
   if (outcome.code === 0) return undefined;
   const code = outcome.code === 4294967295 ? -1 : outcome.code;
   return `exit code ${code} (${run})`;
+}
+
+/**
+ * Why the ReportPortal load check failed, or undefined (plan 10e, R-C26). A smoke run with RP_ENABLED=true and no
+ * RP_SERVER_URL must stop because the extension's listener cannot build its client: exit code 1 (VSTest reports the
+ * failed run) or -1 (an aborted test host, 4294967295 on Windows), and `log` (that run's output) names the missing
+ * Server:Url from ReportPortalListener. Any other outcome (a pass, a time-out, a build or test failure) is a problem.
+ */
+export function reportPortalLoadProblem(outcome, log) {
+  if (outcome.error) return `the run with RP_ENABLED=true did not finish: ${outcome.error instanceof Error ? outcome.error.message : outcome.error}`;
+  if (outcome.code === 0) return 'ReportPortal.NUnit did not load: the smoke run with RP_ENABLED=true and no RP_SERVER_URL passed';
+  const code = outcome.code === 4294967295 ? -1 : outcome.code;
+  const missingUrl = /Property 'Server:Url' not found/.test(log) && /ReportPortalListener/.test(log);
+  if (![1, -1].includes(code) || !missingUrl) {
+    return `the run with RP_ENABLED=true and no RP_SERVER_URL failed with exit code ${code} but not because ReportPortalListener found no Server:Url`;
+  }
+  return undefined;
 }
 
 /** The JUnit XML files (`*.junit.xml`) of a results directory, sorted. */

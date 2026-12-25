@@ -1,0 +1,32 @@
+{{#if has.msDi}}
+using Microsoft.Extensions.DependencyInjection;
+using {{cs.name}}.Config;
+{{#if project.includeExamples}}
+using {{cs.name}}.Data;
+{{/if}}
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// The services of the test run (Microsoft.Extensions.DependencyInjection): one provider, built on first use, that
+/// tests ask for what they need, for example <c>Services.Get&lt;TestSettings&gt;()</c>. Register your own clients,
+/// page factories and helpers in <c>Register</c>: a singleton is shared by every test, a transient service is new on
+/// every request.
+/// </summary>
+public static class Services
+{
+    private static readonly Lazy<ServiceProvider> Provider = new(() => Register(new ServiceCollection()).BuildServiceProvider());
+
+    public static T Get<T>()
+        where T : notnull => Provider.Value.GetRequiredService<T>();
+
+    private static IServiceCollection Register(IServiceCollection services) =>
+        services
+{{#if project.includeExamples}}
+            .AddSingleton(_ => TestSettings.Current)
+            .AddTransient<UserBuilder>();
+{{else}}
+            .AddSingleton(_ => TestSettings.Current);
+{{/if}}
+}
+{{/if}}

@@ -192,7 +192,11 @@
 //   and a full run, each with the JUnit logger into <out>/<combo>.<run>/. The executed tests are counted from those
 //   reports (an empty `<testsuites />` counts 0); any non-zero exit code (-1 included) FAILs, and so does a smoke run of 0
 //   tests unless `smokeTestsMax: 0` allows it (a project without examples). With Allure chosen, the full run must leave
-//   allure-results when it executed tests. Environment: ENV=dev, PW_CHANNEL as for TypeScript combos (Playwright's chromium with that channel).
+//   allure-results when it executed tests. With ReportPortal chosen, a smoke run with RP_ENABLED=true and no
+//   RP_SERVER_URL must fail with exit code 1 or -1 and the missing Server:Url in its log (the extension loaded; plan
+//   10e, R-C26).
+//   Environment: ENV=dev, PW_CHANNEL as for TypeScript combos (Playwright's chromium with that channel), no RP_*, REPORTPORTAL_*,
+//   QASE_* or ALLURE_* variable of the shell, SNAPSHOOTER_STRICT_MODE=true.
 //   Firefox and WebKit of the browsers step run a further smoke run each, after the project's `playwright.ps1 install`
 //   (pwsh; into HARNESS_PLAYWRIGHT_BROWSERS when set), only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1; a
 //   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
@@ -216,7 +220,7 @@ import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
   csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpGatedCategories, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
-  downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
+  downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, reportPortalLoadProblem, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
@@ -1580,6 +1584,22 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');
     }
+  }
+  if ((selection.choices?.reports ?? []).includes('reportportal')) {
+    // Plan 10e, R-C26: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
+    // without a server URL it stops the run, while the runs above (ReportPortal.json "enabled": false) passed. Only
+    // that failure counts: the run's own part of the log must name the missing Server:Url.
+    // env has no RP_* variable (dotnetEnvironment): only RP_ENABLED is set.
+    const rpEnv = { ...env, RP_ENABLED: 'true' };
+    const resultsDir = join(OUT_DIR, `${name}.reportportal`);
+    rmSync(resultsDir, { recursive: true, force: true });
+    const args = dotnetTestArgs({ filter: smokeFilter, resultsDir, settings: mainSettings });
+    const logStart = statSync(logPath).size;
+    const loaded = await runLogged(sdk.dotnet, args, { cwd: projectDir, env: rpEnv }, logPath);
+    const rpLog = readFileSync(logPath).subarray(logStart).toString('utf8');
+    const rpProblem = reportPortalLoadProblem(loaded, rpLog);
+    if (rpProblem) return fail(rpProblem);
+    counts.push('ReportPortal extension loads');
   }
   const downloads = csharpBrowserRuns(selection.choices);
   if (downloads.length > 0 && selenium) {

@@ -437,7 +437,6 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
     expect(withExamples.filter((p) => /\/Pages\/.+\.cs$/.test(p)).length).toBeGreaterThan(1);
   });
 });
-
 describe('runners, Selenium, multi and CI (plan 10b)', () => {
   it('runs xUnit v3 on VSTest with xRetry and MaxParallelThreads, and MSTest from its own packages with class-level parallelism', () => {
     const xunit = gen(combo('cs-xunit-playwright-single'));
@@ -842,5 +841,49 @@ describe('infrastructure (plan 10h)', () => {
     const selenium = gen(combo('cs-infra-selenium-xunit-single'));
     expect(text(selenium, 'README.md')).not.toContain('BROWSERSTACK_BROWSER');
     expect(text(selenium, '.env.example')).not.toContain('TESTMU_BROWSER');
+  });
+});
+
+describe('reports, test management and snapshots (plan 10e)', () => {
+  const ci = '.github/workflows/tests.yml';
+
+  it('copies the ReportPortal NUnit extension where NUnit Engine finds it (#100) and keeps ReportPortal off by default', () => {
+    const tree = gen(combo('cs-reportportal-single'));
+    const { testsDir } = csLayoutOf(resolveCs(combo('cs-reportportal-single')));
+    expect(text(tree, 'Directory.Build.targets')).toContain('DestinationFolder="$(TargetDir)NUnit.Extension.ReportPortal/tools/$(TargetFramework)/"');
+    expect(JSON.parse(text(tree, `${testsDir}/ReportPortal.json`))).toMatchObject({ enabled: false });
+    expect(text(tree, ci)).toMatch(/RP_ENABLED: .*secrets\.RP_API_KEY != '' && 'true' \|\| 'false'/);
+    const defaults = gen(combo('cs-defaults-single'));
+    expect(defaults.has('Directory.Build.targets')).toBe(false);
+    expect([...defaults.keys()].some((p) => p.endsWith('/ReportPortal.json'))).toBe(false);
+    expect(text(defaults, ci)).not.toContain('RP_');
+  });
+
+  it('links an example test to its case and uploads the JUnit report only for Xray, Zephyr Scale and TestRail', () => {
+    const cases = [
+      ['cs-tms-xray-single', 'XrayLinkTests', 'Import the results into Xray'],
+      ['cs-tms-zephyr-scale-single', 'ZephyrScaleLinkTests', 'Send the results to Zephyr Scale'],
+      ['cs-tms-testrail-single', 'TestRailLinkTests', 'Send the results to TestRail'],
+      ['cs-tms-qase-single', 'QaseLinkTests', undefined],
+      ['cs-tms-allure-testops-single', undefined, undefined],
+      ['cs-tms-azure-test-plans-single', undefined, undefined],
+    ] as const;
+    for (const [name, testClass, step] of cases) {
+      const tree = gen(combo(name));
+      const tmsTests = [...tree.keys()].filter((p) => p.includes('/Tests/Tms/')).map((p) => p.replace(/^.*\/(\w+)\.cs$/, '$1'));
+      expect(tmsTests, name).toEqual(testClass === undefined ? [] : [testClass]);
+      const workflow = tree.has(ci) ? text(tree, ci) : '';
+      expect(workflow.includes('  tms-upload:'), name).toBe(step !== undefined);
+      if (step !== undefined) expect(workflow, name).toContain(`- name: ${step}`);
+    }
+    expect(text(gen(combo('cs-tms-allure-testops-single')), ci)).toContain('allurectl watch -- "$@"');
+    expect(text(gen(combo('cs-tms-qase-single')), ci)).toMatch(/QASE_MODE: .*'testops' \|\| 'off'/);
+    expect(text(gen(combo('cs-tms-azure-test-plans-single')), 'README.md')).toContain('PublishTestResults@2');
+  });
+
+  it('takes snapshots with Snapshooter, never with Verify (OSMF EULA, D-22)', () => {
+    const ids = packageVersions(text(gen(combo('cs-shouldly-snapshot-single')), 'Directory.Packages.props')).map((p) => p.id);
+    expect(ids).toContain('Snapshooter.NUnit');
+    expect(ids.some((id) => /^Verify(\.|$)/.test(id))).toBe(false);
   });
 });

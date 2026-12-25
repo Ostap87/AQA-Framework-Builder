@@ -38,6 +38,8 @@ import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
 import { csCiOf } from './ci.ts';
 import type { CsCi } from './ci.ts';
+import { reportToolsOf } from '../shared/report-tools.ts';
+import type { ReportTools } from '../shared/report-tools.ts';
 
 /** The template folder every C# project starts from. */
 export const CS_CORE_FOLDER = 'core';
@@ -220,6 +222,8 @@ export interface CsFacts extends CsLayout {
   cloudBrowsers: boolean;
   /** The values of CLOUD_BROWSER: the chosen farms. */
   clouds: string[];
+  /** The command-line tools of the README and the workflow (allure3, allurectl, trcli; plan 10e). */
+  tools: ReportTools;
 }
 
 /** A built-in pattern: a `default` of the patterns step. */
@@ -455,6 +459,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     remotePlaywright: has['playwright'] === true && (has['playwright-server'] === true || cloudBrowsers),
     cloudBrowsers,
     clouds,
+    tools: reportToolsOf(resolved),
   };
 }
 

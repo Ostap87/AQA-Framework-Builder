@@ -920,6 +920,9 @@ describe('validateCatalog', () => {
       ]);
       const denied = option({ id: 'fa', step: 'quality', default: false, versions: nuget([{ id: 'fluentassertions', version: '8.0.0' }]) });
       expect(messages('csharp', nunit, denied)).toEqual([[expect.stringMatching(/^NuGet package fluentassertions is not allowed: /), '/versions/0/nuget/0/id']]);
+      // An MIT wrapper of a denied core is denied by its own id (Verify, plan 10e, D-22).
+      const verify = option({ id: 'snap', step: 'quality', default: false, versions: nuget([{ id: 'Verify.NUnit', version: '31.0.0' }]) });
+      expect(messages('csharp', nunit, verify)).toEqual([[expect.stringMatching(/^NuGet package Verify\.NUnit is not allowed: Open Source Maintenance Fee EULA \(use Snapshooter\)/), '/versions/0/nuget/0/id']]);
       const beta = option({ id: 'nunit', default: true, versions: nuget([{ id: 'NUnit', version: '5.1.0-beta.1' }]) });
       expect(messages('csharp', beta).map(([m]) => m)).toContain(
         'NuGet package NUnit has the version 5.1.0-beta.1; a C# option pins a stable release (major.minor.patch, no prerelease)',

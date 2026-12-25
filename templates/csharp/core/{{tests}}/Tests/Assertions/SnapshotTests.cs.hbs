@@ -1,0 +1,34 @@
+{{#if (and has.snapshot project.includeExamples)}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using {{cs.name}}.Data;
+using Snapshooter.NUnit;
+
+namespace {{cs.name}}.Tests.Assertions;
+
+/// <summary>
+/// Snapshot tests (Snapshooter): <c>Snapshot.Match(actual)</c> compares the object, serialised to JSON, with the
+/// approved file __snapshots__/&lt;Class&gt;.&lt;Method&gt;.snap next to this class. A missing snapshot is written on the
+/// first run; a changed one fails the test and writes the new version to __snapshots__/__mismatch__/ for review.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class SnapshotTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void UserMatchesItsSnapshot()
+    {
+        var user = new User { Id = 1, Username = "alice", Email = "alice@example.com", Password = "Secret-alice-1" };
+
+        // The snapshot file is committed: match a projection without the password, and keep secrets and values that
+        // change on every run (times, generated ids) out of a snapshot.
+        Snapshot.Match(new { user.Id, user.Username, user.Email });
+    }
+}
+{{/if}}

@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Text.Json;
 using {{cs.name}}.Data;
-{{#if has.serilog}}
+{{#if has.logging}}
 using {{cs.name}}.Support;
 using Microsoft.Extensions.Logging;
 {{/if}}
@@ -16,7 +16,7 @@ namespace {{cs.name}}.Api;
 /// </summary>
 public sealed class PlaywrightUsersClient(IAPIRequestContext request)
 {
-{{#if has.serilog}}
+{{#if has.logging}}
     private static readonly ILogger Log = Logging.For<PlaywrightUsersClient>();
 {{/if}}
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -24,7 +24,7 @@ public sealed class PlaywrightUsersClient(IAPIRequestContext request)
     public Task<IAPIResponse> GetUserAsync(int id)
     {
         var resource = $"api/users/{id.ToString(CultureInfo.InvariantCulture)}";
-{{#if has.serilog}}
+{{#if has.logging}}
         Log.SendingRequest("GET", resource);
 {{/if}}
         return request.GetAsync(resource);
@@ -32,7 +32,7 @@ public sealed class PlaywrightUsersClient(IAPIRequestContext request)
 
     public Task<IAPIResponse> CreateUserAsync(User user)
     {
-{{#if has.serilog}}
+{{#if has.logging}}
         Log.SendingRequest("POST", "api/users");
 {{/if}}
         return request.PostAsync("api/users", new() { DataObject = user });
