@@ -21,6 +21,33 @@ public final class Config {
         return ConfigLoader.get("api.base.url");
     }
 
+{{#if has.httpApi}}
+    /**
+     * Seconds an API client waits for a connection ({@code api.connect.timeout.seconds}, environment variable
+     * {@code API_CONNECT_TIMEOUT_SECONDS}; 10 by default).
+     */
+    public static int apiConnectTimeoutSeconds() {
+        return positiveSeconds("api.connect.timeout.seconds", 10);
+    }
+
+    /**
+     * Seconds an API client waits for the server to answer ({@code api.read.timeout.seconds}, environment variable
+     * {@code API_READ_TIMEOUT_SECONDS}; 30 by default).
+     */
+    public static int apiReadTimeoutSeconds() {
+        return positiveSeconds("api.read.timeout.seconds", 30);
+    }
+
+    /** A timeout in seconds; zero is refused, because some HTTP clients read it as "wait for ever". */
+    private static int positiveSeconds(String key, int defaultValue) {
+        int seconds = ConfigLoader.getInt(key, defaultValue);
+        if (seconds < 1) {
+            throw new IllegalStateException("Configuration value '" + key + "' must be at least 1 second: " + seconds);
+        }
+        return seconds;
+    }
+
+{{/if}}
 {{#if project.includeExamples}}
     /**
      * {@code true} (default): the example page objects open the embedded demo SUT and {@code ApiClient.create()} calls

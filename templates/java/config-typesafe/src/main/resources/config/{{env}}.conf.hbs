@@ -28,6 +28,11 @@ browser.name = "{{defaultBrowser}}"
 {{/if}}
 browser.headless = true
 timeout.seconds = 10
+{{#if has.httpApi}}
+# API clients: seconds to wait for the connection and for the answer of the server (at least 1).
+api.connect.timeout.seconds = 10
+api.read.timeout.seconds = 30
+{{/if}}
 {{#if has.playwright}}
 # Playwright trace and video: off, on (every test) or retain-on-failure (only failed tests; the default).
 playwright.trace = "retain-on-failure"

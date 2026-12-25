@@ -56,7 +56,8 @@ public class UserLifecycleTest extends BaseTest {
 class UserLifecycleTest extends BaseTest {
 {{/if}}
 
-    private static final HttpClient HTTP = HttpClient.newHttpClient();
+    private static final HttpClient HTTP =
+            HttpClient.newBuilder().connectTimeout(ApiTarget.connectTimeout()).build();
     private static volatile String createdUserId;
 
     // One registry per test instance: TestNG creates every instance on the main thread, so forCurrentThread() here would share one
@@ -165,6 +166,7 @@ class UserLifecycleTest extends BaseTest {
 
     private static HttpResponse<String> createUser(String id) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users"))
+                .timeout(ApiTarget.readTimeout())
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"id\": \"" + id + "\"}"))
                 .build();
@@ -172,7 +174,10 @@ class UserLifecycleTest extends BaseTest {
     }
 
     private static void deleteUser(String id) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users/" + id)).DELETE().build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users/" + id))
+                .timeout(ApiTarget.readTimeout())
+                .DELETE()
+                .build();
         int status = HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
         if (status != 204) {
             throw new IllegalStateException("DELETE /api/users/" + id + " returned " + status);

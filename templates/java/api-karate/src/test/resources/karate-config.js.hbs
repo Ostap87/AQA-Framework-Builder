@@ -1,0 +1,43 @@
+// Karate runs this file before every scenario: the settings below apply to every feature.
+function fn() {
+  // The runner passes the timeouts of api.connect.timeout.seconds and api.read.timeout.seconds, in milliseconds.
+  karate.configure('connectTimeout', parseInt(karate.properties['connectTimeout'] || '10000'));
+  karate.configure('readTimeout', parseInt(karate.properties['readTimeout'] || '30000'));
+  // Credentials stay out of the log and the HTML report. Add the credential headers and fields of your API here.
+  // Not masked: the URL with its query, print and karate.log, and the message of a failed step.
+  karate.configure('logging', {
+    mask: {
+      headers: [
+        'Authorization',
+        'Proxy-Authorization',
+        'Cookie',
+        'Set-Cookie',
+        'X-API-Key',
+        'Api-Key',
+        'X-Auth-Token',
+        'X-Access-Token',
+        'X-CSRF-Token',
+        'X-XSRF-Token',
+        'X-Amz-Security-Token',
+        'X-Goog-Api-Key',
+        'X-Vault-Token',
+        'Private-Token',
+        'Ocp-Apim-Subscription-Key'
+      ],
+      // JSON bodies.
+      jsonPaths: [
+        '$..access_token',
+        '$..refresh_token',
+        '$..id_token',
+        '$..client_secret',
+        '$..password'
+      ],
+      // Form bodies, and a bearer token anywhere in a body or another header.
+      patterns: [
+        { regex: '(?i)\\b(access_token|refresh_token|id_token|client_secret|client_assertion|password)=[^&\\s]+', replacement: '$1=***' },
+        { regex: '(?i)\\bbearer\\s+[a-z0-9._~+/-]{8,}=*', replacement: 'Bearer ***' }
+      ]
+    }
+  });
+  return {};
+}

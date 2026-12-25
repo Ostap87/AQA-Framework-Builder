@@ -11,6 +11,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -20,13 +21,18 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
  * Gets OAuth 2.0 / OpenID Connect access tokens for the tests from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token
- * until {@value #SKEW_SECONDS} seconds before it expires.
+ * until {@value #SKEW_SECONDS} seconds before it expires, or half its lifetime when that is shorter. One client can be
+ * shared by parallel tests: while one of them gets a token, the others wait for it.
  *
  * <p>The token endpoint comes from {@code auth.token.url}, or from the discovery document of {@code auth.issuer}
  * ({@code <issuer>/.well-known/openid-configuration}). With {@code auth.username} set it uses the password grant
@@ -42,7 +48,9 @@ import java.util.stream.Collectors;
  * be https, even to a loopback host.
  * The issuer of the discovery document must be the configured one (OpenID Connect Discovery 1.0, section 4.3).
  * Redirects are not followed, and a token is cached for {@value #MAX_LIFETIME_SECONDS} seconds at most, whatever
- * {@code expires_in} says.
+ * {@code expires_in} says. The response must be of the token type {@code Bearer}. A placeholder left in a setting
+ * ({@code <tenant-id>}, {@code ${AUTH_CLIENT_SECRET}}, {@code $(AUTH_CLIENT_SECRET)}) stops the client before any request;
+ * the error names the setting, never its value.
  *
  * <pre>{@code
  * given().header("Authorization", AuthClient.shared().authorizationHeader())...
@@ -50,7 +58,7 @@ import java.util.stream.Collectors;
  */
 public final class AuthClient {
 
-    /** Seconds before the expiry at which a cached token is renewed. */
+    /** Seconds before the expiry at which a cached token is renewed (half the lifetime of a token that lives shorter than twice that). */
     public static final long SKEW_SECONDS = 30;
 
     /** The longest time a token is cached, one day, whatever its {@code expires_in} says. */
@@ -58,6 +66,11 @@ public final class AuthClient {
 
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "::1");
     private static final Pattern SCHEME = Pattern.compile("^([A-Za-z][A-Za-z0-9+.-]*)://");
+    // What the examples and an unset CI variable leave in a setting: <tenant-id> (also URL-encoded), ${NAME}, $(NAME).
+    private static final Pattern PLACEHOLDER =
+        Pattern.compile("<[^<>]+>|%3C.+?%3E|\\$\\{[^{}]+}|\\$\\([^()]+\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TOKEN_TYPE_NAME = Pattern.compile("[A-Za-z][A-Za-z_-]{0,15}");
+    private static final Duration TIMEOUT = Duration.ofSeconds(30);
     private static final Pattern QUERY_OR_FRAGMENT = Pattern.compile("[?#]");
 
     private static AuthClient shared;
@@ -67,7 +80,7 @@ public final class AuthClient {
     private final Clock clock;
     private String tokenEndpoint;
     private String token;
-    private Instant expiresAt = Instant.MIN;
+    private Instant renewAt = Instant.MIN;
 
     public AuthClient(Settings settings) {
         this(settings, Clock.systemUTC());
@@ -91,9 +104,9 @@ public final class AuthClient {
         return shared;
     }
 
-    /** A valid access token: the cached one, or a new one when it expires within {@value #SKEW_SECONDS} seconds. */
+    /** A valid access token: the cached one, or a new one when it is about to expire (see {@link #SKEW_SECONDS}). */
     public synchronized String accessToken() {
-        if (token == null || !clock.instant().plusSeconds(SKEW_SECONDS).isBefore(expiresAt)) {
+        if (token == null || !clock.instant().isBefore(renewAt)) {
             requestToken();
         }
         return token;
@@ -104,10 +117,20 @@ public final class AuthClient {
         return "Bearer " + accessToken();
     }
 
-    /** Forgets the cached token, for example after the API answered 401. */
+    /** Forgets the cached token. In parallel tests use {@link #invalidate(String)}. */
     public synchronized void invalidate() {
         token = null;
-        expiresAt = Instant.MIN;
+        renewAt = Instant.MIN;
+    }
+
+    /**
+     * Forgets the cached token if it is still {@code rejected}, the one the API answered 401 to: a new token that
+     * another test already got stays.
+     */
+    public synchronized void invalidate(String rejected) {
+        if (rejected != null && rejected.equals(token)) {
+            invalidate();
+        }
     }
 
     /** The token endpoint: {@code auth.token.url}, or the {@code token_endpoint} of the discovery document. */
@@ -150,6 +173,7 @@ public final class AuthClient {
     }
 
     private void requestToken() {
+        settings.checkPlaceholders();
         Map<String, String> form = new LinkedHashMap<>();
         if (settings.username().isBlank()) {
             form.put("grant_type", "client_credentials");
@@ -193,9 +217,21 @@ public final class AuthClient {
         if (accessToken == null || accessToken.isBlank()) {
             throw new IllegalStateException("The token response has no access_token");
         }
+        // RFC 6749, section 7.1: a client must not use a token of a type it does not know.
+        String type = SimpleJson.string(json, "token_type");
+        if (!"bearer".equalsIgnoreCase(type)) {
+            throw new IllegalStateException("The token response has "
+                + (type == null ? "no token_type"
+                    : "the token_type " + (TOKEN_TYPE_NAME.matcher(type).matches() ? type : "(not shown)"))
+                + "; the client sends Bearer tokens only");
+        }
         long lifetime = lifetime(SimpleJson.at(json, "expires_in"));
         token = accessToken;
-        expiresAt = requestedAt.plusSeconds(lifetime);
+        Duration margin = Duration.ofSeconds(lifetime).dividedBy(2);
+        if (margin.toSeconds() >= SKEW_SECONDS) {
+            margin = Duration.ofSeconds(SKEW_SECONDS);
+        }
+        renewAt = requestedAt.plusSeconds(lifetime).minus(margin);
     }
 
     /**
@@ -244,6 +280,7 @@ public final class AuthClient {
      * issuer), with https only.
      */
     private URI checkedUrl(String url, String what, boolean query, boolean httpsOnly) {
+        checkPlaceholder(url, what);
         URI uri = plainUrl(url);
         if (uri == null) {
             // Not shown: the user info can hold a password.
@@ -270,6 +307,25 @@ public final class AuthClient {
         }
         throw new IllegalStateException(what + " (" + masked(url) + ") must be an https URL (http only to localhost,"
             + " or with AUTH_ALLOW_HTTP=true)");
+    }
+
+    /** Fails when {@code value} holds a placeholder; the message does not show the value, which can carry a secret. */
+    private static void checkPlaceholder(String value, String what) {
+        if (PLACEHOLDER.matcher(value).find()) {
+            throw new IllegalStateException(placeholderIn(what));
+        }
+    }
+
+    /** As {@link #checkPlaceholder}, when the whole value is a placeholder: a real secret may contain {@code <} or {@code $}. */
+    private static void checkSecretPlaceholder(String value, String what) {
+        if (PLACEHOLDER.matcher(value.trim()).matches()) {
+            throw new IllegalStateException(placeholderIn(what));
+        }
+    }
+
+    private static String placeholderIn(String what) {
+        return what + " still holds a placeholder, such as <tenant-id> or ${NAME}: set the real value"
+            + " (a CI variable that is not defined stays as its name)";
     }
 
     /**
@@ -334,16 +390,28 @@ public final class AuthClient {
     }
 
     private HttpResponse<String> send(HttpRequest.Builder builder) {
-        HttpRequest request = builder.timeout(Duration.ofSeconds(30)).build();
+        HttpRequest request = builder.build();
+        CompletableFuture<HttpResponse<String>> call = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
         try {
-            return http.send(request, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException e) {
-            // Not chained: the stack trace of the cause would print the message that reason() leaves out.
-            throw new IllegalStateException("The identity provider is not reachable: " + reason(e, request.uri()));
+            // For the whole response: HttpRequest.timeout ends with its headers in the JDKs up to 25, and a provider that
+            // stops inside the body would block every test that waits for the token.
+            return call.get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            throw unreachable(new HttpTimeoutException("no complete response within " + TIMEOUT.toSeconds() + " seconds"), request);
+        } catch (ExecutionException e) {
+            throw unreachable(e.getCause() instanceof IOException io ? io : new IOException(e.getCause()), request);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting for the identity provider", e);
+        } finally {
+            // Closes the connection of a call that was given up; does nothing after a response.
+            call.cancel(true);
         }
+    }
+
+    /** Without a cause: its stack trace would print the message that {@link #reason} leaves out. */
+    private static IllegalStateException unreachable(IOException e, HttpRequest request) {
+        return new IllegalStateException("The identity provider is not reachable: " + reason(e, request.uri()));
     }
 
     /**
@@ -405,6 +473,16 @@ public final class AuthClient {
         /** Whether a provider is configured: a client id and an issuer or a token URL. */
         public boolean configured() {
             return !clientId.isBlank() && !(issuer.isBlank() && tokenUrl.isBlank());
+        }
+
+        /** Fails when a setting other than the URLs still holds a placeholder. */
+        private void checkPlaceholders() {
+            checkPlaceholder(clientId, "auth.client.id (AUTH_CLIENT_ID)");
+            checkSecretPlaceholder(clientSecret, "auth.client.secret (AUTH_CLIENT_SECRET)");
+            checkPlaceholder(scope, "auth.scope (AUTH_SCOPE)");
+            checkPlaceholder(audience, "auth.audience (AUTH_AUDIENCE)");
+            checkPlaceholder(username, "auth.username (AUTH_USERNAME)");
+            checkSecretPlaceholder(password, "auth.password (AUTH_PASSWORD)");
         }
 
         /** The settings without the secret, the password, the user info and the query of the URLs, for a log or a report. */
