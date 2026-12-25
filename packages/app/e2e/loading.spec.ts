@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { buildButton, download, languageButton, openApp, stepHeading } from './helpers.ts';
+import { buildButton, download, languageButton, openApp, PY_STEP_TITLES, stepHeading } from './helpers.ts';
 
 // Plan w1: the catalog of a language is loaded when it is needed, and the page has a Content-Security-Policy.
 
@@ -25,10 +25,10 @@ test('only the chosen language is loaded: Java at first, another one on a switch
   await openApp(page);
   expect(languages).toEqual(['java']);
   await languageButton(page, 'Python').click();
-  await expect(stepHeading(page)).toHaveText('Python version');
+  await expect(stepHeading(page)).toHaveText(PY_STEP_TITLES[0]!);
   expect(languages).toEqual(['java', 'python']);
   await page.reload();
-  await expect(stepHeading(page)).toHaveText('Python version');
+  await expect(stepHeading(page)).toHaveText(PY_STEP_TITLES[0]!);
   expect(languages).toEqual(['java', 'python', 'python']);
 });
 
@@ -51,7 +51,9 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
     });
 
     test('no connection on a switch: the wizard stays as it is, Try again switches', async ({ page, context }) => {
-      await openApp(page);
+      // Not openApp: the step list is folded on a phone.
+      await page.goto('./');
+      await expect(stepHeading(page)).toHaveText('Java version');
       await context.setOffline(true);
       await languageButton(page, 'TypeScript').click();
       const notice = page.locator('.notice-region');

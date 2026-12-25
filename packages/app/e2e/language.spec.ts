@@ -150,6 +150,7 @@ test('TypeScript (plan 7b): pnpm + Chromium and Firefox; the Project step has no
 test('TypeScript (plan 7i1a): a starter sets every step, stays TypeScript, and the ZIP matches the CLI', async ({ page }) => {
   await openApp(page);
   await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
   const starters = page.getByRole('region', { name: 'Start from a preset' });
   await starters.getByRole('button', { name: 'Use Hardware QAT' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: Hardware QAT');
@@ -169,6 +170,7 @@ test('TypeScript (plan 7i1a): a starter sets every step, stays TypeScript, and t
 test('TypeScript (plan 7i1b): a domain preset pre-selects its options, the README gets Domain notes, and the ZIP matches the CLI', async ({ page }) => {
   await openApp(page);
   await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
   await expect(page.getByRole('status').first()).toContainText(
     'Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client), axe-core for Playwright, ZAP (dynamic security scan), Dependency audit (package manager and OSV-Scanner).',
@@ -337,6 +339,7 @@ test('C# (plans 10a, 10b): pick the language, step through, and the ZIP has the 
 test('Python (plan 9i): a starter sets every step, stays Python, and the ZIP matches the CLI', async ({ page }) => {
   await openApp(page);
   await picker(page).getByText('Python', { exact: true }).click();
+  await expect(languageButton(page, 'Python')).toHaveAttribute('aria-pressed', 'true');
   const starters = page.getByRole('region', { name: 'Start from a preset' });
   await starters.getByRole('button', { name: 'Use API only' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
@@ -360,6 +363,7 @@ test('Python (plan 9i): a starter sets every step, stays Python, and the ZIP mat
 test('Python (plan 9i): a domain preset pre-selects its options, the README gets Domain notes, and the ZIP matches the CLI', async ({ page }) => {
   await openApp(page);
   await picker(page).getByText('Python', { exact: true }).click();
+  await expect(languageButton(page, 'Python')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
   await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir.resources), axe-core for Playwright, ZAP (dynamic security scan), pip-audit (dependency audit).');
   await expect(languageButton(page, 'Python')).toHaveAttribute('aria-pressed', 'true');
