@@ -225,7 +225,7 @@ test('blocked localStorage: the app warns once, keeps every language and brings 
   await page.locator('label.card-label', { hasText: /^Gradle/ }).click();
   await language(page, 'TypeScript').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Switch to TypeScript' }).click();
-  await expect(language(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
+  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
   await language(page, 'Java').click();
   await navButton(page, 'Build tool').click();
   await expect(page.getByRole('radio', { name: /^Gradle/ })).toBeChecked();
