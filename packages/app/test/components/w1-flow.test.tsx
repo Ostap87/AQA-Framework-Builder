@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog, Option, Preset, Selection, Starter } from '@fb/engine';
 import { App } from '../../src/App.tsx';
-import { bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogs } from '../bundled-catalogs.ts';
 import { buildZip } from '../../src/model/build.ts';
 import { downloadBytes } from '../../src/model/download.ts';
 import type { AppState } from '../../src/model/state.ts';
@@ -113,6 +113,20 @@ describe('the download (R-U201, R-U202)', () => {
     expect(screen.queryByRole('button', { name: 'Reload the page' })).toBeNull();
   });
 
+  it.each([
+    ['done', (end: { resolve: (zip: Uint8Array<ArrayBuffer>) => void }) => end.resolve(new Uint8Array(1))],
+    ['failed', (end: { reject: (error: Error) => void }) => end.reject(new Error('old'))],
+  ])('a build that is %s after the selection has changed says nothing about the new one', async (_name, finish) => {
+    const end: { resolve: (zip: Uint8Array<ArrayBuffer>) => void; reject: (error: Error) => void } = { resolve: () => {}, reject: () => {} };
+    vi.mocked(buildZip).mockReturnValueOnce(new Promise((resolve, reject) => Object.assign(end, { resolve, reject })));
+    const { user, container } = openProject();
+    await user.click(downloadButton());
+    await user.type(screen.getByRole('textbox', { name: 'Project name' }), '2');
+    expect(status(container).textContent).not.toBe('');
+    finish(end);
+    await waitFor(() => expect(status(container).textContent).toBe(''));
+  });
+
   it('a part of the app that did not load asks for a reload, not for another selection', async () => {
     vi.mocked(buildZip).mockRejectedValueOnce(new LoadError(new TypeError('Failed to fetch')));
     const { user, container } = openProject();
@@ -163,7 +177,7 @@ describe('the programming-language switch (R-U204)', () => {
 
   it('is a group of toggle buttons: arrows do nothing, Enter switches', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     expect(within(picker()).queryAllByRole('radio')).toEqual([]);
     expect(languageButton('Java').getAttribute('aria-pressed')).toBe('true');
     languageButton('Java').focus();
@@ -180,7 +194,7 @@ describe('the programming-language switch (R-U204)', () => {
 
   it('shows how many options each language has, from its catalog, in both languages', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     const sizes = bundledCatalogs.map((c) => c.options.filter((o) => o.status !== 'hidden').length);
     const names = () => within(picker()).getAllByRole('button').map((b) => b.textContent);
     expect(names()).toEqual(bundledCatalogs.map((c, i) => `${c.title!.en} ${sizes[i]} options`));
@@ -191,7 +205,7 @@ describe('the programming-language switch (R-U204)', () => {
 
   it('the first switch keeps the tutorial', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await user.click(screen.getByRole('radio', { name: 'Tutorial in Ukrainian' }));
     await user.click(languageButton('Python'));
     // Nothing is left behind, so there is no question.

@@ -2,12 +2,13 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/App.tsx';
+import { bundledCatalogs } from '../bundled-catalogs.ts';
 import { stepNav } from './helpers.tsx';
 
 /** The wizard with the bundled (real) catalog: Approach is a catalog step, no per-step code. */
 function setup() {
   const user = userEvent.setup();
-  render(<App />);
+  render(<App catalogs={bundledCatalogs} />);
   const open = (title: string | RegExp) => user.click(within(stepNav()).getByRole('button', { name: title }));
   return { user, open };
 }

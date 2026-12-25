@@ -3,7 +3,7 @@ import { resolve, validateSelection } from '@fb/engine';
 import type { Catalog, Selection, Starter } from '@fb/engine';
 import { generate, GENERATOR_VERSION } from '@fb/generator';
 import { applyStarter, applyStarterWithDomain } from '../../src/components/StartersPanel.tsx';
-import { bundledCatalogFor } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogFor } from '../bundled-catalogs.ts';
 import { bundledTemplatesFor } from '../../src/data/template-bundle.ts';
 import { choosePreset, initialState } from '../../src/model/state.ts';
 
