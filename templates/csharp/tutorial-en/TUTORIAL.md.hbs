@@ -29,12 +29,12 @@ The example tests check the settings and the test data of the framework.
 3. Install the browser{{#if cs.browsers.matrix}}s{{/if}} (PowerShell 7 needed):
    `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}`; with an installed Microsoft Edge you
    can skip this and set `PW_CHANNEL=msedge` instead.
-4. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests: `dotnet test`.
+4. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests{{#if (or cs.dockerTests cs.cloudTests)}} but the ones that need Docker or a cloud account (see the README){{/if}}: `dotnet test`.
 {{else if cs.selenium}}
 3. Check that {{cs.browsers.title}} {{#if cs.browsers.matrix}}are{{else}}is{{/if}} installed; Selenium Manager downloads the matching driver on the first run.
-4. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests: `dotnet test`.
+4. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests{{#if (or cs.dockerTests cs.cloudTests)}} but the ones that need Docker or a cloud account (see the README){{/if}}: `dotnet test`.
 {{else}}
-3. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests: `dotnet test`.
+3. Run the smoke tests: `dotnet test --filter {{cs.attrs.smokeFilter}}`, then all tests{{#if (or cs.dockerTests cs.cloudTests)}} but the ones that need Docker or a cloud account (see the README){{/if}}: `dotnet test`.
 {{/if}}
 
 A green run ends with `Passed!` and the counts. A failed test prints its assertion message and stack trace{{#if cs.playwrightWeb}}; a failed

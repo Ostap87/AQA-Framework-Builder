@@ -400,9 +400,14 @@ cancelled test, but it has a 30-second timeout of its own.
 {{/if}}
 {{#if has.testcontainers}}
 
+{{#if project.includeExamples}}
 With Testcontainers the server tests use a throwaway Docker container per database instead of the settings, started on
 first use and removed after the run.
-They are in the `Docker` category, so `dotnet test` and the smoke tests leave them out: run them with
+{{else}}
+With Testcontainers `DbContainers.ConnectionStringAsync(provider)` starts a throwaway Docker container per database on
+first use; `DbContainers.DisposeAllAsync()` removes them after the run. Give the tests that use it `{{{cs.attrs.docker}}}`.
+{{/if}}
+{{#if project.includeExamples}}They are in{{else}}Tests of{{/if}} the `Docker` category{{#if project.includeExamples}}, so{{else}} stay out by default:{{/if}} `dotnet test` and the smoke tests leave them out: run them with
 `{{{cs.db.dockerRun}}}` on a machine with Docker (see "Docker and cloud tests").
 The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about 1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}:
 
@@ -627,7 +632,7 @@ skipped or fail there, unlike in a plain `dotnet test`.
   `REQUIRE_DOCKER=1` nightly and on manual runs when the repository or organisation variable `RUN_DOCKER_TESTS` is
   `true` (Settings > Secrets and variables > Actions > Variables).
 {{else if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.jenkins has.teamcity)}}
-- **CI**: the generated pipeline runs the smoke tests only. To run the Docker tests there, add a scheduled job on an
+- **CI**: no run of the generated pipeline includes the Docker tests. To run them there, add a scheduled job on an
   agent with a Docker engine that runs `dotnet test --filter {{cs.attrs.category}}=Docker` with `REQUIRE_DOCKER=1`.
 {{/if}}
 - **Engine**: Testcontainers takes the engine of `DOCKER_HOST` (`unix://…`, `npipe://…` or `tcp://host:2376` with

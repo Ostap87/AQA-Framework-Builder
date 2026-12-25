@@ -242,7 +242,7 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
           DOTNET_NOLOGO: '1'
           TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
-        run: dotnet test --no-build --blame-hang-timeout 10m --filter {{cs.attrs.category}}=Docker
+        run: dotnet test --no-build --blame-hang-timeout {{#if has.testcontainers}}15m{{else}}10m{{/if}} --filter {{cs.attrs.category}}=Docker
 
       - name: Upload the reports
         if: always() && steps.gate.outputs.run == 'true'

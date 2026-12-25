@@ -7,7 +7,7 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 
 - Build: `dotnet build`{{#if has.dotnetFormat}} (CI adds `-warnaserror`: a new analyzer warning fails the build){{/if}}.
 - Smoke suite, run it before you finish a change: `dotnet test --filter {{cs.attrs.smokeFilter}}`.
-- All tests: `dotnet test`; one class or test: `dotnet test --filter "FullyQualifiedName~<name>"`.
+- All tests{{#if (or cs.dockerTests cs.cloudTests)}} except the categories left out by default (README, "Docker and cloud tests"){{/if}}: `dotnet test`; one class or test: `dotnet test --filter "FullyQualifiedName~<name>"`.
 - Environments: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with the `ENV` variable (`ENV={{defaultEnv}} dotnet test --filter {{cs.attrs.smokeFilter}}`).
 {{#if cs.playwrightWeb}}
 - Browsers: after the first build `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}`, or use an installed
@@ -91,7 +91,7 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 - Test classes: `sealed`{{#if cs.mstest}}, `[TestClass]`{{/if}} (classes run in parallel), no static mutable state; every test creates
   its own data{{#if project.includeExamples}} (`new UserBuilder().Build()`){{/if}}. Test methods: `{{{cs.attrs.test}}}`{{#if cs.attrs.retry}} with `{{{cs.attrs.retry}}}`{{/if}}.
 {{/if}}
-- Suites: mark fast checks with `{{{cs.attrs.smoke}}}`; every test runs in the full suite.
+- Suites: mark fast checks with `{{{cs.attrs.smoke}}}`; every test runs in the full suite{{#if (or cs.dockerTests cs.cloudTests)}} except those of the categories left out by default{{/if}}.
 - Configuration: read values through `TestSettings.Current`; never read environment variables elsewhere or hard-code
   URLs. Secrets come from {{#if has.msConfiguration}}user secrets or {{/if}}environment variables{{#if has.dotnetenv}} (or the git-ignored `.env`){{/if}}, never from files in the repository.
 - Dependencies: add a package with its exact version to `Directory.Packages.props` and a `PackageReference` without a

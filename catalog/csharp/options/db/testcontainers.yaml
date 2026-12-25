@@ -4,11 +4,11 @@ name: Testcontainers
 summary:
   en: >-
     Testcontainers 4.17.0, a throwaway Docker container of each chosen database for the tests, on 127.0.0.1 with a
-    random password. The container tests are in the Docker category: dotnet test --filter Category=Docker (TestCategory=Docker with MSTest) runs them;
+    random password (Valkey: none). The container tests are in the Docker category: dotnet test --filter Category=Docker (TestCategory=Docker with MSTest) runs them;
     the default run, the smoke tests and the full run of the generated CI leave them out.
   uk: >-
     Testcontainers 4.17.0 — одноразовий Docker-контейнер кожної обраної БД для тестів, на 127.0.0.1 з випадковим
-    паролем. Контейнерні тести мають категорію Docker: їх запускає dotnet test --filter Category=Docker (TestCategory=Docker з MSTest); звичайний
+    паролем (Valkey — без пароля). Контейнерні тести мають категорію Docker: їх запускає dotnet test --filter Category=Docker (TestCategory=Docker з MSTest); звичайний
     запуск, smoke-тести та повний запуск згенерованого CI їх не зачіпають.
 details:
   en: >-
