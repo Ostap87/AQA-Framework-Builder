@@ -794,8 +794,10 @@ describe('databases (plan 10d)', () => {
     }
     for (const structure of ['single', 'multi'] as const) {
       const tree = withDocker(['ado-net', 'postgresql', 'testcontainers'], structure);
-      const file = /\{64\}' (\S+) \| sort/.exec(text(tree, '.github/workflows/tests.yml'))?.[1];
+      const file = /\{64\}' (\S+) \| sort -u\)/.exec(text(tree, '.github/workflows/tests.yml'))?.[1];
       expect(file, structure).toMatch(/\/Db\/DbContainers\.cs$/);
+      // Longer than the start limit of a container (10 minutes), so the TimeoutException comes first.
+      expect(text(tree, '.github/workflows/tests.yml'), structure).toContain('--blame-hang-timeout 15m --filter Category=Docker');
       expect(text(tree, file!).match(/[^"]+@sha256:[0-9a-f]{64}/g), structure).toHaveLength(1);
     }
   });

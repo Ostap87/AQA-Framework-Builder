@@ -442,7 +442,8 @@ The environment variables of the containers:
   Docker host the tests reach; `0.0.0.0` opens the databases to the whole network of the Docker host.{{#if cs.infraDockerTests}} The other
   Docker tests publish their ports on this address too.{{/if}}
 - `TESTCONTAINERS_START_TIMEOUT_MINUTES`: how long a container may take to pull its image and start (default `10`);
-  past it the tests that need it fail instead of hanging. Removing a container gets a minute, and Ryuk removes what is
+  past it the tests that need it fail instead of hanging.{{#if has.githubActions}} The `docker` job of the CI stops a test run without progress
+  after 15 minutes (`--blame-hang-timeout`): raise that limit too for a longer start.{{/if}} Removing a container gets a minute, and Ryuk removes what is
   left when the run ends.
 {{/if}}
 {{/if}}
@@ -569,6 +570,11 @@ clone, run that command once. Without gitleaks on the PATH the hook warns and le
 
 `Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` runs the
 smoke tests in it (the reports land in `./TestResults`). The demo application runs inside the container.
+{{#if (or cs.db.sql has.mongodb has.redis)}}
+The database tests are not smoke tests: `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests dotnet test --no-build` runs them too, against the
+databases of the `TEST_*` variables of your shell (see "Databases"). `localhost` is the container itself there: name the
+host of the database.
+{{/if}}
 {{#if has.playwrightServer}}
 `{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright` starts the Playwright server of the project on `127.0.0.1:3000` (see "Remote and cloud
 browsers"); `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` stops and removes it.

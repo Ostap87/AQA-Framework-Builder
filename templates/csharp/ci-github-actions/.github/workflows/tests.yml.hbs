@@ -224,12 +224,17 @@ jobs:
 
 {{#if has.testcontainers}}
       # The database images (up to 1.5 GB each) are pulled here, so a slow pull does not use up the start limit of a
-      # container (TESTCONTAINERS_START_TIMEOUT_MINUTES) or the hang limit of the test run.
+      # container (TESTCONTAINERS_START_TIMEOUT_MINUTES) or the hang limit of the test run. An image that cannot be pulled
+      # here (a registry mirror, a moved file) is a warning: the tests then pull it themselves.
       - name: Pull the database images
         if: steps.gate.outputs.run == 'true'
         run: |
-          grep -oE '[^"]+@sha256:[0-9a-f]{64}' {{cs.db.containersFile}} | sort -u | while read -r image; do
-            docker pull --quiet "$image" || exit 1
+          images=$(grep -oE '[^"]+@sha256:[0-9a-f]{64}' {{cs.db.containersFile}} | sort -u) || true
+          if [ -z "$images" ]; then
+            echo '::warning title=Database images::No image with a digest in {{cs.db.containersFile}}: nothing is pulled ahead.'
+          fi
+          for image in $images; do
+            docker pull --quiet "$image" || echo "::warning title=Database images::$image was not pulled ahead."
           done
 
 {{/if}}
