@@ -11,8 +11,11 @@ export const CSHARP_EXPECT_KEYS = [
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'dockerTests'];
 const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container', 'docker'];
 
-/** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
-export function csharpExpectProblems(expect) {
+/**
+ * Problems with the `expect` block of a C# combo; empty when it is absent or valid. The `choices` of the combo make
+ * `dockerTests` required with Testcontainers.
+ */
+export function csharpExpectProblems(expect, choices = undefined) {
   if (expect === undefined) return [];
   if (typeof expect !== 'object' || expect === null || Array.isArray(expect)) return ['"expect" must be an object'];
   const problems = Object.keys(expect)
@@ -26,6 +29,9 @@ export function csharpExpectProblems(expect) {
   }
   // The Docker run counts exactly with `dockerTests` (10d-int expert), else it needs one test (plan 10h).
   if ('dockerTests' in expect && expect.docker !== true) problems.push('"expect.dockerTests" needs "expect.docker": true');
+  if (expect.docker === true && !('dockerTests' in expect) && (choices?.db ?? []).includes('testcontainers')) {
+    problems.push('"expect.docker" needs the exact count "expect.dockerTests" with testcontainers');
+  }
   return problems;
 }
 
@@ -156,7 +162,7 @@ export function csharpGatedCategories(props) {
 }
 
 /**
- * The `dotnet test --filter` of the full run (R-C256, R-C275), the one of the generated CI: with Testcontainers the Docker
+ * The `dotnet test --filter` of the full run (R-C256, R-C277), the one of the generated CI: with Testcontainers the Docker
  * category is left out by name when it is the only gated one (`gated`: csharpGatedCategories). Undefined otherwise: the
  * filter of Directory.Build.props holds.
  */

@@ -70,7 +70,11 @@ describe('harness/csharp-combo.mjs', () => {
 
   it('takes the exact count of the Docker run only with docker (10d-int expert)', () => {
     expect(csharpExpectProblems({ docker: true, dockerTests: 0 })).toEqual([]);
-    expect(csharpExpectProblems({ docker: true })).toEqual([]);
+    expect(csharpExpectProblems({ docker: true }, { infrastructure: ['keycloak'] })).toEqual([]);
+    expect(csharpExpectProblems({ docker: true }, { db: ['postgresql', 'testcontainers'] })).toEqual([
+      '"expect.docker" needs the exact count "expect.dockerTests" with testcontainers',
+    ]);
+    expect(csharpExpectProblems({ docker: true, dockerTests: 4 }, { db: ['postgresql', 'testcontainers'] })).toEqual([]);
     expect(csharpExpectProblems({ dockerTests: 3 })).toEqual(['"expect.dockerTests" needs "expect.docker": true']);
     expect(csharpExpectProblems({ docker: true, dockerTests: 1.5 })).toEqual(['"expect.dockerTests" must be a non-negative integer']);
   });

@@ -37,10 +37,11 @@ public sealed class DbContainersTests
     public async Task PublishesThePortsOnTheBindAddressOnly()
     {
         var addresses = new List<string>();
-        using var docker = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
         foreach (var provider in Providers)
         {
             var container = await DockerRuntime.StartAsync(() => DbContainers.ContainerAsync(provider{{{cs.ctArg}}}), reason => {{cs.attrs.skip}}(reason));
+            // After the start: without a Docker engine there is no endpoint, and the start skips or fails the test.
+            using var docker = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
             var inspection = await docker.Containers.InspectContainerAsync(container.Id{{{cs.ctArg}}});
             foreach (var bindings in inspection.NetworkSettings?.Ports?.Values ?? [])
             {

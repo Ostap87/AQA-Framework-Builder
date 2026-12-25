@@ -487,6 +487,9 @@ describe('databases (plan 10d)', () => {
           expect(content, `${name} ${path}`).not.toMatch(/\bExplicit\b|DockerRun\b|RUN_DOCKER_TESTS/);
           // A machine without an engine skips them, a CI agent fails them (DockerRuntime).
           expect(content, `${name} ${path}`).toContain('DockerRuntime.StartAsync(');
+          // The endpoint of the engine is null without one, so nothing may read it before the start that skips the test.
+          const endpoint = content.indexOf('DockerEndpointAuthConfig');
+          if (endpoint >= 0) expect(endpoint, `${name} ${path}`).toBeGreaterThan(content.indexOf('DockerRuntime.StartAsync('));
         }
       }
     }
@@ -774,6 +777,31 @@ describe('databases (plan 10d)', () => {
     const props = text(gen(combo('cs-db-mariadb-mssql-dapper-dbup-tc-single')), 'Directory.Packages.props');
     expect(props).toMatch(/GHSA-jhxf-6qff-p2jg[^]*-->\n {4}<PackageVersion Include="Microsoft\.Bcl\.Cryptography"/);
     expect(text(gen(combo('cs-db-postgresql-ado-configured-single')), 'Directory.Packages.props')).not.toContain('<!-- A transitive pin');
+  });
+
+  it('passes the database settings through compose.yaml and pulls the images of DbContainers.cs in the docker job', () => {
+    const base = combo('cs-db-infra-docker-cloud-xunit-single');
+    const withDocker = (db: string[], structure: 'single' | 'multi' = 'single'): FileTree =>
+      gen({ ...base, structure, choices: { ...base.choices, web: ['playwright'], db, infrastructure: ['docker'] } });
+    const databaseKeys = (content: string): string[] =>
+      [...content.matchAll(/^(?:# | +- )(TEST_(?:DB|MONGO|REDIS)[A-Z]+)=?$/gm)].map((m) => m[1]!);
+    for (const db of [['ado-net', 'postgresql'], ['mongodb'], ['redis'], ['dapper', 'sqlite', 'mongodb', 'redis'], []]) {
+      const tree = withDocker(db);
+      const keys = databaseKeys(text(tree, 'compose.yaml'));
+      expect(keys, db.join()).toEqual(databaseKeys(text(tree, '.env.example')));
+      expect(keys.length > 0, db.join()).toBe(db.length > 0);
+      expect(text(tree, '.github/workflows/tests.yml'), db.join()).not.toContain('Pull the database images');
+    }
+    for (const structure of ['single', 'multi'] as const) {
+      const tree = withDocker(['ado-net', 'postgresql', 'testcontainers'], structure);
+      const file = /\{64\}' (\S+) \| sort/.exec(text(tree, '.github/workflows/tests.yml'))?.[1];
+      expect(file, structure).toMatch(/\/Db\/DbContainers\.cs$/);
+      expect(text(tree, file!).match(/[^"]+@sha256:[0-9a-f]{64}/g), structure).toHaveLength(1);
+    }
+  });
+
+  it('does not repeat a name of CS_RESERVED_NAMES among the database names', () => {
+    expect([...CS_DB_RESERVED_NAMES].filter((name) => CS_RESERVED_NAMES.has(name))).toEqual([]);
   });
 
   it('reserves the database names for the root namespace only with a db option (QA 10d L-6)', () => {

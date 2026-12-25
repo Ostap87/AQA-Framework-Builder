@@ -1450,7 +1450,7 @@ function dotnetSdkFor(projectDir, env) {
 /** Runs a C# combo (plan 10a, section 5.3; see the header). */
 async function runCsharpCombo(name) {
   const { selection, expect } = readCombo(join(COMBOS_DIR, `${name}.json`));
-  const problems = csharpExpectProblems(expect);
+  const problems = csharpExpectProblems(expect, selection.choices);
   if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
   if (selection.project?.artifactId !== name) {
     return { result: 'FAIL', note: `project.artifactId must equal the combo name "${name}"` };

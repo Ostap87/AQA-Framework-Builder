@@ -608,7 +608,7 @@ skipped or fail there, unlike in a plain `dotnet test`.
   `TESTCONTAINERS_RYUK_DISABLED=true` or put `ryuk.disabled=true` in `~/.testcontainers.properties`; the tests still
   remove their containers, and the ones a crash leaves behind go with
   `docker rm -f $(docker ps -aq --filter label=org.testcontainers=true)`.
-- **Images**: the first run pulls them from Docker Hub{{#if has.keycloak}} (Keycloak from quay.io){{/if}}. Behind a mirror or a proxy
+- **Images**: the first run pulls them from Docker Hub{{#if has.keycloak}} (Keycloak from quay.io){{/if}}{{#if has.testcontainersMssql}} (SQL Server from mcr.microsoft.com){{/if}}. Behind a mirror or a proxy
   registry, set `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` (for example `registry.example.com/dockerhub/`): it goes before
   every Docker Hub image.
 - **Ports**: every port of the test containers is published on `127.0.0.1` only. With an engine on another machine

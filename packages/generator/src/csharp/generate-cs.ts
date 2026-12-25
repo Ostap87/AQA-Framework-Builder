@@ -248,7 +248,7 @@ export interface CsDb {
   /** The README marks these images: their server is not under an OSI-approved licence. */
   nonOsiImages: CsDbImage[];
   /**
-   * The `dotnet test --filter` of the full run of the generated CI with Testcontainers (R-C265, R-C275): the Docker
+   * The `dotnet test --filter` of the full run of the generated CI with Testcontainers (R-C265, R-C277): the Docker
    * category left out by name (`TestCategory!=Docker` with MSTest), the same as `gatedFilter`. Empty without
    * Testcontainers, and with Cloud tests too: a filter of the command line replaces the one of Directory.Build.props,
    * which leaves both categories out.
@@ -259,6 +259,8 @@ export interface CsDb {
    * project's [AssemblyCleanup] removes the containers (R-C267).
    */
   hooksFile: string;
+  /** `Db/DbContainers.cs` of the project: the docker job of the CI reads the images to pull from it. */
+  containersFile: string;
   /**
    * The command of the Docker run (R-C100, R-C274): the tests of the category `Docker`, which Directory.Build.props
    * leaves out of a run without a filter.
@@ -281,7 +283,11 @@ const DB_ACCESS_TITLES: Record<string, string> = {
   'ef-core': 'Entity Framework Core',
 };
 
-export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs, apiTestsDir: string, gated: readonly string[]): CsDb {
+/** The database step brings Docker tests (`taggedRuns: [docker]` of the catalog): the containers of Testcontainers. */
+const hasDbDockerTests = (resolved: ResolvedProject): boolean =>
+  resolved.options.some(({ option, variant }) => option.step === 'db' && variant.taggedRuns?.includes('docker') === true);
+
+export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs, apiTestsDir: string, codeDir: string, gated: readonly string[]): CsDb {
   const chosen = new Set(resolved.options.filter(({ option }) => option.step === 'db').map(({ option }) => option.id));
   const drivers = SQL_DRIVERS.filter((d) => chosen.has(d.id));
   const servers = drivers.filter((d) => d.server);
@@ -303,7 +309,8 @@ export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs, apiTests
     images: pinned,
     imageRef: Object.fromEntries(pinned.map((image) => [image.id, image.ref])),
     nonOsiImages: pinned.filter((image) => image.nonOsi),
-    fullFilter: chosen.has('testcontainers') && gated.length === 1 ? `${attrs.category}!=${gated[0]}` : '',
+    fullFilter: hasDbDockerTests(resolved) && gated.length === 1 ? `${attrs.category}!=${gated[0]}` : '',
+    containersFile: `${codeDir}/Db/DbContainers.cs`,
     hooksFile: `${apiTestsDir}/Support/TestRunHooks.cs`,
     dockerRun: `dotnet test --filter ${attrs.category}=Docker`,
   };
@@ -582,12 +589,12 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
   const attrs = runnerAttrsOf(resolved.runner, retries, flaky);
   const tags = new Set(examples ? taggedRunsOf(resolved) : []);
   // With Testcontainers the category is gated without examples too: the project has the containers for its own tests.
-  const dockerTests = tags.has('docker') || has['testcontainers'] === true;
+  const dockerTests = tags.has('docker') || hasDbDockerTests(resolved);
   const gated = [dockerTests ? 'Docker' : '', tags.has('cloud') ? 'Cloud' : ''].filter((c) => c !== '');
   const clouds = Object.entries(CS_CLOUD_BROWSERS).filter(([id]) => has[id] === true).map(([, cloud]) => cloud);
   const cloudBrowsers = clouds.length > 0;
   const apiTestsDir = (layout.projects.find((p) => p.role === 'api') ?? { dir: layout.testsDir }).dir;
-  const db = csDbOf(resolved, attrs, apiTestsDir, gated);
+  const db = csDbOf(resolved, attrs, apiTestsDir, layout.frameworkDir, gated);
   return {
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,

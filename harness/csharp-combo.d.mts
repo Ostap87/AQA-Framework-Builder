@@ -1,7 +1,7 @@
 /** `expect` keys a C# combo may use. */
 export const CSHARP_EXPECT_KEYS: string[];
 /** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
-export function csharpExpectProblems(expect: unknown): string[];
+export function csharpExpectProblems(expect: unknown, choices?: Record<string, string[] | undefined>): string[];
 /** The dotnet SDK of the harness: HARNESS_DOTNET, else `dotnet` on PATH. */
 export function dotnetExecutable(env: Record<string, string | undefined>): string;
 /** `env` without telemetry, banner and first-run experience, with NUGET_PACKAGES from HARNESS_NUGET_PACKAGES when set. */
