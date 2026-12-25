@@ -437,6 +437,12 @@ a {
   margin-top: 1.5rem;
 }
 
+/* Class names, settings and addresses are longer than a phone is wide, on systems with wide fonts above all. */
+.step-defaults,
+.catalog-info {
+  overflow-wrap: anywhere;
+}
+
 .step-defaults summary {
   cursor: pointer;
   width: fit-content;
