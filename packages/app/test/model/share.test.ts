@@ -1,7 +1,7 @@
 import { decompressFromEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { defaultSelection } from '@fb/engine';
-import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalog } from '../bundled-catalogs.ts';
 import { DEFAULT_PROJECT } from '../../src/model/state.ts';
 import { fromShareHash, MAX_SHARE_BODY_LENGTH, toShareHash } from '../../src/model/share.ts';
 import { uiMessage } from '../../src/i18n/ui.ts';

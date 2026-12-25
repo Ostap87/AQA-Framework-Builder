@@ -1,7 +1,7 @@
 import { validateSelection } from '@fb/engine';
 import type { Catalog, Option, Selection } from '@fb/engine';
 import { describe, expect, it } from 'vitest';
-import { bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogs } from '../bundled-catalogs.ts';
 import { blockersInStep, replacementFor } from '../../src/model/replace.ts';
 import { createReducer, initialState } from '../../src/model/state.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';

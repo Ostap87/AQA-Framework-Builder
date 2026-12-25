@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog, Option, Preset, Selection, Starter } from '@fb/engine';
 import { App } from '../../src/App.tsx';
-import { bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogs } from '../bundled-catalogs.ts';
 import { buildZip } from '../../src/model/build.ts';
 import { downloadBytes } from '../../src/model/download.ts';
 import { LoadError } from '../../src/model/load-part.ts';
@@ -162,7 +162,7 @@ describe('the programming-language switch (R-U204)', () => {
 
   it('is a group of toggle buttons: arrows do nothing, Enter switches', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     expect(within(picker()).queryAllByRole('radio')).toEqual([]);
     expect(languageButton('Java').getAttribute('aria-pressed')).toBe('true');
     languageButton('Java').focus();
@@ -179,7 +179,7 @@ describe('the programming-language switch (R-U204)', () => {
 
   it('shows how many options each language has, from its catalog, in both languages', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     const sizes = bundledCatalogs.map((c) => c.options.filter((o) => o.status !== 'hidden').length);
     const names = () => within(picker()).getAllByRole('button').map((b) => b.textContent);
     expect(names()).toEqual(bundledCatalogs.map((c, i) => `${c.title!.en} ${sizes[i]} options`));
@@ -190,7 +190,7 @@ describe('the programming-language switch (R-U204)', () => {
 
   it('the first switch keeps the tutorial', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await user.click(screen.getByRole('radio', { name: 'Tutorial in Ukrainian' }));
     await user.click(languageButton('Python'));
     await user.click(screen.getByRole('button', { name: 'Switch to Python' }));

@@ -1,6 +1,6 @@
-import type { Catalog, Language } from '@fb/engine';
+import type { Language } from '@fb/engine';
 import type { TemplateSource } from '@fb/generator';
-import { bundledCatalogs } from './catalog-bundle.ts';
+
 
 const TEMPLATE_ROOT = '../../../../templates/';
 
@@ -56,14 +56,3 @@ export function bundledTemplatesFor(language: Language): TemplateSource {
 
 /** The Java templates bundled into the app at build time. */
 export const bundledTemplates: TemplateSource = bundledTemplatesFor('java');
-
-/** One bundled language: its catalog and its templates. */
-export interface LanguageBundle {
-  catalog: Catalog;
-  templates: TemplateSource;
-}
-
-/** Every bundled language with its catalog and templates, in the catalog order (the language picker's order). */
-export const bundledLanguages: ReadonlyMap<Language, LanguageBundle> = new Map(
-  bundledCatalogs.map((catalog) => [catalog.language, { catalog, templates: bundledTemplatesFor(catalog.language) }]),
-);

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { applyTexts, evaluate, includedOptions, selectionLanguage, validateSelection } from '@fb/engine';
 import type { Catalog, I18n, Lang, Language, OptionId, Selection, SelectionIssue, Starter, StepId } from '@fb/engine';
-import { bundledCatalogs } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
+import { loadedSource, mergeCatalogs } from './model/catalog-source.ts';
+import type { CatalogSource } from './model/catalog-source.ts';
 import { catalogOf } from './model/languages.ts';
 import {
   hasStoredState,
@@ -11,10 +12,12 @@ import {
   loadState,
   loadUndo,
   openRecord,
+  recordLanguages,
   restoreStored,
   save,
   saveLearning,
   saveUndo,
+  storedLanguage,
   storedLanguageEntry,
   storedState,
   UNDO_KEY,
@@ -24,7 +27,7 @@ import { resolution } from './model/resolution.ts';
 import type { UndoStack } from './model/persist.ts';
 import type { CatalogUpdate } from './model/catalog-update.ts';
 import { blockersInStep, replacementFor } from './model/replace.ts';
-import { shareLearning } from './model/share.ts';
+import { shareLanguage, shareLearning } from './model/share.ts';
 import { openShareLink } from './model/share-open.ts';
 import {
   choosePreset,
@@ -37,11 +40,12 @@ import {
   visitedSteps,
 } from './model/state.ts';
 import { isoDay, TodayContext } from './model/today.ts';
+import { documentLanguage, importJson } from './model/transfer.ts';
 import type { AppState } from './model/state.ts';
 import { bringBack, keepReplaced, keepStartedOver, leaveApplied, ownRecord, selectionKey } from './model/undo.ts';
 import type { EntryOf, UndoRecord } from './model/undo.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
-import { LanguageConfirm, LanguagePicker } from './components/LanguagePicker.tsx';
+import { LanguageConfirm, LanguagePicker, languageTitle } from './components/LanguagePicker.tsx';
 import { Layout } from './components/Layout.tsx';
 import { LangSwitch } from './components/LangSwitch.tsx';
 import { LearningToggle } from './components/LearningToggle.tsx';
@@ -60,7 +64,7 @@ import './styles.css';
 /** Longest list of dropped ids shown in the notice; the rest are counted. */
 export const MAX_DROPPED_SHOWN = 20;
 
-function browserLang(): Lang {
+export function browserLang(): Lang {
   const language = globalThis.navigator?.language ?? '';
   return language.toLowerCase().startsWith('uk') ? 'uk' : 'en';
 }
@@ -103,13 +107,13 @@ interface Boot {
   learningLink?: boolean;
 }
 
-function boot(catalogs: readonly Catalog[]): Boot {
+function boot(catalogs: readonly Catalog[], known: readonly Language[]): Boot {
   const lang = browserLang();
   const loaded = loadState(catalogs, undefined, lang);
   const base = loaded?.state ?? { ...initialState(catalogs[0]!), lang };
   const storedDropped = loaded?.dropped ?? [];
   const firstVisit = loadLearning() === null && !hasStoredState();
-  const undo = loadUndo(catalogs);
+  const undo = loadUndo(catalogs, undefined, known);
   const hash = globalThis.location?.hash ?? '';
   if (hash.startsWith(SHARE_PREFIX)) {
     const opened = openShareLink(catalogs, base, hash, loaded !== null, savedVisited);
@@ -174,11 +178,35 @@ function noticeMessage(lang: Lang, notice: NoticeData): string {
   return parts.filter((p) => p !== '').join(' ');
 }
 
+/** What may need the catalog of another language, so it waits until that is loaded (plan w1, R-U214). */
+type Task =
+  | { kind: 'language'; language: Language; confirmed: boolean }
+  | { kind: 'import'; text: string }
+  | { kind: 'link'; hash: string }
+  | { kind: 'restore'; record: UndoRecord }
+  /** The record of a notice, not on the stack. */
+  | { kind: 'restoreOwn'; record: UndoRecord }
+  | { kind: 'startOver' };
+
+/** The languages `task` reads or writes selections of. */
+function taskLanguages(task: Task): (string | null)[] {
+  if (task.kind === 'language') return [task.language];
+  const own =
+    task.kind === 'import' ? [documentLanguage(task.text)]
+    : task.kind === 'link' ? [shareLanguage(task.hash)]
+    : task.kind === 'startOver' ? []
+    : recordLanguages(task.record);
+  // What the task replaces is the stored state, which another tab may have saved in any language.
+  return [...own, storedLanguage()];
+}
+
 export interface AppProps {
   /** A single catalog (tests): the wizard offers only its language and shows no language picker. */
   catalog?: Catalog;
-  /** Every catalog the wizard offers, in the picker's order (default: every bundled catalog, Java first). */
+  /** The catalogs that are loaded, in the picker's order; at least the ones `startCatalogs` gives. */
   catalogs?: readonly Catalog[];
+  /** Every language the wizard offers, and where its catalog comes from (default: the languages of `catalogs`). */
+  source?: CatalogSource;
   today?: string;
 }
 
@@ -186,9 +214,12 @@ export interface AppProps {
  * `today` (`YYYY-MM-DD`) dates the freshness badges; it defaults to the browser's local date and is a prop so tests
  * can fix it. The catalog follows the selection's programming language (plan 7a): `selection.language`, absent = Java.
  */
-export function App({ catalog: single, catalogs: given, today }: AppProps) {
+export function App({ catalog: single, catalogs: given, source: from, today }: AppProps) {
   const [day] = useState(() => today ?? isoDay(new Date()));
-  const [catalogs] = useState<readonly Catalog[]>(() => given ?? (single !== undefined ? [single] : bundledCatalogs));
+  const [catalogs, setCatalogs] = useState<readonly Catalog[]>(() => given ?? (single !== undefined ? [single] : []));
+  const [source] = useState(() => from ?? loadedSource(catalogs));
+  const infoOf = (language: string) => source.languages.find((l) => l.language === language);
+  const [known] = useState(() => source.languages.map((l) => l.language));
   // Each action runs against the catalog of the state's language; a state of another language (a switch, an import, a
   // share link) brings its own catalog along: the step index is kept inside that catalog's steps, and an imported
   // selection gets the visited steps of its language (the other two bring theirs in the state).
@@ -203,12 +234,17 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     },
     [catalogs],
   );
-  const [initial] = useState(() => boot(catalogs));
+  const [initial] = useState(() => boot(catalogs, known));
   const [state, dispatch] = useReducer(reducer, initial.state);
   const catalog = catalogOf(catalogs, state.selection);
   const language = catalog.language;
   // A language chosen in the picker while the selection differs from its defaults: the switch waits for confirmation.
   const [pendingLanguage, setPendingLanguage] = useState<Language | null>(null);
+  // A task whose catalogs are there now: it runs after the render that knows them. `retry`: one whose catalogs did not load.
+  const [ready, setReady] = useState<Task | null>(null);
+  const [retry, setRetry] = useState<Task | null>(null);
+  // The task that waits for a catalog; a newer one takes its place.
+  const waiting = useRef<Task | null>(null);
   // After a confirmed switch the dialog is gone: focus goes to the heading of the new language's first step.
   const focusAfterSwitch = useRef(false);
   const [notice, setNoticeData] = useState(initial.notice);
@@ -225,7 +261,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   /** Shows the stored stack when another tab has changed it; returns whether it had. */
   const refreshUndo = (): boolean => {
     if (undoText() === latestUndo.current.text) return false;
-    showUndo(loadUndo(catalogs));
+    showUndo(loadUndo(catalogs, undefined, known));
     return true;
   };
   /** Shows and saves a changed stack; an unchanged one is not written (a value of a newer build stays). */
@@ -265,6 +301,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   const setNotice = (next: NoticeData | null, restorable: UndoRecord | null = null) => {
     setNoticeData(next);
     setPrevious(restorable);
+    setRetry(null);
     setNoticeRevision((r) => r + 1);
   };
   /** The state a replacement overwrites: the stored one (another tab may have saved it), or this tab's if it is not stored. */
@@ -344,24 +381,28 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   }, [initial]);
   // The share link has been read (boot); drop it from the address so a reload uses saved progress.
   useEffect(dropShareHash, []);
+  const openLink = (hash: string) => {
+    const opened = openShareLink(catalogs, latestState.current, hash, true, visitedIn);
+    if (opened.ok) {
+      keepForUndo(opened.state.selection);
+      dispatch({ type: 'replaceState', state: opened.state });
+      setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped });
+      if (shareLearning(hash) && loadLearning() === null) setLearning(true);
+    } else {
+      setNotice({ lead: 'transfer.sharedFailed', error: opened.error });
+    }
+    dropShareHash();
+  };
+  // The latest `perform`, for the listener, which is registered once.
+  const performLatest = useRef<(task: Task) => void>(() => {});
   // A share link pasted into this already open tab only changes the hash: open it the same way as on load.
   useEffect(() => {
     const onHashChange = () => {
-      if (!location.hash.startsWith(SHARE_PREFIX)) return;
-      const opened = openShareLink(catalogs, latestState.current, location.hash, true, visitedIn);
-      if (opened.ok) {
-        keepForUndo(opened.state.selection);
-        dispatch({ type: 'replaceState', state: opened.state });
-        setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped });
-        if (shareLearning(location.hash) && loadLearning() === null) setLearning(true);
-      } else {
-        setNotice({ lead: 'transfer.sharedFailed', error: opened.error });
-      }
-      dropShareHash();
+      if (location.hash.startsWith(SHARE_PREFIX)) performLatest.current({ kind: 'link', hash: location.hash });
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [catalogs]);
+  }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -447,9 +488,11 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   };
   /** What tells a replaced selection apart: its project name, its language, and the other languages whose saved choices it holds. */
   const describeReplaced = (record: UndoRecord, of: Lang) => {
-    const title = (language: string) => catalogs.find((c) => c.language === language)?.title?.[of] ?? language;
+    const title = (language: string) => infoOf(language)?.title?.[of] ?? language;
     const own = selectionLanguage(record.state.selection);
-    const project = openRecord(catalogs, record)?.state.selection.project.name ?? '';
+    // While its catalog is not loaded, the record is as it was stored: nothing in it has been checked.
+    const stored: unknown = (record.state.selection.project as { name?: unknown } | undefined)?.name;
+    const project = openRecord(catalogs, record)?.state.selection.project.name ?? (typeof stored === 'string' ? stored : '');
     const others = Object.keys(record.languages).filter((language) => language !== own && record.languages[language] !== null);
     return {
       project: project.trim() === '' ? translate(of, 'undo.unnamed') : project,
@@ -459,15 +502,16 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   };
   /**
    * Brings `record`, one of `records`, back, with the saved entries of other languages; what it replaces is kept.
-   * Returns false when there is no room for that: nothing has changed then.
+   * Returns why it could not, when there is no room for that or the record is damaged: nothing has changed then.
    */
-  const restoreRecord = (records: readonly UndoRecord[], record: UndoRecord): boolean => {
+  const restoreRecord = (records: readonly UndoRecord[], record: UndoRecord): 'undo.failed' | 'undo.damaged' | null => {
     const opened = openRecord(catalogs, record, lang);
-    if (opened === null) return true; // Cannot happen: `loadUndo` leaves such records out.
+    // Only a record whose catalog came later: `loadUndo` leaves the others out.
+    if (opened === null) return 'undo.damaged';
     const restored = restoredState(opened.state);
     const { records: next, pushed } = bringBack(records, records.indexOf(record), replacedState(), entryOf);
     const written = restoreStored(restored, opened.languages, records, pushed === null ? [] : [record, pushed]);
-    if (written === 'failed') return false;
+    if (written === 'failed') return 'undo.failed';
     for (const [of, entry] of Object.entries(opened.languages)) {
       if (written === 'blocked') unsaved.current.set(of, entry);
       else unsaved.current.delete(of);
@@ -476,25 +520,28 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     if (written === 'blocked') showUndo({ records: next, text: undoText(), volatile: true });
     else storeUndo(next);
     showRestored(restored, { dropped: opened.dropped, unsaved: written === 'blocked' });
-    return true;
+    return null;
   };
-  const restoreFailed = (record: UndoRecord): NoticeData => {
+  const restoreFailed = (record: UndoRecord, reason: 'undo.failed' | 'undo.damaged'): NoticeData => {
     const text = (of: Lang) => {
       const { project, language } = describeReplaced(record, of);
-      return translate(of, 'undo.failed', { name: `${project} ${language}` });
+      return translate(of, reason, { name: `${project} ${language}` });
     };
     return { detail: { en: text('en'), uk: text('uk') } };
   };
-  const restoreReplaced = (id: string) => {
+  const restoreReplaced = ({ id }: UndoRecord) => {
     if (isStaleClick()) return;
     const { records } = latestUndo.current;
     const record = records.find((r) => r.id === id);
-    if (record !== undefined && !restoreRecord(records, record)) setNotice(restoreFailed(record));
+    if (record === undefined) return;
+    const reason = restoreRecord(records, record);
+    if (reason !== null) setNotice(restoreFailed(record, reason));
   };
   /** The notice button of a starter or a domain: like the bar, it keeps what was done since; it stays after a failure. */
   const restorePrevious = (record: UndoRecord) => {
     refreshUndo();
-    if (!restoreRecord([...latestUndo.current.records, record], record)) setNotice(restoreFailed(record), record);
+    const reason = restoreRecord([...latestUndo.current.records, record], record);
+    if (reason !== null) setNotice(restoreFailed(record, reason), record);
   };
   /** The rows of the bar, newest first. */
   const undoRows = useMemo(
@@ -560,22 +607,94 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     };
   }, [catalog, selection.preset, lang]);
   /** Switches to `next`'s language: its last saved state, else its defaults with the current project fields. */
-  const applyLanguage = (next: Language) => {
-    setPendingLanguage(null);
+  const applyLanguage = (next: Language, confirmed: boolean) => {
     const target = catalogs.find((c) => c.language === next);
     if (target === undefined || next === language) return;
-    focusAfterSwitch.current = pendingLanguage !== null;
+    focusAfterSwitch.current = confirmed;
     updateUndo(leaveApplied);
     dispatch({ type: 'replaceState', state: switchLanguage(target, state, languageState(target)) });
     setNotice({ lead: 'language.switched', detail: target.title ?? { en: target.language, uk: target.language } });
   };
+  /** Reads an imported file and puts its selection in place of the current one. */
+  const importText = (text: string) => {
+    const result = importJson(text, catalogs);
+    if (!result.ok) {
+      setNotice({ lead: 'transfer.importFailed', error: result.error });
+      return;
+    }
+    setPendingLanguage(null);
+    keepForUndo(result.selection);
+    dispatch({ type: 'replaceSelection', selection: result.selection, visited: visitedIn(catalogOf(catalogs, result.selection)) });
+    setNotice({
+      lead: 'transfer.imported',
+      dropped: result.dropped,
+      ...(result.catalogUpdate === undefined ? {} : { catalogUpdate: result.catalogUpdate }),
+    });
+  };
+  const run = (task: Task) => {
+    if (task.kind === 'language') applyLanguage(task.language, task.confirmed);
+    else if (task.kind === 'import') importText(task.text);
+    else if (task.kind === 'link') openLink(task.hash);
+    else if (task.kind === 'restore') restoreReplaced(task.record);
+    else if (task.kind === 'restoreOwn') restorePrevious(task.record);
+    else startOver();
+  };
+  /** Gives up the task that waits for a catalog; its link leaves the address, or a reload would still open it. */
+  const giveUp = (next?: Task) => {
+    if (waiting.current === null && retry === null) return;
+    waiting.current = null;
+    setNotice(null);
+    if (next?.kind !== 'link') dropShareHash();
+  };
+  /** Runs `task` at once when its catalogs are loaded, else after loading them; meanwhile the wizard stays as it is. */
+  const perform = (task: Task) => {
+    giveUp(task);
+    const missing = known.filter((l) => taskLanguages(task).includes(l) && !catalogs.some((c) => c.language === l));
+    if (missing.length === 0) {
+      run(task);
+      return;
+    }
+    const title = (of: Lang) => missing.map((l) => languageTitle(infoOf(l)!, of)).join(', ');
+    const notice = (key: 'language.loading' | 'language.loadFailed'): NoticeData => ({
+      detail: { en: translate('en', key, { language: title('en') }), uk: translate('uk', key, { language: title('uk') }) },
+    });
+    waiting.current = task;
+    setNotice(notice('language.loading'), task.kind === 'restoreOwn' ? task.record : null);
+    Promise.all(missing.map((l) => source.load(l))).then(
+      (loaded) => {
+        // Also when the task was given up: the catalogs are there now.
+        setCatalogs((catalogs) => mergeCatalogs(source.languages, catalogs, loaded));
+        if (waiting.current === task) setReady(task);
+      },
+      () => {
+        if (waiting.current !== task) return;
+        waiting.current = null;
+        setNotice(notice('language.loadFailed'), task.kind === 'restoreOwn' ? task.record : null);
+        setRetry(task);
+      },
+    );
+  };
+  useEffect(() => {
+    performLatest.current = perform;
+  });
+  useEffect(() => {
+    if (ready === null) return;
+    setReady(null);
+    if (waiting.current === ready) perform(ready);
+  }, [ready]);
   /** The picker's choice: asks first when the current selection differs from its language's defaults. */
   const chooseLanguage = (next: Language) => {
-    if (next === language) return;
-    if (differsFromDefaults(catalog, selection)) setPendingLanguage(next);
-    else applyLanguage(next);
+    if (next === language) giveUp();
+    else if (differsFromDefaults(catalog, selection)) setPendingLanguage(next);
+    else perform({ kind: 'language', language: next, confirmed: false });
   };
-  const pendingCatalog = pendingLanguage === null ? undefined : catalogs.find((c) => c.language === pendingLanguage);
+  const confirmLanguage = (next: Language) => {
+    setPendingLanguage(null);
+    // The dialog is gone; the heading of the new language takes the focus over once it is there.
+    headingRef.current?.focus();
+    perform({ kind: 'language', language: next, confirmed: true });
+  };
+  const pendingInfo = pendingLanguage === null ? undefined : infoOf(pendingLanguage);
   // A preset or a domain has filled the steps: the rest of the wizard can be skipped (plan w1, R-U200).
   const offersSummary = (notice?.lead === 'starters.applied' || notice?.lead === 'domain.applied') && stepIndex !== projectIndex;
   const navItems = [
@@ -595,19 +714,14 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
         <Layout
           headerEnd={
             <>
-              <LanguagePicker catalogs={catalogs} language={language} onChoose={chooseLanguage} />
+              <LanguagePicker languages={source.languages} language={language} onChoose={chooseLanguage} />
               <TransferBar
-                catalogs={catalogs}
                 catalog={catalog}
                 selection={selection}
-                onReplace={(next) => {
-                  setPendingLanguage(null);
-                  keepForUndo(next);
-                  dispatch({ type: 'replaceSelection', selection: next, visited: visitedIn(catalogOf(catalogs, next)) });
-                }}
+                onImport={(text) => performLatest.current({ kind: 'import', text })}
                 onNotice={setNotice}
                 learning={learning}
-                onStartOver={startOver}
+                onStartOver={() => perform({ kind: 'startOver' })}
               />
               <LearningToggle on={learning} onChange={setLearning} />
               <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
@@ -615,11 +729,11 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
           }
           nav={<StepNav items={navItems} current={stepIndex} visited={state.visited} issues={navIssues} onGo={goTo} />}
         >
-          {pendingCatalog !== undefined && (
+          {pendingInfo !== undefined && (
             <LanguageConfirm
               current={catalog}
-              target={pendingCatalog}
-              onConfirm={() => applyLanguage(pendingCatalog.language)}
+              target={pendingInfo}
+              onConfirm={() => confirmLanguage(pendingInfo.language)}
               onCancel={() => {
                 setPendingLanguage(null);
                 // Back to the picker's pressed button, where the choice started.
@@ -637,8 +751,18 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
                 {t('nav.summary')}
               </button>
             )}
-            {previous !== null && (
-              <button type="button" onClick={() => restorePrevious(previous)}>
+            {retry !== null && (
+              <>
+                <button type="button" className="primary" onClick={() => perform(retry)}>
+                  {t('load.retry')}
+                </button>
+                <button type="button" onClick={() => location.reload()}>
+                  {t('build.reload')}
+                </button>
+              </>
+            )}
+            {previous !== null && retry === null && (
+              <button type="button" onClick={() => perform({ kind: 'restoreOwn', record: previous })}>
                 {t('transfer.restorePrevious')}
               </button>
             )}
@@ -657,7 +781,10 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
             <UndoBar
               rows={undoRows}
               volatile={undo.volatile}
-              onRestore={restoreReplaced}
+              onRestore={(id) => {
+                const record = undo.records.find((r) => r.id === id);
+                if (record !== undefined) perform({ kind: 'restore', record });
+              }}
               onDiscard={discardReplaced}
             />
           )}

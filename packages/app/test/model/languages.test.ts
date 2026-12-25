@@ -2,7 +2,7 @@ import { decompressFromEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { validateSelection } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
-import { bundledCatalogFor, bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogFor, bundledCatalogs } from '../bundled-catalogs.ts';
 import { uiMessage } from '../../src/i18n/ui.ts';
 import { catalogForSelection, withCatalogLanguage } from '../../src/model/languages.ts';
 import { LANGUAGES_KEY, loadLanguageState, loadState, save, STORAGE_KEY } from '../../src/model/persist.ts';

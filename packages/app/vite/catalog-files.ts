@@ -1,5 +1,5 @@
 import { parse } from 'yaml';
-import type { Catalog, CatalogBuildTime, CatalogChangelog, CatalogMetrics, Language, Option, Preset, Starter, Step } from '@fb/engine';
+import type { Catalog, CatalogBuildTime, CatalogChangelog, CatalogMetrics, Option, Preset, Starter, Step } from '@fb/engine';
 
 /** Paths in `files` whose key matches, sorted by path (the order `loadCatalogFromDir` reads them in). */
 function yamlPaths(files: Record<string, string>, folder: string, recursive: boolean, extension = '.yaml'): string[] {
@@ -39,42 +39,3 @@ export function catalogFromFiles(files: Record<string, string>): Catalog {
   if (changelog !== undefined) catalog.changelog = parse(changelog) as CatalogChangelog;
   return catalog;
 }
-
-const CATALOG_ROOT = '../../../../catalog/';
-
-// Every language catalog (`catalog/<language>/`, plan 7a); `schema/*.json` is matched too and ignored by `catalogFromFiles`.
-const rawFiles = import.meta.glob<string>('../../../../catalog/*/**/*.{yaml,json}', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
-
-/** File contents per catalog folder, keyed by the path relative to that folder (what `catalogFromFiles` takes). */
-function filesByFolder(files: Record<string, string>): Map<string, Record<string, string>> {
-  const byFolder = new Map<string, Record<string, string>>();
-  for (const [path, content] of Object.entries(files)) {
-    const relative = path.slice(CATALOG_ROOT.length);
-    const slash = relative.indexOf('/');
-    const folder = relative.slice(0, slash);
-    let entry = byFolder.get(folder);
-    if (entry === undefined) byFolder.set(folder, (entry = {}));
-    entry[relative.slice(slash + 1)] = content;
-  }
-  return byFolder;
-}
-
-/**
- * Every catalog bundled into the app at build time, in the language picker's order (`catalog.json` `order`, then the
- * language id). One catalog per language folder.
- */
-export const bundledCatalogs: readonly Catalog[] = [...filesByFolder(rawFiles).values()]
-  .map((files) => catalogFromFiles(files))
-  .sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) || a.language.localeCompare(b.language));
-
-/** The bundled catalog of `language`, or `undefined` when the app has none. */
-export function bundledCatalogFor(language: Language): Catalog | undefined {
-  return bundledCatalogs.find((c) => c.language === language);
-}
-
-/** The Java catalog bundled into the app at build time (the default language; Java ZIPs are generated from it). */
-export const bundledCatalog: Catalog = bundledCatalogFor('java')!;

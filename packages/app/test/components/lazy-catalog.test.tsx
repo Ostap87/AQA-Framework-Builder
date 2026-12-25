@@ -1,0 +1,219 @@
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Catalog, Language } from '@fb/engine';
+import { bundledCatalogs } from '../bundled-catalogs.ts';
+import { CatalogLoader } from '../../src/components/CatalogLoader.tsx';
+import { languageInfo } from '../../src/model/languages.ts';
+import type { CatalogSource } from '../../src/model/catalog-source.ts';
+import { LoadError } from '../../src/model/load-part.ts';
+import { LANGUAGES_KEY, STORAGE_KEY, UNDO_KEY } from '../../src/model/persist.ts';
+import { toShareHash } from '../../src/model/share.ts';
+import { initialState } from '../../src/model/state.ts';
+import type { AppState } from '../../src/model/state.ts';
+import { exportJson } from '../../src/model/transfer.ts';
+import { FIXTURE_TODAY, languageButton, setupCleanWizard } from './helpers.tsx';
+
+const by = (language: string): Catalog => bundledCatalogs.find((c) => c.language === language)!;
+const ts = by('typescript');
+const py = by('python');
+
+/** Every request waits until the test answers it. */
+function manualSource() {
+  const waiting: { language: Language; answer: (ok: boolean) => Promise<void> }[] = [];
+  const source: CatalogSource = {
+    languages: bundledCatalogs.map(languageInfo),
+    load: (language) =>
+      new Promise((resolve, reject) => {
+        waiting.push({
+          language,
+          answer: (ok) => act(async () => (ok ? resolve(by(language)) : reject(new LoadError('offline')))),
+        });
+      }),
+  };
+  return {
+    source,
+    pending: () => waiting.map((w) => w.language),
+    /** Answers the oldest request. */
+    answer: (ok = true) => waiting.shift()!.answer(ok),
+  };
+}
+
+const state = () => JSON.parse(localStorage.getItem(STORAGE_KEY)!) as AppState;
+const language = () => state().selection.language ?? 'java';
+const status = () => screen.getByRole('status').textContent;
+const named = (catalog: Catalog, name: string): AppState => {
+  const base = initialState(catalog);
+  return { ...base, lang: 'en', selection: { ...base.selection, project: { ...base.selection.project, name } } };
+};
+
+/** Opens the wizard; the first request is answered. */
+async function open(requests = 1) {
+  const net = manualSource();
+  const user = userEvent.setup();
+  render(<CatalogLoader source={net.source} today={FIXTURE_TODAY} />);
+  await act(async () => {});
+  for (let i = 0; i < requests; i++) await net.answer();
+  return { net, user };
+}
+
+describe('the wizard loads a catalog when it needs it (plan w1)', () => {
+  setupCleanWizard();
+  beforeEach(() => history.replaceState(null, '', location.pathname));
+  afterEach(() => vi.restoreAllMocks());
+
+  it('says that it loads, then opens with only the first language there', async () => {
+    const { net } = await open(0);
+    expect(status()).toBe('Loading the wizard…');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('AQA Framework Builder');
+    expect(net.pending()).toEqual(['java']);
+    await net.answer();
+    expect(languageButton('Java').getAttribute('aria-pressed')).toBe('true');
+    // The numbers of the other languages are known without their catalogs.
+    expect(languageButton('Python')).toBeTruthy();
+    expect(net.pending()).toEqual([]);
+  });
+
+  it('a start that fails says so, in the language of the browser; Try again repeats it', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('uk-UA');
+    const { net, user } = await open(0);
+    await net.answer(false);
+    expect(screen.getByRole('alert').textContent).toContain('Майстер не завантажився');
+    expect(document.documentElement.lang).toBe('uk');
+    expect(screen.getByRole('button', { name: 'Перезавантажити сторінку' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Спробувати ще раз' }));
+    await net.answer();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('navigation')).toBeTruthy();
+  });
+
+  it('a switch waits for the catalog; the wizard stays usable and keeps what is chosen meanwhile', async () => {
+    const { net, user } = await open();
+    await user.click(languageButton('TypeScript'));
+    expect(net.pending()).toEqual(['typescript']);
+    await waitFor(() => expect(status()).toContain('Loading: TypeScript'));
+    expect(language()).toBe('java');
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    await net.answer();
+    expect(language()).toBe('typescript');
+    await waitFor(() => expect(status()).toContain('The wizard now builds a framework in: TypeScript'));
+    const saved = JSON.parse(localStorage.getItem(LANGUAGES_KEY)!) as Record<string, AppState>;
+    expect(Object.values(saved['java']!.selection.choices).flat()).toContain('java-25');
+    // Back and forth again: nothing more to load.
+    await user.click(languageButton('Java'));
+    await user.click(languageButton('TypeScript'));
+    await user.click(screen.getByRole('button', { name: 'Switch to TypeScript' }));
+    expect(net.pending()).toEqual([]);
+    expect(language()).toBe('typescript');
+  });
+
+  it('after a confirmed switch the focus is on the heading, while it loads and after', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));
+    const { net, user } = await open();
+    await user.click(languageButton('TypeScript'));
+    await user.click(screen.getByRole('button', { name: 'Switch to TypeScript' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: by('java').steps[0]!.title.en }));
+    await net.answer();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: ts.steps[0]!.title.en }));
+  });
+
+  it('a switch that fails changes nothing and can be repeated', async () => {
+    const { net, user } = await open();
+    await user.click(languageButton('Python'));
+    await net.answer(false);
+    await waitFor(() => expect(status()).toContain('Could not load: Python'));
+    expect(language()).toBe('java');
+    expect(languageButton('Java').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await net.answer();
+    expect(language()).toBe('python');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('the last choice wins: another language, or staying with the current one', async () => {
+    const { net, user } = await open();
+    await user.click(languageButton('TypeScript'));
+    await user.click(languageButton('Python'));
+    await net.answer();
+    expect(language()).toBe('java');
+    await net.answer();
+    expect(language()).toBe('python');
+    await user.click(languageButton('C#'));
+    await user.click(languageButton('Python'));
+    await net.answer();
+    expect(language()).toBe('python');
+    await waitFor(() => expect(status()).not.toContain('Loading'));
+  });
+
+  it('an import in another language waits for its catalog; what it replaces can be brought back', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));
+    const { net, user } = await open();
+    const file = new File([exportJson(named(ts, 'Theirs').selection, ts.catalogVersion)], 'x.json', { type: 'application/json' });
+    await user.upload(screen.getByLabelText('Selection file to import'), file);
+    await waitFor(() => expect(net.pending()).toEqual(['typescript']));
+    expect(state().selection.project.name).toBe('Mine');
+    await net.answer();
+    expect(state().selection.project.name).toBe('Theirs');
+    await user.click(screen.getByRole('button', { name: /^Bring back/ }));
+    expect(state().selection.project.name).toBe('Mine');
+    expect(language()).toBe('java');
+  });
+
+  it('a link opened in the running wizard waits too, and stays in the address until it is open', async () => {
+    const { net, user } = await open();
+    const hash = toShareHash(named(py, 'Shared').selection);
+    location.hash = hash;
+    await waitFor(() => expect(net.pending()).toEqual(['python']));
+    await net.answer(false);
+    // A reload would open it: the advice to reload loses nothing.
+    expect(location.hash).toBe(hash);
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    await net.answer();
+    expect(state().selection.project.name).toBe('Shared');
+    expect(location.hash).toBe('');
+  });
+
+  it('a replaced selection of a language that is not loaded is offered, and brought back after its catalog came', async () => {
+    const record = { id: 'r', state: named(ts, 'Older'), languages: { python: named(py, 'Oldest') }, applied: null };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));
+    localStorage.setItem(LANGUAGES_KEY, JSON.stringify({ java: named(by('java'), 'Mine'), python: named(py, 'Newer') }));
+    localStorage.setItem(UNDO_KEY, JSON.stringify([record]));
+    const { net, user } = await open();
+    expect(net.pending()).toEqual([]);
+    const bringBack = screen.getByRole('button', { name: /^Bring back/ });
+    expect(bringBack.getAttribute('aria-label')).toMatch(/Older \(TypeScript\).*Python/);
+    await user.click(bringBack);
+    expect(net.pending().sort()).toEqual(['python', 'typescript']);
+    expect(state().selection.project.name).toBe('Mine');
+    await net.answer();
+    await net.answer();
+    expect(state().selection.project.name).toBe('Older');
+    const names = () =>
+      Object.fromEntries(
+        Object.entries(JSON.parse(localStorage.getItem(LANGUAGES_KEY)!) as Record<string, AppState>).map(([l, s]) => [l, s.selection.project.name]),
+      );
+    expect(names()).toMatchObject({ typescript: 'Older', python: 'Oldest', java: 'Mine' });
+    // What that overwrote is kept as well, with the entry of the third language.
+    await user.click(screen.getByRole('button', { name: /^Bring back/ }));
+    expect(names()).toMatchObject({ java: 'Mine', python: 'Newer' });
+  });
+
+  it('work saved by another tab in a language that is not loaded here is not lost by a replacement', async () => {
+    const { net, user } = await open();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(named(ts, 'Other tab')));
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(net.pending()).toEqual(['typescript']);
+    await net.answer();
+    const undo = JSON.parse(localStorage.getItem(UNDO_KEY)!) as { state: AppState }[];
+    expect(undo.map((r) => r.state.selection.project.name)).toEqual(['Other tab']);
+  });
+
+  it('leaving the page while a catalog loads causes no error', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { net } = await open(0);
+    cleanup();
+    await net.answer();
+    expect(error).not.toHaveBeenCalled();
+  });
+});

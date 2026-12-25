@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Selection } from '@fb/engine';
 import { App } from '../../src/App.tsx';
-import { bundledCatalogFor } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogFor, bundledCatalogs } from '../bundled-catalogs.ts';
 import { LANGUAGES_KEY, STORAGE_KEY } from '../../src/model/persist.ts';
 import { initialState } from '../../src/model/state.ts';
 import { exportJson } from '../../src/model/transfer.ts';
@@ -38,7 +38,7 @@ describe('language picker (plan 7a)', () => {
 
   it('offers Java (checked), TypeScript, Python and C# in the header; switching from the defaults needs no confirmation', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     const names = [...picker().querySelectorAll('.language-name')].map((n) => n.textContent);
     expect(names).toEqual(['Java', 'TypeScript', 'Python', 'C#']);
     expect(languageButton('Java').getAttribute('aria-pressed')).toBe('true');
@@ -54,7 +54,7 @@ describe('language picker (plan 7a)', () => {
 
   it('asks before switching a changed selection; Cancel keeps Java, Switch loads TypeScript, switching back restores Java', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     // Change the Java selection: Gson on the API client step.
     await user.click(within(stepNav()).getByRole('button', { name: /^API client/ }));
     await user.click(screen.getByRole('checkbox', { name: /Gson/ }));
@@ -96,7 +96,7 @@ describe('language picker (plan 7a)', () => {
 
   it('the TypeScript Project step starts single-module; Multi-module shows the module editor; Build is ready', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await user.click(languageButton('TypeScript'));
     await user.click(within(stepNav()).getByRole('button', { name: /^Project/ }));
     expect(screen.getByRole('heading', { level: 2, name: 'Project' })).toBeTruthy();
@@ -115,7 +115,7 @@ describe('language picker (plan 7a)', () => {
     const project = { ...state.selection.project, groupId: 'X', basePackage: 'com.class' };
     const seeded = { ...state, lang: 'en', stepIndex: ts.steps.length, selection: { ...state.selection, project } };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     expect(screen.getByRole('textbox', { name: 'Artifact ID' })).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Group ID' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'Base package' })).toBeNull();
@@ -125,7 +125,7 @@ describe('language picker (plan 7a)', () => {
 
   it('the first TypeScript step shows the TypeScript starters and domains (plans 7i1a, 7i1b)', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     expect(screen.queryByRole('button', { name: 'Use BDD with Cucumber' })).not.toBeNull();
     await user.click(languageButton('TypeScript'));
     expect(screen.queryByText('Start from a preset')).not.toBeNull();
@@ -141,7 +141,7 @@ describe('language picker (plan 7a)', () => {
 
   it('importing a TypeScript selection switches the wizard to TypeScript', async () => {
     const user = userEvent.setup();
-    const { container } = render(<App today={FIXTURE_TODAY} />);
+    const { container } = render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     const selection = initialState(ts).selection;
     const file = new File([exportJson(selection, ts.catalogVersion)], 'ts.json', { type: 'application/json' });
     await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
@@ -153,12 +153,12 @@ describe('language picker (plan 7a)', () => {
 
   it('opens a saved TypeScript state on reload, and old Java state (no language) as Java', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialState(ts), lang: 'en', stepIndex: 2 }));
-    const first = render(<App today={FIXTURE_TODAY} />);
+    const first = render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     expect(navTitles()).toEqual([...ts.steps.map((s) => s.title.en), 'Project']);
     first.unmount();
     localStorage.clear();
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialState(java), lang: 'en', stepIndex: 1 }));
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     expect(navTitles()).toEqual([...java.steps.map((s) => s.title.en), 'Project']);
     expect(screen.queryByRole('status')?.textContent ?? '').not.toMatch(/dropped|removed/i);
   });
@@ -197,7 +197,7 @@ describe('language picker with Python (plan 9a, in-memory catalog)', () => {
   it('the first Python step shows the fourteen domains; Medical / Healthcare recommends FHIR (plan 9i N1)', async () => {
     const py = bundledCatalogFor('python')!;
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await user.click(languageButton('Python'));
     const domain = screen.getByRole('combobox', { name: 'Domain of the system under test' });
     expect([...(domain as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', ...py.presets!.map((p) => p.id)]);
@@ -215,7 +215,7 @@ describe('Python starters (plan 9i, N2, bundled catalog)', () => {
   it('the first Python step shows the Python starters; Use API only sets every step and Multi-module', async () => {
     const py = bundledCatalogFor('python')!;
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await user.click(languageButton('Python'));
     expect(screen.queryByText('Start from a preset')).not.toBeNull();
     expect(py.starters!.map((s) => screen.queryByRole('button', { name: `Use ${s.title.en}` }) !== null)).toEqual(py.starters!.map(() => true));
@@ -243,7 +243,7 @@ describe('visited steps per language (plan y4a)', () => {
 
   it('a switch starts with the first step; switching back brings the own list of the language', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await openNav(user, /^API client/);
     const javaVisited = [java.steps[0]!.id, 'api'];
     expect(visited()).toEqual(javaVisited);
@@ -255,7 +255,7 @@ describe('visited steps per language (plan y4a)', () => {
 
   it('an import of the same language keeps the list; one of another language takes its saved list or the current step', async () => {
     const user = userEvent.setup();
-    const { container } = render(<App today={FIXTURE_TODAY} />);
+    const { container } = render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await openNav(user, /^Project/);
     await upload(user, container, initialState(java).selection);
     expect(visited()).toEqual([java.steps[0]!.id, 'project']);
@@ -271,7 +271,7 @@ describe('visited steps per language (plan y4a)', () => {
 
   it('restoring the previous selection of the same language keeps the steps opened since', async () => {
     const user = userEvent.setup();
-    render(<App today={FIXTURE_TODAY} />);
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await user.click(screen.getByRole('button', { name: 'Use API only' }));
     await openNav(user, /^Web UI/);
     await user.click(screen.getByRole('button', { name: 'Restore my previous selection' }));

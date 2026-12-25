@@ -21,6 +21,13 @@ const en = {
   'language.confirm': 'Switch to {language}',
   'language.cancel': 'Stay with {current}',
   'language.switched': 'The wizard now builds a framework in:',
+  'language.loading': 'Loading: {language}. Your selection stays until it is there.',
+  'language.loadFailed':
+    'Could not load: {language}. Check the connection and try again; if the site has just been updated, reload the page. Nothing was changed.',
+  'load.retry': 'Try again',
+  'start.loading': 'Loading the wizard…',
+  'start.failed':
+    'The wizard did not load. Check the connection and try again; if the site has just been updated, reload the page. A saved selection is still in this browser.',
   'error.language.unsupported': 'The selection is for a programming language this version of the app does not offer.',
   'learning.toggle': 'Learning mode',
   'learning.hint': 'Explains what each step is for',
@@ -148,6 +155,7 @@ const en = {
   'undo.restoreOne': 'Bring back: {name}',
   'undo.discard': 'Discard the replaced selection',
   'undo.discardAll': 'Discard all replaced selections ({count})',
+  'undo.damaged': '"{name}" could not be brought back: its saved data is damaged. Nothing was changed.',
   'undo.failed': '"{name}" could not be brought back: the browser storage is full. Nothing was changed.',
   'notice.more': 'and {count} more',
   'notice.dismiss': 'Dismiss',
@@ -283,6 +291,13 @@ const uk: Record<UiKey, string> = {
   'language.confirm': 'Перейти на {language}',
   'language.cancel': 'Залишитися з {current}',
   'language.switched': 'Тепер майстер створює фреймворк мовою:',
+  'language.loading': 'Завантажується: {language}. До того ваш вибір лишається без змін.',
+  'language.loadFailed':
+    'Не вдалося завантажити: {language}. Перевірте з’єднання й спробуйте ще раз; якщо сайт щойно оновили, перезавантажте сторінку. Нічого не змінено.',
+  'load.retry': 'Спробувати ще раз',
+  'start.loading': 'Майстер завантажується…',
+  'start.failed':
+    'Майстер не завантажився. Перевірте з’єднання й спробуйте ще раз; якщо сайт щойно оновили, перезавантажте сторінку. Збережений вибір лишився в цьому браузері.',
   'error.language.unsupported': 'Вибір зроблено для мови програмування, якої ця версія застосунку не пропонує.',
   'learning.toggle': 'Режим навчання',
   'learning.hint': 'Пояснює, навіщо потрібен кожен крок',
@@ -410,6 +425,7 @@ const uk: Record<UiKey, string> = {
   'undo.restoreOne': 'Повернути: {name}',
   'undo.discard': 'Видалити замінений вибір',
   'undo.discardAll': 'Видалити всі замінені вибори ({count})',
+  'undo.damaged': 'Не вдалося повернути «{name}»: збережені дані пошкоджено. Нічого не змінено.',
   'undo.failed': 'Не вдалося повернути «{name}»: сховище браузера заповнене. Нічого не змінено.',
   'notice.more': 'і ще {count}',
   'notice.dismiss': 'Закрити',
