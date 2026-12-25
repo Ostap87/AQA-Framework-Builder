@@ -39,15 +39,15 @@ depth: full
 module: root
 versions:
   - label: current
-    version: 13.0.0
+    version: 12.5.11
     artifacts: []
     nuget:
       - id: Lextm.SharpSnmpLib
-        version: 13.0.0
+        version: 12.5.11
 templates: [hw-snmp]
 verifiedAt: "2026-12-25"
 sourceUrls:
-  - https://www.nuget.org/packages/Lextm.SharpSnmpLib/13.0.0
+  - https://www.nuget.org/packages/Lextm.SharpSnmpLib/12.5.11
   - https://github.com/lextudio/sharpsnmplib
 docsUrl: https://docs.lextudio.com/sharpsnmplib/
 githubRepo: lextudio/sharpsnmplib

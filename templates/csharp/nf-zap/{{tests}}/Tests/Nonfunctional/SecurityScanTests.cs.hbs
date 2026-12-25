@@ -36,8 +36,9 @@ public sealed class SecurityScanTests
         {"site": [{"alerts": [{"name": "Low", "riskcode": "1", "riskdesc": "Low (Medium)", "count": "2"},
                               {"name": "High", "riskcode": "3", "riskdesc": "High (Medium)", "count": "1"}]}]}
         """;
-{{#unless has.awesomeAssertions}}
 
+    private static readonly TimeSpan ScanLimit = TimeSpan.FromMinutes(9);
+{{#unless has.awesomeAssertions}}
     private static readonly string[] HighThenLow = ["High", "Low"];
     private static readonly string[] OnlyHigh = ["High"];
 {{/unless}}
@@ -77,7 +78,9 @@ public sealed class SecurityScanTests
     {{{cs.attrs.docker}}}
     public async Task BaselineScanFindsNoHighRiskAlert()
     {
-        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        // Longer than DockerRuntime.Deadline: a scan takes minutes, and more of them on a small CI runner.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource({{{cs.testToken}}});
+        deadline.CancelAfter(ScanLimit);
         // Without a Docker engine the test is skipped here; ZapScanner starts its own container.
         await using var engine = DockerRuntime.Build(() => new ContainerBuilder(ZapScanner.Image).Build(), reason => {{cs.attrs.skip}}(reason));
 

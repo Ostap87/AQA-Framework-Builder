@@ -39,7 +39,7 @@ public sealed class MailMessagesTests
 {{else if cs.mstest}}
         Assert.AreEqual("Your code", read.Subject);
         Assert.AreEqual("ada@example.com", read.To.Mailboxes.Single().Address);
-        Assert.Contains("123456", read.TextBody);
+        Assert.Contains("123456", read.TextBody ?? "");
 {{else}}
         using (Assert.EnterMultipleScope())
         {

@@ -53,18 +53,40 @@ dotnet_diagnostic.CA1515.severity = none
 {{#if has.stylecop}}
 
 [*.cs]
-# StyleCop.Analyzers: its rules that disagree with the code style above (this. qualification SA1101, string.Empty
-# SA1122, member order SA1201/SA1202/SA1204), with the namespace order of the usings (SA1210: the project namespace
-# sorts by its name), the blank lines after a closing brace and before a line comment (SA1513, SA1515), the file header
-# and documentation rules (the documentation category) and SA0001, which asks for the XML documentation file.
+# StyleCop.Analyzers without its rules that disagree with the code style of this project: this. qualification (SA1101),
+# string.Empty (SA1122), the layout of parameters (SA1116-SA1118) and of a conditional expression (SA1143), member order
+# (SA1201-SA1204), the order of the usings (SA1208, SA1210: the project namespace sorts by its name), one type per file
+# (SA1402: small records stay next to the class that returns them), blank lines (SA1513-SA1516), the file header and
+# documentation rules (the documentation category) and SA0001, which asks for the XML documentation file.
 dotnet_diagnostic.SA0001.severity = none
 dotnet_diagnostic.SA1101.severity = none
+dotnet_diagnostic.SA1116.severity = none
+dotnet_diagnostic.SA1117.severity = none
+dotnet_diagnostic.SA1118.severity = none
 dotnet_diagnostic.SA1122.severity = none
+dotnet_diagnostic.SA1143.severity = none
 dotnet_diagnostic.SA1201.severity = none
 dotnet_diagnostic.SA1202.severity = none
+dotnet_diagnostic.SA1203.severity = none
 dotnet_diagnostic.SA1204.severity = none
+dotnet_diagnostic.SA1208.severity = none
 dotnet_diagnostic.SA1210.severity = none
+dotnet_diagnostic.SA1402.severity = none
 dotnet_diagnostic.SA1513.severity = none
+dotnet_diagnostic.SA1514.severity = none
 dotnet_diagnostic.SA1515.severity = none
+dotnet_diagnostic.SA1516.severity = none
 dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
+{{/if}}
+{{#if has.roslynator}}
+
+[*.cs]
+# Roslynator: a documentation comment may hold only an <exception> or <param> element.
+dotnet_diagnostic.RCS1139.severity = none
+{{#if (and has.protocols project.includeExamples)}}
+
+[{StubHttpServer,GrpcStubServer}.cs]
+# The stub servers ignore the errors of a client that is gone, on purpose (an empty catch clause).
+dotnet_diagnostic.RCS1075.severity = none
+{{/if}}
 {{/if}}
