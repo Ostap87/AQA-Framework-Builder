@@ -39,8 +39,9 @@ concurrency:
 jobs:
   freshness:
     runs-on: ubuntu-latest
-    # The checks may take 65 min (their own limits below), typecheck and unit tests about 5, the identity check about 20.
-    timeout-minutes: 120
+    # The registry checks may take 125 min together (a limit per step; about 5 min in Dec 2026), typecheck and unit tests
+    # about 5, the identity check about 20.
+    timeout-minutes: 160
     # Read-only (security review RN3-1): the API calls of the checks need no more, and the publish jobs write.
     permissions:
       contents: read
@@ -84,6 +85,7 @@ jobs:
       - run: npm ci
 
       - name: Check Maven Central and apply the bumps
+        timeout-minutes: 10
         run: >-
           node packages/cli/src/main.ts freshness --apply
           --json "$RUNNER_TEMP/freshness.json" --markdown "$RUNNER_TEMP/freshness.md"
@@ -93,6 +95,7 @@ jobs:
       - name: Check the npm registry and apply the TypeScript bumps
         id: freshness_ts
         continue-on-error: true
+        timeout-minutes: 10
         run: >-
           node packages/cli/src/main.ts freshness --apply --catalog catalog/typescript
           --json "$RUNNER_TEMP/freshness-ts.json" --markdown "$RUNNER_TEMP/freshness-ts.md"
@@ -121,6 +124,7 @@ jobs:
       - name: Refresh GitHub metrics (every 28 days)
         id: metrics
         continue-on-error: true
+        timeout-minutes: 10
         run: node packages/cli/src/main.ts metrics --write --older-than-days 28
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -128,6 +132,7 @@ jobs:
       - name: Refresh GitHub and npm metrics of the TypeScript catalog (every 28 days)
         id: metrics_ts
         continue-on-error: true
+        timeout-minutes: 10
         run: node packages/cli/src/main.ts metrics --write --older-than-days 28 --catalog catalog/typescript
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -145,6 +150,7 @@ jobs:
         id: status
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 10
         run: >-
           node packages/cli/src/main.ts status
           --json "$RUNNER_TEMP/status.json" --markdown "$RUNNER_TEMP/status.md"
@@ -155,6 +161,7 @@ jobs:
         id: status_ts
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 10
         run: >-
           node packages/cli/src/main.ts status --catalog catalog/typescript
           --json "$RUNNER_TEMP/status-ts.json" --markdown "$RUNNER_TEMP/status-ts.md"
@@ -242,7 +249,8 @@ jobs:
           name: catalog-freshness-patch
           path: ${{ runner.temp }}/catalog-patch/catalog.patch
           if-no-files-found: error
-          retention-days: 1
+          # The failed harness shards or the publish job can still be run again within the week.
+          retention-days: 7
 
       # The reports feed the pull request body and the status issue; they are uploaded before the gates run too.
       - name: Upload the report
