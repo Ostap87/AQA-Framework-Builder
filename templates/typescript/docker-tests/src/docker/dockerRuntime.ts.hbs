@@ -14,8 +14,9 @@ function dockerRequired(): boolean {
 
 /**
  * Whether Testcontainers finds a container runtime (Docker Desktop, Docker Engine, Podman or another Docker-compatible
- * one), checked once per worker. Without one the @docker tests skip themselves in an ordinary run; when they were asked
- * for (`{{@root.pm.run}} test:docker`, or REQUIRE_DOCKER=1) this fails instead and says why.
+ * one), checked once per worker. {{#if has.jest}}Without one the @docker tests fail (Jest cannot skip a test at run
+ * time); when they were asked for (`{{@root.pm.run}} test:docker`, or REQUIRE_DOCKER=1) this fails and says why.{{else}}Without one the @docker tests skip themselves in an ordinary run; when they were asked
+ * for (`{{@root.pm.run}} test:docker`, or REQUIRE_DOCKER=1) this fails instead and says why.{{/if}}
  */
 export function dockerAvailable(): Promise<boolean> {
   available ??= getContainerRuntimeClient().then(
@@ -25,7 +26,7 @@ export function dockerAvailable(): Promise<boolean> {
       const reason = error instanceof Error ? error.message : String(error);
       throw new Error(
         `Docker is required here (test:docker or REQUIRE_DOCKER), but no container runtime answers: ${reason}. ` +
-          'Start Docker or set DOCKER_HOST; with REQUIRE_DOCKER=0 these tests skip themselves.',
+          'Start Docker or set DOCKER_HOST{{#unless has.jest}}; with REQUIRE_DOCKER=0 these tests skip themselves{{/unless}}.',
       );
     },
   );

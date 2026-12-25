@@ -1037,11 +1037,12 @@ The image has only Playwright's own browsers, so `compose.yaml` clears `PW_CHANN
 
 The tests run as the unprivileged `pwuser` of the image (uid 1001). To get the reports on your machine, mount their
 folders. On a Linux host create them first and run the container as yourself, so that it can write there and the files
-belong to you; Docker Desktop needs no `--user`:
+belong to you; {{#if has.podman}}`--userns=keep-id` is for rootless Podman, whose container users
+are otherwise not the users of the host (leave it out with rootful Podman):{{else}}Docker Desktop needs no `--user`:{{/if}}
 
 ```bash
 mkdir -p test-results playwright-report
-{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --init --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --init --ipc=host {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$PWD/test-results:/tests/test-results" -v "$PWD/playwright-report:/tests/playwright-report" {{project.artifactId}}
 ```
 

@@ -1595,11 +1595,12 @@ own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}}, so `compose.yaml
 there). The tests run as the unprivileged `pwuser` of the image (uid 1001), with 2 GB of shared memory for the browsers.
 
 To get the reports on your machine, mount their folder. On a Linux host create it first and run the container as
-yourself, so that it can write there and the files belong to you; Docker Desktop needs no `--user`:
+yourself, so that it can write there and the files belong to you; {{#if has.podman}}`--userns=keep-id` is for rootless Podman, whose container users
+are otherwise not the users of the host (leave it out with rootful Podman):{{else}}Docker Desktop needs no `--user`:{{/if}}
 
 ```bash
 mkdir -p test-results
-{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --shm-size=2g --user "$(id -u):$(id -g)" -e HOME=/tmp \
+{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --shm-size=2g {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$PWD/test-results:/tests/test-results" {{py.imageName}}
 ```
 
