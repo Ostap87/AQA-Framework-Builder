@@ -54,7 +54,7 @@ const noPullRequest = (condition = ''): boolean =>
 function secretArguments(script: string): string[] {
   return script
     .replace(/\\\n\s*/g, ' ')
-    .split(/\n|\|(?!\|)/)
+    .split(/\n|;|&&|\|(?!\|)/)
     .map((command) => command.trim())
     // Builtins of the shell start no process, and `[ -z … ]` is one of them, unless they hold a command substitution; an
     // assignment starts with the command inside.
@@ -102,6 +102,8 @@ describe('uploads to the test management systems (plan h2)', () => {
     expect(secretArguments('curl -H "Authorization: Bearer $ZEPHYR_TOKEN" https://x')).toHaveLength(1);
     expect(secretArguments('./mvnw -B x:import \\\n  -Dxray.clientSecret="$XRAY_CLIENT_SECRET"')).toHaveLength(1);
     expect(secretArguments('curl -H "Authorization: Bearer ${{ secrets.ZEPHYR_TOKEN }}" https://x')).toHaveLength(1);
+    expect(secretArguments('if [ -f x ]; then curl -H "Authorization: Bearer $token" https://x; fi')).toHaveLength(1);
+    expect(secretArguments('[ -f x ] && curl -H "Authorization: Bearer $token" https://x')).toHaveLength(1);
     expect(secretArguments('echo "$(curl -H "Authorization: Bearer $token" https://x)"')).toHaveLength(1);
     expect(secretArguments('printf \'Authorization: Bearer %s\\n\' "$token" \\\n  | curl -H @- https://x')).toEqual([]);
   });
