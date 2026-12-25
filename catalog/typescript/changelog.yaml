@@ -8,8 +8,8 @@ entries:
     date: 2026-12-25
     source: OAuth client safety (w4)
     summary:
-      en: "The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a <placeholder> stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached."
-      uk: "OAuth-клієнт провайдерів ідентичності став суворішим і краще повторно використовує токени: налаштування, у якому лишився <плейсхолдер>, зупиняє його до першого запиту, приймаються лише токени Bearer, а короткоживучі токени кешуються."
+      en: "The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a `<placeholder>` stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached."
+      uk: "OAuth-клієнт провайдерів ідентичності став суворішим і краще повторно використовує токени: налаштування, у якому лишився `<плейсхолдер>`, зупиняє його до першого запиту, приймаються лише токени Bearer, а короткоживучі токени кешуються."
     notes:
       - en: The error names only the AUTH_* variable, never its value. A token is renewed 30 seconds before it expires, or after half its lifetime when that is shorter; parallel callers share one request.
         uk: Помилка називає лише змінну AUTH_*, без її значення. Токен оновлюється за 30 секунд до завершення дії або після половини строку, якщо він коротший; паралельні виклики ділять один запит.

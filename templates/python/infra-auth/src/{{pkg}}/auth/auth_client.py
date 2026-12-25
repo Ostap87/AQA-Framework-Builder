@@ -443,8 +443,8 @@ class AuthClient:
         unfilled = _unfilled_setting(self._settings)
         if unfilled:
             raise AuthError(f"AuthClient: replace the placeholder in {unfilled}.")
-        settings = self._settings
         endpoint = self.token_endpoint()
+        settings = self._settings
         session = OAuth2Session(
             client_id=settings.client_id,
             client_secret=settings.client_secret or None,

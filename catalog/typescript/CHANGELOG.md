@@ -14,7 +14,7 @@ edit this file by hand.
 
 ## 2026.12.35 - 2026-12-25
 
-The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a <placeholder> stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached. _(OAuth client safety (w4))_
+The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a `<placeholder>` stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached. _(OAuth client safety (w4))_
 
 - The error names only the AUTH_* variable, never its value. A token is renewed 30 seconds before it expires, or after half its lifetime when that is shorter; parallel callers share one request.
 - authClient() now returns one client per worker process, so its tests share the cached token. A test that revokes its token or logs out should use new AuthClient(authSettings()).

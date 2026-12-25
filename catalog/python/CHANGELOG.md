@@ -14,7 +14,7 @@ edit this file by hand.
 
 ## 2026.12.14 - 2026-12-25
 
-The OAuth client of the identity providers refuses a <placeholder> left in the client secret, username or password too, and its error names only the setting, never its value. _(OAuth client safety (w4))_
+The OAuth client of the identity providers refuses a `<placeholder>` left in the client secret, username or password too, and its error names only the setting, never its value. _(OAuth client safety (w4))_
 
 - The README now says that a Playwright trace and DEBUG=pw:api show the token of authorized_request, and how to avoid it.
 
