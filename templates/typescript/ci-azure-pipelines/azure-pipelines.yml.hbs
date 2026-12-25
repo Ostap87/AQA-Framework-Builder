@@ -289,3 +289,84 @@ jobs:
           targetPath: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
           artifact: nonfunctional-reports
 {{/if}}
+{{#if (or has.docker has.podman)}}
+
+  # docker compose config validates compose.yaml. docker build builds the image of the Dockerfile under
+  # a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. Nightly and on manual runs, not on pull requests.
+  - job: docker
+    displayName: Docker checks
+    condition: ne(variables['Build.Reason'], 'PullRequest')
+    timeoutInMinutes: 30
+    steps:
+      - bash: docker compose config -q
+        displayName: Validate compose.yaml
+
+      - bash: docker build -t {{project.artifactId}}:ci .
+        displayName: Build the image of the Dockerfile
+{{/if}}
+{{#if dockerTagged}}
+
+  # The @docker tests start their own containers (Testcontainers), so they run only when the pipeline variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; Edit > Variables), nightly and on manual runs.
+  - job: docker_tests
+    displayName: Docker tests
+    condition: and(ne(variables['Build.Reason'], 'PullRequest'), in(variables['RUN_DOCKER_TESTS'], 'true', '1', 'yes'))
+    timeoutInMinutes: 30
+    steps:
+      - task: NodeTool@0
+        displayName: Use Node.js {{runtimeVersion}}
+        inputs:
+          versionSpec: '{{runtimeVersion}}.x'
+
+      - bash: {{@root.pm.installCi}}
+        displayName: Install the dependencies
+{{#if has.playwrightTest}}
+
+{{#if @root.browsers.edge}}
+{{#if @root.browsers.download}}
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+        displayName: Install the browsers ({{@root.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{@root.pm.exec}} playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+        displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+{{/if}}
+
+      - bash: {{@root.pm.run}} test:docker
+        displayName: Run the docker tests
+
+      - task: PublishTestResults@2
+        displayName: Publish the test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: 'test-results/junit.xml'
+          testRunTitle: Docker tests
+          failTaskOnFailedTests: false
+
+      - task: CopyFiles@2
+        displayName: Collect the reports
+        condition: succeededOrFailed()
+        inputs:
+          Contents: |
+            playwright-report/**
+            test-results/**
+          TargetFolder: $(Build.ArtifactStagingDirectory)/docker-reports
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish the reports
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/docker-reports
+          artifact: docker-reports
+{{/if}}

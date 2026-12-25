@@ -718,7 +718,7 @@ WebSocket to the in-process echo server{{#if (or has.kafkaClients has.rabbitmq)}
 ## Non-functional testing
 
 Checks beyond functional behaviour. Each runs in its own {{#if has.gradle}}`-P` switch (a Gradle project property){{else}}Maven profile{{/if}}, so the default run and the smoke {{#if has.gradle}}run{{else}}profile{{/if}} stay
-fast and need no extra service{{#if has.anyCi}}; the CI configuration runs the profiles in a separate nightly job{{#if has.toxiproxy}}, except `docker`{{#if (and has.githubActions has.dockerTagged)}}: the scheduled and manual `docker` job of GitHub Actions runs it only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, and otherwise the CI runs none of the `docker` tests{{else}}, which the CI does not run{{/if}}{{/if}}{{/if}}.
+fast and need no extra service{{#if has.anyCi}}; the CI configuration runs the profiles in a separate nightly job{{#if has.toxiproxy}}, except `docker`{{#if (and has.dockerTagged (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci))}}: the CI runs the `docker` tests on their own, never for a pull request, and only when the variable `RUN_DOCKER_TESTS` is true, 1 or yes (see "Continuous integration"){{else if (and has.githubActions has.dockerTagged)}}: the scheduled and manual `docker` job of GitHub Actions runs it only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, and otherwise the CI runs none of the `docker` tests{{else}}, which the CI does not run{{/if}}{{/if}}{{/if}}.
 
 | Command | Checks | Report |
 | --- | --- | --- |
@@ -2406,6 +2406,50 @@ the CircleCI app):
 
 The test results appear in the Tests tab; the logs and reports are stored as artifacts.{{#if has.sonar}} The `sonar` job runs the
 analysis when the `SONAR_TOKEN` environment variable exists (project settings or a context).{{/if}}
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci has.bitbucketPipelines)}}
+{{#if (or has.containers has.dockerTagged)}}
+
+{{#if (or has.containers (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci))}}
+The Docker checks in {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run nightly{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity)}} and on manual runs{{/if}}, never for a pull request.
+{{/if}}
+{{#if has.containers}}
+`docker compose config -q` checks `docker-compose.yml`, and `docker build` builds the `Dockerfile` under a local tag, never
+pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+{{/if}}
+{{#if has.dockerTagged}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}
+The tests tagged `docker` (`./mvnw test -Pdocker`) start their own containers and pull their images, so they run
+only when the variable `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case).
+{{/if}}
+{{/if}}
+
+{{#if has.jenkins}}
+- Jenkins: {{#if has.containers}}{{#if has.dockerTagged}}the stages `Docker` and `Docker tests`{{else}}the stage `Docker`{{/if}}{{else}}the stage `Docker tests`{{/if}}; the agent needs Docker{{#if has.containers}} with the compose plugin{{/if}}.{{#if has.dockerTagged}}
+  Set the variable in Manage Jenkins > System > Global properties.{{/if}}
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD: Docker-in-Docker in {{#if has.containers}}{{#if has.dockerTagged}}the jobs `docker` and `docker-tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker-tests`{{/if}}, so the runner must be in
+  privileged mode, as the instance runners of GitLab.com are.{{#if has.dockerTagged}} Set the variable in Settings > CI/CD > Variables.{{/if}}
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines: {{#if has.containers}}{{#if has.dockerTagged}}the jobs `docker` and `docker_tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker_tests`{{/if}} on the Microsoft-hosted agent.{{#if has.dockerTagged}}
+  Set the variable in Edit > Variables of the pipeline.{{/if}}
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity: the build `Docker` at 04:00 (server time); the agents need Docker{{#if has.containers}} with the compose plugin{{/if}}.{{#if has.dockerTagged}}
+  The variable is the parameter `env.RUN_DOCKER_TESTS` of the build.{{/if}}
+{{/if}}
+{{#if has.circleci}}
+- CircleCI: {{#if has.containers}}{{#if has.dockerTagged}}the jobs `docker` and `docker-tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker-tests`{{/if}} on a virtual machine (`machine` executor), only in the nightly pipeline
+  (`nightly` = `true`).{{#if has.dockerTagged}} Set the variable in Project Settings > Environment Variables.{{/if}}
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines: {{#if has.containers}}the custom pipeline `docker`; schedule it in Pipelines > Schedules.{{#if has.dockerTagged}}
+  The {{/if}}{{else}}the {{/if}}{{#if has.dockerTagged}}configuration does not run the tests tagged `docker`:
+  run `./mvnw test -Pdocker` on a machine with Docker.{{/if}}
+{{/if}}
+{{/if}}
 {{/if}}
 {{#if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 

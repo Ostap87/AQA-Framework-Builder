@@ -23,6 +23,10 @@
 {{#if has.gitleaks}}
 // - Secret scan: every commit, gitleaks over the whole git history (agent-side checkout; the agent needs curl, tar, sha256sum)
 {{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+// - Docker: every night at 04:00 (server time) and on "Run...": {{#if (or has.docker has.podman)}}docker compose config and docker build{{#if dockerTagged}},{{/if}}{{/if}}{{#if dockerTagged}}
+//   the docker tests if env.RUN_DOCKER_TESTS is true{{/if}}; the agents need Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}
+{{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -37,6 +41,9 @@ project {
     buildType(NightlyFull)
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
     buildType(NonFunctional)
+{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+    buildType(Docker)
 {{/if}}
 {{#if has.sonar}}
     buildType(Sonar)
@@ -259,7 +266,7 @@ object NonFunctional : BuildType({
             // Docker instead of skipping.
 {{/if}}
 {{#if has.toxiproxy}}
-            // The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+            // The Toxiproxy tests have the docker marker: the build Docker runs them if RUN_DOCKER_TESTS is true.
 {{/if}}
 {{#if has.visualComparator}}
             // The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
@@ -374,6 +381,79 @@ object SecretScan : BuildType({
     // A hung scan stops here instead of running on.
     failureConditions {
         executionTimeoutMin = 10
+    }
+})
+{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+object Docker : BuildType({
+    name = "Docker"
+    description = "{{#if (or has.docker has.podman)}}Checks compose.yaml and builds the image of the Dockerfile (never pushed){{#if dockerTagged}}; {{/if}}{{/if}}{{#if dockerTagged}}the docker tests if env.RUN_DOCKER_TESTS is true{{/if}}"
+{{#if dockerTagged}}
+    artifactRules = "+:test-results/** => docker-test-results.zip"
+
+    params {
+        text("env.RUN_DOCKER_TESTS", "", label = "Run the docker tests", description = "true, 1 or yes: the tests that start their own containers run too", allowEmpty = true)
+        param("env.ENV", "{{defaultEnv}}")
+        // TeamCity does not set CI: without Docker the tests fail instead of skipping.
+        param("env.REQUIRE_DOCKER", "1")
+    }
+{{/if}}
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+{{#if (or has.docker has.podman)}}
+        script {
+            name = "Validate compose.yaml and build the image of the Dockerfile"
+            scriptContent = """
+                set -e
+                docker compose config -q
+                docker build -t {{py.imageName}}:ci .
+            """.trimIndent()
+        }
+{{/if}}
+{{#if dockerTagged}}
+        script {
+            name = "Run the docker tests"
+            // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
+            scriptContent = """
+                case "$(printf '%s' "${'$'}RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+                  true | 1 | yes) ;;
+                  *) echo "The docker tests are skipped: set env.RUN_DOCKER_TESTS to true to run them."; exit 0 ;;
+                esac
+                set -e
+            """.trimIndent() + "\n" + {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent() + "\n" + """
+                {{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml
+            """.trimIndent()
+        }
+{{/if}}
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 4
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+{{#if dockerTagged}}
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit-docker.xml"
+        }
+    }
+{{/if}}
+
+    failureConditions {
+        executionTimeoutMin = 30
     }
 })
 {{/if}}

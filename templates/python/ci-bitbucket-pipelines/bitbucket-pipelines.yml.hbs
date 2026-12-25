@@ -224,3 +224,17 @@ pipelines:
     nonfunctional:
       - step: *nonfunctional
 {{/if}}
+{{#if (or has.docker has.podman)}}
+    # Schedule it in Pipelines > Schedules (for example nightly): docker compose config validates
+    # compose.yaml, docker build builds the image of the Dockerfile under a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+    docker:
+      - step:
+          name: Docker checks
+          image: docker:29.10.2-cli
+          max-time: 30
+          services:
+            - docker
+          script:
+            - docker compose config -q
+            - docker build -t {{py.imageName}}:ci .
+{{/if}}

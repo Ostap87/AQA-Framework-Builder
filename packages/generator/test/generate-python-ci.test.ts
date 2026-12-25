@@ -155,14 +155,14 @@ describe('Python CI templates (plan 9a)', () => {
     const testsOnly = runs(workflow({ infrastructure: ['hashicorp-vault'] }).jobs.docker);
     expect(testsOnly).not.toContain('docker compose config -q');
     expect(testsOnly).toContain('uv run pytest -m docker --junitxml=test-results/junit-docker.xml');
-    expect(text(real('gitlab-ci', { infrastructure: ['docker', 'hashicorp-vault'] }), '.gitlab-ci.yml')).not.toContain('RUN_DOCKER_TESTS');
 
     const envExample = (ci: string): string => text(real(ci, { infrastructure: ['hashicorp-vault'] }), '.env.example');
     expect(envExample('github-actions')).toContain(
       '# ones (pytest -m docker) only when the repository or organisation variable RUN_DOCKER_TESTS is true, 1 or yes;\n# otherwise the CI runs none of them.',
     );
     expect(envExample('github-actions')).not.toContain('runs neither');
-    expect(envExample('gitlab-ci')).toContain('# The generated CI runs neither the cloud checks (pytest -m cloud) nor the Docker ones');
+    expect(envExample('gitlab-ci')).toContain('only when the variable RUN_DOCKER_TESTS is true, 1 or yes (see "Continuous integration" in the');
+    expect(envExample('bitbucket-pipelines')).toContain('# The generated CI runs neither the cloud checks (pytest -m cloud) nor the Docker ones');
 
     const variants: Record<string, string[]>[] = [
       { infrastructure: ['docker', 'hashicorp-vault'] },

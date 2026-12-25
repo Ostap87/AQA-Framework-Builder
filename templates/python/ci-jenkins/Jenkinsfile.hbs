@@ -178,7 +178,7 @@ pipeline {
       // without Docker instead of skipping it.
 {{/if}}
 {{#if has.toxiproxy}}
-      // The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+      // The Toxiproxy tests have the docker marker: the stage "Docker tests" runs them if RUN_DOCKER_TESTS is true.
 {{/if}}
 {{#if has.visualComparator}}
       // The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
@@ -211,11 +211,58 @@ pipeline {
       }
     }
 {{/if}}
+{{#if (or has.docker has.podman)}}
+
+    stage('Docker') {
+      // docker compose config validates compose.yaml, docker build builds the image of the Dockerfile under a local
+      // tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The nightly build and manual builds run it; the agent needs Docker with the compose plugin.
+      when {
+        anyOf {
+          triggeredBy 'TimerTrigger'
+          triggeredBy cause: 'UserIdCause'
+        }
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker compose config -q'
+        }
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker build -t {{py.imageName}}:ci .'
+        }
+      }
+    }
+{{/if}}
+{{#if dockerTagged}}
+
+    stage('Docker tests') {
+      // The docker tests start their own containers (Testcontainers), so the nightly build and
+      // manual builds run them only when the environment variable RUN_DOCKER_TESTS is true (or 1, yes; Manage Jenkins >
+      // System > Global properties). The agent needs Docker.
+      when {
+        allOf {
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+          expression { (env.RUN_DOCKER_TESTS ?: '').trim().toLowerCase() in ['true', '1', 'yes'] }
+        }
+      }
+      environment {
+        // Jenkins does not set CI: without Docker the tests fail instead of skipping.
+        REQUIRE_DOCKER = '1'
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh '{{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml'
+        }
+      }
+    }
+{{/if}}
   }
 
   post {
     always {
-      junit testResults: 'test-results/junit{{#if (or py.propertyRun ciTaggedRuns.length)}}*{{/if}}.xml', allowEmptyResults: true
+      junit testResults: 'test-results/junit{{#if (or py.propertyRun ciTaggedRuns.length dockerTagged)}}*{{/if}}.xml', allowEmptyResults: true
       archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}{{#if (or ciTaggedRuns.length has.pipAudit)}}, nonfunctional-reports/**{{/if}}{{#if has.seleniumbase}}, latest_logs/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }

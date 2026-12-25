@@ -263,6 +263,80 @@ pipeline {
       }
     }
 {{/if}}
+{{#if has.containers}}
+
+    stage('Docker') {
+{{#if has.browserMatrix}}
+      agent any
+{{/if}}
+      // docker compose config validates docker-compose.yml, docker build builds the image of the Dockerfile under a local
+      // tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The nightly build and manual builds run it; the agent needs Docker with the compose plugin.
+      when {
+{{#if has.browserMatrix}}
+        beforeAgent true
+{{/if}}
+        anyOf {
+          triggeredBy 'TimerTrigger'
+          triggeredBy cause: 'UserIdCause'
+        }
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker compose config -q'
+        }
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker build -t {{project.artifactId}}:ci .'
+        }
+      }
+{{#if has.browserMatrix}}
+      post {
+        always {
+          cleanWs()
+        }
+      }
+{{/if}}
+    }
+{{/if}}
+{{#if has.dockerTagged}}
+
+    stage('Docker tests') {
+{{#if has.browserMatrix}}
+      agent any
+{{/if}}
+      // The tests tagged docker start their own containers (Testcontainers), so the nightly build and
+      // manual builds run them only when the environment variable RUN_DOCKER_TESTS is true (or 1, yes; Manage Jenkins >
+      // System > Global properties). The agent needs Docker.
+      when {
+{{#if has.browserMatrix}}
+        beforeAgent true
+{{/if}}
+        allOf {
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+          expression { (env.RUN_DOCKER_TESTS ?: '').trim().toLowerCase() in ['true', '1', 'yes'] }
+        }
+      }
+      steps {
+{{#if has.browserMatrix}}
+        sh 'chmod +x mvnw'
+{{/if}}
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}docker info >/dev/null && ./mvnw -B test -Pdocker -Denv={{defaultEnv}}'
+        }
+      }
+{{#if has.browserMatrix}}
+      post {
+        always {
+          junit testResults: '**/target/surefire-reports/*.xml', allowEmptyResults: true
+          archiveArtifacts artifacts: '**/target/logs/**', allowEmptyArchive: true
+          cleanWs()
+        }
+      }
+{{/if}}
+    }
+{{/if}}
   }
 {{#unless has.browserMatrix}}
 

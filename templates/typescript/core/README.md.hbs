@@ -140,7 +140,8 @@ commit already pins the dependency tree.
 Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
 their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), and fail
 when Docker is not running{{#unless @root.has.jest}} (started without that script, or with `REQUIRE_DOCKER=0`, they skip themselves; `REQUIRE_DOCKER=1` always
-makes them fail){{/unless}}; {{#if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
+makes them fail){{/unless}}; {{#if (and @root.dockerTagged (or @root.has.jenkins @root.has.gitlabCi @root.has.azurePipelines @root.has.teamcity @root.has.circleci))}}the CI runs them in a job of their own, only when the variable `RUN_DOCKER_TESTS` is true
+(see "Continuous integration"){{else if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
 organisation variable `RUN_DOCKER_TESTS` is true (see "Continuous integration"){{else}}the CI does not run them{{/if}}{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
 (cloud browsers, identity providers, AWS), skip themselves without the credentials of `.env.example`, and the CI does not
 run them{{/if}}{{#if (eq this "ai")}}. An LLM performs their steps
@@ -1955,6 +1956,50 @@ It runs the `@docker` tests (`{{@root.pm.run}} test:docker`) only when the repos
 `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case; Settings > Secrets and variables > Actions > Variables),
 because they start their own containers and pull their images; otherwise the job says in its summary how to enable
 them.
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci has.bitbucketPipelines)}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+{{#if (or (or has.docker has.podman) (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci))}}
+The Docker checks in {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run nightly{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity)}} and on manual runs{{/if}}, never for a pull request.
+{{/if}}
+{{#if (or has.docker has.podman)}}
+`docker compose config -q` checks `compose.yaml`, and `docker build` builds the `Dockerfile` under a local tag, never
+pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+{{/if}}
+{{#if dockerTagged}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}
+The `@docker` tests (`{{@root.pm.run}} test:docker`) start their own containers and pull their images, so they run
+only when the variable `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case).
+{{/if}}
+{{/if}}
+
+{{#if has.jenkins}}
+- Jenkins: {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the stages `Docker` and `Docker tests`{{else}}the stage `Docker`{{/if}}{{else}}the stage `Docker tests`{{/if}}; the agent needs Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}.{{#if dockerTagged}}
+  Set the variable in Manage Jenkins > System > Global properties.{{/if}}
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD: Docker-in-Docker in {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the jobs `docker` and `docker-tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker-tests`{{/if}}, so the runner must be in
+  privileged mode, as the instance runners of GitLab.com are.{{#if dockerTagged}} Set the variable in Settings > CI/CD > Variables.{{/if}}
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines: {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the jobs `docker` and `docker_tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker_tests`{{/if}} on the Microsoft-hosted agent.{{#if dockerTagged}}
+  Set the variable in Edit > Variables of the pipeline.{{/if}}
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity: the build `Docker` at 04:00 (server time); the agents need Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}.{{#if dockerTagged}}
+  The variable is the parameter `env.RUN_DOCKER_TESTS` of the build.{{/if}}
+{{/if}}
+{{#if has.circleci}}
+- CircleCI: {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the jobs `docker` and `docker-tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker-tests`{{/if}} on a virtual machine (`machine` executor), only in the nightly pipeline
+  (`nightly` = `true`).{{#if dockerTagged}} Set the variable in Project Settings > Environment Variables.{{/if}}
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines: {{#if (or has.docker has.podman)}}the custom pipeline `docker`; schedule it in Pipelines > Schedules.{{#if dockerTagged}}
+  The {{/if}}{{else}}the {{/if}}{{#if dockerTagged}}configuration does not run the `@docker` tests:
+  run `{{@root.pm.run}} test:docker` on a machine with Docker.{{/if}}
 {{/if}}
 {{/if}}
 {{/if}}

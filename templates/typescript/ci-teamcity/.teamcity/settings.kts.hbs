@@ -24,6 +24,10 @@
 //   agents runs {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}: run `sudo {{@root.pm.exec}} playwright install chrome` once{{/if}}{{#if has.playwrightVisual}}; the screenshot baselines of
 //   test:visual must come from the agents (see the README){{/if}}
 {{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+// - Docker: every night at 04:00 (server time) and on "Run...": {{#if (or has.docker has.podman)}}docker compose config and docker build{{#if dockerTagged}},{{/if}}{{/if}}{{#if dockerTagged}}
+//   the @docker tests if env.RUN_DOCKER_TESTS is true{{/if}}; the agents need Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}
+{{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -38,6 +42,9 @@ project {
     buildType(NightlyFull)
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
     buildType(Nonfunctional)
+{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+    buildType(Docker)
 {{/if}}
 {{#if has.sonar}}
     buildType(Sonar)
@@ -323,6 +330,77 @@ object Nonfunctional : BuildType({
             triggerBuild = always()
             withPendingChangesOnly = false
         }
+    }
+})
+{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+object Docker : BuildType({
+    name = "Docker"
+    description = "{{#if (or has.docker has.podman)}}Checks compose.yaml and builds the image of the Dockerfile (never pushed){{#if dockerTagged}}; {{/if}}{{/if}}{{#if dockerTagged}}the docker tests if env.RUN_DOCKER_TESTS is true{{/if}}"
+{{#if dockerTagged}}
+    artifactRules = "+:test-results/** => docker-test-results.zip"
+
+    params {
+        text("env.RUN_DOCKER_TESTS", "", label = "Run the docker tests", description = "true, 1 or yes: the tests that start their own containers run too", allowEmpty = true)
+        param("env.ENV", "{{defaultEnv}}")
+    }
+{{/if}}
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+{{#if (or has.docker has.podman)}}
+        script {
+            name = "Validate compose.yaml and build the image of the Dockerfile"
+            scriptContent = """
+                set -e
+                docker compose config -q
+                docker build -t {{project.artifactId}}:ci .
+            """.trimIndent()
+        }
+{{/if}}
+{{#if dockerTagged}}
+        script {
+            name = "Run the docker tests"
+            // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
+            scriptContent = """
+                case "$(printf '%s' "${'$'}RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+                  true | 1 | yes) ;;
+                  *) echo "The docker tests are skipped: set env.RUN_DOCKER_TESTS to true to run them."; exit 0 ;;
+                esac
+                set -e
+            """.trimIndent() + "\n" + Npm.INSTALL.trimIndent() + "\n" + """
+                {{@root.pm.run}} test:docker
+            """.trimIndent()
+        }
+{{/if}}
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 4
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+{{#if dockerTagged}}
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+{{/if}}
+
+    failureConditions {
+        executionTimeoutMin = 30
     }
 })
 {{/if}}

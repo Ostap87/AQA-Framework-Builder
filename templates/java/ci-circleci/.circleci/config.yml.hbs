@@ -175,8 +175,8 @@ jobs:
   # Dependency-Check runs only when NVD_API_KEY is set (a free key from https://nvd.nist.gov/developers/request-an-api-key);
   # without it the first NVD download takes hours.
 {{/if}}
-{{#if (or has.zap has.toxiproxy)}}
-  # The ZAP and Toxiproxy tests need a local Docker daemon, which the Docker executor does not have: they are skipped.
+{{#if has.zap}}
+  # The ZAP tests need a local Docker daemon, which the Docker executor does not have: they are skipped.
 {{/if}}
   nonfunctional:
     executor: jdk
@@ -207,6 +207,73 @@ jobs:
       - store_artifacts:
           path: ~/nonfunctional-reports
           destination: nonfunctional-reports
+{{/if}}
+{{#if has.containers}}
+
+  # docker compose config validates docker-compose.yml. docker build builds the image of the Dockerfile under
+  # a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The machine executor is a virtual machine with Docker.
+  docker:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Validate docker-compose.yml
+          command: docker compose config -q
+      - run:
+          name: Build the image of the Dockerfile
+          command: docker build -t {{project.artifactId}}:ci .
+{{/if}}
+{{#if has.dockerTagged}}
+
+  # The tests tagged docker start their own containers (Testcontainers), so they run only when the environment variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; Project Settings > Environment Variables). The Docker executor has no engine for
+  # them: on the virtual machine they run in the image of the other jobs, with the Docker socket and the host network.
+  docker-tests:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Decide whether the docker tests run
+          command: |
+            case "$(printf '%s' "$RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+              true | 1 | yes) echo 'RUN_DOCKER_TESTS is true: the docker tests run.' ;;
+              *) echo 'The docker tests are skipped: set the environment variable RUN_DOCKER_TESTS to true to run them.'
+                 circleci-agent step halt ;;
+            esac
+      - run:
+          name: Start the JDK container
+          command: |
+            docker run -d --name tests --network host --user root --entrypoint sleep \
+              -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" \
+              -e CI=true -e TESTCONTAINERS_HOST_OVERRIDE=localhost \
+              cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}} infinity
+      - run:
+          name: Make the Maven Wrapper executable
+          command: docker exec tests sh -c 'chmod +x mvnw'
+{{#if has.playwright}}
+      - run:
+          name: Install the OS libraries for the Playwright browser
+          command: docker exec tests sh -c 'npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}'
+{{/if}}
+      - run:
+          name: Run the docker tests
+          command: docker exec tests sh -c './mvnw -B test -Pdocker -Denv={{defaultEnv}}'
+      - run:
+          name: Collect the test results and reports
+          when: always
+          command: |
+            mkdir -p ~/test-results/junit ~/test-logs
+            find . -path '*/target/surefire-reports/TEST-*.xml' -exec cp {} ~/test-results/junit/ \;
+            for dir in $(find . -type d -path '*/target/*' \( -name logs -o -name surefire-reports \) -prune); do
+              mkdir -p ~/test-logs/"$dir" && cp -r "$dir"/. ~/test-logs/"$dir"/
+            done
+      - store_test_results:
+          path: ~/test-results
+      - store_artifacts:
+          path: ~/test-logs
+          destination: test-logs
 {{/if}}
 
 workflows:
@@ -250,5 +317,11 @@ workflows:
 {{/if}}
 {{#if nonfunctionalRuns.length}}
       - nonfunctional
+{{/if}}
+{{#if has.containers}}
+      - docker
+{{/if}}
+{{#if has.dockerTagged}}
+      - docker-tests
 {{/if}}
 {{/cmd}}

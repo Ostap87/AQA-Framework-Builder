@@ -202,6 +202,49 @@ pipeline {
       }
     }
 {{/if}}
+{{#if (or has.docker has.podman)}}
+
+    stage('Docker') {
+      // docker compose config validates compose.yaml, docker build builds the image of the Dockerfile under a local
+      // tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The nightly build and manual builds run it; the agent needs Docker with the compose plugin.
+      when {
+        anyOf {
+          triggeredBy 'TimerTrigger'
+          triggeredBy cause: 'UserIdCause'
+        }
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker compose config -q'
+        }
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker build -t {{project.artifactId}}:ci .'
+        }
+      }
+    }
+{{/if}}
+{{#if dockerTagged}}
+
+    stage('Docker tests') {
+      // The @docker tests start their own containers (Testcontainers), so the nightly build and
+      // manual builds run them only when the environment variable RUN_DOCKER_TESTS is true (or 1, yes; Manage Jenkins >
+      // System > Global properties). The agent needs Docker.
+      when {
+        allOf {
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+          expression { (env.RUN_DOCKER_TESTS ?: '').trim().toLowerCase() in ['true', '1', 'yes'] }
+        }
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}{{@root.pm.run}} test:docker'
+        }
+      }
+    }
+{{/if}}
   }
 
   post {
