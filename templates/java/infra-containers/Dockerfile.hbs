@@ -39,6 +39,7 @@ ENV HOME=/home/pwuser
 {{#if has.gradle}}
 ENV GRADLE_USER_HOME=/home/pwuser/.gradle
 {{else}}
+# Keep this option when you set a MAVEN_OPTS of your own.
 ENV MAVEN_OPTS=-Duser.home=/home/pwuser
 {{/if}}
 USER pwuser
@@ -53,6 +54,7 @@ ENV HOME=/home/tests
 {{#if has.gradle}}
 ENV GRADLE_USER_HOME=/home/tests/.gradle
 {{else}}
+# Keep this option when you set a MAVEN_OPTS of your own.
 ENV MAVEN_OPTS=-Duser.home=/home/tests
 {{/if}}
 USER tests
