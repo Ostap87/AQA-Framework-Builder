@@ -749,6 +749,23 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 ```
 
 The `tests` service takes the variables named in `docker-compose.yml` from your shell or from the `.env` file next to it; the shell wins. Compose replaces `$b` in a value of `.env` unless the value is in single quotes (`NAME='a$b'`){{#if has.dotenv}}. `ConfigLoader` keeps these quotes when the tests run on this machine, so set such a value in the shell instead{{/if}}.
+
+The tests run as an unprivileged user ({{#if (or has.selenium has.selenide has.serenity)}}`seluser`{{else if has.playwright}}`pwuser`{{else}}`tests`{{/if}}), not as root. To keep the reports, name the container and copy them out of it after the run{{#if root.children.length}} (the reports are in `target/` of each tests module){{/if}}:
+
+```bash
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --name aqa-run tests
+{{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/{{#if root.children.length}}tests ./container-tests{{else}}target ./container-target{{/if}}
+{{#if has.podman}}podman{{else}}docker{{/if}} rm aqa-run
+```
+{{#unless (or has.selenium has.selenide has.serenity)}}
+
+Or mount a report folder{{#if root.children.length}}, one for each tests module{{/if}}. On a Linux host the folder belongs to you, so run the container as your user (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:
+
+```bash
+mkdir -p container-target
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" tests
+```
+{{/unless}}
 {{#if has.webUi}}
 
 `BROWSER_NAME` is not passed on, because the image does not have every browser: {{#if (or has.selenium has.selenide has.serenity)}}it has only {{defaultBrowser}}. Set it for one run together with a remote browser (`BROWSER_REMOTE_URL`) that has the other one{{else}}it has Playwright's own browsers, but not Edge. Set it for one run{{/if}}:
@@ -1189,7 +1206,7 @@ set `reportVersion` to `3.33.0`.
 ### Failure evidence
 {{/if}}
 
-When a UI test fails, the browser is still open and the framework saves, in `target/`:
+When a UI {{#if has.cucumber}}scenario{{else}}test{{/if}} fails, the browser is still open and the framework saves, in `target/`:
 
 - `screenshots/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.png`: a screenshot of the page;
 - `page-sources/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.html`: the HTML of the page{{#if has.allure}};
@@ -1199,6 +1216,10 @@ A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the 
 (`ArtifactPaths` reserves the names). {{#if has.cucumber}}Both are attached to the scenario as well. If collecting the evidence itself fails, the error is written to
 the scenario log and the scenario result does not change.{{else}}If collecting the evidence itself fails, that error is added to
 the test failure as a suppressed exception; it never hides the failure.{{/if}}
+
+{{#if has.cucumber}}A failed step or `@Before` hook counts as a failed scenario.{{else}}{{#if has.testng}}A test that is skipped because `@BeforeMethod` failed while the browser is open leaves the same evidence; a failed `@AfterMethod`
+leaves it named after that method: `<Class>.<configuration method>`.{{else}}A `@BeforeEach` or `@AfterEach` method that fails while the browser is open leaves the same evidence, named after the test it
+belongs to.{{/if}}{{/if}} When the browser itself does not start, there is no page to capture.
 {{/if}}
 {{#if has.playwright}}
 

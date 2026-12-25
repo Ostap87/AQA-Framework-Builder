@@ -299,6 +299,26 @@ describe('Playwright trace and video kept for failed tests only', () => {
     expect(other).not.toContain('target/videos');
   });
 
+  it('the evidence covers a failed set-up method and keeps the original error (R-J709)', () => {
+    for (const web of ['playwright', 'selenide', 'selenium']) {
+      for (const runner of ['junit5', 'junit6', 'testng']) {
+        const shot = find(treeOf('single', { runner: [runner], web: [web] }), `/tests/ui/${web}/ScreenshotOnFailure.java`);
+        if (runner === 'testng') {
+          expect(shot, web).toContain('method.isTestMethod() || method.getTestMethod().isAfterMethodConfiguration()');
+          continue;
+        }
+        expect(shot, web).toContain('implements AfterTestExecutionCallback, LifecycleMethodExecutionExceptionHandler {');
+        for (const phase of ['Before', 'After']) {
+          const from = shot.indexOf(`void handle${phase}EachMethodExecutionException(ExtensionContext context, Throwable failure)`);
+          expect(from, `${web} ${phase}`).toBeGreaterThan(-1);
+          const body = shot.slice(from, shot.indexOf('\n    }\n', from));
+          expect(body, `${web} ${phase}`).toContain('collect(testName(context), failure);');
+          expect(body.trimEnd().endsWith('throw failure;'), `${web} ${phase}`).toBe(true);
+        }
+      }
+    }
+  });
+
   it('failure hooks mark the context before it is closed', () => {
     for (const runner of ['junit5', 'junit6', 'testng']) {
       const tree = treeOf('single', { runner: [runner], web: ['playwright'] });

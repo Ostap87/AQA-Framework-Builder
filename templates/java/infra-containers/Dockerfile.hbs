@@ -32,20 +32,34 @@ COPY --from=eclipse-temurin:{{#if (eq javaVersion 17)}}17.0.21.1_2{{else}}{{#if 
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="/opt/java/openjdk/bin:${PATH}"
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+# The tests run as the image's unprivileged pwuser, not as root. HOME is fixed for docker run --user (see the README).
+RUN install -d -o pwuser -g pwuser /tests
+ENV HOME=/home/pwuser
+USER pwuser
 WORKDIR /tests
-COPY . .
+COPY --chown=pwuser:pwuser . .
 {{else}}
 FROM eclipse-temurin:{{#if (eq javaVersion 17)}}17.0.21.1_2{{else}}{{#if (eq javaVersion 25)}}25.0.5.1_2{{else}}21.0.13.1_2{{/if}}{{/if}}-jdk-noble
+# The tests run as an unprivileged user, not as root. HOME is fixed for docker run --user (see the README).
+RUN useradd --create-home tests && install -d -o tests -g tests /tests
+ENV HOME=/home/tests
+USER tests
 WORKDIR /tests
-COPY . .
+COPY --chown=tests:tests . .
 {{/if}}
 {{/if}}
 # The {{#if has.gradle}}Gradle{{else}}Maven{{/if}} wrapper loses its executable bit in a ZIP; the dependencies are downloaded while the image is built.
+{{#unless (or has.selenium has.selenide has.serenity)}}
+# chmod: docker run --user with the user of a Linux host must be able to write here too.
+{{#if has.gradle}}
+# Gradle accepts its daemon folder only from the user who owns it, so that one is not kept in the image.
+{{/if}}
+{{/unless}}
 ENV BROWSER_HEADLESS=true
 {{#if has.gradle}}
-RUN chmod +x gradlew && ./gradlew --no-daemon -q testClasses
+RUN chmod +x gradlew && ./gradlew --no-daemon -q testClasses{{#unless (or has.selenium has.selenide has.serenity)}} && rm -rf "$HOME/.gradle/daemon" && chmod -R a+rwX /tests "$HOME"{{/unless}}
 {{else}}
-RUN chmod +x mvnw && ./mvnw -B -q -DskipTests test-compile
+RUN chmod +x mvnw && ./mvnw -B -q -DskipTests test-compile{{#unless (or has.selenium has.selenide has.serenity)}} && chmod -R a+rwX /tests "$HOME"{{/unless}}
 {{/if}}
 {{#if has.gradle}}
 # One build per container: no Gradle daemon is left running.

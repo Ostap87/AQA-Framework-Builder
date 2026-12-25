@@ -33,10 +33,26 @@ services:
       - RP_API_KEY
       - RP_PROJECT
 {{/if}}
+{{#if has.qase}}
+      # Read by the Qase reporter, not by ConfigLoader.
+      - QASE_MODE
+      - QASE_TESTOPS_API_TOKEN
+      - QASE_TESTOPS_PROJECT
+{{/if}}
+{{#if has.multiWeb}}
+      - UI_ENGINE
+{{/if}}
+{{#if has.hardware}}
+      - QAT_STATION
+      - QAT_OPERATOR
+{{/if}}
 {{#if has.relationalDb}}
       - DB_URL
       - DB_USER
       - DB_PASSWORD
+{{#if (or has.flyway has.liquibase)}}
+      - DB_MIGRATE
+{{/if}}
 {{/if}}
 {{#if has.mongodb}}
       - MONGO_URI
@@ -46,7 +62,10 @@ services:
 {{/if}}
 {{#if has.mobile}}
       - APPIUM_URL
+      - MOBILE_PLATFORM_NAME
       - MOBILE_APP
+      - MOBILE_DEVICE_NAME
+      - MOBILE_PLATFORM_VERSION
 {{/if}}
 {{#if has.mobileCloud}}
       - MOBILE_CLOUD

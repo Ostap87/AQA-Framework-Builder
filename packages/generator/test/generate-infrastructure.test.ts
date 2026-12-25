@@ -405,7 +405,17 @@ describe('Infrastructure step (plan 3k)', () => {
       expect(image.filter((name) => env.includes(name))).toEqual([]);
     }
     const mobile = composeOf(treeOf('single', variants.at(-1)!)).services['tests']!.environment;
-    expect(mobile).toEqual(expect.arrayContaining(['APPIUM_URL', 'MOBILE_CLOUD', 'BROWSERSTACK_USERNAME']));
+    expect(mobile).toEqual(
+      expect.arrayContaining([
+        'APPIUM_URL',
+        'MOBILE_PLATFORM_NAME',
+        'MOBILE_APP',
+        'MOBILE_DEVICE_NAME',
+        'MOBILE_PLATFORM_VERSION',
+        'MOBILE_CLOUD',
+        'BROWSERSTACK_USERNAME',
+      ]),
+    );
     const withoutExamples = treeOf('single', { infrastructure: ['docker'] }, false);
     for (const path of ['docker-compose.yml', '.env.example']) expect(text(withoutExamples, path)).not.toContain('DEMO_SUT_ENABLED');
     // Only what the project reads.
@@ -431,6 +441,48 @@ describe('Infrastructure step (plan 3k)', () => {
       expect(text(tree, 'README.md')).toContain('-e BROWSER_NAME=firefox tests');
     }
     expect(text(treeWith({ web: [] }), 'README.md')).not.toContain('BROWSER_NAME=firefox tests');
+  });
+
+  it('compose passes the documented variables that are not in .env.example only where they are read (R-J710)', () => {
+    const names = (layout: 'single' | 'multi', choices: Choices) =>
+      composeOf(treeOf(layout, { infrastructure: ['docker'], ...choices })).services['tests']!.environment as string[];
+    const cases: [string[], Choices, Choices][] = [
+      [['QASE_MODE', 'QASE_TESTOPS_API_TOKEN', 'QASE_TESTOPS_PROJECT'], { tms: ['qase'] }, {}],
+      [['UI_ENGINE'], { web: ['playwright', 'selenium'] }, { web: ['playwright'] }],
+      [['QAT_STATION', 'QAT_OPERATOR'], { hardware: ['scpi-socket'] }, {}],
+      [['DB_MIGRATE'], { db: ['jdbi', 'flyway'] }, { db: ['jdbi'] }],
+    ];
+    for (const [expected, read, notRead] of cases) {
+      expect(names('single', read)).toEqual(expect.arrayContaining(expected));
+      for (const name of expected) expect(names('single', notRead)).not.toContain(name);
+    }
+  });
+
+  it('the tests run as an unprivileged user in every image (R-J711)', () => {
+    const lines = (choices: Choices) =>
+      text(treeOf('single', { infrastructure: ['docker'], ...choices }), 'Dockerfile').split('\n');
+    const cases: [Choices, string, string][] = [
+      [{}, 'tests', '/tests'],
+      [{ buildtool: ['gradle'] }, 'tests', '/tests'],
+      [{ web: ['playwright'] }, 'pwuser', '/tests'],
+      [{ web: ['selenium'] }, 'seluser', '/home/seluser/tests'],
+    ];
+    for (const [choices, user, folder] of cases) {
+      const file = lines(choices);
+      const at = (line: string) => file.indexOf(line);
+      expect(file.filter((line) => line.startsWith('USER '))).toEqual([`USER ${user}`]);
+      expect(at(`COPY --chown=${user}:${user} . .`)).toBeGreaterThan(at(`WORKDIR ${folder}`));
+      // The build (wrapper, dependencies) already runs as that user.
+      const build = file.findIndex((line) => /^RUN chmod \+x (mvnw|gradlew)/.test(line));
+      expect(build).toBeGreaterThan(at(`USER ${user}`));
+      // docker run --user with the user of a Linux host: the project and the home stay writable.
+      if (user !== 'seluser') {
+        expect(at(`ENV HOME=/home/${user}`)).toBeGreaterThan(-1);
+        expect(file[build]).toContain('chmod -R a+rwX /tests "$HOME"');
+        // Gradle refuses a daemon folder of another user.
+        expect(file[build]!.includes('rm -rf "$HOME/.gradle/daemon"')).toBe(file[build]!.includes('gradlew'));
+      }
+    }
   });
 
   it('.dockerignore keeps every .env file except .env.example out of the image (R-YR53)', () => {
