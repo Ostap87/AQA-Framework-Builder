@@ -5,9 +5,9 @@
  * only the last result of a (report, classname, name) counts and the reruns get a column of their own.
  *
  * The script never fails the job: any error becomes a `::warning::` and the step also has `continue-on-error: true`.
- * A file that is not readable XML with a `testsuites` or `testsuite` root is skipped with a warning; without one JUnit
- * report the summary says "No JUnit report found" (QA I-4). One blank line separates the functions, as the generated
- * files never have two blank lines in a row.
+ * A file that is not readable XML with a `testsuites` or `testsuite` root is skipped with a warning; without a report file
+ * the summary says "No JUnit report found", and when none of them is readable it says that (QA I-4, h2 QA F-3).
+ * One blank line separates the functions, as the generated files never have two blank lines in a row.
  * With some reports unreadable, a line under the table says that the counts are incomplete.
  * Test names are HTML-escaped inside `<code>`, and the Markdown punctuation in them becomes numeric character references
  * (`<code>` alone does not stop Markdown: `__init__` or `[a](b)` in a name would be formatted). Workflow command data is
@@ -38,7 +38,7 @@ def summarise():
     for path in files:
         try:
             report = ET.parse(path).getroot()
-        except (ET.ParseError, OSError) as error:
+        except (ET.ParseError, LookupError, OSError, ValueError) as error:
             unreadable += 1
             print('::warning::' + command_data(f'{path} is not a JUnit XML report: {error}'))
             continue
@@ -63,7 +63,9 @@ def summarise():
         counts[outcome] += 1
     failed = [name for outcome, name in results.values() if outcome == 'failed']
     lines = [f"### {os.environ['TITLE']}", '']
-    if not reports:
+    if not reports and unreadable:
+        lines.append(f'No counts: no JUnit report could be read (unreadable files: {unreadable}).')
+    elif not reports:
         lines.append('No JUnit report found: the tests did not run, did not finish, or wrote no report.')
     elif dedupe:
         lines += ['| Passed | Failed | Skipped | Reruns |', '| ---: | ---: | ---: | ---: |']
