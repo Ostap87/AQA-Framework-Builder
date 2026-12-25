@@ -2016,7 +2016,8 @@ In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines
 {{/if}}
 {{#if has.azurePipelines}}
 - Azure Pipelines switches Qase off in pull request runs. It gives a secret variable only to a step that names it: add
-  `QASE_TESTOPS_API_TOKEN: $(QASE_TESTOPS_API_TOKEN)` to the `env:` of the step `Run the tests`.
+  `QASE_TESTOPS_API_TOKEN: $(QASE_TESTOPS_API_TOKEN)` to the `env:` of the step `Run the tests`{{#if has.nonfunctional}}
+  and of `Run the non-functional checks`{{/if}}.
 {{/if}}
 {{#if has.bitbucketPipelines}}
 - Bitbucket Pipelines switches Qase off in pull request pipelines.

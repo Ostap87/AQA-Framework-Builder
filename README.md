@@ -509,10 +509,11 @@ What the generated project can use:
   REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
   example tests, a README section with the upload command and, with GitHub Actions, an upload that runs only when its
-  secret is set and never for a pull request. In the other CI systems Qase is switched off for pull requests too. ⚠ The
-  uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines): the pipeline always
-  publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the runtime parameter
-  `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
+  secret is set and never for a pull request. In the other CI systems Qase is switched off for pull requests too
+  (CircleCI and TeamCity: for every push). ⚠ The uploads were not run against live services. Azure DevOps Test Plans
+  (only with Azure Pipelines): the pipeline always publishes the JUnit results (`PublishTestResults@2`) for
+  association with test cases, and the runtime parameter `testPlan` runs a plan's automated tests with
+  `AzureTestPlan@0`. Zephyr Essential is not offered.
 - **Non-functional testing** (step 19, multi-select, optional; nothing is preselected). Accessibility with axe-core
   4.14.1 (Deque) for Selenium / Selenide or Playwright: `AccessibilityChecker` and a text report in `target/a11y/` (and
   Allure); a smoke check that the login page has no critical or serious violation, a WCAG 2.2 AA scan of every demo page

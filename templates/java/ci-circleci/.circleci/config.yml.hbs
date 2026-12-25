@@ -1,7 +1,7 @@
 {{#cmd}}
 # CircleCI configuration for {{commentText project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image.
 # - every push: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}}{{#if has.gitleaks}},{{else}} and{{/if}} Sonar{{/if}}{{#if has.gitleaks}} and the secret scan{{/if}} as parallel jobs
-# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if has.qase}}, env and qase (on: send the results){{else}} and env{{/if}}
 # - nightly regression: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 version: 2.1
 
