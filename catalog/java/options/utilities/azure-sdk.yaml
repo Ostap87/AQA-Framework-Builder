@@ -23,10 +23,10 @@ details:
     cloud SDK can be chosen, because AWS, Azure and Google Cloud together bring both Netty 4.1 and 4.2. When not: the application
     does not use Azure storage, or an S3-compatible server is enough (use MinIO). The library is free; the Azure service is paid.
   uk: >-
-    Чому обирають: офіційний клієнт для Blob Storage; MIT. Опція імпортує azure-sdk-bom 1.3.10 і додає azure-storage-blob без
+    Чому обирають: офіційний клієнт для Blob Storage; MIT. Варіант імпортує azure-sdk-bom 1.3.10 і додає azure-storage-blob без
     версії, яку BOM визначає як 12.37.2. Дерево має 51 артефакт: Jackson 2.18, Netty 4.2 (разом з нативними модулями для всіх
-    систем), Reactor і slf4j-api 1.7.36. Саме по собі воно не проходить правило збіжності Maven Enforcer, тому опція імпортує
-    netty-bom 4.2.19.Final і jackson-bom 2.21.9 (Jackson лишається на лінії опції REST Assured) та закріплює jspecify 1.0.1
+    систем), Reactor і slf4j-api 1.7.36. Саме по собі воно не проходить правило збіжності Maven Enforcer, тому варіант імпортує
+    netty-bom 4.2.19.Final і jackson-bom 2.21.9 (Jackson лишається на лінії варіанта REST Assured) та закріплює jspecify 1.0.1
     і slf4j-api 2.0.20. README використовує рядок підключення зі змінної середовища —
     додаткова бібліотека не потрібна; DefaultAzureCredential потребував би azure-identity і не додається. Можна обрати лише
     один хмарний SDK, бо AWS, Azure і Google Cloud разом приносять і Netty 4.1, і 4.2. Коли не підходить: застосунок не
@@ -47,11 +47,11 @@ textsWith:
         Azure storage, or an S3-compatible server is enough (use MinIO). The library is free; the Azure service is
         paid.
       uk: >-
-        Чому обирають: офіційний клієнт для Blob Storage; MIT. Опція імпортує azure-sdk-bom 1.3.10 і додає
+        Чому обирають: офіційний клієнт для Blob Storage; MIT. Варіант імпортує azure-sdk-bom 1.3.10 і додає
         azure-storage-blob без версії, яку BOM визначає як 12.37.2. Дерево має 51 артефакт: Jackson 2.18, Netty 4.2
         (разом з нативними модулями для всіх систем), Reactor і slf4j-api 1.7.36. Щоб у збірці була одна версія кожної
-        бібліотеки, опція імпортує netty-bom 4.2.19.Final і jackson-bom 2.21.9 (Jackson лишається на лінії опції REST
-        Assured) та закріплює jspecify 1.0.1 і slf4j-api 2.0.20. README використовує рядок підключення зі змінної
+        бібліотеки, варіант імпортує netty-bom 4.2.19.Final і jackson-bom 2.21.9 (Jackson лишається на лінії варіанта
+        REST Assured) та закріплює jspecify 1.0.1 і slf4j-api 2.0.20. README використовує рядок підключення зі змінної
         середовища — додаткова бібліотека не потрібна; DefaultAzureCredential потребував би azure-identity і не
         додається. Можна обрати лише один хмарний SDK, бо AWS, Azure і Google Cloud разом приносять і Netty 4.1, і
         4.2. Коли не підходить: застосунок не використовує сховище Azure, або вистачає S3-сумісного сервера

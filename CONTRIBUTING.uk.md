@@ -631,7 +631,8 @@ id опції, тож мова — це переважно дані й один 
    обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript, `runPythonCombo` для Python, `runCsharpCombo` для C#). Кожна опція,
    яку можна вибрати, має бути в якійсь комбінації своєї мови.
 6. **Пакет застосунку.** Майстер сам пакує кожну теку `catalog/*` і `templates/*`
-   (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); перевірте перемикач мови, завантаження ZIP
+   (`packages/app/vite/catalogs.ts`: каталог кожної мови — окремий JSON-файл, який майстер завантажує, коли цю мову
+   вибрано; `packages/app/src/data/template-bundle.ts`: шаблони); перевірте перемикач мови, завантаження ZIP
    (`npm run app:e2e`) і тест паритету ZIP, який порівнює ZIP браузера з ZIP CLI для кожної комбінації.
 7. **Документація й перевірки.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (усі каталоги), нові
    комбінації через harness і доказ байтової ідентичності інших мов: згенеруйте кожну комбінацію Java і TypeScript до

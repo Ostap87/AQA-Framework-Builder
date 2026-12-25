@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { complexity, resolve } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
-import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalog } from '../bundled-catalogs.ts';
 import { STORAGE_KEY } from '../../src/model/persist.ts';
 import { initialState } from '../../src/model/state.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
@@ -148,7 +148,7 @@ describe("what's new in the catalog (plan 5b)", () => {
     expect(within(details).queryByText('New options')).toBeNull();
     const output = within(details).getByText('Generated output changed (see the notes)').nextElementSibling?.textContent;
     expect(output).toContain('ReportPortal');
-    expect(details.textContent).not.toContain('No options, steps or presets changed in this release.');
+    expect(details.textContent).not.toContain('No options, steps, presets or domains changed in this release.');
   });
 
   it('groups changes, skips "n/a" versions and says when a release changed nothing tracked', async () => {
@@ -165,7 +165,7 @@ describe("what's new in the catalog (plan 5b)", () => {
       changelog: {
         entries: [
           entry({
-            presets: { added: ['retail'] },
+            presets: { added: [bundledCatalog.presets![0]!.id] },
             options: {
               added: [{ id: 'x', name: 'X Tool', step: 'web', status: 'active', versions: ['n/a'] }],
               changed: [
@@ -183,7 +183,7 @@ describe("what's new in the catalog (plan 5b)", () => {
     const details = screen.getByRole('region', { name: 'Catalog' }).querySelector('details')!;
     const row = (label: string) => within(details).getByText(label).nextElementSibling?.textContent;
     expect(row('New options')).toBe('X Tool');
-    expect(row('New domain presets')).toBe('retail');
+    expect(row('New domains')).toBe(bundledCatalog.presets![0]!.title.en);
     expect(row('New versions')).toBe('Allure 1.0 → 2.0');
     expect(row('Deprecated')).toBe('Extent');
     expect(row('Removed options')).toBe('Old Tool');
@@ -194,7 +194,7 @@ describe("what's new in the catalog (plan 5b)", () => {
     onProjectStep(quiet);
     renderWizard({ catalog: quiet });
     expect(screen.getByRole('region', { name: 'Catalog' }).textContent).toContain(
-      'No options, steps or presets changed in this release.',
+      'No options, steps, presets or domains changed in this release.',
     );
   });
 

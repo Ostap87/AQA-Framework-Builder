@@ -32,8 +32,8 @@ details:
     тегів (-Pdocker, -Pmobile, -Pcloud) — це властивості проєкту, кожна властивість -D доходить до JVM тестів, ./gradlew
     check запускає перевірки коду, а звіти лишаються в target/ (target/surefire-reports, target/allure-results), тож
     файли CI та README читаються так само. Тести запускаються завжди (ніколи не «up to date»). Самому Gradle потрібен
-    JDK 17 або новіший, що виконує кожен вибір Java. Опції з власним кроком збирання використовують Gradle-плагін того
-    самого інструмента: Serenity BDD (serenity-gradle-plugin, ./gradlew aggregate), Gatling (gatling-gradle-plugin,
+    JDK 17 або новіший, що виконує кожен вибір Java. Варіанти з власним кроком збирання використовують Gradle-плагін
+    того самого інструмента: Serenity BDD (serenity-gradle-plugin, ./gradlew aggregate), Gatling (gatling-gradle-plugin,
     -Pperf), OWASP Dependency-Check (dependency-check-gradle, -Psecurity), gRPC/Protobuf (protobuf-gradle-plugin),
     SonarQube (./gradlew sonar), повтор тестів, що впали (плагін Gradle test-retry); код Avro генерує компілятор Avro у
     збиранні. Коли не підходить: команда вже знає Maven або покладається на власні плагіни й профілі Maven.

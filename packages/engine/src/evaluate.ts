@@ -188,7 +188,7 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
       reasons: [
         {
           en: `Unknown domain preset "${selection.preset}"; choose one of the catalog's domains or Generic.`,
-          uk: `Невідомий доменний пресет "${selection.preset}"; оберіть один із доменів каталогу або Generic.`,
+          uk: `Невідома галузь "${selection.preset}"; оберіть одну з галузей каталогу або «Загальний».`,
         },
       ],
     });

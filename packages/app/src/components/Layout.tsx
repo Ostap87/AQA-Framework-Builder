@@ -30,7 +30,7 @@ export function Layout({ headerEnd, nav, children }: LayoutProps) {
   return (
     <div className="app" ref={appRef}>
       <header className="app-header" ref={headerRef}>
-        <h1>{t('app.title')}</h1>
+        <h1 tabIndex={-1}>{t('app.title')}</h1>
         <div className="app-header-end">{headerEnd}</div>
       </header>
       <div className="app-body">

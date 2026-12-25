@@ -34,17 +34,17 @@ details:
     spring-context — залежність compile модуля core (там лежить TestContext як клас @Configuration), spring-test — залежність test.
     З JUnit 6 приклад використовує @SpringJUnitConfig(TestContext.class); з TestNG він розширює AbstractTestNGSpringContextTests і
     додає @ContextConfiguration(classes = TestContext.class). Spring Framework 7.0 і новіші документують, що SpringExtension
-    потребує JUnit Jupiter 6.0 або новішого, тому з JUnit 5 ця опція не пропонується. Підтримка TestNG лишається в Spring 7.1
+    потребує JUnit Jupiter 6.0 або новішого, тому з JUnit 5 цей варіант не пропонується. Підтримка TestNG лишається в Spring 7.1
     (AbstractTestNGSpringContextTests є в spring-test 7.1.0); мінімальну версію TestNG не задокументовано, а harness конструктора
-    запускає згенерований приклад із версією TestNG з опції TestNG. Бін TeardownRegistry має prototype-область, тож кожне
+    запускає згенерований приклад із версією TestNG з варіанта TestNG. Бін TeardownRegistry має prototype-область, тож кожне
     впровадження отримує власний реєстр: з JUnit 6 це один реєстр на тестовий метод (JUnit створює новий екземпляр тесту для
     кожного методу), з TestNG — один на тестовий клас, бо TestNG використовує один екземпляр на клас і тести класу ділять
     впроваджений реєстр. З Cucumber Spring створює класи кроків на сценарій, а ScenarioContext має @ScenarioScope, тож два
-    сценарії його не ділять. Усі артефакти Spring у проєкті лишаються на 7.1.0 — версії опції Spring JdbcTemplate; Spring 7
+    сценарії його не ділять. Усі артефакти Spring у проєкті лишаються на 7.1.0 — версії варіанта Spring JdbcTemplate; Spring 7
     потребує Java 17, а лінію 6.2 не пропонуємо, бо її відкриту підтримку завершено. Apache-2.0. Spring Boot і
-    @ConfigurationProperties до цієї опції не входять. Лише один DI-контейнер на проєкт: не поєднується з Guice чи PicoContainer
+    @ConfigurationProperties до цього варіанта не входять. Лише один DI-контейнер на проєкт: не поєднується з Guice чи PicoContainer
     (PicoContainer додається сам з Cucumber і Serenity BDD, а Spring його замінює) і не пропонується із Serenity BDD, документація
-    якого описує лише PicoContainer. З Cucumber опція додає cucumber-spring, клас CucumberSpringConfig і ScenarioContext як бін
+    якого описує лише PicoContainer. З Cucumber варіант додає cucumber-spring, клас CucumberSpringConfig і ScenarioContext як бін
     @ScenarioScope. Коли не підходить: ви використовуєте JUnit 5 або не хочете
     бібліотек Spring у classpath (легший контейнер — Guice).
 status: active
