@@ -39,8 +39,11 @@ export function fetchSource(
   now: () => number = () => performance.now(),
 ): CatalogSource {
   const requests = new Map<Language, { catalog: Promise<Catalog>; since: number; loaded: boolean }>();
-  const request = (language: Language, repeated: boolean) =>
-    loadPart(async () => {
+  const asked = new Set<Language>();
+  const request = (language: Language) => {
+    const repeated = asked.has(language);
+    asked.add(language);
+    return loadPart(async () => {
       const entry = entries.find((e) => e.language === language);
       if (entry === undefined) throw new Error(`No catalog for "${language}".`);
       const response = await get(entry.url, repeated);
@@ -49,19 +52,20 @@ export function fetchSource(
       if (catalog.language !== language) throw new Error(`${entry.url} is not the catalog of "${language}".`);
       return catalog;
     });
+  };
   return {
     languages: entries.map(({ url: _url, ...info }) => info),
     load: (language) => {
       const running = requests.get(language);
       if (running !== undefined && (running.loaded || now() - running.since < ASK_AGAIN_MS)) return running.catalog;
-      const asked = request(language, running !== undefined);
+      const newest = request(language);
       // The earlier request may still answer first, for example on a slow connection; only the new one tells of a failure.
       const catalog =
         running === undefined
-          ? asked
+          ? newest
           : new Promise<Catalog>((resolve, reject) => {
               running.catalog.then(resolve, () => {});
-              asked.then(resolve, reject);
+              newest.then(resolve, reject);
             });
       const entry = { catalog, since: now(), loaded: false };
       requests.set(language, entry);

@@ -125,7 +125,7 @@ describe('catalogs over the network (plan w1)', () => {
       requests[1]!.reject(new Error('offline'));
       await expect(second).rejects.toBeInstanceOf(LoadError);
       const third = source.load('typescript');
-      expect(requests).toHaveLength(3);
+      expect(requests.map((r) => r.repeated)).toEqual([false, true, true]);
       requests[2]!.resolve(answer(ts));
       expect(await third).toEqual(ts);
     });
