@@ -194,7 +194,8 @@ describe('the programming-language switch (R-U204)', () => {
     render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
     await user.click(screen.getByRole('radio', { name: 'Tutorial in Ukrainian' }));
     await user.click(languageButton('Python'));
-    await user.click(screen.getByRole('button', { name: 'Switch to Python' }));
+    // Nothing is left behind, so there is no question.
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(stored().selection.choices['learning']).toEqual(['tutorial-uk']);
   });
 });
