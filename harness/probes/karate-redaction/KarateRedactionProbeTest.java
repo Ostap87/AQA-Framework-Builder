@@ -65,7 +65,8 @@ class KarateRedactionProbeTest {
     private static final java.util.Map<String, String> BODIES = java.util.Map.of(
             "/cut", "{\"visible\":\"VISIBLE-MARK\",\"access_token\":\"PLANTED-CUT\",\"rest\":",
             "/nested", "{\"payload\":\"{\\\"access_token\\\":\\\"PLANTED-NESTED\\\"}\"}",
-            "/xml", "<r><access_token>PLANTED-XML</access_token><password><![CDATA[PLANTED-CDATA]]></password></r>",
+            "/xml", "<r><access_token>PLANTED-XML</access_token><password><![CDATA[PLANTED-CDATA]]></password><secret><![CDATA["
+                    + "x".repeat(8_190) + "PLANTED-LONGCDATA]]></secret><token><![CDATA[a]b PLANTED-CUTCDATA",
             "/names", "{\"accessToken\":\"PLANTED-NAME\",\"token\":\"PLANTED-SHORT\",\"apiKey\":\"PLANTED-APIKEYFIELD\",\"Password\":\"PLANTED-CASE\"}");
 
     @Test
