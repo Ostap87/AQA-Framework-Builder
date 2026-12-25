@@ -1,0 +1,60 @@
+id: nuget-audit
+step: nonfunctional
+group: security
+name: NuGetAudit
+summary:
+  en: >-
+    The vulnerability audit built into NuGet: restore checks every package, the transitive ones too, against the GitHub
+    Advisory Database and fails on a known vulnerability of moderate or higher severity.
+  uk: >-
+    Аудит вразливостей, вбудований у NuGet: відновлення пакетів перевіряє кожен пакет, зокрема транзитивні, за GitHub
+    Advisory Database і падає на відомій вразливості середньої чи вищої серйозності.
+details:
+  en: >-
+    Why chosen: NuGetAudit comes with the .NET SDK and reads the same advisories nuget.org shows, so no tool, server
+    or key is needed (unlike OWASP Dependency-Check). What is generated: a PropertyGroup in Directory.Build.props
+    (NuGetAudit with NuGetAuditMode all, NuGetAuditLevel moderate and the warnings NU1902, NU1903 and NU1904 as
+    errors, so a restore fails without -warnaserror too; in CI, where CI=true, NU1900 too, so the restore fails when the
+    vulnerability data cannot be read instead of letting the packages through unchecked) and, with GitHub Actions, a CI
+    step that lists every vulnerable package with dotnet list package --vulnerable --include-transitive, the low and
+    the suppressed ones too, without failing: the restore is the gate. When a fix is not released yet, pin a patched
+    version of the transitive package in Directory.Packages.props or suppress the advisory with a NuGetAuditSuppress
+    item and a comment with the reason and the date to review it again. NuGetAudit checks the packages of the
+    projects, not the .NET tools of .config/dotnet-tools.json. Licence: part of the .NET SDK (MIT). When not: an
+    offline build without access to nuget.org, or your organisation scans the packages elsewhere (a dependency scanner
+    in the pipeline).
+  uk: >-
+    Чому обирають: NuGetAudit входить до .NET SDK і читає ті самі сповіщення, що показує nuget.org, тож не потрібні
+    ні інструмент, ні сервер, ні ключ (на відміну від OWASP Dependency-Check). Що генерується: PropertyGroup у
+    Directory.Build.props (NuGetAudit з NuGetAuditMode all, NuGetAuditLevel moderate і попередженнями NU1902, NU1903
+    та NU1904 як помилками, тож відновлення падає й без -warnaserror; у CI, де CI=true, ще й NU1900, тож відновлення
+    падає, коли дані про вразливості не вдалося отримати, а не пропускає пакети неперевіреними) і, з GitHub Actions,
+    крок CI, що виводить кожен вразливий пакет командою dotnet list package --vulnerable --include-transitive, зокрема
+    низької серйозності й приглушені, але не падає: збірку зупиняє саме відновлення пакетів. Якщо виправлення ще не
+    випущено, закріпіть виправлену версію транзитивного пакета в Directory.Packages.props або приглушіть сповіщення
+    елементом NuGetAuditSuppress з коментарем про причину й дату наступного перегляду. NuGetAudit перевіряє пакети
+    проєктів, а не .NET-інструменти з .config/dotnet-tools.json. Ліцензія: частина .NET SDK (MIT). Коли не
+    підходить: офлайн-збірка без доступу до nuget.org або пакети в організації сканують деінде (сканер залежностей у
+    конвеєрі).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: Part of the .NET SDK (MIT); no package is added.
+    uk: Частина .NET SDK (MIT); пакет не додається.
+default: false
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages
+  - https://learn.microsoft.com/en-us/nuget/reference/errors-and-warnings/nu1901-nu1904
+  - https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-list-package
+docsUrl: https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages

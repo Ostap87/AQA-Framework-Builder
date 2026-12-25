@@ -1,0 +1,52 @@
+using System.Net.Http.Json;
+
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>
+/// A small client of the Toxiproxy HTTP API (https://github.com/Shopify/toxiproxy#http-api): proxies between a client
+/// and a service, and toxics (latency, a closed connection, a bandwidth limit) that inject network faults into them.
+/// The base address of the HttpClient is the API (http://host:8474/).
+/// </summary>
+public sealed class ToxiproxyClient(HttpClient http)
+{
+    /// <summary>Creates a proxy that listens on <paramref name="listen"/> (host:port) and forwards to <paramref name="upstream"/>.</summary>
+    public async Task CreateProxyAsync(string name, string listen, string upstream, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsJsonAsync(Relative("proxies"), new ProxyRequest(name, listen, upstream, Enabled: true), cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Turns a proxy on or off: a disabled proxy refuses every connection.</summary>
+    public async Task SetEnabledAsync(string proxy, bool enabled, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsJsonAsync(Relative($"proxies/{proxy}"), new { enabled }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Delays every response of the proxy by <paramref name="latencyMs"/> milliseconds.</summary>
+    public async Task AddLatencyAsync(string proxy, string toxic, int latencyMs, CancellationToken cancellationToken = default)
+    {
+        var attributes = new Dictionary<string, int> { ["latency"] = latencyMs, ["jitter"] = 0 };
+        var request = new ToxicRequest(toxic, "latency", "downstream", 1.0, attributes);
+        using var response = await http.PostAsJsonAsync(Relative($"proxies/{proxy}/toxics"), request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Removes a toxic from the proxy.</summary>
+    public async Task RemoveToxicAsync(string proxy, string toxic, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.DeleteAsync(Relative($"proxies/{proxy}/toxics/{toxic}"), cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>The version of the Toxiproxy server.</summary>
+    public Task<string> VersionAsync(CancellationToken cancellationToken = default) =>
+        http.GetStringAsync(Relative("version"), cancellationToken);
+
+    private static Uri Relative(string path) => new(path, UriKind.Relative);
+
+    // Serialised with the web defaults of System.Net.Http.Json: camelCase names, as the API expects.
+    private sealed record ProxyRequest(string Name, string Listen, string Upstream, bool Enabled);
+
+    private sealed record ToxicRequest(string Name, string Type, string Stream, double Toxicity, IReadOnlyDictionary<string, int> Attributes);
+}

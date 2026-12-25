@@ -66,6 +66,9 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | `dotnet build` | restores the packages and builds the solution |
 | `dotnet test` | runs every test{{#if (or cs.dockerTests cs.cloudTests)}} except the {{#if (and cs.dockerTests cs.cloudTests)}}categories{{else}}category{{/if}} {{#if cs.dockerTests}}`Docker`{{/if}}{{#if (and cs.dockerTests cs.cloudTests)}} and {{/if}}{{#if cs.cloudTests}}`Cloud`{{/if}}: run them with `dotnet test --filter {{cs.attrs.category}}={{#if cs.dockerTests}}Docker{{else}}Cloud{{/if}}`{{#if (and cs.dockerTests cs.cloudTests)}} or `--filter {{cs.attrs.category}}=Cloud`{{/if}} (see "Docker and cloud tests"){{/if}} |
 | `dotnet test --filter {{cs.attrs.smokeFilter}}` | runs the smoke tests (`{{{cs.attrs.smoke}}}`) |
+{{#if (and has.visualComparator project.includeExamples)}}
+| `UPDATE_BASELINES=1 dotnet test` | records the baseline screenshots of the visual tests again instead of comparing |
+{{/if}}
 | `dotnet test --filter "FullyQualifiedName~Login"` | runs the tests whose name contains `Login` |
 {{#if cs.playwrightWeb}}
 | `dotnet test -- Playwright.BrowserName=firefox` | runs the web tests in another browser (`chromium`, `firefox`, `webkit`) |
@@ -80,6 +83,12 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | `dotnet format` | formats the code and applies the analyzer fixes (`.editorconfig`); CI runs `dotnet format --verify-no-changes` |
 {{/if}}
 | `dotnet list package --outdated` | lists the packages with newer versions (update them in `Directory.Packages.props`) |
+{{#if has.nugetAudit}}
+| `dotnet list package --vulnerable --include-transitive` | lists the packages with a known vulnerability, the transitive ones too |
+{{/if}}
+{{#if has.sonar}}
+| `dotnet tool restore` | installs the .NET tools of `.config/dotnet-tools.json` (the SonarScanner for .NET) |
+{{/if}}
 
 The test settings of the run are in `{{cs.testsDir}}/.runsettings` ({{#if cs.multi}}one per test project: {{/if}}{{#if cs.nunit}}NUnit workers{{/if}}{{#if cs.xunit}}xUnit's `MaxParallelThreads`{{/if}}{{#if cs.mstest}}the loggers{{/if}}{{#if cs.playwright}}, the browser, headless and the
 `Expect` timeout{{/if}}); the command line after `--` overrides them.{{#if cs.mstest}} MSTest's workers are set in `MSTestSettings.cs`
@@ -120,7 +129,7 @@ attribute); a test that passes only on a repeat is flaky: fix it rather than rai
 - **{{title.en}}**: {{summary.en}}
 {{/each}}
 
-{{#if (or has.adr has.agentsMd)}}
+{{#if (or has.adr has.agentsMd (and has.objectMother project.includeExamples))}}
 ### Optional patterns
 
 {{#if has.adr}}
@@ -130,6 +139,11 @@ attribute); a test that passes only on a repeat is flaky: fix it rather than rai
 {{#if has.agentsMd}}
 - **AGENTS.md**: the commands, the layout and the conventions of this project for coding agents (`CLAUDE.md` imports
   it for Claude Code); keep it up to date with the project.
+{{/if}}
+{{#if (and has.objectMother project.includeExamples)}}
+- **Object Mother** (`{{cs.testsDir}}/Data/Users.cs`): named test users (`Users.Standard()`, `Users.Admin()`,
+  `Users.WithEmail(...)`, `Users.WithoutPassword()`) built on `UserBuilder`; add a persona here instead of assembling
+  it in a test.
 {{/if}}
 
 {{/if}}
@@ -155,6 +169,12 @@ global.json                     the SDK version (latest feature band of .NET {{r
 Directory.Build.props           the settings of every project (target framework, nullable, analyzers)
 Directory.Packages.props        every NuGet version, in one place (Central Package Management)
 .editorconfig                   formatting and analyzer rules (dotnet format)
+{{#if has.sonar}}
+.config/dotnet-tools.json       the .NET tools (dotnet tool restore): the SonarScanner for .NET
+{{/if}}
+{{#if has.renovate}}
+renovate.json                   the Renovate configuration (one grouped pull request a week)
+{{/if}}
 {{#if cs.multi}}
 {{cs.frameworkDir}}/
   {{cs.name}}.Framework.csproj   the framework library: everything but the tests (no test packages)
@@ -184,6 +204,15 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{/if}}
 {{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
   Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
+{{/if}}
+{{#if has.utilities}}
+  Utilities/                    the helpers of the utilities (see "Utilities, devices and non-functional checks")
+{{/if}}
+{{#if has.hardware}}
+  Hardware/                     the device clients and their simulators
+{{/if}}
+{{#if (or has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap has.toxiproxy)}}
+  Nonfunctional/                the non-functional checks and their tools
 {{/if}}
 {{#if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
@@ -241,6 +270,15 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{/if}}
 {{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
   Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
+{{/if}}
+{{#if has.utilities}}
+  Utilities/                    the helpers of the utilities (see "Utilities, devices and non-functional checks")
+{{/if}}
+{{#if has.hardware}}
+  Hardware/                     the device clients and their simulators
+{{/if}}
+{{#if (or has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap has.toxiproxy)}}
+  Nonfunctional/                the non-functional checks and their tools
 {{/if}}
 {{#if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
@@ -313,6 +351,116 @@ A failed web test keeps a screenshot and the page source in `screenshots/` of th
 Allure (Allure.NUnit): the test classes carry `[AllureNUnit]`, and every run writes `allure-results/` next to the
 test assembly (`allureConfig.json`). Show the report with the Allure command line (a separate install, Java 8+):
 `allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`.
+{{/if}}
+{{#if (or has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap has.toxiproxy)}}
+
+The non-functional checks write their reports to `nonfunctional-reports/<tool>/` next to the test assembly{{#if has.githubActions}}; CI uploads
+them with the other reports{{/if}}.
+{{/if}}
+{{#if (or has.utilities has.hardware has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap has.toxiproxy)}}
+
+## Utilities, devices and non-functional checks
+
+{{#if cs.dockerTests}}
+The tests that need a server or a tool start it in Docker with Testcontainers and carry `{{{cs.attrs.docker}}}` (see "Docker
+and cloud tests"). With a local Docker engine their servers publish their ports on 127.0.0.1 only, not on every network
+interface of the machine.
+
+{{/if}}
+{{#if has.anglesharp}}
+- **AngleSharp** (`Utilities/HtmlDocuments.cs`): parses HTML and queries it with CSS selectors, without a browser.
+{{/if}}
+{{#if has.pdfpig}}
+- **PdfPig** (`Utilities/PdfDocuments.cs`): reads the text of PDF files and writes simple ones for the tests.
+{{/if}}
+{{#if has.mapster}}
+- **Mapster**{{#if project.includeExamples}} (`Utilities/Mapping.cs`){{/if}}: maps the test data to the views and requests the tests compare.
+{{/if}}
+{{#if has.nsubstitute}}
+- **NSubstitute**: substitutes for the interfaces a class under test depends on (`Substitute.For<T>()`).
+{{/if}}
+{{#if has.timeProviderTesting}}
+- **FakeTimeProvider** (Microsoft.Extensions.TimeProvider.Testing): a clock the test moves forward, for timeouts and
+  expiry without waiting.
+{{/if}}
+{{#if has.jwt}}
+- **JWT** (`Utilities/JwtTokens.cs`): issues and validates signed tokens for the API tests.
+{{/if}}
+{{#if has.bouncyCastle}}
+- **Bouncy Castle** (`Utilities/Crypto.cs`): hashes and signatures beyond the .NET library (SHA-3, Ed25519).
+{{/if}}
+{{#if has.mailkit}}
+- **MailKit and MimeKit** (`Utilities/MailMessages.cs`): builds, sends and parses e-mail messages; with credentials the
+  SMTP connection is always encrypted (TLS on port 465, STARTTLS on the others).
+{{/if}}
+{{#if has.mailpit}}
+- **Mailpit** (`Utilities/MailpitClient.cs`): reads the messages a local Mailpit server caught, through its HTTP API.
+{{/if}}
+{{#if has.awsSdk}}
+- **AWS SDK for .NET** (`Utilities/S3Storage.cs`): S3 buckets and objects (any S3-compatible storage).
+{{/if}}
+{{#if has.azureSdk}}
+- **Azure SDK** (`Utilities/BlobStorage.cs`): Azure Blob Storage, against Azurite in the tests.
+{{/if}}
+{{#if has.googleCloud}}
+- **Google Cloud** (`Utilities/CloudStorage.cs`): Cloud Storage, against fake-gcs-server in the tests.
+{{/if}}
+{{#if has.minio}}
+- **MinIO client** (`Utilities/ObjectStorage.cs`): S3-compatible object storage.
+{{/if}}
+{{#if has.sshNet}}
+- **SSH.NET** (`Utilities/SshCommands.cs`): runs commands over SSH and copies files over SFTP, signed in with a password or
+  a private key file (`ConnectWithKeyAsync`); the clients connect only to a host whose Ed25519 host key has the SHA-256
+  fingerprint you give (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256` on the host; keep it in the
+  settings, and the password or the key path and passphrase in the user secrets or the CI secrets).
+{{/if}}
+{{#if has.modbus}}
+- **Modbus TCP** (`Hardware/ModbusDevice.cs`): reads and writes registers and coils; `ModbusSimulator` plays the device
+  in the process.
+{{/if}}
+{{#if has.mqtt}}
+- **MQTT** (`Hardware/MqttDevice.cs`): publishes and subscribes through a broker; `MqttSimulator` is a broker in the
+  process.
+{{/if}}
+{{#if has.opcua}}
+- **OPC UA** (`Hardware/OpcUaDevice.cs`): reads and writes the nodes of an OPC UA server (the OPC PLC simulator in
+  Docker in the tests).
+{{/if}}
+{{#if has.scpiSocket}}
+- **SCPI over TCP** (`Hardware/ScpiInstrument.cs`): sends commands and queries to an instrument; `ScpiSimulator` plays
+  it in the process.
+{{/if}}
+{{#if has.serial}}
+- **Serial port** (`Hardware/SerialDevice.cs`): line-based commands over a serial line; `SerialSimulator` plays the
+  device over a stream.
+{{/if}}
+{{#if has.snmp}}
+- **SNMP** (`Hardware/SnmpDevice.cs`): reads the values of a network device; `SnmpSimulator` is an agent in the process.
+{{/if}}
+{{#if has.axePlaywright}}
+- **Accessibility** (`Nonfunctional/AccessibilityChecker.cs`): scans a page with axe-core against WCAG 2.2 A and AA and
+  writes the violations to `nonfunctional-reports/a11y/`.
+{{/if}}
+{{#if has.visualComparator}}
+- **Visual comparison** (`Nonfunctional/VisualComparator.cs`): compares screenshots with the baselines in
+  `{{cs.testsDir}}/Tests/Nonfunctional/VisualBaselines/` (one per page, browser and operating system; commit them) and
+  writes the differences to `nonfunctional-reports/visual/`.
+{{/if}}
+{{#if has.k6}}
+- **Load test with k6** (`Nonfunctional/K6Runner.cs`, `Nonfunctional/K6/*.k6.js`): runs a k6 script in the
+  `grafana/k6` image; the thresholds of the script decide the result (`PERF_USERS`, `PERF_SECONDS`).
+{{/if}}
+{{#if has.zap}}
+- **Security scan with ZAP** (`Nonfunctional/ZapScanner.cs`): the ZAP baseline scan in the `zaproxy/zap-stable` image,
+  with the report in `nonfunctional-reports/zap/`. On Linux the container shares the host network to reach the
+  application on `localhost`, so while the scan runs (a minute or two) the proxy of ZAP listens on every interface of
+  the machine; its API, which `zap-baseline.py` opens without a key, answers 127.0.0.1 only. Run the scan on a CI runner
+  or behind a firewall, not on a machine open to an untrusted network.
+{{/if}}
+{{#if has.toxiproxy}}
+- **Network faults with Toxiproxy** (`Nonfunctional/ToxiproxyClient.cs`): proxies with latency and cut connections
+  between a client and its service.
+{{/if}}
 {{/if}}
 {{#if has.serilog}}
 
@@ -410,15 +558,55 @@ The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, g
 The protocol examples run against in-process stub servers, so they need no external service; point them at yours.
 {{/if}}
 {{/if}}
-{{#if has.dotnetFormat}}
+{{#if (or has.dotnetFormat has.stylecop has.roslynator has.netAnalyzers has.nugetAudit has.renovate has.sonar)}}
 
 ## Code quality
+{{/if}}
+{{#if has.dotnetFormat}}
 
 `.editorconfig` holds the formatting, the analyzer rules (.NET analyzers at `latest-recommended`, {{cs.runnerTitle}} analyzers) and the
 code style: file-scoped namespaces, no `this.`, private constants and static readonly fields in PascalCase, other private
 fields in camelCase (no `_` prefix).
 `dotnet format --verify-no-changes` fails on unformatted code and CI builds with `-warnaserror`, so a new warning fails
 the build; `dotnet format` fixes most of them.
+{{/if}}
+{{#if (or has.stylecop has.roslynator has.netAnalyzers has.nugetAudit has.renovate has.sonar)}}
+
+{{#if has.stylecop}}
+- **StyleCop.Analyzers**: layout, naming, ordering and readability rules; `.editorconfig` turns off the ones that
+  disagree with the code style above and the documentation rules.
+{{/if}}
+{{#if has.roslynator}}
+- **Roslynator**: suggestions in the IDE and the build output; raise a rule to a warning in `.editorconfig`
+  (`dotnet_diagnostic.RCS1xxx.severity = warning`) to fail the CI build on it, and enable more
+  (`roslynator_analyzers.enabled_by_default = true`).
+{{/if}}
+{{#if has.netAnalyzers}}
+- **.NET analyzers from NuGet** (`Microsoft.CodeAnalysis.NetAnalyzers`): the CA rules in the pinned version of
+  `Directory.Packages.props` instead of the version of the SDK.
+{{/if}}
+{{#if has.nugetAudit}}
+- **NuGetAudit** (`Directory.Build.props`): `dotnet restore` fails on a package with a known vulnerability of moderate or
+  higher severity, a transitive one too, and in CI (`CI=true`) also when the vulnerability data cannot be read (NU1900);
+  pin a fixed version in `Directory.Packages.props` or suppress the advisory with
+  `<NuGetAuditSuppress Include="<advisory URL>" />` and a comment with the reason and the date to review it again.
+  NuGetAudit checks the packages of the projects, not the .NET tools of `.config/dotnet-tools.json`.
+{{/if}}
+{{#if has.renovate}}
+- **Renovate** (`renovate.json`): one pull request a week with the minor and patch updates of the packages, the SDK,
+  the .NET tools and the CI actions; install the Mend Renovate app or run the bot on your CI.
+{{/if}}
+{{#if has.sonar}}
+- **SonarQube**: `dotnet tool restore`, then `dotnet sonarscanner begin /k:<key> /d:sonar.token="$SONAR_TOKEN"`,
+  `dotnet build` and `dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"` (in PowerShell `"$env:SONAR_TOKEN"`), with
+  the token in the `SONAR_TOKEN` environment variable rather than typed into the command (and so into the shell
+  history); the scanner does not read the variable by itself{{#if has.githubActions}}. The sonar job of CI does it when the
+  `SONAR_TOKEN` secret exists (`SONAR_HOST_URL` for a SonarQube Server, else SonarQube Cloud with `SONAR_ORGANIZATION`){{/if}}.
+  The scanner is LGPL-3.0; the analyzers it downloads from the server come under the terms of that SonarQube Server or
+  SonarQube Cloud. The dotnet-sonarscanner package also bundles Microsoft.CodeCoverage.IO under a proprietary Microsoft
+  licence (Microsoft Software License Terms, Microsoft .NET Library); the tool only runs locally or in CI and is not
+  distributed with the code.
+{{/if}}
 {{/if}}
 {{#if has.dependabot}}
 
@@ -678,6 +866,19 @@ request without them and opens a page in a Grid browser.
 `.github/workflows/tests.yml` runs on every pull request, nightly and on demand: it installs the SDK from `global.json`,
 caches the NuGet packages{{#if cs.playwrightWeb}} and the browsers{{/if}}, builds{{#if has.dotnetFormat}} with `-warnaserror`, checks the formatting{{/if}} and runs the smoke tests
 (the full run nightly and on demand){{#if cs.browsers.matrix}}, once per browser{{/if}}, then uploads the reports.
+{{#if cs.dockerTests}}
+The full run also runs the Docker tests (`--filter Category=Docker`) with their own JUnit file,
+`<assembly>.docker.junit.xml`.
+{{/if}}
+{{#if has.nugetAudit}}
+The restore fails on a known vulnerability of moderate or higher severity (NuGetAudit) or when the vulnerability data
+cannot be read, and a step lists every vulnerable package, the low and the suppressed ones too.
+{{/if}}
+{{#if has.sonar}}
+The sonar job analyses pull requests and manual runs when the `SONAR_TOKEN` secret exists; pull requests from forks get
+no secrets, so the job skips them, but the build of the job sees the token, so only people you trust should push
+branches to this repository.
+{{/if}}
 {{/if}}
 {{#if (and has.githubActions (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.circleci has.jenkins has.teamcity))}}
 

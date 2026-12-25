@@ -1,0 +1,80 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Nonfunctional Docker Single",
+    "artifactId": "cs-nonfunctional-docker-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csnonfunctionaldockersingle",
+    "version": "0.1.0",
+    "description": "The web and API tests with the tools in Docker: a k6 load test, a ZAP baseline scan and Toxiproxy faults, with the analyzers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "utilities": [],
+    "reports": [],
+    "nonfunctional": [
+      "k6",
+      "zap",
+      "toxiproxy"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

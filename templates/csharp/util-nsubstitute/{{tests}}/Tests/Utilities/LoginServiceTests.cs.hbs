@@ -1,0 +1,52 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using NSubstitute;
+using {{cs.name}}.Data;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Tests <see cref="LoginService"/> with an NSubstitute substitute of its user directory.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class LoginServiceTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void AcceptsTheRightPasswordOnly()
+    {
+        var user = new UserBuilder().Build();
+        var directory = Substitute.For<IUserDirectory>();
+        directory.Find(user.Username).Returns(user);
+        var service = new LoginService(directory);
+
+        var accepted = service.CanLogIn(user.Username, user.Password);
+        var rejected = service.CanLogIn(user.Username, "wrong");
+        var unknown = service.CanLogIn("nobody", user.Password);
+
+{{#if has.awesomeAssertions}}
+        accepted.Should().BeTrue();
+        rejected.Should().BeFalse();
+        unknown.Should().BeFalse();
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(accepted, Is.True);
+            Assert.That(rejected, Is.False);
+            Assert.That(unknown, Is.False);
+        }
+{{/if}}
+        directory.Received(2).Find(user.Username);
+        directory.Received(1).Find("nobody");
+    }
+}
+{{/if}}

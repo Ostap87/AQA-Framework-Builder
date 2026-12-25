@@ -1,0 +1,55 @@
+using System.Net.Sockets;
+using NModbus;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// A Modbus TCP device read and written through NModbus: holding registers of one unit. Dispose it to close the
+/// connection; for a real device, put its host and port in the settings of the environment.
+/// </summary>
+public sealed class ModbusDevice : IDisposable
+{
+    private readonly TcpClient connection;
+    private readonly IModbusMaster master;
+    private readonly byte unitId;
+
+    private ModbusDevice(TcpClient connection, IModbusMaster master, byte unitId)
+    {
+        this.connection = connection;
+        this.master = master;
+        this.unitId = unitId;
+    }
+
+    /// <summary>Connects to the device; the timeout applies to every request.</summary>
+    public static async Task<ModbusDevice> ConnectAsync(string host, int port, byte unitId, TimeSpan timeout)
+    {
+        var connection = new TcpClient();
+        try
+        {
+            await connection.ConnectAsync(host, port).WaitAsync(timeout);
+            var master = new ModbusFactory().CreateMaster(connection);
+            master.Transport.ReadTimeout = (int)timeout.TotalMilliseconds;
+            master.Transport.WriteTimeout = (int)timeout.TotalMilliseconds;
+            return new ModbusDevice(connection, master, unitId);
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>The values of the holding registers from the start address.</summary>
+    public Task<ushort[]> ReadHoldingRegistersAsync(ushort start, ushort count) =>
+        master.ReadHoldingRegistersAsync(unitId, start, count);
+
+    /// <summary>Writes one holding register.</summary>
+    public Task WriteRegisterAsync(ushort address, ushort value) =>
+        master.WriteSingleRegisterAsync(unitId, address, value);
+
+    public void Dispose()
+    {
+        master.Dispose();
+        connection.Dispose();
+    }
+}

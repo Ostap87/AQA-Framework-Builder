@@ -1,0 +1,80 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Nonfunctional;
+
+namespace {{cs.name}}.Tests.Nonfunctional;
+
+/// <summary>
+/// The ZAP baseline scan of the application under test (reports in nonfunctional-reports/zap). The scan is in the
+/// Docker category: dotnet test skips it, dotnet test --filter Category=Docker runs it; the smoke test reads a report
+/// without Docker.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class SecurityScanTests
+{
+    private const string Report = """
+        {"site": [{"alerts": [{"name": "Low", "riskcode": "1", "riskdesc": "Low (Medium)", "count": "2"},
+                              {"name": "High", "riskcode": "3", "riskdesc": "High (Medium)", "count": "1"}]}]}
+        """;
+{{#unless has.awesomeAssertions}}
+
+    private static readonly string[] HighThenLow = ["High", "Low"];
+    private static readonly string[] OnlyHigh = ["High"];
+{{/unless}}
+
+    [Test]
+    [Category("Smoke")]
+    public void ReadsTheAlertsOfAReportHighestRiskFirst()
+    {
+        var alerts = ZapScanner.AlertsOf(Report);
+
+{{#if has.awesomeAssertions}}
+        alerts.Select(alert => alert.Name).Should().Equal("High", "Low");
+        alerts.Where(alert => alert.IsHighRisk).Select(alert => alert.Name).Should().Equal("High");
+        DockerTarget.UrlFor("http://127.0.0.1:8080/app").Should().Be(
+            OperatingSystem.IsLinux() ? "http://127.0.0.1:8080/app" : "http://host.docker.internal:8080/app");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(alerts.Select(alert => alert.Name), Is.EqualTo(HighThenLow));
+            Assert.That(alerts.Where(alert => alert.IsHighRisk).Select(alert => alert.Name), Is.EqualTo(OnlyHigh));
+            Assert.That(
+                DockerTarget.UrlFor("http://127.0.0.1:8080/app"),
+                Is.EqualTo(OperatingSystem.IsLinux() ? "http://127.0.0.1:8080/app" : "http://host.docker.internal:8080/app"));
+        }
+{{/if}}
+    }
+
+    [Test]
+    [Category("Docker")]
+    public async Task BaselineScanFindsNoHighRiskAlert()
+    {
+        var scan = await ZapScanner.BaselineAsync(TestRun.BaseUrl);
+
+        foreach (var alert in scan.Alerts)
+        {
+            TestContext.Out.WriteLine($"ZAP {alert}");
+        }
+{{#if has.awesomeAssertions}}
+        scan.ReportWritten.Should().BeTrue($"ZAP wrote no report (exit code {scan.ExitCode}):{Environment.NewLine}{scan.Output}");
+        scan.Alerts.Where(alert => alert.IsHighRisk).Should().BeEmpty("ZAP reported high-risk alerts; see nonfunctional-reports/zap");
+        scan.ExitCode.Should().Be(0, "a rule of the ZAP rules file is FAIL; see nonfunctional-reports/zap");
+{{else}}
+        Assert.That(scan.ReportWritten, Is.True, $"ZAP wrote no report (exit code {scan.ExitCode}):{Environment.NewLine}{scan.Output}");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(scan.Alerts.Where(alert => alert.IsHighRisk), Is.Empty, "ZAP reported high-risk alerts; see nonfunctional-reports/zap");
+            Assert.That(scan.ExitCode, Is.Zero, "a rule of the ZAP rules file is FAIL; see nonfunctional-reports/zap");
+        }
+{{/if}}
+    }
+}
+{{/if}}

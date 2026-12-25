@@ -1,0 +1,54 @@
+id: mailpit
+step: utilities
+group: mail
+name: Mailpit
+summary:
+  en: >-
+    Mailpit is a mail server for tests in Docker: the application sends to its SMTP port, and the test reads the
+    messages through its HTTP API instead of a real mailbox.
+  uk: >-
+    Mailpit — поштовий сервер для тестів у Docker: застосунок надсилає листи на його SMTP-порт, а тест читає їх через
+    HTTP API замість справжньої поштової скриньки.
+details:
+  en: >-
+    Why chosen: the maintained successor of MailHog, under MIT, with a search API and a web UI for the messages; it is
+    the GreenMail of the Java catalog (GreenMail is a Java library, so .NET runs a server in a container). What is
+    generated: Utilities/MailpitClient.cs (the messages of a search and their text through the API, with HttpClient)
+    and, with the examples, a test in the Docker category: Testcontainers starts axllent/mailpit, the test sends a
+    message (through MailKit when chosen, else through the send API of Mailpit) and finds it. dotnet test skips the
+    Docker tests; dotnet test --filter Category=Docker runs them. MIT. When not: no Docker on the test machines; point
+    MailpitClient at a shared Mailpit server instead.
+  uk: >-
+    Чому обирають: підтримуваний наступник MailHog під MIT, з API пошуку і вебінтерфейсом для листів; це аналог
+    GreenMail з каталогу Java (GreenMail — бібліотека Java, тож .NET запускає сервер у контейнері). Що генерується:
+    Utilities/MailpitClient.cs (листи за пошуком і їхній текст через API, з HttpClient) і, з прикладами, тест категорії
+    Docker: Testcontainers запускає axllent/mailpit, тест надсилає лист (через MailKit, якщо його обрано, інакше через
+    API надсилання Mailpit) і знаходить його. dotnet test пропускає Docker-тести; dotnet test --filter Category=Docker
+    їх запускає. MIT. Коли не підходить: на тестових машинах немає Docker; спрямуйте MailpitClient на спільний сервер
+    Mailpit.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: Mailpit (MIT) runs as the Docker image axllent/mailpit; Testcontainers is MIT.
+    uk: Mailpit (MIT) працює як Docker-образ axllent/mailpit; Testcontainers — MIT.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 1.35.1
+    artifacts: []
+    nuget:
+      - id: Testcontainers
+        version: 4.17.0
+templates: [docker-local-ports, util-mailpit]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://hub.docker.com/r/axllent/mailpit/tags
+  - https://mailpit.axllent.org/docs/api-v1/
+  - https://www.nuget.org/packages/Testcontainers/4.17.0
+docsUrl: https://mailpit.axllent.org/docs/
+githubRepo: axllent/mailpit

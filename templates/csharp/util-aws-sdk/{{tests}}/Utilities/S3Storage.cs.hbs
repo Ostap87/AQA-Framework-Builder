@@ -1,0 +1,54 @@
+using Amazon;
+using Amazon.Runtime;
+using Amazon.S3;
+using Amazon.S3.Model;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Amazon S3 with the AWS SDK: a client for AWS (the AWS credential chain: the environment, a profile or a role) or for
+/// an S3-compatible server (RustFS, Ceph, LocalStack), the text of an object and a pre-signed download URL.
+/// </summary>
+public static class S3Storage
+{
+    private const string CompatibleRegion = "us-east-1";
+
+    /// <summary>A client for AWS in the region, signed in through the AWS credential chain.</summary>
+    public static AmazonS3Client ForAws(string region) => new(RegionEndpoint.GetBySystemName(region));
+
+    /// <summary>
+    /// A client for an S3-compatible server: path-style addresses and checksums only where S3 requires them, as local
+    /// emulators and S3-compatible servers expect, over the scheme of the URL (http for a local emulator). For AWS
+    /// itself use <see cref="ForAws"/>: HTTPS and the AWS credential chain.
+    /// </summary>
+    public static AmazonS3Client ForEndpoint(Uri serviceUrl, AWSCredentials credentials) => new(credentials, new AmazonS3Config
+    {
+        ServiceURL = serviceUrl.ToString(),
+        ForcePathStyle = true,
+        AuthenticationRegion = CompatibleRegion,
+        RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+        ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
+    });
+
+    /// <summary>Writes a text object.</summary>
+    public static Task PutTextAsync(IAmazonS3 s3, string bucket, string key, string text) =>
+        s3.PutObjectAsync(new PutObjectRequest { BucketName = bucket, Key = key, ContentBody = text, ContentType = "text/plain" });
+
+    /// <summary>The text of an object.</summary>
+    public static async Task<string> GetTextAsync(IAmazonS3 s3, string bucket, string key)
+    {
+        using var response = await s3.GetObjectAsync(bucket, key);
+        using var reader = new StreamReader(response.ResponseStream);
+        return await reader.ReadToEndAsync();
+    }
+
+    /// <summary>A URL that downloads the object without credentials until it expires.</summary>
+    public static Uri PresignedDownloadUrl(IAmazonS3 s3, string bucket, string key, TimeSpan lifetime) =>
+        new(s3.GetPreSignedURL(new GetPreSignedUrlRequest
+        {
+            BucketName = bucket,
+            Key = key,
+            Verb = HttpVerb.GET,
+            Expires = DateTime.UtcNow.Add(lifetime),
+        }));
+}

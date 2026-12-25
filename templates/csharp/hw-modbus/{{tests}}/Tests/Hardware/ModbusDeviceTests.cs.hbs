@@ -1,0 +1,47 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Hardware;
+
+namespace {{cs.name}}.Tests.Hardware;
+
+/// <summary>Reads a measurement and writes a set point through Modbus TCP, against the simulator.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class ModbusDeviceTests
+{
+    private const ushort VoltageRegister = 0;
+    private const ushort SetPointRegister = 10;
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ReadsAMeasurementAndWritesASetPoint()
+    {
+        using var simulator = new ModbusSimulator(unitId: 1);
+        simulator.SetHoldingRegisters(VoltageRegister, 2305);
+        using var device = await ModbusDevice.ConnectAsync(ModbusSimulator.Host, simulator.Port, simulator.UnitId, TimeSpan.FromSeconds(5));
+
+        var voltage = (await device.ReadHoldingRegistersAsync(VoltageRegister, 1))[0] / 10.0;
+        await device.WriteRegisterAsync(SetPointRegister, 1200);
+
+{{#if has.awesomeAssertions}}
+        voltage.Should().BeInRange(220.0, 240.0);
+        simulator.HoldingRegisters(SetPointRegister, 1)[0].Should().Be(1200);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(voltage, Is.InRange(220.0, 240.0));
+            Assert.That(simulator.HoldingRegisters(SetPointRegister, 1)[0], Is.EqualTo(1200));
+        }
+{{/if}}
+    }
+}
+{{/if}}

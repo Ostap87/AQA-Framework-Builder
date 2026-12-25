@@ -1,0 +1,34 @@
+using Azure.Identity;
+using Azure.Storage.Blobs;
+using Azure.Storage.Sas;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Azure Blob Storage with the Azure SDK: a client signed in with DefaultAzureCredential (az login on a laptop, a
+/// managed identity or workload identity in CI) or from a connection string (Azurite), the text of a blob and a
+/// read-only SAS URL. Keep a connection string in the user secrets or the CI secrets.
+/// </summary>
+public static class BlobStorage
+{
+    /// <summary>A client of the storage account, signed in with DefaultAzureCredential.</summary>
+    public static BlobServiceClient ForAccount(Uri accountUrl) => new(accountUrl, new DefaultAzureCredential());
+
+    /// <summary>A client from a connection string (for example the one of Azurite).</summary>
+    public static BlobServiceClient FromConnectionString(string connectionString) => new(connectionString);
+
+    /// <summary>Writes a text blob, replacing the blob of the same name.</summary>
+    public static async Task UploadTextAsync(BlobContainerClient container, string name, string text) =>
+        await container.GetBlobClient(name).UploadAsync(BinaryData.FromString(text), overwrite: true);
+
+    /// <summary>The text of a blob.</summary>
+    public static async Task<string> DownloadTextAsync(BlobContainerClient container, string name)
+    {
+        var download = await container.GetBlobClient(name).DownloadContentAsync();
+        return download.Value.Content.ToString();
+    }
+
+    /// <summary>A URL that reads the blob until it expires; the client needs the account key (a connection string).</summary>
+    public static Uri ReadOnlySasUrl(BlobClient blob, TimeSpan lifetime) =>
+        blob.GenerateSasUri(BlobSasPermissions.Read, DateTimeOffset.UtcNow.Add(lifetime));
+}

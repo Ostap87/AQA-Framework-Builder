@@ -1,0 +1,62 @@
+id: opcua
+step: hardware
+group: protocols
+name: OPC UA .NET Standard
+summary:
+  en: >-
+    The OPC Foundation's .NET Standard client reads and writes the variables of OPC UA servers (PLCs, SCADA, edge
+    gateways); the example runs against the OPC PLC simulator of Microsoft in Docker.
+  uk: >-
+    Клієнт .NET Standard від OPC Foundation читає й записує змінні серверів OPC UA (ПЛК, SCADA, шлюзи edge); приклад
+    працює із симулятором OPC PLC від Microsoft у Docker.
+details:
+  en: >-
+    Why chosen: OPC UA is the standard information model and protocol of industrial automation (Industry 4.0), and the
+    OPC Foundation's UA .NET Standard stack is its reference implementation for .NET, maintained by the OPC Foundation
+    (MIT for the NuGet packages); it is the OPC UA option of the other catalogs. What is generated: Hardware/OpcUaDevice.cs
+    (connect without security to an endpoint, read and write a variable by node id, an application configuration made
+    at run time with its own certificate store under the output folder) and, with the examples, a test of node ids
+    (offline) and a test in the Docker category: Testcontainers starts mcr.microsoft.com/iotedge/opc-plc and the test
+    reads the current time of the server and a simulated value. dotnet test skips the Docker tests; dotnet test
+    --filter Category=Docker runs them. MIT. When not: the devices need security mode Sign or SignAndEncrypt with
+    certificates managed by the plant (configure the trust lists first), or no Docker is on the test machines (point
+    OpcUaDevice at a test server instead).
+  uk: >-
+    Чому обирають: OPC UA — стандартні інформаційна модель і протокол промислової автоматизації (Industry 4.0), а стек
+    UA .NET Standard від OPC Foundation — його еталонна реалізація для .NET, яку підтримує OPC Foundation (MIT для
+    пакетів NuGet); це опція OPC UA з інших каталогів. Що генерується: Hardware/OpcUaDevice.cs (з'єднання без захисту
+    з кінцевою точкою, читання й запис змінної за ідентифікатором вузла, конфігурація застосунку, створена під час
+    запуску, з власним сховищем сертифікатів у теці збірки) і, з прикладами, тест ідентифікаторів вузлів (офлайн) і тест
+    у категорії Docker: Testcontainers запускає mcr.microsoft.com/iotedge/opc-plc, а тест читає поточний час сервера й
+    симульоване значення. dotnet test пропускає тести Docker; dotnet test --filter Category=Docker запускає їх. MIT.
+    Коли не підходить: пристроям потрібен режим захисту Sign чи SignAndEncrypt із сертифікатами, якими керує
+    підприємство (спершу налаштуйте списки довіри), або на тестових машинах немає Docker (тоді спрямуйте OpcUaDevice на
+    тестовий сервер).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: The OPC Foundation NuGet packages are MIT; Testcontainers is MIT; the OPC PLC image of Microsoft is MIT.
+    uk: Пакети NuGet від OPC Foundation — MIT; Testcontainers — MIT; образ OPC PLC від Microsoft — MIT.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.0.4
+    artifacts: []
+    nuget:
+      - id: OPCFoundation.NetStandard.Opc.Ua.Client
+        version: 2.0.4
+      - id: Testcontainers
+        version: 4.17.0
+templates: [docker-local-ports, hw-opcua]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/OPCFoundation.NetStandard.Opc.Ua.Client/2.0.4
+  - https://github.com/OPCFoundation/UA-.NETStandard
+  - https://github.com/Azure-Samples/iot-edge-opc-plc
+docsUrl: https://github.com/OPCFoundation/UA-.NETStandard
+githubRepo: OPCFoundation/UA-.NETStandard

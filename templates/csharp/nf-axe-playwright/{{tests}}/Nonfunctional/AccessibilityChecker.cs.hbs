@@ -1,0 +1,41 @@
+using System.Text.Json;
+using Deque.AxeCore.Commons;
+using Deque.AxeCore.Playwright;
+using Microsoft.Playwright;
+
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>
+/// Scans a Playwright page with axe-core against the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA and writes the
+/// violations to nonfunctional-reports/a11y/&lt;name&gt;.json.
+/// </summary>
+public static class AccessibilityChecker
+{
+    /// <summary>The impacts that fail the smoke check: the barriers that block a user.</summary>
+    public static readonly IReadOnlySet<string> Blocking = new HashSet<string>(StringComparer.Ordinal) { "critical", "serious" };
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    private static readonly List<string> WcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+    /// <summary>The violations of the page, written to the report <paramref name="name"/>.json.</summary>
+    public static async Task<IReadOnlyList<AccessibilityViolation>> ScanAsync(IPage page, string name)
+    {
+        var options = new AxeRunOptions { RunOnly = new RunOnlyOptions { Type = "tag", Values = WcagTags } };
+        var result = await page.RunAxe(options);
+        var violations = result.Violations
+            .Select(item => new AccessibilityViolation(
+                item.Id,
+                item.Impact ?? "",
+                item.Help,
+                item.HelpUrl,
+                [.. item.Nodes.Select(node => node.Target?.ToString() ?? node.Html)]))
+            .ToList();
+        var report = Path.Combine(NonfunctionalReports.FolderFor("a11y"), $"{name}.json");
+        await File.WriteAllTextAsync(report, JsonSerializer.Serialize(new { url = page.Url, violations }, JsonOptions));
+        return violations;
+    }
+
+    /// <summary>One line per violation, for the message of a failed check.</summary>
+    public static string Describe(IEnumerable<AccessibilityViolation> violations) =>
+        string.Join(Environment.NewLine, violations.Select(v => $"[{v.Impact}] {v.Rule}: {v.Help} ({string.Join(", ", v.Elements)}) {v.HelpUrl}"));
+}

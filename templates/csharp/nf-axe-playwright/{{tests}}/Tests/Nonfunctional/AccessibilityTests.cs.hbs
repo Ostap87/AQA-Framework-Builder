@@ -1,0 +1,51 @@
+{{#if project.includeExamples}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Nonfunctional;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Nonfunctional;
+
+/// <summary>Accessibility checks of the demo pages with axe-core (reports in nonfunctional-reports/a11y).</summary>
+{{cs.attrs.parallel}}
+public sealed class AccessibilityTests : BaseTest
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    [Category("Smoke")]
+    public async Task LoginPageHasNoBlockingViolation()
+    {
+        await Page.GotoAsync("/login.html");
+
+        var violations = await AccessibilityChecker.ScanAsync(Page, "login-blocking");
+
+        var blocking = violations.Where(v => AccessibilityChecker.Blocking.Contains(v.Impact)).ToList();
+{{#if has.awesomeAssertions}}
+        blocking.Should().BeEmpty(AccessibilityChecker.Describe(blocking));
+{{else}}
+        Assert.That(blocking, Is.Empty, AccessibilityChecker.Describe(blocking));
+{{/if}}
+    }
+
+    [TestCase("/", "home")]
+    [TestCase("/login.html", "login")]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task DemoPageHasNoViolation(string path, string name)
+    {
+        await Page.GotoAsync(path);
+
+        var violations = await AccessibilityChecker.ScanAsync(Page, name);
+
+{{#if has.awesomeAssertions}}
+        violations.Should().BeEmpty(AccessibilityChecker.Describe(violations));
+{{else}}
+        Assert.That(violations, Is.Empty, AccessibilityChecker.Describe(violations));
+{{/if}}
+    }
+}
+{{/if}}

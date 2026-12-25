@@ -1,0 +1,4 @@
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>The result of a k6 run: its exit code (0 passed, 99 a threshold crossed), its output and the summary file.</summary>
+public sealed record K6Result(long ExitCode, string Output, string SummaryPath);

@@ -1,0 +1,36 @@
+using Google.Cloud.Storage.V1;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Google Cloud Storage with the Google Cloud client library: a client signed in with the Application Default
+/// Credentials (gcloud auth application-default login on a laptop, workload identity federation in CI) or an
+/// unauthenticated client of an emulator, and the text of an object.
+/// </summary>
+public static class CloudStorage
+{
+    /// <summary>A client signed in with the Application Default Credentials.</summary>
+    public static StorageClient ForGoogleCloud() => StorageClient.Create();
+
+    /// <summary>An unauthenticated client of an emulator such as fake-gcs-server.</summary>
+    public static StorageClient ForEmulator(Uri emulatorUrl) => new StorageClientBuilder
+    {
+        BaseUri = new Uri(emulatorUrl, "storage/v1/").ToString(),
+        UnauthenticatedAccess = true,
+    }.Build();
+
+    /// <summary>Writes a text object.</summary>
+    public static async Task UploadTextAsync(StorageClient storage, string bucket, string name, string text)
+    {
+        using var content = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text));
+        await storage.UploadObjectAsync(bucket, name, "text/plain", content);
+    }
+
+    /// <summary>The text of an object.</summary>
+    public static async Task<string> DownloadTextAsync(StorageClient storage, string bucket, string name)
+    {
+        using var content = new MemoryStream();
+        await storage.DownloadObjectAsync(bucket, name, content);
+        return System.Text.Encoding.UTF8.GetString(content.ToArray());
+    }
+}

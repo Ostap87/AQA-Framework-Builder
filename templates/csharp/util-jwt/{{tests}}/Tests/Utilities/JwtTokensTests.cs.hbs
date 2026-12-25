@@ -1,0 +1,51 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Signs a JSON Web Token, validates it, reads its claims and rejects a tampered copy.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class JwtTokensTests
+{
+    private const string Issuer = "https://login.example.com";
+    private const string Audience = "users-api";
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ValidatesASignedTokenAndRejectsATamperedOne()
+    {
+        var key = JwtTokens.NewSigningKey();
+        var claims = new Dictionary<string, object> { ["sub"] = "ada", ["role"] = "tester" };
+        var token = JwtTokens.Create(key, Issuer, Audience, claims, TimeSpan.FromMinutes(5));
+        var tampered = token[..^4] + (token.EndsWith("AAAA", StringComparison.Ordinal) ? "BBBB" : "AAAA");
+
+        var valid = await JwtTokens.ValidateAsync(token, key, Issuer, Audience);
+        var invalid = await JwtTokens.ValidateAsync(tampered, key, Issuer, Audience);
+        var subject = JwtTokens.ClaimsOf(token).Single(claim => claim.Type == "sub").Value;
+
+{{#if has.awesomeAssertions}}
+        valid.IsValid.Should().BeTrue();
+        invalid.IsValid.Should().BeFalse();
+        subject.Should().Be("ada");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(valid.IsValid, Is.True);
+            Assert.That(invalid.IsValid, Is.False);
+            Assert.That(subject, Is.EqualTo("ada"));
+        }
+{{/if}}
+    }
+}
+{{/if}}

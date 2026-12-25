@@ -1,0 +1,71 @@
+id: ssh-net
+step: utilities
+group: ssh
+name: SSH.NET
+summary:
+  en: >-
+    SSH.NET runs commands on a remote host over SSH and copies files over SFTP, so a test can prepare a server, read
+    its log or check a file the application wrote.
+  uk: >-
+    SSH.NET виконує команди на віддаленому хості через SSH і копіює файли через SFTP, тож тест може підготувати сервер,
+    прочитати його журнал чи перевірити файл, який записав застосунок.
+details:
+  en: >-
+    Why chosen: the SSH and SFTP client of .NET in pure managed code, under MIT; it is the JSch of the Java catalog.
+    What is generated: Utilities/SshCommands.cs (an SSH and an SFTP client signed in with a password or a private key
+    file, a command and its output with the exit status checked) and, with the examples, a test in the Docker category:
+    Testcontainers starts an OpenSSH server (linuxserver/openssh-server) with a password made at run time, and the test
+    runs a command, copies a file and signs in with a key made for the run. The clients check the host key the way
+    StrictHostKeyChecking does: they need the SHA-256 fingerprint of the Ed25519 host key, the type SSH.NET negotiates
+    first (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256 on the host), and refuse to connect without it or
+    to a host with another key; keep the fingerprint with the host in the settings. The example test reads the
+    fingerprint from its own throwaway container. dotnet test skips the Docker tests; dotnet test --filter
+    Category=Docker runs them. No key or password is in the code: keep the password, or the path and the passphrase of
+    the key, in the user secrets or the CI secrets. MIT. When not: the hosts are Windows machines managed through WinRM
+    or PowerShell remoting.
+  uk: >-
+    Чому обирають: клієнт SSH і SFTP для .NET на чистому керованому коді під MIT; це аналог JSch з каталогу Java. Що
+    генерується: Utilities/SshCommands.cs (клієнти SSH і SFTP із входом за паролем або файлом приватного ключа, команда
+    та її вивід з перевіркою коду завершення) і, з прикладами, тест категорії Docker: Testcontainers запускає сервер
+    OpenSSH (linuxserver/openssh-server) з паролем, створеним під час запуску, і тест виконує на ньому команду, копіює
+    файл і входить за ключем, створеним для цього прогону. Клієнти перевіряють ключ хоста так само, як
+    StrictHostKeyChecking: їм потрібен SHA-256 відбиток Ed25519-ключа хоста, типу, який SSH.NET узгоджує першим
+    (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256 на хості), без нього або з іншим ключем хоста вони не
+    підключаються; зберігайте відбиток разом з адресою хоста в налаштуваннях. Приклад тесту читає відбиток зі свого
+    одноразового контейнера. dotnet test пропускає Docker-тести; dotnet test --filter Category=Docker їх запускає. У
+    коді немає ні ключа, ні пароля: зберігайте пароль або шлях і парольну фразу ключа в user secrets чи секретах CI.
+    MIT. Коли не підходить: хости — Windows-машини, керовані через WinRM чи PowerShell remoting.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: >-
+      SSH.NET and Testcontainers are MIT. The example test runs the Docker image lscr.io/linuxserver/openssh-server
+      (the image build is GPL-3.0, OpenSSH is BSD): a local test container pulled at run time, not shipped with the
+      code.
+    uk: >-
+      SSH.NET і Testcontainers — MIT. Приклад тесту запускає Docker-образ lscr.io/linuxserver/openssh-server (збірка
+      образу — GPL-3.0, OpenSSH — BSD): це локальний тестовий контейнер, який завантажується під час прогону й не
+      поширюється разом із кодом.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2026.0.1
+    artifacts: []
+    nuget:
+      - id: SSH.NET
+        version: 2026.0.1
+      - id: Testcontainers
+        version: 4.17.0
+templates: [docker-local-ports, util-ssh-net]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/SSH.NET/2026.0.1
+  - https://sshnet.github.io/SSH.NET/
+  - https://hub.docker.com/r/linuxserver/openssh-server
+docsUrl: https://sshnet.github.io/SSH.NET/
+githubRepo: sshnet/SSH.NET

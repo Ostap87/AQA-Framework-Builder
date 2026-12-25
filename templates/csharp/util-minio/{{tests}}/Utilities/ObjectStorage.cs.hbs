@@ -1,0 +1,68 @@
+using System.Text;
+using Minio;
+using Minio.DataModel.Args;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Object storage with the MinIO client: any S3-compatible server (RustFS, Ceph, MinIO, Amazon S3) through access
+/// keys, a bucket made when it is missing, and the text of an object. Keep the keys in the settings or the secrets.
+/// </summary>
+public static class ObjectStorage
+{
+    private const string AlreadyOwned = "Bucket already owned by you";
+
+    /// <summary>
+    /// A client of the server at the endpoint (host:port), over HTTPS unless secure is false. The region is given, so
+    /// the client does not look it up with a request a server without that bucket may answer with no body.
+    /// </summary>
+    public static IMinioClient Connect(string endpoint, string accessKey, string secretKey, bool secure = true, string region = "us-east-1") =>
+        new MinioClient()
+            .WithEndpoint(endpoint)
+            .WithCredentials(accessKey, secretKey)
+            .WithSSL(secure)
+            .WithRegion(region)
+            .Build();
+
+    /// <summary>
+    /// Makes the bucket when it is missing. It asks to make the bucket rather than whether it exists: that question is
+    /// a HEAD request, and the MinIO client 7.0.0 fails on an error answer to it, which has no body. A server answers a
+    /// bucket these keys already own with success or with BucketAlreadyOwnedByYou, which the client throws as an
+    /// ArgumentException; a bucket of someone else (BucketAlreadyExists) stays an error.
+    /// </summary>
+    public static async Task EnsureBucketAsync(IMinioClient minio, string bucket)
+    {
+        try
+        {
+            await minio.MakeBucketAsync(new MakeBucketArgs().WithBucket(bucket));
+        }
+        catch (ArgumentException e) when (e.Message.StartsWith(AlreadyOwned, StringComparison.Ordinal))
+        {
+            // The bucket is there and belongs to these keys.
+        }
+    }
+
+    /// <summary>Writes a text object.</summary>
+    public static async Task PutTextAsync(IMinioClient minio, string bucket, string name, string text)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        using var content = new MemoryStream(bytes);
+        await minio.PutObjectAsync(new PutObjectArgs()
+            .WithBucket(bucket)
+            .WithObject(name)
+            .WithStreamData(content)
+            .WithObjectSize(bytes.Length)
+            .WithContentType("text/plain"));
+    }
+
+    /// <summary>The text of an object.</summary>
+    public static async Task<string> GetTextAsync(IMinioClient minio, string bucket, string name)
+    {
+        using var content = new MemoryStream();
+        await minio.GetObjectAsync(new GetObjectArgs()
+            .WithBucket(bucket)
+            .WithObject(name)
+            .WithCallbackStream((stream, cancellation) => stream.CopyToAsync(content, cancellation)));
+        return Encoding.UTF8.GetString(content.ToArray());
+    }
+}

@@ -1,0 +1,52 @@
+id: scpi-socket
+step: hardware
+group: instruments
+name: SCPI over TCP (generated)
+summary:
+  en: >-
+    A generated SCPI client over a raw TCP socket (TcpClient of .NET) for LAN bench instruments (power supplies,
+    multimeters, oscilloscopes, electronic loads), plus a generated instrument simulator, so the smoke tests send *IDN?,
+    MEAS and SOUR commands without an instrument. No library.
+  uk: >-
+    Згенерований SCPI-клієнт через сирий TCP-сокет (TcpClient з .NET) для мережевих настільних приладів (джерела
+    живлення, мультиметри, осцилографи, електронні навантаження), а також згенерований симулятор приладу, тож smoke-тести
+    надсилають *IDN?, MEAS і SOUR без приладу. Без бібліотеки.
+details:
+  en: >-
+    Why chosen: most LAN instruments accept newline-terminated SCPI commands on a raw TCP port (5025, registered at IANA
+    as scpi-raw, is the usual one; check the manual of your instrument), so TcpClient and a few lines of C# cover them
+    without a VISA installation; it is the SCPI option of the other catalogs. What is generated: Hardware/ScpiInstrument.cs
+    (query, write, numeric query, the error queue, host, port and timeout), Hardware/ScpiSimulator.cs (a TCP server on
+    127.0.0.1 and a free port that answers *IDN?, *RST, SOUR:VOLT, OUTP, MEAS:VOLT:DC? and SYST:ERR? like a programmable
+    power supply) and, with the examples, a test that sets a voltage and measures it with limits. When not: GPIB or
+    USBTMC instruments, instruments with VXI-11 or HiSLIP only, or a lab standardised on VISA and IVI drivers.
+  uk: >-
+    Чому обирають: більшість мережевих приладів приймає SCPI-команди, завершені символом нового рядка, на сирому
+    TCP-порту (5025, зареєстрований в IANA як scpi-raw, — звичайний; перевірте посібник приладу), тож TcpClient і
+    кілька рядків C# покривають їх без встановлення VISA; це опція SCPI з інших каталогів. Що генерується:
+    Hardware/ScpiInstrument.cs (запит, запис, числовий запит, черга помилок, хост, порт і тайм-аут),
+    Hardware/ScpiSimulator.cs (TCP-сервер на 127.0.0.1 і вільному порту, що відповідає на *IDN?, *RST, SOUR:VOLT, OUTP,
+    MEAS:VOLT:DC? і SYST:ERR? як програмоване джерело живлення) і, з прикладами, тест, що встановлює напругу й вимірює
+    її з межами. Коли не підходить: прилади GPIB чи USBTMC, прилади лише з VXI-11 чи HiSLIP або лабораторія,
+    стандартизована на VISA і драйверах IVI.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: Generated code without a library; it is part of your project.
+    uk: Згенерований код без бібліотеки; він є частиною вашого проєкту.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [hw-scpi-socket]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.ivifoundation.org/specifications/default.html
+  - https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=5025
+docsUrl: https://www.ivifoundation.org/specifications/default.html

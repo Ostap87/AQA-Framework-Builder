@@ -1,0 +1,62 @@
+id: toxiproxy
+step: nonfunctional
+group: resilience
+name: Toxiproxy
+summary:
+  en: >-
+    Resilience tests with Toxiproxy 2.13.0 in Docker: a proxy between a client and a service and toxics (latency, a
+    closed connection) that inject network faults, driven through its HTTP API with HttpClient.
+  uk: >-
+    Тести стійкості з Toxiproxy 2.13.0 у Docker: проксі між клієнтом і сервісом і «токсини» (затримка, закрите
+    з'єднання), що вносять мережеві збої, керовані через HTTP API за допомогою HttpClient.
+details:
+  en: >-
+    Why chosen: Toxiproxy, from Shopify, is the common tool for network faults in tests, small and scriptable through
+    an HTTP API; Toxiproxy.Net, the old .NET client, has had no release since 2017, so the project carries a small
+    client of the API over HttpClient instead. What is generated: Nonfunctional/ToxiproxyClient.cs (proxies, latency
+    toxics, a proxy turned off and on) and, with the examples, Tests/Nonfunctional/ResilienceTests.cs in the Docker
+    category: Testcontainers starts ghcr.io/shopify/toxiproxy once for the fixture, and the tests check a call through
+    the proxy, a call that times out under 1.5 s of added latency and a disabled proxy that refuses the connection
+    (the proxy forwards to the Toxiproxy API itself, which plays the service: point it at your own service). dotnet
+    test skips the Docker tests; dotnet test --filter Category=Docker runs them. Licence: MIT (Toxiproxy, run in its
+    container; Testcontainers). When not: the faults must be injected in a shared environment (a service mesh with
+    fault injection, chaos tools), not between a test and its service.
+  uk: >-
+    Чому обирають: Toxiproxy від Shopify — поширений інструмент мережевих збоїв у тестах, невеликий і керований через
+    HTTP API; Toxiproxy.Net, старий клієнт для .NET, не випускався з 2017 року, тож проєкт має власний невеликий
+    клієнт API на HttpClient. Що генерується: Nonfunctional/ToxiproxyClient.cs (проксі, токсини затримки, вимкнення
+    й увімкнення проксі) і, з прикладами, Tests/Nonfunctional/ResilienceTests.cs категорії Docker: Testcontainers
+    запускає ghcr.io/shopify/toxiproxy один раз для фікстури, а тести перевіряють виклик через проксі, виклик, що
+    перевищує тайм-аут під додатковою затримкою 1,5 с, і вимкнений проксі, що відмовляє у з'єднанні (проксі
+    переспрямовує на API самого Toxiproxy, який грає роль сервісу: спрямуйте його на власний сервіс). dotnet test
+    пропускає Docker-тести; dotnet test --filter Category=Docker їх запускає. Ліцензія: MIT (Toxiproxy, працює у
+    своєму контейнері; Testcontainers). Коли не підходить: збої треба вносити в спільному середовищі (service mesh з
+    внесенням збоїв, інструменти chaos), а не між тестом і його сервісом.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: Toxiproxy (MIT) runs as the Docker image ghcr.io/shopify/toxiproxy; Testcontainers is MIT.
+    uk: Toxiproxy (MIT) працює як Docker-образ ghcr.io/shopify/toxiproxy; Testcontainers — MIT.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.13.0
+    artifacts: []
+    nuget:
+      - id: Testcontainers
+        version: 4.17.0
+templates: [docker-local-ports, nf-toxiproxy]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://github.com/Shopify/toxiproxy/releases
+  - https://github.com/Shopify/toxiproxy/pkgs/container/toxiproxy
+  - https://github.com/Shopify/toxiproxy#http-api
+  - https://www.nuget.org/packages/Toxiproxy.Net
+  - https://www.nuget.org/packages/Testcontainers/4.17.0
+docsUrl: https://github.com/Shopify/toxiproxy#http-api
+githubRepo: Shopify/toxiproxy

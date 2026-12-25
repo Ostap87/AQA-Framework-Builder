@@ -1,0 +1,78 @@
+using System.Threading.Channels;
+using MQTTnet;
+using MQTTnet.Protocol;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// A connection to an MQTT broker through MQTTnet: subscribe and publish at QoS 1, the received messages in a queue so
+/// none is lost before the test asks for it. Dispose it to disconnect.
+/// </summary>
+public sealed class MqttDevice : IAsyncDisposable
+{
+    private readonly IMqttClient client;
+    private readonly Channel<MqttMessage> received = Channel.CreateUnbounded<MqttMessage>();
+
+    private MqttDevice(IMqttClient client)
+    {
+        this.client = client;
+        client.ApplicationMessageReceivedAsync += message =>
+        {
+            received.Writer.TryWrite(new MqttMessage(message.ApplicationMessage.Topic, message.ApplicationMessage.ConvertPayloadToString()));
+            return Task.CompletedTask;
+        };
+    }
+
+    /// <summary>Connects to the broker with a unique client id.</summary>
+    public static async Task<MqttDevice> ConnectAsync(string host, int port, TimeSpan timeout)
+    {
+        var client = new MqttClientFactory().CreateMqttClient();
+        var device = new MqttDevice(client);
+        var options = new MqttClientOptionsBuilder()
+            .WithTcpServer(host, port)
+            .WithClientId($"tests-{Guid.NewGuid():N}")
+            .WithTimeout(timeout)
+            .Build();
+        try
+        {
+            await client.ConnectAsync(options);
+            return device;
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Subscribes to a topic filter (the + and # wildcards work).</summary>
+    public Task SubscribeAsync(string topicFilter) =>
+        client.SubscribeAsync(topicFilter, MqttQualityOfServiceLevel.AtLeastOnce);
+
+    /// <summary>Publishes a text message.</summary>
+    public Task PublishAsync(string topic, string payload) =>
+        client.PublishStringAsync(topic, payload, MqttQualityOfServiceLevel.AtLeastOnce);
+
+    /// <summary>The next received message; throws when none arrives within the timeout.</summary>
+    public async Task<MqttMessage> NextMessageAsync(TimeSpan timeout)
+    {
+        using var expiry = new CancellationTokenSource(timeout);
+        try
+        {
+            return await received.Reader.ReadAsync(expiry.Token);
+        }
+        catch (OperationCanceledException) when (expiry.IsCancellationRequested)
+        {
+            throw new TimeoutException($"No MQTT message arrived within {timeout}.");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (client.IsConnected)
+        {
+            await client.DisconnectAsync();
+        }
+        client.Dispose();
+    }
+}

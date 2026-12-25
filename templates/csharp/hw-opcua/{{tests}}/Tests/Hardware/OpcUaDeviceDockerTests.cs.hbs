@@ -1,0 +1,61 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Hardware;
+
+namespace {{cs.name}}.Tests.Hardware;
+
+/// <summary>
+/// Reads the time and a simulated value of OPC PLC, the OPC UA server simulator of Microsoft in Docker. Docker category:
+/// dotnet test skips it, dotnet test --filter Category=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+[Category("Docker")]
+public sealed class OpcUaDeviceDockerTests
+{
+    private const string Image = "mcr.microsoft.com/iotedge/opc-plc:2.16.3";
+    private const int OpcUaPort = 50000;
+    private const string StepUp = "nsu=http://microsoft.com/Opc/OpcPlc/;s=StepUp";
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ReadsTheTimeAndASimulatedValue()
+    {
+        await using var server = new ContainerBuilder(Image)
+            .WithCommand($"--pn={OpcUaPort}", "--autoaccept", "--ut")
+            .WithPortBinding(OpcUaPort, assignRandomHostPort: true)
+            .WithCreateParameterModifier(LocalPorts.Only)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("PLC simulation started"))
+            .Build();
+        await server.StartAsync();
+        await using var device = await OpcUaDevice.ConnectAsync(
+            new Uri($"opc.tcp://{server.Hostname}:{server.GetMappedPublicPort(OpcUaPort)}"), TimeSpan.FromSeconds(30));
+
+        var time = await device.ServerTimeAsync();
+        var first = await device.ReadAsync<uint>(StepUp);
+        await Task.Delay(TimeSpan.FromSeconds(1.5));
+        var second = await device.ReadAsync<uint>(StepUp);
+
+{{#if has.awesomeAssertions}}
+        time.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(5));
+        second.Should().BeGreaterThan(first);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(time, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(5)));
+            Assert.That(second, Is.GreaterThan(first));
+        }
+{{/if}}
+    }
+}
+{{/if}}

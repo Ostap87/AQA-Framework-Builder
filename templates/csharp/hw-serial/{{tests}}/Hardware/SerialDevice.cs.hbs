@@ -1,0 +1,78 @@
+using System.Globalization;
+using System.IO.Ports;
+using System.Text;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// A device on a serial line (or any stream): one command line out, one answer line back, ASCII and a newline. Open a
+/// port with <see cref="Open"/>, or give the stream of a simulator; dispose it to close the port.
+/// </summary>
+public sealed class SerialDevice : IDisposable
+{
+    private readonly Stream stream;
+    private readonly IDisposable? port;
+
+    public SerialDevice(Stream stream)
+        : this(stream, null)
+    {
+    }
+
+    private SerialDevice(Stream stream, IDisposable? port)
+    {
+        this.stream = stream;
+        this.port = port;
+    }
+
+    /// <summary>Opens a serial port by name (COM3, /dev/ttyUSB0) with 8 data bits, no parity and one stop bit.</summary>
+    public static SerialDevice Open(string portName, int baudRate, TimeSpan timeout)
+    {
+        var serialPort = new SerialPort(portName, baudRate, Parity.None, 8, StopBits.One)
+        {
+            ReadTimeout = (int)timeout.TotalMilliseconds,
+            WriteTimeout = (int)timeout.TotalMilliseconds,
+        };
+        try
+        {
+            serialPort.Open();
+            return new SerialDevice(serialPort.BaseStream, serialPort);
+        }
+        catch
+        {
+            serialPort.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Sends a command and returns its answer line without the line ending.</summary>
+    public string Query(string command)
+    {
+        var bytes = Encoding.ASCII.GetBytes(command + "\n");
+        stream.Write(bytes);
+        stream.Flush();
+        var answer = new StringBuilder();
+        while (true)
+        {
+            var next = stream.ReadByte();
+            if (next < 0)
+            {
+                throw new TimeoutException($"The device did not answer {command}.");
+            }
+            if (next == '\n')
+            {
+                return answer.ToString().TrimEnd('\r');
+            }
+            answer.Append((char)next);
+        }
+    }
+
+    /// <summary>The number a command answers.</summary>
+    public double QueryNumber(string command) =>
+        double.Parse(Query(command), NumberStyles.Float, CultureInfo.InvariantCulture);
+
+    public void Dispose()
+    {
+        stream.Dispose();
+        port?.Dispose();
+    }
+}

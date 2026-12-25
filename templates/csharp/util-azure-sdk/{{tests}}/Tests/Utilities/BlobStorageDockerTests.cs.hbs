@@ -1,0 +1,50 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Testcontainers.Azurite;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>
+/// Writes and reads a blob on Azurite, the storage emulator of Microsoft, in Docker. Docker category: dotnet test
+/// skips it, dotnet test --filter Category=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+[Category("Docker")]
+public sealed class BlobStorageDockerTests
+{
+    private const string Image = "mcr.microsoft.com/azure-storage/azurite:3.38.0";
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task WritesAndReadsABlob()
+    {
+        await using var azurite = new AzuriteBuilder(Image)
+            .WithInMemoryPersistence()
+            .WithCreateParameterModifier(LocalPorts.Only)
+            .Build();
+        await azurite.StartAsync();
+        var container = BlobStorage.FromConnectionString(azurite.GetConnectionString()).GetBlobContainerClient("reports");
+
+        await container.CreateIfNotExistsAsync();
+        await BlobStorage.UploadTextAsync(container, "daily/summary.txt", "42 passed");
+        var text = await BlobStorage.DownloadTextAsync(container, "daily/summary.txt");
+
+{{#if has.awesomeAssertions}}
+        text.Should().Be("42 passed");
+{{else}}
+        Assert.That(text, Is.EqualTo("42 passed"));
+{{/if}}
+    }
+}
+{{/if}}

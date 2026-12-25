@@ -1,0 +1,65 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Hardware;
+
+namespace {{cs.name}}.Tests.Hardware;
+
+/// <summary>Sets a voltage on the simulated power supply and measures it with limits, then checks the error queue.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{cs.attrs.parallel}}
+public sealed class ScpiInstrumentTests
+{
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task SetsAndMeasuresAVoltage()
+    {
+        using var simulator = new ScpiSimulator();
+        using var instrument = await ScpiInstrument.ConnectAsync(ScpiSimulator.Host, simulator.Port, TimeSpan.FromSeconds(5));
+
+        var identification = await instrument.QueryAsync("*IDN?");
+        await instrument.WriteAsync("*RST");
+        await instrument.WriteAsync("SOUR:VOLT 5.0");
+        await instrument.WriteAsync("OUTP ON");
+        var measured = await instrument.QueryNumberAsync("MEAS:VOLT:DC?");
+        await instrument.CheckErrorsAsync();
+
+{{#if has.awesomeAssertions}}
+        identification.Should().Be(ScpiSimulator.Identification);
+        measured.Should().BeApproximately(5.0, 0.05);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(identification, Is.EqualTo(ScpiSimulator.Identification));
+            Assert.That(measured, Is.EqualTo(5.0).Within(0.05));
+        }
+{{/if}}
+    }
+
+    [Test]
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ReportsAnUnknownCommand()
+    {
+        using var simulator = new ScpiSimulator();
+        using var instrument = await ScpiInstrument.ConnectAsync(ScpiSimulator.Host, simulator.Port, TimeSpan.FromSeconds(5));
+
+        await instrument.WriteAsync("SOUR:FREQ 50");
+
+{{#if has.awesomeAssertions}}
+        await FluentActions.Awaiting(instrument.CheckErrorsAsync).Should().ThrowAsync<InvalidOperationException>().WithMessage("*-113*");
+{{else}}
+        await Assert.ThatAsync(instrument.CheckErrorsAsync, Throws.InvalidOperationException.With.Message.Contains("-113"));
+{{/if}}
+    }
+}
+{{/if}}

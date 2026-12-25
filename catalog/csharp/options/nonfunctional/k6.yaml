@@ -1,0 +1,88 @@
+id: k6
+step: nonfunctional
+group: perf
+name: Grafana k6
+summary:
+  en: >-
+    Load testing with Grafana k6 2.4.0 in its Docker image: a short JavaScript scenario of the pages of the application
+    under test with thresholds on errors and the 95th percentile, started from a test through Testcontainers.
+  uk: >-
+    Навантажувальне тестування з Grafana k6 2.4.0 у його Docker-образі: короткий сценарій JavaScript для сторінок
+    застосунку під тестом із порогами помилок і 95-го перцентиля, який запускає тест через Testcontainers.
+details:
+  en: >-
+    Why chosen: k6 is a widely used open-source load tool with scenarios in JavaScript, executors with a constant
+    arrival rate and thresholds that fail the run; NBomber, the .NET load library, needs a paid licence for
+    organisations. k6 is a Go binary, not a NuGet package: the pinned grafana/k6 image runs it, so every machine and
+    the CI use the same version without an install. What is generated: Nonfunctional/K6/pages.k6.js (constant arrival
+    rate of PERF_USERS users per second for PERF_SECONDS seconds, defaults 5 and 5; thresholds: under 1 % failed
+    requests and a 95th percentile under 2 s), Nonfunctional/K6Runner.cs (mounts the scenario into the container,
+    reaches the host through host.docker.internal on Windows and macOS and the host network on Linux, writes the
+    summary to nonfunctional-reports/k6) and, with the examples, Tests/Nonfunctional/LoadTests.cs in the Docker
+    category: the scenario against the base URL of the run passes its thresholds. dotnet test skips the Docker tests;
+    dotnet test --filter Category=Docker runs them. A k6 on the PATH runs the same scenario: k6 run
+    Nonfunctional/K6/pages.k6.js with BASE_URL set. Licence: AGPL-3.0 (k6, run as a separate tool in its container:
+    the project does not link it), MIT (Testcontainers). When not: no Docker on the test machines, or the load must
+    come from many machines (Grafana Cloud k6, paid).
+  uk: >-
+    Чому обирають: k6 — поширений відкритий інструмент навантаження зі сценаріями на JavaScript, виконавцями зі сталою
+    частотою прибуття і порогами, за порушення яких запуск завершується з помилкою; NBomber, бібліотека навантаження
+    для .NET, потребує платної ліцензії для організацій. k6 — бінарник на Go, а не пакет NuGet: його запускає
+    закріплений образ grafana/k6, тож кожна машина й CI використовують ту саму версію без встановлення. Що
+    генерується: Nonfunctional/K6/pages.k6.js (стала частота PERF_USERS користувачів за секунду протягом PERF_SECONDS
+    секунд, типово 5 і 5; пороги: менше 1 % невдалих запитів і 95-й перцентиль менше 2 с), Nonfunctional/K6Runner.cs
+    (монтує сценарій у контейнер, звертається до хоста через host.docker.internal у Windows і macOS та через мережу
+    хоста в Linux, пише підсумок у nonfunctional-reports/k6) і, з прикладами, Tests/Nonfunctional/LoadTests.cs
+    категорії Docker: сценарій проти базового URL запуску проходить свої пороги. dotnet test пропускає Docker-тести;
+    dotnet test --filter Category=Docker їх запускає. k6 із PATH виконує той самий сценарій: k6 run
+    Nonfunctional/K6/pages.k6.js із заданим BASE_URL. Ліцензія: AGPL-3.0 (k6, запускається як окремий інструмент у
+    своєму контейнері: проєкт його не підключає), MIT (Testcontainers). Коли не підходить: на тестових машинах немає
+    Docker, або навантаження має йти з багатьох машин (Grafana Cloud k6, платний).
+status: active
+pricing:
+  model: free
+  note:
+    en: >-
+      k6 is free; Grafana Cloud k6 (distributed load, dashboards) is a paid service the generated project does not use.
+    uk: >-
+      k6 безкоштовний; Grafana Cloud k6 (розподілене навантаження, дашборди) — платний сервіс, який проєкт не
+      використовує.
+license:
+  spdx: AGPL-3.0-only
+  note:
+    en: >-
+      The k6 binary is AGPL-3.0 and runs as a separate tool in the grafana/k6 Docker image; Testcontainers, the only
+      package the project references, is MIT.
+    uk: >-
+      Бінарник k6 має ліцензію AGPL-3.0 і запускається як окремий інструмент у Docker-образі grafana/k6;
+      Testcontainers, єдиний пакет, на який посилається проєкт, — MIT.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright, playwright-api, restsharp]
+    reason:
+      en: >-
+        The load scenario runs against the base URL of the web or API tests; choose Playwright in the Web UI step or an
+        API client in the API step.
+      uk: >-
+        Сценарій навантаження працює проти базового URL вебтестів чи API-тестів; оберіть Playwright у кроці Web UI
+        або клієнт API у кроці API.
+    fixStep: web
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.4.0
+    artifacts: []
+    nuget:
+      - id: Testcontainers
+        version: 4.17.0
+templates: [nf-reports, nf-docker-target, nf-k6]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://hub.docker.com/r/grafana/k6/tags
+  - https://github.com/grafana/k6/releases
+  - https://github.com/grafana/k6/blob/master/LICENSE.md
+  - https://www.nuget.org/packages/Testcontainers/4.17.0
+docsUrl: https://grafana.com/docs/k6/latest/
+githubRepo: grafana/k6

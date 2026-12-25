@@ -1,0 +1,11 @@
+{{#if project.includeExamples}}
+namespace {{cs.name}}.Utilities;
+
+/// <summary>The view of a user an API or a page shows: the login name and the e-mail, never the password.</summary>
+public sealed record UserView
+{
+    public string Login { get; init; } = "";
+
+    public string Email { get; init; } = "";
+}
+{{/if}}
