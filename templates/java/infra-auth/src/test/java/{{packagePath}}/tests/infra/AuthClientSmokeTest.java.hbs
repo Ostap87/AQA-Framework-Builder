@@ -32,8 +32,18 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 {{#if has.testng}}
 import org.testng.annotations.AfterMethod;
@@ -50,7 +60,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Checks {@link AuthClient} against an OpenID Connect stub in the same JVM (discovery document and token endpoint), so
  * that it runs without the identity provider: discovery, client authentication, the grant and the token cache, and the
- * rules for the URLs, the issuer, redirects and expires_in. The
+ * rules for the URLs, the issuer, placeholders, redirects, token_type and expires_in. The
  * real provider is checked by {{#if has.keycloak}}{@code KeycloakContainerTest} (tag docker){{else}}{@code AuthProviderCloudTest} (tag cloud){{/if}}.
  */
 {{#if has.testng}}
@@ -68,6 +78,8 @@ class AuthClientSmokeTest extends BaseTest {
     private final List<String> forms = new CopyOnWriteArrayList<>();
     // The expires_in of the stub as a JSON value.
     private volatile String expiresIn = "300";
+    // The token_type of the stub as a JSON value.
+    private volatile String tokenType = "\"Bearer\"";
 
 {{#if has.testng}}
     @BeforeMethod(alwaysRun = true)
@@ -81,6 +93,7 @@ class AuthClientSmokeTest extends BaseTest {
         authorizations.clear();
         forms.clear();
         expiresIn = "300";
+        tokenType = "\"Bearer\"";
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         issuer = "http://127.0.0.1:" + server.getAddress().getPort() + "/realms/stub";
         server.createContext("/realms/stub/.well-known/openid-configuration", exchange ->
@@ -90,7 +103,8 @@ class AuthClientSmokeTest extends BaseTest {
             forms.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             int call = tokenCalls.incrementAndGet();
             respond(exchange, 200,
-                "{\"access_token\":\"stub-token-" + call + "\",\"token_type\":\"Bearer\",\"expires_in\":" + expiresIn + "}");
+                "{\"access_token\":\"stub-token-" + call + "\",\"token_type\":" + tokenType
+                    + ",\"expires_in\":" + expiresIn + "}");
         });
         server.start();
     }
@@ -187,7 +201,7 @@ class AuthClientSmokeTest extends BaseTest {
     void tokenEndpointError() {
 {{/if}}
         server.createContext("/realms/stub/denied", exchange ->
-            respond(exchange, 401, "{\"error\":\"invalid_client\",\"error_description\":\"bad secret\"}"));
+            respond(exchange, 401, "{\"error\":\"invalid_client\",\"error_description\":\"bad secret\\nfake-secret\"}"));
         AuthClient client = new AuthClient(new AuthClient.Settings(
             "", issuer + "/denied", "aqa-tests", "fake-secret", "", "", "", ""));
 
@@ -197,6 +211,8 @@ class AuthClientSmokeTest extends BaseTest {
         IllegalStateException error = assertThrows(IllegalStateException.class, client::accessToken);
 {{/if}}
         assertTrue(error.getMessage().contains("401") && error.getMessage().contains("invalid_client"), error.getMessage());
+        // A provider that repeats the secret does not get it into the log, and its text stays on one line.
+        assertTrue(error.getMessage().endsWith("(bad secret ***)"), error.getMessage());
     }
 
 {{#if has.testng}}
@@ -400,7 +416,7 @@ class AuthClientSmokeTest extends BaseTest {
 {{/if}}
 
         String message = error.getMessage();
-        assertTrue(message.contains("not reachable: ") && message.contains("Exception") && !message.contains("null"),
+        assertTrue(message.contains("not reachable: ConnectException") && !message.contains("null"),
             message);
         // Not chained: a stack trace prints the cause with the message that the client leaves out.
         assertNull(error.getCause(), message);
@@ -460,6 +476,145 @@ class AuthClientSmokeTest extends BaseTest {
             String message = failure(new AuthClient(settings("", "")));
 
             assertTrue(message.contains("expires_in"), invalid + ": " + message);
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a token that lives a minute or less is cached for half its lifetime")
+    public void shortLivedTokenIsCached() {
+{{else}}
+    @Test
+    @DisplayName("a token that lives a minute or less is cached for half its lifetime")
+    void shortLivedTokenIsCached() {
+{{/if}}
+        MutableClock clock = new MutableClock();
+        AuthClient client = new AuthClient(settings("", ""), clock);
+        expiresIn = "20";
+
+        client.accessToken();
+        clock.now = clock.now.plusSeconds(9);
+        String beforeHalf = client.accessToken();
+        clock.now = clock.now.plusSeconds(1);
+        String afterHalf = client.accessToken();
+
+{{#if has.testng}}
+        assertEquals(beforeHalf, "stub-token-1");
+        assertEquals(afterHalf, "stub-token-2");
+{{else}}
+        assertEquals("stub-token-1", beforeHalf);
+        assertEquals("stub-token-2", afterHalf);
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "parallel tests share one token, also after the API refused the old one")
+    public void parallelTestsShareOneToken() throws Exception {
+{{else}}
+    @Test
+    @DisplayName("parallel tests share one token, also after the API refused the old one")
+    void parallelTestsShareOneToken() throws Exception {
+{{/if}}
+        AuthClient client = new AuthClient(settings("", ""));
+
+        Set<String> first = inParallel(client::accessToken);
+        Set<String> second = inParallel(() -> {
+            // Every test got 401 to the first token: only one of them may ask for a new one.
+            client.invalidate("stub-token-1");
+            return client.accessToken();
+        });
+
+{{#if has.testng}}
+        assertEquals(first, Set.of("stub-token-1"));
+        assertEquals(second, Set.of("stub-token-2"));
+        assertEquals(tokenCalls.get(), 2);
+{{else}}
+        assertEquals(Set.of("stub-token-1"), first);
+        assertEquals(Set.of("stub-token-2"), second);
+        assertEquals(2, tokenCalls.get());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a placeholder left in a setting is refused before any request, without its value")
+    public void placeholdersAreRefused() {
+{{else}}
+    @Test
+    @DisplayName("a placeholder left in a setting is refused before any request, without its value")
+    void placeholdersAreRefused() {
+{{/if}}
+        String url = issuer + "/token";
+        Map<String, AuthClient.Settings> unfilled = new LinkedHashMap<>();
+        unfilled.put("AUTH_ISSUER", new AuthClient.Settings(
+            "https://idp.example.test/<tenant-id>/v2.0", "", "aqa-tests", "fake-secret", "", "", "", ""));
+        unfilled.put("AUTH_TOKEN_URL", new AuthClient.Settings(
+            "", "https://idp.example.test/%3Ctenant-id%3E/token", "aqa-tests", "fake-secret", "", "", "", ""));
+        unfilled.put("AUTH_CLIENT_ID", new AuthClient.Settings("", url, "${tenant-id}", "fake-secret", "", "", "", ""));
+        unfilled.put("AUTH_CLIENT_SECRET", new AuthClient.Settings("", url, "aqa-tests", "$(tenant-id)", "", "", "", ""));
+        unfilled.put("AUTH_SCOPE",
+            new AuthClient.Settings("", url, "aqa-tests", "fake-secret", "api://<tenant-id>/.default", "", "", ""));
+        unfilled.put("AUTH_AUDIENCE", new AuthClient.Settings("", url, "aqa-tests", "fake-secret", "", "<tenant-id>", "", ""));
+        unfilled.put("AUTH_USERNAME",
+            new AuthClient.Settings("", url, "aqa-tests", "fake-secret", "", "", "<tenant-id>", "fake-password"));
+        unfilled.put("AUTH_PASSWORD",
+            new AuthClient.Settings("", url, "aqa-tests", "fake-secret", "", "", "tester", "<tenant-id>"));
+
+        for (String secret : List.of("$\{{ secrets.NAME }}", "\"${NAME}\"", "$CLIENT_SECRET", "%CLIENT_SECRET%", "YOUR_CLIENT_SECRET")) {
+            String message = failure(new AuthClient(new AuthClient.Settings("", url, "aqa-tests", secret, "", "", "", "")));
+            assertTrue(message.contains("(AUTH_CLIENT_SECRET) still holds a placeholder"), message);
+        }
+        unfilled.forEach((variable, settings) -> {
+            String message = failure(new AuthClient(settings));
+
+            assertTrue(message.contains("(" + variable + ") still holds a placeholder"), message);
+            assertFalse(message.contains("fake-") || message.contains("idp.example.test") || message.contains("api://"), message);
+        });
+{{#if has.testng}}
+        assertEquals(tokenCalls.get(), 0);
+{{else}}
+        assertEquals(0, tokenCalls.get());
+{{/if}}
+        // Only a secret that is a placeholder as a whole is refused: a real one may contain these characters.
+        String token = new AuthClient(
+            new AuthClient.Settings("", url, "aqa-tests", "a<b>c$(d)", "", "", "", "")).accessToken();
+{{#if has.testng}}
+        assertEquals(token, "stub-token-1");
+{{else}}
+        assertEquals("stub-token-1", token);
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "only a Bearer token is accepted; the error does not show the token")
+    public void tokenTypeMustBeBearer() {
+{{else}}
+    @Test
+    @DisplayName("only a Bearer token is accepted; the error does not show the token")
+    void tokenTypeMustBeBearer() {
+{{/if}}
+        for (String type : List.of("\"mac\"", "\"DPoP\"", "\"stub-token-in-the-wrong-field\"", "\"stub-token\"", "null", "7")) {
+            tokenType = type;
+
+            String message = failure(new AuthClient(settings("", "")));
+
+            assertTrue(message.contains("token_type") && message.contains("Bearer tokens only"), message);
+            assertFalse(message.contains("stub-token"), message);
+        }
+        tokenType = "\"bearer\"";
+        assertTrue(new AuthClient(settings("", "")).accessToken().startsWith("stub-token-"), "the type is not case-sensitive");
+    }
+
+    /** The distinct results of 16 calls that start at the same moment. */
+    private static Set<String> inParallel(Callable<String> call) throws Exception {
+        ExecutorService threads = Executors.newFixedThreadPool(16);
+        try {
+            Set<String> results = new TreeSet<>();
+            List<Callable<String>> calls = new ArrayList<>(Collections.nCopies(16, call));
+            for (Future<String> result : threads.invokeAll(calls)) {
+                results.add(result.get());
+            }
+            return results;
+        } finally {
+            threads.shutdownNow();
         }
     }
 

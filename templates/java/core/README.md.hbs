@@ -220,7 +220,7 @@ Each environment has its own file under `src/main/resources/config/`{{#if root.c
 Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in a fixed order: see
 [Configuration precedence](#configuration-precedence) below.
 
-Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}{{#if has.mobile}}, `mobile.platform.name`, `appium.url`, `mobile.app`, `mobile.device.name`, `mobile.platform.version`{{#if has.mobileCloud}}, `mobile.cloud`{{/if}}{{/if}}. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.httpApi}}, `api.connect.timeout.seconds`, `api.read.timeout.seconds`{{/if}}{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}{{#if has.mobile}}, `mobile.platform.name`, `appium.url`, `mobile.app`, `mobile.device.name`, `mobile.platform.version`{{#if has.mobileCloud}}, `mobile.cloud`{{/if}}{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
 by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
@@ -316,6 +316,30 @@ is the only class that names the engine classes; add new shared steps to it rath
 ## API clients
 
 Every client starts from `api.ApiTarget.baseUrl()`{{#if project.includeExamples}}: the local API stubs while `demo.sut.enabled=true`, otherwise `api.base.url`{{else}}, which is `api.base.url` of the selected environment{{/if}}.
+
+**Timeouts.** A client waits 10 seconds for the connection (`api.connect.timeout.seconds`, `API_CONNECT_TIMEOUT_SECONDS`) and
+30 seconds for the server (`api.read.timeout.seconds`, `API_READ_TIMEOUT_SECONDS`), then the call fails, so a server that hangs
+fails the test instead of blocking the run. Both are whole seconds, 1 to 86400; `ApiTarget.connectTimeout()` and
+`ApiTarget.readTimeout()` return them for a client of your own. What the read timeout limits depends on the library:
+{{#if has.rest-assured}}
+- REST Assured: the wait for the next data of the response. A timeout that you set in `RestAssured.config` wins. (REST Assured 7
+  runs on the JDK client and does not limit a response that stops inside its body: mind this before you upgrade.)
+{{/if}}
+{{#if (or has.okhttp has.retrofit)}}
+- {{#if has.okhttp}}OkHttp{{#if has.retrofit}} and Retrofit{{/if}}{{else}}Retrofit (through OkHttp){{/if}}: the wait for the next data of the response, and of the request while it is sent.
+{{/if}}
+{{#if has.java-httpclient}}
+- Java HttpClient: the whole call. `HttpRequest.timeout` alone is not enough: in the JDKs up to 25 it ends with the response
+  headers, so {{#if project.includeExamples}}`HttpClientUserService` waits for the result of `sendAsync` with a limit{{else}}call `sendAsync` and wait for its result with `get(timeout, unit)`{{/if}}.
+{{/if}}
+{{#if has.playwright-api}}
+- Playwright API: the whole call, with the connection; it has no connect timeout of its own.
+{{/if}}
+{{#if has.karate}}
+- Karate: the wait for the next data of the response; `src/test/resources/karate-config.js` sets both for every feature. When a
+  server stops inside the body, Karate 2.1.4 ends the wait but does not fail the step: it logs `error extracting response body`,
+  the status is there and `response` is empty. So check the body too (`match response == ...`), not only the status.
+{{/if}}
 {{#if has.rest-assured}}
 
 ### REST Assured
@@ -329,7 +353,7 @@ by a placeholder{{#if has.allure}}, and the value of every cookie in the report{
 Not masked: the URL, query and form parameters, request and response bodies, and cookies in the REST Assured log
 (`log().all()` and `log().cookies()` print the cookies of `cookie(...)` and of the response as they are). So send
 credentials in a header, and do not log or attach the body of a login response. A request that sets its own
-`config(...)` must start it from `HttpRedaction.config()`. REST Assured 5 and 6 hide the headers in the log of
+`config(...)` must start it from `ApiClient.config()`, which has the timeouts too. REST Assured 5 and 6 hide the headers in the log of
 `log()` only: a logging filter that you add yourself (`RequestLoggingFilter`, `ResponseLoggingFilter`,
 `ErrorLoggingFilter`) prints them unless you give it the header list, and the log of a failed check
 (`enableLoggingOfRequestAndResponseIfValidationFails`) prints the response headers as they are. The message of a
@@ -340,13 +364,13 @@ headers or the cookies of the response in the error{{#if has.allure}}, and the e
 
 ### Retrofit
 
-An endpoint is a method of an interface: {{#if project.includeExamples}}`api.retrofit.UsersApi` declares `@GET("users/{id}")`, and `RetrofitUserService` builds it with `Retrofit.Builder`{{else}}declare an interface with `@GET`, `@POST` and `@Path`, and build it with `Retrofit.Builder`{{/if}} (the base URL must end with a slash). The JSON converter follows the JSON library: {{#if has.gson}}`converter-gson`{{else}}`converter-jackson`{{/if}}.
+An endpoint is a method of an interface: {{#if project.includeExamples}}`api.retrofit.UsersApi` declares `@GET("users/{id}")`, and `RetrofitUserService` builds it with `Retrofit.Builder`{{else}}declare an interface with `@GET`, `@POST` and `@Path`, and build it with `Retrofit.Builder` and an `OkHttpClient` that has the timeouts of `ApiTarget`{{/if}} (the base URL must end with a slash). The JSON converter follows the JSON library: {{#if has.gson}}`converter-gson`{{else}}`converter-jackson`{{/if}}.
 {{/if}}
 {{#if has.okhttp}}
 
 ### OkHttp
 
-{{#if project.includeExamples}}`api.okhttp.OkHttpUserService` holds one `OkHttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `OkHttpClient` per service, send the request and read the body with `Json.fromJson`.{{/if}}
+{{#if project.includeExamples}}`api.okhttp.OkHttpUserService` holds one `OkHttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `OkHttpClient` per service with `new OkHttpClient.Builder()` and the timeouts of `ApiTarget`, send the request and read the body with `Json.fromJson`.{{/if}}
 {{/if}}
 {{#if has.java-httpclient}}
 
@@ -358,13 +382,22 @@ An endpoint is a method of an interface: {{#if project.includeExamples}}`api.ret
 
 ### Playwright API
 
-{{#if project.includeExamples}}`api.playwright.PlaywrightUserService` owns one `Playwright` instance and one `APIRequestContext` (base URL from `ApiTarget`), reads the body with `Json.fromJson` and implements `AutoCloseable`: close it when the tests are done. It needs no browser.{{else}}Create one `APIRequestContext` per service with `playwright.request().newContext(...)`, read the body with `Json.fromJson` and close it with the `Playwright` instance when the tests are done. It needs no browser.{{/if}}
+{{#if project.includeExamples}}`api.playwright.PlaywrightUserService` owns one `Playwright` instance and one `APIRequestContext` (base URL from `ApiTarget`), reads the body with `Json.fromJson` and implements `AutoCloseable`: close it when the tests are done. It needs no browser.{{else}}Create one `APIRequestContext` per service with `playwright.request().newContext(...)` (`setTimeout` with `ApiTarget.readTimeout()`), read the body with `Json.fromJson` and close it with the `Playwright` instance when the tests are done. It needs no browser.{{/if}}
 {{/if}}
 {{#if has.karate}}
 
 ### Karate
 
-{{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` (tagged `smoke`) starts Karate on `src/test/resources/karate/users.feature` and passes `ApiTarget.baseUrl()` as the system property `baseUrl`; the feature turns it into a variable with `karate.properties['baseUrl']`. Each scenario appears as its own JUnit test, and `featureFileExists` fails the run if the feature file is not found (run the tests from the module directory), because Karate would otherwise report 0 tests and pass.{{else}}Put `.feature` files in `src/test/resources/karate` and run them from a JUnit 6 class with `Karate.run("src/test/resources/karate/<name>.feature")` (a path relative to the module directory: Karate 2.1.4 throws on `classpath:` feature paths on Windows, and `Karate.run` then runs zero tests without an error); pass `ApiTarget.baseUrl()` with `.systemProperty("baseUrl", ...)` and read it in the feature with `karate.properties['baseUrl']`.{{/if}} Karate has its own HTTP client and JSON support, so no JSON library is added. The Karate framework is free (MIT); the Xplorer app, the IDE plugins and Enterprise add-ons are paid and not used here.{{#if has.allure}} Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).{{/if}}
+{{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` (tagged `smoke`) starts Karate on `src/test/resources/karate/users.feature` and passes `ApiTarget.baseUrl()` as the system property `baseUrl`; the feature turns it into a variable with `karate.properties['baseUrl']`. Each scenario appears as its own JUnit test, and `featureFileExists` fails the run if the feature file is not found (run the tests from the module directory), because Karate would otherwise report 0 tests and pass.{{else}}Put `.feature` files in `src/test/resources/karate` and run them from a JUnit 6 class with `Karate.run("src/test/resources/karate/<name>.feature")` (a path relative to the module directory: Karate 2.1.4 throws on `classpath:` feature paths on Windows, and `Karate.run` then runs zero tests without an error); pass `ApiTarget.baseUrl()` with `.systemProperty("baseUrl", ...)` and read it in the feature with `karate.properties['baseUrl']`; pass `connectTimeout` and `readTimeout` (milliseconds, from `ApiTarget`) the same way.{{/if}} Karate has its own HTTP client and JSON support, so no JSON library is added. The Karate framework is free (MIT); the Xplorer app, the IDE plugins and Enterprise add-ons are paid and not used here.{{#if has.allure}} Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).{{/if}}
+
+Credentials stay out of the Karate log and its reports: `src/test/resources/karate-config.js`, which Karate runs before every
+scenario, masks the values of `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of
+its list, the text fields of JSON, form and XML bodies whose name ends with `token`, `secret`, `password`, `assertion` or `apiKey`, and
+bearer and basic credentials elsewhere in a body or a header. Add the headers and fields of your API there. Not masked: a
+credential under another name, a value nested in an object or a list under such a name, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
+`match` shows the actual value and a failed `status` shows the response body. So keep secrets in variables, not in the `.feature`
+file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The logger
+`io.karatelabs.js` prints the value of every expression at TRACE: {{#if has.logging}}the logging configuration keeps it at INFO{{else}}keep it at INFO{{/if}}.
 {{/if}}
 {{#if has.json-schema-validator}}
 
@@ -834,7 +867,9 @@ The UI tests use the local browser unless `browser.remote.url` (environment vari
 {{#if has.authClient}}
 ### Authentication
 
-`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` belong in environment variables{{#if has.dotenv}} (or `.env`){{/if}} only: the configuration loader would also read `auth.client.secret` and `auth.password` from a `config/<env>` file, so never put them there.
+`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires (half its lifetime when that is shorter), also for parallel tests: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` belong in environment variables{{#if has.dotenv}} (or `.env`){{/if}} only: the configuration loader would also read `auth.client.secret` and `auth.password` from a `config/<env>` file, so never put them there. When the API answers 401, call `AuthClient.shared().invalidate(<the rejected token>)` and ask again: a newer token that another test already got stays.
+
+A placeholder left in a setting (`<tenant-id>`, `YOUR_CLIENT_ID`, or the name of a CI variable that is not defined, such as `${AUTH_CLIENT_SECRET}`, `$(AUTH_CLIENT_SECRET)` or `%AUTH_CLIENT_SECRET%`) stops the client before any request, with an error that names the setting and not its value. The token response must have the `token_type` `Bearer`.
 
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with `AUTH_ALLOW_HTTP=true` (`auth.allow.http`; for a test provider in a container, never for a real one; the `token_endpoint` discovered from an https issuer stays https, even to a loopback host). The issuer is a URL without a query (`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document must equal `auth.issuer` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`) or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed (percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`. Errors and the printed settings (`Settings.toString()`) show a URL up to its path, with the query masked: a key goes in the query of `auth.token.url` (`AUTH_TOKEN_URL`) or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.
 {{#if has.keycloak}}
