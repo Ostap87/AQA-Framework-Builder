@@ -36,11 +36,11 @@ function fn() {
       // Fields whose name ends with token, secret, password, assertion or api key: in a form, in JSON (also cut off, or
       // inside a JSON string) and as an XML element; then bearer and basic credentials anywhere in a body or another header.
       patterns: [
-        { regex: '(?i)\\b([\\w-]{0,40}(?:token|secret|password|assertion|api[_-]?key))=[^&\\s"]+', replacement: '$1=***' },
+        { regex: '(?i)\\b([\\w-]{0,40}(?:token|secret|password|assertion|api[_-]?key)="?)[^&\\s"]+', replacement: '$1***' },
         { regex: '(?i)("[\\w-]{0,40}(?:token|secret|password|assertion|api[_-]?key)\\\\*"\\s*:\\s*\\\\*")[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+', replacement: '$1***' },
-        { regex: '(?i)(<[\\w:.-]{0,40}(?:token|secret|password|assertion|api[_-]?key)(?:\\s[^<>]*)?>)[^<]+', replacement: '$1***' },
+        { regex: '(?i)(<[\\w:.-]{0,40}(?:token|secret|password|assertion|api[_-]?key)(?:\\s[^<>]*)?>)(?:<!\\[CDATA\\[[^\\]]*\\]\\]>|[^<]+)', replacement: '$1***' },
         { regex: '(?i)\\bbearer\\s+[a-z0-9._~+/-]{8,}=*', replacement: 'Bearer ***' },
-        { regex: '(?i)\\bbasic\\s+[a-z0-9+/]{16,}=*', replacement: 'Basic ***' }
+        { regex: '(?i)\\bbasic\\s+(?:[a-z0-9+/]{15,}=*|[a-z0-9+/]{6,}=+)', replacement: 'Basic ***' }
       ]
     }
   });

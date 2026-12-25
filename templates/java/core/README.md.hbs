@@ -394,7 +394,7 @@ Credentials stay out of the Karate log and its reports: `src/test/resources/kara
 scenario, masks the values of `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of
 its list, the text fields of JSON, form and XML bodies whose name ends with `token`, `secret`, `password`, `assertion` or `apiKey`, and
 bearer and basic credentials elsewhere in a body or a header. Add the headers and fields of your API there. Not masked: a
-credential under another name, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
+credential under another name, a value nested in an object or a list under such a name, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
 `match` shows the actual value and a failed `status` shows the response body. So keep secrets in variables, not in the `.feature`
 file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The logger
 `io.karatelabs.js` prints the value of every expression at TRACE: {{#if has.logging}}the logging configuration keeps it at INFO{{else}}keep it at INFO{{/if}}.

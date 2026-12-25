@@ -25,6 +25,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 {{#if has.testng}}
 import org.testng.SkipException;
@@ -71,7 +72,7 @@ class UserLifecycleTest extends BaseTest {
     }
 
     @Test(groups = "smoke", description = "creates a user and registers its deletion")
-    public void createsUser() {
+    public void createsUser() throws Exception {
         onlyWithLocalStubs();
         String id = TestDataFactory.uniqueId("user");
         HttpResponse<String> created = createUser(id);
@@ -90,7 +91,7 @@ class UserLifecycleTest extends BaseTest {
     }
 
     @Test(groups = "smoke", description = "a failing test body still cleans up")
-    public void failingBodyStillCleansUp() {
+    public void failingBodyStillCleansUp() throws Exception {
         onlyWithLocalStubs();
         String id = TestDataFactory.uniqueId("user");
         TeardownRegistry local = new TeardownRegistry();
@@ -120,7 +121,7 @@ class UserLifecycleTest extends BaseTest {
     @Test
     @Order(1)
     @DisplayName("creates a user and registers its deletion")
-    void createsUser() {
+    void createsUser() throws Exception {
         onlyWithLocalStubs();
         String id = TestDataFactory.uniqueId("user");
         HttpResponse<String> created = createUser(id);
@@ -143,7 +144,7 @@ class UserLifecycleTest extends BaseTest {
     @Test
     @Order(3)
     @DisplayName("a failing test body still cleans up")
-    void failingBodyStillCleansUp() {
+    void failingBodyStillCleansUp() throws Exception {
         onlyWithLocalStubs();
         String id = TestDataFactory.uniqueId("user");
         TeardownRegistry local = new TeardownRegistry();
@@ -165,11 +166,17 @@ class UserLifecycleTest extends BaseTest {
 {{/if}}
 
     /** Waits {@link ApiTarget#readTimeout()} for the whole response; {@code HttpRequest.timeout} would end with its headers. */
-    private static <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler) {
-        return HTTP.sendAsync(request, handler).orTimeout(ApiTarget.readTimeout().toSeconds(), TimeUnit.SECONDS).join();
+    private static <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler) throws Exception {
+        CompletableFuture<HttpResponse<T>> call = HTTP.sendAsync(request, handler);
+        try {
+            return call.get(ApiTarget.readTimeout().toSeconds(), TimeUnit.SECONDS);
+        } finally {
+            // Closes the connection of a call that was given up; does nothing after a response.
+            call.cancel(true);
+        }
     }
 
-    private static HttpResponse<String> createUser(String id) {
+    private static HttpResponse<String> createUser(String id) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"id\": \"" + id + "\"}"))
@@ -177,7 +184,7 @@ class UserLifecycleTest extends BaseTest {
         return send(request, HttpResponse.BodyHandlers.ofString());
     }
 
-    private static void deleteUser(String id) {
+    private static void deleteUser(String id) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users/" + id))
                 .DELETE()
                 .build();

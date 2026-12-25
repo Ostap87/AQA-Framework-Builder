@@ -52,6 +52,8 @@ class KarateRedactionProbeTest {
                 When method get
                 Then status 200
                 Given url base + '/xml'
+                And header X-Digest = 'Digest user="tester", password="' + secret + '-QUOTED"'
+                And header X-Short = 'Basic ' + karate.properties['probe.basic']
                 When method get
                 Then status 200
                 Given url base + '/names'
@@ -63,7 +65,7 @@ class KarateRedactionProbeTest {
     private static final java.util.Map<String, String> BODIES = java.util.Map.of(
             "/cut", "{\"visible\":\"VISIBLE-MARK\",\"access_token\":\"PLANTED-CUT\",\"rest\":",
             "/nested", "{\"payload\":\"{\\\"access_token\\\":\\\"PLANTED-NESTED\\\"}\"}",
-            "/xml", "<r><access_token>PLANTED-XML</access_token></r>",
+            "/xml", "<r><access_token>PLANTED-XML</access_token><password><![CDATA[PLANTED-CDATA]]></password></r>",
             "/names", "{\"accessToken\":\"PLANTED-NAME\",\"token\":\"PLANTED-SHORT\",\"apiKey\":\"PLANTED-APIKEYFIELD\",\"Password\":\"PLANTED-CASE\"}");
 
     @Test
@@ -90,6 +92,7 @@ class KarateRedactionProbeTest {
             SuiteResult result = Runner.path(feature.toString())
                     .systemProperty("probe.url", "http://127.0.0.1:" + server.getAddress().getPort())
                     .systemProperty("probe.secret", "PLANTED")
+                    .systemProperty("probe.basic", "UExBTlRFRA==")
                     .outputDir(out)
                     .outputHtmlReport(true).outputJunitXml(true).outputCucumberJson(true).outputJsonLines(true)
                     .parallel(1);
@@ -108,7 +111,7 @@ class KarateRedactionProbeTest {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
                 String text = read(file);
                 visible |= text.contains("VISIBLE-MARK");
-                var matcher = java.util.regex.Pattern.compile("PLANTED(?:-|BASIC)[A-Z]+").matcher(text);
+                var matcher = java.util.regex.Pattern.compile("PLANTED(?:-|BASIC)[A-Z]+|UExBTlRFRA").matcher(text);
                 while (matcher.find()) {
                     leaks.add(out.relativize(file) + ": " + matcher.group());
                 }
