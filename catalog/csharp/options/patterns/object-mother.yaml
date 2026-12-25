@@ -3,13 +3,13 @@ step: patterns
 name: Object Mother
 summary:
   en: >-
-    Data/Users.cs returns ready-made, named test users (a standard user, an administrator, a user with a given e-mail, a
-    user without a password) built on the UserBuilder of the framework, so a test asks for a persona instead of
-    assembling one; with an example test that checks the personas.
+    With the examples, Data/Users.cs returns ready-made, named test users (a standard user, an administrator, a user
+    with a given e-mail, a user without a password) built on the UserBuilder of the framework, so a test asks for a
+    persona instead of assembling one; an example test checks the personas.
   uk: >-
-    Data/Users.cs повертає готових іменованих тестових користувачів (звичайний користувач, адміністратор, користувач
-    із заданою поштою, користувач без пароля), побудованих на UserBuilder фреймворку, тож тест просить персону, а не
-    збирає її; із прикладом тесту, що перевіряє персони.
+    З прикладами Data/Users.cs повертає готових іменованих тестових користувачів (звичайний користувач, адміністратор,
+    користувач із заданою поштою, користувач без пароля), побудованих на UserBuilder фреймворку, тож тест просить
+    персону, а не збирає її; приклад тесту перевіряє персони.
 details:
   en: >-
     Why chosen: an Object Mother gives the common test objects one name and one place, so a change of what a standard
