@@ -1,0 +1,16 @@
+{{#if project.includeExamples}}
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "User",
+  "description": "A user of the users API (GET /api/users/{id}).",
+  "type": "object",
+  "required": ["id", "username", "email"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "username": { "type": "string", "minLength": 1 },
+    "email": { "type": "string", "format": "email" },
+    "password": { "type": "string" }
+  },
+  "additionalProperties": false
+}
+{{/if}}

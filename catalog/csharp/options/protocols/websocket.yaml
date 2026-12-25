@@ -1,0 +1,59 @@
+id: websocket
+step: protocols
+group: websocket
+name: WebSocket (ClientWebSocket)
+summary:
+  en: >-
+    WebSocket with ClientWebSocket of .NET, no extra package: Protocols/TextWebSocket.cs connects, sends and receives
+    text messages, with tests against a local echo and push stub.
+  uk: >-
+    WebSocket через ClientWebSocket з .NET, без додаткового пакета: Protocols/TextWebSocket.cs підключається, надсилає й
+    отримує текстові повідомлення, з тестами проти локальної заглушки з відлунням і надсиланням від сервера.
+details:
+  en: >-
+    Why chosen: ClientWebSocket is the WebSocket client of .NET (ws and wss, headers, subprotocols, proxies); a small
+    wrapper reads whole text messages, so a test sends a message and asserts the reply without a third-party library.
+    What is generated: Protocols/TextWebSocket.cs (ConnectAsync, SendAsync, ReceiveAsync with a timeout and the test's
+    cancellation token, a normal close on dispose) and, with the examples, Protocols/StubHttpServer.cs (a Kestrel stub on
+    loopback port 0 that also accepts WebSocket connections), Tests/Protocols/WebSocketTests.cs (an echo and messages
+    pushed by the server) and Tests/Protocols/StubHttpServerTests.cs (many stubs in parallel, a failing handler fails
+    the test; disposing stops accepting new connections, requests cancellation of the requests in flight and gives them
+    5 seconds, and the test waits at most 8 seconds for it, even when a handler ignores the cancellation or a
+    cancellation callback blocks; the cleanup may go on after that, and what fails then may not reach the test; a
+    cancellation callback that fails late is still observed and passed to an optional hook of StartAsync). MIT (part of
+    .NET).
+    When not: you check the WebSocket traffic of a web page (choose Playwright WebSocket), or the product uses SignalR
+    (use its client).
+  uk: >-
+    Чому обирають: ClientWebSocket — WebSocket-клієнт .NET (ws і wss, заголовки, підпротоколи, проксі); невелика обгортка
+    читає цілі текстові повідомлення, тож тест надсилає повідомлення й перевіряє відповідь без сторонньої бібліотеки. Що
+    генерується: Protocols/TextWebSocket.cs (ConnectAsync, SendAsync, ReceiveAsync з тайм-аутом і токеном скасування
+    тесту, звичайне закриття під час звільнення), з прикладами — Protocols/StubHttpServer.cs (заглушка на Kestrel на
+    loopback-порту 0, що приймає й WebSocket-з'єднання), Tests/Protocols/WebSocketTests.cs (відлуння й повідомлення від
+    сервера) і Tests/Protocols/StubHttpServerTests.cs (багато заглушок паралельно, збій обробника провалює тест;
+    звільнення припиняє приймати нові з'єднання, запитує скасування запитів у польоті й дає їм 5 секунд, а тест чекає
+    на нього щонайбільше 8 секунд, навіть коли обробник ігнорує скасування або колбек скасування блокується; прибирання
+    може тривати й після цього, і те, що збоїть тоді, може не дійти до тесту; колбек скасування, що збоїть пізно, усе
+    одно спостерігається й передається необов'язковому хуку StartAsync). MIT (частина .NET).
+    Коли не підходить: ви перевіряєте WebSocket-трафік вебсторінки (оберіть Playwright WebSocket) або продукт працює на
+    SignalR (використовуйте його клієнт).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - protocols-support
+  - protocols-websocket
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/websockets
+docsUrl: https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/websockets
+githubRepo: dotnet/runtime

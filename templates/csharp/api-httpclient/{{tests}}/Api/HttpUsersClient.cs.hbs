@@ -1,0 +1,21 @@
+{{#if project.includeExamples}}
+using System.Globalization;
+using System.Net.Http.Json;
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Api;
+
+/// <summary>
+/// The users endpoints of the application under test as a typed client of IHttpClientFactory (Service Object): the
+/// factory gives it an HttpClient with the base address, tests call methods instead of building requests.
+/// System.Net.Http.Json writes and reads the bodies with System.Text.Json (camelCase names).
+/// </summary>
+public sealed class HttpUsersClient(HttpClient client)
+{
+    public Task<HttpResponseMessage> GetUserAsync(int id, CancellationToken cancellationToken = default) =>
+        client.GetAsync(new Uri("api/users/" + id.ToString(CultureInfo.InvariantCulture), UriKind.Relative), cancellationToken);
+
+    public Task<HttpResponseMessage> CreateUserAsync(User user, CancellationToken cancellationToken = default) =>
+        client.PostAsJsonAsync(new Uri("api/users", UriKind.Relative), user, cancellationToken);
+}
+{{/if}}

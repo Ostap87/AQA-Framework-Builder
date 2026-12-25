@@ -1,0 +1,20 @@
+id: utilities
+order: 17
+title:
+  en: Utilities
+  uk: Утиліти
+learn:
+  en: >-
+    Utilities are helper libraries for everyday jobs in tests: waiting for something to happen, retrying a call that
+    fails for a moment, working with files, e-mail or documents. Add one when a test needs it, not in advance.
+  uk: >-
+    Утиліти — допоміжні бібліотеки для щоденних задач у тестах: дочекатися події, повторити виклик, що на мить
+    завершився помилкою, працювати з файлами, поштою чи документами. Додавайте утиліту, коли вона потрібна тесту, а не
+    наперед.
+select: multi
+required: false
+groups:
+  - id: waiting
+    title:
+      en: "Waiting and retries"
+      uk: "Очікування та повтори"

@@ -14,7 +14,11 @@ import okhttp3.Response;
 /** Calls of the users API ({@code /users}) with OkHttp. */
 public final class OkHttpUserService {
 
-    private final OkHttpClient client = new OkHttpClient();
+    private final OkHttpClient client = new OkHttpClient.Builder()
+            .connectTimeout(ApiTarget.connectTimeout())
+            .readTimeout(ApiTarget.readTimeout())
+            .writeTimeout(ApiTarget.readTimeout())
+            .build();
     private final String baseUrl;
 
     private OkHttpUserService(String baseUrl) {

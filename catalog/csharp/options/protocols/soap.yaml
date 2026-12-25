@@ -1,0 +1,49 @@
+id: soap
+step: protocols
+group: soap
+name: SOAP (HttpClient and XDocument)
+summary:
+  en: >-
+    SOAP 1.1 over HttpClient and LINQ to XML, no extra package: Protocols/SoapClient.cs builds the envelope, sends it
+    with the SOAPAction header and turns a fault into an exception, with tests against a local stub service.
+  uk: >-
+    SOAP 1.1 поверх HttpClient і LINQ to XML, без додаткового пакета: Protocols/SoapClient.cs будує конверт, надсилає
+    його із заголовком SOAPAction і перетворює fault на виняток, з тестами проти локальної заглушки сервісу.
+details:
+  en: >-
+    Why chosen: a SOAP call is an HTTP POST of an XML envelope; HttpClient and XDocument of .NET build and read it
+    without generated proxies, so a test controls the exact request and checks any element of the reply. dotnet-svcutil
+    and System.ServiceModel are not used: generated proxies hide the messages a test wants to see. What is generated:
+    Protocols/SoapClient.cs (CallAsync: the body element in a SOAP 1.1 envelope, text/xml with SOAPAction, the first
+    element of the reply body, SoapFaultException with faultcode and faultstring) and, with the examples,
+    Protocols/StubHttpServer.cs and Tests/Protocols/SoapTests.cs (a calculator call and a fault). MIT (part of .NET).
+    When not: the product has no SOAP services; for SOAP 1.2 change the namespace and the content type.
+  uk: >-
+    Чому обирають: виклик SOAP — це HTTP POST XML-конверта; HttpClient і XDocument з .NET будують і читають його без
+    згенерованих проксі, тож тест керує точним запитом і перевіряє будь-який елемент відповіді. dotnet-svcutil і
+    System.ServiceModel не використовуються: згенеровані проксі ховають повідомлення, які тест хоче бачити. Що
+    генерується: Protocols/SoapClient.cs (CallAsync: елемент тіла в конверті SOAP 1.1, text/xml із SOAPAction, перший
+    елемент тіла відповіді, SoapFaultException з faultcode і faultstring), з прикладами — Protocols/StubHttpServer.cs і
+    Tests/Protocols/SoapTests.cs (виклик калькулятора й fault). MIT (частина .NET). Коли не підходить: у продукту немає
+    SOAP-сервісів; для SOAP 1.2 змініть простір імен і тип вмісту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: api
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - protocols-support
+  - protocols-soap
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.w3.org/TR/2000/NOTE-SOAP-20000508/
+  - https://learn.microsoft.com/en-us/dotnet/standard/linq/linq-xml-overview
+docsUrl: https://learn.microsoft.com/en-us/dotnet/standard/linq/linq-xml-overview
+githubRepo: dotnet/runtime

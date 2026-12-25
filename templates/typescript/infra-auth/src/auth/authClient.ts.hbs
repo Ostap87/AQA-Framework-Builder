@@ -3,8 +3,12 @@
  * a username is set (only for a test client of a test realm: providers such as Microsoft Entra ID discourage it). The
  * token endpoint comes from `tokenUrl` or from the provider's discovery document (`<issuer>/.well-known/
  * openid-configuration`); the client authenticates with HTTP Basic (client_secret_basic), or sends only its id when it
- * has no secret (a public client). A token is cached until 30 seconds before it expires. Plain `fetch`, no library: one
- * token request needs none.
+ * has no secret (a public client). Only a Bearer token is accepted. It is cached until shortly before it expires (30
+ * seconds, or half its lifetime when that is shorter), and parallel callers share one token request. Plain `fetch`, no
+ * library: one token request needs none.
+ *
+ * An example placeholder (`<tenant>`) left in a setting stops the client before any request; the error names the
+ * variable, never its value.
  *
  * The issuer, the token URL and the discovered token and userinfo endpoints must be plain https URLs (no user info, no
  * fragment), the issuer without a query either; http is allowed only to localhost, 127.0.0.1 and ::1, or with `allowHttp`
@@ -42,10 +46,13 @@ export interface Discovery {
 
 interface CachedToken {
   value: string;
-  expiresAt: number;
+  renewAt: number;
 }
 
-/** Refresh this long before the token expires, so a request never carries a token that expires on the way. */
+/**
+ * Refresh this long before the token expires (half the lifetime of a shorter token), so a request never carries a token
+ * that expires on the way.
+ */
 export const REFRESH_MARGIN_MS = 30_000;
 /** The longest time a token is cached, one day, whatever its `expires_in` says. */
 export const MAX_LIFETIME_SECONDS = 86_400;
@@ -97,6 +104,15 @@ function masked(url: string): string {
   }
   const end = url.search(/[?#]/);
   return end < 0 ? url : `${url.slice(0, end + 1)}***`;
+}
+
+/**
+ * Fails when `value` still holds an example placeholder (`<tenant>`, also URL-encoded); a `secret` only when it is
+ * nothing else, since a real one may contain < and >. The value is not shown: it may be a secret in the wrong variable.
+ */
+function refusePlaceholder(value: string, variable: string, secret = false): void {
+  if (secret ? /^\s*<[^<>]+>\s*$/.test(value) : /[<>]|%3c|%3e/i.test(value))
+    throw new Error(`AuthClient: replace the placeholder in ${variable} with the value of your provider.`);
 }
 
 function withoutOneSlash(url: string): string {
@@ -209,21 +225,25 @@ export class AuthClient {
 
   /** The token endpoint: `tokenUrl`, or the one of the discovery document. */
   async tokenEndpoint(): Promise<string> {
-    if (this.#settings.tokenUrl !== '') return this.#checkedUrl(this.#settings.tokenUrl, 'AUTH_TOKEN_URL');
+    const { tokenUrl } = this.#settings;
+    if (tokenUrl !== '') {
+      refusePlaceholder(tokenUrl, 'AUTH_TOKEN_URL');
+      return this.#checkedUrl(tokenUrl, 'AUTH_TOKEN_URL');
+    }
     return (await this.discovery()).token_endpoint;
   }
 
-  /** A valid access token: the cached one, or a new one when it expires within 30 seconds. */
+  /** A valid access token: the cached one, or a new one when it is about to expire (see REFRESH_MARGIN_MS). */
   async accessToken(): Promise<string> {
     const cached = this.#token;
-    if (cached !== undefined && cached.expiresAt - REFRESH_MARGIN_MS > this.#now()) return cached.value;
-    // Parallel callers share one token request.
-    this.#pending ??= this.#requestToken().finally(() => {
-      this.#pending = undefined;
-    });
-    const token = await this.#pending;
-    this.#token = token;
-    return token.value;
+    if (cached !== undefined && cached.renewAt > this.#now()) return cached.value;
+    // Parallel callers share one token request; the token is stored before the next caller can start another one.
+    this.#pending ??= this.#requestToken()
+      .then((token) => (this.#token = token))
+      .finally(() => {
+        this.#pending = undefined;
+      });
+    return (await this.#pending).value;
   }
 
   /** The Authorization header value of the current token. */
@@ -274,6 +294,7 @@ export class AuthClient {
   async #fetchDiscovery(): Promise<Discovery> {
     const { issuer } = this.#settings;
     if (issuer === '') throw new Error('AuthClient: set the issuer (AUTH_ISSUER) or the token URL (AUTH_TOKEN_URL).');
+    refusePlaceholder(issuer, 'AUTH_ISSUER');
     // OpenID Connect Discovery 1.0, section 3, and RFC 8414, section 2: an issuer has no query and no fragment.
     this.#checkedUrl(issuer, 'AUTH_ISSUER', false);
     const url = `${issuer.replace(/\/+$/, '')}/.well-known/openid-configuration`;
@@ -312,6 +333,12 @@ export class AuthClient {
 
   async #requestToken(): Promise<CachedToken> {
     const { clientId, clientSecret, scope, audience, username, password } = this.#settings;
+    refusePlaceholder(clientId, 'AUTH_CLIENT_ID');
+    refusePlaceholder(scope, 'AUTH_SCOPE');
+    refusePlaceholder(audience, 'AUTH_AUDIENCE');
+    refusePlaceholder(clientSecret, 'AUTH_CLIENT_SECRET', true);
+    refusePlaceholder(username, 'AUTH_USERNAME');
+    refusePlaceholder(password, 'AUTH_PASSWORD', true);
     const form = new URLSearchParams(
       username === '' ? { grant_type: 'client_credentials' } : { grant_type: 'password', username, password },
     );
@@ -343,6 +370,15 @@ export class AuthClient {
     const token = body['access_token'];
     if (typeof token !== 'string' || token.trim() === '')
       throw new Error('AuthClient: the token response has no access_token.');
-    return { value: token, expiresAt: requested + lifetime(body['expires_in']) * 1000 };
+    const type = body['token_type'];
+    if (typeof type !== 'string' || type.toLowerCase() !== 'bearer') {
+      // RFC 6749, section 7.1: a client must not use a token of a type it does not know.
+      const shown = typeof type === 'string' ? JSON.stringify(type) : 'none';
+      throw new Error(
+        `AuthClient: the token response has the token type ${shown}; the client sends Bearer tokens only.`,
+      );
+    }
+    const lifetimeMs = lifetime(body['expires_in']) * 1000;
+    return { value: token, renewAt: requested + lifetimeMs - Math.min(REFRESH_MARGIN_MS, lifetimeMs / 2) };
   }
 }

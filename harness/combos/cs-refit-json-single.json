@@ -1,0 +1,63 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Refit Json Single",
+    "artifactId": "cs-refit-json-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csrefitjsonsingle",
+    "version": "0.1.0",
+    "description": "API tests over a Refit interface, with Newtonsoft.Json helpers, NJsonSchema contract checks, NUnit assertions and Allure",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "refit",
+      "newtonsoft-json",
+      "njsonschema"
+    ],
+    "protocols": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true
+  }
+}

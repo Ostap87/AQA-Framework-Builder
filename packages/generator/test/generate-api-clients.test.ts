@@ -100,7 +100,7 @@ describe('OkHttp only', () => {
     const service = text(tree, `${MAIN}/api/okhttp/OkHttpUserService.java`);
     expect(service).toContain('public static OkHttpUserService create()');
     expect(service).toContain('ApiTarget.baseUrl()');
-    expect(service).toContain('new OkHttpClient()');
+    expect(service).toContain('new OkHttpClient.Builder()');
     expect(service).toContain('public User getUser(long id)');
     expect(service).toContain('Json.fromJson(');
     expect(service).toContain('!= 200');
@@ -134,7 +134,7 @@ describe('Java HttpClient only', () => {
   it('generates the service with the JDK client and no version property for it', () => {
     const tree = build({ api: ['java-httpclient'] });
     const service = text(tree, `${MAIN}/api/httpclient/HttpClientUserService.java`);
-    expect(service).toContain('HttpClient.newHttpClient()');
+    expect(service).toContain('HttpClient.newBuilder().connectTimeout(ApiTarget.connectTimeout()).build()');
     expect(service).toContain('Json.fromJson(');
     expect(tree.has(`${TEST}/tests/api/httpclient/HttpClientUserSmokeTest.java`)).toBe(true);
     const pom = text(tree, 'pom.xml');

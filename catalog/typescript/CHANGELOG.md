@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.35 - 2026-12-25
+## 2026.12.36 - 2026-12-25
 
 Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: a hardened `AuthClient`, container ports on 127.0.0.1 only, `.env.<ENV>` in the tests container, and presets that recommend the accessibility, security and load tools they describe. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z)_
 
@@ -68,6 +68,22 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **Testcontainers** (`testcontainers`): generated output changed (see the notes).
 - **TestRail** (`testrail`): generated output changed (see the notes).
 - **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
+## 2026.12.35 - 2026-12-25
+
+The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a `<placeholder>` stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached. _(OAuth client safety (w4))_
+
+- The error names only the AUTH_* variable, never its value. A token is renewed 30 seconds before it expires, or after half its lifetime when that is shorter; parallel callers share one request.
+- authClient() now returns one client per worker process, so its tests share the cached token. A test that revokes its token or logs out should use new AuthClient(authSettings()).
+- The token still reaches Playwright traces, reports that contain them and the DEBUG=pw:api output; the README says how to keep them private.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
 
 ## 2026.12.34 - 2026-12-22
 

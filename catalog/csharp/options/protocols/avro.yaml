@@ -1,0 +1,50 @@
+id: avro
+step: protocols
+group: formats
+name: Apache Avro
+summary:
+  en: >-
+    Apache Avro 1.12.2 for schema-based binary messages: Protocols/AvroCodec.cs writes and reads generic records, and
+    tests check a round trip, a type error and a schema change with Schemas/user-created.avsc.
+  uk: >-
+    Apache Avro 1.12.2 для двійкових повідомлень зі схемою: Protocols/AvroCodec.cs пише й читає узагальнені записи, а
+    тести перевіряють цикл запису й читання, помилку типу та зміну схеми за Schemas/user-created.avsc.
+details:
+  en: >-
+    Why chosen: Apache.Avro is the official C# library of Avro, the usual format of Kafka events with a schema registry;
+    generic records need no generated classes, so a test builds and checks an event straight from the schema, and
+    reading with a newer schema shows whether a change stays compatible. What is generated: Protocols/AvroCodec.cs
+    (Serialize and Deserialize with a writer and a reader schema) and, with the examples, Schemas/user-created.avsc
+    (copied to the build output) and Tests/Protocols/AvroRecordTests.cs. The schema registry client
+    (Confluent.SchemaRegistry.Serdes.Avro) is not added: it needs a running registry. Apache-2.0. When not: the
+    product's messages are JSON or protobuf.
+  uk: >-
+    Чому обирають: Apache.Avro — офіційна C#-бібліотека Avro, звичного формату подій Kafka з реєстром схем; узагальнені
+    записи не потребують згенерованих класів, тож тест будує й перевіряє подію просто за схемою, а читання новішою
+    схемою показує, чи зміна лишається сумісною. Що генерується: Protocols/AvroCodec.cs (Serialize і Deserialize зі
+    схемою запису й схемою читання), з прикладами — Schemas/user-created.avsc (копіюється у вихідну теку збірки) і
+    Tests/Protocols/AvroRecordTests.cs. Клієнт реєстру схем (Confluent.SchemaRegistry.Serdes.Avro) не додається: йому
+    потрібен запущений реєстр. Apache-2.0. Коли не підходить: повідомлення продукту — JSON чи protobuf.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: false
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 1.12.2
+    artifacts: []
+    nuget:
+      - id: Apache.Avro
+        version: 1.12.2
+templates:
+  - protocols-avro
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Apache.Avro/1.12.2
+  - https://avro.apache.org/docs/1.12.0/specification/
+docsUrl: https://avro.apache.org/docs/1.12.0/specification/
+githubRepo: apache/avro

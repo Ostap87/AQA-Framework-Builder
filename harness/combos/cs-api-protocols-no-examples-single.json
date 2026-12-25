@@ -1,0 +1,79 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Api Protocols No Examples Single",
+    "artifactId": "cs-api-protocols-no-examples-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csapiprotocolsnoexamplessingle",
+    "version": "0.1.0",
+    "description": "Every API, protocol and utility option without the examples: the clients and helpers only",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "httpclient",
+      "refit",
+      "newtonsoft-json",
+      "njsonschema",
+      "pact",
+      "wiremock"
+    ],
+    "protocols": [
+      "graphql",
+      "grpc",
+      "protobuf",
+      "avro",
+      "soap",
+      "websocket",
+      "playwright-websocket",
+      "kafka",
+      "rabbitmq",
+      "streaming-manifests",
+      "fhir"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [
+      "polly"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0
+  }
+}

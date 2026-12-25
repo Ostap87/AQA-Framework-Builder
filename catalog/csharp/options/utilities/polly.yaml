@@ -1,0 +1,63 @@
+id: polly
+step: utilities
+group: waiting
+name: Polly
+summary:
+  en: >-
+    Polly 8.9.1 for waiting and retries: Support/Eventually.cs polls a condition until it holds or a timeout passes, and
+    Microsoft.Extensions.Http.Resilience 11.1.0 adds retries for transient HTTP failures, with tests for both.
+  uk: >-
+    Polly 8.9.1 для очікування й повторів: Support/Eventually.cs опитує умову, доки вона не справдиться або не мине
+    тайм-аут, а Microsoft.Extensions.Http.Resilience 11.1.0 додає повтори для тимчасових збоїв HTTP, з тестами для
+    обох.
+details:
+  en: >-
+    Why chosen: Polly is the resilience library of .NET (the counterpart of Awaitility and resilience4j): a pipeline of
+    retry, timeout and circuit-breaker strategies wraps any call. A test waits for an asynchronous result with a bounded
+    poll instead of Thread.Sleep, and an HTTP client survives a 503 or a timeout of a test environment.
+    Microsoft.Extensions.Http.Resilience puts Polly into IHttpClientFactory. What is generated: Support/Eventually.cs
+    (UntilAsync: a timeout around a constant-delay retry while the condition is false, then a TimeoutException with the
+    description) and Tests/ResilienceTests.cs (a condition that holds after a few probes, a timeout, a retried HTTP
+    handler); with HttpClient or Refit, Api/ApiServices.cs also adds AddStandardResilienceHandler to the clients,
+    retrying only idempotent requests (GET, HEAD, PUT, DELETE, OPTIONS; never POST or PATCH; an API that treats a
+    repeated PUT or DELETE differently should retry only the safe methods with DisableForUnsafeHttpMethods). Polly is
+    BSD-3-Clause, the resilience package MIT. When not: retries hide real defects; keep them for checks that are
+    asynchronous by design and for unstable test environments, not to make a flaky test pass.
+  uk: >-
+    Чому обирають: Polly — бібліотека стійкості для .NET (відповідник Awaitility і resilience4j): конвеєр стратегій
+    повтору, тайм-ауту й автоматичного вимикача обгортає будь-який виклик. Тест чекає асинхронного результату обмеженим
+    опитуванням замість Thread.Sleep, а HTTP-клієнт переживає 503 чи тайм-аут тестового середовища.
+    Microsoft.Extensions.Http.Resilience вбудовує Polly в IHttpClientFactory. Що генерується: Support/Eventually.cs
+    (UntilAsync: тайм-аут навколо повтору зі сталою затримкою, доки умова хибна, потім TimeoutException з описом) і
+    Tests/ResilienceTests.cs (умова, що справджується за кілька спроб, тайм-аут, HTTP-обробник із повторами); з
+    HttpClient чи Refit Api/ApiServices.cs ще й додає AddStandardResilienceHandler до клієнтів і повторює лише
+    ідемпотентні запити (GET, HEAD, PUT, DELETE, OPTIONS; ніколи POST чи PATCH; для API, що інакше обробляє повторний
+    PUT чи DELETE, лишайте повтори лише безпечним методам через DisableForUnsafeHttpMethods). Polly має ліцензію
+    BSD-3-Clause, пакет стійкості — MIT. Коли не підходить: повтори ховають справжні дефекти; лишайте їх для перевірок,
+    асинхронних за задумом, і нестабільних тестових середовищ, а не щоб нестабільний тест проходив.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 8.9.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Extensions.Http.Resilience
+        version: 11.1.0
+      - id: Polly
+        version: 8.9.1
+templates:
+  - util-polly
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Polly/8.9.1
+  - https://www.nuget.org/packages/Microsoft.Extensions.Http.Resilience/11.1.0
+  - https://www.pollydocs.org/
+docsUrl: https://www.pollydocs.org/
+githubRepo: App-vNext/Polly

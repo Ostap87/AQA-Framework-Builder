@@ -4,7 +4,7 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
-  - catalogVersion: 2026.12.34
+  - catalogVersion: 2026.12.35
     date: 2026-12-25
     source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z"
     summary:
@@ -163,6 +163,57 @@ entries:
             output: true
           - id: zephyr-scale
             name: Zephyr Scale
+            output: true
+  - catalogVersion: 2026.12.34
+    date: 2026-12-25
+    source: API client timeouts, AuthClient checks and Karate masking (plan w3)
+    summary:
+      en: "API clients have timeouts: 10 seconds for the connection and 30 seconds for the server by default (`api.connect.timeout.seconds`, `api.read.timeout.seconds`). `AuthClient` refuses placeholders left in its settings and tokens that are not Bearer. Karate masks credentials in its log and reports."
+      uk: "API-клієнти мають таймаути: за замовчуванням 10 секунд на з’єднання і 30 секунд на відповідь сервера (`api.connect.timeout.seconds`, `api.read.timeout.seconds`). `AuthClient` відхиляє заглушки, залишені в налаштуваннях, і токени, які не є Bearer. Karate приховує облікові дані в журналі та звітах."
+    notes:
+      - en: "Before, the clients set no timeouts of their own: REST Assured and the Java HttpClient could wait for a hanging server for ever, and Retrofit and OkHttp used the 10-second defaults of OkHttp. The timeouts are whole seconds from 1 to 86400. A REST Assured request with its own `config(...)` must start it from `ApiClient.config()`. The README names what each library limits, and the limits of REST Assured 7 and Karate 2.1.4 with a response that stops inside its body."
+        uk: "Раніше клієнти не задавали власних таймаутів: REST Assured і Java HttpClient могли чекати на завислий сервер безкінечно, а Retrofit та OkHttp мали типові 10 секунд OkHttp. Таймаути — цілі секунди від 1 до 86400. Запит REST Assured із власним `config(...)` треба починати з `ApiClient.config()`. README пояснює, що саме обмежує кожна бібліотека, і межі REST Assured 7 та Karate 2.1.4, коли відповідь обривається в тілі."
+      - en: "`AuthClient` (Keycloak, Entra ID, Okta, Auth0, generic OIDC): an unfilled placeholder such as `<tenant-id>` or `${AUTH_CLIENT_SECRET}` stops it before any request, with an error that names the setting and not its value. Short-lived tokens are cached until half their lifetime, parallel tests share one request and its failure, and `invalidate(token)` drops only the rejected token."
+        uk: "`AuthClient` (Keycloak, Entra ID, Okta, Auth0, довільний OIDC): незаповнена заглушка, наприклад `<tenant-id>` чи `${AUTH_CLIENT_SECRET}`, зупиняє його до будь-якого запиту, а помилка називає налаштування, а не його значення. Токени з коротким строком кешуються до половини строку, паралельні тести поділяють один запит і його збій, а `invalidate(token)` скидає лише відхилений токен."
+      - en: "Karate: the new `karate-config.js` masks the credential headers of `HttpRedaction` and the token, secret, password and API key fields of JSON, form and XML bodies. The README lists what is not masked."
+        uk: "Karate: новий `karate-config.js` приховує заголовки з обліковими даними зі списку `HttpRedaction` і поля токенів, секретів, паролів та API-ключів у тілах JSON, форм і XML. README перелічує, що не приховується."
+      - en: Only generated files change; no versions change.
+        uk: Змінюються лише згенеровані файли; версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: java-httpclient
+            name: Java HttpClient
+            output: true
+          - id: karate
+            name: Karate
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: okhttp
+            name: OkHttp
+            output: true
+          - id: okta
+            name: Okta
+            output: true
+          - id: playwright-api
+            name: Playwright API (APIRequestContext)
+            output: true
+          - id: rest-assured
+            name: REST Assured
+            output: true
+          - id: retrofit
+            name: Retrofit
             output: true
   - catalogVersion: 2026.12.33
     date: 2026-12-22

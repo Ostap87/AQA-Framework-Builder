@@ -1,0 +1,16 @@
+{{#if project.includeExamples}}
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Api;
+
+/// <summary>
+/// The JSON metadata of the bodies <see cref="IUsersApi"/> sends and reads, written by the System.Text.Json source
+/// generator: Refit's generated clients read and write JSON only through such a context (no reflection). Add every new
+/// body type here.
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(User))]
+public sealed partial class UsersJsonContext : JsonSerializerContext;
+{{/if}}

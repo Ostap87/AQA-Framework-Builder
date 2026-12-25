@@ -1,0 +1,45 @@
+using Confluent.Kafka;
+{{#if has.dotnetenv}}
+using {{cs.name}}.Config;
+{{/if}}
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>
+/// Where the Kafka tests find the broker: the environment variable <c>KAFKA_BOOTSTRAP_SERVERS</c> (such as
+/// <c>localhost:9092</c>). Without it the tests that need a broker are skipped.
+/// </summary>
+public static class KafkaSettings
+{
+    public const string BootstrapServersVariable = "KAFKA_BOOTSTRAP_SERVERS";
+
+    /// <summary>The configured broker list, or <c>null</c> when no broker is configured.</summary>
+    public static string? BootstrapServers
+    {
+        get
+        {
+{{#if has.dotnetenv}}
+            // Loads the .env file into the environment.
+            _ = TestSettings.Current;
+{{/if}}
+            return Environment.GetEnvironmentVariable(BootstrapServersVariable)?.Trim() is { Length: > 0 } servers ? servers : null;
+        }
+    }
+
+    public static ProducerConfig Producer(string bootstrapServers) => new()
+    {
+        BootstrapServers = bootstrapServers,
+        Acks = Acks.All,
+        EnableIdempotence = true,
+        MessageTimeoutMs = 10_000,
+    };
+
+    /// <summary>A consumer of a group of its own that reads the topic from the start.</summary>
+    public static ConsumerConfig Consumer(string bootstrapServers, string groupId) => new()
+    {
+        BootstrapServers = bootstrapServers,
+        GroupId = groupId,
+        AutoOffsetReset = AutoOffsetReset.Earliest,
+        EnableAutoCommit = false,
+    };
+}

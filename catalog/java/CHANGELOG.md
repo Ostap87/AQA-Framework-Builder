@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.34 - 2026-12-25
+## 2026.12.35 - 2026-12-25
 
 Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: hardened `AuthClient` and CI secrets, Testcontainers ports on 127.0.0.1 only, masked credentials of REST Assured, migrations of external databases only with `db.migrate=true`, and the variables of `.env.example` in the tests container. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z)_
 
@@ -74,6 +74,29 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **Xray** (`xray`): generated output changed (see the notes).
 - **ZAP (dynamic security scan)** (`zap`): generated output changed (see the notes).
 - **Zephyr Scale** (`zephyr-scale`): generated output changed (see the notes).
+
+## 2026.12.34 - 2026-12-25
+
+API clients have timeouts: 10 seconds for the connection and 30 seconds for the server by default (`api.connect.timeout.seconds`, `api.read.timeout.seconds`). `AuthClient` refuses placeholders left in its settings and tokens that are not Bearer. Karate masks credentials in its log and reports. _(API client timeouts, AuthClient checks and Karate masking (plan w3))_
+
+- Before, the clients set no timeouts of their own: REST Assured and the Java HttpClient could wait for a hanging server for ever, and Retrofit and OkHttp used the 10-second defaults of OkHttp. The timeouts are whole seconds from 1 to 86400. A REST Assured request with its own `config(...)` must start it from `ApiClient.config()`. The README names what each library limits, and the limits of REST Assured 7 and Karate 2.1.4 with a response that stops inside its body.
+- `AuthClient` (Keycloak, Entra ID, Okta, Auth0, generic OIDC): an unfilled placeholder such as `<tenant-id>` or `${AUTH_CLIENT_SECRET}` stops it before any request, with an error that names the setting and not its value. Short-lived tokens are cached until half their lifetime, parallel tests share one request and its failure, and `invalidate(token)` drops only the rejected token.
+- Karate: the new `karate-config.js` masks the credential headers of `HttpRedaction` and the token, secret, password and API key fields of JSON, form and XML bodies. The README lists what is not masked.
+- Only generated files change; no versions change.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **Java HttpClient** (`java-httpclient`): generated output changed (see the notes).
+- **Karate** (`karate`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **OkHttp** (`okhttp`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Playwright API (APIRequestContext)** (`playwright-api`): generated output changed (see the notes).
+- **REST Assured** (`rest-assured`): generated output changed (see the notes).
+- **Retrofit** (`retrofit`): generated output changed (see the notes).
 
 ## 2026.12.33 - 2026-12-22
 

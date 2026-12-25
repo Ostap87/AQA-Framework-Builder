@@ -1,0 +1,60 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Pact Wiremock Single",
+    "artifactId": "cs-pact-wiremock-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cspactwiremocksingle",
+    "version": "0.1.0",
+    "description": "Consumer-driven contracts with PactNet and third-party stubs with WireMock.Net, NUnit assertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "pact",
+      "wiremock"
+    ],
+    "protocols": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true
+  }
+}
