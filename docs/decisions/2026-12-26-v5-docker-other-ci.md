@@ -5,6 +5,7 @@
 - ✅ **Рішення R-T784:** у CircleCI перевірки виконує віртуальна машина (`machine`), бо Docker executor не має рушія для Testcontainers. Тести йдуть у контейнері того самого образу, що й решта завдань, із сокетом Docker і мережею машини, тож версії Java, Node.js і Python не залежать від образу машини. Завдання є лише в нічному workflow. Ціна помилки: низька.
 - ✅ **Рішення R-P880:** Bitbucket Pipelines отримує тільки `docker compose config` і `docker build` (custom pipeline `docker`). Тести з міткою `docker` там не запускаються: Bitbucket забороняє привілейовані контейнери та вимагає вимкнути Ryuk, а чинне рішення лишає Ryuk увімкненим. README радить запускати їх на машині з Docker. Ціна помилки: низька.
 - ✅ **Рішення R-P881:** Python-завдання Azure Pipelines, Jenkins і TeamCity задають `REQUIRE_DOCKER=1`, а Java в Azure Pipelines спершу виконує `docker info`: без Docker запуск падає, а не пропускає тести мовчки. Ціна помилки: низька.
+- ✅ **Рішення R-J661:** `selenium/standalone-chromium` не додаємо: у Docker Hub образи Selenium 4.54.0-20261124 для Chrome, Firefox і hub тепер мають варіанти amd64 і arm64 (перевірено `docker buildx imagetools inspect` 2026-12-26), лише Edge — тільки amd64. README і тексти каталогу Java виправлено. Запуск на ARM не перевірявся. Ціна помилки: низька.
 
 ## Відкладені відомі обмеження (план v5, пункт 4)
 
