@@ -11,6 +11,7 @@ import { chooseBase } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
 import { applyActions, safeTarget } from '../src/upgrade/disk.ts';
 import { contentHash, parseJournal } from '../src/upgrade/journal.ts';
+import { hasCommit } from './history.ts';
 
 // Plan z2b: an upgrade that stops half-way can be run again, and what an upgrade left for the user stays reported.
 const REPO = join(import.meta.dirname, '..', '..', '..');
@@ -464,14 +465,7 @@ describe('fb upgrade that fails half-way (plan z2b)', { timeout: 120_000 }, () =
 
 describe('fb upgrade that fails half-way with a BASE from git history (plan z2b)', () => {
   const OLD = '0bd43e5';
-  const hasHistory = (() => {
-    try {
-      execFileSync('git', ['cat-file', '-e', `${OLD}^{commit}`], { cwd: REPO, stdio: 'pipe' });
-      return true;
-    } catch {
-      return false;
-    }
-  })();
+  const hasHistory = hasCommit(REPO, OLD);
 
   it.skipIf(!hasHistory)('resumes with the recorded commit', { timeout: 240_000 }, async () => {
     const { generateAtCommit } = await import('../src/upgrade/git-source.ts');

@@ -14,7 +14,7 @@ name: catalog-freshness
 # the Python generator pins (setup-uv by commit, setup-python) and the Python minors on endoflife.date, report-only.
 # After a Python-only bump the harness runs only the py-* combos; whenever Java did not change, a cheap identity check
 # proves that the combos of the languages that did not change generate the same files.
-# Plan 9i (security review RN3-1): three jobs. `freshness` reads only (contents: read, no persisted git credentials,
+# Plan 9i (security review RN3-1): separate jobs. `freshness` reads only (contents: read, no persisted git credentials,
 # no cache saved by configuration): it runs the checks, the bumps and the gates, which run freshly bumped third-party
 # packages. Before any gate runs, it uploads the catalog changes as a binary-safe patch and the reports, and fixes the
 # hash of each as a job output. `publish` (contents and pull-requests write, no persisted credentials) runs no
@@ -23,6 +23,8 @@ name: catalog-freshness
 # writes the pull request body from the reports and the gate outcomes, and opens or updates the pull request.
 # `status-issue` (issues write) checks the reports' hash and updates the status issue from them. Without catalog
 # changes `publish` is skipped. The security boundary is the allowlist plus human review of the pull request.
+# W5: the harness gate is the job `harness`, up to three shards (harness/freshness-shards.mjs): in one job it took 233 of
+# 240 minutes. It reads only, as `freshness` does, and gets the bumped catalog as the patch with its hash.
 on:
   schedule:
     - cron: '0 4 * * 1' # Monday 04:00 UTC
@@ -37,7 +39,8 @@ concurrency:
 jobs:
   freshness:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    # The checks may take 65 min (their own limits below), typecheck and unit tests about 5, the identity check about 20.
+    timeout-minutes: 120
     # Read-only (security review RN3-1): the API calls of the checks need no more, and the publish jobs write.
     permissions:
       contents: read
@@ -48,6 +51,9 @@ jobs:
       java: ${{ steps.diff.outputs.java }}
       typescript: ${{ steps.diff.outputs.typescript }}
       python: ${{ steps.diff.outputs.python }}
+      versions: ${{ steps.diff.outputs.versions }}
+      harness-combos: ${{ steps.shards.outputs.combos }}
+      harness-matrix: ${{ steps.shards.outputs.matrix }}
       patch-sha256: ${{ steps.patch.outputs.sha256 }}
       reports-sha256: ${{ steps.reports.outputs.sha256 }}
       freshness_ts: ${{ steps.freshness_ts.outcome }}
@@ -60,31 +66,16 @@ jobs:
       status_py: ${{ steps.status_py.outcome }}
       typecheck: ${{ steps.typecheck.outcome }}
       unit: ${{ steps.unit.outcome }}
-      harness: ${{ steps.harness.outcome }}
       identity: ${{ steps.identity.outcome }}
     steps:
+      # The unit tests need the history: the upgrade tests rebuild projects from old commits (as in ci.yml).
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      # TypeScript combos run on the Node.js major of their build option (plan 7b): the harness takes Node.js 22 and 26
-      # from HARNESS_NODE_<N>; the last setup-node (24) stays the default for everything else. This job runs freshly
-      # bumped packages, so it saves no cache that CI would restore (security review RN3-1): no npm cache.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          package-manager-cache: false
-      - name: Record Node.js 22 for the harness
-        shell: bash
-        run: echo "HARNESS_NODE_22=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          package-manager-cache: false
-      - name: Record Node.js 26 for the harness
-        shell: bash
-        run: echo "HARNESS_NODE_26=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
-
+      # This job runs freshly bumped packages, so it saves no cache that CI would restore (security review RN3-1): no npm
+      # cache.
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -212,6 +203,16 @@ jobs:
             echo "versions=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # W5: fixed before any gate runs, like the patch below.
+      - name: Choose the harness combos and shards
+        id: shards
+        if: steps.diff.outputs.versions == 'true'
+        run: node harness/freshness-shards.mjs
+        env:
+          JAVA: ${{ steps.diff.outputs.java }}
+          TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
+          PYTHON: ${{ steps.diff.outputs.python }}
+
       # Security review RN3-1: the catalog changes leave this job as one patch, made and uploaded before any gate runs
       # freshly bumped packages. Its hash is a job output fixed here, so the publish job applies the tree as it was before
       # the gates; the security boundary is the publish job's path and type allowlist plus human review. --binary keeps
@@ -290,102 +291,6 @@ jobs:
         continue-on-error: true
         run: npm test
 
-      # Every JDK gets JAVA_HOME_<N>_X64 (the harness picks the one a combo needs); the last one is the default.
-      # Only the Java combos need them: a TypeScript-only bump runs the ts-* combos (plan 7i2). No Maven cache: setup-java
-      # would save the repository the bumped build filled under the key CI restores after the merge (RN3-1).
-      - uses: actions/setup-java@v6
-        if: steps.diff.outputs.java == 'true'
-        with:
-          distribution: temurin
-          java-version: |
-            17
-            25
-            21
-
-      # Restore only (RN3-1): the Gradle cache CI saved, never a new one.
-      - name: Restore the Gradle distribution and dependencies
-        if: steps.diff.outputs.java == 'true'
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('catalog/java/**/*.yaml', 'templates/java/**') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      # The Python combos (py-*, plan 9a R-P16) run with every combo (a Java bump, plan 7i2) and after a Python bump
-      # (plan 9i): uv and their Pythons as in ci.yml (`version` is read from the catalog's uv@x.y.z after the bump, R-P4,
-      # so a uv bump runs with its own uv, R-P601; continue-on-error so a download failure blocks only the Python combos).
-      - name: Read the uv version of the catalog
-        id: uv-version
-        if: steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          versions=$(grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml | sed 's/.*uv@//' | sort -u)
-          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 1 ]; then
-            echo "::error::catalog/python/options/build must pin exactly one uv@x.y.z, found: $(echo $versions)"
-            exit 1
-          fi
-          if ! printf '%s\n' "$versions" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; then
-            echo "::error::the uv version of catalog/python/options/build is no x.y.z: $versions"
-            exit 1
-          fi
-          echo "version=$versions" >> "$GITHUB_OUTPUT"
-      # Without the catalog's uv the step is skipped (never the latest uv, security review RN3-4). This job runs freshly
-      # bumped packages: it restores the uv cache but never saves one that CI on the default branch would restore
-      # (save-cache: false, security review RN3-1).
-      - name: Set up uv
-        id: uv
-        if: (steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true') && steps.uv-version.outcome == 'success'
-        continue-on-error: true
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: ${{ steps.uv-version.outputs.version }}
-          enable-cache: true
-          save-cache: false
-          cache-dependency-glob: |
-            catalog/python/**/*.yaml
-            templates/python/**
-      - name: Install the Pythons of the Python combos
-        if: steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'
-        continue-on-error: true
-        run: uv python install 3.12 3.13 3.14 3.15
-
-      - name: Install the OS libraries for the Playwright browsers
-        if: steps.diff.outputs.versions == 'true'
-        run: |
-          version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/web/playwright.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version.split('.').slice(0, 2).join('.'));")
-          npx --yes "playwright@${version}" install-deps chromium firefox webkit
-
-      # Plan 7i2: every combo after a Java bump; otherwise the ts-* combos after a TypeScript bump and the py-* combos
-      # after a Python bump (plan 9i).
-      - name: 'Gate: harness'
-        id: harness
-        if: steps.diff.outputs.versions == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          if [ "$JAVA" = "true" ]; then
-            npm run harness
-          else
-            prefixes=""
-            if [ "$TYPESCRIPT" = "true" ]; then prefixes="$prefixes ts"; fi
-            if [ "$PYTHON" = "true" ]; then prefixes="$prefixes py"; fi
-            combos=""
-            for prefix in $prefixes; do combos="$combos $(cd harness/combos && ls "$prefix"-*.json | sed 's/\.json$//' | tr '\n' ' ')"; done
-            npm run harness -- $combos
-          fi
-        env:
-          JAVA: ${{ steps.diff.outputs.java }}
-          TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
-          PYTHON: ${{ steps.diff.outputs.python }}
-          HARNESS_REQUIRE_ALL: '1'
-          HARNESS_DOCKER: '1'
-          # The TypeScript (ts-*) and Python (py-*) combos use the runner's Google Chrome, as in ci.yml.
-          PW_CHANNEL: chrome
-          HARNESS_UV: ${{ steps.uv.outputs.uv-path }}
-
       # Plan 9i (answer 12): when Java did not change, the combos of the languages that did not change are not built;
       # instead they are generated with the catalogs before the bump (a worktree of HEAD) and after it, and the trees
       # must be byte-identical: Java and TypeScript after a Python-only bump, Java after a TypeScript and/or Python bump
@@ -424,11 +329,168 @@ jobs:
             if [ -f "$RUNNER_TEMP/$f.md" ]; then cat "$RUNNER_TEMP/$f.md" >> "$GITHUB_STEP_SUMMARY"; fi
           done
 
+  # W5: the harness gate, on the catalog as the freshness job sealed it. Read-only, no stored credentials and no saved cache
+  # (security review RN3-1): it runs freshly bumped packages. A failed shard makes this run red and the pull request a
+  # draft; it does not stop the other shards or the pull request.
+  harness:
+    needs: freshness
+    if: needs.freshness.outputs.versions == 'true'
+    name: harness (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.freshness.outputs.harness-matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the catalog patch
+        uses: actions/download-artifact@v8
+        with:
+          name: catalog-freshness-patch
+          path: ${{ runner.temp }}/catalog-patch
+
+      # The publish job also checks every path of the patch; here the hash proves it is the one the freshness job made.
+      - name: Apply the catalog patch
+        shell: bash
+        env:
+          PATCH_SHA256: ${{ needs.freshness.outputs.patch-sha256 }}
+        run: |
+          patch="$RUNNER_TEMP/catalog-patch/catalog.patch"
+          if [ "$(sha256sum "$patch" | cut -d ' ' -f 1)" != "$PATCH_SHA256" ]; then
+            echo "::error::the catalog patch is not the one the freshness job made"
+            exit 1
+          fi
+          git apply "$patch"
+          git diff --stat
+
+      # TypeScript combos run on the Node.js major of their build option (plan 7b): the harness takes Node.js 22 and 26
+      # from HARNESS_NODE_<N>; the last setup-node (24) stays the default for everything else. This job runs freshly
+      # bumped packages, so it saves no cache that CI would restore (security review RN3-1): no npm cache.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Record Node.js 22 for the harness
+        shell: bash
+        run: echo "HARNESS_NODE_22=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Record Node.js 26 for the harness
+        shell: bash
+        run: echo "HARNESS_NODE_26=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: npm ci
+
+      # Every JDK gets JAVA_HOME_<N>_X64 (the harness picks the one a combo needs); the last one is the default.
+      # Only the Java combos need them: a TypeScript-only bump runs the ts-* combos (plan 7i2). No Maven cache: setup-java
+      # would save the repository the bumped build filled under the key CI restores after the merge (RN3-1).
+      - uses: actions/setup-java@v6
+        if: needs.freshness.outputs.java == 'true'
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+
+      # Restore only (RN3-1): the Gradle cache CI saved, never a new one.
+      - name: Restore the Gradle distribution and dependencies
+        if: needs.freshness.outputs.java == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('catalog/java/**/*.yaml', 'templates/java/**') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # The Python combos (py-*, plan 9a R-P16) run with every combo (a Java bump, plan 7i2) and after a Python bump
+      # (plan 9i): uv and their Pythons as in ci.yml (`version` is read from the catalog's uv@x.y.z after the bump, R-P4,
+      # so a uv bump runs with its own uv, R-P601; continue-on-error so a download failure blocks only the Python combos).
+      - name: Read the uv version of the catalog
+        id: uv-version
+        if: needs.freshness.outputs.java == 'true' || needs.freshness.outputs.python == 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          versions=$(grep -ho 'packageManager: uv@[0-9][0-9.]*' catalog/python/options/build/*.yaml | sed 's/.*uv@//' | sort -u)
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 1 ]; then
+            echo "::error::catalog/python/options/build must pin exactly one uv@x.y.z, found: $(echo $versions)"
+            exit 1
+          fi
+          if ! printf '%s\n' "$versions" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::the uv version of catalog/python/options/build is no x.y.z: $versions"
+            exit 1
+          fi
+          echo "version=$versions" >> "$GITHUB_OUTPUT"
+      # Without the catalog's uv the step is skipped (never the latest uv, security review RN3-4). This job runs freshly
+      # bumped packages: it restores the uv cache but never saves one that CI on the default branch would restore
+      # (save-cache: false, security review RN3-1).
+      - name: Set up uv
+        id: uv
+        if: (needs.freshness.outputs.java == 'true' || needs.freshness.outputs.python == 'true') && steps.uv-version.outcome == 'success'
+        continue-on-error: true
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ steps.uv-version.outputs.version }}
+          enable-cache: true
+          save-cache: false
+          cache-dependency-glob: |
+            catalog/python/**/*.yaml
+            templates/python/**
+      - name: Install the Pythons of the Python combos
+        if: needs.freshness.outputs.java == 'true' || needs.freshness.outputs.python == 'true'
+        continue-on-error: true
+        run: uv python install 3.12 3.13 3.14 3.15
+
+      # The C# combos run with every combo, after a Java bump: both SDKs, as in ci.yml (dotnet-11 needs the second).
+      - name: Set up the .NET SDK
+        if: needs.freshness.outputs.java == 'true'
+        continue-on-error: true
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Install the OS libraries for the Playwright browsers
+        run: |
+          version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/web/playwright.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version.split('.').slice(0, 2).join('.'));")
+          npx --yes "playwright@${version}" install-deps chromium firefox webkit
+
+      # Which combos and why: harness/freshness-shards.mjs. No continue-on-error: `needs.harness.result` would be "success".
+      - name: 'Gate: harness'
+        id: harness
+        run: npm run harness
+        # 15 min below the job limit, as in ci.yml: the logs below are still uploaded.
+        timeout-minutes: 225
+        env:
+          HARNESS_COMBOS: ${{ needs.freshness.outputs.harness-combos }}
+          HARNESS_SHARD: ${{ matrix.shard }}
+          HARNESS_REQUIRE_ALL: '1'
+          HARNESS_DOCKER: '1'
+          HARNESS_COMBO_TIMEOUT_MINUTES: '20'
+          # The TypeScript (ts-*) and Python (py-*) combos use the runner's Google Chrome, as in ci.yml.
+          PW_CHANNEL: chrome
+          HARNESS_UV: ${{ steps.uv.outputs.uv-path }}
+
       - name: Upload the harness logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: catalog-freshness-harness-logs
+          name: catalog-freshness-harness-logs-${{ matrix.shard-id }}
           path: harness/.out/*.log
           # harness/.out is a hidden directory, which upload-artifact skips by default.
           include-hidden-files: true
@@ -437,8 +499,9 @@ jobs:
   # Security review RN3-1: the only job that can push and open pull requests. It runs no repository script and installs
   # nothing (git, jq and bash of the runner, then create-pull-request); the patch is data, checked before it is applied.
   publish:
-    needs: freshness
-    if: needs.freshness.outputs.changed == 'true'
+    needs: [freshness, harness]
+    # Also after a failed, timed-out or skipped harness: the pull request names the result, and a failure makes it a draft.
+    if: ${{ !cancelled() && needs.freshness.result == 'success' && needs.freshness.outputs.changed == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -533,7 +596,7 @@ jobs:
           REPORT: ${{ runner.temp }}/report
           TYPECHECK: ${{ needs.freshness.outputs.typecheck }}
           UNIT: ${{ needs.freshness.outputs.unit }}
-          HARNESS: ${{ needs.freshness.outputs.harness }}
+          HARNESS: ${{ needs.harness.result }}
           METRICS: ${{ needs.freshness.outputs.metrics }}
           METRICS_TS: ${{ needs.freshness.outputs.metrics_ts }}
           METRICS_PY: ${{ needs.freshness.outputs.metrics_py }}

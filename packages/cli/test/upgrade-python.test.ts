@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { run } from '../src/main.ts';
 import { MAX_GIT_CANDIDATES } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
+import { hasCommit } from './history.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const UV_SINGLE = 'py-defaults-single';
@@ -256,14 +257,7 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
 describe('fb upgrade of a Python project with BASE rebuilt from git history', () => {
   // cb73d89: main's first commit with a Python catalog version (2026.12.8) that this branch's generator moved past.
   const OLD = 'cb73d89';
-  const hasHistory = (() => {
-    try {
-      execFileSync('git', ['cat-file', '-e', `${OLD}^{commit}`], { cwd: REPO, stdio: 'pipe' });
-      return true;
-    } catch {
-      return false;
-    }
-  })();
+  const hasHistory = hasCommit(REPO, OLD);
 
   // Old commits are rebuilt in `<repoRoot>/.fb-upgrade`, which upgrade-command.test.ts checks is gone after its own
   // rebuild. Files run in parallel, so this test rebuilds in an empty git repository of its own that borrows this

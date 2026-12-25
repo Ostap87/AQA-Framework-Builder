@@ -1,12 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 interface Job {
   if?: string;
   permissions?: Record<string, string>;
-  steps: { name?: string; if?: string; uses?: string; with?: Record<string, unknown> }[];
+  steps: { id?: string; name?: string; if?: string; uses?: string; run?: string; with?: Record<string, unknown> }[];
 }
 interface Workflow {
   permissions?: Record<string, string>;
@@ -20,19 +22,89 @@ const workflow = (name: string): Workflow =>
 // ts-* (plan 7i2) and py-* (plan 9i) ones.
 const runsHarness = (step: object): boolean => (step as { run?: string }).run?.includes('npm run harness') === true;
 
-describe('pages workflow', () => {
-  const pages = workflow('pages.yml');
+// W5: the site used to be published by a workflow of its own, which ran no test. It is now a job of ci.yml behind the fast
+// checks, and it publishes the very build the E2E run tested.
+describe('publishing the wizard to GitHub Pages', () => {
+  type PagesJob = Job & {
+    needs?: string[];
+    environment?: { name: string };
+    concurrency?: { group: string; 'cancel-in-progress': boolean };
+    steps: { id?: string; name?: string; if?: string; uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, string> }[];
+  };
+  const ci = workflow('ci.yml');
+  const pages = ci.jobs['pages'] as PagesJob;
+  const onMain = "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'";
 
-  it('grants only contents: read at the workflow level', () => {
-    expect(pages.permissions).toEqual({ contents: 'read' });
-    expect(pages.jobs['build']?.permissions).toBeUndefined();
+  it('deploys from one place only: the pages job of ci.yml', () => {
+    const names = readdirSync(new URL('../../../.github/workflows/', import.meta.url)).filter((name) => /\.ya?ml$/.test(name));
+    const deploying = names.flatMap((name) =>
+      Object.entries(workflow(name).jobs)
+        .filter(([, job]) => job.steps.some((s) => s.uses?.startsWith('actions/deploy-pages@')))
+        .map(([job]) => `${name}: ${job}`),
+    );
+    expect(deploying).toEqual(['ci.yml: pages']);
   });
 
-  it('gives the Pages permissions to the deploy job only, and deploys only from main', () => {
-    const deploy = pages.jobs['deploy'];
-    expect(deploy?.permissions).toEqual({ pages: 'write', 'id-token': 'write' });
-    expect(deploy?.if).toBe("github.ref == 'refs/heads/main'");
+  it('waits for the typecheck, the unit tests and the E2E run, not for the harness', () => {
+    // No status function in `if`: with one (always(), !cancelled()) the job would run after a failed test.
+    expect(pages.needs).toEqual(['unit', 'app']);
+    expect(pages.if).toBe(onMain);
+    const unit = ci.jobs['unit']!.steps.map((s) => s.run);
+    expect(unit).toEqual(expect.arrayContaining(['npm run typecheck', 'npm test']));
   });
+
+  it('grants the Pages permissions to that job only', () => {
+    expect(ci.permissions).toEqual({ contents: 'read' });
+    expect(pages.permissions).toEqual({ contents: 'read', pages: 'write', 'id-token': 'write' });
+    expect(pages.environment?.name).toBe('github-pages');
+    for (const [name, job] of Object.entries(ci.jobs)) if (name !== 'pages') expect(job.permissions, name).toBeUndefined();
+  });
+
+  it('publishes the build the E2E run tested, without building it again', () => {
+    const steps = ci.jobs['app']!.steps as PagesJob['steps'];
+    const e2e = steps.findIndex((s) => s.run === 'npm run app:e2e');
+    const upload = steps.findIndex((s) => s.uses?.startsWith('actions/upload-pages-artifact@'));
+    expect(upload).toBeGreaterThan(e2e);
+    expect(steps[upload]?.if).toBe(onMain);
+    expect(steps[upload]?.with?.['path']).toBe('packages/app/dist');
+    // The E2E server builds that folder with the base path of the published site.
+    const config = readFileSync(new URL('../playwright.config.ts', import.meta.url), 'utf8');
+    expect(config).toContain("const BASE_PATH = '/AQA-Framework-Builder/';");
+    expect(config).toContain('command: `npm run app:build && npm run app:preview');
+    expect(config).toContain('env: { FB_BASE: BASE_PATH }');
+    expect(pages.steps.some((s) => /npm|vite/.test(s.run ?? ''))).toBe(false);
+  });
+
+  it('deploys one commit at a time, and never an older commit over a newer one', () => {
+    expect(pages.concurrency).toEqual({ group: 'pages', 'cancel-in-progress': false });
+    const tip = pages.steps.findIndex((s) => s.id === 'tip');
+    const deploy = pages.steps.findIndex((s) => s.uses?.startsWith('actions/deploy-pages@'));
+    expect(tip).toBeGreaterThanOrEqual(0);
+    expect(deploy).toBeGreaterThan(tip);
+    expect(pages.steps[deploy]?.if).toBe("steps.tip.outputs.current == 'true'");
+    const gitBash = `${process.env['ProgramFiles'] ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe`;
+    const bash = process.platform === 'win32' ? gitBash : 'bash';
+    if (process.platform === 'win32' && !existsSync(bash)) return;
+    // `gh` is replaced by a function that prints the tip of main, or fails as `gh` does without an answer.
+    const run = (gh: string) => {
+      const dir = mkdtempSync(join(tmpdir(), 'fb-pages-'));
+      try {
+        const output = join(dir, 'output');
+        writeFileSync(output, '');
+        const { status } = spawnSync(bash, ['-e', '-c', `gh() { ${gh}; }\n${pages.steps[tip]!.run!}`], {
+          env: { PATH: process.env['PATH'] ?? '', GITHUB_SHA: 'aaa', GITHUB_REPOSITORY: 'o/r', GITHUB_OUTPUT: output.replaceAll('\\', '/') },
+          encoding: 'utf8',
+        });
+        return { status, current: /^current=(.*)$/m.exec(readFileSync(output, 'utf8'))?.[1] };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+    expect(run('echo aaa')).toEqual({ status: 0, current: 'true' });
+    expect(run('echo bbb')).toEqual({ status: 0, current: 'false' });
+    expect(run('return 1').status).not.toBe(0);
+    expect(run('return 1').current).toBeUndefined();
+  }, 60_000);
 });
 
 describe('ci workflow', () => {
@@ -147,9 +219,9 @@ describe('ci workflow', () => {
     // bump (plan 9i): uv and the Pythons are set up only then.
     if (name === 'catalog-freshness.yml') {
       for (const step of [steps[read], steps[install]]) {
-        expect(step?.if).toBe("steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true'");
+        expect(step?.if).toBe("needs.freshness.outputs.java == 'true' || needs.freshness.outputs.python == 'true'");
       }
-      expect(steps[uv]?.if).toBe("(steps.diff.outputs.java == 'true' || steps.diff.outputs.python == 'true') && steps.uv-version.outcome == 'success'");
+      expect(steps[uv]?.if).toBe("(needs.freshness.outputs.java == 'true' || needs.freshness.outputs.python == 'true') && steps.uv-version.outcome == 'success'");
       // The bot job runs freshly bumped packages: it never saves a uv cache CI would restore (RN3-1).
       expect(steps[uv]?.with?.['save-cache']).toBe(false);
     } else {
@@ -211,8 +283,9 @@ describe('ci workflow', () => {
     });
 
     const ok = jobs['ci-ok']!;
-    // Every other job of the workflow, so that none can fail or be cancelled unseen.
-    expect([...(ok.needs as string[])].sort()).toEqual(Object.keys(jobs).filter((name) => name !== 'ci-ok').sort());
+    // Every other job of the workflow, so that none can fail or be cancelled unseen. Not `pages`: it never runs for a pull
+    // request, and on main it is no check of the commit but its publication, red by itself when it fails.
+    expect([...(ok.needs as string[])].sort()).toEqual(Object.keys(jobs).filter((name) => !['ci-ok', 'pages'].includes(name)).sort());
     expect(ok.if).toBe('always()');
     const check = ok.steps[0]!;
     expect(check.env).toEqual({
@@ -276,26 +349,68 @@ describe('ci workflow', () => {
 describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
   type Step = { id?: string; name?: string; if?: string; uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, string> };
   interface BotJob extends Omit<Job, 'steps'> {
-    needs?: string;
+    needs?: string | string[];
     outputs?: Record<string, string>;
+    strategy?: { 'fail-fast': boolean; matrix: string };
+    'timeout-minutes'?: number;
     steps: Step[];
   }
   const bot = workflow('catalog-freshness.yml') as unknown as { permissions?: Record<string, string>; jobs: Record<string, BotJob> };
   const check = bot.jobs['freshness']!;
+  const harness = bot.jobs['harness']!;
   const publish = bot.jobs['publish']!;
   const issue = bot.jobs['status-issue']!;
   const index = (steps: Step[], match: (s: Step) => boolean | undefined): number => steps.findIndex((s) => match(s) === true);
 
   it('runs every fetch, bump and gate in a read-only job without stored credentials, and writes in jobs of their own', () => {
     expect(bot.permissions).toEqual({});
-    expect(Object.keys(bot.jobs)).toEqual(['freshness', 'publish', 'status-issue']);
+    expect(Object.keys(bot.jobs)).toEqual(['freshness', 'harness', 'publish', 'status-issue']);
     expect(check.permissions).toEqual({ contents: 'read' });
-    expect(check.steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['persist-credentials']).toBe(false);
-    expect(publish.needs).toBe('freshness');
-    expect(publish.if).toBe("needs.freshness.outputs.changed == 'true'");
+    expect(harness.permissions).toEqual({ contents: 'read' });
+    for (const job of [check, harness]) {
+      expect(job.steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['persist-credentials']).toBe(false);
+    }
+    // A red harness does not stop the pull request: it becomes a draft that names the result.
+    expect(publish.needs).toEqual(['freshness', 'harness']);
+    expect(publish.if).toBe("${{ !cancelled() && needs.freshness.result == 'success' && needs.freshness.outputs.changed == 'true' }}");
+    expect(publish.steps.find((s) => s.id === 'body')?.env?.['HARNESS']).toBe('${{ needs.harness.result }}');
     expect(publish.permissions).toEqual({ contents: 'write', 'pull-requests': 'write' });
     expect(issue.needs).toBe('freshness');
     expect(issue.permissions).toEqual({ issues: 'write' });
+  });
+
+  it('runs the harness in shards of its own, on the sealed catalog patch (W5: one job took 233 of its 240 minutes)', () => {
+    expect(harness.needs).toBe('freshness');
+    expect(harness.if).toBe("needs.freshness.outputs.versions == 'true'");
+    expect(harness.strategy).toEqual({ 'fail-fast': false, matrix: '${{ fromJSON(needs.freshness.outputs.harness-matrix) }}' });
+    expect(harness['timeout-minutes']).toBe(240);
+    expect(check.steps.some(runsHarness)).toBe(false);
+    const run = harness.steps.find(runsHarness) as Step & { 'continue-on-error'?: boolean; 'timeout-minutes'?: number };
+    expect(run.env?.['HARNESS_SHARD']).toBe('${{ matrix.shard }}');
+    expect(run.env?.['HARNESS_COMBOS']).toBe('${{ needs.freshness.outputs.harness-combos }}');
+    // `needs.harness.result` would be "success" after a tolerated failure.
+    expect(run['continue-on-error']).toBeUndefined();
+    expect(run['timeout-minutes']).toBeLessThan(harness['timeout-minutes']!);
+    // The combos and shards are fixed before any gate runs a bumped package.
+    const shards = index(check.steps, (s) => s.id === 'shards');
+    expect(check.steps[shards]?.run).toBe('node harness/freshness-shards.mjs');
+    expect(shards).toBeLessThan(index(check.steps, (s) => s.name?.startsWith('Gate:')));
+    expect(check.outputs?.['harness-matrix']).toBe('${{ steps.shards.outputs.matrix }}');
+    expect(check.outputs?.['harness-combos']).toBe('${{ steps.shards.outputs.combos }}');
+    // The bumped catalog arrives as the patch, checked against its hash before anything is installed or run.
+    const apply = index(harness.steps, (s) => s.run?.includes('git apply "$patch"'));
+    const script = harness.steps[apply]!.run!;
+    expect(harness.steps[apply]?.env?.['PATCH_SHA256']).toBe('${{ needs.freshness.outputs.patch-sha256 }}');
+    expect(script.indexOf('sha256sum')).toBeGreaterThanOrEqual(0);
+    expect(script.indexOf('sha256sum')).toBeLessThan(script.indexOf('git apply "$patch"'));
+    expect(apply).toBeLessThan(index(harness.steps, (s) => s.run === 'npm ci'));
+  });
+
+  it('gives the C# combos of a full run the .NET SDKs of ci.yml', () => {
+    const sdk = (steps: Step[]) => steps.find((s) => s.uses?.startsWith('actions/setup-dotnet@'));
+    const ci = sdk(workflow('ci.yml').jobs['harness']!.steps as Step[])!;
+    expect(sdk(harness.steps)?.uses).toBe(ci.uses);
+    expect(sdk(harness.steps)?.with).toEqual(ci.with);
   });
 
   it('runs no repository script, package manager or setup action in the jobs that can write', () => {
@@ -324,9 +439,10 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
   });
 
   it('saves no cache from the bot: Gradle is restore-only, Maven, npm and uv are not cached', () => {
-    expect(check.steps.some((s) => s.uses?.startsWith('actions/cache@'))).toBe(false);
-    expect(check.steps.find((s) => s.uses?.startsWith('actions/setup-java@'))?.with?.['cache']).toBeUndefined();
-    for (const s of check.steps.filter((s) => s.uses?.startsWith('actions/setup-node@'))) {
+    const steps = [...check.steps, ...harness.steps];
+    expect(steps.some((s) => /^actions\/cache(\/save)?@/.test(s.uses ?? ''))).toBe(false);
+    expect(steps.find((s) => s.uses?.startsWith('actions/setup-java@'))?.with?.['cache']).toBeUndefined();
+    for (const s of steps.filter((s) => s.uses?.startsWith('actions/setup-node@'))) {
       expect(s.with?.['cache']).toBeUndefined();
       expect(s.with?.['package-manager-cache']).toBe(false);
     }
@@ -486,8 +602,20 @@ describe('triggers, concurrency and time limits of the pull-request workflows (Z
   );
 
   it('uploads the harness logs of the freshness bot from the hidden harness/.out folder', () => {
-    const steps = workflow('catalog-freshness.yml').jobs['freshness']!.steps;
+    const steps = workflow('catalog-freshness.yml').jobs['harness']!.steps;
     const upload = steps.find((s) => s.uses?.startsWith('actions/upload-artifact') && String(s.with?.['path']).includes('harness/.out'));
     expect(upload?.with?.['include-hidden-files']).toBe(true);
+    // One artifact per shard: two uploads under one name fail.
+    expect(upload?.with?.['name']).toBe('catalog-freshness-harness-logs-${{ matrix.shard-id }}');
+    expect(upload?.if).toBe('always()');
+  });
+
+  it('checks out the whole history wherever the unit tests run: the upgrade tests rebuild projects from old commits (W5)', () => {
+    const jobs = all.flatMap(([name, w]) => Object.entries(w.jobs).map(([job, { steps }]) => ({ job: `${name}: ${job}`, steps })));
+    const testing = jobs.filter(({ steps }) => steps.some((s) => s.run === 'npm test'));
+    expect(testing.map(({ job }) => job)).toEqual(['catalog-freshness.yml: freshness', 'ci.yml: unit']);
+    for (const { job, steps } of testing) {
+      expect(steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['fetch-depth'], job).toBe(0);
+    }
   });
 });
