@@ -30,7 +30,7 @@ import { tsTemplateFlags } from '../shared/template-context.ts';
 import type { TsLearnContext, TsLearnStep, TsOptionEntry, TsStamp } from '../shared/template-context.ts';
 import { buildGlobalJson } from './global-json.ts';
 import { buildPackagesProps, csPackagesOf } from './packages-props.ts';
-import { buildCsprojs } from './csproj.ts';
+import { buildCsprojs, csReferencedPackages } from './csproj.ts';
 import { buildSlnx } from './solution.ts';
 import { csLayoutOf, csRouteOf } from './layout.ts';
 import type { CsLayout, CsProject } from './layout.ts';
@@ -165,6 +165,18 @@ export interface CsFacts extends CsLayout {
   mstest: boolean;
   /** The name of the runner in the texts: NUnit, xUnit v3 or MSTest. */
   runnerTitle: string;
+  /**
+   * The cancellation token of the running test, as a C# expression (`attrs.cancellationToken`): NUnit's and xUnit's static test
+   * context, MSTest's `TestContext` property (the test class declares it: `attrs.contextProperty`).
+   */
+  testToken: string;
+  /**
+   * The cancellation token argument of a call in a test, with every runner (R-C40): a stopped or timed-out test cancels
+   * its I/O (xUnit's analyzer xUnit1051 also requires it). `ctArg` follows other arguments (`, cancellationToken: …`),
+   * `ctOnlyArg` is the only one.
+   */
+  ctArg: string;
+  ctOnlyArg: string;
   /**
    * NUnit with `single`: the run hooks are NUnit's own set-up fixture `TestRun` (plan 10a); otherwise `TestRun` is a
    * static class and every test project calls it from `Support/TestRunHooks.cs`.
@@ -403,12 +415,15 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     sdkImage: sdkImageOf(resolved.runtimeVersion),
     imageName: `${resolved.project.artifactId.replace(/-+$/, '')}-tests`,
     demoSut: examples && (web || api),
-    // Selenium has no request API: its end-to-end test needs RestSharp.
-    e2e: examples && web && api && (has['playwright'] === true || has['restsharp'] === true),
+    // The end-to-end test creates its user with UsersClient (RestSharp) or, next to Playwright, PlaywrightUsersClient (R-C62).
+    e2e: examples && web && (has['restsharp'] === true || (has['playwright'] === true && has['playwright-api'] === true)),
     nunit: resolved.runner === 'nunit',
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',
     runnerTitle: RUNNER_TITLES[resolved.runner] ?? resolved.runner,
+    testToken: attrs.cancellationToken,
+    ctArg: `, cancellationToken: ${attrs.cancellationToken}`,
+    ctOnlyArg: `cancellationToken: ${attrs.cancellationToken}`,
     nunitSingle: resolved.runner === 'nunit' && !layout.multi,
     selenium,
     testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),
@@ -504,7 +519,6 @@ export function generateCsharp(
   const files: FileTree = new Map();
   const built = new Set(['global.json', 'Directory.Packages.props', cs.solution, ...cs.projects.map((p) => p.csproj)]);
   files.set('global.json', { content: buildGlobalJson(resolved.runtimeVersion) });
-  files.set('Directory.Packages.props', { content: buildPackagesProps(cs.packages) });
   files.set(cs.solution, { content: buildSlnx(cs) });
 
   const emit = (path: string, content: string, source: string): void => {
@@ -560,9 +574,14 @@ export function generateCsharp(
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
   }
   // A project file copies the non-C# files of its project to the build output, so it is built after the templates.
-  for (const [path, content] of buildCsprojs({ layout: cs, packages: cs.packages, has, paths: files.keys() }, resolved.runner)) {
+  const serviceProtos = new Set(
+    [...files].filter(([path, file]) => path.endsWith('.proto') && typeof file.content === 'string' && /^service\s/m.test(file.content)).map(([path]) => path),
+  );
+  const csprojInput = { layout: cs, packages: cs.packages, has, paths: [...files.keys()], runtimeVersion: resolved.runtimeVersion, serviceProtos };
+  for (const [path, content] of buildCsprojs(csprojInput, resolved.runner)) {
     files.set(path, { content });
   }
+  files.set('Directory.Packages.props', { content: buildPackagesProps(csReferencedPackages(csprojInput)) });
   if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(shown, producedBy);
   for (const { option } of resolved.options) {
     if (!deferred(option)) continue;

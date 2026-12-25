@@ -121,7 +121,7 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     const report = read(dir, 'UPGRADE.md');
     expect(report).toContain('- 2026.12.10 (');
     // 2026.12.12 (design patterns parity) changed the output of Playwright browser tests and of the ADRs (a default since 2026.12.13) too;
-    // 2026.12.14 (CI backlog) changed the output of GitHub and GitHub Actions.
+    // 2026.12.15 (CI backlog) changed the output of GitHub and GitHub Actions.
     expect(report).toMatch(
       /Your options changed in these releases:\n\n- Playwright browser tests \(playwright-web\)\n- GitHub \(github\)\n- GitHub Actions \(github-actions\)\n- Architecture decision records \(ADRs\) \(adr\)\n- SNMP \(pysnmp\) \(snmp\)\n/,
     );

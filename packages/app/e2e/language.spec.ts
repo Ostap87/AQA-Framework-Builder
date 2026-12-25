@@ -298,7 +298,7 @@ test('Python (plan 9a): pick the language, step through, and the ZIP has pyproje
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 
-test('C# (plans 10a, 10b): pick the language, step through, and the ZIP has the .slnx, global.json and CPM, as the CLI builds it', async ({ page }) => {
+test('C# (plans 10a, 10b, 10c): pick the language, step through, and the ZIP has the .slnx, global.json and CPM, as the CLI builds it', async ({ page }) => {
   expect(CS_STEP_TITLES).toContain('CI/CD');
   await openApp(page);
   await switchTo(page, 'C#');
@@ -310,6 +310,9 @@ test('C# (plans 10a, 10b): pick the language, step through, and the ZIP has the 
     await nextButton(page).click();
     await expect(stepHeading(page)).toHaveText(title);
     if (title === 'CI/CD') await expect(page.getByRole('checkbox', { name: /^GitHub Actions/ })).toBeChecked();
+    // Plan 10c: the API clients and the other protocols are offered, none of the protocols by default.
+    if (title === 'API client') await expect(page.getByRole('checkbox', { name: /^HttpClient \(IHttpClientFactory\)/ })).not.toBeChecked();
+    if (title === 'Other protocols') await expect(page.getByRole('checkbox', { name: /^gRPC \(Grpc\.Net\.Client\)/ })).not.toBeChecked();
   }
   await nextButton(page).click();
   await expect(stepHeading(page)).toHaveText('Project');

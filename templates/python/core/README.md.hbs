@@ -1252,8 +1252,8 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   `https://svc:12?<password>@idp` reads as the host `svc`), a backslash, whitespace or a control character is refused
   without being echoed (percent-encode a literal `@` as `%40`), as URL parsers could read another host in it (an
   internationalised host goes in punycode, `xn--...`), and so is a URL with a fragment (`#`) or an issuer with a query
-  (`?`): OpenID Connect issuers have neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in the
-  issuer, the client id, the scope or the audience fails before any request. `discovery()` checks both endpoints when
+  (`?`): OpenID Connect issuers have neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in a
+  setting fails before any request. `discovery()` checks both endpoints when
   it reads the document and returns a copy of it: a test that changes the copy does not change the endpoints of the
   client.
   The issuer is the provider's own: Auth0 `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`;
@@ -1292,7 +1292,11 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   localStorage (`AUTH_STORAGE_KEY`), for apps that keep their token there: the browser starts signed in.{{else if has.web}}
   The browser tests get no signed-in state: `auth_storage_state` is a Playwright storage state and comes only with
   Playwright web tests, so the token serves the API calls of the tests.{{/if}}{{#if has.playwrightRequest}}
-  `authorized_request(playwright, base_url, client)` is a Playwright request context with the token.{{/if}}
+  `authorized_request(playwright, base_url, client)` is a Playwright request context with the token. {{#if has.playwrightWeb}}The trace of a
+  failed test that uses it (`--tracing=retain-on-failure` in `pyproject.toml`) holds the header with the token: keep
+  `test-results/` private, or run these tests with `--tracing=off`.{{else}}A
+  trace of a test that uses it (pytest `--tracing`, off by default) holds the header with the token.{{/if}} `DEBUG=pw:api` prints
+  the token too, even without a trace: do not set it for these tests in CI.{{/if}}
 {{#if has.keycloak}}
 - **Keycloak** (`infra/keycloak/aqa-realm.json`, `src/{{py.package}}/auth/keycloak_server.py`): a local test realm with the
   client `aqa-tests` and the user `tester`; their secret and password are local fixtures, never import the realm into a
@@ -1387,7 +1391,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   warnings summary, the test ids (a parametrize value in a test name), output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
   binary attachments (screenshots, traces, videos){{/if}}{{#if has.reportportal}}, the log records the ReportPortal agent sends while a test runs (the
   failure text it sends is masked){{/if}}{{#if has.playwrightWeb}}, Playwright traces{{/if}} and values obtained during the run (issued tokens, the values read from a
-  secret store) are not masked by it: the checks above keep those out of the reports.
+  secret store) are not masked by it: the checks above keep those out of the reports{{#if (and has.authClient has.playwrightRequest)}}, not out of a Playwright trace{{/if}}.
 
 {{/if}}
 {{#if (or has.ruff has.mypy has.quality)}}

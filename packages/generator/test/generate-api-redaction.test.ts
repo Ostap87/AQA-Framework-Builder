@@ -40,7 +40,7 @@ describe('Java REST Assured client: credentials stay out of the log and the Allu
     const client = text(files, `${MAIN}/ApiClient.java`);
     expect(client).not.toContain('AllureRestAssured');
     expect(client).toContain('spec.addFilter(HttpRedaction.allureFilter());');
-    expect(client).toContain('spec.setConfig(HttpRedaction.config().objectMapperConfig(');
+    expect(client).toContain('return HttpRedaction.config().httpClient(httpClientConfig()).objectMapperConfig(');
     const redaction = text(files, `${MAIN}/HttpRedaction.java`);
     for (const header of ['Authorization', 'Proxy-Authorization', 'Cookie', 'Set-Cookie', 'X-API-Key', 'Api-Key']) {
       expect(redaction, header).toContain(`"${header}"`);
@@ -66,7 +66,7 @@ describe('Java REST Assured client: credentials stay out of the log and the Allu
   it('every JSON library keeps the log configuration next to its object mapper', () => {
     for (const json of ['jackson2', 'jackson3', 'gson']) {
       const client = text(tree({ api: ['rest-assured', json] }), `${MAIN}/ApiClient.java`);
-      expect(client, json).toContain('spec.setConfig(HttpRedaction.config().objectMapperConfig(');
+      expect(client, json).toContain('return HttpRedaction.config().httpClient(httpClientConfig()).objectMapperConfig(');
       expect(client.match(/spec\.setConfig\(/g), json).toHaveLength(1);
     }
   });
@@ -74,7 +74,7 @@ describe('Java REST Assured client: credentials stay out of the log and the Allu
   it('without Allure: the configuration only, no Allure import and no filter', () => {
     const files = tree({ reports: [] });
     const client = text(files, `${MAIN}/ApiClient.java`);
-    expect(client).toContain('spec.setConfig(HttpRedaction.config()');
+    expect(client).toContain('return HttpRedaction.config().httpClient(httpClientConfig())');
     expect(client).not.toContain('allureFilter');
     const redaction = text(files, `${MAIN}/HttpRedaction.java`);
     expect(redaction).not.toMatch(/qameta|ResponseBuilder|io\.restassured\.(http|filter)/i);

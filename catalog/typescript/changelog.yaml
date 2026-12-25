@@ -4,21 +4,21 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
-  - catalogVersion: 2026.12.35
+  - catalogVersion: 2026.12.36
     date: 2026-12-25
     source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z"
     summary:
       en: "Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: a hardened `AuthClient`, container ports on 127.0.0.1 only, `.env.<ENV>` in the tests container, and presets that recommend the accessibility, security and load tools they describe."
       uk: "Згенеровані CI: завдання gitleaks `secrets` має ліміт часу 10 хвилин у кожній CI-системі, а кожне завдання GitHub Actions тепер має ліміт часу. Нічний запуск Jenkins збирає лише `main`. Завдання тестів GitHub Actions пише в підсумок запуску кількості JUnit і до 30 впалих тестів. GitHub Actions і Azure Pipelines працюють на `ubuntu-24.04` замість `ubuntu-latest`. Файли CODEOWNERS для GitHub, GitLab і Bitbucket охоплюють також кореневі файли CI і `.gitleaks.toml`. Sonar позначено як обмежувальний: його аналізатори мають ліцензію Sonar Source-Available License v1.0, не схвалену OSI. Цей випуск також фіксує попередні зміни, які не мали запису: посилений `AuthClient`, порти контейнерів лише на 127.0.0.1, `.env.<ENV>` у контейнері тестів і пресети, які рекомендують описані в них інструменти доступності, безпеки й навантаження."
     notes:
-      - en: "Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the tests, quality, Sonar, visual and test-management upload jobs get 30 minutes and the non-functional job 60."
-        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions завдання тестів, якості, Sonar, візуальних тестів і вивантаження до систем керування тестами — 30 хвилин, нефункціональне — 60."
+      - en: "Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the non-functional job gets 60 minutes and all other jobs 30."
+        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions завдання нефункціональних тестів має 60 хвилин, а кожне інше — 30."
       - en: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly."
         uk: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. Multibranch Pipeline більше не запускає нічний набір на кожній гілці й pull request; таймер `main` він реєструє після першої збірки `main`, а Pipeline from SCM (без BRANCH_NAME) і далі збирає щоночі."
-      - en: 'The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a malformed XML file gives a warning and a line that the counts are incomplete, a directory matching the glob is skipped, and without a readable report it says "No JUnit report found". Test names are escaped for Markdown and HTML.'
-        uk: "Крок підсумку — скрипт Python раннера (без сторонньої дії), виконується, якщо запуск не скасовано, і ніколи не валить завдання: битий XML дає попередження й рядок про те, що кількості неповні, тека під glob пропускається, а без жодного прочитаного звіту він пише «No JUnit report found». Назви тестів екрануються для Markdown і HTML."
-      - en: "CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files. The configuration file it names is the one of the chosen runner (Playwright Test, Vitest or Jest)."
-        uk: "CODEOWNERS перелічує `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` і `/.circleci/` лише для обраного CI. Заголовок GitHub пояснює, що для приватного репозиторію власникам коду потрібен GitHub Pro, Team чи Enterprise; заголовок і текст опції GitLab — що Code Owners є функцією GitLab Premium/Ultimate і на GitLab Free не діє. Azure Repos не має CODEOWNERS: README радить політику гілки з автоматично доданими рецензентами для файлів CI. Файл налаштувань у ньому — той, що належить обраному запускачу (Playwright Test, Vitest або Jest)."
+      - en: 'The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.'
+        uk: "Крок підсумку — скрипт Python раннера (без сторонньої дії), виконується, якщо запуск не скасовано, і ніколи не валить завдання: звіт, який не вдалося прочитати, дає попередження й рядок у підсумку, тека під glob пропускається, а без жодного файлу звіту він пише «No JUnit report found». Назви тестів екрануються для Markdown і HTML."
+      - en: "CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files. The configuration file that CODEOWNERS names is the one of the chosen runner (Playwright Test, Vitest or Jest)."
+        uk: "CODEOWNERS перелічує `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` і `/.circleci/` лише для обраного CI. Заголовок GitHub пояснює, що для приватного репозиторію власникам коду потрібен GitHub Pro, Team чи Enterprise; заголовок і текст опції GitLab — що Code Owners є функцією GitLab Premium/Ultimate і на GitLab Free не діє. Azure Repos не має CODEOWNERS: README радить політику гілки з автоматично доданими рецензентами для файлів CI. Файл налаштувань у CODEOWNERS — той, що належить обраному запускачу (Playwright Test, Vitest або Jest)."
       - en: "Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged."
         uk: "Microsoft Edge: образи Ubuntu GitHub Actions і Azure Pipelines його вже мають, тож завдання ставлять його через Playwright лише тоді, коли `microsoft-edge-stable` немає; інші браузери ставляться, як і раніше. Якщо Edge — єдиний браузер завдання, вони також завантажують ffmpeg Playwright, яким записуються відео. CI-системи на контейнерах не змінено."
       - en: "Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver."
@@ -146,6 +146,37 @@ entries:
             output: true
           - id: toxiproxy
             name: Toxiproxy (Testcontainers)
+            output: true
+  - catalogVersion: 2026.12.35
+    date: 2026-12-25
+    source: OAuth client safety (w4)
+    summary:
+      en: "The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a `<placeholder>` stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached."
+      uk: "OAuth-клієнт провайдерів ідентичності став суворішим і краще повторно використовує токени: налаштування, у якому лишився `<плейсхолдер>`, зупиняє його до першого запиту, приймаються лише токени Bearer, а короткоживучі токени кешуються."
+    notes:
+      - en: The error names only the AUTH_* variable, never its value. A token is renewed 30 seconds before it expires, or after half its lifetime when that is shorter; parallel callers share one request.
+        uk: Помилка називає лише змінну AUTH_*, без її значення. Токен оновлюється за 30 секунд до завершення дії або після половини строку, якщо він коротший; паралельні виклики ділять один запит.
+      - en: authClient() now returns one client per worker process, so its tests share the cached token. A test that revokes its token or logs out should use new AuthClient(authSettings()).
+        uk: authClient() тепер повертає один клієнт на процес воркера, тож його тести ділять кешований токен. Тест, що відкликає токен або виходить із сеансу, має створити new AuthClient(authSettings()).
+      - en: The token still reaches Playwright traces, reports that contain them and the DEBUG=pw:api output; the README says how to keep them private.
+        uk: Токен, як і раніше, потрапляє в трасування Playwright, звіти з ними та вивід DEBUG=pw:api; README пояснює, як тримати їх закритими.
+    changes:
+      options:
+        changed:
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: okta
+            name: Okta
             output: true
   - catalogVersion: 2026.12.34
     date: 2026-12-22

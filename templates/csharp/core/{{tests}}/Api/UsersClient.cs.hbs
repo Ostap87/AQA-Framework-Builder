@@ -19,22 +19,22 @@ public sealed class UsersClient(RestClient client)
     private static readonly ILogger Log = Logging.For<UsersClient>();
 
 {{/if}}
-    public Task<RestResponse<User>> GetUserAsync(int id)
+    public Task<RestResponse<User>> GetUserAsync(int id, CancellationToken cancellationToken = default)
     {
         var resource = "api/users/" + id.ToString(CultureInfo.InvariantCulture);
 {{#if has.serilog}}
         Log.SendingRequest("GET", resource);
 {{/if}}
-        return client.ExecuteGetAsync<User>(new RestRequest(resource));
+        return client.ExecuteGetAsync<User>(new RestRequest(resource), cancellationToken);
     }
 
-    public Task<RestResponse<User>> CreateUserAsync(User user)
+    public Task<RestResponse<User>> CreateUserAsync(User user, CancellationToken cancellationToken = default)
     {
         var request = new RestRequest("api/users").AddJsonBody(user);
 {{#if has.serilog}}
         Log.SendingRequest("POST", "api/users");
 {{/if}}
-        return client.ExecutePostAsync<User>(request);
+        return client.ExecutePostAsync<User>(request, cancellationToken);
     }
 }
 {{/if}}

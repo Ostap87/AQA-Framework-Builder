@@ -21,11 +21,12 @@ import {{project.basePackage}}.core.config.Config;
 import {{project.basePackage}}.core.data.TeardownRegistry;
 import {{project.basePackage}}.core.data.TestDataFactory;
 import {{project.basePackage}}.tests.BaseTest;
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 {{#if has.testng}}
 import org.testng.SkipException;
 import org.testng.annotations.AfterMethod;
@@ -56,7 +57,8 @@ public class UserLifecycleTest extends BaseTest {
 class UserLifecycleTest extends BaseTest {
 {{/if}}
 
-    private static final HttpClient HTTP = HttpClient.newHttpClient();
+    private static final HttpClient HTTP =
+            HttpClient.newBuilder().connectTimeout(ApiTarget.connectTimeout()).build();
     private static volatile String createdUserId;
 
     // One registry per test instance: TestNG creates every instance on the main thread, so forCurrentThread() here would share one
@@ -163,17 +165,30 @@ class UserLifecycleTest extends BaseTest {
     }
 {{/if}}
 
-    private static HttpResponse<String> createUser(String id) throws IOException, InterruptedException {
+    /** Waits {@link ApiTarget#readTimeout()} for the whole response; {@code HttpRequest.timeout} would end with its headers. */
+    private static <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler) throws Exception {
+        CompletableFuture<HttpResponse<T>> call = HTTP.sendAsync(request, handler);
+        try {
+            return call.get(ApiTarget.readTimeout().toSeconds(), TimeUnit.SECONDS);
+        } finally {
+            // Closes the connection of a call that was given up; does nothing after a response.
+            call.cancel(true);
+        }
+    }
+
+    private static HttpResponse<String> createUser(String id) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"id\": \"" + id + "\"}"))
                 .build();
-        return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        return send(request, HttpResponse.BodyHandlers.ofString());
     }
 
-    private static void deleteUser(String id) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users/" + id)).DELETE().build();
-        int status = HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+    private static void deleteUser(String id) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users/" + id))
+                .DELETE()
+                .build();
+        int status = send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
         if (status != 204) {
             throw new IllegalStateException("DELETE /api/users/" + id + " returned " + status);
         }

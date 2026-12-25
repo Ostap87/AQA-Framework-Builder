@@ -12,13 +12,13 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.14 - 2026-12-25
+## 2026.12.15 - 2026-12-25
 
 Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: a hardened auth client, Testcontainers ports on 127.0.0.1 only, `.env.<ENV>` in the tests container, and two option sets that could not be generated. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z)_
 
-- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the tests, quality, Sonar, visual and test-management upload jobs get 30 minutes and the non-functional job 60.
+- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the non-functional job gets 60 minutes and all other jobs 30.
 - Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly.
-- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a malformed XML file gives a warning and a line that the counts are incomplete, a directory matching the glob is skipped, and without a readable report it says "No JUnit report found". Test names are escaped for Markdown and HTML.
+- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.
 - With pytest-rerunfailures the summary counts the last result of each test and adds a "Reruns" count.
 - CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files.
 - Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged.
@@ -68,6 +68,20 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
 - **Testcontainers** (`testcontainers`): generated output changed (see the notes).
 - **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
+## 2026.12.14 - 2026-12-25
+
+The OAuth client of the identity providers refuses a `<placeholder>` left in the client secret, username or password too, and its error names only the setting, never its value. _(OAuth client safety (w4))_
+
+- The README now says that a Playwright trace and DEBUG=pw:api show the token of authorized_request, and how to avoid it.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
 
 ## 2026.12.13 - 2026-12-22
 

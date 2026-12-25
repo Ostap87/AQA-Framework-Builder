@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+option csharp_namespace = "{{cs.name}}.Protocols.Messages";
+
+package orders.v1;
+
+// A message the tests exchange in the Protocol Buffers format; Grpc.Tools generates the C# classes at build time.
+message Order {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_NEW = 1;
+    STATUS_SHIPPED = 2;
+  }
+
+  string id = 1;
+  Status status = 2;
+  repeated OrderLine lines = 3;
+}
+
+message OrderLine {
+  string sku = 1;
+  int32 quantity = 2;
+}

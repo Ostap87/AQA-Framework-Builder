@@ -12,13 +12,13 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.4 - 2026-12-25
+## 2026.12.5 - 2026-12-25
 
 Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04 (C-4, C-5, C-6, C-9, R-6))_
 
-- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions every other job gets 30 minutes.
+- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions all other jobs get 30 minutes.
 - Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly.
-- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a malformed XML file gives a warning and a line that the counts are incomplete, a directory matching the glob is skipped, and without a readable report it says "No JUnit report found". Test names are escaped for Markdown and HTML.
+- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.
 - CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files.
 - Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged.
 - The project name in the first comment line of the CI files can no longer add a line to the Jenkinsfile: a backslash in it becomes a slash.
@@ -41,6 +41,53 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
 - **Tutorial in English** (`tutorial-en`): generated output changed (see the notes).
 - **Tutorial in Ukrainian** (`tutorial-uk`): generated output changed (see the notes).
+
+## 2026.12.4 - 2026-12-24
+
+API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly and eleven protocols (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, HLS/DASH manifests, FHIR) for every runner and both layouts (plan 10c). _(plan 10c)_
+
+- With the multi layout the clients, protocol helpers, schemas and .proto files live in the framework library (Grpc.Tools only as a build tool there); the protocol tests go to the API test project, which is created for any protocol other than Playwright WebSocket.
+- Playwright WebSocket adds the Playwright package of the chosen runner (NUnit, xUnit v3 or MSTest). The complexity limits for C# stay Lean up to 19 points and Moderate up to 47.
+- The demo application and the protocol stub server run on Kestrel, which binds a free loopback port itself (no port race), and a failing stub handler fails the test; every example call gets the test's cancellation token with all three runners; the HttpClient clients keep no cookies between tests; the Kafka broker test creates and deletes a topic of its own; the gRPC server package and server stubs are only in the project that hosts the example server.
+- Every project that hosts the demo application or the protocol stub server, and with multi every test project that uses it from the framework library, references the ASP.NET Core shared framework (Microsoft.AspNetCore.App); on .NET 11 the Microsoft.Extensions.Configuration packages it already contains are no longer referenced separately.
+- The usage statistics of Pact are off (.runsettings sets PACT_DO_NOT_TRACK). KAFKA_BOOTSTRAP_SERVERS and RABBITMQ_URI are read from .env too and listed in .env.example; an unencrypted amqp:// address of another host is refused unless RABBITMQ_ALLOW_PLAINTEXT=1.
+
+### Added
+
+- Wizard step `protocols`.
+- Wizard step `utilities`.
+- **Apache Avro** (`avro`), step `protocols`: 1.12.2.
+- **HL7 FHIR (Firely .NET SDK)** (`fhir`), step `protocols`: 6.10.0.
+- **GraphQL (HttpClient)** (`graphql`), step `protocols`: n/a.
+- **gRPC (Grpc.Net.Client)** (`grpc`), step `protocols`: 2.85.0.
+- **HttpClient (IHttpClientFactory)** (`httpclient`), step `api`: 11.0.1.
+- **Apache Kafka (Confluent.Kafka)** (`kafka`), step `protocols`: 2.16.0.
+- **Newtonsoft.Json (Json.NET)** (`newtonsoft-json`), step `api`: 13.0.4.
+- **NJsonSchema** (`njsonschema`), step `api`: 11.6.2.
+- **Pact (PactNet)** (`pact`), step `api`: 5.1.0.
+- **Playwright WebSocket** (`playwright-websocket`), step `protocols`: 1.66.1.
+- **Polly** (`polly`), step `utilities`: 8.9.1.
+- **Protocol Buffers (Google.Protobuf)** (`protobuf`), step `protocols`: 3.37.1.
+- **RabbitMQ (RabbitMQ.Client)** (`rabbitmq`), step `protocols`: 7.3.1.
+- **Refit** (`refit`), step `api`: 18.2.1.
+- **SOAP (HttpClient and XDocument)** (`soap`), step `protocols`: n/a.
+- **Streaming manifests (HLS and DASH)** (`streaming-manifests`), step `protocols`: n/a.
+- **WebSocket (ClientWebSocket)** (`websocket`), step `protocols`: n/a.
+- **WireMock.Net** (`wiremock`), step `api`: 2.38.0.
+
+### Changed
+
+- **AGENTS.md (instructions for AI coding agents)** (`agents-md`): generated output changed (see the notes).
+- **DotNetEnv (.env files)** (`dotnetenv`): generated output changed (see the notes).
+- **Microsoft.Extensions.Configuration** (`ms-configuration`): generated output changed (see the notes).
+- **MSTest** (`mstest`): generated output changed (see the notes).
+- **NUnit** (`nunit`): generated output changed (see the notes).
+- **Playwright for .NET** (`playwright`): generated output changed (see the notes).
+- **Playwright API (APIRequestContext)** (`playwright-api`): generated output changed (see the notes).
+- **RestSharp** (`restsharp`): generated output changed (see the notes).
+- **Selenium WebDriver** (`selenium`): generated output changed (see the notes).
+- **Serilog** (`serilog`): generated output changed (see the notes).
+- **xUnit.net v3** (`xunit-v3`): generated output changed (see the notes).
 
 ## 2026.12.3 - 2026-12-24
 

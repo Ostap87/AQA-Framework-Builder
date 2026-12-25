@@ -184,7 +184,7 @@ describe('GitHub Actions test summary (C-6)', () => {
       expect(result.summary).toContain(`- <code>${shortened}</code>\n`);
     });
 
-    it('reports no JUnit report when every report is malformed, empty or another XML document (QA I-4)', () => {
+    it('says that no report could be read when every one is malformed, empty or another XML document (QA I-4, h2 QA F-3)', () => {
       const result = summarise(
         {
           'test-results/junit-broken.xml': '<testsuite><testcase',
@@ -198,8 +198,22 @@ describe('GitHub Actions test summary (C-6)', () => {
       expect(result.stdout).toMatch(/junit-empty\.xml is not a JUnit XML report: /);
       expect(result.stdout).toMatch(/junit-page\.xml is not a JUnit XML report: the root is <html>\n/);
       expect(result.summary).toBe(
-        '### Test results of the smoke suite\n\nNo JUnit report found: the tests did not run, did not finish, or wrote no report.\n',
+        '### Test results of the smoke suite\n\nNo counts: no JUnit report could be read (unreadable files: 3).\n',
       );
+    });
+
+    it('skips a report in an encoding Python does not know and counts the others (h2 QA F-4)', () => {
+      const result = summarise(
+        {
+          'a.xml': '<?xml version="1.0" encoding="x-nope"?><testsuites/>',
+          'b.xml': '<?xml version="1.0" encoding="shift_jis"?><testsuites/>',
+          'c.xml': report('<testcase name="ok"/>'),
+        },
+        { JUNIT_REPORTS: '*.xml' },
+      );
+      expect(result.stdout).toMatch(/a\.xml is not a JUnit XML report: /);
+      expect(result.stdout).toMatch(/b\.xml is not a JUnit XML report: /);
+      expect(result.summary).toContain('| 1 | 0 | 0 |\n\nReport files that could not be read: 2. The counts are incomplete.\n');
     });
 
     it('keeps a test name with a newline on one Markdown line', () => {

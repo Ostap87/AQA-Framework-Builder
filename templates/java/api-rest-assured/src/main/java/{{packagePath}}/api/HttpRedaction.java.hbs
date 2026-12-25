@@ -34,7 +34,8 @@ import java.util.TreeSet;
  * log: {@code log().all()} and {@code log().cookies()} print the cookies of {@code cookie(...)} and of the response as
  * they are (REST Assured can hide headers only). Send credentials in a header, and add the credential headers of
  * your API to {@link #HEADERS}. A request that sets its own {@code config(...)} replaces the configuration: start it
- * from {@link #config()}. REST Assured 5 and 6 hide the headers in the log of {@code log()} only: a logging filter
+ * from {@link ApiClient#config()}, which has the timeouts too. REST Assured 5 and 6 hide the headers in the log of
+ * {@code log()} only: a logging filter
  * added by hand ({@code RequestLoggingFilter}, {@code ResponseLoggingFilter}, {@code ErrorLoggingFilter}) prints them
  * unless it gets the header list itself, and the log of a failed check
  * ({@code enableLoggingOfRequestAndResponseIfValidationFails}) prints the response headers as they are.
@@ -70,7 +71,10 @@ public final class HttpRedaction {
     private HttpRedaction() {
     }
 
-    /** The configuration of {@code RestAssured.config} with {@link #logConfig()} as its log configuration. */
+    /**
+     * The configuration of {@code RestAssured.config} with {@link #logConfig()} as its log configuration;
+     * {@link ApiClient#config()} adds the timeouts.
+     */
     public static RestAssuredConfig config() {
         RestAssuredConfig global = RestAssured.config;
         return (global == null ? RestAssuredConfig.config() : global).logConfig(logConfig());

@@ -1,0 +1,55 @@
+id: refit
+step: api
+name: Refit
+summary:
+  en: >-
+    Refit 18.2.1 turns a C# interface into a REST client: Api/IUsersApi.cs declares the endpoints with attributes,
+    Api/ApiServices.cs registers it with IHttpClientFactory, and API tests run against the demo service.
+  uk: >-
+    Refit 18.2.1 перетворює C#-інтерфейс на REST-клієнт: Api/IUsersApi.cs оголошує ендпойнти атрибутами,
+    Api/ApiServices.cs реєструє його через IHttpClientFactory, а API-тести працюють із демосервісом.
+details:
+  en: >-
+    Why chosen: the .NET counterpart of Retrofit; the endpoints are an interface with [Get] and [Post] attributes, and a
+    source generator writes the implementation at build time, so a test reads like the API description. Responses come
+    as IApiResponse<T> with the status code, the headers and the body (System.Text.Json with a source-generated context,
+    no reflection). What is generated, with the examples: Api/IUsersApi.cs, Api/UsersJsonContext.cs, the registration
+    with AddRefitGeneratedClient (Refit.HttpClientFactory) in Api/ApiServices.cs with the base URL of the run, and the
+    tests under Tests/Api. MIT. When not: the requests differ a lot from call to call or you
+    build them at run time (choose HttpClient or RestSharp).
+  uk: >-
+    Чому обирають: .NET-відповідник Retrofit; ендпойнти — це інтерфейс з атрибутами [Get] і [Post], а генератор коду
+    пише реалізацію під час збірки, тож тест читається як опис API. Відповіді приходять як IApiResponse<T> з кодом
+    статусу, заголовками й тілом (System.Text.Json зі згенерованим контекстом, без рефлексії). Що генерується з прикладами:
+    Api/IUsersApi.cs, Api/UsersJsonContext.cs, реєстрація через AddRefitGeneratedClient (Refit.HttpClientFactory) в
+    Api/ApiServices.cs з базовою URL-адресою запуску і тести в Tests/Api. MIT.
+    Коли не підходить: запити сильно різняться від виклику до виклику або ви будуєте їх під час виконання (оберіть
+    HttpClient чи RestSharp).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: api
+versions:
+  - label: current
+    version: 18.2.1
+    artifacts: []
+    nuget:
+      - id: Microsoft.Extensions.DependencyInjection
+        version: 11.0.1
+      - id: Refit
+        version: 18.2.1
+      - id: Refit.HttpClientFactory
+        version: 18.2.1
+templates:
+  - api-services
+  - api-refit
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Refit/18.2.1
+  - https://github.com/reactiveui/refit
+docsUrl: https://github.com/reactiveui/refit#readme
+githubRepo: reactiveui/refit
