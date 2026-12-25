@@ -629,8 +629,9 @@ calendar version (TypeScript started at `2026.12.1`) and its own `changelog.yaml
 5. **Harness runner.** Combos `harness/combos/<prefix>-*.json` with `"language": "<id>"`; `harness/run-harness.mjs`
    picks the runner by the combo's language (`runNodeCombo` for TypeScript, `runPythonCombo` for Python, `runCsharpCombo` for C#). Every
    selectable option must be in some combo of its language.
-6. **App bundle.** The wizard bundles every `catalog/*` and `templates/*` folder by itself
-   (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); check the language picker, a ZIP download
+6. **App bundle.** The build turns every `catalog/*` folder into one JSON file, which the wizard loads when that language
+   is chosen (`packages/app/vite/catalogs.ts`), and bundles every `templates/*` folder
+   (`packages/app/src/data/template-bundle.ts`); check the language picker, a ZIP download
    (`npm run app:e2e`) and the ZIP parity test, which compares the browser ZIP with the CLI ZIP for every combo.
 7. **Docs and checks.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (every catalog), the new combos
    through the harness, and the byte-identity proof of the other languages: generate every Java and TypeScript combo

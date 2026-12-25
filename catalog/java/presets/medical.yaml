@@ -38,7 +38,7 @@ notes:
       Not offered as options: HL7 v2 messages (HAPI HL7v2) and DICOM imaging (dcm4che, MPL-1.1/GPL-2.0/LGPL-2.1); add
       them yourself when the product uses them. FHIR profile validation needs hapi-fhir-validation and the FHIR packages.
     uk: >-
-      Не пропонуються як опції: повідомлення HL7 v2 (HAPI HL7v2) і медичні зображення DICOM (dcm4che,
+      Не пропонуються як варіанти: повідомлення HL7 v2 (HAPI HL7v2) і медичні зображення DICOM (dcm4che,
       MPL-1.1/GPL-2.0/LGPL-2.1); додайте їх самі, якщо продукт їх використовує. Валідації за профілями FHIR потрібні
       hapi-fhir-validation і пакети FHIR.
   - en: >-

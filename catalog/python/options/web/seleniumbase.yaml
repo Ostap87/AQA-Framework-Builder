@@ -28,7 +28,7 @@ details:
     tests/web/test_login_seleniumbase.py, два тести якого мають маркер smoke; tests/conftest.py передає плагіну
     BROWSER (за замовчуванням chrome, також edge чи firefox) і запускає браузер без вікна, якщо не задано --headed.
     SeleniumBase фіксує версії своїх залежностей, тож проєкт отримує pytest 9.1.1 і pytest-html 4.0.2 (версії, яких
-    він вимагає) та Selenium 4.55.0 — ту саму версію, що й в опції Selenium, яку теж можна обрати. MIT. Коли не
+    він вимагає) та Selenium 4.55.0 — ту саму версію, що й у варіанті Selenium, який теж можна обрати. MIT. Коли не
     підходить: проєкт використовує Playwright для веб- чи API-тестів: pytest-playwright і SeleniumBase обидва
     визначають параметр pytest --browser, тож не працюють в одному проєкті; оберіть звичайний Selenium або Requests
     для API-тестів.

@@ -17,7 +17,7 @@ notes:
       in compile scope), GameDriver (commercial) or the Unreal Engine automation tools (C++). Run them as a separate
       suite.
     uk: >-
-      Цей пресет тестує бекенд і сервіси гри. Інтерфейс ігрового клієнта потребує інструментів для конкретного рушія, які
+      Ця галузь охоплює тестування бекенду й сервісів гри. Інтерфейс ігрового клієнта потребує інструментів для конкретного рушія, які
       не пропонуються: AltTester для Unity (його Java-драйвер постачається за ліцензійною угодою AltTester SDK зі
       старими залежностями в compile-scope), GameDriver (комерційний) або інструменти автоматизації Unreal Engine (C++).
       Запускайте їх окремим набором.
@@ -26,7 +26,7 @@ notes:
       (for example tc netem, or the Toxiproxy option for TCP), not only over a perfect local network.
     uk: >-
       Динамічні ігри часто використовують власний UDP-мережевий код: тестуйте затримку, втрату пакетів і перепідключення
-      з емулятором мережі (наприклад, tc netem або опція Toxiproxy для TCP), а не лише в ідеальній локальній мережі.
+      з емулятором мережі (наприклад, tc netem або варіант Toxiproxy для TCP), а не лише в ідеальній локальній мережі.
   - en: >-
       Games of chance and loot boxes may need certified random number generators and game rules (GLI-11, GLI-19 or the
       regulator's own standard): certification is done by an accredited lab. In-app purchases are tested in the Google

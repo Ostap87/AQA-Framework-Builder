@@ -54,7 +54,7 @@ constraints:
     options: [pydantic]
     reason:
       en: browser-use pins its own Pydantic version, which differs from the one of the Pydantic option; clear Pydantic in the Assertions step.
-      uk: browser-use фіксує власну версію Pydantic, відмінну від версії опції Pydantic; зніміть Pydantic на кроці Assertions.
+      uk: browser-use фіксує власну версію Pydantic, відмінну від версії варіанта Pydantic; зніміть Pydantic на кроці Assertions.
     fixStep: assertions
   - type: conflictsWith
     options: [stagehand]

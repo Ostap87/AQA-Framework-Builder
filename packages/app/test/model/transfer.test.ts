@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultSelection, parseSelectionDocument, resolve } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
 import { generate, GENERATOR_VERSION } from '@fb/generator';
-import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalog } from '../bundled-catalogs.ts';
 import { bundledTemplates } from '../../src/data/template-bundle.ts';
 import { DEFAULT_PROJECT } from '../../src/model/state.ts';
 import { exportJson, importJson } from '../../src/model/transfer.ts';

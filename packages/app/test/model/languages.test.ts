@@ -2,7 +2,7 @@ import { decompressFromEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { validateSelection } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
-import { bundledCatalogFor, bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogFor, bundledCatalogs } from '../bundled-catalogs.ts';
 import { uiMessage } from '../../src/i18n/ui.ts';
 import { catalogForSelection, withCatalogLanguage } from '../../src/model/languages.ts';
 import { LANGUAGES_KEY, loadLanguageState, loadState, save, STORAGE_KEY } from '../../src/model/persist.ts';
@@ -15,6 +15,7 @@ import {
   initialState,
   supportedStructures,
   switchLanguage,
+  TUTORIAL_STEP,
 } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
 import { exportJson, importJson } from '../../src/model/transfer.ts';
@@ -106,6 +107,9 @@ describe('switching the language (Review Focus 3: never mixed ids)', () => {
     expect(differsFromDefaults(java, initialState(java).selection)).toBe(false);
     expect(differsFromDefaults(ts, initialState(ts).selection)).toBe(false);
     expect(differsFromDefaults(java, changedJavaState().selection)).toBe(true);
+    // A switch takes the tutorial along (plan w1), so it is not left behind.
+    const { selection } = initialState(java);
+    expect(differsFromDefaults(java, { ...selection, choices: { ...selection.choices, [TUTORIAL_STEP]: ['tutorial-uk'] } })).toBe(false);
     // Project fields alone do not count: a switch keeps them.
     const renamed = createReducer(java)(initialState(java), { type: 'setProjectField', field: 'name', value: 'X' });
     expect(differsFromDefaults(java, renamed.selection)).toBe(false);
