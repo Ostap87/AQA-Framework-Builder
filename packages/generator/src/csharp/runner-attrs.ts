@@ -60,8 +60,6 @@ export interface CsRunnerAttrs {
   smokeFilter: string;
   /** The number of repeats (`retries`). */
   retries: number;
-  /** The cancellation token of the running test, as a C# expression. */
-  token: string;
   /**
    * The member a test class declares to reach `token`: MSTest's `TestContext` property (set by MSTest), empty with
    * NUnit and xUnit (static contexts). A class deriving from a base test that declares it (Selenium, Playwright) must not.
@@ -112,7 +110,6 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[Category("Smoke")]',
         smokeFilter: 'Category=Smoke',
         retries,
-        token: 'TestContext.CurrentContext.CancellationToken',
         contextProperty: '',
         category: 'Category',
         docker: '[Category("Docker")]',
@@ -131,7 +128,6 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[Trait("Category", "Smoke")]',
         smokeFilter: 'Category=Smoke',
         retries,
-        token: 'TestContext.Current.CancellationToken',
         contextProperty: '',
         category: 'Category',
         docker: '[Trait("Category", "Docker")]',
@@ -149,7 +145,6 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[TestCategory("Smoke")]',
         smokeFilter: 'TestCategory=Smoke',
         retries,
-        token: 'TestContext.CancellationToken',
         contextProperty: 'public TestContext TestContext { get; set; } = null!;',
         category: 'TestCategory',
         docker: '[TestCategory("Docker")]',

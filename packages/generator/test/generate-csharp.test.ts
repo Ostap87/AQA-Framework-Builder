@@ -325,7 +325,6 @@ describe('runner attributes (R-C30)', () => {
       smoke: '[Category("Smoke")]',
       smokeFilter: 'Category=Smoke',
       retries: 0,
-      token: 'TestContext.CurrentContext.CancellationToken',
       contextProperty: '',
       category: 'Category',
       docker: '[Category("Docker")]',
@@ -679,6 +678,49 @@ describe('API clients and protocols with every runner and multi (plan 10c after 
     expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]!)), String(order)).toBe(true);
   });
 });
+describe('review of the 10c and 10h integration (R-C59..R-C61)', () => {
+  const byPath = (tree: FileTree, end: string): string => {
+    const hits = textFiles(tree).filter(([path]) => path.endsWith(end));
+    if (hits.length !== 1) throw new Error(`${hits.length} files end with ${end}`);
+    return hits[0]![1];
+  };
+
+  it('pact: .runsettings turns the usage statistics of Pact off for the test process (R-C59)', () => {
+    const variable = /<RunConfiguration>\s*(?:<!--[^>]*-->\s*)?<EnvironmentVariables>\s*<PACT_DO_NOT_TRACK>true<\/PACT_DO_NOT_TRACK>/;
+    for (const [name, selection] of combos) {
+      const tree = gen(selection);
+      const settings = textFiles(tree).filter(([path]) => path.endsWith('.runsettings'));
+      expect(settings.length, name).toBeGreaterThan(0);
+      const pact = (selection.choices['api'] ?? []).includes('pact');
+      for (const [path, content] of settings) expect(variable.test(content), `${name}: ${path}`).toBe(pact);
+      expect(text(tree, 'README.md').includes('PACT_DO_NOT_TRACK'), name).toBe(pact);
+    }
+  });
+
+  it('brokers: .env.example lists the variables, and .env is loaded before they are read (R-C60)', () => {
+    const base = combo('cs-protocols-all-single');
+    const withEnv = gen({ ...base, choices: { ...base.choices, config: ['dotnetenv'] } });
+    const example = text(withEnv, '.env.example');
+    for (const name of ['KAFKA_BOOTSTRAP_SERVERS', 'RABBITMQ_URI', 'RABBITMQ_ALLOW_PLAINTEXT']) expect(example).toContain(`\n# ${name}=\n`);
+    const without = gen({ ...base, choices: { ...base.choices, config: ['ms-configuration'] } });
+    for (const file of ['/KafkaSettings.cs', '/RabbitMqSettings.cs']) {
+      const source = byPath(withEnv, file);
+      const load = source.indexOf('_ = TestSettings.Current;');
+      expect(load, file).toBeGreaterThan(0);
+      expect(source.indexOf('Environment.GetEnvironmentVariable('), file).toBeGreaterThan(load);
+      expect(byPath(without, file), file).not.toContain('TestSettings');
+    }
+  });
+
+  it('rabbitmq: an unencrypted address of another host needs RABBITMQ_ALLOW_PLAINTEXT=1, and no error shows the address (R-C61)', () => {
+    const source = byPath(gen(combo('cs-rabbitmq-websocket-single')), '/RabbitMqSettings.cs');
+    expect(source).toContain('uri.Scheme == "amqp" && !uri.IsLoopback && !allowPlaintext');
+    const errors = [...source.matchAll(/new ArgumentException\(([\s\S]*?)\);/g)].map((m) => m[1]!);
+    expect(errors).toHaveLength(2);
+    for (const error of errors) expect(error).not.toMatch(/\{(?:value|uri)\b/);
+  });
+});
+
 describe('infrastructure (plan 10h)', () => {
   const infraCombos = (): [string, Selection][] => [...combos].filter(([name]) => name.startsWith('cs-infra-'));
 

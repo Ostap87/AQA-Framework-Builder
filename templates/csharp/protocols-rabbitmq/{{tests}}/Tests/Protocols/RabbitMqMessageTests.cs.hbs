@@ -68,6 +68,44 @@ public sealed class RabbitMqMessageTests
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
+    public void AnUnencryptedAddressIsRefusedForAnotherHost()
+    {
+        const string Remote = "amqp://tester:secret@broker.test:5672/";
+        var accepted = string.Join(
+            " ",
+            RabbitMqSettings.Parse("amqp://tester:secret@localhost:5672/", allowPlaintext: false).Scheme,
+            RabbitMqSettings.Parse("amqps://tester:secret@broker.test:5671/", allowPlaintext: false).Scheme,
+            RabbitMqSettings.Parse(Remote, allowPlaintext: true).Scheme);
+
+{{#if has.awesomeAssertions}}
+        accepted.Should().Be("amqp amqps amqp");
+        FluentActions.Invoking(() => RabbitMqSettings.Parse(Remote, allowPlaintext: false)).Should().Throw<ArgumentException>()
+            .Which.Message.Should().Contain(RabbitMqSettings.AllowPlaintextVariable).And.NotContain("secret");
+{{else if cs.xunit}}
+        Assert.Equal("amqp amqps amqp", accepted);
+        var error = Assert.Throws<ArgumentException>(() => RabbitMqSettings.Parse(Remote, allowPlaintext: false));
+        Assert.Contains(RabbitMqSettings.AllowPlaintextVariable, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret", error.Message, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.AreEqual("amqp amqps amqp", accepted);
+        var error = Assert.ThrowsExactly<ArgumentException>(() => RabbitMqSettings.Parse(Remote, allowPlaintext: false));
+        Assert.Contains(RabbitMqSettings.AllowPlaintextVariable, error.Message);
+        Assert.DoesNotContain("secret", error.Message);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(accepted, Is.EqualTo("amqp amqps amqp"));
+            Assert.That(
+                () => RabbitMqSettings.Parse(Remote, allowPlaintext: false),
+                Throws.ArgumentException.With.Message.Contains(RabbitMqSettings.AllowPlaintextVariable).And.Message.Not.Contains("secret"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
     public void AMessageCarriesItsProperties()
     {
         var properties = NewProperties("order-42");

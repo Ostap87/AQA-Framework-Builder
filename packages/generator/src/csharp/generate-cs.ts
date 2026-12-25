@@ -166,7 +166,7 @@ export interface CsFacts extends CsLayout {
   /** The name of the runner in the texts: NUnit, xUnit v3 or MSTest. */
   runnerTitle: string;
   /**
-   * The cancellation token of the running test, as a C# expression (`attrs.token`): NUnit's and xUnit's static test
+   * The cancellation token of the running test, as a C# expression (`attrs.cancellationToken`): NUnit's and xUnit's static test
    * context, MSTest's `TestContext` property (the test class declares it: `attrs.contextProperty`).
    */
   testToken: string;
@@ -421,9 +421,9 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',
     runnerTitle: RUNNER_TITLES[resolved.runner] ?? resolved.runner,
-    testToken: attrs.token,
-    ctArg: `, cancellationToken: ${attrs.token}`,
-    ctOnlyArg: `cancellationToken: ${attrs.token}`,
+    testToken: attrs.cancellationToken,
+    ctArg: `, cancellationToken: ${attrs.cancellationToken}`,
+    ctOnlyArg: `cancellationToken: ${attrs.cancellationToken}`,
     nunitSingle: resolved.runner === 'nunit' && !layout.multi,
     selenium,
     testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),

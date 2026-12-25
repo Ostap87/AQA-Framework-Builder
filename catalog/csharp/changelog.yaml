@@ -17,8 +17,10 @@ entries:
         uk: "Playwright WebSocket додає пакет Playwright обраного раннера (NUnit, xUnit v3 або MSTest). Межі складності для C# не змінюються: «Легкий» до 19 балів, «Помірний» до 47."
       - en: The demo application and the protocol stub server run on Kestrel, which binds a free loopback port itself (no port race), and a failing stub handler fails the test; every example call gets the test's cancellation token with all three runners; the HttpClient clients keep no cookies between tests; the Kafka broker test creates and deletes a topic of its own; the gRPC server package and server stubs are only in the project that hosts the example server.
         uk: Демозастосунок і сервер-заглушка протоколів працюють на Kestrel, який сам займає вільний loopback-порт (без гонки за порт), а збій обробника заглушки валить тест; кожен виклик у прикладах отримує токен скасування тесту з усіма трьома раннерами; клієнти HttpClient не переносять cookies між тестами; тест Kafka з брокером створює й видаляє власний топік; серверний пакет і серверні заглушки gRPC — лише в проєкті, де працює приклад сервера.
-      - en: Every project that hosts the demo application references the ASP.NET Core shared framework (Microsoft.AspNetCore.App); on .NET 11 the Microsoft.Extensions.Configuration packages it already contains are no longer referenced separately.
-        uk: Кожен проєкт, де працює демозастосунок, посилається на спільний фреймворк ASP.NET Core (Microsoft.AspNetCore.App); на .NET 11 пакети Microsoft.Extensions.Configuration, які вже є в ньому, більше не підключаються окремо.
+      - en: Every project that hosts the demo application or the protocol stub server, and with multi every test project that uses it from the framework library, references the ASP.NET Core shared framework (Microsoft.AspNetCore.App); on .NET 11 the Microsoft.Extensions.Configuration packages it already contains are no longer referenced separately.
+        uk: Кожен проєкт, де працює демозастосунок або заглушка протоколів, а в розкладці multi і кожен тестовий проєкт, який бере їх із бібліотеки фреймворку, посилається на спільний фреймворк ASP.NET Core (Microsoft.AspNetCore.App); на .NET 11 пакети Microsoft.Extensions.Configuration, які вже є в ньому, більше не підключаються окремо.
+      - en: The usage statistics of Pact are off (.runsettings sets PACT_DO_NOT_TRACK). KAFKA_BOOTSTRAP_SERVERS and RABBITMQ_URI are read from .env too and listed in .env.example; an unencrypted amqp:// address of another host is refused unless RABBITMQ_ALLOW_PLAINTEXT=1.
+        uk: Статистику використання Pact вимкнено (.runsettings задає PACT_DO_NOT_TRACK). KAFKA_BOOTSTRAP_SERVERS і RABBITMQ_URI читаються також із .env і перелічені в .env.example; незашифрована адреса amqp:// іншого хоста відхиляється, якщо не задано RABBITMQ_ALLOW_PLAINTEXT=1.
     changes:
       steps:
         added: [ protocols, utilities ]
@@ -115,6 +117,9 @@ entries:
             status: active
             versions: [ 2.38.0 ]
         changed:
+          - id: dotnetenv
+            name: DotNetEnv (.env files)
+            output: true
           - id: ms-configuration
             name: Microsoft.Extensions.Configuration
             output: true

@@ -17,7 +17,8 @@ details:
     states the requests it sends and the responses it relies on; the provider replays them, so a breaking change is
     found before deployment without an end-to-end environment. What is generated, with the examples: Api/UsersContract.cs (a V4 pact with
     matchers: an integer id and string fields), the consumer test that writes pacts/ApiTests-UsersApi.json to the build
-    output and the provider test that verifies the demo service against a fresh copy (PactVerifier). MIT. When not: the
+    output and the provider test that verifies the demo service against a fresh copy (PactVerifier).
+    The usage statistics of Pact are off (PACT_DO_NOT_TRACK in .runsettings). MIT. When not: the
     API has no other team or service that depends on it (a JSON Schema check is simpler), or you use a Pact Broker
     workflow that the example does not set up.
   uk: >-
@@ -26,7 +27,8 @@ details:
     які надсилає, і відповіді, на які спирається; постачальник їх відтворює, тож несумісна зміна виявляється до
     розгортання без наскрізного середовища. Що генерується з прикладами: Api/UsersContract.cs (V4-pact із матчерами: цілий id і
     рядкові поля), тест споживача, що записує pacts/ApiTests-UsersApi.json у вихідну теку збірки, і тест постачальника,
-    що перевіряє демосервіс за свіжою копією (PactVerifier). MIT. Коли не підходить: від API не залежить інша команда чи
+    що перевіряє демосервіс за свіжою копією (PactVerifier). Статистику використання Pact
+    вимкнено (PACT_DO_NOT_TRACK у .runsettings). MIT. Коли не підходить: від API не залежить інша команда чи
     сервіс (простіше перевірити JSON Schema) або ви працюєте через Pact Broker, який приклад не налаштовує.
 status: active
 pricing:

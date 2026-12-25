@@ -13,14 +13,16 @@ details:
   en: >-
     Why chosen: RabbitMQ.Client is the client maintained by the RabbitMQ team; version 7 has a fully asynchronous API
     (CreateConnectionAsync, CreateChannelAsync, BasicPublishAsync). What is generated: Protocols/RabbitMqSettings.cs (a
-    ConnectionFactory from the AMQP URI of RABBITMQ_URI, such as amqp://guest:guest@localhost:5672/) and, with the
+    ConnectionFactory from the AMQP URI of RABBITMQ_URI, such as amqp://guest:guest@localhost:5672/; another host needs
+    amqps:// unless RABBITMQ_ALLOW_PLAINTEXT=1) and, with the
     examples, Tests/Protocols/RabbitMqMessageTests.cs: the smoke tests check the connection settings and the message
     properties without a broker; the broker test declares a temporary queue, publishes a JSON message and reads it back,
     and is ignored while RABBITMQ_URI is unset. Apache-2.0 or MPL-2.0. When not: the product uses another broker.
   uk: >-
     Чому обирають: RabbitMQ.Client — клієнт, який підтримує команда RabbitMQ; версія 7 має повністю асинхронний API
     (CreateConnectionAsync, CreateChannelAsync, BasicPublishAsync). Що генерується: Protocols/RabbitMqSettings.cs
-    (ConnectionFactory з AMQP URI з RABBITMQ_URI, наприклад amqp://guest:guest@localhost:5672/), з прикладами —
+    (ConnectionFactory з AMQP URI з RABBITMQ_URI, наприклад amqp://guest:guest@localhost:5672/; інший хост потребує
+    amqps://, якщо не задано RABBITMQ_ALLOW_PLAINTEXT=1), з прикладами —
     Tests/Protocols/RabbitMqMessageTests.cs: smoke-тести перевіряють налаштування з'єднання й властивості повідомлення
     без брокера; тест із брокером оголошує тимчасову чергу, публікує JSON-повідомлення й читає його назад і
     пропускається, поки RABBITMQ_URI не задано. Apache-2.0 або MPL-2.0. Коли не підходить: продукт використовує інший
