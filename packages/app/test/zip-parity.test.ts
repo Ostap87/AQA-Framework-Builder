@@ -5,6 +5,7 @@ import { resolve, selectionLanguage } from '@fb/engine';
 import type { Catalog, Language, Selection } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import { fsTemplateSource, loadCatalogFromDir } from '@fb/cli';
+import { bundledCatalogFor } from './bundled-catalogs.ts';
 import { buildZip } from '../src/model/build.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 
@@ -42,7 +43,7 @@ describe('buildZip', () => {
   it.each(combos)('produces the same bytes as the disk sources for %s', async (name) => {
     // Without the harness-only `expect` block: the selection the harness generates from.
     const selection = selections.get(name)!;
-    // The CLI's sources for the selection's language (absent: Java); `buildZip` picks the bundled ones the same way.
+    // The CLI's sources for the selection's language (absent: Java); `buildZip` gets the catalog file of the app.
     const language = selectionLanguage(selection);
     const catalog = await diskCatalog(language);
     const templates = fsTemplateSource(join(ROOT, 'templates', language));
@@ -50,7 +51,7 @@ describe('buildZip', () => {
     // The recorded selection is the user's, never the harness expectations.
     expect(String(tree.get('framework-builder.json')?.content)).not.toContain('"expect"');
     const expected = await toZip(tree, selection.project.artifactId);
-    const actual = await buildZip(selection);
+    const actual = await buildZip(selection, bundledCatalogFor(language)!);
     expect(Buffer.from(actual).equals(Buffer.from(expected))).toBe(true);
     // Generating and zipping a large combo twice takes seconds when the whole suite runs in parallel.
   }, 30_000);

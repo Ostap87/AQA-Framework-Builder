@@ -86,7 +86,8 @@ export function ProjectStep({
       downloadBytes(bytes, zipName, 'application/zip');
       setBuild(current.current === selection ? { kind: 'done', file: zipName } : { kind: 'idle' });
     } catch (error) {
-      setBuild(error instanceof LoadError ? { kind: 'failedLoad' } : { kind: 'failed', message: error instanceof Error ? error.message : String(error) });
+      if (current.current !== selection && !(error instanceof LoadError)) setBuild({ kind: 'idle' });
+      else setBuild(error instanceof LoadError ? { kind: 'failedLoad' } : { kind: 'failed', message: error instanceof Error ? error.message : String(error) });
     }
   };
   const buildStatus = () => {

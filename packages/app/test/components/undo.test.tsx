@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog, Selection } from '@fb/engine';
 import { App } from '../../src/App.tsx';
-import { bundledCatalogFor } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogFor, bundledCatalogs } from '../bundled-catalogs.ts';
 import { LANGUAGES_KEY, LEARNING_KEY, STORAGE_KEY, UNDO_KEY } from '../../src/model/persist.ts';
 import { toShareHash } from '../../src/model/share.ts';
 import { initialState, visitedSteps } from '../../src/model/state.ts';
@@ -41,7 +41,7 @@ function seed(current: AppState, others: Record<string, unknown> = {}): void {
 function open(hash = '') {
   history.replaceState(null, '', `/${hash}`);
   const user = userEvent.setup();
-  return { user, ...render(<App today={FIXTURE_TODAY} />) };
+  return { user, ...render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />) };
 }
 /** What the browser does when a link is pasted into the address bar of the open tab. */
 function pasteLink(selection: Selection): void {
@@ -126,7 +126,7 @@ describe('undo of a share link and an import (plan z2a)', () => {
     history.replaceState(null, '', `/${toShareHash(tsLink)}`);
     render(
       <StrictMode>
-        <App today={FIXTURE_TODAY} />
+        <App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />
       </StrictMode>,
     );
     expect(stack()).toHaveLength(1);

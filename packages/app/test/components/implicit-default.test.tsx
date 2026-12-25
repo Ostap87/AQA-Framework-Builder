@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Catalog, Language, Step } from '@fb/engine';
-import { bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogs } from '../bundled-catalogs.ts';
 import { StepView } from '../../src/components/StepView.tsx';
 import { LangContext } from '../../src/i18n/useT.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';

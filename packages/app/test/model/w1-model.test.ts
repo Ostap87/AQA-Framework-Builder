@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalog } from '@fb/engine';
-import { bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogs } from '../bundled-catalogs.ts';
 import { UI } from '../../src/i18n/ui.ts';
 import { catalogSize } from '../../src/model/languages.ts';
 import { LoadError, loadPart } from '../../src/model/load-part.ts';

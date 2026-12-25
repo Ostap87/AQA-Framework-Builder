@@ -1,16 +1,16 @@
 import { useContext, useEffect, useId, useRef } from 'react';
-import type { Catalog, Lang, Language } from '@fb/engine';
+import type { Lang, Language } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
-import { catalogSize } from '../model/languages.ts';
+import type { LanguageInfo } from '../model/languages.ts';
 
 /** The name of a language in the picker: the catalog's `title` (plan 7a), else its id. */
-export function languageTitle(catalog: Catalog, lang: Lang): string {
-  return catalog.title?.[lang] ?? catalog.language;
+export function languageTitle(of: Pick<LanguageInfo, 'language' | 'title'>, lang: Lang): string {
+  return of.title?.[lang] ?? of.language;
 }
 
 export interface LanguagePickerProps {
-  /** Every catalog the wizard offers, in the picker's order. */
-  catalogs: readonly Catalog[];
+  /** Every language the wizard offers, in the picker's order; their catalogs need not be loaded (plan w1). */
+  languages: readonly LanguageInfo[];
   language: Language;
   /** A language other than the current one was chosen (the app may ask before switching). */
   onChoose: (language: Language) => void;
@@ -22,26 +22,21 @@ export interface LanguagePickerProps {
  * every arrow key, and a switch replaces the whole wizard. Nothing is shown when the app offers a single language. The
  * pressed button follows the app, so a cancelled switch leaves it unchanged.
  */
-export function LanguagePicker({ catalogs, language, onChoose }: LanguagePickerProps) {
+export function LanguagePicker({ languages, language, onChoose }: LanguagePickerProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
-  if (catalogs.length < 2) return null;
+  if (languages.length < 2) return null;
   return (
     <div className="language-picker" role="group" aria-labelledby={`${id}-legend`}>
       <span className="language-legend" id={`${id}-legend`}>
         {t('language.legend')}
       </span>
       <div className="segmented">
-        {catalogs.map((catalog) => (
-          <button
-            key={catalog.language}
-            type="button"
-            aria-pressed={catalog.language === language}
-            onClick={() => onChoose(catalog.language)}
-          >
-            <span className="language-name">{languageTitle(catalog, lang)}</span>{' '}
-            <span className="language-size">{t('language.size', { count: catalogSize(catalog).options })}</span>
+        {languages.map((info) => (
+          <button key={info.language} type="button" aria-pressed={info.language === language} onClick={() => onChoose(info.language)}>
+            <span className="language-name">{languageTitle(info, lang)}</span>{' '}
+            <span className="language-size">{t('language.size', { count: info.options })}</span>
           </button>
         ))}
       </div>
@@ -50,8 +45,8 @@ export function LanguagePicker({ catalogs, language, onChoose }: LanguagePickerP
 }
 
 export interface LanguageConfirmProps {
-  current: Catalog;
-  target: Catalog;
+  current: Pick<LanguageInfo, 'language' | 'title'>;
+  target: LanguageInfo;
   onConfirm: () => void;
   onCancel: () => void;
 }

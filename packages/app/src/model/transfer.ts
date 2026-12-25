@@ -4,8 +4,9 @@ import {
   SELECTION_FILE_ERRORS,
   SELECTION_FORMAT,
   SELECTION_FORMAT_VERSION,
+  selectionLanguage,
 } from '@fb/engine';
-import type { Catalog, I18n, Selection, SelectionDocumentResult } from '@fb/engine';
+import type { I18n, Language, Selection, SelectionDocumentResult } from '@fb/engine';
 import { catalogUpdate } from './catalog-update.ts';
 import type { CatalogUpdate } from './catalog-update.ts';
 import { catalogForSelection } from './languages.ts';
@@ -54,6 +55,21 @@ function sanitized(parsed: SelectionDocumentResult, catalogs: Catalogs): ImportR
  */
 export function selectionFromValue(value: unknown, catalogs: Catalogs): ImportResult {
   return sanitized(parseSelectionValue(value), catalogs);
+}
+
+/** The programming language a parsed selection is for (absent: Java); `null` when it is no selection. */
+function languageOf(parsed: SelectionDocumentResult): Language | null {
+  return parsed.ok ? selectionLanguage(parsed.selection) : null;
+}
+
+/** The language of an imported file, known before its catalog is loaded (plan w1). */
+export function documentLanguage(text: string): Language | null {
+  return languageOf(parseSelectionDocument(text));
+}
+
+/** The same for an already parsed value (a share link). */
+export function valueLanguage(value: unknown): Language | null {
+  return languageOf(parseSelectionValue(value));
 }
 
 /**
