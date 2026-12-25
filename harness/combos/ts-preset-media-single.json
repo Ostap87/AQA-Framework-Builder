@@ -59,14 +59,26 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "k6",
+      "playwright-visual",
+      "axe-playwright"
     ]
   },
   "preset": "media",
   "expect": {
-    "smokeTestsMin": 7,
-    "smokeTestsMax": 7,
-    "fullTestsMin": 14,
-    "fullTestsMax": 14,
-    "fullRunExceedsSmoke": true
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 17,
+    "fullTestsMax": 17,
+    "fullRunExceedsSmoke": true,
+    "taggedRuns": {
+      "a11y": 4,
+      "visual": 4
+    },
+    "scripts": [
+      "perf:k6"
+    ]
   }
 }

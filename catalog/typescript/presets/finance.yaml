@@ -47,4 +47,16 @@ recommends:
     reason:
       en: Accounts, payments and trading are exposed as HTTP APIs.
       uk: Рахунки, платежі й трейдинг доступні як HTTP API.
+  - option: dependency-audit
+    reason:
+      en: Regulators and auditors expect known vulnerabilities to be tracked.
+      uk: Регулятори й аудитори очікують відстеження відомих вразливостей.
+  - option: zap
+    reason:
+      en: Scan internet banking for common web vulnerabilities.
+      uk: Скануйте інтернет-банкінг на поширені вебвразливості.
+  - option: hashicorp-vault
+    reason:
+      en: Banks usually keep certificates and API keys in a vault (BUSL licence, so not pre-selected).
+      uk: Банки зазвичай тримають сертифікати й API-ключі у сховищі секретів (ліцензія BUSL, тож не вибирається заздалегідь).
 harnessCombo: ts-preset-finance-single

@@ -52,14 +52,20 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "axe-playwright"
     ]
   },
   "preset": "health-fitness",
   "expect": {
-    "smokeTestsMin": 4,
-    "smokeTestsMax": 4,
-    "fullTestsMin": 7,
-    "fullTestsMax": 7,
-    "fullRunExceedsSmoke": true
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true,
+    "taggedRuns": {
+      "a11y": 2
+    }
   }
 }

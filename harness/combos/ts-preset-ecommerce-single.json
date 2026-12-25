@@ -55,15 +55,27 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "axe-playwright",
+      "k6",
+      "playwright-visual"
     ]
   },
   "preset": "ecommerce",
   "expect": {
-    "smokeTestsMin": 4,
-    "smokeTestsMax": 4,
-    "fullTestsMin": 7,
-    "fullTestsMax": 7,
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
     "fullRunExceedsSmoke": true,
-    "docker": true
+    "docker": true,
+    "taggedRuns": {
+      "a11y": 2,
+      "visual": 2
+    },
+    "scripts": [
+      "perf:k6"
+    ]
   }
 }

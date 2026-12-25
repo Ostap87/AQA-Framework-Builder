@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { applyPreset, applyRequiredDefaults, defaultSelection, resolve, validateCatalog, validateSelection } from '@fb/engine';
-import type { Catalog } from '@fb/engine';
+import type { Catalog, ProjectInfo } from '@fb/engine';
 import { generate } from '@fb/generator';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { fsTemplateSource } from '../src/fs-templates.ts';
@@ -12,6 +12,7 @@ const REPO = join(import.meta.dirname, '..', '..', '..');
 const TS_DIR = join(REPO, 'catalog', 'typescript');
 const JAVA_DIR = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
+const PROJECT = readCombo(join(COMBOS, 'ts-defaults-node24-single.json')).selection.project as ProjectInfo;
 
 /**
  * The steps of ruling R-T11, the package manager and browsers of plan 7b, the protocols of plan 7c2, the databases of
@@ -232,6 +233,73 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
       // Java-only tools are named only where no Node.js equivalent exists (EU DSS, the HL7 FHIR Validator).
       const en = [preset.summary.en, ...preset.notes.map((n) => n.en), ...preset.recommends.map((r) => r.reason.en)].join(' ');
       expect(en.replace(/\([^)]*\bJava\b[^)]*\)/g, ''), preset.id).not.toMatch(/\b(Java|JVM|JUnit|REST Assured|Awaitility|Gatling)\b/);
+    }
+  });
+
+  // R-YR1: the exact recommendations, in the Java order (Java roles mapped to TypeScript options, R-T196).
+  it('recommends the accessibility, security, load and visual checks of the Java presets', () => {
+    const RECOMMENDS: Record<string, string[]> = {
+      medical: ['fhir-kit-client', 'faker', 'axe-playwright', 'zap', 'dependency-audit', 'xray', 'testrail', 'hashicorp-vault'],
+      'health-fitness': ['playwright-request', 'faker', 'axe-playwright'],
+      finance: ['jose', 'playwright-request', 'dependency-audit', 'zap', 'hashicorp-vault'],
+      insurance: ['data-excel', 'data-csv', 'pdfjs-dist', 'soap', 'playwright-request', 'faker'],
+      automotive: ['mqtt', 'kafka', 'playwright-request'],
+      'sport-betting': ['ws', 'kafka', 'k6', 'playwright-request'],
+      ecommerce: ['axe-playwright', 'k6', 'playwright-visual', 'faker', 'mailpit', 'playwright-request'],
+      telecom: ['grpc-js', 'protobufjs', 'kafka', 'net-snmp', 'k6', 'playwright-request'],
+      logistics: ['playwright-request', 'kafka', 'rabbitmq', 'mqtt', 'data-csv'],
+      edtech: ['axe-playwright', 'k6', 'playwright-request', 'jose', 'playwright-visual'],
+      government: ['axe-playwright', 'zap', 'dependency-audit', 'pdfjs-dist', 'soap', 'jose', 'faker', 'playwright-request'],
+      media: ['streaming-manifests', 'k6', 'playwright-visual', 'firefox', 'webkit', 'axe-playwright', 'playwright-request'],
+      gaming: ['ws', 'grpc-js', 'protobufjs', 'k6', 'kafka', 'jose', 'faker', 'playwright-request'],
+      travel: ['soap', 'pact', 'mailpit', 'pdfjs-dist', 'k6', 'axe-playwright', 'faker', 'playwright-request'],
+    };
+    expect(Object.fromEntries(ts.presets!.map((p) => [p.id, p.recommends.map((r) => r.option)]))).toEqual(RECOMMENDS);
+
+    // The same non-functional and secrets roles as Java, preset by preset.
+    const ROLES: Record<string, string> = {
+      'axe-playwright': 'axe-playwright',
+      zap: 'zap',
+      'dependency-check': 'dependency-audit',
+      gatling: 'k6',
+      'visual-comparator': 'playwright-visual',
+      'hashicorp-vault': 'hashicorp-vault',
+    };
+    for (const preset of ts.presets!) {
+      const twin = java.presets!.find((p) => p.id === preset.id)!;
+      const expected = twin.recommends.flatMap((r) => ROLES[r.option] ?? []);
+      const own = preset.recommends.map((r) => r.option).filter((id) => Object.values(ROLES).includes(id));
+      expect(own, preset.id).toEqual(expected);
+    }
+  });
+
+  it('shows Vault but does not pre-select it, and adds no second load tool next to Gatling JS or Artillery', () => {
+    const start = applyRequiredDefaults(ts, defaultSelection(ts, PROJECT));
+    for (const id of ['medical', 'finance']) {
+      expect(applyPreset(ts, start, id).skipped, id).toContainEqual({ option: 'hashicorp-vault', why: 'restrictive' });
+    }
+    const loadPresets = ts.presets!.filter((p) => p.recommends.some((r) => r.option === 'k6')).map((p) => p.id);
+    expect(loadPresets).toHaveLength(7);
+    for (const tool of ['gatling-js', 'artillery']) {
+      const own = { ...start, choices: { ...start.choices, nonfunctional: [tool] } };
+      for (const id of loadPresets) {
+        expect(applyPreset(ts, own, id).skipped, `${tool} + ${id}`).toContainEqual({ option: 'k6', why: 'role-filled' });
+      }
+    }
+  });
+
+  it('every preset keeps every starter valid, without a check that needs an unselected web engine', () => {
+    for (const starter of ts.starters!) {
+      const own = { ...defaultSelection(ts, PROJECT), language: ts.language, structure: starter.structure, choices: starter.choices };
+      for (const preset of ts.presets!) {
+        const where = `${starter.id} + ${preset.id}`;
+        const { selection } = applyPreset(ts, own, preset.id);
+        expect(validateSelection(ts, selection), where).toEqual([]);
+        if (!(selection.choices['web'] ?? []).includes('playwright-web')) {
+          expect(selection.choices['nonfunctional'] ?? [], where).not.toContain('axe-playwright');
+          expect(selection.choices['nonfunctional'] ?? [], where).not.toContain('playwright-visual');
+        }
+      }
     }
   });
 

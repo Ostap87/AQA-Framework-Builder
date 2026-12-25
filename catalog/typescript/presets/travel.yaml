@@ -61,6 +61,17 @@ recommends:
     reason:
       en: Itineraries, tickets, vouchers and invoices are PDFs.
       uk: Маршрутні квитанції, квитки, ваучери й рахунки — це PDF.
+  - option: k6
+    reason:
+      en: Seasonal peaks, sales and fare searches that fan out to many suppliers.
+      uk: Сезонні піки, розпродажі й пошук тарифів, що розходиться до багатьох постачальників.
+    unlessSelected:
+      - gatling-js
+      - artillery
+  - option: axe-playwright
+    reason:
+      en: The European Accessibility Act covers passenger transport and booking services.
+      uk: Європейський акт про доступність охоплює пасажирські перевезення й сервіси бронювання.
   - option: faker
     reason:
       en: Synthetic travellers with names, documents and addresses from many countries.
