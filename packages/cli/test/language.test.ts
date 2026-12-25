@@ -165,12 +165,12 @@ describe('fb generate picks the catalog by language (plan 7a)', { timeout: 60_00
     expect(c.out.stderr).toContain('[LANGUAGE_MISMATCH]');
   });
 
-  it('exits 64 for an unknown --language or selection language', async () => {
+  it('exits 64 for an unknown --language and 2 for an unknown language in the selection', async () => {
     let c = capture();
     expect(await run(['generate', '--selection', selectionFile('j', javaSelection), '--out', join(tmp, 'x'), '--language', 'cobol'], c.io)).toBe(64);
     expect(c.out.stderr).toContain('--language must be one of java, typescript, python, csharp');
     c = capture();
-    expect(await run(['generate', '--selection', selectionFile('cobol', { ...javaSelection, language: 'cobol' }), '--out', join(tmp, 'y')], c.io)).toBe(64);
+    expect(await run(['generate', '--selection', selectionFile('cobol', { ...javaSelection, language: 'cobol' }), '--out', join(tmp, 'y')], c.io)).toBe(2);
     expect(c.out.stderr).toContain('"cobol"');
   });
 });
