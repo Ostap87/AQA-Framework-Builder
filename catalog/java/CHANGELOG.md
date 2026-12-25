@@ -12,6 +12,23 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.37 - 2026-12-25
+
+Generated CI: a pull request run no longer uploads results to TestRail, Xray or Zephyr Scale, the Xray and Zephyr Scale secrets are no longer process arguments, and GitLab keeps artifacts 7 days. _(plan h2: test management uploads and GitLab artifacts)_
+
+- Test management uploads (GitHub Actions): the results go to TestRail, Xray and Zephyr Scale only from the nightly and the manual runs, never from a pull request, whose results are not the branch's. Without a report the step is skipped.
+- The secrets of Xray and Zephyr Scale and the Xray token reach jq and curl through environment variables and stdin, not as process arguments, which the process list of the machine shows; the README commands do the same. A failed login or an empty token stops the step.
+- With Maven the Xray reports are imported through the Xray Cloud REST API, as with Gradle, instead of `xray-maven-plugin`, which took the client secret as a `-D` argument. Each report is its own test execution, as before. The option text no longer describes the plugin route for Xray Server/Data Center.
+- GitLab CI/CD keeps the artifacts (reports, logs) 7 days instead of 14; change `expire_in` to keep them longer.
+- No versions change.
+
+### Changed
+
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **TestRail** (`testrail`): generated output changed (see the notes).
+- **Xray** (`xray`): generated output changed (see the notes).
+- **Zephyr Scale** (`zephyr-scale`): generated output changed (see the notes).
+
 ## 2026.12.36 - 2026-12-25
 
 Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: hardened `AuthClient` and CI secrets, Testcontainers ports on 127.0.0.1 only, masked credentials of REST Assured, migrations of external databases only with `db.migrate=true`, and the variables of `.env.example` in the tests container. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z)_

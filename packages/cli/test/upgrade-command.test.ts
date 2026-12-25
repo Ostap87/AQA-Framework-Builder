@@ -8,6 +8,7 @@ import { MAX_GIT_CANDIDATES } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
 import { safeTarget } from '../src/upgrade/disk.ts';
 import { removeWorkspace } from '../src/upgrade/git-source.ts';
+import { hasCommit } from './history.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const COMBO = join(REPO, 'harness', 'combos', 'api-only-multi.json');
@@ -265,14 +266,7 @@ describe('fb upgrade without a BASE (two-way mode)', { timeout: 60_000 }, () => 
 
 describe('fb upgrade with BASE rebuilt from git history', () => {
   const OLD = '0bd43e5';
-  const hasHistory = (() => {
-    try {
-      execFileSync('git', ['cat-file', '-e', `${OLD}^{commit}`], { cwd: REPO, stdio: 'pipe' });
-      return true;
-    } catch {
-      return false;
-    }
-  })();
+  const hasHistory = hasCommit(REPO, OLD);
 
   it.skipIf(!hasHistory)('finds the commit of the stamped catalog version and merges with it', { timeout: 180_000 }, async () => {
     const { generateAtCommit } = await import('../src/upgrade/git-source.ts');

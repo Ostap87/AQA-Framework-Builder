@@ -507,11 +507,11 @@ What the generated project can use:
   (Lombok, MapStruct, Manifold, Mockito). Java 25 combinations run only in CI.
 - **Test management** (step 18, single choice, optional; none by default). Qase (reporter 4.1.67 for JUnit 5/6 and TestNG;
   off unless `QASE_MODE=testops`, settings only from `QASE_*` environment variables; not with Cucumber or Serenity), Xray
-  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported with `xray-maven-plugin` 0.11.3, run by
-  its coordinates), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
+  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported through the Xray Cloud
+  REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
   example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
-  secret is set. ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
+  secret is set (Xray, Zephyr Scale and TestRail: never for a pull request). ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
   the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
   runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
 - **Non-functional testing** (step 19, multi-select, optional; nothing is preselected). Accessibility with axe-core
@@ -878,11 +878,11 @@ younger than `--min-age-days` (G11). Options that use one artifact move together
 validates the catalog before writing and lists prose that still names an old version as review notes.
 
 `.github/workflows/catalog-freshness.yml` runs it every Monday (and by hand) with `--apply`. When the catalog
-changes, it runs typecheck, unit tests and the harness on Linux (every combo after a Java bump, otherwise the combos of the
-languages that changed), then opens or updates one pull request
-from `bot/catalog-freshness`. A failed check makes the pull request a draft. The checks, bumps and gates run in a
-read-only job without stored credentials; it uploads the catalog changes as a patch and seals the patch and the
-reports with their hashes before the gates. A second job checks the hashes, and that the patch touches only
+changes, it runs typecheck, unit tests and the harness on Linux, in up to three shards (every combo after a Java bump,
+otherwise the combos of the languages that changed), then opens or updates one pull request from `bot/catalog-freshness`.
+A failed check makes the pull request a draft. The checks, bumps and gates run in read-only jobs without stored
+credentials; the first uploads the catalog changes as a patch and seals the patch and the
+reports with their hashes before the gates. Another job checks the hashes, and that the patch touches only
 `.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, then opens the pull
 request. It runs no repository script or package (plan 9i, security review RN3-1). The bot covers the "current
 versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
@@ -1000,9 +1000,11 @@ run.
 
 ### Publishing to GitHub Pages
 
-The `pages` workflow builds the app and deploys it to GitHub Pages on every push to `main` (it can also
-be started by hand). One-time step for the repository owner: **Settings → Pages → Source: GitHub
-Actions**. Until then the workflow cannot publish the site; the other workflows are not affected.
+The `pages` job of the `ci` workflow publishes the app to GitHub Pages after every push to `main`, once the typecheck,
+the unit tests and the E2E run of that commit have passed; it does not wait for the harness. It publishes the build the
+E2E run tested, and only while the commit is still the newest one of `main`. To publish again, run `ci` by hand on `main`.
+One-time step for the repository owner: **Settings → Pages → Source: GitHub Actions**. Until then the job fails; the
+other jobs are not affected.
 
 ## License
 

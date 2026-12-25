@@ -532,15 +532,24 @@ test to an Xray test with the annotation `{ type: 'test_key', description: '<iss
 `test_key` becomes a new Xray test. Import the report into Xray Cloud through its REST API:
 
 ```bash
-token=$(curl -fsS -X POST -H 'Content-Type: application/json' https://xray.cloud.getxray.app/api/v2/authenticate \
-  --data '{"client_id": "<client id>", "client_secret": "<client secret>"}' | tr -d '"')
-curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @test-results/junit.xml \
-  "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+(
+  set -euo pipefail
+  # XRAY_CLIENT_ID and XRAY_CLIENT_SECRET: the Xray API key, from your secret store
+  token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+    | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+    | jq -r 'strings')
+  [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
+  printf 'Authorization: Bearer %s\n' "$token" \
+    | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
+      "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+)
 ```
+
+jq reads the variables and curl reads the request and the token header on stdin, so no secret is on a command line.
 {{#if has.githubActions}}
 
 In GitHub Actions add the `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` secrets and the `XRAY_PROJECT_KEY` variable; the
-workflow imports the report after the tests.
+workflow imports the report after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.zephyrScale}}
@@ -554,13 +563,15 @@ titles of the `describe` blocks and of the test joined by ` › `: write the key
 
 ```bash
 zip -j zephyr-results.zip test-results/junit.xml
-curl --fail-with-body -H "Authorization: Bearer <token>" -F "file=@zephyr-results.zip;type=application/zip" \
-  "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
+# ZEPHYR_TOKEN: the API access token, from your secret store
+printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+  | curl --fail-with-body -sS -H @- -F "file=@zephyr-results.zip;type=application/zip" \
+    "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
 ```
 {{#if has.githubActions}}
 
 In GitHub Actions add the `ZEPHYR_TOKEN` secret and the `ZEPHYR_PROJECT_KEY` variable; the workflow sends the report
-after the tests.
+after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.testrail}}
@@ -582,7 +593,7 @@ trcli reads the server, user, project and API key from the `TR_CLI_*` variables,
 {{#if has.githubActions}}
 
 In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
-variables; the workflow sends the results after the tests.
+variables; the workflow sends the results after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.azureTestPlans}}

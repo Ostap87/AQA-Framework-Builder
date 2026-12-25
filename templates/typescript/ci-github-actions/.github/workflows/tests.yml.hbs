@@ -211,49 +211,59 @@ jobs:
 {{#if has.xray}}
 
       # Imports test-results/junit.xml into Xray Cloud as a new test execution of the Jira project XRAY_PROJECT_KEY (a
-      # repository variable); the test_key and requirements annotations link the results to Xray tests and stories.
+      # repository variable); the test_key and requirements annotations link the results to Xray tests and stories. Never for a
+      # pull request: its results are not the branch's. The client secret and the token go to curl on stdin, never on its
+      # command line.
       - name: Import the results into Xray
-        if: always() && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''
+        if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''
+        shell: bash
         env:
           XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}
           XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID }}
           XRAY_CLIENT_SECRET: $\{{ secrets.XRAY_CLIENT_SECRET }}
         run: |
-          token=$(jq -n --arg id "$XRAY_CLIENT_ID" --arg secret "$XRAY_CLIENT_SECRET" '{client_id: $id, client_secret: $secret}' \
-            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate | tr -d '"')
+          set -euo pipefail
+          token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+            | jq -r 'strings')
+          if [ -z "$token" ]; then echo '::error::Xray returned no token.'; exit 1; fi
           echo "::add-mask::$token"
-          curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @test-results/junit.xml \
-            "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
+          printf 'Authorization: Bearer %s\n' "$token" \
+            | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
+              "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
           echo
 {{/if}}
 {{#if has.zephyrScale}}
 
       # Zephyr Scale Cloud links a result to a test case by the case key at the start of the test name (PROJ_T12_...)
-      # and creates the missing cases; ZEPHYR_PROJECT_KEY is a repository variable.
+      # and creates the missing cases; never for a pull request. ZEPHYR_PROJECT_KEY is a repository variable; the token goes
+      # to curl on stdin.
       - name: Send the results to Zephyr Scale
-        if: always() && env.HAS_ZEPHYR_TOKEN == 'true' && hashFiles('test-results/junit.xml') != ''
+        if: always() && github.event_name != 'pull_request' && env.HAS_ZEPHYR_TOKEN == 'true' && hashFiles('test-results/junit.xml') != ''
+        shell: bash
         env:
           ZEPHYR_PROJECT_KEY: $\{{ vars.ZEPHYR_PROJECT_KEY }}
           ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN }}
         run: |
+          set -euo pipefail
           zip -j -q "$RUNNER_TEMP/zephyr-results.zip" test-results/junit.xml
-          curl --fail-with-body -sS -H "Authorization: Bearer $ZEPHYR_TOKEN" \
-            -F "file=@$RUNNER_TEMP/zephyr-results.zip;type=application/zip" \
-            "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
+          printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+            | curl --fail-with-body -sS -H @- -F "file=@$RUNNER_TEMP/zephyr-results.zip;type=application/zip" \
+              "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
 {{/if}}
 {{#if has.testrail}}
 
       - uses: actions/setup-python@v7
-        if: always() && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
+        if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
         with:
           python-version: '3.13'
 
-      # trcli adds a test run with test-results/junit.xml; a result is matched to a case by the test_id annotation (a
-      # property of the test case in the report). TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are repository
-      # variables. trcli reads them and the key from the TR_CLI_* variables, so the key is never on its command line;
-      # the project name reaches the script only as the PROJECT_NAME variable.
+      # trcli adds a test run with test-results/junit.xml, never for a pull request; a result is matched to a case by the
+      # test_id annotation (a property of the test case in the report). TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are
+      # repository variables. trcli reads them and the key from the TR_CLI_* variables, so the key is never on its command
+      # line; the project name reaches the script only as the PROJECT_NAME variable.
       - name: Send the results to TestRail
-        if: always() && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
+        if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
         env:
           TR_CLI_HOST: $\{{ vars.TESTRAIL_URL }}
           TR_CLI_USERNAME: $\{{ vars.TESTRAIL_USER }}

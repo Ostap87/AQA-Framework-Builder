@@ -153,13 +153,8 @@ describe('CI templates and free-text project fields (plan z1, finding 1)', () =>
         // No key on the command line and no GitHub expression pasted into the script.
         expect(testrail.run).not.toMatch(/ -k |--key| -h | -u |\$\{\{/);
         const run = stepsOf('xray', buildtool).find((step) => step.name === 'Import the results into Xray')!.run!;
-        // The Maven build of Java imports with the Xray Maven plugin and never holds a token in the script.
-        if (language === 'java' && buildtool.length === 0) {
-          expect(run).not.toContain('token');
-        } else {
-          expect(run).toContain('echo "::add-mask::$token"');
-          expect(run.indexOf('echo "::add-mask::$token"')).toBeLessThan(run.indexOf('Bearer $token'));
-        }
+        expect(run).toContain('echo "::add-mask::$token"');
+        expect(run.indexOf('echo "::add-mask::$token"')).toBeLessThan(run.indexOf('Bearer %s'));
       }
     },
   );

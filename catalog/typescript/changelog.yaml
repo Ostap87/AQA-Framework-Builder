@@ -4,6 +4,36 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.38
+    date: 2026-12-25
+    source: "plan h2: test management uploads and GitLab artifacts"
+    summary:
+      en: "Generated CI: a pull request run no longer uploads results to TestRail, Xray or Zephyr Scale, the Xray and Zephyr Scale secrets are no longer process arguments, and GitLab keeps artifacts 7 days."
+      uk: "Згенеровані CI: запуск pull request більше не вивантажує результати до TestRail, Xray чи Zephyr Scale, секрети Xray і Zephyr Scale більше не є аргументами процесів, а GitLab зберігає артефакти 7 днів."
+    notes:
+      - en: "Test management uploads (GitHub Actions): the results go to TestRail, Xray and Zephyr Scale only from the nightly and the manual runs, never from a pull request, whose results are not the branch's."
+        uk: "Вивантаження до систем керування тестами (GitHub Actions): результати надходять до TestRail, Xray і Zephyr Scale лише з нічних і ручних запусків, ніколи з pull request, бо це не результати гілки."
+      - en: The secrets of Xray and Zephyr Scale and the Xray token reach jq and curl through environment variables and stdin, not as process arguments, which the process list of the machine shows; the README commands do the same. A failed login or an empty token stops the step.
+        uk: Секрети Xray і Zephyr Scale та токен Xray потрапляють до jq і curl через змінні середовища й stdin, а не як аргументи процесу, які видно у списку процесів машини; команди README роблять так само. Невдалий вхід або порожній токен зупиняє крок.
+      - en: GitLab CI/CD keeps the artifacts (reports, logs) 7 days instead of 14; change `expire_in` to keep them longer.
+        uk: GitLab CI/CD зберігає артефакти (звіти, журнали) 7 днів замість 14; щоб зберігати довше, змініть `expire_in`.
+      - en: No versions change.
+        uk: Версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            output: true
+          - id: testrail
+            name: TestRail
+            output: true
+          - id: xray
+            name: Xray
+            output: true
+          - id: zephyr-scale
+            name: Zephyr Scale
+            output: true
   - catalogVersion: 2026.12.37
     date: 2026-12-25
     source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z"
