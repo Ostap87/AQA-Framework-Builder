@@ -106,9 +106,9 @@ const RUNNER_USINGS: Record<string, string> = {
   mstest: 'Microsoft.VisualStudio.TestTools.UnitTesting',
 };
 
-/** The packages only the tests use (the runners, their Playwright adapters, Allure, assertions); `multi` splits on it. */
+/** The packages only the tests use (the runners, their Playwright adapters, the reporters, assertions); `multi` splits on it. */
 const TEST_PACKAGES =
-  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|allure\.nunit|awesomeassertions)$/i;
+  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|allure\.nunit|awesomeassertions|shouldly|snapshooter\..+|reportportal\..+|qase\..+)$/i;
 
 export const isTestPackage = (id: string): boolean => TEST_PACKAGES.test(id);
 

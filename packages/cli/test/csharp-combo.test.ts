@@ -62,6 +62,17 @@ describe('harness/csharp-combo.mjs', () => {
     expect(reportPortalLoadProblem({ code: 2 }, log)).toMatch(/exit code 2 but not because/);
     expect(reportPortalLoadProblem({ code: 1, error: new Error('the combo ran out of time') }, log)).toMatch(/did not finish: the combo ran out of time/);
   });
+
+  it('wants the VSTest logger of xUnit v3 and MSTest to print the missing server and to leave the run green (R-C301)', () => {
+    const log = "Unexpected exception in Events_TestRunStart: Property 'Server:Url' not found in the configuration.\n   at ReportPortal.VSTest.TestLogger.ReportPortalLogger.Events_TestRunStart";
+    for (const runner of ['xunit-v3', 'mstest']) {
+      expect(reportPortalLoadProblem({ code: 0 }, log, runner)).toBeUndefined();
+      expect(reportPortalLoadProblem({ code: 0 }, 'Passed!', runner)).toMatch(/TestLogger did not load/);
+      expect(reportPortalLoadProblem({ code: 1 }, log, runner)).toMatch(/exit code 1: the logger must not fail the tests/);
+      expect(reportPortalLoadProblem({ error: new Error('the combo ran out of time') }, log, runner)).toMatch(/did not finish/);
+    }
+  });
+
   it('validates the expect block', () => {
     expect(csharpExpectProblems(undefined)).toEqual([]);
     expect(csharpExpectProblems({ smokeTestsMin: 4, fullRunExceedsSmoke: true, container: false })).toEqual([]);

@@ -199,7 +199,6 @@ jobs:
           ALLURE_TOKEN: $\{{ env.HAS_ALLURE_TOKEN == 'true' && secrets.ALLURE_TOKEN || '' }}
           ALLURE_ENDPOINT: $\{{ vars.ALLURE_ENDPOINT }}
           ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
-          ALLURE_RESULTS: {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results
 {{/if}}
 {{/if}}
         shell: bash
@@ -210,7 +209,7 @@ jobs:
 {{#if has.allureTestops}}
           set -- dotnet test --no-build --blame-hang-timeout 5m "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}} -- $\{{ matrix.settings }}{{/if}}{{/if}}
           # With the token, allurectl watch runs the tests and streams the Allure results to Allure TestOps.
-          if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi
+          if [ -n "$ALLURE_TOKEN" ]; then allurectl watch {{#each cs.allureDirs}}--results {{this}} {{/each}}-- "$@"; else "$@"; fi
 {{else}}
           dotnet test --no-build --blame-hang-timeout 5m "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}} -- $\{{ matrix.settings }}{{/if}}{{/if}}
 {{/if}}
@@ -230,14 +229,14 @@ jobs:
           retention-days: 7
 {{#if (or has.xray has.zephyrScale has.testrail)}}
 
-      # The JUnit report alone, for the tms-upload job{{#if cs.browsers.matrix}}: the {{cs.browsers.first.id}} run's, so a test case gets one result per run{{/if}}.
+      # The JUnit report {{#if cs.multi}}of every test project{{else}}alone{{/if}}, for the tms-upload job{{#if cs.browsers.matrix}}: the {{cs.browsers.first.id}} run's, so a test case gets one result per run{{/if}}.
       - name: Upload the JUnit report
         id: junit
-        if: $\{{ !cancelled(){{#if cs.browsers.matrix}} && matrix.browser == '{{cs.browsers.first.id}}'{{/if}} && hashFiles('{{cs.testsDir}}/TestResults/{{cs.testsProject}}.junit.xml') != '' }}
+        if: $\{{ !cancelled(){{#if cs.browsers.matrix}} && matrix.browser == '{{cs.browsers.first.id}}'{{/if}} && hashFiles('tests/*/TestResults/*.junit.xml') != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: junit-report
-          path: {{cs.testsDir}}/TestResults/{{cs.testsProject}}.junit.xml
+          path: tests/*/TestResults/*.junit.xml
           retention-days: 7
 {{/if}}
 {{#if (or has.docker cs.dockerTests)}}
@@ -381,7 +380,7 @@ jobs:
           path: test-results
 {{#if has.xray}}
 
-      # Imports the report into Xray Cloud as a new test execution of the Jira project XRAY_PROJECT_KEY (a repository
+      # Imports {{#if cs.multi}}each report{{else}}the report{{/if}} into Xray Cloud as a new test execution of the Jira project XRAY_PROJECT_KEY (a repository
       # variable); the test_key and requirements properties link the results to Xray tests and stories. The client secret
       # and the token go to curl on stdin, never on its command line.
       - name: Import the results into Xray
@@ -398,10 +397,13 @@ jobs:
             | jq -r 'strings')
           if [ -z "$token" ]; then echo '::error::Xray returned no token.'; exit 1; fi
           echo "::add-mask::$token"
-          printf 'Authorization: Bearer %s\n' "$token" \
-            | curl -fsS --connect-timeout 30 --max-time 300 -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/{{cs.testsProject}}.junit.xml \
-              "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
-          echo
+          shopt -s globstar nullglob
+          for report in test-results/**/*.junit.xml; do
+            printf 'Authorization: Bearer %s\n' "$token" \
+              | curl -fsS --connect-timeout 30 --max-time 300 -X POST -H 'Content-Type: text/xml' -H @- --data-binary "@$report" \
+                "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
+            echo
+          done
 {{/if}}
 {{#if has.zephyrScale}}
 
@@ -416,15 +418,16 @@ jobs:
           ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN }}
         run: |
           set -euo pipefail
-          zip -j -q "$RUNNER_TEMP/zephyr-results.zip" test-results/{{cs.testsProject}}.junit.xml
+          shopt -s globstar nullglob
+          zip -j -q "$RUNNER_TEMP/zephyr-results.zip" test-results/**/*.junit.xml
           printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
             | curl --fail-with-body -sS --connect-timeout 30 --max-time 300 -H @- -F "file=@$RUNNER_TEMP/zephyr-results.zip;type=application/zip" \
               "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
 {{/if}}
 {{#if has.testrail}}
 
-      # trcli {{cs.tools.trcli}} runs through pipx in its own environment. It adds a test run with the JUnit report; a result
-      # is matched to a case by the test_id property ([Property("test_id", "C1")]), and -y creates the sections and cases
+      # trcli {{cs.tools.trcli}} runs through pipx in its own environment. It adds a test run with {{#if cs.multi}}each{{else}}the{{/if}} JUnit report; a result
+      # is matched to a case by the test_id property ([{{cs.attrs.property}}("test_id", "C1")]), and -y creates the sections and cases
       # the report has but TestRail does not. trcli reads the server, user, project and API key from the TR_CLI_*
       # variables, so the key is never on its command line; TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are
       # repository variables.
@@ -440,7 +443,10 @@ jobs:
           PROJECT_NAME: {{ghaString project.name}}
         run: |
           set -euo pipefail
-          pipx run --spec trcli=={{cs.tools.trcli}} trcli -y parse_junit -f test-results/{{cs.testsProject}}.junit.xml \
-            --case-matcher property --title "$PROJECT_NAME $SUITE run $GITHUB_RUN_NUMBER"
+          shopt -s globstar nullglob
+          for report in test-results/**/*.junit.xml; do
+            pipx run --spec trcli=={{cs.tools.trcli}} trcli -y parse_junit -f "$report" \
+              --case-matcher property --title "$PROJECT_NAME $SUITE run $GITHUB_RUN_NUMBER{{#if cs.multi}} ($(basename "$report" .junit.xml)){{/if}}"
+          done
 {{/if}}
 {{/if}}

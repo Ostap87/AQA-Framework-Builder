@@ -14,10 +14,12 @@ namespace {{cs.name}}.Tests.Assertions;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class ShouldlyExamplesTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -31,7 +33,7 @@ public sealed class ShouldlyExamplesTests
             () => user.Password.ShouldNotBeNullOrWhiteSpace());
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -44,7 +46,7 @@ public sealed class ShouldlyExamplesTests
         roles.Length.ShouldBe(2);
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}

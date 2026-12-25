@@ -3,7 +3,7 @@
 using Allure.NUnit;
 {{/if}}
 using {{cs.name}}.Data;
-using Snapshooter.NUnit;
+using Snapshooter.{{#if cs.xunit}}Xunit3{{else}}NUnit{{/if}};
 
 namespace {{cs.name}}.Tests.Assertions;
 
@@ -15,10 +15,12 @@ namespace {{cs.name}}.Tests.Assertions;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class SnapshotTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}

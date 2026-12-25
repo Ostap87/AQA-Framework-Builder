@@ -32,7 +32,7 @@ import { buildGlobalJson } from './global-json.ts';
 import { buildPackagesProps, csPackagesOf } from './packages-props.ts';
 import { buildCsprojs, csReferencedPackages } from './csproj.ts';
 import { buildSlnx } from './solution.ts';
-import { csLayoutOf, csRouteOf } from './layout.ts';
+import { csLayoutOf, csRouteOf, csTestProjects } from './layout.ts';
 import type { CsLayout, CsProject } from './layout.ts';
 import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
@@ -222,6 +222,8 @@ export interface CsFacts extends CsLayout {
   cloudBrowsers: boolean;
   /** The values of CLOUD_BROWSER: the chosen farms. */
   clouds: string[];
+  /** The Allure results folders of the test projects (plan 10e): every test project writes its own. */
+  allureDirs: string[];
   /** The command-line tools of the README and the workflow (allure3, allurectl, trcli; plan 10e). */
   tools: ReportTools;
 }
@@ -459,6 +461,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     remotePlaywright: has['playwright'] === true && (has['playwright-server'] === true || cloudBrowsers),
     cloudBrowsers,
     clouds,
+    allureDirs: csTestProjects(layout).map((p) => `${p.dir}/bin/Debug/net${resolved.runtimeVersion}.0/allure-results`),
     tools: reportToolsOf(resolved),
   };
 }

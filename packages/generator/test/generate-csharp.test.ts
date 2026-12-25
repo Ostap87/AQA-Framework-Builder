@@ -7,7 +7,7 @@ import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { csBrowsersOf, generateCsharp } from '../src/csharp/generate-cs.ts';
 import { ASPNETCORE_SHARED_PACKAGES } from '../src/csharp/csproj.ts';
-import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
+import { CS_RESERVED_NAMES, csLayoutOf, csNameOf, csTestProjects } from '../src/csharp/layout.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
 import { generate } from '../src/generate.ts';
@@ -329,6 +329,8 @@ describe('runner attributes (R-C30)', () => {
       category: 'Category',
       docker: '[Category("Docker")]',
       cloud: '[Category("Cloud")]',
+      property: 'Property',
+      namedTest: 'TestCase(TestName = ',
       skip: 'Assert.Ignore',
       cancellationToken: 'TestContext.CurrentContext.CancellationToken',
     });
@@ -876,9 +878,66 @@ describe('reports, test management and snapshots (plan 10e)', () => {
       expect(workflow.includes('  tms-upload:'), name).toBe(step !== undefined);
       if (step !== undefined) expect(workflow, name).toContain(`- name: ${step}`);
     }
-    expect(text(gen(combo('cs-tms-allure-testops-single')), ci)).toContain('allurectl watch -- "$@"');
+    expect(text(gen(combo('cs-tms-allure-testops-single')), ci)).toContain('allurectl watch --results tests/CsTmsAllureTestopsSingle.Tests/bin/Debug/net10.0/allure-results -- "$@"');
     expect(text(gen(combo('cs-tms-qase-single')), ci)).toMatch(/QASE_MODE: .*'testops' \|\| 'off'/);
     expect(text(gen(combo('cs-tms-azure-test-plans-single')), 'README.md')).toContain('PublishTestResults@2');
+  });
+
+  it('names the property and the display name of a test the way each runner does (R-C302)', () => {
+    expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ property: 'Trait', namedTest: 'Fact(DisplayName = ' });
+    expect(runnerAttrsOf('xunit-v3', 2, 'other')).toMatchObject({ property: 'Trait', namedTest: 'RetryFact(3, DisplayName = ' });
+    expect(runnerAttrsOf('mstest', 2, 'other')).toMatchObject({ property: 'TestProperty', namedTest: 'TestMethod(DisplayName = ' });
+  });
+
+  it('sends results to ReportPortal with the logger of .runsettings in every xUnit v3 and MSTest project (R-C301)', () => {
+    for (const name of ['cs-reportportal-xunit-multi', 'cs-reportportal-mstest-single']) {
+      const tree = gen(combo(name));
+      const ids = packageVersions(text(tree, 'Directory.Packages.props')).map((p) => p.id);
+      expect(ids, name).toContain('ReportPortal.VSTest.TestLogger');
+      expect(ids, name).not.toContain('ReportPortal.NUnit');
+      expect(tree.has('Directory.Build.targets'), name).toBe(false);
+      const projects = csTestProjects(csLayoutOf(resolveCs(combo(name))));
+      expect(projects.length, name).toBe(name.endsWith('-multi') ? 2 : 1);
+      for (const { dir } of projects) {
+        expect(text(tree, `${dir}/.runsettings`), dir).toContain('<Logger friendlyName="ReportPortal" />');
+        expect(JSON.parse(text(tree, `${dir}/ReportPortal.json`)), dir).toMatchObject({ enabled: false, analytics: { enabled: false } });
+      }
+      expect([...tree.keys()].filter((p) => p.endsWith('/ReportPortal.json')).length, name).toBe(projects.length);
+    }
+    expect(text(gen(combo('cs-reportportal-single')), 'tests/CsReportportalSingle.Tests/.runsettings')).not.toContain('friendlyName="ReportPortal"');
+  });
+
+  it('reads the reports of every test project (R-C303)', () => {
+    const xray = text(gen(combo('cs-tms-xray-xunit-multi')), ci);
+    expect(xray).toContain('path: tests/*/TestResults/*.junit.xml');
+    expect(xray).toContain('for report in test-results/**/*.junit.xml; do');
+    const allure = gen(combo('cs-reportportal-nunit-multi'));
+    for (const area of ['Api', 'Web']) {
+      const dir = `tests/CsReportportalNunitMulti.${area}.Tests/bin/Debug/net10.0/allure-results`;
+      const exists = [...allure.keys()].some((p) => p.startsWith(`tests/CsReportportalNunitMulti.${area}.Tests/`));
+      expect(text(allure, ci).includes(`--results ${dir}`), area).toBe(exists);
+      expect(text(allure, 'README.md').includes(dir), area).toBe(exists);
+    }
+  });
+
+  it('refuses the reporters that do not work on VSTest or have no stable package for a runner (R-C300)', () => {
+    const conflictsOf = (id: string) =>
+      (catalog.options.find((o) => o.id === id)?.constraints ?? []).flatMap((c) => (c.type === 'conflictsWith' ? c.options : []));
+    const nunitOnly = [['reports', 'allure3'], ['tms', 'allure-testops'], ['tms', 'qase']] as const;
+    for (const runner of ['xunit-v3', 'mstest']) {
+      for (const [step, id] of nunitOnly) {
+        const base = combo('cs-tms-xray-mstest-single');
+        const selection = { ...base, choices: { ...base.choices, runner: [runner], [step]: [id] } };
+        expect(() => resolveCs(selection), `${runner} ${id}`).toThrow(new RegExp(`SELECTED_DISABLED\\([^)]*${id}`));
+        expect(conflictsOf(id), `${runner} ${id}`).toContain(runner);
+      }
+    }
+    const mstest = combo('cs-data-files-mstest-multi');
+    expect(() => resolveCs({ ...mstest, choices: { ...mstest.choices, assertions: ['snapshot'] } })).toThrow(/SELECTED_DISABLED\(snapshot\)/);
+    expect(conflictsOf('snapshot')).toEqual(['mstest']);
+    const ids = packageVersions(text(gen(combo('cs-data-files-xunit-single')), 'Directory.Packages.props')).map((p) => p.id);
+    expect(ids).toContain('Snapshooter.Xunit3');
+    expect(ids).not.toContain('Snapshooter.NUnit');
   });
 
   it('takes snapshots with Snapshooter, never with Verify (OSMF EULA, D-22)', () => {

@@ -45,6 +45,16 @@ constraints:
       en: Allure TestOps reads Allure results; select Allure Report (Allure.NUnit) on the Reports step.
       uk: Allure TestOps читає результати Allure; оберіть Allure Report (Allure.NUnit) на кроці Reports.
     fixStep: reports
+  - type: conflictsWith
+    options: [xunit-v3, mstest]
+    reason:
+      en: >-
+        Allure TestOps needs the results of Allure.NUnit, which works with NUnit only (Allure has no stable release for
+        xUnit v3, only previews, and no MSTest integration); choose NUnit.
+      uk: >-
+        Allure TestOps потребує результатів Allure.NUnit, який працює лише з NUnit (для xUnit v3 в Allure немає
+        стабільного релізу, лише preview, а інтеграції з MSTest немає); оберіть NUnit.
+    fixStep: runner
 depth: wired
 module: root
 versions:
@@ -53,7 +63,7 @@ versions:
     artifacts: []
 # No template of its own: the allurectl steps are in the GitHub Actions workflow (has.allureTestops) and the README.
 templates: []
-verifiedAt: "2026-12-22"
+verifiedAt: "2026-12-25"
 sourceUrls:
   - https://github.com/allure-framework/allurectl/releases
   - https://docs.qameta.io/allure-testops/ecosystem/allurectl/

@@ -3,34 +3,34 @@ step: tms
 name: TestRail
 summary:
   en: >-
-    Sends the JUnit XML report of every run to TestRail with its free command-line tool trcli. The NUnit attribute
-    [Property("test_id", "C1")] links a test to its TestRail case. The project gets no extra dependency, and with GitHub
-    Actions the workflow uploads the report of the nightly and manual runs (never of a pull request) once the
-    TESTRAIL_API_KEY secret exists.
+    Sends the JUnit XML report of every run to TestRail with its free command-line tool trcli. The attribute
+    [Property("test_id", "C1")] of NUnit ([Trait] in xUnit v3, [TestProperty] in MSTest) links a test to its TestRail
+    case. The project gets no extra dependency, and with GitHub Actions the workflow uploads the report of the nightly
+    and manual runs (never of a pull request) once the TESTRAIL_API_KEY secret exists.
   uk: >-
-    Надсилає звіт JUnit XML кожного запуску в TestRail безкоштовним інструментом командного рядка trcli. Атрибут NUnit
-    [Property("test_id", "C1")] пов'язує тест із його кейсом у TestRail. Проєкт не отримує додаткових залежностей, а з
-    GitHub Actions workflow завантажує звіт нічних і ручних запусків (ніколи — pull request), щойно з'явиться секрет
-    TESTRAIL_API_KEY.
+    Надсилає звіт JUnit XML кожного запуску в TestRail безкоштовним інструментом командного рядка trcli. Атрибут
+    [Property("test_id", "C1")] з NUnit ([Trait] в xUnit v3, [TestProperty] в MSTest) пов'язує тест із його кейсом у
+    TestRail. Проєкт не отримує додаткових залежностей, а з GitHub Actions workflow завантажує звіт нічних і ручних
+    запусків (ніколи — pull request), щойно з'явиться секрет TESTRAIL_API_KEY.
 details:
   en: >-
-    Why chosen: TestRail is a widely used standalone test management tool (cloud or on-premises). Its CLI trcli (MPL-2.0)
-    adds a test run from a JUnit report; with --case-matcher property it matches a result to a case by the property
-    test_id of the test case. JunitXml.TestLogger writes the NUnit [Property] attributes of a test into its test case,
-    so [Property("test_id", "C1")] is the whole link. The README shows the trcli command (pipx run, so nothing is
-    installed in the project), and the GitHub Actions workflow runs it in a separate job after the nightly and manual
-    runs (never for a pull request); trcli reads the server, user, project and key from the TR_CLI_* variables, so the
-    key is never on its command line. Pricing: TestRail is paid per user. When not: your team keeps its test cases in
-    Jira (Xray, Zephyr Scale) or in another tool.
+    Why chosen: TestRail is a widely used standalone test management tool (cloud or on-premises). Its CLI trcli
+    (MPL-2.0) adds a test run from a JUnit report; with --case-matcher property it matches a result to a case by the
+    property test_id of the test case. JunitXml.TestLogger writes the [Property] (NUnit), [Trait] (xUnit v3) or
+    [TestProperty] (MSTest) attributes of a test into its test case, so [Property("test_id", "C1")] is the whole link.
+    The README shows the trcli command (pipx run, so nothing is installed in the project), and the GitHub Actions
+    workflow runs it in a separate job after the nightly and manual runs (never for a pull request); trcli reads the
+    server, user, project and key from the TR_CLI_* variables, so the key is never on its command line. Pricing:
+    TestRail is paid per user. When not: your team keeps its test cases in Jira (Xray, Zephyr Scale) or in another tool.
   uk: >-
     Чому обирають: TestRail — поширений окремий інструмент керування тестами (хмара або власне розгортання). Його CLI
     trcli (MPL-2.0) додає тестовий прогін зі звіту JUnit; з --case-matcher property він зіставляє результат із кейсом за
-    властивістю test_id тест-кейсу. JunitXml.TestLogger записує атрибути NUnit [Property] тесту в його тест-кейс, тож
-    [Property("test_id", "C1")] — увесь зв'язок. README показує команду trcli (через pipx run, тож у проєкт нічого не
-    встановлюється), а workflow GitHub Actions запускає її в окремому job після нічних і ручних запусків (ніколи — для
-    pull request); trcli читає сервер, користувача, проєкт і ключ зі змінних TR_CLI_*, тож ключ ніколи не потрапляє в
-    його командний рядок. Ціна: TestRail платний за користувача. Коли не підходить: команда тримає тест-кейси в Jira
-    (Xray, Zephyr Scale) або в іншому інструменті.
+    властивістю test_id тест-кейсу. JunitXml.TestLogger записує атрибути [Property] (NUnit), [Trait] (xUnit v3) чи
+    [TestProperty] (MSTest) тесту в його тест-кейс, тож [Property("test_id", "C1")] — увесь зв'язок. README показує
+    команду trcli (через pipx run, тож у проєкт нічого не встановлюється), а workflow GitHub Actions запускає її в
+    окремому job після нічних і ручних запусків (ніколи — для pull request); trcli читає сервер, користувача, проєкт і
+    ключ зі змінних TR_CLI_*, тож ключ ніколи не потрапляє в його командний рядок. Ціна: TestRail платний за
+    користувача. Коли не підходить: команда тримає тест-кейси в Jira (Xray, Zephyr Scale) або в іншому інструменті.
 status: active
 pricing:
   model: paid
@@ -49,7 +49,7 @@ versions:
     version: 1.16.1
     artifacts: []
 templates: []
-verifiedAt: "2026-12-22"
+verifiedAt: "2026-12-25"
 sourceUrls:
   - https://pypi.org/project/trcli/
   - https://github.com/gurock/trcli

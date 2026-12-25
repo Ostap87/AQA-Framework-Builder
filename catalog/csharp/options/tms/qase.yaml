@@ -40,6 +40,17 @@ license:
   note:
     en: Licence of the reporter library; the Qase service itself is proprietary.
     uk: Ліцензія бібліотеки-репортера; сам сервіс Qase пропрієтарний.
+constraints:
+  - type: conflictsWith
+    options: [xunit-v3, mstest]
+    reason:
+      en: >-
+        The Qase reporters for xUnit v3 and MSTest need Microsoft Testing Platform; this project runs dotnet test on
+        VSTest, where they report nothing. Choose NUnit.
+      uk: >-
+        Репортери Qase для xUnit v3 і MSTest потребують Microsoft Testing Platform; цей проєкт запускає dotnet test на
+        VSTest, де вони нічого не надсилають. Оберіть NUnit.
+    fixStep: runner
 depth: wired
 module: root
 versions:
@@ -50,10 +61,12 @@ versions:
       - id: Qase.NUnit.Reporter
         version: 2.5.1
 templates: []
-verifiedAt: "2026-12-22"
+verifiedAt: "2026-12-25"
 sourceUrls:
   - https://www.nuget.org/packages/Qase.NUnit.Reporter/2.5.1
   - https://github.com/qase-tms/qase-csharp/tree/main/Qase.NUnit.Reporter
+  - https://github.com/qase-tms/qase-csharp/tree/main/Qase.XUnit.v3.Reporter
+  - https://github.com/qase-tms/qase-csharp/tree/main/Qase.MSTest.Reporter
   - https://qase.io/pricing
 docsUrl: https://github.com/qase-tms/qase-csharp/tree/main/Qase.NUnit.Reporter
 githubRepo: qase-tms/qase-csharp

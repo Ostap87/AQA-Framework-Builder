@@ -1,8 +1,8 @@
 {{#if (and has.xray project.includeExamples)}}
 {{#if has.allure}}
 using Allure.NUnit;
-{{/if}}
 
+{{/if}}
 namespace {{cs.name}}.Tests.Tms;
 
 /// <summary>
@@ -12,18 +12,33 @@ namespace {{cs.name}}.Tests.Tms;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class XrayLinkTests
 {
-    [Test]
+{{#if cs.attrs.contextProperty}}
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-    [Category("Smoke")]
-    [Property("test_key", "PROJ-1")]
-    [Property("requirements", "PROJ-7")]
+    {{{cs.attrs.smoke}}}
+    [{{cs.attrs.property}}("test_key", "PROJ-1")]
+    [{{cs.attrs.property}}("requirements", "PROJ-7")]
     public void IsLinkedToItsXrayTestAndRequirement()
     {
+{{#if cs.xunit}}
+        var traits = TestContext.Current.Test!.Traits;
+
+        Assert.Equal(["PROJ-1"], traits["test_key"]);
+        Assert.Equal(["PROJ-7"], traits["requirements"]);
+{{else if cs.mstest}}
+        Assert.AreEqual("PROJ-1", TestContext.Properties["test_key"]);
+        Assert.AreEqual("PROJ-7", TestContext.Properties["requirements"]);
+{{else}}
         var properties = TestContext.CurrentContext.Test.Properties;
 
         using (Assert.EnterMultipleScope())
@@ -31,6 +46,7 @@ public sealed class XrayLinkTests
             Assert.That(properties.Get("test_key"), Is.EqualTo("PROJ-1"));
             Assert.That(properties.Get("requirements"), Is.EqualTo("PROJ-7"));
         }
+{{/if}}
     }
 }
 {{/if}}

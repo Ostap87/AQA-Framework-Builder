@@ -1,4 +1,4 @@
-{{#if has.reportportal}}
+{{#if (and has.reportportal cs.nunit)}}
 <Project>
   <!--
     ReportPortal.NUnit: NUnit Engine 3.22+ (NUnit3TestAdapter 6) no longer reads the .addins file of the package, so

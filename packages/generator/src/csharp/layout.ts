@@ -148,7 +148,7 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'VaultSecretStore', 'VaultServiceTimeout', 'VaultSettings', 'VaultSharp', 'Version', 'ViewportSize', 'Wait',
   'WebApplication', 'WebApplicationOptions', 'WebDriver', 'WebDriverException', 'WebDriverWait', 'WebSocketCloseStatus',
   'WebSocketError', 'WebSocketException', 'WebSocketMessageType', 'WebSocketState', 'WebUtility', 'WireMock',
-  'WireMockServer', 'Workers', 'XAttribute', 'XDocument', 'XElement', 'XmlConvert', 'XNamespace', 'Xunit', 'YamlDotNet',
+  'WireMockServer', 'Workers', 'XAttribute', 'XDocument', 'XElement', 'XmlConvert', 'XNamespace', 'Xunit', 'Xunit3', 'YamlDotNet',
   'YamlTestData',
 ]);
 
@@ -211,10 +211,10 @@ export function csLayoutOf(resolved: ResolvedProject): CsLayout {
 export const csTestProjects = (layout: CsLayout): CsProject[] => layout.projects.filter((p) => p.role !== 'framework');
 
 /**
- * The files every test project gets its own copy of with `multi`: the run settings, the Allure settings, the MSTest
- * assembly settings and the hooks around the run.
+ * The files every test project gets its own copy of with `multi`: the run settings, the Allure and ReportPortal settings, the
+ * MSTest assembly settings and the hooks around the run.
  */
-const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'MSTestSettings.cs', 'Support/TestRunHooks.cs']);
+const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'ReportPortal.json', 'MSTestSettings.cs', 'Support/TestRunHooks.cs']);
 
 /**
  * The project folders a file of the test project templates (`rel`: its path under `{{tests}}`) goes to: always the test

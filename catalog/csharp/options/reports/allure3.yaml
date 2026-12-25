@@ -39,6 +39,16 @@ constraints:
       en: Allure Report 3 builds the report from the results of Allure.NUnit; select Allure Report (Allure.NUnit) as well.
       uk: Allure Report 3 будує звіт з результатів Allure.NUnit; оберіть також Allure Report (Allure.NUnit).
     fixStep: reports
+  - type: conflictsWith
+    options: [xunit-v3, mstest]
+    reason:
+      en: >-
+        Allure Report 3 needs the results of Allure.NUnit, which works with NUnit only (Allure has no stable release for
+        xUnit v3, only previews, and no MSTest integration); choose NUnit.
+      uk: >-
+        Allure Report 3 потребує результатів Allure.NUnit, який працює лише з NUnit (для xUnit v3 в Allure немає
+        стабільного релізу, лише preview, а інтеграції з MSTest немає); оберіть NUnit.
+    fixStep: runner
 depth: wired
 module: root
 versions:
@@ -47,7 +57,7 @@ versions:
     artifacts: []
 # No template folder of its own: the README commands of templates/csharp/core change (has.allure3).
 templates: []
-verifiedAt: "2026-12-22"
+verifiedAt: "2026-12-25"
 sourceUrls:
   - https://registry.npmjs.org/allure
   - https://allurereport.org/docs/v3/migrate/

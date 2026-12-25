@@ -19,7 +19,7 @@ export function dotnetExitProblem(outcome: { code?: number | null; error?: unkno
  * Why the ReportPortal load check of a smoke run with RP_ENABLED=true and no RP_SERVER_URL failed, or undefined; `log` is
  * the output of that run.
  */
-export function reportPortalLoadProblem(outcome: { code?: number | null; error?: unknown }, log: string): string | undefined;
+export function reportPortalLoadProblem(outcome: { code?: number | null; error?: unknown }, log: string, runner?: string): string | undefined;
 /** The `*.junit.xml` files of a results directory, sorted; none when it is missing. */
 export function junitReportsIn(dir: string, list?: (dir: string) => string[]): string[];
 /** The executed tests of a run, summed over its JUnit reports (their texts); throws on a malformed report. */

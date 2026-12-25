@@ -71,6 +71,13 @@ export interface CsRunnerAttrs {
   docker: string;
   /** The attribute of the tests that need a cloud account (category `Cloud`). */
   cloud: string;
+  /**
+   * The attribute name of a name-value property of a test (plan 10e): `Property`, `Trait` or `TestProperty`. The JUnit logger
+   * writes it as a property of the test case, which Xray (test_key) and trcli (test_id) read.
+   */
+  property: string;
+  /** A test attribute up to the name it gives the test, e.g. `Fact(DisplayName = `: the template adds `"name")`. */
+  namedTest: string;
   /** The call that skips the running test with a reason (`Assert.Ignore`, `Assert.Skip`, `Assert.Inconclusive`). */
   skip: string;
   /**
@@ -114,6 +121,8 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         category: 'Category',
         docker: '[Category("Docker")]',
         cloud: '[Category("Cloud")]',
+        property: 'Property',
+        namedTest: 'TestCase(TestName = ',
         skip: 'Assert.Ignore',
         cancellationToken: 'TestContext.CurrentContext.CancellationToken',
       };
@@ -132,6 +141,8 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         category: 'Category',
         docker: '[Trait("Category", "Docker")]',
         cloud: '[Trait("Category", "Cloud")]',
+        property: 'Trait',
+        namedTest: retries === 0 ? 'Fact(DisplayName = ' : `RetryFact(${retries + 1}, DisplayName = `,
         skip: 'Assert.Skip',
         cancellationToken: 'TestContext.Current.CancellationToken',
       };
@@ -149,6 +160,8 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         category: 'TestCategory',
         docker: '[TestCategory("Docker")]',
         cloud: '[TestCategory("Cloud")]',
+        property: 'TestProperty',
+        namedTest: 'TestMethod(DisplayName = ',
         skip: 'Assert.Inconclusive',
         cancellationToken: 'TestContext.CancellationToken',
       };

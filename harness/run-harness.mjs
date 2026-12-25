@@ -1597,9 +1597,9 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     const logStart = statSync(logPath).size;
     const loaded = await runLogged(sdk.dotnet, args, { cwd: projectDir, env: rpEnv }, logPath);
     const rpLog = readFileSync(logPath).subarray(logStart).toString('utf8');
-    const rpProblem = reportPortalLoadProblem(loaded, rpLog);
+    const rpProblem = reportPortalLoadProblem(loaded, rpLog, selection.choices.runner[0]);
     if (rpProblem) return fail(rpProblem);
-    counts.push('ReportPortal extension loads');
+    counts.push('ReportPortal loads');
   }
   const downloads = csharpBrowserRuns(selection.choices);
   if (downloads.length > 0 && selenium) {

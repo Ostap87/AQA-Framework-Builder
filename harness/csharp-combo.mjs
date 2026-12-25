@@ -82,16 +82,25 @@ export function dotnetExitProblem(outcome, run) {
 }
 
 /**
- * Why the ReportPortal load check failed, or undefined (plan 10e, R-C26). A smoke run with RP_ENABLED=true and no
- * RP_SERVER_URL must stop because the extension's listener cannot build its client: exit code 1 (VSTest reports the
- * failed run) or -1 (an aborted test host, 4294967295 on Windows), and `log` (that run's output) names the missing
- * Server:Url from ReportPortalListener. Any other outcome (a pass, a time-out, a build or test failure) is a problem.
+ * Why the ReportPortal load check failed, or undefined (plan 10e, R-C26). `log` is the output of a smoke run with
+ * RP_ENABLED=true and no RP_SERVER_URL, which must name the missing Server:Url:
+ * - `nunit` (ReportPortal.NUnit): the run must stop because ReportPortalListener cannot build its client, with exit code
+ *   1 (VSTest reports the failed run) or -1 (an aborted test host, 4294967295 on Windows).
+ * - the other runners (ReportPortal.VSTest.TestLogger, R-C301): VSTest catches the error of the logger, so the run must
+ *   pass, and the logger must have printed it.
+ * Any other outcome (a time-out, a build or test failure, no message) is a problem.
  */
-export function reportPortalLoadProblem(outcome, log) {
+export function reportPortalLoadProblem(outcome, log, runner = 'nunit') {
   if (outcome.error) return `the run with RP_ENABLED=true did not finish: ${outcome.error instanceof Error ? outcome.error.message : outcome.error}`;
+  const noServerUrl = /Property 'Server:Url' not found/.test(log);
+  if (runner !== 'nunit') {
+    if (outcome.code !== 0) return `the run with RP_ENABLED=true and no RP_SERVER_URL failed with exit code ${outcome.code}: the logger must not fail the tests`;
+    if (!noServerUrl || !/ReportPortalLogger/.test(log)) return 'ReportPortal.VSTest.TestLogger did not load: the smoke run with RP_ENABLED=true and no RP_SERVER_URL printed no Server:Url error';
+    return undefined;
+  }
   if (outcome.code === 0) return 'ReportPortal.NUnit did not load: the smoke run with RP_ENABLED=true and no RP_SERVER_URL passed';
   const code = outcome.code === 4294967295 ? -1 : outcome.code;
-  const missingUrl = /Property 'Server:Url' not found/.test(log) && /ReportPortalListener/.test(log);
+  const missingUrl = noServerUrl && /ReportPortalListener/.test(log);
   if (![1, -1].includes(code) || !missingUrl) {
     return `the run with RP_ENABLED=true and no RP_SERVER_URL failed with exit code ${code} but not because ReportPortalListener found no Server:Url`;
   }

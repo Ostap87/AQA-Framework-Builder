@@ -1,0 +1,73 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Data Files Xunit Single",
+    "artifactId": "cs-data-files-xunit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdatafilesxunitsingle",
+    "version": "0.1.0",
+    "description": "AutoFixture, CSV, YAML, Excel, dependency injection, NLog, Shouldly and Snapshooter.Xunit3 with xUnit v3 and Azure Test Plans",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [
+      "shouldly",
+      "snapshot"
+    ],
+    "data": [
+      "autofixture",
+      "data-csv",
+      "data-yaml",
+      "data-excel"
+    ],
+    "config": [
+      "ms-configuration",
+      "ms-di"
+    ],
+    "logging": [
+      "nlog"
+    ],
+    "reports": [],
+    "tms": [
+      "azure-test-plans"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 3,
+    "fullTestsMax": 3,
+    "fullRunExceedsSmoke": true
+  }
+}

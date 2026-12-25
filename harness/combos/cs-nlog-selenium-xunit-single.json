@@ -1,0 +1,73 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Nlog Selenium Xunit Single",
+    "artifactId": "cs-nlog-selenium-xunit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csnlogseleniumxunitsingle",
+    "version": "0.1.0",
+    "description": "Selenium steps logged with NLog, dependency injection and ReportPortal with xUnit v3",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [
+      "edge"
+    ],
+    "api": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration",
+      "ms-di"
+    ],
+    "logging": [
+      "nlog"
+    ],
+    "reports": [
+      "reportportal"
+    ],
+    "tms": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 3,
+    "fullTestsMax": 3,
+    "fullRunExceedsSmoke": true
+  }
+}

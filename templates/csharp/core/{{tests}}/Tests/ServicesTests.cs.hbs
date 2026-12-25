@@ -15,10 +15,12 @@ namespace {{cs.name}}.Tests;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class ServicesTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -28,12 +30,16 @@ public sealed class ServicesTests
 
 {{#if has.awesomeAssertions}}
         settings.Should().BeSameAs(TestSettings.Current);
+{{else if cs.xunit}}
+        Assert.Same(TestSettings.Current, settings);
+{{else if cs.mstest}}
+        Assert.AreSame(TestSettings.Current, settings);
 {{else}}
         Assert.That(settings, Is.SameAs(TestSettings.Current));
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -44,6 +50,10 @@ public sealed class ServicesTests
 
 {{#if has.awesomeAssertions}}
         second.Should().NotBeSameAs(first);
+{{else if cs.xunit}}
+        Assert.NotSame(first, second);
+{{else if cs.mstest}}
+        Assert.AreNotSame(first, second);
 {{else}}
         Assert.That(second, Is.Not.SameAs(first));
 {{/if}}
