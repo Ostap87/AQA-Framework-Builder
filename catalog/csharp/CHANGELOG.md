@@ -12,6 +12,53 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.5 - 2026-12-25
+
+Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), hardware clients (Modbus, MQTT, OPC UA, SCPI, serial, SNMP), non-functional checks (axe-core for Playwright and Selenium, visual comparison, k6, ZAP, Toxiproxy, NuGet audit), analyzers, SonarQube, Renovate, Object Mother and Loadable Component, for every runner and both layouts (plan 10f). _(plan 10f)_
+
+- The tests that need a server or a tool start it in Docker and carry the Docker category: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them, and in GitHub Actions the docker job does with the variable RUN_DOCKER_TESTS.
+- The type names of the new options are reserved: a project whose artifact id equals one of them, such as users, messenger or load-tests, now gets the suffix Framework in its namespace, solution and folders (UsersFramework). Projects you already generated do not change; choose another id to avoid the suffix in a new one.
+- With StyleCop and Roslynator, .editorconfig switches off the rules that disagree with the code style of the generated project; the reasons stand next to them. Renovate cannot be chosen together with Dependabot, which is on by default.
+
+### Added
+
+- Wizard step `hardware`.
+- Wizard step `nonfunctional`.
+- **AngleSharp** (`anglesharp`), step `utilities`: 1.11.4.
+- **AWS SDK for .NET (S3)** (`aws-sdk`), step `utilities`: 4.1.100.2.
+- **axe-core for Playwright** (`axe-playwright`), step `nonfunctional`: 4.14.0.
+- **axe-core for Selenium** (`axe-selenium`), step `nonfunctional`: 4.14.0.
+- **Azure SDK for .NET (Blob Storage)** (`azure-sdk`), step `utilities`: 12.30.2.
+- **Bouncy Castle** (`bouncy-castle`), step `utilities`: 2.7.0.
+- **Google Cloud Storage** (`google-cloud`), step `utilities`: 5.1.0.
+- **JSON Web Tokens** (`jwt`), step `utilities`: 8.26.0.
+- **Grafana k6** (`k6`), step `nonfunctional`: 2.4.0.
+- **Loadable Component** (`loadable-component`), step `patterns`: n/a.
+- **MailKit** (`mailkit`), step `utilities`: 5.2.0.
+- **Mailpit** (`mailpit`), step `utilities`: 1.35.1.
+- **Mapster** (`mapster`), step `utilities`: 10.0.16.
+- **MinIO client** (`minio`), step `utilities`: 7.0.0.
+- **NModbus** (`modbus`), step `hardware`: 3.0.83.
+- **MQTTnet** (`mqtt`), step `hardware`: 5.2.0.1603.
+- **.NET analyzers (NuGet)** (`net-analyzers`), step `quality`: 11.0.101.
+- **NSubstitute** (`nsubstitute`), step `utilities`: 6.2.0.
+- **NuGetAudit** (`nuget-audit`), step `nonfunctional`: n/a.
+- **Object Mother** (`object-mother`), step `patterns`: n/a.
+- **OPC UA .NET Standard** (`opcua`), step `hardware`: 2.0.4.
+- **PdfPig** (`pdfpig`), step `utilities`: 0.1.16.
+- **Renovate** (`renovate`), step `quality`: n/a.
+- **Roslynator** (`roslynator`), step `quality`: 5.1.0.
+- **SCPI over TCP (generated)** (`scpi-socket`), step `hardware`: n/a.
+- **System.IO.Ports** (`serial`), step `hardware`: 11.0.1.
+- **#SNMP (SharpSnmpLib)** (`snmp`), step `hardware`: 12.5.11.
+- **SonarQube (Cloud or Server)** (`sonar`), step `quality`: 12.2.0.
+- **SSH.NET** (`ssh-net`), step `utilities`: 2026.0.1.
+- **StyleCop.Analyzers** (`stylecop`), step `quality`: 1.3.180.
+- **FakeTimeProvider** (`time-provider-testing`), step `utilities`: 11.1.0.
+- **Toxiproxy** (`toxiproxy`), step `nonfunctional`: 2.13.0.
+- **Visual comparison (Magick.NET)** (`visual-comparator`), step `nonfunctional`: 15.1.2.
+- **ZAP baseline scan** (`zap`), step `nonfunctional`: 2.17.1.
+
 ## 2026.12.4 - 2026-12-24
 
 API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly and eleven protocols (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, HLS/DASH manifests, FHIR) for every runner and both layouts (plan 10c). _(plan 10c)_
