@@ -4,7 +4,7 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
-  - catalogVersion: 2026.12.15
+  - catalogVersion: 2026.12.16
     date: 2026-12-25
     source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z"
     summary:
@@ -12,7 +12,7 @@ entries:
       uk: "Згенеровані CI: завдання gitleaks `secrets` має ліміт часу 10 хвилин у кожній CI-системі, а кожне завдання GitHub Actions тепер має ліміт часу. Нічний запуск Jenkins збирає лише `main`. Завдання тестів GitHub Actions пише в підсумок запуску кількості JUnit і до 30 впалих тестів. GitHub Actions і Azure Pipelines працюють на `ubuntu-24.04` замість `ubuntu-latest`. Файли CODEOWNERS для GitHub, GitLab і Bitbucket охоплюють також кореневі файли CI і `.gitleaks.toml`. Sonar позначено як обмежувальний: його аналізатори мають ліцензію Sonar Source-Available License v1.0, не схвалену OSI. Цей випуск також фіксує попередні зміни, які не мали запису: посилений auth-клієнт, порти Testcontainers лише на 127.0.0.1, `.env.<ENV>` у контейнері тестів і два набори опцій, які не можна було згенерувати."
     notes:
       - en: "Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the non-functional job gets 60 minutes and all other jobs 30."
-        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions завдання нефункціональних тестів має 60 хвилин, а кожне інше — 30."
+        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions завдання нефункціональних тестів має 60 хвилин, а решта завдань — по 30."
       - en: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly."
         uk: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. Multibranch Pipeline більше не запускає нічний набір на кожній гілці й pull request; таймер `main` він реєструє після першої збірки `main`, а Pipeline from SCM (без BRANCH_NAME) і далі збирає щоночі."
       - en: 'The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.'
@@ -147,6 +147,24 @@ entries:
             output: true
           - id: toxiproxy
             name: Toxiproxy (Testcontainers)
+            output: true
+  - catalogVersion: 2026.12.15
+    date: 2026-12-25
+    source: Containers and Docker tests (w4)
+    summary:
+      en: The test container can run as any user, so its reports in mounted folders belong to you on a Linux host.
+      uk: Контейнер із тестами може працювати від будь-якого користувача, тож на Linux звіти у змонтованих теках належать вам.
+    notes:
+      - en: The README shows the command with --user "$(id -u):$(id -g)" -e HOME=/tmp, also for rootless Podman.
+        uk: README наводить команду з --user "$(id -u):$(id -g)" -e HOME=/tmp, також для rootless Podman.
+    changes:
+      options:
+        changed:
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: podman
+            name: Podman
             output: true
   - catalogVersion: 2026.12.14
     date: 2026-12-25

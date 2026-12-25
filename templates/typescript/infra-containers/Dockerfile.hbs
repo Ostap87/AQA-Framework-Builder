@@ -8,16 +8,25 @@ FROM node:{{#if (eq runtimeVersion 22)}}22.24.0{{else if (eq runtimeVersion 26)}
 FROM mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}}-noble
 COPY --from=node /usr/local/ /usr/local/
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-WORKDIR /tests
-COPY . .
 {{#if pm.setup}}
 # {{pm.title}} through Corepack, at the version of the packageManager field of package.json. The yarn links of the
-# Node.js image point into its /opt, which is not copied; Corepack installs its own.
-RUN rm -f /usr/local/bin/yarn /usr/local/bin/yarnpkg
+# Node.js image point into its /opt, which is not copied; Corepack installs its own. Its folder is for every user.
+ENV COREPACK_HOME=/opt/corepack
+RUN rm -f /usr/local/bin/yarn /usr/local/bin/yarnpkg && install -d -o pwuser -g pwuser /opt/corepack
+RUN {{pm.setup}}
 {{/if}}
-RUN {{pm.installCi}}
+# The tests run as the image's unprivileged pwuser, who owns /tests.
+RUN install -d -o pwuser -g pwuser /tests
+WORKDIR /tests
+USER pwuser
+COPY --chown=pwuser:pwuser . .
+RUN {{pm.installOnly}}
+# Any user can write the reports: with a folder of a Linux host mounted, run the container as yourself (README).
+RUN chmod a+rwx /tests
 {{#if browsers.edge}}
-# Microsoft Edge is not part of the Playwright image.
+# Microsoft Edge is not part of the Playwright image; its installer needs root.
+USER root
 RUN {{pm.exec}} playwright install msedge
+USER pwuser
 {{/if}}
 CMD {{pm.run}} test:smoke

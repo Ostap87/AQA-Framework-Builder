@@ -21,6 +21,8 @@ import org.testng.ITestResult;
 {{else}}
 import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.LifecycleMethodExecutionExceptionHandler;
+import org.opentest4j.TestAbortedException;
 {{/if}}
 
 /**
@@ -31,9 +33,13 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  * suppressed exception; it never replaces the test failure.
 {{#if has.testng}}
  * A method listener runs right after the test method, before {@code @AfterMethod} quits the browser.
+ * A test that TestNG skips because {@code @BeforeMethod} failed arrives here with that failure while the
+ * browser is still open, so it leaves its evidence too. A failed {@code @AfterMethod} leaves it under its own name.
 {{else}}
  * It runs after the test method and before {@code @AfterEach}, while the browser is still open, and it also sees a
  * failure that a retry extension turned into an aborted test.
+ * A failure of {@code @BeforeEach} or {@code @AfterEach} while the browser is open is covered too: JUnit runs no test
+ * execution callback for it, so it arrives through the lifecycle exception handler, which always rethrows it.
 {{/if}}
  */
 {{#if has.testng}}
@@ -42,13 +48,14 @@ public class ScreenshotOnFailure implements IInvokedMethodListener {
     @Override
     public void afterInvocation(IInvokedMethod method, ITestResult result) {
         Throwable failure = result.getThrowable();
-        if (!method.isTestMethod() || failure == null) {
+        boolean covered = method.isTestMethod() || method.getTestMethod().isAfterMethodConfiguration();
+        if (!covered || failure == null) {
             return;
         }
         collect(result.getTestClass().getRealClass().getSimpleName() + "." + result.getMethod().getMethodName(), failure);
     }
 {{else}}
-public class ScreenshotOnFailure implements AfterTestExecutionCallback {
+public class ScreenshotOnFailure implements AfterTestExecutionCallback, LifecycleMethodExecutionExceptionHandler {
 
     @Override
     public void afterTestExecution(ExtensionContext context) {
@@ -56,7 +63,29 @@ public class ScreenshotOnFailure implements AfterTestExecutionCallback {
         if (failure == null) {
             return;
         }
-        collect(context.getRequiredTestClass().getSimpleName() + "." + context.getRequiredTestMethod().getName(), failure);
+        collect(testName(context), failure);
+    }
+
+    @Override
+    public void handleBeforeEachMethodExecutionException(ExtensionContext context, Throwable failure) throws Throwable {
+        // A failed assumption skips the test: that is no failure to document.
+        if (!(failure instanceof TestAbortedException)) {
+            collect(testName(context), failure);
+        }
+        throw failure;
+    }
+
+    @Override
+    public void handleAfterEachMethodExecutionException(ExtensionContext context, Throwable failure) throws Throwable {
+        // A test that had already failed has its evidence.
+        if (context.getExecutionException().isEmpty()) {
+            collect(testName(context), failure);
+        }
+        throw failure;
+    }
+
+    private static String testName(ExtensionContext context) {
+        return context.getRequiredTestClass().getSimpleName() + "." + context.getRequiredTestMethod().getName();
     }
 {{/if}}
 

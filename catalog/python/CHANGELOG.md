@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.15 - 2026-12-25
+## 2026.12.16 - 2026-12-25
 
 Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: a hardened auth client, Testcontainers ports on 127.0.0.1 only, `.env.<ENV>` in the tests container, and two option sets that could not be generated. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z)_
 
@@ -68,6 +68,17 @@ Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI sy
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
 - **Testcontainers** (`testcontainers`): generated output changed (see the notes).
 - **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
+## 2026.12.15 - 2026-12-25
+
+The test container can run as any user, so its reports in mounted folders belong to you on a Linux host. _(Containers and Docker tests (w4))_
+
+- The README shows the command with --user "$(id -u):$(id -g)" -e HOME=/tmp, also for rootless Podman.
+
+### Changed
+
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
 
 ## 2026.12.14 - 2026-12-25
 
