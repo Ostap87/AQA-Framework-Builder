@@ -1,13 +1,20 @@
 import { evaluate, validateSelection } from '@fb/engine';
-import type { Catalog, Option, OptionId, Selection } from '@fb/engine';
+import type { Catalog, Option, OptionId, Selection, SelectionIssue } from '@fb/engine';
 
 const chosenInStep = (selection: Selection, option: Option): readonly OptionId[] => selection.choices[option.step] ?? [];
+
+/** Whether `id` declares a conflict with `other`. */
+const excludes = (catalog: Catalog, id: OptionId, other: OptionId): boolean =>
+  (catalog.options.find((o) => o.id === id)?.constraints ?? []).some((c) => c.type === 'conflictsWith' && c.options.includes(other));
 
 /** The chosen options of the option's own step that it conflicts with. */
 function conflicting(selection: Selection, option: Option): OptionId[] {
   const against = new Set((option.constraints ?? []).flatMap((c) => (c.type === 'conflictsWith' ? c.options : [])));
   return chosenInStep(selection, option).filter((id) => against.has(id));
 }
+
+/** Tells the problems of two selections apart. */
+const issueKey = ({ code, stepId, optionId, field }: SelectionIssue) => [code, stepId, optionId, field].join('|');
 
 /** `selection` with `add` in place of `remove` in one step. */
 export function withReplaced(selection: Selection, stepId: string, remove: readonly OptionId[], add: OptionId): Selection {
@@ -17,8 +24,9 @@ export function withReplaced(selection: Selection, stepId: string, remove: reado
 
 /**
  * What to take out so that the unavailable option `optionId` can be chosen (plan w1, R-U206): the chosen options of the
- * same step it conflicts with, and those of the step that only work with them. `null` when that does not help: nothing
- * conflicts, something is missing, or the cause is in another step.
+ * same step it conflicts with, those of the step that conflict with it (a catalog may say so on one side only), and those
+ * that only work with a replaced one. `null` when that does not help: nothing conflicts, something is missing, the cause
+ * is in another step, or the selection would get a new problem.
  */
 export function replacementFor(catalog: Catalog, selection: Selection, optionId: OptionId): OptionId[] | null {
   const option = catalog.options.find((o) => o.id === optionId);
@@ -31,10 +39,11 @@ export function replacementFor(catalog: Catalog, selection: Selection, optionId:
     const states = evaluate(catalog, next);
     if (states[optionId]?.state !== 'enabled') return null;
     const orphans = (next.choices[option.step] ?? []).filter(
-      (id) => id !== optionId && states[id]?.state === 'disabled' && before[id]?.state === 'enabled',
+      (id) => id !== optionId && states[id]?.state === 'disabled' && (before[id]?.state === 'enabled' || excludes(catalog, id, optionId)),
     );
     if (orphans.length === 0) {
-      return validateSelection(catalog, next).length <= validateSelection(catalog, selection).length ? remove : null;
+      const known = new Set(validateSelection(catalog, selection).map(issueKey));
+      return validateSelection(catalog, next).every((issue) => known.has(issueKey(issue))) ? remove : null;
     }
     remove.push(...orphans);
   }

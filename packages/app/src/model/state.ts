@@ -108,12 +108,12 @@ export function canonicalJson(value: unknown): string {
 
 /**
  * Whether `selection` differs from `catalog`'s defaults in what a language switch would leave behind: structure,
- * choices, module renames and domain preset. Project fields do not count (a switch keeps them).
+ * choices, module renames and domain preset. Project fields and the tutorial do not count (a switch keeps them).
  */
 export function differsFromDefaults(catalog: Catalog, selection: Selection): boolean {
   const pick = (s: Selection) => ({
     structure: s.structure,
-    choices: Object.fromEntries(Object.entries(s.choices).filter(([, ids]) => ids.length > 0)),
+    choices: Object.fromEntries(Object.entries(s.choices).filter(([step, ids]) => step !== TUTORIAL_STEP && ids.length > 0)),
     moduleRenames: s.moduleRenames ?? {},
     preset: s.preset ?? null,
   });

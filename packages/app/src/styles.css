@@ -457,6 +457,8 @@ a {
 
 .card {
   position: relative;
+  /* Links, package names and code are longer than a phone is wide. */
+  overflow-wrap: anywhere;
   padding: 0.9rem 1rem;
   border: 1px solid var(--card-border);
   border-radius: var(--radius);

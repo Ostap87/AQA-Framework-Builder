@@ -6,7 +6,7 @@ import { catalogSize } from '../../src/model/languages.ts';
 import { LoadError, loadPart } from '../../src/model/load-part.ts';
 import { fromShareHash, shareLearning, toShareHash } from '../../src/model/share.ts';
 import { initialState, switchLanguage, TUTORIAL_STEP } from '../../src/model/state.ts';
-import { keepStartedOver } from '../../src/model/undo.ts';
+import { keepStartedOver, selectionKey } from '../../src/model/undo.ts';
 import type { UndoRecord } from '../../src/model/undo.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
 
@@ -60,7 +60,7 @@ describe('start over and the undo stack (R-U205)', () => {
   it('keeps the replaced selection, also the untouched one of a link', () => {
     const linked = named('From a link');
     const mine = named('Mine');
-    const afterLink: UndoRecord = { id: 'a', state: mine, languages: {}, applied: JSON.stringify('x') };
+    const afterLink: UndoRecord = { id: 'a', state: mine, languages: {}, applied: selectionKey(linked.selection) };
     const next = keepStartedOver([afterLink], { stored: linked, state: linked }, defaults.selection, none);
     expect(next.map((r) => r.state.selection.project.name)).toEqual(['Mine', 'From a link']);
   });
@@ -78,7 +78,7 @@ describe('the size of a language catalog (R-U212)', () => {
 });
 
 describe('loading a part of the app on demand (R-U202)', () => {
-  it('tells a part that did not load from an error of the part itself', async () => {
+  it('reports a failed import() as a LoadError, whatever its text', async () => {
     await expect(loadPart(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module')))).rejects.toBeInstanceOf(LoadError);
     await expect(loadPart(() => Promise.resolve(1))).resolves.toBe(1);
   });

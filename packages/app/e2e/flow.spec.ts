@@ -58,6 +58,8 @@ for (const { name, ...viewport } of VIEWPORTS) {
       await page.getByRole('button', { name: 'Start over' }).click();
       await expect(notice(page)).toContainText('You started over');
       await expect(notice(page)).toBeInViewport();
+      await expect(page.getByRole('button', { name: 'Start over' })).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Start over' })).toBeInViewport();
       await expect(page.locator('.starter.is-current')).not.toContainText(['API only']);
       await page.reload();
       await page.getByRole('button', { name: /^Bring back: 1\. / }).click();
@@ -101,6 +103,8 @@ for (const locale of ['en-US', 'uk-UA']) {
         await picker.nth(language).click();
         await expect(picker.nth(language)).toHaveAttribute('aria-pressed', 'true');
         for (;;) {
+          // Long words (links, code, package names) stand in the descriptions, so every one is opened.
+          await page.evaluate(() => document.querySelectorAll('details').forEach((details) => (details.open = true)));
           for (const width of [320, 360, 375]) {
             await page.setViewportSize({ width, height: 720 });
             const px = await overflow(page);
@@ -115,6 +119,12 @@ for (const locale of ['en-US', 'uk-UA']) {
     });
   });
 }
+
+test('a preset button is described by what the preset contains, also while the list is closed', async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator('.starter-details')).not.toHaveAttribute('open');
+  await expect(page.getByRole('button', { name: 'Use API only' })).toHaveAccessibleDescription(/\w+ .*\w+/);
+});
 
 test('every Java step has a way to the summary', async ({ page }) => {
   await openApp(page);
