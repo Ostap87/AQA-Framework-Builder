@@ -17,7 +17,7 @@ notes:
       provider and stub the GDS in fast tests.
     uk: >-
       API GDS (Amadeus, Sabre, Travelport) та IATA NDC тестуються в сертифікаційних середовищах постачальників з їхніми
-      обліковими даними й тестовими PNR; опція SOAP покриває обмін XML. Тримайте облікові дані в провайдері секретів, а у
+      обліковими даними й тестовими PNR; варіант SOAP покриває обмін XML. Тримайте облікові дані в провайдері секретів, а у
       швидких тестах підміняйте GDS заглушкою.
   - en: >-
       Dates and times are the classic travel bug: store and compare instants in UTC, show local times by the IANA time

@@ -5,6 +5,7 @@ import { LangContext, useT } from '../i18n/useT.ts';
 import { TodayContext } from '../model/today.ts';
 import { Badges } from './Badges.tsx';
 import { OptionReasons } from './OptionReasons.tsx';
+import type { StepFix } from './OptionReasons.tsx';
 
 export interface OptionCardProps {
   option: Option;
@@ -19,8 +20,8 @@ export interface OptionCardProps {
   optionName: (optionId: string) => string;
   /** Set when the chosen domain preset recommends this option (plan 3l): the domain title and the reason. */
   recommendation?: { domain: string; reason: I18n } | undefined;
-  /** Learning mode (plan 5d): the "Why choose it" details start open. */
-  detailsOpen?: boolean;
+  /** How to make an unavailable option available when the cause is in the option's own step (plan w1, R-U206). */
+  stepFix?: StepFix | undefined;
 }
 
 /** Catalog links are rendered only when they are plain https URLs. */
@@ -32,7 +33,7 @@ export const isSafeUrl = (url: string | undefined): url is string => url !== und
  * valid: interactive content is not allowed inside a `<label>`.
  */
 export function OptionCard(props: OptionCardProps) {
-  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, detailsOpen = false } = props;
+  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, stepFix } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const today = useContext(TodayContext);
@@ -81,10 +82,17 @@ export function OptionCard(props: OptionCardProps) {
         </p>
       )}
       {state.state === 'disabled' && (
-        <OptionReasons id={reasonsId} reasons={state.reasons} onGoToStep={onGoToStep} stepTitle={stepTitle} optionName={optionName} />
+        <OptionReasons
+          id={reasonsId}
+          reasons={state.reasons}
+          onGoToStep={onGoToStep}
+          stepTitle={stepTitle}
+          optionName={optionName}
+          name={option.name}
+          stepFix={stepFix}
+        />
       )}
-      {/* Keyed by the mode, so switching it re-applies the default even after the user toggled the disclosure. */}
-      <details className="card-details" open={detailsOpen} key={detailsOpen ? 'learning' : 'default'}>
+      <details className="card-details">
         <summary>{t('option.why')}</summary>
         {notes.map((n, i) => (
           <p key={i} className="card-note">

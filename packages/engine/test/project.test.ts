@@ -67,6 +67,9 @@ describe('derivePackage', () => {
     expect(derivePackage('com.int', 'app')).toBe('com._int.app');
     expect(derivePackage('com.acme', 'a-1')).toBe('com.acme.a1');
     expect(derivePackage('com.acme', '9x')).toBe('com.acme._9x');
+    // "Co N": the artifact ID is fine, the package folder `con` could not be created on Windows.
+    expect(derivePackage('com.acme', 'co-n')).toBe('com.acme._con');
+    expect(derivePackage('com.acme', 'com-1')).toBe('com.acme._com1');
   });
 });
 

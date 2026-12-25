@@ -17,11 +17,11 @@ details:
     fixtures (page, request), no test.step. Without Docker, test:docker fails with the reason; started without that
     script, a @docker suite skips its tests under Vitest and fails under Jest, which cannot skip at run time. No package of its own.
   uk: >-
-    Чому обирають: приклади спеків кожної опції написано один раз, з тестовим API Playwright Test, і вони працюють під
-    кожним раннером; змінюється лише рядок імпорту. Адаптер покриває те, що використовують спеки, а не весь API
-    Playwright: без фікстур (page, request) і без test.step. Без Docker скрипт test:docker падає з
-    поясненням; без цього скрипта набір @docker під Vitest пропускає свої тести, а під Jest падає, бо Jest не вміє
-    пропускати тест під час виконання. Власного пакета немає.
+    Чому обирають: приклади спеків кожного варіанта написано один раз, з тестовим API Playwright Test, і вони працюють
+    під кожним раннером; змінюється лише рядок імпорту. Адаптер покриває те, що використовують спеки, а не весь API
+    Playwright: без фікстур (page, request) і без test.step. Без Docker скрипт test:docker падає з поясненням; без цього
+    скрипта набір @docker під Vitest пропускає свої тести, а під Jest падає, бо Jest не вміє пропускати тест під час
+    виконання. Власного пакета немає.
 status: hidden
 pricing:
   model: free

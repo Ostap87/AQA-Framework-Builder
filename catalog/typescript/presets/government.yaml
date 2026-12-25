@@ -31,7 +31,7 @@ notes:
       library (Java, LGPL-2.1), usually run as a separate validation service. Add them yourself after a licence review;
       Node.js's built-in crypto module reads X.509 certificates and verifies signatures.
     uk: >-
-      Доступні PDF (PDF/UA, ISO 14289) перевіряють veraPDF, який не пропонується як опція (подвійна ліцензія GPL-3.0 /
+      Доступні PDF (PDF/UA, ISO 14289) перевіряють veraPDF, який не пропонується як варіант (подвійна ліцензія GPL-3.0 /
       MPL-2.0); кваліфіковані електронні підписи за eIDAS (XAdES, PAdES, CAdES) перевіряє бібліотека EU DSS (Java,
       LGPL-2.1), зазвичай як окремий сервіс валідації. Додайте їх самі після перевірки ліцензії; вбудований модуль
       crypto Node.js читає сертифікати X.509 і перевіряє підписи.

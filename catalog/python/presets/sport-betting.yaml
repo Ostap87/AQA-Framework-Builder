@@ -15,7 +15,7 @@ notes:
       Odds and scores change asynchronously: wait for a condition (wait_until of the tenacity option) instead of
       sleeping, and freeze feed data with recorded messages so a test does not depend on a live match.
     uk: >-
-      Коефіцієнти й рахунки змінюються асинхронно: чекайте на умову (wait_until з опції tenacity) замість пауз і
+      Коефіцієнти й рахунки змінюються асинхронно: чекайте на умову (wait_until з варіанта tenacity) замість пауз і
       фіксуйте дані потоку записаними повідомленнями, щоб тест не залежав від живого матчу.
   - en: >-
       Gambling is licensed per market: responsible-gambling limits, age and location checks (KYC, geofencing) need their

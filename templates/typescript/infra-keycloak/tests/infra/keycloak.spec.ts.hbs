@@ -61,8 +61,8 @@ test.describe('Keycloak (container)', { tag: '@docker' }, () => {
     const client = new AuthClient(settings());
 
     const token = await client.accessToken();
-    expect(token.split('.')).toHaveLength(3);
-    expect(await client.accessToken()).toBe(token);
+    expect(token.split('.').length).toBe(3);
+    expect((await client.accessToken()) === token, 'the cached token is used again').toBe(true);
     expect(await client.tokenEndpoint()).toBe(`${issuer}/protocol/openid-connect/token`);
   });
 

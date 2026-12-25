@@ -12,6 +12,22 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.35 - 2026-12-25
+
+The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a `<placeholder>` stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached. _(OAuth client safety (w4))_
+
+- The error names only the AUTH_* variable, never its value. A token is renewed 30 seconds before it expires, or after half its lifetime when that is shorter; parallel callers share one request.
+- authClient() now returns one client per worker process, so its tests share the cached token. A test that revokes its token or logs out should use new AuthClient(authSettings()).
+- The token still reaches Playwright traces, reports that contain them and the DEBUG=pw:api output; the README says how to keep them private.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+
 ## 2026.12.34 - 2026-12-22
 
 New defaults, as in the Java catalog: a selection that keeps the defaults now gets Allure Playwright reports, pino logging, Faker test data, ESLint and Prettier. The Playwright Test description no longer calls it the only runner: Vitest and Jest are in the runner step, and Cypress is not offered. _(Audit quick fixes (P1-3, P1-4, P1-6))_
