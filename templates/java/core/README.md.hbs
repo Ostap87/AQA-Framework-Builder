@@ -322,6 +322,19 @@ Every client starts from `api.ApiTarget.baseUrl()`{{#if project.includeExamples}
 
 `ApiClient.create()` builds the base request specification (base URL, JSON content type{{#if has.allure}}, the `AllureRestAssured` filter that attaches every request and response to the Allure report{{/if}}).
 {{#if project.includeExamples}}`api.services.UserService` shows a call: `GET /users/{id}` and a check of the status.{{/if}}
+
+Credentials stay out of the REST Assured log{{#if has.allure}} and the Allure report{{/if}}: `api.HttpRedaction` replaces the values of
+`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of its `HEADERS` list
+by a placeholder{{#if has.allure}}, and the value of every cookie in the report{{/if}}. Add the credential headers of your API to that list.
+Not masked: the URL, query and form parameters, request and response bodies, and cookies in the REST Assured log
+(`log().all()` and `log().cookies()` print the cookies of `cookie(...)` and of the response as they are). So send
+credentials in a header, and do not log or attach the body of a login response. A request that sets its own
+`config(...)` must start it from `HttpRedaction.config()`. REST Assured 5 and 6 hide the headers in the log of
+`log()` only: a logging filter that you add yourself (`RequestLoggingFilter`, `ResponseLoggingFilter`,
+`ErrorLoggingFilter`) prints them unless you give it the header list, and the log of a failed check
+(`enableLoggingOfRequestAndResponseIfValidationFails`) prints the response headers as they are. The message of a
+failed check is not masked either: when `then().header(...)` or `then().cookie(...)` fails, REST Assured lists the
+headers or the cookies of the response in the error{{#if has.allure}}, and the error is part of the Allure report{{/if}}.
 {{/if}}
 {{#if has.retrofit}}
 

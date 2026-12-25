@@ -50,6 +50,7 @@ exports[`a selection made before the utilities step grew (3d era) > generates th
     "pom.xml",
     "src/main/java/com/example/retrypioneer/api/ApiClient.java",
     "src/main/java/com/example/retrypioneer/api/ApiTarget.java",
+    "src/main/java/com/example/retrypioneer/api/HttpRedaction.java",
     "src/main/java/com/example/retrypioneer/api/Json.java",
     "src/main/java/com/example/retrypioneer/api/models/User.java",
     "src/main/java/com/example/retrypioneer/api/services/UserService.java",
