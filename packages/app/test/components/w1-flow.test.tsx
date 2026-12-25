@@ -6,6 +6,7 @@ import { App } from '../../src/App.tsx';
 import { bundledCatalogs } from '../../src/data/catalog-bundle.ts';
 import { buildZip } from '../../src/model/build.ts';
 import { downloadBytes } from '../../src/model/download.ts';
+import type { AppState } from '../../src/model/state.ts';
 import { LoadError } from '../../src/model/load-part.ts';
 import { LEARNING_KEY, STORAGE_KEY, UNDO_KEY } from '../../src/model/persist.ts';
 import { toShareHash } from '../../src/model/share.ts';
@@ -253,6 +254,22 @@ describe('start over (R-U205)', () => {
     // The preset wrote empty lists; a stored selection has no key for them, which means the same.
     const choices = Object.fromEntries(Object.entries(mine.choices).filter(([, ids]) => ids.length > 0));
     expect(stored().selection).toEqual({ ...mine, choices });
+  });
+
+  it.each([
+    ['the defaults', (state: AppState) => state, ['Shown']],
+    ['other work', (state: AppState) => ({ ...state, selection: { ...state.selection, project: { ...state.selection.project, name: 'Other tab' } } }), ['Other tab', 'Shown']],
+  ])('keeps the selection on the screen also when another tab has saved %s since', async (_name, other, kept) => {
+    const { user } = renderWizard({ catalog: rich });
+    await openStep(user, /^Project/);
+    const name = screen.getByRole('textbox', { name: 'Project name' });
+    await user.clear(name);
+    await user.type(name, 'Shown');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(other({ ...initialState(rich), lang: 'en' })));
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    const records = JSON.parse(localStorage.getItem(UNDO_KEY)!) as { state: AppState }[];
+    expect(records.map((r) => r.state.selection.project.name)).toEqual(kept);
+    expect(notice().textContent).toContain('You started over');
   });
 
   it('with the default selection keeps nothing and says so', async () => {

@@ -120,6 +120,12 @@ for (const locale of ['en-US', 'uk-UA']) {
   });
 }
 
+test('a preset button is described by what the preset contains, also while the list is closed', async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator('.starter-details')).not.toHaveAttribute('open');
+  await expect(page.getByRole('button', { name: 'Use API only' })).toHaveAccessibleDescription(/\w+ .*\w+/);
+});
+
 test('every Java step has a way to the summary', async ({ page }) => {
   await openApp(page);
   await navButton(page, STEP_TITLES[4]!).click();

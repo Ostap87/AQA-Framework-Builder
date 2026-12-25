@@ -82,7 +82,7 @@ describe('language picker (plan 7a)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Stay with Java' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(stored().selection).toEqual(javaSelection);
-    expect(document.activeElement).toBe(languageButton('Java'));
+    expect(document.activeElement).toBe(languageButton('TypeScript'));
 
     // Escape cancels too.
     await user.click(languageButton('TypeScript'));

@@ -194,7 +194,7 @@ test('keyboard only: Tab reaches the checked radio, an arrow key changes it, Ent
   const testng = page.getByRole('radio', { name: /TestNG/ });
   await expect(testng).toBeChecked();
   const isFocused = (locator: typeof testng) => locator.evaluate((el) => el === document.activeElement);
-  for (let i = 0; i < 40 && !(await isFocused(testng)); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 50 && !(await isFocused(testng)); i++) await page.keyboard.press('Tab');
   await expect(testng).toBeFocused();
 
   // The runner radios are JUnit 5, JUnit 6, TestNG: ArrowUp from TestNG moves to JUnit 6 and selects it.

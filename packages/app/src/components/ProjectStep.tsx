@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { displayProject, evaluate, selectionLanguage } from '@fb/engine';
 import type { Catalog, I18n, OptionId, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
@@ -73,6 +73,9 @@ export function ProjectStep({
   const renames = selection.moduleRenames ?? {};
   const structures = supportedStructures(catalog);
 
+  // The selection on the screen, for a build that ends after a change: its result says nothing about the new one.
+  const current = useRef(selection);
+  current.current = selection;
   const onBuild = async () => {
     if (blocked || build.kind === 'working') return;
     setBuild({ kind: 'working' });
@@ -81,7 +84,7 @@ export function ProjectStep({
       const { buildZip } = await loadPart(() => import('../model/build.ts'));
       const bytes = await buildZip(selection, catalog);
       downloadBytes(bytes, zipName, 'application/zip');
-      setBuild({ kind: 'done', file: zipName });
+      setBuild(current.current === selection ? { kind: 'done', file: zipName } : { kind: 'idle' });
     } catch (error) {
       setBuild(error instanceof LoadError ? { kind: 'failedLoad' } : { kind: 'failed', message: error instanceof Error ? error.message : String(error) });
     }

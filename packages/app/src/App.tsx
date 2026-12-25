@@ -39,7 +39,7 @@ import {
 import { isoDay, TodayContext } from './model/today.ts';
 import type { AppState } from './model/state.ts';
 import { bringBack, keepReplaced, keepStartedOver, leaveApplied, ownRecord, selectionKey } from './model/undo.ts';
-import type { EntryOf, UndoRecord } from './model/undo.ts';
+import type { EntryOf, ReplacedState, UndoRecord } from './model/undo.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
 import { LanguageConfirm, LanguagePicker } from './components/LanguagePicker.tsx';
 import { Layout } from './components/Layout.tsx';
@@ -429,9 +429,13 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   /** Back to the defaults of the current language and the first step; the replaced selection goes onto the undo stack (plan w1, R-U205). */
   const startOver = () => {
     const fresh: AppState = { ...initialState(catalog), lang };
-    const replaced = replacedState();
-    const same = selectionKey(replaced.state.selection) === selectionKey(fresh.selection);
-    if (!same) updateUndo((records) => keepStartedOver(records, replaced, fresh.selection, entryOf));
+    // Another tab may have saved over what is on the screen: both go, so both are kept, the one on the screen on top.
+    const shown = { stored: latestState.current, state: latestState.current };
+    const key = (replaced: ReplacedState) => selectionKey(replaced.state.selection);
+    const saved = replacedState();
+    const gone = (key(saved) === key(shown) ? [saved] : [saved, shown]).filter((r) => key(r) !== selectionKey(fresh.selection));
+    const same = gone.length === 0;
+    if (!same) updateUndo((records) => gone.reduce((kept, r) => keepStartedOver(kept, r, fresh.selection, entryOf), records));
     // The focus stays on the button, next to the notice: the heading of the first step is far below both.
     shownStep.current = 0;
     setPendingLanguage(null);
@@ -622,9 +626,10 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
               target={pendingCatalog}
               onConfirm={() => applyLanguage(pendingCatalog.language)}
               onCancel={() => {
+                // Back to the button of the picker that opened the question.
+                const index = catalogs.indexOf(pendingCatalog);
                 setPendingLanguage(null);
-                // Back to the picker's pressed button, where the choice started.
-                document.querySelector<HTMLElement>('.language-picker [aria-pressed="true"]')?.focus();
+                document.querySelectorAll<HTMLElement>('.language-picker button')[index]?.focus();
               }}
             />
           )}
