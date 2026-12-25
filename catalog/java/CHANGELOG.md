@@ -19,7 +19,7 @@ A failed `@BeforeEach`, `@AfterEach` or `@AfterMethod` now leaves the same evide
 - Evidence (Playwright, Selenide, Selenium): the original error stays the error of the test. A test skipped by an assumption in `@BeforeEach` leaves none. In TestNG a failed `@BeforeMethod` was covered before.
 - Container: the user is `pwuser` in the Playwright image and `tests` in the Temurin image; the Selenium image already had `seluser`. If you mount a report folder on a Linux host, run the container as your user: the README has the commands, also for Podman and for the Allure results of a multi-module project.
 - Docker Compose now also passes, where the project reads them, `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION`, `QASE_*`, `RP_LAUNCH`, `UI_ENGINE`, `QAT_*`, `DB_MIGRATE`, `TIMEOUT_SECONDS`, `API_*_TIMEOUT_SECONDS`, `PLAYWRIGHT_TRACE`, `PLAYWRIGHT_VIDEO`, `VAULT_MOUNT`, `VAULT_NAMESPACE` and `AWS_SECRETS_ENDPOINT`.
-- A project with `AuthClient`, Vault or AWS Secrets Manager and PMD passes its own `verify` again. Only generated files change; no versions change.
+- A project with PMD and `AuthClient`, Vault, AWS Secrets Manager or a remote Selenium browser passes its own `verify` again. Only generated files change; no versions change.
 
 ### Changed
 

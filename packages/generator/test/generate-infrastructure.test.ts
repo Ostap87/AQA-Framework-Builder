@@ -484,6 +484,14 @@ describe('Infrastructure step (plan 3k)', () => {
     }
   });
 
+  it('RemoteBrowser hides the login of a broken URL and says so to PMD, so the project passes its own verify (R-J712)', () => {
+    const tree = treeOf('single', { web: ['selenium'], infrastructure: ['docker', 'selenium-grid'], quality: ['pmd'] });
+    const source = text(tree, [...tree.keys()].find((path) => path.endsWith('/RemoteBrowser.java'))!);
+    // The cause would repeat the URL with its user and password.
+    expect(source).toContain('is not a URL: " + masked(url));');
+    expect(source).toMatch(/@SuppressWarnings\("PMD\.PreserveStackTrace"\)[^\n]*\n {4}private static URL toUrl\(String url\)/);
+  });
+
   it('README keeps the Allure results of a multi-module run: they are in target/ of the root, not of a module', () => {
     for (const tool of ['docker', 'podman']) {
       const readme = (layout: 'single' | 'multi', reports: string[]) =>
