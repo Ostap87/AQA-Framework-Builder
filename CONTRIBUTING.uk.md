@@ -228,7 +228,8 @@ Python на endoflife.date — лише у звіті: змінюйте `package
 і uv лише відновлюються, Maven і npm не кешуються (код, який запускає перевірка, усе ж може навмисно записати кеш
 Actions; це відстежуване доопрацювання). Після підвищення версій задача `harness` (`contents: read`, ті самі правила
 щодо облікових даних і кешів) звіряє хеш патча, застосовує його й запускає комбінації щонайбільше у трьох частинах
-(`harness/freshness-shards.mjs`); невдала частина робить запуск червоним, а pull request — чернеткою. Задача `publish` (`contents: write`, `pull-requests: write`, checkout без
+(`harness/freshness-shards.mjs`); невдала частина робить запуск червоним, а pull request — чернеткою. «Re-run failed jobs» повторює й `publish`, яка
+перезаписує ваші коміти в `bot/catalog-freshness`. Задача `publish` (`contents: write`, `pull-requests: write`, checkout без
 збережених облікових даних; create-pull-request отримує токен задачі) запускається лише тоді, коли каталоги змінилися.
 Вона перевіряє обидва хеші й те, що артефакти містять лише очікувані файли. Вона також перевіряє, що патч лише
 створює, змінює чи видаляє звичайні файли `.yaml`, `.json` і `.md` у `catalog/java`, `catalog/typescript` і

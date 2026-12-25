@@ -1,6 +1,9 @@
-import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { hasCommit } from './history.ts';
+import { hasCommit, isolatedRepository } from './history.ts';
 
 const REPO = resolve(import.meta.dirname, '..', '..', '..');
 const MISSING = '0123456789abcdef0123456789abcdef01234567';
@@ -13,5 +16,23 @@ describe('hasCommit', () => {
   it('lets a test skip locally without the commit, and fails on CI', () => {
     expect(hasCommit(REPO, MISSING, false)).toBe(false);
     expect(() => hasCommit(REPO, MISSING, true)).toThrow(/fetch-depth: 0/);
+  });
+});
+
+describe('isolatedRepository', () => {
+  it('has the commits and the packages of this checkout in a folder of its own, and removing it keeps both', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'fb-history-'));
+    try {
+      const { dir, unlink } = isolatedRepository(REPO, join(tmp, 'repo'));
+      const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+      expect(git(dir, 'rev-parse', 'HEAD')).toBe(git(REPO, 'rev-parse', 'HEAD'));
+      expect(resolve(git(dir, 'rev-parse', '--show-toplevel'))).toBe(dir);
+      expect(existsSync(join(dir, 'node_modules', 'yaml', 'package.json'))).toBe(true);
+      unlink();
+      expect(existsSync(join(dir, 'node_modules'))).toBe(false);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+    expect(existsSync(join(REPO, 'node_modules', 'yaml', 'package.json'))).toBe(true);
   });
 });

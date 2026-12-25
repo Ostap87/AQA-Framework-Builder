@@ -230,7 +230,8 @@ reports, and reports the SHA-256 of each as a job output. It saves no cache by c
 restore-only, Maven and npm are not cached (code a gate runs can still write the Actions cache on purpose; that is a
 tracked follow-up). After a version bump the job `harness` (`contents: read`, the same rules for credentials and
 caches) checks the patch's hash, applies it and runs the combos in up to three shards (`harness/freshness-shards.mjs`);
-a failed shard turns the run red and the pull request into a draft. The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
+a failed shard turns the run red and the pull request into a draft. "Re-run failed jobs" also repeats `publish`, which
+overwrites commits you made on `bot/catalog-freshness`. The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
 create-pull-request gets the job token) runs only when the catalogs changed. It checks both hashes and that the
 artifacts hold only the expected files. It also checks that the patch only creates, changes or deletes regular
 `.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, with no path segment

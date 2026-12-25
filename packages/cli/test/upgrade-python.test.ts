@@ -1,12 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { run } from '../src/main.ts';
 import { MAX_GIT_CANDIDATES } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
-import { hasCommit } from './history.ts';
+import { hasCommit, isolatedRepository } from './history.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const UV_SINGLE = 'py-defaults-single';
@@ -259,24 +258,12 @@ describe('fb upgrade of a Python project with BASE rebuilt from git history', ()
   const OLD = 'cb73d89';
   const hasHistory = hasCommit(REPO, OLD);
 
-  // Old commits are rebuilt in `<repoRoot>/.fb-upgrade`, which upgrade-command.test.ts checks is gone after its own
-  // rebuild. Files run in parallel, so this test rebuilds in an empty git repository of its own that borrows this
-  // repository's objects (alternates) and node_modules (a link): nothing here creates `<this repository>/.fb-upgrade`
-  // (integration QA QI-1).
   let isolated: string;
+  let unlink: (() => void) | undefined;
   beforeAll(() => {
-    if (!hasHistory) return;
-    isolated = join(tmp, 'repo');
-    execFileSync('git', ['init', '-q', isolated], { stdio: 'pipe' });
-    const objects = resolve(REPO, execFileSync('git', ['rev-parse', '--git-path', 'objects'], { cwd: REPO, encoding: 'utf8' }).trim());
-    writeFileSync(join(isolated, '.git', 'objects', 'info', 'alternates'), `${objects}\n`);
-    symlinkSync(join(REPO, 'node_modules'), join(isolated, 'node_modules'), 'junction');
+    if (hasHistory) ({ dir: isolated, unlink } = isolatedRepository(REPO, join(tmp, 'repo')));
   });
-  afterAll(() => {
-    // The link goes first, so removing the temporary folder can never reach this repository's node_modules.
-    const link = isolated === undefined ? undefined : join(isolated, 'node_modules');
-    if (link !== undefined && existsSync(link) && lstatSync(link).isSymbolicLink()) unlinkSync(link);
-  });
+  afterAll(() => unlink?.());
 
   it.skipIf(!hasHistory)('merges with the commit given by --base-ref and keeps the user edits', { timeout: 300_000 }, async () => {
     const { generateAtCommit } = await import('../src/upgrade/git-source.ts');
