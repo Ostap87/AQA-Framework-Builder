@@ -40,7 +40,7 @@ public sealed class DataTests
             Username = row.GetString("username"),
             Email = row.GetString("email"),
             Password = row.GetString("password"),
-        })));
+        }));
 {{else if cs.mstest}}
     public static IEnumerable<User> UsersFromCsv() =>
         CsvTestData.Load("users.csv", row => new User
@@ -48,7 +48,7 @@ public sealed class DataTests
             Username = row.GetString("username"),
             Email = row.GetString("email"),
             Password = row.GetString("password"),
-        }));
+        });
 {{else}}
     private static IEnumerable<TestCaseData> UsersFromCsv() =>
         CsvTestData.Load("users.csv", row => new User

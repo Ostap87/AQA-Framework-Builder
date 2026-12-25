@@ -434,7 +434,7 @@ once per report.
 {{/if}}
 {{#if has.zephyrScale}}
 - **Zephyr Scale**: the case key at the start of a test name links it to its test case:
-  `[{{{cs.attrs.namedTest}}}"PROJ_T1_...")]` for PROJ-T1 (the JUnit logger writes the test name).{{#if project.includeExamples}} Example:
+  {{#if cs.attrs.namedTest}}`[{{{cs.attrs.namedTest}}}"PROJ_T1_...")]` for PROJ-T1 (the JUnit logger writes the test name){{else}}a test method named `PROJ_T1_...` for PROJ-T1 (the JUnit logger writes the method name, not the DisplayName){{/if}}.{{#if project.includeExamples}} Example:
   `Tests/Tms/ZephyrScaleLinkTests.cs`.{{/if}} Send the JUnit report, zipped, to Zephyr Scale Cloud with an API access token
   (the variable `ZEPHYR_TOKEN`, passed to curl on stdin); `autoCreateTestCases=true` creates the test cases that do not
   exist yet, so a test without a known case gets a new one (without the parameter, the default `false`, nothing is

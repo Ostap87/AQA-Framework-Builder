@@ -884,9 +884,13 @@ describe('reports, test management and snapshots (plan 10e)', () => {
   });
 
   it('names the property and the display name of a test the way each runner does (R-C302)', () => {
-    expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ property: 'Trait', namedTest: 'Fact(DisplayName = ' });
-    expect(runnerAttrsOf('xunit-v3', 2, 'other')).toMatchObject({ property: 'Trait', namedTest: 'RetryFact(3, DisplayName = ' });
+    expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ property: 'Trait', namedTest: '' });
     expect(runnerAttrsOf('mstest', 2, 'other')).toMatchObject({ property: 'TestProperty', namedTest: 'TestMethod(DisplayName = ' });
+    // The JUnit logger writes the method name of an xUnit test, so the Zephyr Scale case key is there, not in DisplayName.
+    const xunit = combo('cs-tms-zephyr-scale-xunit-single');
+    const link = text(gen(xunit), `${csLayoutOf(resolveCs(xunit)).testsDir}/Tests/Tms/ZephyrScaleLinkTests.cs`);
+    expect(link).toContain('public void PROJ_T1_IsLinkedToItsZephyrScaleCase()');
+    expect(link).not.toContain('DisplayName =');
   });
 
   it('sends results to ReportPortal with the logger of .runsettings in every xUnit v3 and MSTest project (R-C301)', () => {

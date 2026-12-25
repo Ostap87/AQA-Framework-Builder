@@ -76,7 +76,10 @@ export interface CsRunnerAttrs {
    * writes it as a property of the test case, which Xray (test_key) and trcli (test_id) read.
    */
   property: string;
-  /** A test attribute up to the name it gives the test, e.g. `Fact(DisplayName = `: the template adds `"name")`. */
+  /**
+   * A test attribute up to the name it gives the test, e.g. `TestCase(TestName = `: the template adds `"name")`. Empty with
+   * xUnit v3, where the JUnit logger writes the method name and not the DisplayName, so the method carries the name.
+   */
   namedTest: string;
   /** The call that skips the running test with a reason (`Assert.Ignore`, `Assert.Skip`, `Assert.Inconclusive`). */
   skip: string;
@@ -142,7 +145,7 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         docker: '[Trait("Category", "Docker")]',
         cloud: '[Trait("Category", "Cloud")]',
         property: 'Trait',
-        namedTest: retries === 0 ? 'Fact(DisplayName = ' : `RetryFact(${retries + 1}, DisplayName = `,
+        namedTest: '',
         skip: 'Assert.Skip',
         cancellationToken: 'TestContext.Current.CancellationToken',
       };
