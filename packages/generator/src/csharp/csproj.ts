@@ -216,7 +216,10 @@ export function buildCsproj(input: CsprojInput, project: CsProject, runner: stri
     }
     lines.push('  </ItemGroup>');
   }
-  const content = csContentFiles(project, paths);
+  // The file helpers read any file a user adds to TestData/, so the whole folder is copied, not only the generated files.
+  const dataFolder = project.dir === layout.frameworkDir && (has['data-csv'] || has['data-yaml'] || has['data-excel']);
+  const content = csContentFiles(project, paths).filter((file) => !dataFolder || !file.startsWith('TestData/'));
+  if (dataFolder) content.push('TestData/**');
   if (content.length > 0) {
     lines.push('  <ItemGroup>');
     for (const file of content) lines.push(`    <None Update="${file}" CopyToOutputDirectory="PreserveNewest" />`);

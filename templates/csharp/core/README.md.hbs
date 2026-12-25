@@ -191,11 +191,13 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
   Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
 {{/if}}
-{{#if (or project.includeExamples has.dataJson)}}
+{{#if (or has.dataCsv has.dataYaml has.dataExcel)}}
+  Data/                         test data: {{listOf project.includeExamples "the User record" project.includeExamples "UserBuilder" has.dataJson "TestDataLoader" has.dataCsv "CsvTestData" has.dataYaml "YamlTestData" has.dataExcel "ExcelTestData"}}
+{{else if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
 {{/if}}
-{{#if has.dataJson}}
-  TestData/                     JSON test data, copied next to the tests
+{{#if (or has.dataJson has.dataCsv has.dataYaml has.dataExcel)}}
+  TestData/                     {{listOf has.dataJson "JSON" has.dataCsv "CSV" has.dataYaml "YAML" has.dataExcel "Excel"}} test data, copied next to the tests
 {{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
@@ -208,7 +210,7 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   MSTestSettings.cs             the parallel test classes of MSTest
 {{/if}}
 {{#if @root.cs.testRun}}
-  Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
+  Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{#if (and @root.has.reportportal @root.cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
 {{/if}}
 {{#if @root.project.includeExamples}}
   Tests/                        the test classes
@@ -224,7 +226,7 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{#if (and has.reportportal cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
 {{else}}
 {{#if (or has.logging has.polly has.msDi)}}
   Support/                      {{listOf has.polly "Eventually (waiting)" has.logging "logging" has.msDi "Services (dependency injection)"}}
@@ -315,6 +317,9 @@ is shared by every test, a transient service is new on every request.
 
 ## Test data
 
+{{#if has.dataJson}}
+- **JSON** (System.Text.Json): `TestDataLoader` reads a file of `TestData/` into objects.
+{{/if}}
 {{#if has.dataCsv}}
 - **CSV** (CsvHelper): `CsvTestData.Load("users.csv", row => new User { Username = row.GetString("username") })` reads a
   file of `TestData/` row by row; the first row is the header.
@@ -391,10 +396,14 @@ tests run (`RP_LAUNCH_NAME` renames the launch{{#if cs.multi}}; every test proje
 the {{#if cs.nunit}}run fails at start{{else}}logger prints an error and sends nothing, and the tests still run{{/if}} (`Property 'Server:Url' not found`).{{#if cs.nunit}} `Directory.Build.targets` copies the extension to
 `NUnit.Extension.ReportPortal/tools/` of the test output after the build: NUnit Engine 3.22+ ignores the `.addins` file of
 the package ([agent-net-nunit#100](https://github.com/reportportal/agent-net-nunit/issues/100)).{{else}} `.runsettings` adds the
-logger to every `dotnet test`.{{/if}}{{#if has.githubActions}}
+logger to every `dotnet test`.{{/if}}{{#if cs.nunit}} If the server does not answer, the tests still run and the console shows no
+warning, so check the first launch on the server.{{/if}}{{#if (and cs.mstest has.web)}} On Linux and macOS the logger stops at a file of `TestContext.AddResultFile` and never
+finishes the launch: attach files with `ResultFiles.Add` (`Support/ResultFiles.cs`), as `BaseTest` does. There the
+launch gets the path of a file, and the file stays in the build output (and in the reports CI keeps).{{else if cs.mstest}} On Linux and macOS the logger stops at a file of `TestContext.AddResultFile` and never
+finishes the launch: do not attach files that way there while `RP_ENABLED=true`.{{/if}}{{#if has.githubActions}}
 The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual runs once the RP_API_KEY secret exists
 (RP_ENDPOINT, an `https://` address, and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}{{#if has.web}}
-The launch also gets the screenshot and Playwright trace of a failed test (the attachments of its result), which record the
+The launch also gets the screenshot and Playwright trace of a failed test (the attachments of its result{{#if cs.mstest}}, on Windows{{/if}}), which record the
 values typed into the page: run the tests against test accounts, not real credentials.{{/if}}
 {{/if}}
 {{#if has.tms}}

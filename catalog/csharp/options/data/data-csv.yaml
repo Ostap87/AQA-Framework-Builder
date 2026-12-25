@@ -13,14 +13,14 @@ details:
     Why chosen: a table opens in any spreadsheet editor, so analysts and testers keep long lists of cases without
     touching C#; CsvHelper is the most widely used CSV library for .NET (quoting, separators, headers). What is
     generated: Data/CsvTestData.cs (opens a file of TestData/ and maps each row with a function you pass, so the record
-    types need no attributes), TestData/users.csv (copied to the build output) and a test with [TestCaseSource] over
+    types need no attributes), TestData/users.csv (copied to the build output) and a data-driven test over
     it. MS-PL or Apache-2.0. When not: the data is nested (JSON or YAML suit it better) or comes from an API.
   uk: >-
     Чому обирають: таблиця відкривається в будь-якому редакторі електронних таблиць, тож аналітики й тестувальники
     ведуть довгі списки випадків, не торкаючись C#; CsvHelper — найпоширеніша бібліотека CSV для .NET (лапки,
     роздільники, заголовки). Що генерується: Data/CsvTestData.cs (відкриває файл із TestData/ і перетворює кожен рядок
     функцією, яку ви передаєте, тож типам записів не потрібні атрибути), TestData/users.csv (копіюється у вихідну теку
-    збірки) і тест із [TestCaseSource] над ним. MS-PL або Apache-2.0. Коли не підходить: дані вкладені (краще підходять
+    збірки) і керований даними тест над ним. MS-PL або Apache-2.0. Коли не підходить: дані вкладені (краще підходять
     JSON чи YAML) або приходять з API.
 status: active
 pricing:

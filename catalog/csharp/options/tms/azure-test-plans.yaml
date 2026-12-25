@@ -3,13 +3,11 @@ step: tms
 name: Azure Test Plans
 summary:
   en: >-
-    Publishes the TRX results of every run to Azure DevOps, where Azure Test Plans links them to its test cases. The
-    README shows the PublishTestResults@2 step of an Azure Pipelines run and how to associate a test with its test case;
-    the project gets no extra dependency.
+    The README shows how to publish the TRX results of a run to Azure DevOps (the PublishTestResults@2 step of Azure
+    Pipelines) and how to associate a test with its test case of Azure Test Plans; the project gets no extra dependency.
   uk: >-
-    Публікує результати TRX кожного запуску в Azure DevOps, де Azure Test Plans пов'язує їх зі своїми тест-кейсами.
-    README показує крок PublishTestResults@2 запуску Azure Pipelines і як пов'язати тест із його тест-кейсом; проєкт не
-    отримує додаткових залежностей.
+    README показує, як опублікувати результати TRX запуску в Azure DevOps (крок PublishTestResults@2 з Azure Pipelines)
+    і як пов'язати тест із його тест-кейсом в Azure Test Plans; проєкт не отримує додаткових залежностей.
 details:
   en: >-
     Why chosen: Azure Test Plans is the test management of Azure DevOps, the natural choice when the team already plans

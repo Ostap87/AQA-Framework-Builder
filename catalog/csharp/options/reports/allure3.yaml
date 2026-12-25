@@ -33,12 +33,6 @@ pricing:
 license:
   spdx: Apache-2.0
 constraints:
-  - type: requiresAnyOf
-    options: [allure]
-    reason:
-      en: Allure Report 3 builds the report from the results of Allure.NUnit; select Allure Report (Allure.NUnit) as well.
-      uk: Allure Report 3 будує звіт з результатів Allure.NUnit; оберіть також Allure Report (Allure.NUnit).
-    fixStep: reports
   - type: conflictsWith
     options: [xunit-v3, mstest]
     reason:
@@ -49,6 +43,12 @@ constraints:
         Allure Report 3 потребує результатів Allure.NUnit, який працює лише з NUnit (для xUnit v3 в Allure немає
         стабільного релізу, лише preview, а інтеграції з MSTest немає); оберіть NUnit.
     fixStep: runner
+  - type: requiresAnyOf
+    options: [allure]
+    reason:
+      en: Allure Report 3 builds the report from the results of Allure.NUnit; select Allure Report (Allure.NUnit) as well.
+      uk: Allure Report 3 будує звіт з результатів Allure.NUnit; оберіть також Allure Report (Allure.NUnit).
+    fixStep: reports
 depth: wired
 module: root
 versions:

@@ -911,6 +911,35 @@ describe('reports, test management and snapshots (plan 10e)', () => {
     expect(text(gen(combo('cs-reportportal-single')), 'tests/CsReportportalSingle.Tests/.runsettings')).not.toContain('friendlyName="ReportPortal"');
   });
 
+  it('never gives the ReportPortal logger a file of an MSTest result on Linux (R-C310)', () => {
+    const base = combo('cs-reportportal-mstest-single');
+    for (const web of ['playwright', 'selenium']) {
+      const tree = gen({ ...base, choices: { ...base.choices, web: [web] } });
+      const dir = 'tests/CsReportportalMstestSingle.Tests';
+      expect(text(tree, `${dir}/Support/ResultFiles.cs`), web).toContain('!OperatingSystem.IsWindows()');
+      const baseTest = text(tree, `${dir}/Support/BaseTest.cs`);
+      expect(baseTest, web).toContain('ResultFiles.Add(TestContext, ');
+      expect(baseTest, web).not.toContain('TestContext.AddResultFile(');
+    }
+    const multi = gen({ ...base, structure: 'multi' });
+    expect([...multi.keys()].filter((p) => p.endsWith('/ResultFiles.cs'))).toEqual(['tests/CsReportportalMstestSingle.Web.Tests/Support/ResultFiles.cs']);
+    const off = gen({ ...base, choices: { ...base.choices, reports: [] } });
+    expect([...off.keys()].some((p) => p.endsWith('/ResultFiles.cs'))).toBe(false);
+  });
+
+  it('copies the whole TestData folder for the file helpers, also without the examples (R-C311)', () => {
+    for (const name of ['cs-data-files-single', 'cs-data-files-xunit-single', 'cs-data-files-mstest-multi']) {
+      for (const includeExamples of [true, false]) {
+        const selection = combo(name);
+        const chosen = { ...selection, project: { ...selection.project, includeExamples } };
+        const layout = csLayoutOf(resolveCs(chosen));
+        const csproj = layout.projects.find((p) => p.dir === layout.frameworkDir)!.csproj;
+        const rules = text(gen(chosen), csproj).split('\n').filter((line) => line.includes('TestData/'));
+        expect(rules, `${name} ${includeExamples}`).toEqual(['    <None Update="TestData/**" CopyToOutputDirectory="PreserveNewest" />']);
+      }
+    }
+  });
+
   it('reads the reports of every test project (R-C303)', () => {
     const xray = text(gen(combo('cs-tms-xray-xunit-multi')), ci);
     expect(xray).toContain('path: tests/*/TestResults/*.junit.xml');

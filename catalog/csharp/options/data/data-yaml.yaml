@@ -13,13 +13,13 @@ details:
     Why chosen: YAML keeps nested data readable and allows comments, so a data file can explain its cases;
     YamlDotNet is the standard YAML library for .NET. What is generated: Data/YamlTestData.cs (deserialises a file of
     TestData/ into any type; the keys are camelCase, like the JSON files), TestData/users.yaml (copied to the build
-    output) and a test with [TestCaseSource] over it. MIT. When not: the data is a flat table (CSV is simpler) or
+    output) and a data-driven test over it. MIT. When not: the data is a flat table (CSV is simpler) or
     the team already keeps it in JSON.
   uk: >-
     Чому обирають: YAML лишає вкладені дані читабельними й дозволяє коментарі, тож файл даних може пояснювати свої
     випадки; YamlDotNet — стандартна бібліотека YAML для .NET. Що генерується: Data/YamlTestData.cs (десеріалізує файл
     із TestData/ у будь-який тип; ключі в camelCase, як у JSON-файлах), TestData/users.yaml (копіюється у вихідну теку
-    збірки) і тест із [TestCaseSource] над ним. MIT. Коли не підходить: дані — пласка таблиця (CSV простіший) або
+    збірки) і керований даними тест над ним. MIT. Коли не підходить: дані — пласка таблиця (CSV простіший) або
     команда вже тримає їх у JSON.
 status: active
 pricing:

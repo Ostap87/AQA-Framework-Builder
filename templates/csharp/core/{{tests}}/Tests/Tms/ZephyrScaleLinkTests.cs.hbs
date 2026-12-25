@@ -31,7 +31,11 @@ public sealed class ZephyrScaleLinkTests
     {{{cs.attrs.retry}}}
 {{/if}}
     {{{cs.attrs.smoke}}}
-    public void {{#unless cs.attrs.namedTest}}PROJ_T1_{{/unless}}IsLinkedToItsZephyrScaleCase()
+{{#if cs.attrs.namedTest}}
+    public void IsLinkedToItsZephyrScaleCase()
+{{else}}
+    public void PROJ_T1_IsLinkedToItsZephyrScaleCase()
+{{/if}}
     {
 {{#if cs.xunit}}
         Assert.StartsWith("PROJ_T1_", TestContext.Current.TestMethod!.MethodName, StringComparison.Ordinal);

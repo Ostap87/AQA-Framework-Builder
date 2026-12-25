@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.csreportportalmstestsingle",
     "version": "0.1.0",
-    "description": "ReportPortal.VSTest.TestLogger with MSTest and TestRail",
+    "description": "ReportPortal.VSTest.TestLogger with MSTest, Playwright and TestRail",
     "environments": [
       "dev",
       "stage"
@@ -24,7 +24,9 @@
     "approach": [
       "classic"
     ],
-    "web": [],
+    "web": [
+      "playwright"
+    ],
     "browsers": [],
     "api": [
       "httpclient"
@@ -59,10 +61,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 3,
-    "smokeTestsMax": 3,
-    "fullTestsMin": 8,
-    "fullTestsMax": 8,
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
     "fullRunExceedsSmoke": true
   }
 }
