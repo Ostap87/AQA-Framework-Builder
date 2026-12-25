@@ -15,6 +15,12 @@ function decisionIds(markdown: string): string[] {
   return [...withoutCode(markdown).matchAll(/^\s*[-*] .{0,4}\*\*Рішення (R-[A-Z]+\d+(?:-\d+)?[a-z]?)(?![\w-])/gmu)].map((m) => m[1]!);
 }
 
+const HEAD =
+  /^\s*(?:(?:(?:[-*]|\d+\.)\s+[^\p{L}\p{N}]{0,6})?\*\*(?:Рішення[^:]*\bR-[A-Z]+\d|R-[A-Z]+\d+[^:]*:)|#+\s+[^\p{L}\p{N}]{0,6}(?:Рішення\s+R-[A-Z]+\d|R-[A-Z]+\d+[^:]*:))/u;
+const SEVERAL_IDS = /R-[A-Z]+\d+[a-z]?\s*(?:,|;|\/|\+|&|–|—|-|…|\.\.|і\s|та\s)\s*R-/;
+/** The part of a definition before the colon, without a reference in brackets: `Рішення R-X5 (уточнює R-X1, R-X2):`. */
+const title = (line: string) => line.split(':')[0]!.replace(/\([^)]*\)?/g, '');
+
 /**
  * Lines that look like a definition but are not in the one form `decisionIds` reads, so a duplicate would hide in them:
  * a heading or a numbered item, `**R-X1:**` without the word, or several ids in one item (`R-X1, R-X2`, `R-X1–R-X3`).
@@ -22,8 +28,8 @@ function decisionIds(markdown: string): string[] {
 function unreadable(markdown: string): string[] {
   return withoutCode(markdown)
     .split('\n')
-    .filter((line) => /^\s*(?:(?:[-*]|\d+\.|#+)\s+.{0,4}|.{0,4}(?=\*\*))(?:\*\*)?(?:Рішення[^:]*\bR-[A-Z]+\d|R-[A-Z]+\d+[^:]*:)/u.test(line))
-    .filter((line) => decisionIds(line).length === 0 || /R-[A-Z]+\d+[a-z]?\s*(?:,|–|—|-|…|\.\.|і|та)\s*R-/.test(line.split(':')[0]!));
+    .filter((line) => HEAD.test(line))
+    .filter((line) => decisionIds(line).length === 0 || SEVERAL_IDS.test(title(line)));
 }
 
 /** An entry: a decision, or an addition to an earlier one (`- ✅ **Доповнення до R-X1:** ...`), which defines no id. */
@@ -53,9 +59,9 @@ describe('decision log (docs/decisions)', () => {
 
   it('ignores code blocks and finds the definitions it could not read', () => {
     expect(decisionIds('```markdown\n- ✅ **Рішення R-X1:** приклад\n```\n- ✅ **Рішення R-X2:** a\n')).toEqual(['R-X2']);
-    const wrong = ['1. ✅ **Рішення R-X1:** a', '### Рішення R-X1', '- **R-X1:** a', '- ✅ **Рішення R-X1, R-X2:** a', '- ✅ **Рішення R-X1–R-X3:** a'];
+    const wrong = ['1. ✅ **Рішення R-X1:** a', '### Рішення R-X1', '- **R-X1:** a', '- ✅ **Рішення R-X1, R-X2:** a', '- ✅ **Рішення R-X1–R-X3:** a', '- ✅ **Рішення R-X1/R-X2:** a', '- ✅ **Рішення R-X1 + R-X2:** a'];
     for (const line of wrong) expect(unreadable(line), line).toEqual([line]);
-    const right = ['- ✅ **Рішення R-X1:** див. R-X2, R-X3', "- ✅ **Рішення R-X1 (рев'ю):** a", '- ✅ **Доповнення до R-X1:** a', 'Рішення описано вище, R-X1.', '# План X'];
+    const right = ['- ✅ **Рішення R-X1:** див. R-X2, R-X3', "- ✅ **Рішення R-X1 (рев'ю):** a", '- ✅ **Доповнення до R-X1:** a', 'Рішення описано вище, R-X1.', '# План X', '- Хук R-X1 маскує лише точні значення: a', '- R-X1 лишається чинним: так', '- ✅ **Рішення R-X5 (уточнює R-X1, R-X2):** a'];
     for (const line of right) expect(unreadable(line), line).toEqual([]);
   });
 
