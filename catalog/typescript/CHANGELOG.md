@@ -12,6 +12,32 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.36 - 2026-12-25
+
+The test:docker script no longer passes silently without Docker, the test image runs as an unprivileged user, and PW_CHANNEL no longer breaks tests that use a Playwright server. _(Containers and Docker tests (w4))_
+
+- test:docker fails with the reason when no container runtime answers. REQUIRE_DOCKER=1 asks for the same in any run; under Playwright and Vitest, REQUIRE_DOCKER=0 brings the skipping back. Ordinary runs skip these tests as before.
+- The image now runs as pwuser. To keep reports in mounted folders on a Linux host, run it with --user "$(id -u):$(id -g)" -e HOME=/tmp; the README has the full command, also for rootless Podman.
+- PW_CHANNEL applies only to browsers started on this machine; a Playwright server uses its own browsers.
+
+### Changed
+
+- **AWS SDK for JavaScript v3 (Amazon S3)** (`aws-sdk-s3`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Azure Blob Storage** (`azure-storage-blob`): generated output changed (see the notes).
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Google Cloud Storage** (`google-cloud-storage`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Apache Kafka (Confluent client)** (`kafka`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Mailpit** (`mailpit`): generated output changed (see the notes).
+- **MinIO client** (`minio`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **RabbitMQ (amqplib)** (`rabbitmq`): generated output changed (see the notes).
+- **Testcontainers** (`testcontainers`): generated output changed (see the notes).
+- **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
 ## 2026.12.35 - 2026-12-25
 
 The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a `<placeholder>` stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached. _(OAuth client safety (w4))_
