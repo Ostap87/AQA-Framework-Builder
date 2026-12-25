@@ -23,9 +23,9 @@ details:
   uk: >-
     Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовує й Lighthouse), а власний
     пакет .NET від Deque впроваджує його в сторінку, яку тест уже відкрив, без додаткового сервісу; це відповідник
-    axe-core для Selenium з каталогів. Що генерується: Nonfunctional/AccessibilityChecker.cs (запускає axe з тегами WCAG
-    2.0/2.1/2.2 рівнів A і AA і пише порушення з впливом, правилом, посиланням на довідку й елементами, що не пройшли, у
-    nonfunctional-reports/a11y/<name>.json у теці виводу тестів) і, з прикладами,
+    axe-core для Selenium з каталогів Java і Python. Що генерується: Nonfunctional/AccessibilityChecker.cs (запускає axe
+    з тегами WCAG 2.0/2.1/2.2 рівнів A і AA і пише порушення з впливом, правилом, посиланням на довідку й елементами, що
+    не пройшли, у nonfunctional-reports/a11y/<name>.json у теці виводу тестів) і, з прикладами,
     Tests/Nonfunctional/AccessibilityTests.cs: smoke-тест, що падає на критичному чи серйозному порушенні сторінки
     входу, і тест, що падає на будь-якому порушенні кожної демосторінки. Ліцензія: Deque.AxeCore.Selenium — MIT,
     Deque.AxeCore.Commons разом зі скриптом axe-core, який він містить, — MPL-2.0. Коли не підходить: проєкт
@@ -38,11 +38,10 @@ license:
   spdx: MIT AND MPL-2.0
   note:
     en: >-
-      Deque.AxeCore.Selenium is MIT; Deque.AxeCore.Commons, which it depends on, and the axe-core script it carries
-      are MPL-2.0 (file-level copyleft: the files of these packages stay under MPL-2.0, your tests do not).
-    uk: >-
-      Deque.AxeCore.Selenium — MIT; Deque.AxeCore.Commons, від якого він залежить, і скрипт axe-core, який той
-      містить, — MPL-2.0 (копілефт на рівні файлів: файли цих пакетів лишаються під MPL-2.0, ваші тести — ні).
+      Deque.AxeCore.Selenium is MIT; Deque.AxeCore.Commons, which it depends on, and the axe-core script it carries are
+      MPL-2.0 (file-level copyleft: the files of these packages stay under MPL-2.0, your tests do not). uk: >-
+      Deque.AxeCore.Selenium — MIT; Deque.AxeCore.Commons, від якого він залежить, і скрипт axe-core, який той містить,
+      — MPL-2.0 (копілефт на рівні файлів: файли цих пакетів лишаються під MPL-2.0, ваші тести — ні).
 constraints:
   - type: requiresAnyOf
     options: [selenium]

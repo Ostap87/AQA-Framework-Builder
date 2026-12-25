@@ -1,3 +1,4 @@
+using System.Globalization;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 
@@ -13,8 +14,11 @@ public static class K6Runner
     public const string Image = "grafana/k6:{{#each options}}{{#if (eq id "k6")}}{{version}}{{/if}}{{/each}}";
     public const string Script = "pages.k6.js";
 
-    /// <summary>Runs the scenario against <paramref name="baseUrl"/> of this machine and waits for k6 to finish.</summary>
-    public static async Task<K6Result> RunAsync(string baseUrl, int usersPerSecond = 5, int seconds = 5, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Runs the scenario against <paramref name="baseUrl"/> of this machine and waits for k6 to finish. The environment
+    /// variables PERF_USERS (new users per second) and PERF_SECONDS set the load; 5 and 5 without them.
+    /// </summary>
+    public static async Task<K6Result> RunAsync(string baseUrl, CancellationToken cancellationToken = default)
     {
         var scripts = Path.Combine(AppContext.BaseDirectory, "Nonfunctional", "K6");
         var reports = NonfunctionalReports.FolderFor("k6", writtenByContainer: true);
@@ -25,8 +29,8 @@ public static class K6Runner
             .WithBindMount(scripts, "/scripts", AccessMode.ReadOnly)
             .WithBindMount(reports, "/reports", AccessMode.ReadWrite)
             .WithEnvironment("BASE_URL", DockerTarget.UrlFor(baseUrl))
-            .WithEnvironment("PERF_USERS", usersPerSecond.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            .WithEnvironment("PERF_SECONDS", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .WithEnvironment("PERF_USERS", Positive("PERF_USERS"))
+            .WithEnvironment("PERF_SECONDS", Positive("PERF_SECONDS"))
             .WithCommand("run", "--quiet", "--summary-export", "/reports/summary.json", $"/scripts/{Script}")
             .WithWaitStrategy(Wait.ForUnixContainer())
             .Build();
@@ -34,5 +38,17 @@ public static class K6Runner
         var exitCode = await k6.GetExitCodeAsync(cancellationToken);
         var (stdout, stderr) = await k6.GetLogsAsync(default, default, false, cancellationToken);
         return new K6Result(exitCode, stdout + stderr, summary);
+    }
+
+    private static string Positive(string variable)
+    {
+        var value = Environment.GetEnvironmentVariable(variable);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "5";
+        }
+        return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0
+            ? number.ToString(CultureInfo.InvariantCulture)
+            : throw new InvalidOperationException($"{variable} must be a positive whole number, not {value}.");
     }
 }

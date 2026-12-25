@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ImageMagick;
 
 namespace {{cs.name}}.Nonfunctional;
@@ -6,7 +7,7 @@ namespace {{cs.name}}.Nonfunctional;
 /// Compares screenshots with Magick.NET: a recorded baseline per page, browser and operating system
 /// (&lt;name&gt;-&lt;variant&gt;-&lt;os&gt;.png in Tests/Nonfunctional/VisualBaselines of the project). A missing baseline is recorded
 /// and reported as <see cref="VisualOutcome.Recorded"/> (a test fails on it, as in Playwright, so a baseline is never
-/// accepted unseen); with UPDATE_BASELINES=1 <see cref="ForProject"/> records them again. A mismatch above
+/// accepted unseen, and a retry of that test fails too); with UPDATE_BASELINES=1 <see cref="ForProject"/> records them again. A mismatch above
 /// <see cref="Threshold"/> of the pixels writes the actual screenshot and the difference image to
 /// nonfunctional-reports/visual. A colour distance under <see cref="ColorFuzz"/> is no difference, so the anti-aliasing
 /// of fonts does not fail a comparison.
@@ -19,19 +20,28 @@ public sealed class VisualComparator(string baselineFolder, string variant, bool
     /// <summary>The colour distance under which two pixels count as equal.</summary>
     public static readonly Percentage ColorFuzz = new(10);
 
+    // The baselines of the project recorded by this run: a retried test must not pass on the one its first attempt recorded.
+    private static readonly ConcurrentDictionary<string, bool> RecordedNow = new(StringComparer.Ordinal);
+
+    private bool RemembersRecorded { get; init; }
+
     /// <summary>The comparator of the baselines kept in the project (Tests/Nonfunctional/VisualBaselines).</summary>
     public static VisualComparator ForProject(string variant) =>
         new(
             Path.Combine(ProjectFolder(), "Tests", "Nonfunctional", "VisualBaselines"),
             variant,
-            Environment.GetEnvironmentVariable("UPDATE_BASELINES") == "1");
+            Environment.GetEnvironmentVariable("UPDATE_BASELINES") == "1")
+        {
+            RemembersRecorded = true,
+        };
 
     /// <summary>Compares the screenshot with its baseline, recording the baseline when it is missing.</summary>
     public VisualCheck CheckBaseline(string name, byte[] screenshot)
     {
         var baseline = Path.Combine(baselineFolder, $"{name}-{variant}-{Platform()}.png");
-        if (updateBaselines || !File.Exists(baseline))
+        if (updateBaselines || !File.Exists(baseline) || (RemembersRecorded && RecordedNow.ContainsKey(baseline)))
         {
+            RecordedNow[baseline] = true;
             Directory.CreateDirectory(baselineFolder);
             File.WriteAllBytes(baseline, screenshot);
             return new VisualCheck(VisualOutcome.Recorded, 0, baseline, null);

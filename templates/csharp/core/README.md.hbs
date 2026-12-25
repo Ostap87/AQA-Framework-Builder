@@ -67,7 +67,7 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | `dotnet test` | runs every test{{#if (or cs.dockerTests cs.cloudTests)}} except the {{#if (and cs.dockerTests cs.cloudTests)}}categories{{else}}category{{/if}} {{#if cs.dockerTests}}`Docker`{{/if}}{{#if (and cs.dockerTests cs.cloudTests)}} and {{/if}}{{#if cs.cloudTests}}`Cloud`{{/if}}: run them with `dotnet test --filter {{cs.attrs.category}}={{#if cs.dockerTests}}Docker{{else}}Cloud{{/if}}`{{#if (and cs.dockerTests cs.cloudTests)}} or `--filter {{cs.attrs.category}}=Cloud`{{/if}} (see "Docker and cloud tests"){{/if}} |
 | `dotnet test --filter {{cs.attrs.smokeFilter}}` | runs the smoke tests (`{{{cs.attrs.smoke}}}`) |
 {{#if (and has.visualComparator project.includeExamples)}}
-| `UPDATE_BASELINES=1 dotnet test` | records the baseline screenshots of the visual tests again instead of comparing |
+| `dotnet test` with the environment variable `UPDATE_BASELINES=1` | records the baselines of your visual tests (`VisualComparator.ForProject`) again instead of comparing |
 {{/if}}
 | `dotnet test --filter "FullyQualifiedName~Login"` | runs the tests whose name contains `Login` |
 {{#if cs.playwrightWeb}}
@@ -209,7 +209,7 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
   Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
 {{/if}}
-{{#if has.utilities}}
+{{#if (or has.anglesharp has.awsSdk has.azureSdk has.bouncyCastle has.googleCloud has.jwt has.mailkit has.mailpit has.minio has.pdfpig has.sshNet (and project.includeExamples (or has.mapster has.nsubstitute has.timeProviderTesting)))}}
   Utilities/                    the helpers of the utilities (see "Utilities, devices and non-functional checks")
 {{/if}}
 {{#if has.hardware}}
@@ -275,7 +275,7 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
   Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
 {{/if}}
-{{#if has.utilities}}
+{{#if (or has.anglesharp has.awsSdk has.azureSdk has.bouncyCastle has.googleCloud has.jwt has.mailkit has.mailpit has.minio has.pdfpig has.sshNet (and project.includeExamples (or has.mapster has.nsubstitute has.timeProviderTesting)))}}
   Utilities/                    the helpers of the utilities (see "Utilities, devices and non-functional checks")
 {{/if}}
 {{#if has.hardware}}
@@ -356,12 +356,12 @@ Allure (Allure.NUnit): the test classes carry `[AllureNUnit]`, and every run wri
 test assembly (`allureConfig.json`). Show the report with the Allure command line (a separate install, Java 8+):
 `allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`.
 {{/if}}
-{{#if (or has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap has.toxiproxy)}}
+{{#if (or has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap)}}
 
 The non-functional checks write their reports to `nonfunctional-reports/<tool>/` next to the test assembly{{#if has.githubActions}}; CI uploads
 them with the other reports{{/if}}.
 {{/if}}
-{{#if (or has.utilities has.hardware has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap has.toxiproxy)}}
+{{#if (or has.anglesharp has.awsSdk has.azureSdk has.bouncyCastle has.googleCloud has.jwt has.mailkit has.mailpit has.minio has.pdfpig has.sshNet has.mapster has.nsubstitute has.timeProviderTesting has.hardware has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap has.toxiproxy)}}
 
 ## Utilities, devices and non-functional checks
 
@@ -419,7 +419,7 @@ interface of the machine.
   settings, and the password or the key path and passphrase in the user secrets or the CI secrets).
 {{/if}}
 {{#if has.modbus}}
-- **Modbus TCP** (`Hardware/ModbusDevice.cs`): reads and writes registers and coils; `ModbusSimulator` plays the device
+- **Modbus TCP** (`Hardware/ModbusDevice.cs`): reads and writes holding registers; `ModbusSimulator` plays the device
   in the process.
 {{/if}}
 {{#if has.mqtt}}
@@ -452,12 +452,13 @@ interface of the machine.
 {{/if}}
 {{#if has.k6}}
 - **Load test with k6** (`Nonfunctional/K6Runner.cs`, `Nonfunctional/K6/*.k6.js`): runs a k6 script in the
-  `grafana/k6` image; the thresholds of the script decide the result (`PERF_USERS`, `PERF_SECONDS`).
+  `grafana/k6` image; the thresholds of the script decide the result. The environment variables
+  `PERF_USERS` (new users per second) and `PERF_SECONDS` set the load (5 and 5 without them).
 {{/if}}
 {{#if has.zap}}
 - **Security scan with ZAP** (`Nonfunctional/ZapScanner.cs`): the ZAP baseline scan in the `zaproxy/zap-stable` image,
   with the report in `nonfunctional-reports/zap/`. On Linux the container shares the host network to reach the
-  application on `localhost`, so while the scan runs (a minute or two) the proxy of ZAP listens on every interface of
+  application on `localhost`, so while the scan runs (several minutes) the proxy of ZAP listens on every interface of
   the machine; its API, which `zap-baseline.py` opens without a key, answers 127.0.0.1 only. Run the scan on a CI runner
   or behind a firewall, not on a machine open to an untrusted network.
 {{/if}}
@@ -673,7 +674,7 @@ A Docker test without a Docker engine is skipped on this machine and fails on a 
 `JENKINS_URL`, `TEAMCITY_VERSION` or `GITLAB_CI` set) or with `REQUIRE_DOCKER=1`; `REQUIRE_DOCKER=0` skips there too.
 So a CI job that runs this category never passes with every test skipped; set `REQUIRE_DOCKER=1` on a CI agent that
 none of those variables marks. The smoke run of the CI leaves the category out{{#if has.githubActions}}: the optional `docker` job below runs it{{/if}}.
-A Docker test fails after 5 minutes (`DockerRuntime.TimeLimit`, the first pull of its image included) instead of
+A Docker test fails after 5 minutes (`DockerRuntime.TimeLimit`, the first pull of its image included){{#if has.zap}}, the ZAP scan after 9,{{/if}} instead of
 hanging the run. The "Run All" of an IDE (Visual Studio, Rider, VS Code) ignores the filter of
 `Directory.Build.props` and runs the `Docker`{{#if cs.cloudTests}} and `Cloud`{{/if}} tests too: without an engine{{#if cs.cloudTests}} or keys{{/if}} they are
 skipped or fail there, unlike in a plain `dotnet test`.
@@ -684,9 +685,9 @@ skipped or fail there, unlike in a plain `dotnet test`.
   `TESTCONTAINERS_RYUK_DISABLED=true` or put `ryuk.disabled=true` in `~/.testcontainers.properties`; the tests still
   remove their containers, and the ones a crash leaves behind go with
   `docker rm -f $(docker ps -aq --filter label=org.testcontainers=true)`.
-- **Images**: the first run pulls them from Docker Hub{{#if has.keycloak}} (Keycloak from quay.io){{/if}}. Behind a mirror or a proxy
+- **Images**: the first run pulls them from Docker Hub{{#if has.keycloak}} (Keycloak from quay.io){{/if}}{{#if has.toxiproxy}} (Toxiproxy from ghcr.io){{/if}}{{#if has.sshNet}} (OpenSSH from lscr.io){{/if}}{{#if (or has.azureSdk has.opcua)}} ({{#if has.azureSdk}}Azurite{{#if has.opcua}} and the OPC PLC simulator{{/if}}{{else}}the OPC PLC simulator{{/if}} from mcr.microsoft.com){{/if}}. Behind a mirror or a proxy
   registry, set `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` (for example `registry.example.com/dockerhub/`): it goes before
-  every Docker Hub image.
+  every Docker Hub image{{#if (or has.toxiproxy has.sshNet has.azureSdk has.opcua)}}, not before those of the other registries{{/if}}.
 - **Ports**: every port of the test containers is published on `127.0.0.1` only. With an engine on another machine
   (`DOCKER_HOST=tcp://…` of another host, or `TESTCONTAINERS_HOST_OVERRIDE`) the ports stay on its interfaces, or the
   tests could not reach them: use such an engine in a trusted network only.
@@ -870,10 +871,6 @@ request without them and opens a page in a Grid browser.
 `.github/workflows/tests.yml` runs on every pull request, nightly and on demand: it installs the SDK from `global.json`,
 caches the NuGet packages{{#if cs.playwrightWeb}} and the browsers{{/if}}, builds{{#if has.dotnetFormat}} with `-warnaserror`, checks the formatting{{/if}} and runs the smoke tests
 (the full run nightly and on demand){{#if cs.browsers.matrix}}, once per browser{{/if}}, then uploads the reports.
-{{#if cs.dockerTests}}
-The full run also runs the Docker tests (`--filter Category=Docker`) with their own JUnit file,
-`<assembly>.docker.junit.xml`.
-{{/if}}
 {{#if has.nugetAudit}}
 The restore fails on a known vulnerability of moderate or higher severity (NuGetAudit) or when the vulnerability data
 cannot be read, and a step lists every vulnerable package, the low and the suppressed ones too.

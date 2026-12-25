@@ -12,6 +12,9 @@ TestResults/
 allure-results/
 allure-report/
 logs/
+{{#if has.sonar}}
+.sonarqube/
+{{/if}}
 
 # Reqnroll code-behind (generated under obj/ by Directory.Build.props; never committed)
 *.feature.cs

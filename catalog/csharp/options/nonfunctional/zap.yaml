@@ -7,8 +7,8 @@ summary:
     A security scan with the ZAP baseline scan 2.17.1 in its Docker image, started from a test through Testcontainers:
     it spiders the application under test with passive rules only and fails on a high-risk alert.
   uk: >-
-    Сканування безпеки базовим скануванням ZAP 2.17.1 у його Docker-образі, яке запускає тест через Testcontainers:
-    воно обходить застосунок під тестом лише пасивними правилами і падає на алерті високого ризику.
+    Сканування безпеки базовим скануванням ZAP 2.17.1 у його Docker-образі, яке запускає тест через Testcontainers: воно
+    обходить застосунок під тестом лише пасивними правилами і падає на алерті високого ризику.
 details:
   en: >-
     Why chosen: ZAP (Zed Attack Proxy, now run by Checkmarx under the original Apache-2.0 licence) is the widely used
@@ -20,7 +20,7 @@ details:
     Tests/Nonfunctional/SecurityScanTests.cs: a smoke test that reads a report without Docker and a scan of the base URL
     of the run in the Docker category that fails on a high-risk alert. dotnet test skips the Docker tests; dotnet test
     --filter Category=Docker (MSTest: TestCategory=Docker) runs them. The risk of the host network on Linux: while the
-    scan runs (a minute or two) the proxy of ZAP listens on every interface of the machine; its API, which
+    scan runs (several minutes) the proxy of ZAP listens on every interface of the machine; its API, which
     zap-baseline.py opens without a key, is limited to 127.0.0.1. Run the scan on a CI runner or behind a firewall, not
     on a machine open to an untrusted network. Licence: Apache-2.0 (ZAP, run in its container), MIT (Testcontainers).
     When not: the application needs a login the spider cannot pass (use the ZAP automation framework with an
@@ -35,10 +35,10 @@ details:
     Tests/Nonfunctional/SecurityScanTests.cs: smoke-тест, що читає звіт без Docker, і сканування базового URL запуску
     категорії Docker, що падає на алерті високого ризику. dotnet test пропускає Docker-тести; dotnet test --filter
     Category=Docker (для MSTest — TestCategory=Docker) їх запускає. Ризик мережі хоста в Linux: поки триває сканування
-    (хвилину-дві), проксі ZAP слухає на всіх мережевих інтерфейсах машини; його API, який zap-baseline.py відкриває без
-    ключа, обмежено адресою 127.0.0.1. Запускайте сканування на CI-раннері або за файрволом, а не на машині, відкритій
-    до недовіреної мережі. Ліцензія: Apache-2.0 (ZAP, працює у своєму контейнері), MIT (Testcontainers). Коли не
-    підходить: застосунок потребує входу, який обхід не проходить (використайте automation framework ZAP з контекстом
+    (кілька хвилин), проксі ZAP слухає на всіх мережевих інтерфейсах машини; його API, який zap-baseline.py відкриває
+    без ключа, обмежено адресою 127.0.0.1. Запускайте сканування на CI-раннері або за файрволом, а не на машині,
+    відкритій до недовіреної мережі. Ліцензія: Apache-2.0 (ZAP, працює у своєму контейнері), MIT (Testcontainers). Коли
+    не підходить: застосунок потребує входу, який обхід не проходить (використайте automation framework ZAP з контекстом
     автентифікації), або потрібне активне сканування (атаки): запускайте його лише проти власного середовища.
 status: active
 pricing:
@@ -50,15 +50,12 @@ license:
     uk: ZAP (Apache-2.0) працює як Docker-образ zaproxy/zap-stable; Testcontainers — MIT.
 constraints:
   - type: requiresAnyOf
-    options: [playwright, playwright-api, restsharp]
+    options: [playwright, selenium, playwright-api, restsharp, httpclient, refit]
     reason:
       en: >-
-        The scan runs against the base URL of the web or API tests; choose Playwright in the Web UI step or an API
-        client in the API step.
-      uk: >-
-        Сканування працює проти базового URL вебтестів чи API-тестів; оберіть Playwright у кроці Web UI або клієнт
-        API у кроці API.
-    fixStep: web
+        The scan runs against the base URL of the web or API tests; choose Playwright or Selenium in the Web UI step or
+        an API client in the API step. uk: >- Сканування працює проти базового URL вебтестів чи API-тестів; оберіть
+        Playwright чи Selenium у кроці Web UI або клієнт API у кроці API. fixStep: web
 default: false
 depth: full
 module: root

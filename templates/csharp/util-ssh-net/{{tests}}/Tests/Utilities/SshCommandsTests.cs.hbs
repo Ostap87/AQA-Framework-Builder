@@ -60,18 +60,18 @@ public sealed class SshCommandsTests
         var hostKey = await HostKeySha256Async(server, deadline.Token);
 
         using var client = await SshCommands.ConnectAsync(host, port, User, password, hostKey, deadline.Token);
-        var output = SshCommands.Run(client, "echo hello from $(whoami)");
+        var output = await SshCommands.RunAsync(client, "echo hello from $(whoami)", deadline.Token);
         using (var sftp = await SshCommands.ConnectSftpAsync(host, port, User, password, hostKey, deadline.Token))
         {
             sftp.WriteAllText("report.txt", "42 passed");
         }
-        var copied = SshCommands.Run(client, "cat report.txt");
+        var copied = await SshCommands.RunAsync(client, "cat report.txt", deadline.Token);
         var keyFile = await ClientKeyFileAsync(server, deadline.Token);
         string signedInWithKey;
         try
         {
             using var keyClient = await SshCommands.ConnectWithKeyAsync(host, port, User, keyFile, null, hostKey, deadline.Token);
-            signedInWithKey = SshCommands.Run(keyClient, "whoami").Trim();
+            signedInWithKey = (await SshCommands.RunAsync(keyClient, "whoami", deadline.Token)).Trim();
         }
         finally
         {
@@ -82,7 +82,7 @@ public sealed class SshCommandsTests
         output.Trim().Should().Be($"hello from {User}");
         copied.Should().Be("42 passed");
         signedInWithKey.Should().Be(User);
-        FluentActions.Invoking(() => SshCommands.Run(client, "exit 3")).Should().Throw<InvalidOperationException>().WithMessage("*exit status 3*");
+        await FluentActions.Awaiting(() => SshCommands.RunAsync(client, "exit 3", deadline.Token)).Should().ThrowAsync<InvalidOperationException>().WithMessage("*exit status 3*");
         await FluentActions.Awaiting(() => SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43), deadline.Token))
             .Should().ThrowAsync<InvalidOperationException>().WithMessage("*not the expected*");
         await FluentActions.Awaiting(() => SshCommands.ConnectAsync(host, port, User, password, "", deadline.Token)).Should().ThrowAsync<ArgumentException>();
@@ -90,7 +90,7 @@ public sealed class SshCommandsTests
         Assert.Equal($"hello from {User}", output.Trim());
         Assert.Equal("42 passed", copied);
         Assert.Equal(User, signedInWithKey);
-        var failed = Assert.Throws<InvalidOperationException>(() => SshCommands.Run(client, "exit 3"));
+        var failed = await Assert.ThrowsAsync<InvalidOperationException>(() => SshCommands.RunAsync(client, "exit 3", deadline.Token));
         Assert.Contains("exit status 3", failed.Message, StringComparison.Ordinal);
         var otherKey = await Assert.ThrowsAsync<InvalidOperationException>(
             () => SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43), deadline.Token));
@@ -100,7 +100,7 @@ public sealed class SshCommandsTests
         Assert.AreEqual($"hello from {User}", output.Trim());
         Assert.AreEqual("42 passed", copied);
         Assert.AreEqual(User, signedInWithKey);
-        var failed = Assert.ThrowsExactly<InvalidOperationException>(() => SshCommands.Run(client, "exit 3"));
+        var failed = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => SshCommands.RunAsync(client, "exit 3", deadline.Token));
         Assert.Contains("exit status 3", failed.Message);
         var otherKey = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
             () => SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43), deadline.Token));
@@ -110,7 +110,7 @@ public sealed class SshCommandsTests
         Assert.That(output.Trim(), Is.EqualTo($"hello from {User}"));
         Assert.That(copied, Is.EqualTo("42 passed"));
         Assert.That(signedInWithKey, Is.EqualTo(User));
-        Assert.That(() => SshCommands.Run(client, "exit 3"), Throws.InvalidOperationException.With.Message.Contains("exit status 3"));
+        Assert.That(async () => await SshCommands.RunAsync(client, "exit 3", deadline.Token), Throws.InvalidOperationException.With.Message.Contains("exit status 3"));
         Assert.That(
             async () => await SshCommands.ConnectAsync(host, port, User, password, "SHA256:" + new string('A', 43), deadline.Token),
             Throws.InvalidOperationException.With.Message.Contains("not the expected"));

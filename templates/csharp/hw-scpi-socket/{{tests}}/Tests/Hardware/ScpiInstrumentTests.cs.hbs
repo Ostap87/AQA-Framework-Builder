@@ -1,4 +1,6 @@
 {{#if project.includeExamples}}
+using System.Net;
+using System.Net.Sockets;
 {{#if has.allure}}
 using Allure.NUnit;
 {{/if}}
@@ -73,6 +75,30 @@ public sealed class ScpiInstrumentTests
         Assert.Contains("-113", error.Message);
 {{else}}
         await Assert.ThatAsync(instrument.CheckErrorsAsync, Throws.InvalidOperationException.With.Message.Contains("-113"));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task SilentInstrumentIsATimeout()
+    {
+        // It accepts the connection and never answers.
+        using var silent = new TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+        var port = ((IPEndPoint)silent.LocalEndpoint).Port;
+        using var instrument = await ScpiInstrument.ConnectAsync("127.0.0.1", port, TimeSpan.FromMilliseconds(300));
+        Task Query() => instrument.QueryAsync("*IDN?");
+
+{{#if has.awesomeAssertions}}
+        await FluentActions.Awaiting(Query).Should().ThrowAsync<TimeoutException>();
+{{else if cs.xunit}}
+        await Assert.ThrowsAsync<TimeoutException>(Query);
+{{else if cs.mstest}}
+        await Assert.ThrowsExactlyAsync<TimeoutException>(Query);
+{{else}}
+        await Assert.ThatAsync(Query, Throws.InstanceOf<TimeoutException>());
 {{/if}}
     }
 }

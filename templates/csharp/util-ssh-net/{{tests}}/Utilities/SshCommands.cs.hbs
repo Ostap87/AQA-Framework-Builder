@@ -53,11 +53,13 @@ public static class SshCommands
 
     /// <summary>
     /// The standard output of the command; throws when its exit status is not zero. The message of the exception holds
-    /// the command and its error output, so do not put a secret in the command text.
+    /// the command and its error output, so do not put a secret in the command text. SSH.NET sets no time limit of its own:
+    /// pass a token that ends a command that hangs.
     /// </summary>
-    public static string Run(SshClient client, string commandText)
+    public static async Task<string> RunAsync(SshClient client, string commandText, CancellationToken cancellationToken = default)
     {
-        using var command = client.RunCommand(commandText);
+        using var command = client.CreateCommand(commandText);
+        await command.ExecuteAsync(cancellationToken);
         if (command.ExitStatus != 0)
         {
             throw new InvalidOperationException($"The command {commandText} ended with the exit status {command.ExitStatus}: {command.Error}");

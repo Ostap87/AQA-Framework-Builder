@@ -906,6 +906,19 @@ describe('utilities, devices, non-functional checks and analyzers (plan 10f)', (
     }
   });
 
+  it('writes the utilities section and folder into the README only when the project has them (review 10f M2, M3)', () => {
+    const polly = text(gen(combo('cs-api-all-single')), 'README.md');
+    expect(polly).not.toContain('## Utilities, devices and non-functional checks');
+    expect(polly).not.toContain('  Utilities/ ');
+    for (const name of ['cs-utilities-offline-single', 'cs-utilities-docker-single', 'cs-10f-no-examples-single', 'cs-10f-all-xunit-multi']) {
+      const tree = gen(combo(name));
+      const readme = text(tree, 'README.md');
+      expect(readme, name).toContain('## Utilities, devices and non-functional checks');
+      expect(readme.includes('  Utilities/ '), name).toBe([...tree.keys()].some((path) => path.includes('/Utilities/') && !path.includes('/Tests/')));
+      expect(readme, name).not.toContain('docker.junit.xml');
+    }
+  });
+
   it('adds the Loadable Component and axe for Selenium only with Selenium (R-C338, R-C339)', () => {
     const tree = gen(combo('cs-patterns-selenium-single'));
     const file = (end: string): string => textFiles(tree).find(([path]) => path.endsWith(end))?.[1] ?? '';

@@ -112,6 +112,8 @@ export const LICENCE_URLS = {
  * under runtimes/<rid>/native/ of that version (forward slashes, sorted). Any other version, or a file added or
  * missing, fails: a new binary may bring a library (and a licence) nobody read.
  * - librdkafka.redist: librdkafka with OpenSSL, curl, zlib, zstd and the Visual C++ runtime (see LICENCE_URLS).
+ * - Magick.NET-Q8-AnyCPU: ImageMagick with its delegate libraries (LGPL, MPL, BSD and similar; the Notice.txt of the
+ *   package lists them, the licence note of the C# option visual-comparator names them).
  * - PactNet: pact_ffi, the Rust core of Pact (MIT); the Rust crates it links statically are not visible to this audit.
  */
 export const NATIVE_FILES = {
@@ -144,6 +146,19 @@ export const NATIVE_FILES = {
       'runtimes/win-x86/native/vcruntime140.dll',
       'runtimes/win-x86/native/z.dll',
       'runtimes/win-x86/native/zstd.dll',
+    ],
+  },
+  'magick.net-q8-anycpu': {
+    version: '15.1.2',
+    files: [
+      'runtimes/linux-arm64/native/Magick.Native-Q8-arm64.dll.so',
+      'runtimes/linux-musl-arm64/native/Magick.Native-Q8-arm64.dll.so',
+      'runtimes/linux-musl-x64/native/Magick.Native-Q8-x64.dll.so',
+      'runtimes/linux-x64/native/Magick.Native-Q8-x64.dll.so',
+      'runtimes/osx-arm64/native/Magick.Native-Q8-arm64.dll.dylib',
+      'runtimes/win-arm64/native/Magick.Native-Q8-arm64.dll',
+      'runtimes/win-x64/native/Magick.Native-Q8-x64.dll',
+      'runtimes/win-x86/native/Magick.Native-Q8-x86.dll',
     ],
   },
   pactnet: {
