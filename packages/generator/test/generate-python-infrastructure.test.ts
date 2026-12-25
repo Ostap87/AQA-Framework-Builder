@@ -116,12 +116,13 @@ describe('Docker and Podman (R-P281..R-P283)', () => {
     const compose = text(tree, 'compose.yaml');
     expect(compose).toMatch(/^ {2}tests:\n {4}build: \.\n {4}init: true\n {4}# [^\n]*\n {4}shm_size: 2g\n/m);
     expect(compose).not.toContain('ipc:');
-    expect(compose).toContain('    environment:\n      # The image has Playwright\'s own browsers only: a PW_CHANNEL of .env.<ENV> (e.g. chrome) is cleared.\n      - PW_CHANNEL=\n');
+    expect(compose).toContain('      - ENV=${ENV:-dev}\n      # The image has Playwright\'s own browsers only: a PW_CHANNEL of .env.<ENV> (e.g. chrome) is cleared.\n      - PW_CHANNEL=\n');
     expect(compose).toContain('      - path: .env.${ENV:-dev}\n        required: false\n');
-    for (const key of ['ENV', 'BASE_URL', 'API_BASE_URL', 'APP_USERNAME', 'APP_PASSWORD']) expect(compose).toContain(`      - ${key}\n`);
+    // The effective values are checked in generate-compose-env.test.ts.
+    expect(compose).toContain('      - path: compose.env\n');
     expect(compose).not.toContain('playwright:');
-    expect(compose).not.toContain('CLOUD_BROWSER');
-    expect(compose).not.toContain('AUTH_');
+    const names = text(tree, 'compose.env').split('\n').filter((line) => /^[A-Z]/.test(line));
+    expect(names).toEqual(['BASE_URL', 'API_BASE_URL', 'APP_USERNAME', 'APP_PASSWORD']);
     const ignore = text(tree, '.dockerignore');
     const secrets = ['.env', '.env.*', '!.env.example', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', '.netrc', '.pypirc', 'pip.conf', 'secrets/', '.auth/'];
     const caches = ['**/__pycache__/', '**/*.py[co]', '**/.pytest_cache/', '**/.mypy_cache/', '**/.ruff_cache/'];
@@ -134,14 +135,14 @@ describe('Docker and Podman (R-P281..R-P283)', () => {
     expect(readme).toContain('The tests run as the unprivileged `pwuser` of the image');
   });
 
-  it('with an identity provider, compose.yaml passes every AUTH_* key through, without a value (R-P682)', () => {
+  it('with an identity provider, compose.env names every AUTH_* key, without a value (R-P682, R-YR20)', () => {
     const tree = gen({ infrastructure: ['docker', 'keycloak'] });
-    const environment: string[] = parse(text(tree, 'compose.yaml')).services.tests.environment;
+    const names = text(tree, 'compose.env').split('\n');
     const read = [...text(tree, `src/${PKG}/auth/providers.py`).matchAll(/value\("(AUTH_\w+)"/g)].map((match) => match[1]);
     expect(read).toContain('AUTH_PASSWORD');
-    expect(environment.filter((key) => key.startsWith('AUTH_')).sort()).toEqual([...read, 'AUTH_STORAGE_KEY'].sort());
+    expect(names.filter((key) => key.startsWith('AUTH_')).sort()).toEqual([...read, 'AUTH_STORAGE_KEY'].sort());
     expect(text(tree, `src/${PKG}/auth/fixtures.py`)).toContain('os.environ.get("AUTH_STORAGE_KEY", "")');
-    expect(text(tree, 'README.md')).toContain('the credentials, every `AUTH_*` key of the identity provider');
+    expect(text(tree, 'README.md')).toContain('named in `compose.env` wins over the file');
   });
 
   it('Podman gets the same files and a README for podman and the rootless socket', () => {
@@ -217,8 +218,9 @@ describe('the Playwright server (R-P284)', () => {
   });
 
   it('with Docker, compose.yaml gets the server behind the playwright profile, on the same image', () => {
-    const compose = text(gen({ infrastructure: ['docker', 'playwright-server'] }), 'compose.yaml');
-    expect(compose).toContain('      - PW_TEST_CONNECT_WS_ENDPOINT\n');
+    const tree = gen({ infrastructure: ['docker', 'playwright-server'] });
+    const compose = text(tree, 'compose.yaml');
+    expect(text(tree, 'compose.env')).toMatch(/^PW_TEST_CONNECT_WS_ENDPOINT$/m);
     expect(compose).toMatch(/^ {2}playwright:\n {4}profiles: \[playwright\]\n {4}image: mcr\.microsoft\.com\/playwright\/python:v1\.66\.0-noble\n/m);
     expect(compose).toContain('/tmp/pw/bin/pip install -q --no-deps --only-binary=:all: playwright==1.66.0 && exec /tmp/pw/bin/playwright run-server --port 3000 --host 0.0.0.0');
     // Quoted: ":all: " would make the item a mapping.
@@ -350,10 +352,10 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
     expect(text(without, `src/${PKG}/infra/cloud_browser.py`)).not.toContain('python-dotenv');
   });
 
-  it('with Docker, compose.yaml passes the cloud variables through', () => {
-    const compose = text(gen({ infrastructure: ['docker', 'browserstack-web'] }), 'compose.yaml');
-    for (const key of ['CLOUD_BROWSER', 'BROWSERSTACK_USERNAME', 'BROWSERSTACK_ACCESS_KEY']) expect(compose).toContain(`      - ${key}\n`);
-    expect(compose).not.toContain('LT_USERNAME');
+  it('with Docker, compose.env names the cloud variables', () => {
+    const names = text(gen({ infrastructure: ['docker', 'browserstack-web'] }), 'compose.env').split('\n');
+    expect(names).toEqual(expect.arrayContaining(['CLOUD_BROWSER', 'BROWSERSTACK_USERNAME', 'BROWSERSTACK_ACCESS_KEY']));
+    expect(names).not.toContain('LT_USERNAME');
   });
 
   it('multi: the modules go to the core module, the tests to its tests', () => {

@@ -1,5 +1,7 @@
 {{#if (or has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}
-"""Test data: the readers of the test data files{{#if (or has.faker has.factoryBoy has.polyfactory has.hypothesis)}} and the factories{{/if}}."""
-{{else}}
+"""Test data: the readers of the test data files{{#if (or has.faker has.factoryBoy has.polyfactory has.hypothesis)}} and the factories{{else if has.objectMother}} and the personas of the Object Mother{{/if}}."""
+{{else if (or has.faker has.factoryBoy has.polyfactory has.hypothesis)}}
 """Test data factories."""
+{{else}}
+"""Test data: the personas of the Object Mother."""
 {{/if}}

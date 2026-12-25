@@ -208,7 +208,7 @@ describe('fb upgrade errors', { timeout: 60_000 }, () => {
   it('refuses a project with uncommitted git changes unless --force', async () => {
     const dir = project();
     const git = (...args: string[]) =>
-      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.autocrlf=false', ...args], {
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', ...args], {
         cwd: dir,
         stdio: 'pipe',
       });

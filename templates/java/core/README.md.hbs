@@ -322,6 +322,19 @@ Every client starts from `api.ApiTarget.baseUrl()`{{#if project.includeExamples}
 
 `ApiClient.create()` builds the base request specification (base URL, JSON content type{{#if has.allure}}, the `AllureRestAssured` filter that attaches every request and response to the Allure report{{/if}}).
 {{#if project.includeExamples}}`api.services.UserService` shows a call: `GET /users/{id}` and a check of the status.{{/if}}
+
+Credentials stay out of the REST Assured log{{#if has.allure}} and the Allure report{{/if}}: `api.HttpRedaction` replaces the values of
+`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of its `HEADERS` list
+by a placeholder{{#if has.allure}}, and the value of every cookie in the report{{/if}}. Add the credential headers of your API to that list.
+Not masked: the URL, query and form parameters, request and response bodies, and cookies in the REST Assured log
+(`log().all()` and `log().cookies()` print the cookies of `cookie(...)` and of the response as they are). So send
+credentials in a header, and do not log or attach the body of a login response. A request that sets its own
+`config(...)` must start it from `HttpRedaction.config()`. REST Assured 5 and 6 hide the headers in the log of
+`log()` only: a logging filter that you add yourself (`RequestLoggingFilter`, `ResponseLoggingFilter`,
+`ErrorLoggingFilter`) prints them unless you give it the header list, and the log of a failed check
+(`enableLoggingOfRequestAndResponseIfValidationFails`) prints the response headers as they are. The message of a
+failed check is not masked either: when `then().header(...)` or `then().cookie(...)` fails, REST Assured lists the
+headers or the cookies of the response in the error{{#if has.allure}}, and the error is part of the Allure report{{/if}}.
 {{/if}}
 {{#if has.retrofit}}
 
@@ -407,7 +420,7 @@ The database layer (`{{project.basePackage}}.db`{{#if root.children.length}}, in
 
 **Demo database.** In the default environment (`{{defaultEnv}}`) `db.url` is `jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1`: an in-memory H2 database, so the example tests need no server and no Docker.
 {{#if has.dbMigrations}}
-The schema comes from {{#if has.flyway}}Flyway (`db/migration/V1__users.sql`){{else}}Liquibase (`db/changelog/db.changelog-master.yaml`){{/if}}, so `db/schema.sql` is not generated. `DemoDatabase.ensureSchema` calls `Migrations.migrate(DataSource)` for every database URL, not only for H2: that is the purpose of a migration tool, so a real database you point `DB_URL` at is migrated too (use a database you own). Applying the migrations again is harmless. {{#if has.flyway}}Flyway expects an empty schema (or one it created) on that database; on an existing database without Flyway's history table it stops with an error, unless you decide to set `baselineOnMigrate` in `Migrations` yourself (it is not turned on).{{else}}Liquibase has no such rule: it runs the change sets that its tracking table does not list yet, so on an existing database with a `users` table the first change set fails, unless you mark it as already run.{{/if}} The example schema uses portable column types (INTEGER, VARCHAR, SMALLINT).
+The schema comes from {{#if has.flyway}}Flyway (`db/migration/V1__users.sql`){{else}}Liquibase (`db/changelog/db.changelog-master.yaml`){{/if}}, so `db/schema.sql` is not generated. `DemoDatabase.ensureSchema` calls `Migrations.migrate(DataSource)` only for an embedded H2 database (in memory or a file). A real database you point `DB_URL` at, an H2 server (`jdbc:h2:tcp:`) included, is not changed: the tests then read the schema it already has, and one warning in the test output says that the migrations were skipped. If the example tests then fail because the `users` table does not exist (`relation "users" does not exist`, `Table '...users' doesn't exist`), the database has no schema yet: either let the migrations create it (use a database you own) by setting `db.migrate=true` (`-Ddb.migrate=true` or the environment variable `DB_MIGRATE=true`), or go back to the H2 demo database: the default environment without your `DB_URL`; calling `Migrations.migrate(DataSource)` yourself always migrates{{#if has.testcontainers}}, as the container tests do for their own containers{{/if}}. Applying the migrations again is harmless. {{#if has.flyway}}Flyway expects an empty schema (or one it created) on a database it migrates; on an existing database without Flyway's history table it stops with an error, unless you decide to set `baselineOnMigrate` in `Migrations` yourself (it is not turned on).{{else}}Liquibase has no such rule: it runs the change sets that its tracking table does not list yet, so on an existing database with a `users` table the first change set fails, unless you mark it as already run.{{/if}} The example schema uses portable column types (INTEGER, VARCHAR, SMALLINT).
 {{else}}
 `DemoDatabase.ensureSchema` creates the `users` table and one seed row from `db/schema.sql` and is safe to call repeatedly; for any other database it does nothing, so a real database is never changed by the framework.
 {{/if}}
@@ -734,6 +747,13 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests test -Denv=stage      # any other {{#if has.gradle}}Gradle{{else}}Maven{{/if}} arguments
 {{#if has.podman}}podman{{else}}docker{{/if}} compose build --no-cache tests               # rebuild after a change of the {{#if has.gradle}}build files{{else}}pom{{/if}}
 ```
+
+The `tests` service takes the variables named in `docker-compose.yml` from your shell or from the `.env` file next to it; the shell wins. Compose replaces `$b` in a value of `.env` unless the value is in single quotes (`NAME='a$b'`){{#if has.dotenv}}. `ConfigLoader` keeps these quotes when the tests run on this machine, so set such a value in the shell instead{{/if}}.
+{{#if has.webUi}}
+
+`BROWSER_NAME` is not passed on, because the image does not have every browser: {{#if (or has.selenium has.selenide has.serenity)}}it has only {{defaultBrowser}}. Set it for one run together with a remote browser (`BROWSER_REMOTE_URL`) that has the other one{{else}}it has Playwright's own browsers, but not Edge. Set it for one run{{/if}}:
+`{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm -e BROWSER_NAME=firefox tests`.
+{{/if}}
 
 `docker-compose.yml` has the `tests` service and, behind profiles, the services of this selection{{#if (or has.seleniumGrid has.playwrightServer has.keycloak has.hashicorpVault has.kafkaClients has.rabbitmq has.sonar)}}:{{else}} (none yet).{{/if}}
 {{#if has.seleniumGrid}}

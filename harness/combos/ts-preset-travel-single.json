@@ -60,15 +60,25 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "k6",
+      "axe-playwright"
     ]
   },
   "preset": "travel",
   "expect": {
-    "smokeTestsMin": 7,
-    "smokeTestsMax": 7,
-    "fullTestsMin": 11,
-    "fullTestsMax": 11,
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
     "fullRunExceedsSmoke": true,
-    "docker": true
+    "docker": true,
+    "taggedRuns": {
+      "a11y": 2
+    },
+    "scripts": [
+      "perf:k6"
+    ]
   }
 }

@@ -2,13 +2,9 @@ package {{project.basePackage}}.api;
 
 import static io.restassured.RestAssured.given;
 
-{{#if has.allure}}
-import io.qameta.allure.restassured.AllureRestAssured;
-{{/if}}
 import io.restassured.builder.RequestSpecBuilder;
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
 import io.restassured.config.ObjectMapperConfig;
-import io.restassured.config.RestAssuredConfig;
 {{/if}}
 import io.restassured.http.ContentType;
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
@@ -19,6 +15,7 @@ import io.restassured.specification.RequestSpecification;
 /**
  * Entry point for API calls: every request starts from the same base {@link RequestSpecification}
  * (base URI, JSON{{#if has.allure}}, requests and responses attached to the Allure report{{/if}}). Services build on it.
+ * {@link HttpRedaction} keeps the credential headers out of the REST Assured log{{#if has.allure}} and the Allure report{{/if}}.
  */
 public final class ApiClient {
 
@@ -46,11 +43,13 @@ public final class ApiClient {
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
         // The mapper is set explicitly: REST Assured must not guess it from the classpath (other libraries may bring
         // another JSON library, and REST Assured 7 prefers Jackson 3 when it finds it).
-        spec.setConfig(RestAssuredConfig.config().objectMapperConfig(
+        spec.setConfig(HttpRedaction.config().objectMapperConfig(
                 ObjectMapperConfig.objectMapperConfig().defaultObjectMapperType(ObjectMapperType.{{#if has.jackson2}}JACKSON_2{{/if}}{{#if has.jackson3}}JACKSON_3{{/if}}{{#if has.gson}}GSON{{/if}})));
+{{else}}
+        spec.setConfig(HttpRedaction.config());
 {{/if}}
 {{#if has.allure}}
-        spec.addFilter(new AllureRestAssured());
+        spec.addFilter(HttpRedaction.allureFilter());
 {{/if}}
         return given().spec(spec.build());
     }

@@ -655,6 +655,48 @@ a {
   margin-top: 1.5rem;
 }
 
+/* The selection a link or an import replaced (plan z2a): the notice look, with the buttons wrapping on narrow screens */
+.undo-bar {
+  flex-wrap: wrap;
+}
+
+.undo-bar p {
+  flex: 1 1 16rem;
+}
+
+.undo-list {
+  flex: 1 1 100%;
+  display: grid;
+  /* Not `auto`: an uncut project name would widen the column, and the page with it. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.undo-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.undo-name {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35rem;
+  min-width: 0;
+}
+
+/* One line however long the name is; the title and the button have all of it. */
+.undo-project {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Header transfer actions */
 
 .transfer-bar {
