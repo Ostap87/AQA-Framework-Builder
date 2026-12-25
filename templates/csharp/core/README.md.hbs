@@ -407,7 +407,11 @@ first use and removed after the run.
 With Testcontainers `DbContainers.ConnectionStringAsync(provider)` starts a throwaway Docker container per database on
 first use; `DbContainers.DisposeAllAsync()` removes them after the run. Give the tests that use it `{{{cs.attrs.docker}}}`.
 {{/if}}
-{{#if project.includeExamples}}They are in{{else}}Tests of{{/if}} the `Docker` category{{#if project.includeExamples}}, so{{else}} stay out by default:{{/if}} `dotnet test` and the smoke tests leave them out: run them with
+{{#if project.includeExamples}}
+They are in the `Docker` category, so `dotnet test` and the smoke tests leave them out: run them with
+{{else}}
+A plain `dotnet test` and the smoke tests leave the `Docker` category out: run its tests with
+{{/if}}
 `{{{cs.db.dockerRun}}}` on a machine with Docker (see "Docker and cloud tests").
 The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about 1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}:
 
