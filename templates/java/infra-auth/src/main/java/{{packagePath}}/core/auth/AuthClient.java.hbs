@@ -26,6 +26,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -74,7 +75,7 @@ public final class AuthClient {
     private static final Pattern PLACEHOLDER = Pattern.compile(MARKED);
     // The whole value, also in quotes: the forms above, $CLIENT_SECRET, %CLIENT_SECRET%, YOUR_CLIENT_SECRET.
     private static final Pattern WHOLE_PLACEHOLDER = Pattern.compile("([\"']?)(?:" + MARKED
-        + "|\\$[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|%[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+%|(?:YOUR|your)(?:[_-][A-Za-z]+)+)\\1");
+        + "|\\$[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|%[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+%|YOUR(?:[_-][A-Z]+)+)\\1");
     /** The types of the OAuth registry that an error may name; anything else could be a misplaced token. */
     private static final Set<String> OTHER_TOKEN_TYPES = Set.of("mac", "dpop", "pop", "n_a");
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
@@ -87,7 +88,7 @@ public final class AuthClient {
     private final Clock clock;
     // Guards the fields below. Unlike synchronized, a test that waits for it can be interrupted (a test timeout).
     private final ReentrantLock lock = new ReentrantLock();
-    private volatile long failures;
+    private final AtomicLong failures = new AtomicLong();
     private String lastFailure;
     private String tokenEndpoint;
     private String token;
@@ -120,7 +121,7 @@ public final class AuthClient {
      * that waited while the request of another one failed get the same error: they do not ask one after another.
      */
     public String accessToken() {
-        long failuresBefore = failures;
+        long failuresBefore = failures.get();
         try {
             lock.lockInterruptibly();
         } catch (InterruptedException e) {
@@ -128,7 +129,7 @@ public final class AuthClient {
         }
         try {
             if (token == null || !clock.instant().isBefore(renewAt)) {
-                if (failures != failuresBefore) {
+                if (failures.get() != failuresBefore) {
                     throw new IllegalStateException(lastFailure);
                 }
                 requestTokenOnce();
@@ -139,7 +140,7 @@ public final class AuthClient {
         }
     }
 
-    /** Only called with the lock held, so the counter has one writer. */
+    /** Only called with the lock held. */
     private void requestTokenOnce() {
         try {
             requestToken();
@@ -147,7 +148,7 @@ public final class AuthClient {
             // An interrupt concerns only the test that was interrupted.
             if (!Thread.currentThread().isInterrupted()) {
                 lastFailure = e.getMessage();
-                failures = failures + 1;
+                failures.incrementAndGet();
             }
             throw e;
         }

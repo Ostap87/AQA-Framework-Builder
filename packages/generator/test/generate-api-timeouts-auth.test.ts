@@ -87,6 +87,8 @@ describe('Java AuthClient (plan w3)', () => {
     expect(client).toContain('"bearer".equalsIgnoreCase(type)');
     expect(client).toContain('call.get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)');
     expect(client).not.toContain('http.send(');
+    // SpotBugs refuses an increment of a volatile field (VO_VOLATILE_INCREMENT).
+    expect(client).not.toMatch(/volatile (int|long)/);
     const smoke = text(files, 'AuthClientSmokeTest.java');
     for (const name of ['shortLivedTokenIsCached', 'parallelTestsShareOneToken', 'placeholdersAreRefused', 'tokenTypeMustBeBearer']) {
       expect(smoke, name).toContain(`void ${name}()`);
