@@ -53,13 +53,15 @@ COPY --chown=tests:tests . .
 # chmod: docker run --user with the user of a Linux host must be able to write here too.
 {{#if has.gradle}}
 # Gradle accepts its daemon folder only from the user who owns it, so that one is not kept in the image.
+{{else}}
+# Maven cannot overwrite the compiled files of another user, so target/ is not kept in the image: a run compiles again.
 {{/if}}
 {{/unless}}
 ENV BROWSER_HEADLESS=true
 {{#if has.gradle}}
 RUN chmod +x gradlew && ./gradlew --no-daemon -q testClasses{{#unless (or has.selenium has.selenide has.serenity)}} && rm -rf "$HOME/.gradle/daemon" && chmod -R a+rwX /tests "$HOME"{{/unless}}
 {{else}}
-RUN chmod +x mvnw && ./mvnw -B -q -DskipTests test-compile{{#unless (or has.selenium has.selenide has.serenity)}} && chmod -R a+rwX /tests "$HOME"{{/unless}}
+RUN chmod +x mvnw && ./mvnw -B -q -DskipTests test-compile{{#unless (or has.selenium has.selenide has.serenity)}} && find . -name target -type d -prune -exec rm -rf {} + && chmod -R a+rwX /tests "$HOME"{{/unless}}
 {{/if}}
 {{#if has.gradle}}
 # One build per container: no Gradle daemon is left running.

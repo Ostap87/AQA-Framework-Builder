@@ -479,6 +479,8 @@ describe('Infrastructure step (plan 3k)', () => {
       if (user !== 'seluser') {
         expect(at(`ENV HOME=/home/${user}`)).toBeGreaterThan(-1);
         expect(file[build]).toContain('chmod -R a+rwX /tests "$HOME"');
+        // Maven cannot overwrite the compiled files of another user.
+        expect(file[build]!.includes('find . -name target -type d -prune -exec rm -rf {} +')).toBe(file[build]!.includes('mvnw'));
         // Gradle refuses a daemon folder of another user.
         expect(file[build]!.includes('rm -rf "$HOME/.gradle/daemon"')).toBe(file[build]!.includes('gradlew'));
       }
