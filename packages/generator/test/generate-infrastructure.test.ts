@@ -226,6 +226,9 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(text(podman, 'Dockerfile')).toBe(text(docker, 'Dockerfile'));
     expect(text(podman, 'docker-compose.yml')).toBe(text(docker, 'docker-compose.yml'));
     expect(text(podman, 'README.md')).toContain('podman compose run --rm tests');
+    // --userns is an option of `podman run`; `compose run` refuses it.
+    expect(text(podman, 'README.md')).toMatch(/^podman run --rm --userns=keep-id .*container-target:/m);
+    expect(text(podman, 'README.md')).not.toMatch(/compose run .*--userns/);
     expect(text(podman, 'README.md')).toContain('TESTCONTAINERS_RYUK_DISABLED');
   });
 
@@ -452,10 +455,31 @@ describe('Infrastructure step (plan 3k)', () => {
       [['QAT_STATION', 'QAT_OPERATOR'], { hardware: ['scpi-socket'] }, {}],
       [['DB_MIGRATE'], { db: ['jdbi', 'flyway'] }, { db: ['jdbi'] }],
       [['API_CONNECT_TIMEOUT_SECONDS', 'API_READ_TIMEOUT_SECONDS'], { api: ['okhttp'] }, { api: [] }],
+      [['PLAYWRIGHT_TRACE', 'PLAYWRIGHT_VIDEO'], { web: ['playwright'] }, { web: ['selenium'] }],
+      [['VAULT_MOUNT', 'VAULT_NAMESPACE'], { infrastructure: ['docker', 'hashicorp-vault'] }, {}],
+      [['AWS_SECRETS_ENDPOINT'], { infrastructure: ['docker', 'aws-secrets-manager'] }, {}],
     ];
     for (const [expected, read, notRead] of cases) {
       expect(names('single', read)).toEqual(expect.arrayContaining(expected));
       for (const name of expected) expect(names('single', notRead)).not.toContain(name);
+    }
+  });
+
+  it('compose passes every key of the configuration file except the ones it sets or leaves to the config (R-J710)', () => {
+    const choices: Choices[] = [
+      { web: ['playwright', 'selenium'], db: ['jdbi', 'mongodb', 'jedis'], infrastructure: ['docker', 'keycloak', 'hashicorp-vault'] },
+      { web: ['selenium'], infrastructure: ['docker', 'browserstack-web', 'aws-secrets-manager'] },
+      { mobile: ['appium-android', 'browserstack'], infrastructure: ['docker'] },
+    ];
+    for (const choice of choices) {
+      const tree = treeOf('single', choice);
+      const config = text(tree, [...tree.keys()].find((path) => path.endsWith('config/dev.properties'))!);
+      const keys = [...config.matchAll(/^([a-z][a-z0-9.]*)=/gm)].map((match) => match[1]!.toUpperCase().replaceAll('.', '_'));
+      expect(keys).toContain('TIMEOUT_SECONDS');
+      const env = (composeOf(tree).services['tests']!.environment as string[]).map((entry) => entry.split('=')[0]!);
+      // env.name is the name of the file; browser.name depends on the browser of the image (R-YR52).
+      expect(keys.filter((key) => !env.includes(key))).toEqual(expect.arrayContaining(['ENV_NAME']));
+      expect(keys.filter((key) => !env.includes(key) && !['ENV_NAME', 'BROWSER_NAME'].includes(key))).toEqual([]);
     }
   });
 
@@ -487,6 +511,10 @@ describe('Infrastructure step (plan 3k)', () => {
       if (user !== 'seluser') {
         expect(at(`ENV HOME=/home/${user}`)).toBeGreaterThan(-1);
         expect(file[build]).toContain('chmod -R a+rwX /tests "$HOME"');
+        // Java takes user.home from the user database, not from HOME: uid 1000 is `ubuntu` in these images.
+        const home = file[build]!.includes('gradlew') ? `GRADLE_USER_HOME=/home/${user}/.gradle` : `MAVEN_OPTS=-Duser.home=/home/${user}`;
+        expect(at(`ENV ${home}`), user).toBeGreaterThan(-1);
+        expect(at(`ENV ${home}`), user).toBeLessThan(build);
         // Maven cannot overwrite the compiled files of another user.
         expect(file[build]!.includes('find . -name target -type d -prune -exec rm -rf {} +')).toBe(file[build]!.includes('mvnw'));
         // Gradle refuses a daemon folder of another user.

@@ -22,6 +22,7 @@ import org.testng.ITestResult;
 import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.LifecycleMethodExecutionExceptionHandler;
+import org.opentest4j.TestAbortedException;
 {{/if}}
 
 /**
@@ -68,7 +69,10 @@ public class ScreenshotOnFailure implements AfterTestExecutionCallback, Lifecycl
 
     @Override
     public void handleBeforeEachMethodExecutionException(ExtensionContext context, Throwable failure) throws Throwable {
-        collect(testName(context), failure);
+        // A failed assumption skips the test: that is no failure to document.
+        if (!(failure instanceof TestAbortedException)) {
+            collect(testName(context), failure);
+        }
         throw failure;
     }
 

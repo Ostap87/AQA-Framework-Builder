@@ -397,7 +397,8 @@ bearer and basic credentials elsewhere in a body or a header. Add the headers an
 credential under another name (or under one with more than 40 characters before `token`, `secret`...), a value nested in an
 object or a list under such a name, XML text next to a CDATA section, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
 `match` shows the actual value and a failed `status` shows the response body. So keep secrets in variables, not in the `.feature`
-file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The logger
+file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The Apache HTTP client under Karate has loggers
+of its own (`org.apache.hc`) that print requests with their headers and bodies at DEBUG and TRACE, past the mask: keep the root level at INFO. The logger
 `io.karatelabs.js` prints the value of every expression at TRACE: {{#if has.logging}}the logging configuration keeps it at INFO{{else}}keep it at INFO{{/if}}.
 {{/if}}
 {{#if has.json-schema-validator}}
@@ -793,11 +794,16 @@ The tests run as an unprivileged user ({{#if (or has.selenium has.selenide has.s
 ```
 {{#unless (or has.selenium has.selenide has.serenity)}}
 
-Or mount a report folder{{#if root.children.length}}, one for each tests module{{/if}}. On a Linux host the folder belongs to you, so run the container as your user (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:
+Or mount a report folder{{#if root.children.length}}, one for each tests module{{/if}}. On a Linux host the folder belongs to you, so run the container as your user{{#if has.podman}}: `podman run` maps it with `--userns=keep-id`, which `compose run` does not have (add `--env-file .env` when you use that file). Create the folder first:{{else}} (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:{{/if}}
 
 ```bash
 mkdir -p container-target
-{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" tests
+{{#if has.podman}}
+podman build -t {{project.artifactId}} .
+podman run --rm --userns=keep-id --shm-size=2g -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{project.artifactId}}
+{{else}}
+docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" tests
+{{/if}}
 ```
 {{/unless}}
 {{#if has.webUi}}
@@ -1254,7 +1260,8 @@ the scenario log and the scenario result does not change.{{else}}If collecting t
 the test failure as a suppressed exception; it never hides the failure.{{/if}}
 
 {{#if has.cucumber}}A failed step or `@Before` hook counts as a failed scenario.{{else}}{{#if has.testng}}A test that is skipped because `@BeforeMethod` failed while the browser is open leaves the same evidence; a failed `@AfterMethod`
-leaves it named after that method: `<Class>.<configuration method>`.{{else}}A `@BeforeEach` or `@AfterEach` method that fails while the browser is open leaves the same evidence, named after the test it
+leaves it named after that method: `<Class>.<configuration method>`. TestNG then skips the other tests of
+the class with the same error, so each of them leaves its evidence as well, often of an empty page.{{else}}A `@BeforeEach` or `@AfterEach` method that fails while the browser is open leaves the same evidence, named after the test it
 belongs to.{{/if}}{{/if}} When the browser itself does not start, there is no page to capture.
 {{/if}}
 {{#if has.playwright}}

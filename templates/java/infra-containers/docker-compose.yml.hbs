@@ -17,6 +17,7 @@ services:
       - BROWSER_REMOTE_URL
       - BASE_URL
       - API_BASE_URL
+      - TIMEOUT_SECONDS
 {{#if has.httpApi}}
       - API_CONNECT_TIMEOUT_SECONDS
       - API_READ_TIMEOUT_SECONDS
@@ -45,6 +46,10 @@ services:
 {{/if}}
 {{#if has.multiWeb}}
       - UI_ENGINE
+{{/if}}
+{{#if has.playwright}}
+      - PLAYWRIGHT_TRACE
+      - PLAYWRIGHT_VIDEO
 {{/if}}
 {{#if has.hardware}}
       - QAT_STATION
@@ -103,6 +108,8 @@ services:
 {{/if}}
 {{#if has.hashicorpVault}}
       - VAULT_ADDR
+      - VAULT_MOUNT
+      - VAULT_NAMESPACE
       - VAULT_TOKEN
 {{/if}}
 {{#if has.awsSecretsManager}}
@@ -111,6 +118,7 @@ services:
       - AWS_SECRET_ACCESS_KEY
       - AWS_SESSION_TOKEN
       - AWS_SECRET_ID
+      - AWS_SECRETS_ENDPOINT
 {{/if}}
 {{#if has.seleniumGrid}}
 

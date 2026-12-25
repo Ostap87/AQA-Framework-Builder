@@ -262,6 +262,8 @@ describe('Playwright trace and video kept for failed tests only', () => {
     expect(factory).toContain('tracing().start');
     expect(factory).toContain('setRecordVideoDir');
     expect(factory).toContain('public static void keepArtifacts(String testName)');
+    // The first name stays: a failed clean-up does not rename the trace and video of the test (R-J709).
+    expect(factory).toMatch(/if \(FAILED_TEST\.get\(\) == null\) \{\n\s+FAILED_TEST\.set\(/);
     expect(factory).toContain('public static List<Path> closeContext()');
     expect(factory).toContain('ArtifactPaths.next("traces"');
     expect(factory).toContain('ArtifactPaths.next("videos"');
@@ -314,6 +316,9 @@ describe('Playwright trace and video kept for failed tests only', () => {
           const body = shot.slice(from, shot.indexOf('\n    }\n', from));
           expect(body, `${web} ${phase}`).toContain('collect(testName(context), failure);');
           expect(body.trimEnd().endsWith('throw failure;'), `${web} ${phase}`).toBe(true);
+          // A skipped test (an assumption) leaves no evidence; a test that already failed has its own.
+          const guard = phase === 'Before' ? 'if (!(failure instanceof TestAbortedException)) {' : 'if (context.getExecutionException().isEmpty()) {';
+          expect(body, `${web} ${phase}`).toContain(guard);
         }
       }
     }

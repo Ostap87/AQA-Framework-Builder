@@ -35,6 +35,12 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 # The tests run as the image's unprivileged pwuser, not as root. HOME is fixed for docker run --user (see the README).
 RUN install -d -o pwuser -g pwuser /tests
 ENV HOME=/home/pwuser
+# Java takes the home folder from the user database, not from HOME, and uid 1000 has another one there: name it.
+{{#if has.gradle}}
+ENV GRADLE_USER_HOME=/home/pwuser/.gradle
+{{else}}
+ENV MAVEN_OPTS=-Duser.home=/home/pwuser
+{{/if}}
 USER pwuser
 WORKDIR /tests
 COPY --chown=pwuser:pwuser . .
@@ -43,6 +49,12 @@ FROM eclipse-temurin:{{#if (eq javaVersion 17)}}17.0.21.1_2{{else}}{{#if (eq jav
 # The tests run as an unprivileged user, not as root. HOME is fixed for docker run --user (see the README).
 RUN useradd --create-home tests && install -d -o tests -g tests /tests
 ENV HOME=/home/tests
+# Java takes the home folder from the user database, not from HOME, and uid 1000 has another one there: name it.
+{{#if has.gradle}}
+ENV GRADLE_USER_HOME=/home/tests/.gradle
+{{else}}
+ENV MAVEN_OPTS=-Duser.home=/home/tests
+{{/if}}
 USER tests
 WORKDIR /tests
 COPY --chown=tests:tests . .
