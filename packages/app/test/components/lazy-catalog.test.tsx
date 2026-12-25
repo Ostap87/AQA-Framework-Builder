@@ -108,8 +108,8 @@ describe('the wizard loads a catalog when it needs it (plan w1)', () => {
   });
 
   it('after a confirmed switch the focus is on the heading, while it loads and after', async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));
     const { net, user } = await open();
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
     await user.click(languageButton('TypeScript'));
     await user.click(screen.getByRole('button', { name: 'Switch to TypeScript' }));
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: by('java').steps[0]!.title.en }));
