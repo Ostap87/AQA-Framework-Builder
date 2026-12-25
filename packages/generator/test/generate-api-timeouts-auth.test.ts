@@ -7,6 +7,7 @@ import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
+import { mergeLines } from '../src/upgrade/diff3.ts';
 
 // Plan w3: timeouts of the Java API clients, the rules of AuthClient and the credential mask of Karate. The behaviour is
 // checked on generated projects (AuthClientSmokeTest, harness/probes); these tests pin the wiring.
@@ -69,6 +70,32 @@ describe('Java API clients: timeouts (plan w3)', () => {
       expect(source).toContain('positiveSeconds("api.connect.timeout.seconds", 10)');
       expect(source).toContain('positiveSeconds("api.read.timeout.seconds", 30)');
       expect(files.get('README.md')!.content).toContain('`API_READ_TIMEOUT_SECONDS`');
+    }
+  });
+
+  it('fb upgrade adds the timeouts next to any changed value without a conflict', () => {
+    // diff3 reports a conflict when an added block touches a line the user changed, so the block must stand apart from
+    // every value that users edit. Only env.name names the file itself.
+    for (const [config, file] of [
+      [[], 'dev.properties'],
+      [['typesafe-config'], 'dev.conf'],
+    ] as const) {
+      for (const combo of ['api-only-multi', 'playwright-api-junit6-multi']) {
+        const theirs = text(tree(combo, { config: [...config] }), file).split('\n');
+        const comment = theirs.findIndex((line) => line.startsWith('# API clients: seconds'));
+        const read = theirs.findIndex((line) => line.startsWith('api.read.timeout.seconds'));
+        expect(comment, file).toBeGreaterThan(0);
+        // An empty line around the block belongs to it.
+        const start = theirs[comment - 1] === '' ? comment - 1 : comment;
+        const base = theirs.filter((_, i) => i < start || i > read + (theirs[read + 1] === '' && start < comment ? 1 : 0));
+        const values = base.flatMap((line, i) => (/^[a-z][\w.]* ?=/.test(line) && !line.startsWith('env.name') ? [i] : []));
+        expect(values.length, file).toBeGreaterThan(3);
+        for (const changed of values) {
+          const ours = base.map((line, i) => (i === changed ? `${line.split('=')[0]}= changed` : line));
+          const merged = mergeLines(base, ours, theirs);
+          expect(merged.conflicts, `${combo} ${file}: ${base[changed]}`).toBe(0);
+        }
+      }
     }
   });
 
