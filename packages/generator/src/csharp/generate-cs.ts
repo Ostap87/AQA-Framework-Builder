@@ -415,8 +415,8 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     sdkImage: sdkImageOf(resolved.runtimeVersion),
     imageName: `${resolved.project.artifactId.replace(/-+$/, '')}-tests`,
     demoSut: examples && (web || api),
-    // Selenium has no request API: its end-to-end test needs RestSharp.
-    e2e: examples && web && api && (has['playwright'] === true || has['restsharp'] === true),
+    // The end-to-end test creates its user with UsersClient (RestSharp) or, next to Playwright, PlaywrightUsersClient (R-C62).
+    e2e: examples && web && (has['restsharp'] === true || (has['playwright'] === true && has['playwright-api'] === true)),
     nunit: resolved.runner === 'nunit',
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',

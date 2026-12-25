@@ -721,6 +721,28 @@ describe('review of the 10c and 10h integration (R-C59..R-C61)', () => {
   });
 });
 
+describe('end-to-end example (R-C62)', () => {
+  it('is generated only with a client it can call, for every API option next to every browser library', () => {
+    const base = combo('cs-httpclient-polly-single');
+    const apis = catalog.options.filter((o) => o.step === 'api').map((o) => o.id);
+    expect(apis).toContain('httpclient');
+    const withTest: string[] = [];
+    for (const web of ['playwright', 'selenium']) {
+      for (const api of apis) {
+        if (web === 'selenium' && api === 'playwright-api') continue;
+        const files = textFiles(gen({ ...base, choices: { ...base.choices, web: [web], api: [api] } }));
+        const test = files.find(([path]) => path.endsWith('/NewUserTests.cs'));
+        if (test === undefined) continue;
+        withTest.push(`${web}+${api}`);
+        const clients = [...test[1].matchAll(/\b\w*UsersClient\b/g)].map((m) => m[0]);
+        expect(clients.length, `${web}+${api}`).toBeGreaterThan(0);
+        for (const client of clients) expect(files.some(([path]) => path.endsWith(`/${client}.cs`)), `${web}+${api}: ${client}`).toBe(true);
+      }
+    }
+    expect(withTest.sort()).toEqual(['playwright+playwright-api', 'playwright+restsharp', 'selenium+restsharp']);
+  });
+});
+
 describe('infrastructure (plan 10h)', () => {
   const infraCombos = (): [string, Selection][] => [...combos].filter(([name]) => name.startsWith('cs-infra-'));
 
