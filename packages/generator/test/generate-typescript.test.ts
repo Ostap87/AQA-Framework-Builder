@@ -1090,7 +1090,7 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     const workflow = text(files, '.github/workflows/tests.yml');
     expect(workflow).toContain("HAS_XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID != '' }}");
     const upload = step(workflow, 'Import the results into Xray');
-    expect(upload).toContain("if: always() && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
+    expect(upload).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
     expect(upload).toContain('https://xray.cloud.getxray.app/api/v2/authenticate');
     expect(upload).toContain('"https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"');
     expect(upload).toContain('XRAY_PROJECT_KEY: ${{ vars.XRAY_PROJECT_KEY }}');
