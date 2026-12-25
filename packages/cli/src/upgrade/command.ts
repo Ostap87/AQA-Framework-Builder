@@ -1,5 +1,4 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { join, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -7,8 +6,8 @@ import {
   applyRequiredDefaults,
   changelogSince,
   compareCatalogVersions,
+  explainUnknownOption,
   optionsChangedSince,
-  parseSelectionDocument,
   parseSelectionValue,
   resolve,
   ResolveError,
@@ -36,6 +35,7 @@ import { formatIssue } from '../format-issue.ts';
 import { loadCatalogFromDir } from '../fs-catalog.ts';
 import { fsTemplateSource } from '../fs-templates.ts';
 import { rejectUnsupportedLanguage } from '../language-support.ts';
+import { checkSelectionShape, readSelectionFile } from '../selection-input.ts';
 import { UsageError } from '../usage-error.ts';
 import {
   chooseBase,
@@ -111,7 +111,7 @@ function knownKeys(selection: Selection): Selection {
   return {
     project,
     structure,
-    choices: Object.fromEntries(Object.entries(choices).map(([step, ids]) => [step, [...ids]])),
+    choices: Object.fromEntries(Object.entries(choices).map(([step, ids]) => [step, [...(ids ?? [])]])),
     ...(moduleRenames === undefined ? {} : { moduleRenames }),
     ...(preset === undefined ? {} : { preset }),
     ...(language === undefined ? {} : { language }),
@@ -126,13 +126,34 @@ interface Edits {
   preset?: string;
 }
 
+/** What to pass instead of the unknown option `id`; the default build tool is chosen by removing the other one. */
+function unknownOptionAdvice(catalog: Catalog, selection: Selection, id: string, edits: Edits): string {
+  const { reason, implicitDefaultOf } = explainUnknownOption(catalog, id);
+  if (implicitDefaultOf === undefined) return reason.en;
+  const chosen = selection.choices[implicitDefaultOf] ?? [];
+  const removal = chosen.map((x) => `--remove ${x}`).join(' ');
+  const others = catalog.options.filter((o) => o.step === implicitDefaultOf && o.status !== 'hidden');
+  const added = others.find((o) => edits.add.includes(o.id));
+  let next: string;
+  if (edits.remove.includes(id)) {
+    if (chosen.length > 0) next = `The project does not use it: drop --remove ${id}.`;
+    else if (added !== undefined) next = `To leave it, --add ${added.id} is enough: drop --remove ${id}.`;
+    else next = `To leave it, add another choice instead: ${others.map((o) => `--add ${o.id}`).join(' or ')}.`;
+  } else if (chosen.length === 0) {
+    next = `The project already uses it: drop --add ${id}.`;
+  } else {
+    next = chosen.every((x) => edits.remove.includes(x)) ? `To switch to it, ${removal} is enough: drop --add ${id}.` : `To switch to it, use ${removal}.`;
+  }
+  return `${reason.en} ${next}`;
+}
+
 /** Applies --remove, --add and --preset; returns the messages, or an error message for an unknown id. */
 function editSelection(catalog: Catalog, start: Selection, edits: Edits): { selection: Selection; messages: string[] } | { error: string } {
   const selection = knownKeys(start);
   const messages: string[] = [];
   const byId = new Map(catalog.options.map((o) => [o.id, o]));
   for (const id of [...edits.remove, ...edits.add]) {
-    if (!byId.has(id)) return { error: `Unknown option "${id}".` };
+    if (!byId.has(id)) return { error: `Unknown option "${id}". ${unknownOptionAdvice(catalog, selection, id, edits)}` };
   }
   for (const id of edits.remove) {
     const step = byId.get(id)!.step;
@@ -208,10 +229,11 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   try {
     raw = JSON.parse((decodeText(stampBytes) ?? '').replace(/^\uFEFF/, ''));
   } catch {
-    throw new Error(`${STAMP_PATH} of "${dir}" is not valid JSON.`);
+    throw new Error(`${STAMP_PATH} of "${dir}" is not valid JSON. Restore the file from version control.`);
   }
   const stamp = parseSelectionValue(raw);
   if (!stamp.ok || stamp.kind !== 'stamp') throw new Error(`${STAMP_PATH} of "${dir}" is not a generator stamp.`);
+  checkSelectionShape(stamp.selection, `${STAMP_PATH} of "${dir}"`);
   const stampSelection = (raw as { selection: Record<string, unknown> }).selection;
   const language = typeof stampSelection.language === 'string' ? stampSelection.language : 'java';
   rejectUnsupportedLanguage(
@@ -229,9 +251,7 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
 
   let start: Selection = stamp.selection;
   if (values.selection !== undefined) {
-    const parsed = parseSelectionDocument(await readFile(values.selection, 'utf8'));
-    if (!parsed.ok) throw new Error(`${values.selection}: ${parsed.error.en}`);
-    start = parsed.selection;
+    start = await readSelectionFile(values.selection);
   }
   const edited = editSelection(catalog, start, {
     add: values.add,
@@ -252,6 +272,9 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   } catch (error) {
     if (error instanceof ResolveError) {
       for (const issue of error.issues) deps.stderr(`${formatIssue(issue)}\n`);
+      if (values.selection === undefined && error.issues.some((issue) => issue.code === 'PROJECT_INVALID')) {
+        deps.stderr(`To change the project fields, pass a corrected copy of ${STAMP_PATH}: --selection <file>.\n`);
+      }
       return EXIT_INVALID_SELECTION;
     }
     throw error;
