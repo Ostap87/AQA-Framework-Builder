@@ -505,11 +505,11 @@ What the generated project can use:
   (Lombok, MapStruct, Manifold, Mockito). Java 25 combinations run only in CI.
 - **Test management** (step 18, single choice, optional; none by default). Qase (reporter 4.1.67 for JUnit 5/6 and TestNG;
   off unless `QASE_MODE=testops`, settings only from `QASE_*` environment variables; not with Cucumber or Serenity), Xray
-  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported with `xray-maven-plugin` 0.11.3, run by
-  its coordinates), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
+  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported through the Xray Cloud
+  REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
   example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
-  secret is set. ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
+  secret is set (Xray, Zephyr Scale and TestRail: never for a pull request). ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
   the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
   runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
 - **Non-functional testing** (step 19, multi-select, optional; nothing is preselected). Accessibility with axe-core

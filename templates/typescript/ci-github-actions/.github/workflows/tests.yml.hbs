@@ -255,10 +255,10 @@ jobs:
         with:
           python-version: '3.13'
 
-      # trcli adds a test run with test-results/junit.xml, never for a pull request; a result is matched to a case by the test_id annotation (a
-      # property of the test case in the report). TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are repository
-      # variables. trcli reads them and the key from the TR_CLI_* variables, so the key is never on its command line;
-      # the project name reaches the script only as the PROJECT_NAME variable.
+      # trcli adds a test run with test-results/junit.xml, never for a pull request; a result is matched to a case by the
+      # test_id annotation (a property of the test case in the report). TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are
+      # repository variables. trcli reads them and the key from the TR_CLI_* variables, so the key is never on its command
+      # line; the project name reaches the script only as the PROJECT_NAME variable.
       - name: Send the results to TestRail
         if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
         env:
