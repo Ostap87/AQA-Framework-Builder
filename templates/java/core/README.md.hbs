@@ -2270,6 +2270,7 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 
 Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs and Surefire reports{{#if has.serenity}} and the
 Serenity results{{/if}}{{#if has.extentreports}}{{#if has.chaintest}}, the ExtentReports and ChainTest reports{{else}}, the ExtentReports report{{/if}}{{else if has.chaintest}}, the ChainTest report{{/if}}{{#unless has.serenity}}{{#if (or has.playwright has.selenium has.selenide)}} and the failure screenshots and page sources{{/if}}{{/unless}} (`test-logs`) as artifacts.
+The summary page of each run shows the passed, failed and skipped counts of the Surefire reports and the names of the failed tests.
 {{#if has.qualityChecks}}
 The `quality` job runs the code checks on pull requests and manual runs.
 {{/if}}
@@ -2289,7 +2290,8 @@ Jenkins runs the declarative pipeline in `Jenkinsfile` on a Linux agent with JDK
 Pipeline (or a Pipeline from SCM) for the repository:
 
 - every build: the chosen suite (`SUITE`, smoke by default) against the chosen environment (`ENV`, `{{defaultEnv}}` by default);
-- nightly around 02:00 (cron `H 2 * * *`): the regression suite.
+- nightly around 02:00 on the main branch (cron `H 2 * * *`; the other branches get no timer): the regression suite. A Multibranch
+  Pipeline registers the timer of `main` after the first build of `main`; a Pipeline from SCM builds its one branch nightly.
 
 {{#if has.qualityChecks}}
 The `Quality` stage runs the code checks, except on the nightly build. {{/if}}{{#if has.sonar}}The `Sonar` stage runs the analysis when
@@ -2315,7 +2317,7 @@ when the `SONAR_TOKEN` CI/CD variable exists (mark it masked).{{/if}}
 {{/if}}
 {{#if has.azurePipelines}}
 
-Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-latest` agents with JDK {{javaVersion}} and a Maven cache.
+Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-24.04` agents with JDK {{javaVersion}} and a Maven cache.
 Create the pipeline from the existing YAML file (Pipelines > New pipeline):
 
 - every pull request into any branch: the smoke suite against `{{defaultEnv}}` (for Azure Repos add a build validation
@@ -2409,7 +2411,8 @@ Branches): require a pull request{{#if has.githubActions}} and the `tests`{{#if 
 {{#if has.gitlab}}
 The repository is meant for GitLab. `.gitlab/merge_request_templates/Default.md` is offered for every new merge request
 (set it as the default in Settings > Merge requests), and `.gitlab/CODEOWNERS` lists reviewers by path once you replace
-its placeholders (required approval needs GitLab Premium). Protect the main branch: Settings > Repository > Protected branches.
+its placeholders (Code Owners is a GitLab Premium/Ultimate feature; on GitLab Free the file has no effect). Protect the
+main branch: Settings > Repository > Protected branches.
 {{/if}}
 {{#if has.bitbucket}}
 The repository is meant for Bitbucket Cloud. `.bitbucket/CODEOWNERS` adds reviewers by path once you replace its
@@ -2419,7 +2422,8 @@ default description in Repository settings > Default description. Protect the ma
 {{#if has.azureRepos}}
 The repository is meant for Azure Repos. `.azuredevops/pull_request_template.md` fills every new pull request with a
 checklist. Reviewers by path are set as branch policies (Project settings > Repositories > Policies > Automatically
-included reviewers), not in a file; require a minimum number of reviewers on the main branch there as well.
+included reviewers), not in a file{{#if has.anyCi}}: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) too{{/if}};
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
 `init-git.sh` (Windows: `init-git.ps1`) creates the local repository with a first commit{{#if has.gitleaks}} and enables the secret-scanning

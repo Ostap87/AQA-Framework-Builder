@@ -429,7 +429,8 @@ What the generated project can use:
 - **Database** (step "Database", multi-select, optional; nothing is preselected). Access: JDBC, Spring JDBC 7.1.0
   (without Spring Boot), Jdbi 3.55.0, MyBatis 3.6.0, Hibernate (7.4.17.Final or 6.6.59.Final; 6.6 is LGPL) and a hidden
   HikariCP 7.1.0 pool that the access options bring. Drivers: PostgreSQL, MySQL (GPL-2.0 with the Universal FOSS Exception,
-  marked restrictive), MariaDB, Oracle (`ojdbc17`, Oracle FUTC, marked restrictive), SQL Server, SQLite and H2. Migrations:
+  marked restrictive), MariaDB, Oracle (`ojdbc17`, Oracle Free Distribution, Hosting, and Use Terms and Conditions,
+  marked restrictive), SQL Server, SQLite and H2. Migrations:
   Flyway 13.13.0 (or 12.11.0) or Liquibase 5.0.4 (FSL-1.1-ALv2, marked restrictive; 4.33.0 is Apache-2.0); one tool per
   project. Containers: Testcontainers 2.0.5 (or 1.21.4). NoSQL: MongoDB, Jedis (8.1.0 with `RedisClient`, 7.5.3 with
   `JedisPooled`) and Lettuce; one Redis client per project. A database project keeps the DB code in the one module (single-module) or gets the modules

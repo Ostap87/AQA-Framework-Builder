@@ -12,6 +12,63 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.16 - 2026-12-25
+
+Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: a hardened auth client, Testcontainers ports on 127.0.0.1 only, `.env.<ENV>` in the tests container, and two option sets that could not be generated. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z)_
+
+- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the non-functional job gets 60 minutes and all other jobs 30.
+- Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly.
+- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.
+- With pytest-rerunfailures the summary counts the last result of each test and adds a "Reruns" count.
+- CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files.
+- Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged.
+- Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver.
+- Starter `web-infrastructure` (plan Y3): it now also selects the Playwright API client (`playwright-request`), and its description says what the smoke run and the Docker run check. A project generated from the same choices is unchanged.
+- Behaviour change (plan Y1): endpoints discovered from an https issuer must be https, even on localhost and with AUTH_ALLOW_HTTP=1, and a discovery document with a refused endpoint fails `discovery()` as a whole. A token URL with an @ in its query is refused (percent-encode it as %40); errors and the `repr()` of the settings show a URL only up to its path. AUTH_ALLOW_HTTP accepts 1, true and yes.
+- Docker: with a local Docker engine the test containers, Ryuk included, publish their ports on 127.0.0.1 only; with a remote engine nothing changes. The tests container reads `.env.<ENV>` again: a value from the shell or CI wins, the new `compose.env` lists the names it may take, and the README names Docker Compose 2.35 as the minimum.
+- Page Object with both Playwright and Selenium, and Object Mother without Faker next to other test data options, can be generated.
+- Industry presets (plan Y2): government, media, edtech and medical name the accessibility laws that apply, with their dates, and say what Playwright can and cannot check of DRM; the text reaches README.md of a project made from the preset.
+- Apart from the starter and the preset texts, only generated files change; no versions change. In projects with ADRs the version control record has the new GitLab text and the code quality record a new date when Sonar is chosen.
+
+### Changed
+
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **AWS SDK for Python (boto3, S3)** (`aws-sdk`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Azure DevOps Repos** (`azure-repos`): generated output changed (see the notes).
+- **Azure Storage Blob (azure-storage-blob)** (`azure-sdk`): generated output changed (see the notes).
+- **Bitbucket Cloud** (`bitbucket`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **GitHub** (`github`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab** (`gitlab`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **gitleaks** (`gitleaks`): generated output changed (see the notes).
+- **Google Cloud Storage (google-cloud-storage)** (`google-cloud`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **Apache Kafka (confluent-kafka)** (`kafka`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Mailpit (SMTP and API)** (`mailpit`): generated output changed (see the notes).
+- **MinIO client** (`minio`): generated output changed (see the notes).
+- **Object Mother** (`object-mother`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Page fixtures** (`page-object`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **RabbitMQ (pika)** (`rabbitmq`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **SonarQube (Cloud or Server)** (`sonar`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+- **Testcontainers** (`testcontainers`): generated output changed (see the notes).
+- **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
 ## 2026.12.15 - 2026-12-25
 
 The test container can run as any user, so its reports in mounted folders belong to you on a Linux host. _(Containers and Docker tests (w4))_

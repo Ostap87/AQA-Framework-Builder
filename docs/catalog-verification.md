@@ -56,7 +56,7 @@
 | `postgresql` | 42.7.15 | `org.postgresql:postgresql` |
 | `mysql` | 26.10.0; 9.7.0 — попередня | `com.mysql:mysql-connector-j`; GPL-2.0-only WITH Universal-FOSS-exception-1.0, обмежувальна |
 | `mariadb` | 4.0.0; 3.5.11 — попередня | `mariadb-java-client`; LGPL-2.1-or-later; 4.0.0 — Java 17 |
-| `oracle` | 23.26.4.0.0 | `ojdbc17`; Oracle FUTC, обмежувальна |
+| `oracle` | 23.26.4.0.0 | `ojdbc17`; Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (license.txt у jar; POM — FUTC), обмежувальна. Перевірено 2026-12-23 на jar із Central (SHA-1 `95a35a3f4617ec69b738ae39b6975ed12af06c24`, як `.jar.sha1`): `META-INF/license.txt` — 6551 байт, SHA-256 `6e2b82bc4990f8dfc8b4c64a802b6c89262e035aefc79672563db36d19b8a839`, починається словами «Your use of this Program is governed by the Oracle Free Distribution, Hosting, and Use Terms and Conditions set forth below» і закінчується «Last updated:  28 June 2022» |
 | `mssql` | 13.6.3.jre11 | `mssql-jdbc`; `<release>` метаданих — `14.1.0.jre11-preview`, не використовується |
 | `sqlite` | 3.54.1.0 | `org.xerial:sqlite-jdbc`; у процесі |
 | `h2` | 2.4.240; 2.5.252 — новіша | `com.h2database:h2`; 2.4.240 — версія, з якою тестується Hibernate 7.4 |

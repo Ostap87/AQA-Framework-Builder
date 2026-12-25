@@ -53,7 +53,7 @@ parameters:
 {{/if}}
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04
 
 variables:
 {{#if has.gradle}}
@@ -297,6 +297,8 @@ jobs:
   - job: secrets
     displayName: Secret scan
     condition: ne(variables['Build.Reason'], 'Schedule')
+    # A hung scan stops here instead of after the default 60 minutes.
+    timeoutInMinutes: 10
     steps:
       - checkout: self
         fetchDepth: 0

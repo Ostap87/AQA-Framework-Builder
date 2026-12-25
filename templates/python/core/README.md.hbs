@@ -224,7 +224,8 @@ workers (see "Debugging with the plugins" below).
 pytest-rerunfailures reruns a failed test up to 2 times, 1 second apart (`--reruns=2 --reruns-delay=1`); a test that
 passes on a rerun is reported as passed with its reruns counted. `{{py.pm.run}}pytest --reruns 0` turns the reruns off, for
 instance to see a flaky test fail.{{#if has.ci}} In `test-results/junit.xml` every rerun is one more `<testcase>` without a failure,
-so the test tab of a CI counts it as a passed test.{{/if}}
+so the test tab of a CI counts it as a passed test.{{/if}}{{#if has.githubActions}} The summary page of a GitHub Actions run counts such a
+test once, by its last run, and shows the reruns in a column of their own.{{/if}}
 {{/if}}
 {{#if has.pytestTimeout}}
 
@@ -1515,7 +1516,8 @@ On every change the CI configuration:
 
 Every night it runs the full suite (`{{py.pm.ciRun}}pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
 CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/if}}{{#if has.allurePytest}}, `allure-results/`{{/if}} are kept as artifacts. The first lines of
-each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
+each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.{{#if has.githubActions}} On GitHub Actions the summary
+page of a run also shows the passed, failed and skipped counts of the JUnit results and the names of the failed tests.{{/if}}
 {{#if py.ciPythonPinText}}
 Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there too when you change `.python-version`.
 {{/if}}
@@ -1559,6 +1561,12 @@ The nightly full run starts the Stagehand tests in Google Chrome{{#if (or has.gi
 {{/if}}
 {{#if (or has.stagehand has.browserUse)}}
 The CI never runs the `ai` tests: they call an LLM and cost tokens (see "AI browser tests").
+{{/if}}
+{{#if has.azureRepos}}
+
+Azure Repos keeps reviewers by path in branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a CODEOWNERS file: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) and
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
 {{/if}}

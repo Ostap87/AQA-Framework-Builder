@@ -4,6 +4,166 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.36
+    date: 2026-12-25
+    source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z"
+    summary:
+      en: "Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: hardened `AuthClient` and CI secrets, Testcontainers ports on 127.0.0.1 only, masked credentials of REST Assured, migrations of external databases only with `db.migrate=true`, and the variables of `.env.example` in the tests container."
+      uk: "Згенеровані CI: завдання gitleaks `secrets` має ліміт часу 10 хвилин у кожній CI-системі, а кожне завдання GitHub Actions тепер має ліміт часу. Нічний запуск Jenkins збирає лише `main`. Завдання тестів GitHub Actions пише в підсумок запуску кількості JUnit і до 30 впалих тестів. GitHub Actions і Azure Pipelines працюють на `ubuntu-24.04` замість `ubuntu-latest`. Файли CODEOWNERS для GitHub, GitLab і Bitbucket охоплюють також кореневі файли CI і `.gitleaks.toml`. Sonar позначено як обмежувальний: його аналізатори мають ліцензію Sonar Source-Available License v1.0, не схвалену OSI. Цей випуск також фіксує попередні зміни, які не мали запису: посилені `AuthClient` і секрети CI, порти Testcontainers лише на 127.0.0.1, приховані облікові дані REST Assured, міграції зовнішніх баз лише з `db.migrate=true` і змінні `.env.example` у контейнері тестів."
+    notes:
+      - en: "Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the non-functional job gets 60 minutes and all other jobs 30."
+        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions завдання нефункціональних тестів має 60 хвилин, а решта завдань — по 30."
+      - en: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly."
+        uk: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. Multibranch Pipeline більше не запускає нічний набір на кожній гілці й pull request; таймер `main` він реєструє після першої збірки `main`, а Pipeline from SCM (без BRANCH_NAME) і далі збирає щоночі."
+      - en: 'The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.'
+        uk: "Крок підсумку — скрипт Python раннера (без сторонньої дії), виконується, якщо запуск не скасовано, і ніколи не валить завдання: звіт, який не вдалося прочитати, дає попередження й рядок у підсумку, тека під glob пропускається, а без жодного файлу звіту він пише «No JUnit report found». Назви тестів екрануються для Markdown і HTML."
+      - en: "CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files. The GitLab option text no longer says that the wizard does not generate `.gitlab-ci.yml`."
+        uk: "CODEOWNERS перелічує `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` і `/.circleci/` лише для обраного CI. Заголовок GitHub пояснює, що для приватного репозиторію власникам коду потрібен GitHub Pro, Team чи Enterprise; заголовок і текст опції GitLab — що Code Owners є функцією GitLab Premium/Ultimate і на GitLab Free не діє. Azure Repos не має CODEOWNERS: README радить політику гілки з автоматично доданими рецензентами для файлів CI. Текст опції GitLab більше не каже, що майстер не генерує `.gitlab-ci.yml`."
+      - en: "Microsoft Edge: as before, the GitHub Actions and Azure Pipelines jobs install it with Playwright only when the hosted image does not have it."
+        uk: "Microsoft Edge: як і раніше, завдання GitHub Actions і Azure Pipelines ставлять його через Playwright лише тоді, коли образу його бракує."
+      - en: "Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver."
+        uk: "Sonar: примітка до ліцензії пояснює, що SonarScanner має LGPL-3.0, але аналізатори мов, які він завантажує, — SSAL v1, рушій SonarQube Community Build — LGPL-3.0, а SonarQube Cloud — хмарний сервіс із безкоштовним тарифом і платними планами. Опцію позначено як обмежувальну, як драйвер Oracle."
+      - en: "Oracle JDBC (ojdbc17 23.26.4.0.0): the licence is the Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 of META-INF/license.txt in the jar, not the Free Use Terms named in the Maven metadata. The note covers the nontransferable licence, the export control and sanctions clause and that a separate Oracle agreement applies instead."
+        uk: "Oracle JDBC (ojdbc17 23.26.4.0.0): ліцензія — Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 з META-INF/license.txt у jar, а не Free Use Terms, які називають метадані Maven. Примітка описує непередаваність ліцензії, пункт про експортний контроль і санкції та те, що окрема угода з Oracle діє замість цих умов."
+      - en: 'TestRail and Xray (from plan z1a): the GitHub Actions TestRail step passes the server, user, project and API key to trcli through the `TR_CLI_*` variables, so the key is no longer on the trcli command line, and the README shows the same call; the Xray step of a Gradle project masks its token in the log. The project name reaches CI script lines only as the `PROJECT_NAME` variable or in a comment, where a backslash becomes a slash. TestNG (plan z1d): the comment in `testng-smoke.xml` and `testng-regression.xml` suggests `parallel="classes"` instead of `parallel="methods"`, because the test classes keep the page or the driver in fields.'
+        uk: 'TestRail і Xray (з плану z1a): крок TestRail у GitHub Actions передає trcli сервер, користувача, проєкт і ключ API через змінні `TR_CLI_*`, тож ключа більше немає в командному рядку trcli, а README показує той самий виклик; крок Xray у Gradle-проєкті маскує свій токен у журналі. Назва проєкту потрапляє в рядки скриптів CI лише як змінна `PROJECT_NAME` або в коментар, де зворотна скісна риска стає прямою. TestNG (план z1d): коментар у `testng-smoke.xml` і `testng-regression.xml` радить `parallel="classes"` замість `parallel="methods"`, бо тестові класи тримають сторінку чи драйвер у полях.'
+      - en: "Security (plan Y1): the GitHub Actions workflow checks the downloaded allurectl against its pinned SHA-256 and gives each secret (Sonar, test-management and reporting tokens) only to the step that uses it, and the Jenkinsfile skips the Sonar stage on pull request builds, so code from a fork never gets the token. AuthClient refuses an @ in the query of a token URL (percent-encode it as %40) and shows a URL in errors only up to its path."
+        uk: "Безпека (план Y1): workflow GitHub Actions перевіряє завантажений allurectl за закріпленим SHA-256 і дає кожен секрет (токени Sonar, систем керування тестами та звітів) лише кроку, який його використовує, а Jenkinsfile пропускає етап Sonar для збірок pull request, тож код із форка не отримує токен. AuthClient відхиляє @ у запиті token URL (кодуйте його як %40) і показує URL у помилках лише до шляху."
+      - en: "Behaviour change (plan Y1): a token endpoint discovered from an https issuer must be https, even on localhost and with AUTH_ALLOW_HTTP=true. If a local TLS terminator stands in front of a provider that announces http addresses, set AUTH_TOKEN_URL or make the provider announce https."
+        uk: "Зміна поведінки (план Y1): кінцева точка токена, знайдена через https-issuer, має бути https навіть на localhost і з AUTH_ALLOW_HTTP=true. Якщо перед провайдером, що оголошує http-адреси, стоїть локальний TLS-термінатор, задайте AUTH_TOKEN_URL або змусьте провайдера оголошувати https."
+      - en: "Behaviour change (plan z1c): with Flyway or Liquibase only an embedded H2 database is migrated automatically. Any other database at `DB_URL` stays unchanged, with a warning, until `db.migrate=true` (`DB_MIGRATE=true`) is set."
+        uk: "Зміна поведінки (план z1c): з Flyway чи Liquibase автоматично мігрується лише вбудована база H2. Будь-яка інша база за `DB_URL` лишається без змін, із попередженням, доки не задано `db.migrate=true` (`DB_MIGRATE=true`)."
+      - en: "REST Assured (plan z1b): the new class `api.HttpRedaction` masks credential headers and cookies in the log and in the Allure report. Add the credential headers of your API to `HttpRedaction.HEADERS`; URLs, parameters and bodies are not masked."
+        uk: "REST Assured (план z1b): новий клас `api.HttpRedaction` приховує заголовки з обліковими даними й cookie в журналі та звіті Allure. Додайте заголовки з обліковими даними свого API до `HttpRedaction.HEADERS`; URL, параметри й тіла не приховуються."
+      - en: "Docker: with a local Docker engine the Testcontainers ports are published on 127.0.0.1 only; a remote engine and Testcontainers Cloud work as before. The tests container gets every variable of `.env.example` for the chosen options, plus `RP_*` for ReportPortal and `LOG_LEVEL`, and the `.env.*` files no longer get into the image."
+        uk: "Docker: з локальним Docker-рушієм порти Testcontainers публікуються лише на 127.0.0.1; віддалений рушій і Testcontainers Cloud працюють, як раніше. Контейнер тестів отримує кожну змінну `.env.example` для вибраних опцій, а також `RP_*` для ReportPortal і `LOG_LEVEL`, а файли `.env.*` більше не потрапляють в образ."
+      - en: "Industry presets (plan Y2): government, media, edtech and medical name the accessibility laws that apply, with their dates, and say what Playwright can and cannot check of DRM; the text reaches README.md of a project made from the preset."
+        uk: "Галузеві пресети (план Y2): government, media, edtech і medical називають закони про доступність, які застосовуються, з датами, і кажуть, що Playwright може, а чого не може перевірити в DRM; текст потрапляє в README.md проєкту, створеного з пресету."
+      - en: Only generated files change; no versions change. In projects with ADRs the version control record has the new GitLab text, the code quality record a new date when Sonar is chosen, and the database record that lists Oracle the new Oracle text.
+        uk: Змінюються лише згенеровані файли; версії не змінилися. У проєктах з ADR запис про систему контролю версій має новий текст GitLab, запис про якість коду — нову дату, якщо обрано Sonar, а запис про базу даних, де є Oracle, — новий текст Oracle.
+    changes:
+      options:
+        changed:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            output: true
+          - id: allure-testops
+            name: Allure TestOps
+            output: true
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: azure-pipelines
+            name: Azure Pipelines
+            output: true
+          - id: azure-repos
+            name: Azure DevOps Repos
+            output: true
+          - id: bitbucket
+            name: Bitbucket Cloud
+            output: true
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            output: true
+          - id: circleci
+            name: CircleCI
+            output: true
+          - id: dependency-check
+            name: OWASP Dependency-Check
+            output: true
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: flyway
+            name: Flyway
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: github
+            name: GitHub
+            output: true
+          - id: github-actions
+            name: GitHub Actions
+            output: true
+          - id: gitlab
+            name: GitLab
+            output: true
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            output: true
+          - id: gitleaks
+            name: Gitleaks
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            output: true
+          - id: kafka-clients
+            name: Apache Kafka (kafka-clients)
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: liquibase
+            name: Liquibase
+            output: true
+          - id: okta
+            name: Okta
+            output: true
+          - id: oracle
+            name: Oracle Database
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: podman
+            name: Podman
+            output: true
+          - id: qase
+            name: Qase
+            output: true
+          - id: rabbitmq
+            name: RabbitMQ (Java client)
+            output: true
+          - id: rest-assured
+            name: REST Assured
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: sonar
+            name: SonarQube Server / SonarQube Cloud
+            output: true
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            output: true
+          - id: testcontainers
+            name: Testcontainers
+            output: true
+          - id: testng
+            name: TestNG
+            output: true
+          - id: testrail
+            name: TestRail
+            output: true
+          - id: toxiproxy
+            name: Toxiproxy (Testcontainers)
+            output: true
+          - id: xray
+            name: Xray
+            output: true
+          - id: zap
+            name: ZAP (dynamic security scan)
+            output: true
+          - id: zephyr-scale
+            name: Zephyr Scale
+            output: true
   - catalogVersion: 2026.12.35
     date: 2026-12-25
     source: UI failure evidence and the test container (plan w3)

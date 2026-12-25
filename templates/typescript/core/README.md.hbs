@@ -1896,7 +1896,8 @@ otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the brow
 `{{@root.pm.run}} format:check`{{/if}}{{#if checks.knip}}, `{{@root.pm.run}} knip`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
 results (`test-results/junit.xml`) go to the CI's test view, and {{#if has.playwrightTest}}`playwright-report/`, {{/if}}`test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
-Chosen CI: {{stepOptions.ci}}.
+Chosen CI: {{stepOptions.ci}}.{{#if has.githubActions}} On GitHub Actions the summary page of a run also shows the passed, failed and
+skipped counts of the JUnit results and the names of the failed tests.{{/if}}
 {{#if has.githubActions}}
 {{#if (or has.docker has.podman dockerTagged)}}
 
@@ -1912,6 +1913,12 @@ because they start their own containers and pull their images; otherwise the job
 them.
 {{/if}}
 {{/if}}
+{{/if}}
+{{#if has.azureRepos}}
+
+Azure Repos keeps reviewers by path in branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a CODEOWNERS file: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) and
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
 {{/if}}

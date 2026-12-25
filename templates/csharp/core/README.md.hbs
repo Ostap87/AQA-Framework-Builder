@@ -677,7 +677,8 @@ request without them and opens a page in a Grid browser.
 {{#if has.githubActions}}
 `.github/workflows/tests.yml` runs on every pull request, nightly and on demand: it installs the SDK from `global.json`,
 caches the NuGet packages{{#if cs.playwrightWeb}} and the browsers{{/if}}, builds{{#if has.dotnetFormat}} with `-warnaserror`, checks the formatting{{/if}} and runs the smoke tests
-(the full run nightly and on demand){{#if cs.browsers.matrix}}, once per browser{{/if}}, then uploads the reports.
+(the full run nightly and on demand){{#if cs.browsers.matrix}}, once per browser{{/if}}, writes the passed, failed and skipped counts and the names
+of the failed tests to the summary page of the run, then uploads the reports.
 {{/if}}
 {{#if (and has.githubActions (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.circleci has.jenkins has.teamcity))}}
 
@@ -702,7 +703,9 @@ caches the NuGet packages{{#if cs.playwrightWeb}} and the browsers{{/if}}, build
 {{/if}}
 {{#if has.jenkins}}
 - **Jenkins** (`Jenkinsfile`, a Multibranch Pipeline on a Linux agent with the .NET SDK{{#if cs.playwrightWeb}} and PowerShell{{/if}}): the chosen suite
-  (smoke by default) on every branch and pull request build, the full suite nightly, "Build with Parameters" to choose.
+  (smoke by default) on every branch and pull request build, the full suite nightly on main, "Build with Parameters" to
+  choose. A Multibranch Pipeline registers the timer of `main` after the first build of `main`; a Pipeline from SCM
+  builds its one branch nightly.
 {{/if}}
 {{#if has.teamcity}}
 - **TeamCity** (`.teamcity/settings.kts`, Kotlin DSL; turn on Versioned Settings): the smoke tests on every commit, the
@@ -736,6 +739,12 @@ The WebDriver tests need installed browsers:
 
 The secret scan job downloads a pinned gitleaks release (checksum checked) and scans the whole git history{{#if has.githubActions}} on pull
 requests and manual runs{{/if}}.
+{{/if}}
+{{#if has.azureRepos}}
+
+Azure Repos keeps reviewers by path in branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a CODEOWNERS file: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) and
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 {{/if}}
 
