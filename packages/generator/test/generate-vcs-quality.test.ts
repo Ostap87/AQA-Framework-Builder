@@ -108,6 +108,26 @@ describe('Version control step', () => {
     expect(github.match(/\/\.github\//g)).toHaveLength(1);
   });
 
+  it.each([
+    ['ts-vitest-eslint-strict-gitlab-single', 'vitest.config.ts'],
+    ['ts-pnpm-jest-biome-gitleaks-multi', 'jest.config.ts'],
+  ])('%s: CODEOWNERS names the config file of the chosen runner (review F-6)', async (combo, config) => {
+    const root = join(import.meta.dirname, '../../..');
+    const parsed = parseSelectionDocument(readFileSync(join(root, 'harness', 'combos', `${combo}.json`), 'utf8'));
+    if (!parsed.ok) throw new Error(`${combo}: ${parsed.error.en}`);
+    const tsCatalog = await loadCatalogFromDir(join(root, 'catalog', 'typescript'));
+    for (const [vcs, ci, file] of [
+      ['github', 'github-actions', '.github/CODEOWNERS'],
+      ['gitlab', 'gitlab-ci', '.gitlab/CODEOWNERS'],
+      ['bitbucket', 'bitbucket-pipelines', '.bitbucket/CODEOWNERS'],
+    ] as const) {
+      const selection = { ...parsed.selection, choices: { ...parsed.selection.choices, vcs: [vcs], ci: [ci] } };
+      const tree = generate(resolve(tsCatalog, selection), fsTemplateSource(join(root, 'templates', 'typescript')), META);
+      expect([...tree.keys()], vcs).toContain(config);
+      expect(text(tree, file).match(/\S+\.config\.ts/g), vcs).toEqual([config]);
+    }
+  });
+
   // C-9, N-7, N-8 and the Azure Repos note in every language.
   it.each([
     ['java', 'ci-bitbucket-pipelines-java17-single'],
@@ -128,6 +148,7 @@ describe('Version control step', () => {
     const github = text(langTree({ vcs: ['github'], ci: ['github-actions'], quality: [...quality, 'gitleaks'] }), '.github/CODEOWNERS');
     expect(github).toContain('a private repository needs GitHub Pro, Team or Enterprise');
     expect(github).toContain('# /.gitleaks.toml            @your-org/qa-leads');
+    if (language === 'typescript') expect(github).toMatch(/^# playwright\.config\.ts +@your-org\/qa-leads$/m);
     const gitlab = text(langTree({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: [...quality, 'gitleaks'] }), '.gitlab/CODEOWNERS');
     expect(gitlab).toContain('# /.gitlab-ci.yml            @your-group/qa-leads');
     expect(gitlab).toContain('# /.gitleaks.toml            @your-group/qa-leads');

@@ -80,6 +80,9 @@ jobs:
         run: |
 {{#if @root.py.browsers.download}}
           {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{py.pm.ciRun}}playwright install ffmpeg
 {{/if}}
           command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
 {{else}}
@@ -367,6 +370,9 @@ jobs:
         run: |
 {{#if @root.py.browsers.download}}
           {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{py.pm.ciRun}}playwright install ffmpeg
 {{/if}}
           command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
 {{else}}
@@ -547,6 +553,9 @@ jobs:
         run: |
 {{#if @root.py.browsers.download}}
           {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{py.pm.ciRun}}playwright install ffmpeg
 {{/if}}
           command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
 {{else}}

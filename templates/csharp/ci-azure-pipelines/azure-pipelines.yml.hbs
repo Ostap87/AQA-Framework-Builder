@@ -84,6 +84,12 @@ jobs:
       - bash: {{cs.ci.hostedInstall}}
         displayName: Install {{#if cs.browsers.chosen}}the browsers ({{#if cs.browsers.edge}}{{cs.browsers.downloadTitle}}{{else}}{{cs.browsers.title}}{{/if}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 {{/if}}
+{{#if cs.ci.hostedFfmpeg}}
+
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{cs.ci.hostedFfmpeg}}
+        displayName: Install the ffmpeg of Playwright
+{{/if}}
 {{#if cs.ci.hostedEdge}}
 
       # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.

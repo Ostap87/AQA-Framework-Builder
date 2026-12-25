@@ -23,14 +23,15 @@ async function workflowOf(
   language: string,
   combo: string,
   choices: Record<string, string[]> = {},
+  file = '.github/workflows/tests.yml',
 ): Promise<{ jobs: Record<string, { steps?: Step[]; uses?: string; 'timeout-minutes'?: number }> }> {
   const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', language));
   const parsed = parseSelectionDocument(readFileSync(join(ROOT, 'harness', 'combos', `${combo}.json`), 'utf8'));
   if (!parsed.ok) throw new Error(`${combo}: ${parsed.error.en}`);
   const selection = { ...parsed.selection, choices: { ...parsed.selection.choices, ...choices } };
   const tree = generate(resolve(catalog, selection), fsTemplateSource(join(ROOT, 'templates', language)), META);
-  const content = tree.get('.github/workflows/tests.yml')?.content;
-  if (typeof content !== 'string') throw new Error(`${combo}: no tests.yml`);
+  const content = tree.get(file)?.content;
+  if (typeof content !== 'string') throw new Error(`${combo}: no ${file}`);
   return parse(content);
 }
 
@@ -113,6 +114,28 @@ describe('GitHub Actions Microsoft Edge install (R-6, fix round 1 decision a)', 
   });
 });
 
+// Playwright records videos with its own ffmpeg: every browser it downloads brings it, the installed Edge does not.
+describe('Microsoft Edge as the only browser (review F-4, F-5)', () => {
+  it.each([
+    ['typescript', 'ts-browsers-all-github-actions-single'],
+    ['python', 'py-browsers-chrome-edge-single'],
+    ['csharp', 'cs-webkit-edge-single'],
+  ])('%s: the hosted jobs download the ffmpeg of Playwright', async (language, combo) => {
+    const install = async (ci: string, browsers: string[]) => {
+      const vcs = ci === 'github-actions' ? 'github' : 'azure-repos';
+      const file = ci === 'github-actions' ? '.github/workflows/tests.yml' : 'azure-pipelines.yml';
+      return JSON.stringify(await workflowOf(language, combo, { vcs: [vcs], ci: [ci], browsers }, file));
+    };
+    const ffmpeg = /playwright(\.ps1)? install ffmpeg/;
+    expect(await install('github-actions', ['edge'])).toMatch(ffmpeg);
+    expect(await install('azure-pipelines', ['edge'])).toMatch(ffmpeg);
+    // Another browser brings ffmpeg; C# installs one browser per matrix row, so its Edge row still needs it.
+    expect(await install('azure-pipelines', ['firefox', 'edge'])).not.toMatch(ffmpeg);
+    if (language === 'csharp') expect(await install('github-actions', ['firefox', 'edge'])).toMatch(ffmpeg);
+    else expect(await install('github-actions', ['firefox', 'edge'])).not.toMatch(ffmpeg);
+  });
+});
+
 describe('GitHub Actions test summary (C-6)', () => {
   it.each([
     ['java', 'defaults-multi'],
@@ -154,8 +177,8 @@ describe('GitHub Actions test summary (C-6)', () => {
       expect(result.status).toBe(0);
       expect(result.stdout).toMatch(/^::warning::reports[\\/]broken%25,\.xml is not a JUnit XML report: /m);
       expect(result.stdout).not.toContain('folder.xml');
-      expect(result.summary).toContain('| 1 | 2 | 1 |');
-      expect(result.summary).toContain('- <code>a.B.shows `tick` and &lt;b&gt;bold&lt;/b&gt; &amp; &lt;!-- x --&gt;</code>\n');
+      expect(result.summary).toContain('| 1 | 2 | 1 |\n\nReport files that could not be read: 1. The counts are incomplete.\n\nFailed tests:\n');
+      expect(result.summary).toContain('- <code>a.B.shows &#96;tick&#96; and &lt;b&gt;bold&lt;/b&gt; &amp; &lt;!-- x --&gt;</code>\n');
       const shortened = `a.B.t${' x'.repeat(96)}...`;
       expect(shortened).toHaveLength(200);
       expect(result.summary).toContain(`- <code>${shortened}</code>\n`);
@@ -184,7 +207,20 @@ describe('GitHub Actions test summary (C-6)', () => {
         { 'r.xml': report('<testcase classname="a.B" name="first&#10;- second&#13;&#10;`third`&#9;end"><failure/></testcase>') },
         { JUNIT_REPORTS: 'r.xml' },
       );
-      expect(result.summary).toContain('\n- <code>a.B.first - second `third` end</code>\n');
+      expect(result.summary).toContain('\n- <code>a.B.first - second &#96;third&#96; end</code>\n');
+    });
+
+    it('shows the Markdown punctuation of a test name as it is (review F-1)', () => {
+      const result = summarise(
+        { 'r.xml': report('<testcase classname="t" name="__init__ *a* [x](http://e.test) ~~s~~ a\\_b &apos;q&apos;"><failure/></testcase>') },
+        { JUNIT_REPORTS: 'r.xml' },
+      );
+      const line = result.summary.split('\n').find((l) => l.startsWith('- <code>'))!;
+      expect(line).not.toMatch(/[\\`*_[\]~]/);
+      const shown = line.replace(/<[^>]+>/g, '').replace(/&#(x?)([0-9a-f]+);/g, (_, hex: string, code: string) => String.fromCharCode(parseInt(code, hex ? 16 : 10)));
+      expect(shown).toBe("- t.__init__ *a* [x](http://e.test) ~~s~~ a\\_b 'q'");
+      // Every report was read: the counts are complete.
+      expect(result.summary).not.toContain('incomplete');
     });
 
     it('turns any other error into a warning and still exits 0', () => {
@@ -197,7 +233,7 @@ describe('GitHub Actions test summary (C-6)', () => {
       const files = { 'test-results/junit.xml': readFileSync(RERUN_FIXTURE, 'utf8') };
       const deduped = summarise(files, { JUNIT_REPORTS: 'test-results/junit*.xml', DEDUPE_RERUNS: 'true' });
       expect(deduped.summary).toContain('| Passed | Failed | Skipped | Reruns |\n| ---: | ---: | ---: | ---: |\n| 2 | 1 | 0 | 3 |\n');
-      expect(deduped.summary).toContain('- <code>test_flaky.test_always_fails</code>\n');
+      expect(deduped.summary).toContain('- <code>test&#95;flaky.test&#95;always&#95;fails</code>\n');
       // Without it every rerun is one more passed test case.
       const plain = summarise(files, { JUNIT_REPORTS: 'test-results/junit*.xml' });
       expect(plain.summary).toContain('| Passed | Failed | Skipped |\n| ---: | ---: | ---: |\n| 5 | 1 | 0 |\n');

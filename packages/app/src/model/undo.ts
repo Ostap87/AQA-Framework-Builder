@@ -136,6 +136,12 @@ export function keepStartedOver(records: readonly UndoRecord[], replaced: Replac
   return keepReplaced(leaveApplied(records), replaced, next, entryOf);
 }
 
+/** The stack with `record` on top. A full one drops the oldest, but not `needed`, the id of the one being brought back. */
+export function keepOffered(records: readonly UndoRecord[], record: UndoRecord, needed?: string): readonly UndoRecord[] {
+  const oldest = records.length < MAX_UNDO ? undefined : records.find(({ id }) => id !== needed);
+  return [...records.filter((r) => r !== oldest), record];
+}
+
 /** The stack after the user switches the language: what a replacement produced no longer counts as untouched. */
 export function leaveApplied(records: readonly UndoRecord[]): readonly UndoRecord[] {
   return records.every((record) => record.applied === null) ? records : records.map((record) => ({ ...record, applied: null }));

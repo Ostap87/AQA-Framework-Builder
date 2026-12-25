@@ -5,7 +5,7 @@ import type { UiKey } from '../i18n/ui.ts';
 import { downloadBytes } from '../model/download.ts';
 import type { CatalogUpdate } from '../model/catalog-update.ts';
 import { toShareHash } from '../model/share.ts';
-import { exportJson, importJson } from '../model/transfer.ts';
+import { exportJson } from '../model/transfer.ts';
 
 /** What the app's notice shows: a lead message, an error, dropped ids and, if copying failed, the link. */
 export interface NoticeData {
@@ -17,6 +17,8 @@ export interface NoticeData {
   /** An imported file was made with an older catalog: what changed since (plan 5b). */
   catalogUpdate?: CatalogUpdate;
   link?: string;
+  /** A task waits for a catalog, or could not load it; dismissing the notice gives the task up (plan w1, R-U214). */
+  catalog?: 'loading' | 'failed';
   /** The state could not be saved in this browser (shown once). */
   unsaved?: boolean;
 }
@@ -24,13 +26,9 @@ export interface NoticeData {
 export interface TransferBarProps {
   /** The catalog of the current language (its version goes into the export). */
   catalog: Catalog;
-  /**
-   * Every catalog the wizard offers (plan 7a); an imported selection is read against the catalog of its own language
-   * (default: `catalog` only).
-   */
-  catalogs?: readonly Catalog[];
   selection: Selection;
-  onReplace: (selection: Selection) => void;
+  /** The text of a chosen file, empty when it could not be read; the app reads it against the catalog of its language. */
+  onImport: (text: string) => void;
   onNotice: (notice: NoticeData) => void;
   /** Learning mode is on: the link opens a new browser in it (plan w1, R-U208). */
   learning?: boolean;
@@ -44,7 +42,7 @@ export function shareUrl(selection: Selection, learning = false): string {
 }
 
 /** Header actions: export the selection as JSON, import it from a file, copy a share link, and start over. */
-export function TransferBar({ catalog, catalogs = [catalog], selection, onReplace, onNotice, learning = false, onStartOver }: TransferBarProps) {
+export function TransferBar({ catalog, selection, onImport, onNotice, learning = false, onStartOver }: TransferBarProps) {
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -62,17 +60,7 @@ export function TransferBar({ catalog, catalogs = [catalog], selection, onReplac
     } catch {
       text = '';
     }
-    const result = importJson(text, catalogs);
-    if (result.ok) {
-      onReplace(result.selection);
-      onNotice({
-        lead: 'transfer.imported',
-        dropped: result.dropped,
-        ...(result.catalogUpdate === undefined ? {} : { catalogUpdate: result.catalogUpdate }),
-      });
-    } else {
-      onNotice({ lead: 'transfer.importFailed', error: result.error });
-    }
+    onImport(text);
   };
 
   const onCopy = async () => {

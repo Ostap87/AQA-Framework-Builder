@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CS_STEP_TITLES, navButton, openApp, PY_STEP_TITLES, STALE_CATALOG_CLOCK, STEP_TITLES, stepHeading, TS_STEP_TITLES } from './helpers.ts';
+import { CS_STEP_TITLES, navButton, openApp, PY_STEP_TITLES, STALE_CATALOG_CLOCK, STEP_TITLES, stepHeading, switchTo, TS_STEP_TITLES } from './helpers.ts';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -133,7 +133,7 @@ test('the language picker and the switch confirmation (en and uk) have no axe vi
 for (const [index, title] of [...TS_STEP_TITLES, 'Project'].entries()) {
   test(`TypeScript step ${index + 1} "${title}" (en) has no axe violations`, async ({ page }) => {
     await openApp(page);
-    await page.getByRole('group', { name: 'Programming language' }).getByText('TypeScript', { exact: true }).click();
+    await switchTo(page, 'TypeScript');
     await navButton(page, title).click();
     await expect(stepHeading(page)).toHaveText(title);
     if (title === 'Project') await expect(page.locator('.file-tree')).toBeVisible();
@@ -144,7 +144,7 @@ for (const [index, title] of [...TS_STEP_TITLES, 'Project'].entries()) {
 for (const [index, title] of [...PY_STEP_TITLES, 'Project'].entries()) {
   test(`Python step ${index + 1} "${title}" (en) has no axe violations`, async ({ page }) => {
     await openApp(page);
-    await page.getByRole('group', { name: 'Programming language' }).getByText('Python', { exact: true }).click();
+    await switchTo(page, 'Python');
     await navButton(page, title).click();
     await expect(stepHeading(page)).toHaveText(title);
     if (title === 'Project') await expect(page.locator('.file-tree')).toBeVisible();
@@ -155,7 +155,7 @@ for (const [index, title] of [...PY_STEP_TITLES, 'Project'].entries()) {
 for (const [index, title] of [...CS_STEP_TITLES, 'Project'].entries()) {
   test(`C# step ${index + 1} "${title}" (en) has no axe violations`, async ({ page }) => {
     await openApp(page);
-    await page.getByRole('group', { name: 'Programming language' }).getByText('C#', { exact: true }).click();
+    await switchTo(page, 'C#');
     await navButton(page, title).click();
     await expect(stepHeading(page)).toHaveText(title);
     if (title === 'Project') await expect(page.locator('.file-tree')).toBeVisible();

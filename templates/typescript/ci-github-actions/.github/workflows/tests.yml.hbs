@@ -103,6 +103,9 @@ jobs:
         run: |
 {{#if @root.browsers.download}}
           {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{@root.pm.exec}} playwright install ffmpeg
 {{/if}}
           command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
 {{else}}
@@ -442,6 +445,9 @@ jobs:
         run: |
 {{#if @root.browsers.download}}
           {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{@root.pm.exec}} playwright install ffmpeg
 {{/if}}
           command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
 {{else}}
@@ -753,6 +759,9 @@ jobs:
         run: |
 {{#if @root.browsers.download}}
           {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+{{else}}
+          # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+          {{@root.pm.exec}} playwright install ffmpeg
 {{/if}}
           command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
 {{else}}

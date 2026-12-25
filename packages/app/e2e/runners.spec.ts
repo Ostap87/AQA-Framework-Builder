@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { navButton, openApp, stepHeading, TS_STEP_TITLES } from './helpers.ts';
+import { navButton, openApp, stepHeading, switchTo, TS_STEP_TITLES } from './helpers.ts';
 
 // Plan 7g: with Vitest or Jest the Playwright-only options are unavailable, each with its reason and a way back to
 // the Test runner step; the WebDriver engines stay available.
 
-const picker = (page: Page) => page.getByRole('group', { name: 'Programming language' });
 const card = (page: Page, name: RegExp) => page.locator('.card', { has: page.locator('label.card-label', { hasText: name }) });
 
 async function openStep(page: Page, title: string): Promise<void> {
@@ -16,7 +15,7 @@ async function openStep(page: Page, title: string): Promise<void> {
 for (const runner of ['Vitest', 'Jest']) {
   test(`TypeScript with ${runner}: Playwright browser tests are unavailable with the reason; WebdriverIO is available`, async ({ page }) => {
     await openApp(page);
-    await picker(page).getByText('TypeScript', { exact: true }).click();
+    await switchTo(page, 'TypeScript');
     await expect(stepHeading(page)).toHaveText(TS_STEP_TITLES[0]!);
 
     await openStep(page, 'Test runner');

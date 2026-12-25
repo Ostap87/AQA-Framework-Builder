@@ -136,8 +136,12 @@ jobs:
         env:
           BROWSER_INSTALL: {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
         run: |
-          if ($env:BROWSER_INSTALL -eq 'msedge' -and (Get-Command microsoft-edge-stable -ErrorAction Ignore)) { 'Microsoft Edge is installed.'; exit 0 }
-          ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps $env:BROWSER_INSTALL
+          if ($env:BROWSER_INSTALL -eq 'msedge' -and (Get-Command microsoft-edge-stable -ErrorAction Ignore)) {
+            'Microsoft Edge is installed; only the ffmpeg of Playwright, which records the videos, is downloaded.'
+            ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install ffmpeg
+          } else {
+            ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps $env:BROWSER_INSTALL
+          }
 {{else}}
         run: ./{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install --with-deps {{#if cs.browsers.matrix}}$\{{ matrix.install }}{{else}}{{cs.browsers.install}}{{/if}}
 {{/if}}

@@ -87,6 +87,11 @@ jobs:
       - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
         displayName: Install the browsers ({{@root.py.browsers.downloadTitle}}) and their system libraries
 
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{py.pm.ciRun}}playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
 {{/if}}
       # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
       - bash: command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
@@ -199,6 +204,11 @@ jobs:
       - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
         displayName: Install the browsers ({{@root.py.browsers.downloadTitle}}) and their system libraries
 
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{py.pm.ciRun}}playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
 {{/if}}
       # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
       - bash: command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
@@ -241,6 +251,11 @@ jobs:
 {{#if @root.py.browsers.download}}
       - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
         displayName: Install the browsers ({{@root.py.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{py.pm.ciRun}}playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
 
 {{/if}}
       # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.

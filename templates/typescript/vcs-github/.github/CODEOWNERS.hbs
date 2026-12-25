@@ -27,4 +27,12 @@
 # /.gitleaks.toml            @your-org/qa-leads
 {{/if}}
 # package.json               @your-org/qa-leads
+{{#if has.playwrightTest}}
 # playwright.config.ts       @your-org/qa-leads
+{{/if}}
+{{#if has.vitest}}
+# vitest.config.ts           @your-org/qa-leads
+{{/if}}
+{{#if has.jest}}
+# jest.config.ts             @your-org/qa-leads
+{{/if}}
