@@ -12,6 +12,36 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.4 - 2026-12-25
+
+Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04 (C-4, C-5, C-6, C-9, R-6))_
+
+- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions every other job gets 30 minutes.
+- Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly.
+- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a missing report, a malformed XML file or a directory matching the glob gives a warning, and when no report can be read it says "No JUnit report". Test names are escaped for Markdown and HTML.
+- CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files.
+- Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. Container-based CI systems are unchanged.
+- The project name in the first comment line of the CI files can no longer add a line to the Jenkinsfile: a backslash in it becomes a slash.
+- Only generated files change; no versions change.
+
+### Changed
+
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Azure DevOps Repos** (`azure-repos`): generated output changed (see the notes).
+- **Bitbucket Cloud** (`bitbucket`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **GitHub** (`github`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab** (`gitlab`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **gitleaks** (`gitleaks`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+- **Tutorial in English** (`tutorial-en`): generated output changed (see the notes).
+- **Tutorial in Ukrainian** (`tutorial-uk`): generated output changed (see the notes).
+
 ## 2026.12.3 - 2026-12-24
 
 Infrastructure step: Testcontainers Docker tests (Docker or Podman), Selenium Grid 4, a Playwright server, the cloud browsers of BrowserStack, Sauce Labs and TestMu AI, secrets from HashiCorp Vault (tested on OpenBao), AWS Secrets Manager and Azure Key Vault, and access tokens from Keycloak, Auth0, Okta, Microsoft Entra ID or any OpenID Connect provider (plan 10h). _(C# 10h: infrastructure (Testcontainers/Docker, Selenium Grid, Playwright server, cloud browsers, Vault/AWS/Azure secrets, Keycloak/OIDC))_

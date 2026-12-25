@@ -5,11 +5,11 @@
 
 entries:
   - catalogVersion: 2026.12.35
-    date: 2026-12-24
-    source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6)"
+    date: 2026-12-25
+    source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z"
     summary:
-      en: "Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved."
-      uk: "Згенеровані CI: завдання gitleaks `secrets` має ліміт часу 10 хвилин у кожній CI-системі, а кожне завдання GitHub Actions тепер має ліміт часу. Нічний запуск Jenkins збирає лише `main`. Завдання тестів GitHub Actions пише в підсумок запуску кількості JUnit і до 30 впалих тестів. GitHub Actions і Azure Pipelines працюють на `ubuntu-24.04` замість `ubuntu-latest`. Файли CODEOWNERS для GitHub, GitLab і Bitbucket охоплюють також кореневі файли CI і `.gitleaks.toml`. Sonar позначено як обмежувальний: його аналізатори мають ліцензію Sonar Source-Available License v1.0, не схвалену OSI."
+      en: "Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: a hardened `AuthClient`, container ports on 127.0.0.1 only, `.env.<ENV>` in the tests container, and presets that recommend the accessibility, security and load tools they describe."
+      uk: "Згенеровані CI: завдання gitleaks `secrets` має ліміт часу 10 хвилин у кожній CI-системі, а кожне завдання GitHub Actions тепер має ліміт часу. Нічний запуск Jenkins збирає лише `main`. Завдання тестів GitHub Actions пише в підсумок запуску кількості JUnit і до 30 впалих тестів. GitHub Actions і Azure Pipelines працюють на `ubuntu-24.04` замість `ubuntu-latest`. Файли CODEOWNERS для GitHub, GitLab і Bitbucket охоплюють також кореневі файли CI і `.gitleaks.toml`. Sonar позначено як обмежувальний: його аналізатори мають ліцензію Sonar Source-Available License v1.0, не схвалену OSI. Цей випуск також фіксує попередні зміни, які не мали запису: посилений `AuthClient`, порти контейнерів лише на 127.0.0.1, `.env.<ENV>` у контейнері тестів і пресети, які рекомендують описані в них інструменти доступності, безпеки й навантаження."
     notes:
       - en: "Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the tests, quality, Sonar, visual and test-management upload jobs get 30 minutes and the non-functional job 60."
         uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions завдання тестів, якості, Sonar, візуальних тестів і вивантаження до систем керування тестами — 30 хвилин, нефункціональне — 60."
@@ -27,19 +27,44 @@ entries:
         uk: "Стартер `web-infrastructure` (план Y3): тепер він обирає також Chrome і Firefox (проєкти Chromium і Firefox у Playwright) та API-клієнт Playwright (`playwright-request`), а його опис пояснює, що перевіряють smoke-прогін і прогін у Docker. Проєкт, згенерований з тих самих виборів, не змінюється."
       - en: "TestRail (from plan z1a): the GitHub Actions step passes the server, user, project and API key to trcli through the `TR_CLI_*` variables, so the key is no longer on the trcli command line, and the README shows the same call. The project name reaches CI script lines only as the `PROJECT_NAME` variable or in a comment, where a backslash becomes a slash."
         uk: "TestRail (з плану z1a): крок GitHub Actions передає trcli сервер, користувача, проєкт і ключ API через змінні `TR_CLI_*`, тож ключа більше немає в командному рядку trcli, а README показує той самий виклик. Назва проєкту потрапляє в рядки скриптів CI лише як змінна `PROJECT_NAME` або в коментар, де зворотна скісна риска стає прямою."
-      - en: "Apart from the starter, only generated files change: the CI files, CODEOWNERS, README.md and, in projects with ADRs, the version control record (the new GitLab text) and the code quality record when Sonar is chosen (the new date); also the catalogVersion string. No versions change."
-        uk: "Крім стартера, змінюються лише згенеровані файли: файли CI, CODEOWNERS, README.md, а в проєктах з ADR — запис про систему контролю версій (новий текст GitLab) і запис про якість коду, якщо обрано Sonar (нова дата); і рядок catalogVersion. Версії не змінилися."
+      - en: "Security (plan Y1): the GitHub Actions workflow checks the downloaded allurectl against its pinned SHA-256 and gives each secret (Sonar, test-management and reporting tokens) only to the step that uses it, and the Jenkinsfile skips the Sonar stage on pull request builds, so code from a fork never gets the token."
+        uk: "Безпека (план Y1): workflow GitHub Actions перевіряє завантажений allurectl за закріпленим SHA-256 і дає кожен секрет (токени Sonar, систем керування тестами та звітів) лише кроку, який його використовує, а Jenkinsfile пропускає етап Sonar для збірок pull request, тож код із форка не отримує токен."
+      - en: "Behaviour change (plan Y1): AuthClient accepts only https, except localhost or with AUTH_ALLOW_HTTP=true, follows no redirects and requires https for endpoints discovered from an https issuer, even on localhost. A provider that announces http addresses behind a local TLS terminator needs AUTH_TOKEN_URL. The object returned by `discovery()` is frozen."
+        uk: "Зміна поведінки (план Y1): AuthClient приймає лише https, крім localhost або з AUTH_ALLOW_HTTP=true, не йде за переспрямуваннями й вимагає https для кінцевих точок, знайдених через https-issuer, навіть на localhost. Провайдеру, що оголошує http-адреси за локальним TLS-термінатором, потрібен AUTH_TOKEN_URL. Об’єкт, який повертає `discovery()`, заморожений."
+      - en: "Errors no longer show secrets: AuthClient shows a URL only up to its path, `authSettings()` prints without the client secret and the password, and the errors of `authorizedRequest` and `toBeOK()` no longer show the bearer token. Traces, HTML and blob reports still contain it; the README says how to avoid that."
+        uk: "Помилки більше не показують секретів: AuthClient показує URL лише до шляху, `authSettings()` друкується без секрету клієнта й пароля, а помилки `authorizedRequest` і `toBeOK()` більше не показують bearer-токен. Trace, HTML- і blob-звіти й далі його містять; README каже, як цього уникнути."
+      - en: "Docker: `compose.yaml` and, with a local Docker engine, Testcontainers publish ports on 127.0.0.1 only (new helper `src/docker/localContainer.ts`; with a remote engine the ports stay on every interface). The tests container reads `.env.<ENV>` again: a value from the shell or CI wins, the new `compose.env` lists the names it may take, and the README names Docker Compose 2.35 as the minimum. The container uses the first environment of the project and gets DEMO_SUT and DEMO_SUT_PORT."
+        uk: "Docker: `compose.yaml` і, з локальним Docker-рушієм, Testcontainers публікують порти лише на 127.0.0.1 (новий помічник `src/docker/localContainer.ts`; з віддаленим рушієм порти лишаються на всіх інтерфейсах). Контейнер тестів знову читає `.env.<ENV>`: значення з оболонки чи CI має перевагу, новий `compose.env` перелічує імена, які він бере звідти, а README називає мінімальною версією Docker Compose 2.35. Контейнер використовує перше середовище проєкту й отримує DEMO_SUT і DEMO_SUT_PORT."
+      - en: "Industry presets (plan Y2): government, media, edtech and medical name the accessibility laws that apply, with their dates, and say what Playwright can and cannot check of DRM; the text reaches README.md of a project made from the preset. Eleven of the fourteen presets now recommend axe, ZAP, the dependency audit, k6, visual comparison or Vault where their descriptions named such checks; Vault is not preselected."
+        uk: "Галузеві пресети (план Y2): government, media, edtech і medical називають закони про доступність, які застосовуються, з датами, і кажуть, що Playwright може, а чого не може перевірити в DRM; текст потрапляє в README.md проєкту, створеного з пресету. Одинадцять із чотирнадцяти пресетів тепер рекомендують axe, ZAP, аудит залежностей, k6, порівняння знімків чи Vault там, де їхні описи називали такі перевірки; Vault не вибирається заздалегідь."
+      - en: Apart from the starter and the presets, only generated files change; no versions change. In projects with ADRs the version control record has the new GitLab text and the code quality record a new date when Sonar is chosen.
+        uk: Крім стартера й пресетів, змінюються лише згенеровані файли; версії не змінилися. У проєктах з ADR запис про систему контролю версій має новий текст GitLab, а запис про якість коду — нову дату, якщо обрано Sonar.
     changes:
       options:
         changed:
           - id: adr
             name: Architecture decision records (ADRs)
             output: true
+          - id: allure-testops
+            name: Allure TestOps
+            output: true
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: aws-sdk-s3
+            name: AWS SDK for JavaScript v3 (Amazon S3)
+            output: true
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            output: true
           - id: azure-pipelines
             name: Azure Pipelines
             output: true
           - id: azure-repos
             name: Azure DevOps Repos
+            output: true
+          - id: azure-storage-blob
+            name: Azure Blob Storage
             output: true
           - id: bitbucket
             name: Bitbucket Cloud
@@ -49,6 +74,15 @@ entries:
             output: true
           - id: circleci
             name: CircleCI
+            output: true
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
             output: true
           - id: github
             name: GitHub
@@ -65,8 +99,38 @@ entries:
           - id: gitleaks
             name: Gitleaks
             output: true
+          - id: google-cloud-storage
+            name: Google Cloud Storage
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
           - id: jenkins
             name: Jenkins (declarative pipeline)
+            output: true
+          - id: kafka
+            name: Apache Kafka (Confluent client)
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: mailpit
+            name: Mailpit
+            output: true
+          - id: minio
+            name: MinIO client
+            output: true
+          - id: okta
+            name: Okta
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: podman
+            name: Podman
+            output: true
+          - id: rabbitmq
+            name: RabbitMQ (amqplib)
             output: true
           - id: sonar
             name: SonarQube Server / SonarQube Cloud
@@ -74,8 +138,14 @@ entries:
           - id: teamcity
             name: TeamCity (Kotlin DSL)
             output: true
+          - id: testcontainers
+            name: Testcontainers
+            output: true
           - id: testrail
             name: TestRail
+            output: true
+          - id: toxiproxy
+            name: Toxiproxy (Testcontainers)
             output: true
   - catalogVersion: 2026.12.34
     date: 2026-12-22
