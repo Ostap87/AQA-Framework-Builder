@@ -188,6 +188,7 @@ public final class RemoteBrowser {
         return scheme.find() ? scheme.group(1) + "://***" : "***";
     }
 
+    @SuppressWarnings("PMD.PreserveStackTrace") // on purpose, see the comment in the catch block
     private static URL toUrl(String url) {
         try {
             return new URI(url).toURL();

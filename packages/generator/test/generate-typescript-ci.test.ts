@@ -138,7 +138,7 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
 
     const both = dockerJob({ infrastructure: ['docker', 'hashicorp-vault'] });
     expect(both.job['if']).toBe("github.event_name != 'pull_request'");
-    expect(both.job['runs-on']).toBe('ubuntu-latest');
+    expect(both.job['runs-on']).toBe('ubuntu-24.04');
     expect(runs(both.job)).toEqual(expect.arrayContaining(['docker compose config -q', `docker build -t ${artifactId}:ci .`, 'npm run test:docker']));
     const gate = both.job['steps'].find((s: any) => s['id'] === 'gate');
     expect(gate['env']).toEqual({ RUN_DOCKER_TESTS: '${{ vars.RUN_DOCKER_TESTS }}' });

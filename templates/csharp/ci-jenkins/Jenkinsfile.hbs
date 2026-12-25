@@ -1,6 +1,6 @@
-// Jenkins declarative pipeline for {{project.name}} (Linux agents with the .NET {{runtimeVersion}} SDK of global.json{{#if has.playwright}} and PowerShell{{/if}}).
+// Jenkins declarative pipeline for {{commentText project.name}} (Linux agents with the .NET {{runtimeVersion}} SDK of global.json{{#if has.playwright}} and PowerShell{{/if}}).
 // - every build of a branch or pull request (Multibranch Pipeline): {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): the full suite (dotnet test)
+// - nightly around 02:00 on the main branch (timer trigger): the full suite (dotnet test)
 // - "Build with Parameters": the chosen suite against the chosen environment
 {{#if has.gitleaks}}
 // - every build except the nightly one first runs the secret scan (gitleaks)
@@ -37,7 +37,9 @@ pipeline {
   }
 
   triggers {
-    cron('H 2 * * *')
+    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer (it registers
+    // the timer of main after the first build of main). A single-branch Pipeline job has no BRANCH_NAME and builds nightly.
+    cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')
   }
 
   parameters {
@@ -59,7 +61,10 @@ pipeline {
     stage('Secret scan') {
       // Reads the git history of the checkout (all of it unless the job clones shallow) with gitleaks: the pinned release
       // binary, checksum checked; .gitleaks.toml holds the rules. Skipped on the nightly run; a finding stops the build
-      // before the tests. The agent needs curl, tar and sha256sum.
+      // before the tests. The agent needs curl, tar and sha256sum. A hung scan stops after 10 minutes.
+      options {
+        timeout(time: 10, unit: 'MINUTES')
+      }
       when {
         not { triggeredBy 'TimerTrigger' }
       }

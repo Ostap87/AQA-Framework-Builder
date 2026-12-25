@@ -1,6 +1,6 @@
 // Jenkins declarative pipeline for {{commentText project.name}} (Linux agents).
 // - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
+// - nightly around 02:00 on the main branch (timer trigger): the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 // - "Build with Parameters": the chosen suite against the chosen environment
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
 // - the nightly build and "Build with Parameters": the non-functional checks (stage Non-functional)
@@ -43,7 +43,9 @@ pipeline {
   }
 
   triggers {
-    cron('H 2 * * *')
+    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer (it registers
+    // the timer of main after the first build of main). A single-branch Pipeline job has no BRANCH_NAME and builds nightly.
+    cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')
   }
 
   parameters {
@@ -56,7 +58,10 @@ pipeline {
     stage('Secret scan') {
       // Reads the git history of the checkout (all of it unless the job clones shallow) with gitleaks: the pinned release
       // binary, checksum checked; .gitleaks.toml holds the rules. Skipped on the nightly run; a finding stops the build
-      // before the tests. The agent needs curl, tar and sha256sum.
+      // before the tests. The agent needs curl, tar and sha256sum. A hung scan stops after 10 minutes.
+      options {
+        timeout(time: 10, unit: 'MINUTES')
+      }
       when {
         not { triggeredBy 'TimerTrigger' }
       }
