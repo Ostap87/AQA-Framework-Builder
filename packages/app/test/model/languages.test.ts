@@ -15,6 +15,7 @@ import {
   initialState,
   supportedStructures,
   switchLanguage,
+  TUTORIAL_STEP,
 } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
 import { exportJson, importJson } from '../../src/model/transfer.ts';
@@ -108,7 +109,7 @@ describe('switching the language (Review Focus 3: never mixed ids)', () => {
     expect(differsFromDefaults(java, changedJavaState().selection)).toBe(true);
     // A switch takes the tutorial along (plan w1), so it is not left behind.
     const { selection } = initialState(java);
-    expect(differsFromDefaults(java, { ...selection, choices: { ...selection.choices, tutorial: ['tutorial-uk'] } })).toBe(false);
+    expect(differsFromDefaults(java, { ...selection, choices: { ...selection.choices, [TUTORIAL_STEP]: ['tutorial-uk'] } })).toBe(false);
     // Project fields alone do not count: a switch keeps them.
     const renamed = createReducer(java)(initialState(java), { type: 'setProjectField', field: 'name', value: 'X' });
     expect(differsFromDefaults(java, renamed.selection)).toBe(false);
