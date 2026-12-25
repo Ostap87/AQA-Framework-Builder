@@ -83,6 +83,9 @@ function showOption(id: OptionId): void {
   else input?.focus();
 }
 
+/** For a button of the notice that may go away with its message: Tab goes on from the notice. */
+const focusNotice = (button: HTMLElement): void => button.closest<HTMLElement>('.notice-region')?.focus();
+
 /** Reads the saved entries that a replacement is about to overwrite (plan z2a). */
 const savedEntries = (catalogs: readonly Catalog[]): EntryOf => (language) => {
   const catalog = catalogs.find((c) => c.language === language);
@@ -210,7 +213,7 @@ export interface AppProps {
   /** Every language the wizard offers, and where its catalog comes from (default: the languages of `catalogs`). */
   source?: CatalogSource;
   today?: string;
-  /** The page before the wizard had the focus: the heading of the step takes it over. */
+  /** The page before the wizard had the focus: the heading of the page takes it over. */
   takeFocus?: boolean;
 }
 
@@ -314,6 +317,11 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
     setPrevious(restorable);
     setRetry(null);
     setNoticeRevision((r) => r + 1);
+  };
+  /** A notice of something new: with the offer to try a failed link again, the link leaves the address too. */
+  const announce: typeof setNotice = (next, restorable) => {
+    if (retry?.kind === 'link') dropShareHash();
+    setNotice(next, restorable);
   };
   /** The state a replacement overwrites: the stored one (another tab may have saved it), or this tab's if it is not stored. */
   const replacedState = () => {
@@ -429,7 +437,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
     headingRef.current?.focus();
   }, [language]);
   useEffect(() => {
-    if (takeFocus) headingRef.current?.focus();
+    if (takeFocus) document.querySelector('h1')?.focus();
   }, []);
   // Move focus to the new step's heading on every step change (not on first render).
   useEffect(() => {
@@ -584,7 +592,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
   const applyStarterChoice = (starter: Starter) => {
     const applied = applyStarterWithDomain(catalog, selection, starter);
     dispatch({ type: 'replaceSelection', selection: applied.selection, presetAdded: applied.added });
-    setNotice({ lead: 'starters.applied', detail: starter.title }, ownRecord(state, applied.selection));
+    announce({ lead: 'starters.applied', detail: starter.title }, ownRecord(state, applied.selection));
   };
   const starterResult = useMemo(() => {
     const results = new Map<string, ReturnType<typeof applyStarterWithDomain>['selection']>();
@@ -620,7 +628,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
         .filter((part) => part !== '')
         .join(' ');
     const detail: I18n = { en: text('en'), uk: text('uk') };
-    setNotice(preset !== undefined ? { lead: 'domain.applied', detail } : { detail }, ownRecord(state, result.state.selection));
+    announce(preset !== undefined ? { lead: 'domain.applied', detail } : { detail }, ownRecord(state, result.state.selection));
   };
   const recommendation = useMemo(() => {
     const preset = catalog.presets?.find((p) => p.id === selection.preset);
@@ -762,7 +770,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
                 catalog={catalog}
                 selection={selection}
                 onImport={(text) => performLatest.current({ kind: 'import', text })}
-                onNotice={setNotice}
+                onNotice={announce}
                 learning={learning}
                 onStartOver={() => perform({ kind: 'startOver' })}
               />
@@ -802,8 +810,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
                   type="button"
                   className="primary"
                   onClick={(event) => {
-                    // The button goes away while it loads.
-                    event.currentTarget.closest<HTMLElement>('.notice-region')?.focus();
+                    focusNotice(event.currentTarget);
                     perform(retry);
                   }}
                 >
@@ -816,7 +823,13 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
             )}
             {/* For a restore that failed, Try again is the same. */}
             {previous !== null && retry?.kind !== 'restoreOwn' && (
-              <button type="button" onClick={() => perform({ kind: 'restoreOwn', record: previous })}>
+              <button
+                type="button"
+                onClick={(event) => {
+                  focusNotice(event.currentTarget);
+                  perform({ kind: 'restoreOwn', record: previous });
+                }}
+              >
                 {t('transfer.restorePrevious')}
               </button>
             )}

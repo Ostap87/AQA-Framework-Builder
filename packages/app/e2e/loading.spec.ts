@@ -46,7 +46,8 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
       offline = false;
       await page.getByRole('button', { name: 'Try again' }).press('Enter');
       await expect(stepHeading(page)).toHaveText('Java version');
-      await expect(stepHeading(page)).toBeFocused();
+      await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(0);
     });
 
     test('no connection on a switch: the wizard stays as it is, Try again switches', async ({ page, context }) => {

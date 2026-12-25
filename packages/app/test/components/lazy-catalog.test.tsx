@@ -253,7 +253,8 @@ describe('the wizard loads a catalog when it needs it (plan w1)', () => {
     expect(document.activeElement).toBe(screen.getByRole('status'));
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     await net.answer();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: by('java').steps[0]!.title.en }));
+    // The top of the page, as after any start: the step is far below on a phone.
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   });
 
   it('Try again and Dismiss in the notice keep the focus there', async () => {
@@ -283,6 +284,32 @@ describe('the wizard loads a catalog when it needs it (plan w1)', () => {
     expect(language()).toBe('typescript');
   });
 
+  it.each([
+    ['a copied link', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Copy link' }))],
+    ['a starter', (user: ReturnType<typeof userEvent.setup>) => applyStarter(user)],
+  ])('a failed link leaves the address with its offer to try again: %s', async (_name, act) => {
+    const { net, user } = await open();
+    location.hash = toShareHash(named(py, 'Shared').selection);
+    await waitFor(() => expect(net.pending()).toEqual(['python']));
+    await net.answer(false);
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
+    await act(user);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull());
+    expect(location.hash).toBe('');
+  });
+
+  it('a failed restore keeps the focus in the notice', async () => {
+    const { net, user } = await open();
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    await applyStarter(user);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(named(py, 'Other tab')));
+    await user.click(await screen.findByRole('button', { name: 'Restore my previous selection' }));
+    expect(net.pending()).toEqual(['python']);
+    await net.answer(false);
+    await screen.findByRole('button', { name: 'Try again' });
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+  });
+
   it('Start over leaves no failed link in the address, also after another notice', async () => {
     const { net, user } = await open();
     location.hash = toShareHash(named(py, 'Shared').selection);
@@ -297,12 +324,24 @@ describe('the wizard loads a catalog when it needs it (plan w1)', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));
     location.hash = toShareHash(named(py, 'Shared').selection);
     const { net, user } = await open(0);
-    while (net.pending().length > 0) await net.answer(false);
+    expect(net.pending()).toEqual(['python', 'java']);
+    await net.answer(false);
+    await net.answer();
     await user.click(screen.getByRole('button', { name: 'Open without the link' }));
     expect(location.hash).toBe('');
     expect(net.pending()).toEqual(['java']);
     await net.answer();
     expect(state().selection.project.name).toBe('Mine');
+  });
+
+  it('a start with a link that fails for another reason does not offer to leave the link aside', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));
+    location.hash = toShareHash(named(py, 'Shared').selection);
+    const { net } = await open(0);
+    await net.answer();
+    await net.answer(false);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open without the link' })).toBeNull();
   });
 
   it('a start that fails without a link offers no way around one', async () => {

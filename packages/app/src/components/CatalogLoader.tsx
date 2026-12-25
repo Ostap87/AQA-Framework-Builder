@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Catalog } from '@fb/engine';
+import type { Catalog, Language } from '@fb/engine';
 import { App, browserLang, dropShareHash, hasShareHash } from '../App.tsx';
 import { translate } from '../i18n/useT.ts';
 import { startCatalogs } from '../model/catalog-source.ts';
 import type { CatalogSource } from '../model/catalog-source.ts';
-import { storedLang } from '../model/persist.ts';
+import { storedLang, storedLanguage } from '../model/persist.ts';
 
 /** After this time the page offers a way out: a connection may hang without failing. */
 export const SLOW_START_MS = 15_000;
@@ -16,6 +16,8 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
+  // The languages whose catalogs did not load in this attempt.
+  const missing = useRef(new Set<string>());
   const status = useRef<HTMLParagraphElement>(null);
   const retry = () => {
     // The button goes away while it loads.
@@ -27,7 +29,14 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
   useEffect(() => {
     let current = true;
     document.documentElement.lang = lang;
-    startCatalogs(source, () => location.hash).then(
+    missing.current = new Set();
+    const failures = missing.current;
+    const load = (language: Language) =>
+      source.load(language).catch((error: unknown) => {
+        failures.add(language);
+        throw error;
+      });
+    startCatalogs({ ...source, load }, () => location.hash).then(
       (loaded) => current && setCatalogs(loaded),
       () => current && setFailed(true),
     );
@@ -39,6 +48,8 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
     const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
     return () => clearTimeout(timer);
   }, [attempt]);
+  // Without the link the wizard needs the catalog of the saved work only.
+  const linkInTheWay = () => hasShareHash() && !missing.current.has(storedLanguage() ?? source.languages[0]!.language);
   if (catalogs !== null) return <App source={source} catalogs={catalogs} takeFocus={attempt > 0} {...(today === undefined ? {} : { today })} />;
   return (
     <div className="app">
@@ -60,7 +71,7 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
                 {translate(lang, 'build.reload')}
               </button>
               {/* The link may be for a language that keeps failing; the saved work does not need it. */}
-              {hasShareHash() && (
+              {linkInTheWay() && (
                 <button
                   type="button"
                   onClick={() => {

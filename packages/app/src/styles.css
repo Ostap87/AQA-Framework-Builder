@@ -638,7 +638,8 @@ a {
 }
 
 /* Holds the focus after its button is gone; there is nothing to outline. */
-.notice-region:not(.notice):focus {
+.notice-region:not(.notice):focus,
+[role='status']:empty:focus {
   outline: none;
 }
 
