@@ -115,6 +115,10 @@
           "description": "What the generated project gets when the card stays chosen. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
           "$ref": "#/$defs/i18n"
         },
+        "details": {
+          "description": "Why to keep the tool and when not: the \"Why choose it\" text of the card, like the details of an option. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+          "$ref": "#/$defs/i18n"
+        },
         "license": {
           "description": "Licence of the tool.",
           "type": "object",

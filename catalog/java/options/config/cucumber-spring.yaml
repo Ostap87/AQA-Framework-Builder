@@ -16,7 +16,7 @@ details:
     builder's harness and not by the vendor. License MIT.
   uk: >-
     Додається автоматично, самостійно не обирається. Версію задає cucumber-bom підходу (8.1.0 з JUnit 6 і TestNG; Spring 7
-    потребує одного з них). cucumber-spring не приносить Spring: spring-context і spring-test надходять з опції Spring, версії
+    потребує одного з них). cucumber-spring не приносить Spring: spring-context і spring-test надходять з варіанта Spring, версії
     7.1.0, тоді як cucumber-spring 8.1.0 зібрано під Spring 7.0.10, тож цю пару перевіряє harness конструктора, а не вендор.
     Ліцензія MIT.
 status: hidden

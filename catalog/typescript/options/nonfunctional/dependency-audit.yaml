@@ -27,8 +27,8 @@ details:
     npm та інших. Що генерується: скрипт audit для обраного менеджера пакетів (npm audit --audit-level=high; pnpm audit
     --audit-level high; yarn npm audit --all --recursive --severity high для Yarn 4), розділ README і, у CI-файлах,
     OSV-Scanner для lockfile: офіційний GitHub Action у GitHub Actions, образ ghcr.io/google/osv-scanner:v2.7.1 в
-    інших. Рівень high відповідає failBuildOnCVSS 7 опції Java. Ліцензія: Apache-2.0 (OSV-Scanner). Коли не підходить:
-    хостинг репозиторію вже сканує залежності (Dependabot, сканування залежностей GitLab, Snyk).
+    інших. Рівень high відповідає failBuildOnCVSS 7 варіанта Java. Ліцензія: Apache-2.0 (OSV-Scanner). Коли не
+    підходить: хостинг репозиторію вже сканує залежності (Dependabot, сканування залежностей GitLab, Snyk).
 status: active
 pricing:
   model: free

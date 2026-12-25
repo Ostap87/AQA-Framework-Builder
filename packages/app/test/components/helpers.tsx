@@ -23,6 +23,10 @@ export function renderWizard({ catalog = fixtureCatalog, today = FIXTURE_TODAY }
   return { user, ...view };
 }
 
+/** The button of a programming language in the header's picker: "<name> <count> options". */
+export const languageButton = (name: string) =>
+  within(screen.getByRole('group', { name: 'Programming language' })).getByRole('button', { name: new RegExp(`^${name} \\d+ options$`) });
+
 export const stepNav = () => screen.getByRole('navigation', { name: 'Wizard steps' });
 
 /** Clicks the step called `title` in the step navigation. */

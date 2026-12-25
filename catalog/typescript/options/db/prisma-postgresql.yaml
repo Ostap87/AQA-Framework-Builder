@@ -14,7 +14,7 @@ details:
     pg of the PostgreSQL option.
   uk: >-
     Додається автоматично, самостійно не обирається. @prisma/adapter-pg 7.10.1 (Apache-2.0), той самий випуск, що й
-    Prisma; використовує pg з опції PostgreSQL.
+    Prisma; використовує pg з варіанта PostgreSQL.
 status: hidden
 pricing:
   model: free

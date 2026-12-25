@@ -20,7 +20,8 @@ details:
     Чому обирають: Playwright автоматично чекає на елементи, записує трасу тесту, що впав, і керує Chromium, Firefox і
     WebKit через один API. Проєкт використовує встановлений Edge чи Chrome, якщо задано PW_CHANNEL (msedge, chrome),
     інакше власний Chromium Playwright (npx playwright install chromium). Крок «Браузери» додає Firefox, WebKit і Edge.
-    Apache-2.0. Коли не підходить: проєкт тестує лише API; зніміть цю опцію, і page object та вебспеки не генеруються.
+    Apache-2.0. Коли не підходить: проєкт тестує лише API; зніміть цей варіант, і page object та вебспеки не
+    генеруються.
 status: active
 pricing:
   model: free

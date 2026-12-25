@@ -23,6 +23,8 @@ import {
 import { resolution } from './model/resolution.ts';
 import type { UndoStack } from './model/persist.ts';
 import type { CatalogUpdate } from './model/catalog-update.ts';
+import { blockersInStep, replacementFor } from './model/replace.ts';
+import { shareLearning } from './model/share.ts';
 import { openShareLink } from './model/share-open.ts';
 import {
   choosePreset,
@@ -36,8 +38,8 @@ import {
 } from './model/state.ts';
 import { isoDay, TodayContext } from './model/today.ts';
 import type { AppState } from './model/state.ts';
-import { bringBack, keepReplaced, leaveApplied, ownRecord } from './model/undo.ts';
-import type { EntryOf, UndoRecord } from './model/undo.ts';
+import { bringBack, keepReplaced, keepStartedOver, leaveApplied, ownRecord, selectionKey } from './model/undo.ts';
+import type { EntryOf, ReplacedState, UndoRecord } from './model/undo.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
 import { LanguageConfirm, LanguagePicker } from './components/LanguagePicker.tsx';
 import { Layout } from './components/Layout.tsx';
@@ -48,6 +50,7 @@ import { ProjectStep } from './components/ProjectStep.tsx';
 import { applyStarterWithDomain, StartersPanel } from './components/StartersPanel.tsx';
 import { StepNav } from './components/StepNav.tsx';
 import { StepView } from './components/StepView.tsx';
+import type { StepFix } from './components/OptionReasons.tsx';
 import { TransferBar } from './components/TransferBar.tsx';
 import { TutorialPanel } from './components/TutorialPanel.tsx';
 import { UndoBar } from './components/UndoBar.tsx';
@@ -66,6 +69,13 @@ const SHARE_PREFIX = '#cfg=';
 
 /** The steps opened earlier in `catalog`'s language, as saved in this browser (plan y4a). */
 const savedVisited = (catalog: Catalog): readonly StepId[] => loadLanguageState(catalog)?.visited ?? [];
+
+/** Moves the focus to an option of the shown step; to its "Why choose it" while the option cannot be chosen itself. */
+function showOption(id: OptionId): void {
+  const input = [...document.querySelectorAll<HTMLInputElement>('.step .card input')].find((i) => i.value === id);
+  if (input?.disabled === true) input.closest('.card')?.querySelector<HTMLElement>('.card-details summary')?.focus();
+  else input?.focus();
+}
 
 /** Reads the saved entries that a replacement is about to overwrite (plan z2a). */
 const savedEntries = (catalogs: readonly Catalog[]): EntryOf => (language) => {
@@ -89,6 +99,8 @@ interface Boot {
   /** The opened link changed the stack: it is to be saved. */
   undoChanged: boolean;
   firstVisit: boolean;
+  /** The opened link was copied in learning mode (plan w1, R-U208). */
+  learningLink?: boolean;
 }
 
 function boot(catalogs: readonly Catalog[]): Boot {
@@ -112,6 +124,7 @@ function boot(catalogs: readonly Catalog[]): Boot {
         undo: { ...undo, records },
         undoChanged: records !== undo.records,
         firstVisit: false,
+        learningLink: shareLearning(hash),
       };
     }
     return {
@@ -240,9 +253,10 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   };
   // Bumped on every new notice, so the live region announces a repeated, identical message again.
   const [noticeRevision, setNoticeRevision] = useState(0);
-  // Learning mode (plan 5d): a UI preference of its own, not part of AppState (share links and export stay as they are).
-  // On for a first visit (plan y4a), else as the user left it.
-  const [learning, setLearningState] = useState(() => loadLearning() ?? initial.firstVisit);
+  // Learning mode (plan 5d): a UI preference of its own, not part of AppState. As the user left it; without a preference
+  // it is on for a first visit (plan y4a) and for a link copied in learning mode (plan w1, R-U208).
+  const learningByDefault = initial.firstVisit || initial.learningLink === true;
+  const [learning, setLearningState] = useState(() => loadLearning() ?? learningByDefault);
   const setLearning = (on: boolean) => {
     setLearningState(on);
     saveLearning(on);
@@ -265,6 +279,8 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   // The warning that a state could not be saved was shown.
   const warnedUnsaved = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // The option that takes the focus once it is chosen in place of another one (plan w1, R-U206).
+  const focusOption = useRef<OptionId | null>(null);
   const shownStep = useRef(state.stepIndex);
   // The latest state for the hashchange listener, which is registered once.
   const latestState = useRef(state);
@@ -324,7 +340,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   }, [state]);
   // The state is saved from the first render on, so a reload would look like a returning user: record the mode now.
   useEffect(() => {
-    if (initial.firstVisit) saveLearning(true);
+    if (learningByDefault && loadLearning() === null) saveLearning(true);
   }, [initial]);
   // The share link has been read (boot); drop it from the address so a reload uses saved progress.
   useEffect(dropShareHash, []);
@@ -337,6 +353,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
         keepForUndo(opened.state.selection);
         dispatch({ type: 'replaceState', state: opened.state });
         setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped });
+        if (shareLearning(location.hash) && loadLearning() === null) setLearning(true);
       } else {
         setNotice({ lead: 'transfer.sharedFailed', error: opened.error });
       }
@@ -359,6 +376,11 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     shownStep.current = stepIndex;
     headingRef.current?.focus();
   }, [stepIndex]);
+  useEffect(() => {
+    if (focusOption.current === null) return;
+    showOption(focusOption.current);
+    focusOption.current = null;
+  }, [selection]);
 
   const t = (key: Parameters<typeof translate>[1], vars?: Parameters<typeof translate>[2]) => translate(lang, key, vars);
   const projectIndex = catalog.steps.length;
@@ -368,7 +390,22 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   const goTo = (index: number) => dispatch({ type: 'goToStep', index });
   const goToStepId = (id: StepId) => {
     const index = id === 'project' ? projectIndex : catalog.steps.findIndex((s) => s.id === id);
-    if (index >= 0) goTo(index);
+    if (index === stepIndex) headingRef.current?.focus();
+    else if (index >= 0) goTo(index);
+  };
+  /** What the shown step offers for an option that something in the same step makes unavailable (plan w1, R-U206). */
+  const stepFix = (stepId: StepId) => (optionId: OptionId): StepFix => {
+    const replace = replacementFor(shown, selection, optionId);
+    return {
+      step: stepId,
+      replace,
+      show: replace !== null ? [] : blockersInStep(shown, selection, optionId).filter((id) => states[id]?.state !== 'hidden'),
+      onReplace: () => {
+        focusOption.current = optionId;
+        dispatch({ type: 'replaceOptions', stepId, remove: replace ?? [], add: optionId });
+      },
+      onShow: showOption,
+    };
   };
   /** `previous` with the UI language of now and the visited steps. */
   const restoredState = (previous: AppState): AppState => {
@@ -388,6 +425,23 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     setPendingLanguage(null);
     dispatch({ type: 'replaceState', state: restored });
     setNotice({ lead: 'transfer.restored', ...notice });
+  };
+  /** Back to the defaults of the current language and the first step; the replaced selection goes onto the undo stack (plan w1, R-U205). */
+  const startOver = () => {
+    const fresh: AppState = { ...initialState(catalog), lang };
+    // Another tab may have saved over what is on the screen: both go, so both are kept, the one on the screen on top.
+    const shown = { stored: latestState.current, state: latestState.current };
+    const key = (replaced: ReplacedState) => selectionKey(replaced.state.selection);
+    const saved = replacedState();
+    const gone = (key(saved) === key(shown) ? [saved] : [saved, shown]).filter((r) => key(r) !== selectionKey(fresh.selection));
+    const same = gone.length === 0;
+    if (!same) updateUndo((records) => gone.reduce((kept, r) => keepStartedOver(kept, r, fresh.selection, entryOf), records));
+    // The focus stays on the button, next to the notice: the heading of the first step is far below both.
+    shownStep.current = 0;
+    setPendingLanguage(null);
+    dispatch({ type: 'replaceState', state: fresh });
+    setNotice({ lead: same ? 'startOver.nothing' : 'startOver.done' });
+    requestAnimationFrame(() => document.querySelector('.notice-region')?.scrollIntoView?.({ block: 'nearest' }));
   };
   /** A click on a bar that shows another tab's old stack only refreshes the bar. */
   const isStaleClick = (): boolean => {
@@ -481,6 +535,9 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     const result = choosePreset(catalog, state, presetId);
     dispatch({ type: 'replaceState', state: result.state });
     const preset = catalog.presets?.find((p) => p.id === presetId);
+    // Both domains may recommend the same option: it was taken out and put back, so nothing changed (plan w1, R-U210).
+    const added = result.added.filter((id) => !result.withdrawn.includes(id));
+    const withdrawn = result.withdrawn.filter((id) => !result.added.includes(id));
     // `withdrawn` lists the last added first; the notice names them in the order they were added.
     const names = (ids: OptionId[]) => ids.map(optionName).join(', ');
     const text = (l: Lang) =>
@@ -488,10 +545,10 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
         preset !== undefined ? `${preset.title[l]}.` : translate(l, 'domain.cleared'),
         preset === undefined
           ? ''
-          : result.added.length > 0
-            ? translate(l, 'domain.added', { names: names(result.added) })
+          : added.length > 0
+            ? translate(l, 'domain.added', { names: names(added) })
             : translate(l, 'domain.addedNone'),
-        result.withdrawn.length > 0 ? translate(l, 'domain.withdrawn', { names: names([...result.withdrawn].reverse()) }) : '',
+        withdrawn.length > 0 ? translate(l, 'domain.withdrawn', { names: names([...withdrawn].reverse()) }) : '',
       ]
         .filter((part) => part !== '')
         .join(' ');
@@ -518,11 +575,13 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   };
   /** The picker's choice: asks first when the current selection differs from its language's defaults. */
   const chooseLanguage = (next: Language) => {
-    if (next === language) return;
-    if (differsFromDefaults(catalog, selection)) setPendingLanguage(next);
+    if (next === language) setPendingLanguage(null);
+    else if (differsFromDefaults(catalog, selection)) setPendingLanguage(next);
     else applyLanguage(next);
   };
   const pendingCatalog = pendingLanguage === null ? undefined : catalogs.find((c) => c.language === pendingLanguage);
+  // A preset or a domain has filled the steps: the rest of the wizard can be skipped (plan w1, R-U200).
+  const offersSummary = (notice?.lead === 'starters.applied' || notice?.lead === 'domain.applied') && stepIndex !== projectIndex;
   const navItems = [
     ...shown.steps.map((s) => ({
       id: s.id,
@@ -551,6 +610,8 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
                   dispatch({ type: 'replaceSelection', selection: next, visited: visitedIn(catalogOf(catalogs, next)) });
                 }}
                 onNotice={setNotice}
+                learning={learning}
+                onStartOver={startOver}
               />
               <LearningToggle on={learning} onChange={setLearning} />
               <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
@@ -560,13 +621,15 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
         >
           {pendingCatalog !== undefined && (
             <LanguageConfirm
+              key={pendingCatalog.language}
               current={catalog}
               target={pendingCatalog}
               onConfirm={() => applyLanguage(pendingCatalog.language)}
               onCancel={() => {
+                // Back to the button of the picker that opened the question.
+                const index = catalogs.indexOf(pendingCatalog);
                 setPendingLanguage(null);
-                // Back to the picker's checked radio, where the choice started.
-                document.querySelector<HTMLInputElement>('.language-picker input:checked')?.focus();
+                document.querySelectorAll<HTMLElement>('.language-picker button')[index]?.focus();
               }}
             />
           )}
@@ -575,6 +638,11 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
             revision={noticeRevision}
             onDismiss={() => setNotice(null)}
           >
+            {offersSummary && (
+              <button type="button" className="primary" onClick={() => goTo(projectIndex)}>
+                {t('nav.summary')}
+              </button>
+            )}
             {previous !== null && (
               <button type="button" onClick={() => restorePrevious(previous)}>
                 {t('transfer.restorePrevious')}
@@ -601,13 +669,6 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
           )}
           {stepIndex === 0 && (
             <>
-              <DomainPanel catalog={shown} selection={selection} onChoose={chooseDomain} />
-              <StartersPanel
-                starters={catalog.starters ?? []}
-                selection={selection}
-                onApply={applyStarterChoice}
-                resultOf={starterResult}
-              />
               <TutorialPanel
                 catalog={shown}
                 selection={selection}
@@ -615,6 +676,14 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
                 onToggle={(stepId, optionId) => dispatch({ type: 'toggleOption', stepId, optionId })}
                 onGoToStep={goToStepId}
                 stepTitle={stepTitle}
+              />
+              <DomainPanel catalog={shown} selection={selection} onChoose={chooseDomain} onSummary={() => goTo(projectIndex)} />
+              <StartersPanel
+                starters={catalog.starters ?? []}
+                selection={selection}
+                onApply={applyStarterChoice}
+                onSummary={() => goTo(projectIndex)}
+                resultOf={starterResult}
               />
             </>
           )}
@@ -630,6 +699,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
               stepTitle={stepTitle}
               recommendation={recommendation}
               learning={learning}
+              stepFix={stepFix(step.id)}
               selected={selectedIds}
               includeExamples={selection.project.includeExamples}
               note={step.id === tutorialStep(catalog)?.id ? t('tutorial.sameChoice') : undefined}
@@ -652,9 +722,17 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
               {t('nav.back')}
             </button>
             {stepIndex < projectIndex && (
-              <button type="button" className="primary" onClick={() => goTo(stepIndex + 1)}>
-                {t('nav.next')}
-              </button>
+              <div className="step-actions-forward">
+                {/* From the last catalog step, Next leads to the summary. */}
+                {stepIndex < projectIndex - 1 && (
+                  <button type="button" onClick={() => goTo(projectIndex)}>
+                    {t('nav.summary')}
+                  </button>
+                )}
+                <button type="button" className="primary" onClick={() => goTo(stepIndex + 1)}>
+                  {t('nav.next')}
+                </button>
+              </div>
             )}
           </div>
         </Layout>

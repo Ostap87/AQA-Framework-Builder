@@ -39,8 +39,8 @@ notes:
       example hl7, BSD-3-Clause, or pydicom, MIT). FHIR profile validation is done with the server's $validate operation
       or the HL7 FHIR Validator (a Java command-line tool) with the FHIR packages.
     uk: >-
-      Не пропонуються як опції: повідомлення HL7 v2 і медичні зображення DICOM; додайте бібліотеку самі, якщо продукт їх
-      використовує (наприклад, hl7, BSD-3-Clause, або pydicom, MIT). Валідацію за профілями FHIR виконує операція
+      Не пропонуються як варіанти: повідомлення HL7 v2 і медичні зображення DICOM; додайте бібліотеку самі, якщо продукт
+      їх використовує (наприклад, hl7, BSD-3-Clause, або pydicom, MIT). Валідацію за профілями FHIR виконує операція
       $validate сервера або HL7 FHIR Validator (Java-інструмент командного рядка) з пакетами FHIR.
   - en: >-
       Regulated software (IEC 62304, FDA 21 CFR Part 11, EU MDR) needs traceability from requirements to tests: a test

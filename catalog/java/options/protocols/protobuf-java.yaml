@@ -27,9 +27,9 @@ details:
     повідомлення як JSON. Збірка використовує io.github.ascopes:protobuf-maven-plugin 5.1.13 (підтримується; старий
     плагін xolstice востаннє виходив 2018 року), який завантажує protoc 4.36.2 з Maven Central, тож встановлювати protoc
     не треба. Що генерується: src/test/proto/order.proto (класи в пакеті generated), ProtoJson (друк і розбір JSON) і
-    ProtobufProtocolTest. Guava, Gson і error_prone_annotations зафіксовано на версіях, які використовують інші опції.
-    Коли не підходить: контракти в Avro (оберіть Avro) або лише в JSON, або проєкт використовує опцію Google Cloud SDK
-    (її BOM керує власною лінією protobuf).
+    ProtobufProtocolTest. Guava, Gson і error_prone_annotations зафіксовано на версіях, які використовують інші
+    варіанти. Коли не підходить: контракти в Avro (оберіть Avro) або лише в JSON, або проєкт використовує варіант Google
+    Cloud SDK (його BOM керує власною лінією protobuf).
 textsWith:
   gradle:
     summary:
@@ -61,8 +61,8 @@ textsWith:
         (com.google.protobuf) {gradlePlugin:com.google.protobuf} на тестовому source set, який завантажує protoc
         4.36.2 з Maven Central, тож встановлювати protoc не треба. Що генерується: src/test/proto/order.proto (класи в
         пакеті generated), ProtoJson (друк і розбір JSON) і ProtobufProtocolTest. Guava, Gson і
-        error_prone_annotations зафіксовано на версіях, які використовують інші опції. Коли не підходить: контракти в
-        Avro (оберіть Avro) або лише в JSON, або проєкт використовує опцію Google Cloud SDK (її BOM керує власною
+        error_prone_annotations зафіксовано на версіях, які використовують інші варіанти. Коли не підходить: контракти в
+        Avro (оберіть Avro) або лише в JSON, або проєкт використовує варіант Google Cloud SDK (його BOM керує власною
         лінією protobuf).
 status: active
 pricing:

@@ -28,7 +28,7 @@ details:
     встановлювати браузери, а кожен запуск використовує ті самі збірки. Що генерується: src/<пакет>/infra/remote_browser.py
     (remote_connect_options: endpoint і expose_network <loopback>, тож віддалений браузер відкриває демо-застосунок та
     інші адреси localhost через з'єднання), фікстура connect_options у tests/conftest.py, PW_TEST_CONNECT_WS_ENDPOINT у
-    .env.example, з опцією Docker або Podman — профіль playwright у compose.yaml (mcr.microsoft.com/playwright/python
+    .env.example, з варіантом Docker або Podman — профіль playwright у compose.yaml (mcr.microsoft.com/playwright/python
     версії проєкту, що запускає playwright run-server на 127.0.0.1:3000), tests/infra/test_playwright_server.py (smoke:
     параметри з'єднання; docker: сервер, запущений через Testcontainers, відкриває демо-застосунок). Версії Playwright
     клієнта й сервера мають збігатися; під час запуску сервер встановлює пакет playwright з PyPI. PW_CHANNEL на віддалені
