@@ -50,11 +50,12 @@
 
 {{/if}}
   <logger name="{{project.basePackage}}" level="DEBUG"/>
+
 {{#if has.karate}}
   <!-- At TRACE this one prints the value of every expression of a feature, credentials too, past the mask of karate-config.js. -->
   <logger name="io.karatelabs.js" level="INFO"/>
-{{/if}}
 
+{{/if}}
   <!-- The end marker of TestLog.finish(): it closes the per-test file. Kept out of the console and run.log. -->
   <logger name="testlog" level="INFO" additivity="false">
     <appender-ref ref="TEST_LOG"/>

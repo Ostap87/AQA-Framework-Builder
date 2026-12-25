@@ -99,6 +99,29 @@ describe('Java API clients: timeouts (plan w3)', () => {
     }
   });
 
+  it('fb upgrade adds the timeouts and the Karate logger next to a changed line without a conflict', () => {
+    // Below baseUrl() the diff would join the new methods to its `return` line, which users change.
+    const target = text(tree('api-only-multi'), 'ApiTarget.java');
+    expect(target.indexOf('Duration readTimeout()')).toBeLessThan(target.indexOf('String baseUrl()'));
+    const karate = (logging: string) => tree('karate-junit6-single', { logging: [logging], api: ['rest-assured', 'karate'] });
+    const cases: [FileTree, string, RegExp, RegExp][] = [
+      [karate('slf4j-logback'), 'logback-test.xml', / *<!-- At TRACE[^\n]*\n[^\n]*karatelabs[^\n]*\n\n?/, /<logger name="com\./],
+      [karate('log4j2'), 'log4j2-test.xml', /\n? *<!-- At TRACE[^\n]*\n[^\n]*karatelabs[^\n]*\n/, /<Logger name="com\.|<Root level/],
+    ];
+    for (const [files, file, block, edited] of cases) {
+      const now = text(files, file);
+      expect(now, file).toMatch(block);
+      const base = now.replace(block, '').split('\n');
+      const changed = base.flatMap((line, i) => (edited.test(line) ? [i] : []));
+      expect(changed.length, file).toBeGreaterThan(0);
+      for (const at of changed) {
+        // The line changed, and a line of the user's own below it.
+        const ours = base.flatMap((line, i) => (i === at ? [`${line} `, '    own'] : [line]));
+        expect(mergeLines(base, ours, now.split('\n')).conflicts, `${file}: ${base[at]}`).toBe(0);
+      }
+    }
+  });
+
   it('a project without an API client has no API timeouts', () => {
     const files = tree('api-clients-junit6-multi', { api: [], web: ['playwright'] });
     expect(text(files, 'Config.java')).not.toContain('apiReadTimeoutSeconds');
