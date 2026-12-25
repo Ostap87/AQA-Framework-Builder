@@ -1251,8 +1251,8 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   `https://svc:12?<password>@idp` reads as the host `svc`), a backslash, whitespace or a control character is refused
   without being echoed (percent-encode a literal `@` as `%40`), as URL parsers could read another host in it (an
   internationalised host goes in punycode, `xn--...`), and so is a URL with a fragment (`#`) or an issuer with a query
-  (`?`): OpenID Connect issuers have neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in the
-  issuer, the client id, the scope or the audience fails before any request. `discovery()` checks both endpoints when
+  (`?`): OpenID Connect issuers have neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in a
+  setting fails before any request. `discovery()` checks both endpoints when
   it reads the document and returns a copy of it: a test that changes the copy does not change the endpoints of the
   client.
   The issuer is the provider's own: Auth0 `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`;

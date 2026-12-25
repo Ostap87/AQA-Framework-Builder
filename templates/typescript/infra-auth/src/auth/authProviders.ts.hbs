@@ -74,7 +74,17 @@ export function authSettings(name: string = env.auth.provider): AuthSettings {
   });
 }
 
-/** An AuthClient of the selected provider. */
-export function authClient(name?: string): AuthClient {
-  return new AuthClient(authSettings(name));
+const clients = new Map<string, AuthClient>();
+
+/**
+ * The AuthClient of the selected provider, one per worker process: its tests share the cached token. A test that needs a
+ * token of its own makes its own client: `new AuthClient(authSettings())`.
+ */
+export function authClient(name: string = env.auth.provider): AuthClient {
+  let client = clients.get(name);
+  if (client === undefined) {
+    client = new AuthClient(authSettings(name));
+    clients.set(name, client);
+  }
+  return client;
 }
