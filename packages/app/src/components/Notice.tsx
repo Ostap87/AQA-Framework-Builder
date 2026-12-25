@@ -27,6 +27,7 @@ export function Notice({
 }) {
   const t = useT();
   const [shown, setShown] = useState<string | null>(null);
+  const region = useRef<HTMLDivElement>(null);
   const last = useRef<{ message: string | null; revision: number } | null>(null);
   useEffect(() => {
     const before = last.current;
@@ -41,14 +42,21 @@ export function Notice({
     return () => clearTimeout(timer);
   }, [message, revision]);
   return (
-    <div className={shown === null ? 'notice-region' : 'notice-region notice'} role="status">
+    <div ref={region} className={shown === null ? 'notice-region' : 'notice-region notice'} role="status" tabIndex={-1}>
       {shown !== null && (
         <>
           <div className="notice-body">
             <p>{shown}</p>
             {children}
           </div>
-          <button type="button" onClick={onDismiss}>
+          <button
+            type="button"
+            onClick={() => {
+              // The button goes away; Tab goes on from the region.
+              region.current?.focus();
+              onDismiss();
+            }}
+          >
             {t('notice.dismiss')}
           </button>
         </>

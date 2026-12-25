@@ -61,6 +61,11 @@ export const buildButton = (page: Page): Locator => page.getByRole('button', { n
 /** The button of a programming language in the header's picker: "<name> <count> options". */
 export const languageButton = (page: Page, name: string): Locator =>
   page.getByRole('group', { name: 'Programming language' }).getByRole('button', { name: new RegExp(`^${name} \\d+ options$`) });
+/** Chooses a programming language that needs no confirmation, and waits: its catalog may have to load first. */
+export async function switchTo(page: Page, name: string): Promise<void> {
+  await languageButton(page, name).click();
+  await expect(languageButton(page, name)).toHaveAttribute('aria-pressed', 'true');
+}
 export const stepNav = (page: Page, name = 'Wizard steps'): Locator => page.getByRole('navigation', { name });
 
 /** The step-nav button of a step; its name also carries the status text, so match the title at the start. */

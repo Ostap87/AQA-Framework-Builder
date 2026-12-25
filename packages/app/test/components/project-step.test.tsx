@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Selection } from '@fb/engine';
 import { App } from '../../src/App.tsx';
-import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalog, bundledCatalogs } from '../bundled-catalogs.ts';
 import { buildZip } from '../../src/model/build.ts';
 import { downloadBytes } from '../../src/model/download.ts';
 import { STORAGE_KEY } from '../../src/model/persist.ts';
@@ -38,7 +38,7 @@ function seed(change: (s: Selection) => Selection = (s) => s, stepIndex = PROJEC
 
 function renderApp() {
   const user = userEvent.setup();
-  render(<App />);
+  render(<App catalogs={bundledCatalogs} />);
   return { user };
 }
 

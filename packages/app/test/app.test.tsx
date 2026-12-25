@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App.tsx';
-import { bundledCatalog } from '../src/data/catalog-bundle.ts';
+import { bundledCatalog, bundledCatalogs } from './bundled-catalogs.ts';
 
 describe('App with the bundled catalog', () => {
   afterEach(() => {
@@ -11,7 +11,7 @@ describe('App with the bundled catalog', () => {
   });
 
   it('lists every catalog step in order, then Project, and opens the first step', () => {
-    render(<App />);
+    render(<App catalogs={bundledCatalogs} />);
     const nav = screen.getByRole('navigation', { name: 'Wizard steps' });
     const titles = within(nav)
       .getAllByRole('listitem')
@@ -22,7 +22,7 @@ describe('App with the bundled catalog', () => {
 
   it('ticking Gson on the API step removes the automatic Jackson 2 row from the Summary', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    render(<App catalogs={bundledCatalogs} />);
     const nav = screen.getByRole('navigation', { name: 'Wizard steps' });
     const summaryHeaders = () => screen.queryAllByRole('rowheader').map((h) => h.textContent);
 
