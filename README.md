@@ -334,7 +334,8 @@ What the app offers:
   None of this blocks the build.
 - **Build.** The button stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
-  (`npm run fb -- generate --selection <file> --out <dir> --zip`).
+  (`npm run fb -- generate --selection <file> --out <dir> --zip`). `npm run fb -- --help` lists the commands and
+  `npm run fb -- <command> --help` their options.
 - **Saved progress.** Your progress is kept in the browser's local storage.
 - **Export, import and share.** Export the selection as JSON, import it again later, or copy a link
   that contains the selection. The exported file can be passed to the CLI as is (`--selection`). Both

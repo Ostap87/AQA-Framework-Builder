@@ -1,26 +1,28 @@
 #!/usr/bin/env node
-import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
-import { applyPreset, applyRequiredDefaults, LANGUAGES, parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
+import { applyPreset, applyRequiredDefaults, LANGUAGES, resolve, ResolveError } from '@fb/engine';
 import type { Language, Selection } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
 import { formatIssue } from './format-issue.ts';
 import { loadCatalogFromDir } from './fs-catalog.ts';
 import { fsTemplateSource } from './fs-templates.ts';
-import { changelogCommand, CHANGELOG_USAGE } from './changelog/command.ts';
-import { freshnessCommand, FRESHNESS_USAGE } from './freshness/command.ts';
+import { changelogCommand } from './changelog/command.ts';
+import { freshnessCommand } from './freshness/command.ts';
 import type { MavenClient, PomClient } from './freshness/maven.ts';
 import type { NpmClient, NpmDownloadsClient, NpmManifestClient } from './freshness/npm.ts';
 import type { PypiClient, PypiDownloadsClient, PypiStatusClient } from './freshness/pypi.ts';
 import type { EndoflifeClient } from './freshness/python-ci.ts';
-import { metricsCommand, METRICS_USAGE } from './metrics/command.ts';
+import { metricsCommand } from './metrics/command.ts';
 import type { GithubClient } from './metrics/github.ts';
-import { statusCommand, STATUS_USAGE } from './status/command.ts';
+import { helpFor, usageErrorText } from './help.ts';
+import { InvalidSelectionError, readSelectionFile } from './selection-input.ts';
+import { statusCommand } from './status/command.ts';
 import { UsageError } from './usage-error.ts';
-import { upgradeCommand, UPGRADE_USAGE } from './upgrade/command.ts';
-import { validateCommand, VALIDATE_USAGE } from './validate/command.ts';
+import { upgradeCommand } from './upgrade/command.ts';
+import { validateCommand } from './validate/command.ts';
 
 export interface Io {
   stdout: (text: string) => void;
@@ -34,26 +36,6 @@ const EXIT_USAGE = 64;
 
 const CLI_DIR = import.meta.dirname;
 const REPO_ROOT = join(CLI_DIR, '..', '..', '..');
-
-const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--language <id>] [--preset <id>] [--zip] [--catalog <dir>] [--templates <dir>]
-
-  --selection  JSON file with the selection: the wizard's export, a bare selection (project, structure, choices)
-               or a generated project's framework-builder.json
-  --out        output directory; the project goes to <dir>/<artifactId>/ (or <dir>/<artifactId>.zip with --zip)
-  --preset     domain preset id (e.g. medical, finance; see catalog/java/presets): adds its recommended options to the
-               selection, as choosing the domain in the wizard does; a "preset" key in the file alone only labels the domain
-  --language   ${LANGUAGES.join(', ')} (default: the selection's "language", else java); it picks the default catalog and
-               template directories
-  --zip        write a ZIP archive instead of a directory tree
-  --catalog    catalog directory (default: catalog/<language> in the repository)
-  --templates  template directory (default: templates/<language> in the repository)
-
-${FRESHNESS_USAGE}
-${METRICS_USAGE}
-${STATUS_USAGE}
-${CHANGELOG_USAGE}
-${VALIDATE_USAGE}
-${UPGRADE_USAGE}`;
 
 export { formatIssue };
 
@@ -124,19 +106,17 @@ async function generateCommand(argv: string[], io: Io, root: string): Promise<nu
   if (!values.selection) throw new UsageError('Missing --selection.');
   if (!values.out) throw new UsageError('Missing --out.');
 
-  // Same reader as the wizard's import: export envelope, bare selection or framework-builder.json; BOM ignored.
-  const parsed = parseSelectionDocument(await readFile(values.selection, 'utf8'));
-  if (!parsed.ok) throw new Error(`${values.selection}: ${parsed.error.en}`);
+  const parsed = await readSelectionFile(values.selection);
   // Known keys only (as the browser's import keeps), so a harness `expect` block or any other extra top-level key of
   // the file does not end up in the generated framework-builder.json and the CLI ZIP equals the browser ZIP.
-  const { project, structure, choices, moduleRenames, preset } = parsed.selection;
+  const { project, structure, choices, moduleRenames, preset } = parsed;
   // Plan 7a: --language, else the file's language, else Java; the key is kept for a non-Java language only.
   const language =
     values.language !== undefined
       ? parseLanguage(values.language, '--language')
-      : parsed.selection.language === undefined
+      : parsed.language === undefined
         ? 'java'
-        : parseLanguage(parsed.selection.language, `The selection's "language"`);
+        : parseLanguage(parsed.language, `The selection's "language"`);
   const selection: Selection = {
     ...(language === 'java' ? {} : { language }),
     project,
@@ -145,9 +125,6 @@ async function generateCommand(argv: string[], io: Io, root: string): Promise<nu
     ...(moduleRenames === undefined ? {} : { moduleRenames }),
     ...(preset === undefined ? {} : { preset }),
   };
-  if (typeof selection.project !== 'object' || selection.project === null) {
-    throw new Error('The selection file has no "project" object.');
-  }
 
   const dirs = languageDirs(language, root);
   const catalog = await loadCatalogFromDir(values.catalog ?? dirs.catalog);
@@ -220,8 +197,17 @@ export async function run(
   deps: RunDeps = {},
 ): Promise<number> {
   const root = deps.repoRoot ?? REPO_ROOT;
+  const help = helpFor(argv);
+  if (help !== undefined) {
+    if ('text' in help) {
+      io.stdout(help.text);
+      return EXIT_OK;
+    }
+    io.stderr(help.error);
+    return EXIT_USAGE;
+  }
+  const [command, ...rest] = argv as [string, ...string[]];
   try {
-    const [command, ...rest] = argv;
     if (command === 'generate') return await generateCommand(rest, io, root);
     if (command === 'freshness') {
       return await freshnessCommand(rest, {
@@ -281,11 +267,15 @@ export async function run(
       });
     }
     if (command === 'upgrade') return await upgradeCommand(rest, { repoRoot: REPO_ROOT, ...io });
-    throw new UsageError(command ? `Unknown command "${command}".` : 'Missing command.');
+    throw new Error(`Command "${command}" has a help text but no implementation.`);
   } catch (error) {
     if (error instanceof UsageError) {
-      io.stderr(`${error.message}\n${USAGE}`);
+      io.stderr(usageErrorText(command, error.message));
       return EXIT_USAGE;
+    }
+    if (error instanceof InvalidSelectionError) {
+      io.stderr(`${error.message}\n`);
+      return EXIT_INVALID_SELECTION;
     }
     io.stderr(`Error: ${(error as Error).message}\n`);
     return EXIT_ERROR;

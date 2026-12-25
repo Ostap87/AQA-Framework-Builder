@@ -3,6 +3,7 @@ import type { ModuleNode } from './modules.ts';
 import { validateProject } from './project.ts';
 import { autoIncludeTargets } from './auto-include.ts';
 import { selectionLanguage } from './types.ts';
+import { explainUnknownOption } from './unknown-option.ts';
 import type { Catalog, I18n, Option, OptionId, ProjectInfo, ResolvedOption, Selection, StepId } from './types.ts';
 
 /** `warnings` are the reasons of the option's `warnWith` constraints that apply; empty when none. */
@@ -22,7 +23,7 @@ export interface SelectionIssue {
     | 'UNKNOWN_PRESET'
     /** Plan 7a: the selection's language (absent = java) is not the catalog's. */
     | 'LANGUAGE_MISMATCH'
-    /** Plan 7a: the selection's structure is not in the catalog's `structures`. */
+    /** Plan 7a: the selection's structure is not in the catalog's `structures` (absent: `single` and `multi`). */
     | 'UNSUPPORTED_STRUCTURE';
   stepId: StepId;
   optionId?: OptionId;
@@ -86,6 +87,7 @@ export function evaluate(catalog: Catalog, selection: Selection): Record<OptionI
 }
 
 function optionIssues(
+  catalog: Catalog,
   stepId: StepId,
   chosen: OptionId[],
   byId: Map<OptionId, Option>,
@@ -95,7 +97,7 @@ function optionIssues(
   for (const optionId of chosen) {
     const option = byId.get(optionId);
     if (!option || option.step !== stepId) {
-      issues.push({ code: 'UNKNOWN_OPTION', stepId, optionId });
+      issues.push({ code: 'UNKNOWN_OPTION', stepId, optionId, reasons: [explainUnknownOption(catalog, optionId, stepId).reason] });
       continue;
     }
     const state = states[optionId];
@@ -112,6 +114,27 @@ function optionIssues(
     }
   }
   return issues;
+}
+
+const STRUCTURES: readonly Selection['structure'][] = ['single', 'multi'];
+
+/** Why `structure` cannot be generated. A file may hold any value here; the generator would take it for `multi`. */
+function structureIssue(catalog: Catalog, structure: unknown): I18n | null {
+  const supported = catalog.structures ?? STRUCTURES;
+  if (supported.some((s) => s === structure)) return null;
+  const quoted = supported.map((s) => `"${s}"`);
+  const choose = { en: `choose ${quoted.join(' or ')}`, uk: `оберіть ${quoted.join(' або ')}` };
+  if (structure === undefined) {
+    return { en: `The project structure is missing; ${choose.en}.`, uk: `Структуру проєкту не вказано; ${choose.uk}.` };
+  }
+  if (!STRUCTURES.some((s) => s === structure)) {
+    const value = JSON.stringify(structure);
+    return { en: `Unknown project structure ${value}; ${choose.en}.`, uk: `Невідома структура проєкту ${value}; ${choose.uk}.` };
+  }
+  return {
+    en: `The ${catalog.language} catalog does not support the "${structure}" project structure; ${choose.en}.`,
+    uk: `Каталог ${catalog.language} не підтримує структуру проєкту "${structure}"; ${choose.uk}.`,
+  };
 }
 
 export function validateSelection(catalog: Catalog, selection: Selection): SelectionIssue[] {
@@ -133,29 +156,19 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
       ],
     });
   }
-  if (catalog.structures !== undefined && !catalog.structures.includes(selection.structure)) {
-    issues.push({
-      code: 'UNSUPPORTED_STRUCTURE',
-      stepId: 'structure',
-      reasons: [
-        {
-          en: `The ${catalog.language} catalog does not support the "${selection.structure}" project structure; choose ${catalog.structures.map((s) => `"${s}"`).join(' or ')}.`,
-          uk: `Каталог ${catalog.language} не підтримує структуру проєкту "${selection.structure}"; оберіть ${catalog.structures.map((s) => `"${s}"`).join(' або ')}.`,
-        },
-      ],
-    });
-  }
+  const structure = structureIssue(catalog, selection.structure);
+  if (structure !== null) issues.push({ code: 'UNSUPPORTED_STRUCTURE', stepId: 'structure', reasons: [structure] });
   const stepIds = new Set(catalog.steps.map((s) => s.id));
 
   for (const step of [...catalog.steps].sort((a, b) => a.order - b.order)) {
     const chosen = selection.choices[step.id] ?? [];
     if (step.required && chosen.length === 0) issues.push({ code: 'REQUIRED_STEP_EMPTY', stepId: step.id });
     if (step.select === 'single' && chosen.length > 1) issues.push({ code: 'SINGLE_SELECT_MULTIPLE', stepId: step.id });
-    issues.push(...optionIssues(step.id, chosen, byId, states));
+    issues.push(...optionIssues(catalog, step.id, chosen, byId, states));
   }
   // Choices listed under a step that does not exist in the catalog.
   for (const [stepId, chosen] of Object.entries(selection.choices)) {
-    if (!stepIds.has(stepId)) issues.push(...optionIssues(stepId, chosen, byId, states));
+    if (!stepIds.has(stepId)) issues.push(...optionIssues(catalog, stepId, chosen, byId, states));
   }
   for (const e of validateProject(selection.project, selectionLanguage(selection))) {
     issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: e.field, reasons: [e.message] });
