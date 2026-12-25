@@ -59,7 +59,7 @@ export interface CsCiInput {
 }
 
 export function csCiOf(input: CsCiInput): CsCi {
-  const test = 'dotnet test --no-build --blame-hang-timeout 5m';
+  const test = 'dotnet test --no-build --blame-hang-timeout 5m --blame-hang-dump-type none';
   const suite = `if [ "$SUITE" = full ]; then set --; else set -- --filter ${input.smokeFilter}; fi`;
   const runs = (targets: { id: string; prefix: string; settings: string }[]): string[] =>
     targets.length === 1

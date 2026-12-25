@@ -18,7 +18,7 @@ Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.Depe
 
 - Every option works with NUnit; with xUnit v3 and MSTest too, except those without a working stable package: Allure Report 3, Allure TestOps and Qase need NUnit, and snapshots do not work with MSTest. The wizard shows the reason.
 - ReportPortal is off until RP_ENABLED=true, and no test management option sends anything without its secrets: the GitHub Actions workflow uses them only on nightly and manual runs, never for a pull request.
-- Existing selections: .gitattributes keeps *.snap files (Snapshooter) with LF line ends instead of *.verified.* files, and the decision records list the new alternatives; nothing else in their output changes.
+- Existing selections: .gitattributes keeps *.snap files (Snapshooter) with LF line ends instead of *.verified.* files, every CI file runs the tests with --blame-hang-dump-type none, so a hung test leaves its name but no memory dump with secrets in the artifacts, and the decision records list the new alternatives; nothing else in their output changes.
 
 ### Added
 
@@ -39,6 +39,16 @@ Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.Depe
 - **TestRail** (`testrail`), step `tms`: 1.16.1.
 - **Xray** (`xray`), step `tms`: n/a.
 - **Zephyr Scale** (`zephyr-scale`), step `tms`: n/a.
+
+### Changed
+
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
 
 ## 2026.12.4 - 2026-12-24
 

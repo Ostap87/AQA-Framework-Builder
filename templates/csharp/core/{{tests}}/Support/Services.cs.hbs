@@ -11,11 +11,13 @@ namespace {{cs.name}}.Support;
 /// The services of the test run (Microsoft.Extensions.DependencyInjection): one provider, built on first use, that
 /// tests ask for what they need, for example <c>Services.Get&lt;TestSettings&gt;()</c>. Register your own clients,
 /// page factories and helpers in <c>Register</c>: a singleton is shared by every test, a transient service is new on
-/// every request.
+/// every request. A scoped service needs a scope of its own, so asking for one here fails; the provider keeps every disposable
+/// transient service until the run ends, so register those as singletons.
 /// </summary>
 public static class Services
 {
-    private static readonly Lazy<ServiceProvider> Provider = new(() => Register(new ServiceCollection()).BuildServiceProvider());
+    private static readonly Lazy<ServiceProvider> Provider = new(() => Register(new ServiceCollection())
+        .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true }));
 
     public static T Get<T>()
         where T : notnull => Provider.Value.GetRequiredService<T>();

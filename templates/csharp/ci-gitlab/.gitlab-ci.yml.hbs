@@ -69,7 +69,7 @@ tests:
     # Google Chrome for the WebDriver tests (Selenium Manager downloads its driver; the image runs as root).
     - {{cs.ci.chrome}}
 {{/if}}
-    # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the job.
+    # A test that hangs for 5 minutes fails with its name (and no dump, which could hold secrets) instead of blocking the job.
     - |
 {{#each cs.ci.containerRun}}
       {{this}}

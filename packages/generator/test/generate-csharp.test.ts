@@ -818,7 +818,7 @@ describe('infrastructure (plan 10h)', () => {
     expect(job).toMatch(/^\n {2}docker:\n {4}if: github\.event_name != 'pull_request'\n/);
     expect(job).toContain('RUN_DOCKER_TESTS: ${{ vars.RUN_DOCKER_TESTS }}');
     expect(job).toContain("REQUIRE_DOCKER: '1'");
-    expect(job).toContain('run: dotnet test --no-build --blame-hang-timeout 10m --filter TestCategory=Docker');
+    expect(job).toContain('run: dotnet test --no-build --blame-hang-timeout 10m --blame-hang-dump-type none --filter TestCategory=Docker');
     expect(job).not.toContain('docker compose config');
     expect(job).not.toMatch(/\n\n\n/);
     const env = text(tree, '.env.example');
@@ -942,6 +942,19 @@ describe('reports, test management and snapshots (plan 10e)', () => {
     const ids = packageVersions(text(gen(combo('cs-data-files-xunit-single')), 'Directory.Packages.props')).map((p) => p.id);
     expect(ids).toContain('Snapshooter.Xunit3');
     expect(ids).not.toContain('Snapshooter.NUnit');
+  });
+
+  it('writes no memory dump of a hung test in any CI: it would put the tokens of the run into the artifacts (R-C308)', () => {
+    let runs = 0;
+    for (const [name, selection] of combos) {
+      for (const [path, content] of textFiles(gen(selection))) {
+        for (const line of content.split('\n').filter((l) => l.includes('--blame-hang-timeout'))) {
+          runs++;
+          expect(line, `${name}: ${path}`).toMatch(/--blame-hang-timeout \d+m --blame-hang-dump-type none/);
+        }
+      }
+    }
+    expect(runs).toBeGreaterThan(0);
   });
 
   it('takes snapshots with Snapshooter, never with Verify (OSMF EULA, D-22)', () => {

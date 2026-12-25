@@ -51,8 +51,8 @@ object DotNet {
 {{/if}}
     """
 
-    // Runs the suite in env.SUITE (smoke or full). A test that hangs for 5 minutes fails with its name (and a dump in
-    // TestResults/) instead of blocking the build. Kotlin reads a dollar sign before a name itself; ${'$'} passes a
+    // Runs the suite in env.SUITE (smoke or full). A test that hangs for 5 minutes fails with its name (and no dump,
+    // which could hold secrets) instead of blocking the build. Kotlin reads a dollar sign before a name itself; ${'$'} passes a
     // literal one to the shell.
     const val RUN = """
 {{#each cs.ci.kotlinRun}}
