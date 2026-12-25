@@ -124,23 +124,31 @@ describe.each(LANGUAGES)('the container of the tests, %s', (language) => {
   it('every variable of .env.example is passed to the container, whatever the options', () => {
     // compose.yaml sets these two itself.
     const fixed = new Set(['ENV', 'PW_CHANNEL']);
-    let projects = 0;
+    const options = (selection: Selection): string[] => Object.values(selection.choices).flatMap((ids) => ids ?? []);
+    const selections = readdirSync(COMBOS)
+      .filter((name) => name.startsWith(language === 'python' ? 'py-' : 'ts-'))
+      .map((file) => {
+        const selection = combo(file.replace(/\.json$/, ''));
+        const infrastructure = selection.choices['infrastructure'] ?? [];
+        const container = infrastructure.includes('podman') ? infrastructure : [...new Set([...infrastructure, 'docker'])];
+        return { file, selection: { ...selection, choices: { ...selection.choices, infrastructure: container } } };
+      })
+      .filter(({ selection }) => validateSelection(catalogs[language], selection).length === 0)
+      .sort((a, b) => options(b.selection).length - options(a.selection).length || (a.file < b.file ? -1 : 1));
+    // The variables come from the options: a combo is generated only when it has an option none before it had.
+    const covered = new Set<string>();
     const seen = new Set<string>();
-    for (const file of readdirSync(COMBOS).filter((name) => name.startsWith(language === 'python' ? 'py-' : 'ts-'))) {
-      const selection = combo(file.replace(/\.json$/, ''));
-      const infrastructure = selection.choices['infrastructure'] ?? [];
-      const container = infrastructure.includes('podman') ? infrastructure : [...new Set([...infrastructure, 'docker'])];
-      const withDocker = { ...selection, choices: { ...selection.choices, infrastructure: container } };
-      if (validateSelection(catalogs[language], withDocker).length > 0) continue;
-      const tree = gen(language, withDocker);
+    for (const { file, selection } of selections) {
+      if (options(selection).every((id) => covered.has(id))) continue;
+      for (const id of options(selection)) covered.add(id);
+      const tree = gen(language, selection);
       const names = (path: string, pattern: RegExp): string[] => [...text(tree, path).matchAll(pattern)].map((match) => match[1]!);
       const passed = new Set(names('compose.env', /^([A-Z][A-Z0-9_]*)$/gm));
       const documented = names('.env.example', /^(?:# )?([A-Z][A-Z0-9_]*)=/gm);
       expect(documented.filter((name) => !passed.has(name) && !fixed.has(name)), file).toEqual([]);
       for (const name of documented) seen.add(name);
-      projects++;
     }
-    expect(projects).toBeGreaterThan(40);
+    expect(covered.size).toBeGreaterThan(100);
     expect([...seen]).toEqual(expect.arrayContaining(['VAULT_ADDR', 'VAULT_TOKEN', 'AWS_REGION', 'AWS_SECRET_ID', 'AUTH_CLIENT_SECRET', 'DB_URL']));
   });
 });
