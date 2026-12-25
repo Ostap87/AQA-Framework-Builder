@@ -42,7 +42,7 @@ function release(dir: string, version = '2026.12.35'): void {
   );
 }
 
-const ADD = ['--source', 'test', '--summary-en', 'Gitleaks deprecated.', '--summary-uk', 'Gitleaks застарів.', '--today', '2026-12-24'];
+const ADD = ['--source', 'test', '--summary-en', 'Gitleaks deprecated.', '--summary-uk', 'Gitleaks застарів.', '--today', '2026-12-25'];
 
 describe('the real catalog changelog (plan 5b)', () => {
   it('records every release up to catalogVersion, and changelog.yaml and CHANGELOG.md are what render writes', async () => {
@@ -81,7 +81,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     const catalog = await loadCatalogFromDir(dir);
     expect(catalog.changelog!.entries[0]).toEqual({
       catalogVersion: '2026.12.35',
-      date: '2026-12-24',
+      date: '2026-12-25',
       source: 'test',
       summary: { en: 'Gitleaks deprecated.', uk: 'Gitleaks застарів.' },
       notes: [{ en: 'N.', uk: 'П.' }],
@@ -89,7 +89,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     });
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     const markdown = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
-    expect(markdown).toContain('## 2026.12.35 - 2026-12-24\n\nGitleaks deprecated. _(test)_\n\n- N.\n\n### Deprecated\n\n- **Gitleaks** (`gitleaks`): Test note.');
+    expect(markdown).toContain('## 2026.12.35 - 2026-12-25\n\nGitleaks deprecated. _(test)_\n\n- N.\n\n### Deprecated\n\n- **Gitleaks** (`gitleaks`): Test note.');
     expect(await run(['changelog', 'render', '--check', '--catalog', dir], capture().io)).toBe(0);
   });
 
