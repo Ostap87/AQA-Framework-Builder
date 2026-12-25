@@ -42,7 +42,7 @@ import {
 import { isoDay, TodayContext } from './model/today.ts';
 import { documentLanguage, importJson } from './model/transfer.ts';
 import type { AppState } from './model/state.ts';
-import { bringBack, keepReplaced, keepStartedOver, leaveApplied, ownRecord, selectionKey } from './model/undo.ts';
+import { bringBack, keepReplaced, keepStartedOver, leaveApplied, MAX_UNDO, ownRecord, selectionKey } from './model/undo.ts';
 import type { EntryOf, ReplacedState, UndoRecord } from './model/undo.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
 import { LanguageConfirm, LanguagePicker, languageTitle } from './components/LanguagePicker.tsx';
@@ -254,6 +254,11 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
   const [notice, setNoticeData] = useState(initial.notice);
   // What a starter or a domain replaced; its notice offers to restore it. Kept in memory only.
   const [previous, setPrevious] = useState<UndoRecord | null>(null);
+  const latestPrevious = useRef<UndoRecord | null>(null);
+  // The notice that offered it: shown again when a task that waited for a catalog is given up.
+  const offer = useRef<NoticeData | null>(null);
+  // The offer there was when the waiting task began.
+  const offeredBefore = useRef<UndoRecord | null>(null);
   // What links, imports and restores replaced (plan z2a): saved, and offered by its own bar whatever the notice shows.
   const [undo, setUndo] = useState(initial.undo);
   // The same stack for the event handlers, which act on it at once.
@@ -303,6 +308,8 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
   };
   /** Shows `next`; `restorable` is what its restore button brings back (any other notice drops it). */
   const setNotice = (next: NoticeData | null, restorable: UndoRecord | null = null) => {
+    if (restorable !== null && next?.catalog === undefined) offer.current = next;
+    latestPrevious.current = restorable;
     setNoticeData(next);
     setPrevious(restorable);
     setRetry(null);
@@ -385,14 +392,15 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
   }, [initial]);
   // The share link has been read (boot); drop it from the address so a reload uses saved progress.
   useEffect(dropShareHash, []);
+  /** The language question goes away, with what it was about; the focus does not go with it. */
+  const closeQuestion = () => {
+    if (document.activeElement?.closest('[role="alertdialog"]') != null) headingRef.current?.focus();
+    setPendingLanguage(null);
+  };
   const openLink = (hash: string) => {
     const opened = openShareLink(catalogs, latestState.current, hash, true, visitedIn);
     if (opened.ok) {
-      if (pendingLanguage !== null) {
-        // The question was about the selection the link replaces.
-        headingRef.current?.focus();
-        setPendingLanguage(null);
-      }
+      closeQuestion();
       keepForUndo(opened.state.selection);
       dispatch({ type: 'replaceState', state: opened.state });
       setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped });
@@ -491,7 +499,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
     if (!same) updateUndo((records) => gone.reduce((kept, r) => keepStartedOver(kept, r, fresh.selection, entryOf), records));
     // The focus stays on the button, next to the notice: the heading of the first step is far below both.
     shownStep.current = 0;
-    setPendingLanguage(null);
+    closeQuestion();
     dispatch({ type: 'replaceState', state: fresh });
     setNotice({ lead: same ? 'startOver.nothing' : 'startOver.done' });
     requestAnimationFrame(() => document.querySelector('.notice-region')?.scrollIntoView?.({ block: 'nearest' }));
@@ -638,7 +646,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
       setNotice({ lead: 'transfer.importFailed', error: result.error });
       return;
     }
-    setPendingLanguage(null);
+    closeQuestion();
     keepForUndo(result.selection);
     dispatch({ type: 'replaceSelection', selection: result.selection, visited: visitedIn(catalogOf(catalogs, result.selection)) });
     setNotice({
@@ -655,13 +663,17 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
     else if (task.kind === 'restoreOwn') restorePrevious(task.record);
     else startOver();
   };
-  /** Gives up the task that waits for a catalog; its link leaves the address, or a reload would still open it. */
+  /**
+   * Gives up the task that waits for a catalog; its link leaves the address, or a reload would still open it. An offer to
+   * restore a selection that the task's notice took the place of comes back.
+   */
   const giveUp = (next?: Task) => {
     // Also when another notice has taken the place of the one that offered to try the link again.
     if (next?.kind !== 'link') dropShareHash();
     if (waiting.current === null && retry === null) return;
     waiting.current = null;
-    setNotice(null);
+    if (previous === null) setNotice(null);
+    else setNotice(offer.current, previous);
   };
   /** Runs `task` at once when its catalogs are loaded, else after loading them; meanwhile the wizard stays as it is. */
   const perform = (task: Task) => {
@@ -672,11 +684,14 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
       return;
     }
     const title = (of: Lang) => missing.map((l) => languageTitle(infoOf(l)!, of)).join(', ');
-    const notice = (key: 'language.loading' | 'language.loadFailed'): NoticeData => ({
-      detail: { en: translate('en', key, { language: title('en') }), uk: translate('uk', key, { language: title('uk') }) },
-    });
+    const notice = (catalog: 'loading' | 'failed'): NoticeData => {
+      const key = catalog === 'loading' ? 'language.loading' : 'language.loadFailed';
+      return { catalog, detail: { en: translate('en', key, { language: title('en') }), uk: translate('uk', key, { language: title('uk') }) } };
+    };
     waiting.current = task;
-    setNotice({ ...notice('language.loading'), loading: true }, task.kind === 'restoreOwn' ? task.record : null);
+    offeredBefore.current = latestPrevious.current;
+    // Nothing is replaced yet, so what a starter or a domain replaced can still be restored.
+    setNotice(notice('loading'), latestPrevious.current);
     Promise.all(missing.map((l) => source.load(l))).then(
       (loaded) => {
         // Also when the task was given up: the catalogs are there now.
@@ -686,7 +701,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
       () => {
         if (waiting.current !== task) return;
         waiting.current = null;
-        setNotice(notice('language.loadFailed'), task.kind === 'restoreOwn' ? task.record : null);
+        setNotice(notice('failed'), latestPrevious.current);
         setRetry(task);
       },
     );
@@ -697,7 +712,13 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
   useEffect(() => {
     if (ready === null) return;
     setReady(null);
-    if (waiting.current === ready) perform(ready);
+    if (waiting.current !== ready) return;
+    // A starter or a domain chosen since: the task takes its offer away unasked, so the stack keeps what it replaced.
+    const made = latestPrevious.current;
+    if (made !== null && made !== offeredBefore.current && ready.kind !== 'restoreOwn') {
+      updateUndo((records) => [...records, made].slice(-MAX_UNDO));
+    }
+    perform(ready);
   }, [ready]);
   /** The picker's choice: asks first when the current selection differs from its language's defaults. */
   const chooseLanguage = (next: Language) => {
@@ -768,7 +789,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
           <Notice
             message={notice !== null ? noticeMessage(lang, notice) : null}
             revision={noticeRevision}
-            onDismiss={() => (retry !== null || notice?.loading === true ? giveUp() : setNotice(null))}
+            onDismiss={() => (notice?.catalog !== undefined ? giveUp() : setNotice(null))}
           >
             {offersSummary && (
               <button type="button" className="primary" onClick={() => goTo(projectIndex)}>
@@ -793,7 +814,8 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
                 </button>
               </>
             )}
-            {previous !== null && retry === null && (
+            {/* For a restore that failed, Try again is the same. */}
+            {previous !== null && retry?.kind !== 'restoreOwn' && (
               <button type="button" onClick={() => perform({ kind: 'restoreOwn', record: previous })}>
                 {t('transfer.restorePrevious')}
               </button>

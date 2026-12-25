@@ -17,8 +17,8 @@ export interface NoticeData {
   /** An imported file was made with an older catalog: what changed since (plan 5b). */
   catalogUpdate?: CatalogUpdate;
   link?: string;
-  /** A task waits for a catalog; dismissing the notice gives the task up (plan w1, R-U213). */
-  loading?: boolean;
+  /** A task waits for a catalog, or could not load it; dismissing the notice gives the task up (plan w1, R-U214). */
+  catalog?: 'loading' | 'failed';
   /** The state could not be saved in this browser (shown once). */
   unsaved?: boolean;
 }

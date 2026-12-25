@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { languageInfo } from '../src/model/languages.ts';
 import type { LanguageInfo } from '../src/model/languages.ts';
@@ -11,18 +11,25 @@ export interface BuiltCatalog {
   json: string;
 }
 
+/** Reads one language folder; an error names the folder and the file. */
+function readCatalog(root: string, folder: string): BuiltCatalog {
+  const files: Record<string, string> = {};
+  for (const entry of readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' })) {
+    if (/\.(yaml|json)$/.test(entry)) files[entry.replaceAll('\\', '/')] = readFileSync(join(root, folder, entry), 'utf8');
+  }
+  try {
+    const catalog = catalogFromFiles(files);
+    return { info: languageInfo(catalog), json: JSON.stringify(catalog) };
+  } catch (error) {
+    throw new Error(`catalog/${folder}/${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
 /** Reads every language folder of `root` (`catalog/<language>/`), in the language picker's order (`order`, then the id). */
 export function readCatalogs(root: string): BuiltCatalog[] {
   return readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map(({ name }) => {
-      const files: Record<string, string> = {};
-      for (const entry of readdirSync(join(root, name), { recursive: true, encoding: 'utf8' })) {
-        if (/\.(yaml|json)$/.test(entry)) files[entry.replaceAll('\\', '/')] = readFileSync(join(root, name, entry), 'utf8');
-      }
-      const catalog = catalogFromFiles(files);
-      return { info: languageInfo(catalog), json: JSON.stringify(catalog) };
-    })
+    .map(({ name }) => readCatalog(root, name))
     .sort(
       ({ info: a }, { info: b }) =>
         (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) || a.language.localeCompare(b.language),
@@ -35,7 +42,7 @@ const DEV_PATH = '@fb-catalog/';
 /**
  * Turns `catalog/<language>/` into one JSON file per language (plan w1, R-U213). `virtual:catalogs` exports the list of
  * languages with the address of each file, so the app starts without any catalog and without a YAML parser. The dev
- * server reads the folder again on every request.
+ * server reads the folder again on every request and reloads the page when it changes.
  */
 export function catalogs(root: string): Plugin {
   let base = '/';
@@ -58,6 +65,16 @@ export function catalogs(root: string): Plugin {
       return `export default [${entries.join(',\n')}];`;
     },
     configureServer(server) {
+      const folder = resolve(root) + sep;
+      const { moduleGraph, hot } = server.environments.client;
+      const changed = (path: string) => {
+        if (!resolve(path).startsWith(folder)) return;
+        const list = moduleGraph.getModuleById(`\0${MODULE}`);
+        if (list !== undefined) moduleGraph.invalidateModule(list);
+        hot.send({ type: 'full-reload' });
+      };
+      server.watcher.add(root);
+      for (const event of ['add', 'change', 'unlink'] as const) server.watcher.on(event, changed);
       server.middlewares.use((request, response, next) => {
         const language = /@fb-catalog\/([\w-]+)\.json$/.exec(request.url ?? '')?.[1];
         const found = language === undefined ? undefined : readCatalogs(root).find(({ info }) => info.language === language);
@@ -78,7 +95,7 @@ export const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "script-src 'self' 'unsafe-eval'",
   "style-src 'self'",
-  "img-src 'self' data:",
+  "img-src 'self'",
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",

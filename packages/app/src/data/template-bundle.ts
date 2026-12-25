@@ -1,7 +1,6 @@
 import type { Language } from '@fb/engine';
 import type { TemplateSource } from '@fb/generator';
 
-
 const TEMPLATE_ROOT = '../../../../templates/';
 
 // Every language's template tree (`templates/<language>/`, plan 7a). `exhaustive` makes the glob include dotfiles and

@@ -1,4 +1,4 @@
-import { parse } from 'yaml';
+import { parse as parseYaml } from 'yaml';
 import type { Catalog, CatalogBuildTime, CatalogChangelog, CatalogMetrics, Option, Preset, Starter, Step } from '@fb/engine';
 
 /** Paths in `files` whose key matches, sorted by path (the order `loadCatalogFromDir` reads them in). */
@@ -16,13 +16,20 @@ function yamlPaths(files: Record<string, string>, folder: string, recursive: boo
  * `@fb/cli`: files are read in path order and steps, starters and presets are then sorted by `order`. No validation happens here.
  */
 export function catalogFromFiles(files: Record<string, string>): Catalog {
-  const metaSource = files['catalog.json'];
-  if (metaSource === undefined) throw new Error('Catalog bundle has no catalog.json.');
-  const meta = JSON.parse(metaSource) as Pick<Catalog, 'catalogVersion' | 'language' | 'title' | 'order' | 'structures'>;
-  const steps = yamlPaths(files, 'steps', false).map((path) => parse(files[path]!) as Step);
-  const options = yamlPaths(files, 'options', true).map((path) => parse(files[path]!) as Option);
-  const starters = yamlPaths(files, 'starters', false, '.json').map((path) => JSON.parse(files[path]!) as Starter);
-  const presets = yamlPaths(files, 'presets', false).map((path) => parse(files[path]!) as Preset);
+  /** The content of a file; an error says which one it is. */
+  const read = (path: string): unknown => {
+    try {
+      return path.endsWith('.json') ? JSON.parse(files[path]!) : parseYaml(files[path]!);
+    } catch (error) {
+      throw new Error(`${path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  };
+  if (files['catalog.json'] === undefined) throw new Error('there is no catalog.json.');
+  const meta = read('catalog.json') as Pick<Catalog, 'catalogVersion' | 'language' | 'title' | 'order' | 'structures'>;
+  const steps = yamlPaths(files, 'steps', false).map((path) => read(path) as Step);
+  const options = yamlPaths(files, 'options', true).map((path) => read(path) as Option);
+  const starters = yamlPaths(files, 'starters', false, '.json').map((path) => read(path) as Starter);
+  const presets = yamlPaths(files, 'presets', false).map((path) => read(path) as Preset);
   steps.sort((a, b) => a.order - b.order);
   starters.sort((a, b) => a.order - b.order);
   presets.sort((a, b) => a.order - b.order);
@@ -31,11 +38,8 @@ export function catalogFromFiles(files: Record<string, string>): Catalog {
   if (meta.title !== undefined) catalog.title = meta.title;
   if (meta.order !== undefined) catalog.order = meta.order;
   if (meta.structures !== undefined) catalog.structures = meta.structures;
-  const metrics = files['metrics.json'];
-  const buildTime = files['build-time.json'];
-  if (metrics !== undefined) catalog.metrics = JSON.parse(metrics) as CatalogMetrics;
-  if (buildTime !== undefined) catalog.buildTime = JSON.parse(buildTime) as CatalogBuildTime;
-  const changelog = files['changelog.yaml'];
-  if (changelog !== undefined) catalog.changelog = parse(changelog) as CatalogChangelog;
+  if (files['metrics.json'] !== undefined) catalog.metrics = read('metrics.json') as CatalogMetrics;
+  if (files['build-time.json'] !== undefined) catalog.buildTime = read('build-time.json') as CatalogBuildTime;
+  if (files['changelog.yaml'] !== undefined) catalog.changelog = read('changelog.yaml') as CatalogChangelog;
   return catalog;
 }

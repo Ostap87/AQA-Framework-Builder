@@ -642,19 +642,18 @@ a {
   outline: none;
 }
 
-
 .notice p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.step-actions,
 .start-failed-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
+.step-actions,
 .step-actions-forward {
   display: flex;
   flex-wrap: wrap;

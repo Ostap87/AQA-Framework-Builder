@@ -26,6 +26,7 @@ const en = {
     'Could not load: {language}. Check the connection and try again; if the site has just been updated, reload the page. Nothing was changed.',
   'load.retry': 'Try again',
   'start.loading': 'Loading the wizard…',
+  'start.slow': 'The wizard is still loading. You can wait, try again or reload the page.',
   'start.failed':
     'The wizard did not load. Check the connection and try again; if the site has just been updated, reload the page. Nothing saved in this browser was changed.',
   'start.withoutLink': 'Open without the link',
@@ -297,6 +298,7 @@ const uk: Record<UiKey, string> = {
     'Не вдалося завантажити: {language}. Перевірте з’єднання й спробуйте ще раз; якщо сайт щойно оновили, перезавантажте сторінку. Нічого не змінено.',
   'load.retry': 'Спробувати ще раз',
   'start.loading': 'Майстер завантажується…',
+  'start.slow': 'Майстер ще завантажується. Можна зачекати, спробувати ще раз або перезавантажити сторінку.',
   'start.failed':
     'Майстер не завантажився. Перевірте з’єднання й спробуйте ще раз; якщо сайт щойно оновили, перезавантажте сторінку. Збережене в цьому браузері не змінилося.',
   'start.withoutLink': 'Відкрити без посилання',

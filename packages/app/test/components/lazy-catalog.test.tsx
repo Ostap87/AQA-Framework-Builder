@@ -1,9 +1,9 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog, Language } from '@fb/engine';
 import { bundledCatalogs } from '../bundled-catalogs.ts';
-import { CatalogLoader } from '../../src/components/CatalogLoader.tsx';
+import { CatalogLoader, SLOW_START_MS } from '../../src/components/CatalogLoader.tsx';
 import { languageInfo } from '../../src/model/languages.ts';
 import type { CatalogSource } from '../../src/model/catalog-source.ts';
 import { LoadError } from '../../src/model/load-part.ts';
@@ -309,6 +309,87 @@ describe('the wizard loads a catalog when it needs it (plan w1)', () => {
     const { net } = await open(0);
     await net.answer(false);
     expect(screen.queryByRole('button', { name: 'Open without the link' })).toBeNull();
+  });
+
+  /** Applies the first starter that is not the current selection. */
+  const applyStarter = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(document.querySelector<HTMLElement>('.starter:not(.is-current) button')!);
+  };
+  const chosen = () => Object.values(state().selection.choices).flat();
+
+  it('a failed switch keeps the offer to restore what a starter replaced', async () => {
+    const { net, user } = await open();
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    const before = chosen();
+    await applyStarter(user);
+    expect(chosen()).not.toEqual(before);
+    await user.click(languageButton('TypeScript'));
+    await user.click(screen.getByRole('button', { name: 'Switch to TypeScript' }));
+    expect(await screen.findByRole('button', { name: 'Restore my previous selection' })).toBeTruthy();
+    await net.answer(false);
+    await screen.findByRole('button', { name: 'Try again' });
+    await user.click(screen.getByRole('button', { name: 'Restore my previous selection' }));
+    expect(chosen()).toEqual(before);
+  });
+
+  it('giving a switch up shows that offer again', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    const before = chosen();
+    await applyStarter(user);
+    await user.click(languageButton('TypeScript'));
+    await user.click(screen.getByRole('button', { name: 'Switch to TypeScript' }));
+    await user.click(languageButton('Java'));
+    await waitFor(() => expect(status()).not.toContain('Loading'));
+    await user.click(await screen.findByRole('button', { name: 'Restore my previous selection' }));
+    expect(chosen()).toEqual(before);
+  });
+
+  it('what a starter replaced while a language loads goes to the undo bar, when the switch takes its offer away', async () => {
+    const { net, user } = await open();
+    await user.click(languageButton('TypeScript'));
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    const before = chosen();
+    await applyStarter(user);
+    await net.answer();
+    expect(language()).toBe('typescript');
+    await user.click(await screen.findByRole('button', { name: /^Bring back/ }));
+    expect(language()).toBe('java');
+    expect(chosen()).toEqual(before);
+  });
+
+  it('an import that closes the language question does not lose the focus', async () => {
+    const { net, user } = await open();
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    await user.click(languageButton('TypeScript'));
+    const file = new File([exportJson(named(py, 'Theirs').selection, py.catalogVersion)], 'x.json', { type: 'application/json' });
+    await user.upload(screen.getByLabelText('Selection file to import'), file);
+    await waitFor(() => expect(net.pending()).toEqual(['python']));
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Stay with Java' }).focus();
+    await net.answer();
+    expect(state().selection.project.name).toBe('Theirs');
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('a start that takes long offers to try again or to reload, and still opens when the catalog comes', async () => {
+    vi.useFakeTimers();
+    try {
+      const { net } = await open(0);
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+      act(() => vi.advanceTimersByTime(SLOW_START_MS));
+      expect(status()).toContain('still loading');
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(status()).toBe('Loading the wizard…');
+      await act(async () => {});
+      expect(net.pending()).toEqual(['java', 'java']);
+      await net.answer();
+      await net.answer();
+      expect(screen.getByRole('navigation')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('leaving the page while a catalog loads causes no error', async () => {

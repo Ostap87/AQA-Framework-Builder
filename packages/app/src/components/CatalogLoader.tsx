@@ -6,17 +6,22 @@ import { startCatalogs } from '../model/catalog-source.ts';
 import type { CatalogSource } from '../model/catalog-source.ts';
 import { storedLang } from '../model/persist.ts';
 
+/** After this time the page offers a way out: a connection may hang without failing. */
+export const SLOW_START_MS = 15_000;
+
 /** Loads the catalogs the wizard starts with, then shows it (plan w1, R-U213). */
 export function CatalogLoader({ source, today }: { source: CatalogSource; today?: string }) {
   const [lang] = useState(() => storedLang() ?? browserLang());
   const [catalogs, setCatalogs] = useState<readonly Catalog[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [slow, setSlow] = useState(false);
   const status = useRef<HTMLParagraphElement>(null);
   const retry = () => {
     // The button goes away while it loads.
     status.current?.focus();
     setFailed(false);
+    setSlow(false);
     setAttempt((n) => n + 1);
   };
   useEffect(() => {
@@ -30,6 +35,10 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
       current = false;
     };
   }, [source, attempt, lang]);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
+    return () => clearTimeout(timer);
+  }, [attempt]);
   if (catalogs !== null) return <App source={source} catalogs={catalogs} takeFocus={attempt > 0} {...(today === undefined ? {} : { today })} />;
   return (
     <div className="app">
@@ -37,10 +46,12 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
         <h1>{translate(lang, 'app.title')}</h1>
       </header>
       <main className="app-main">
-        <p ref={status} role="status" tabIndex={-1}>{failed ? '' : translate(lang, 'start.loading')}</p>
-        {failed && (
-          <div className="start-failed" role="alert">
-            <p>{translate(lang, 'start.failed')}</p>
+        <p ref={status} role="status" tabIndex={-1}>
+          {failed ? '' : translate(lang, slow ? 'start.slow' : 'start.loading')}
+        </p>
+        {(failed || slow) && (
+          <div className="start-failed">
+            {failed && <p role="alert">{translate(lang, 'start.failed')}</p>}
             <div className="start-failed-actions">
               <button type="button" className="primary" onClick={retry}>
                 {translate(lang, 'load.retry')}
