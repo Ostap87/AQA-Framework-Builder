@@ -1,0 +1,221 @@
+package {{project.basePackage}}.api;
+
+{{#if has.allure}}
+import io.qameta.allure.restassured.AllureRestAssured;
+{{/if}}
+import io.restassured.RestAssured;
+{{#if has.allure}}
+import io.restassured.builder.ResponseBuilder;
+{{/if}}
+import io.restassured.config.LogConfig;
+import io.restassured.config.RestAssuredConfig;
+{{#if has.allure}}
+import io.restassured.filter.FilterContext;
+import io.restassured.filter.OrderedFilter;
+import io.restassured.http.Cookie;
+import io.restassured.http.Cookies;
+import io.restassured.http.Header;
+import io.restassured.http.Headers;
+import io.restassured.response.Response;
+import io.restassured.specification.FilterableRequestSpecification;
+import io.restassured.specification.FilterableResponseSpecification;
+import io.restassured.specification.RequestSender;
+import java.util.ArrayList;
+import java.util.List;
+{{/if}}
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * Keeps credentials out of the REST Assured log{{#if has.allure}} and the Allure report{{/if}}: the values of the headers in
+ * {@link #HEADERS} are replaced by a placeholder{{#if has.allure}}, and so is the value of every cookie in the report{{/if}}.
+ *
+ * <p>Not masked: the URL, query and form parameters, request and response bodies, and cookies in the REST Assured
+ * log: {@code log().all()} and {@code log().cookies()} print the cookies of {@code cookie(...)} and of the response as
+ * they are (REST Assured can hide headers only). Send credentials in a header, and add the credential headers of
+ * your API to {@link #HEADERS}. A request that sets its own {@code config(...)} replaces the configuration: start it
+ * from {@link #config()}. REST Assured 5 and 6 hide the headers in the log of {@code log()} only: a logging filter
+ * added by hand ({@code RequestLoggingFilter}, {@code ResponseLoggingFilter}, {@code ErrorLoggingFilter}) prints them
+ * unless it gets the header list itself, and the log of a failed check
+ * ({@code enableLoggingOfRequestAndResponseIfValidationFails}) prints the response headers as they are.
+ *
+ * <p>The message of a failed check is not masked either: when {@code then().header(...)} or {@code then().cookie(...)}
+ * fails, REST Assured lists the headers or the cookies of the response in the error{{#if has.allure}}, and the error is part of the
+ * Allure report{{/if}}.
+ */
+public final class HttpRedaction {
+
+    /** Headers whose values are masked in the log{{#if has.allure}} and in the attachments{{/if}} (the names are not case-sensitive). */
+    public static final Set<String> HEADERS = Set.of(
+            "Authorization",
+            "Proxy-Authorization",
+            "Cookie",
+            "Set-Cookie",
+            "X-API-Key",
+            "Api-Key",
+            "X-Auth-Token",
+            "X-Access-Token",
+            "X-CSRF-Token",
+            "X-XSRF-Token",
+            "X-Amz-Security-Token",
+            "X-Goog-Api-Key",
+            "X-Vault-Token",
+            "Private-Token",
+            "Ocp-Apim-Subscription-Key");
+{{#if has.allure}}
+
+    private static final String MASK = "[ BLACKLISTED ]";
+{{/if}}
+
+    private HttpRedaction() {
+    }
+
+    /** The configuration of {@code RestAssured.config} with {@link #logConfig()} as its log configuration. */
+    public static RestAssuredConfig config() {
+        RestAssuredConfig global = RestAssured.config;
+        return (global == null ? RestAssuredConfig.config() : global).logConfig(logConfig());
+    }
+
+    /**
+     * The log configuration of {@code RestAssured.config} that also hides {@link #HEADERS}{{#if has.allure}}; the Allure filter
+     * reads the same list{{/if}}.
+     */
+    public static LogConfig logConfig() {
+        RestAssuredConfig global = RestAssured.config;
+        LogConfig log = global == null ? LogConfig.logConfig() : global.getLogConfig();
+        Set<String> hidden = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        hidden.addAll(log.blacklistedHeaders());
+        hidden.addAll(HEADERS);
+        return log.blacklistHeaders(hidden);
+    }
+{{#if has.allure}}
+
+    /** {@link AllureRestAssured} that attaches requests and responses with the credentials masked. */
+    public static OrderedFilter allureFilter() {
+        return new MaskingAllureFilter();
+    }
+
+    /**
+     * AllureRestAssured hides the headers of the log configuration as headers only: it attaches the values of the
+     * request cookies, and Allure 3 also reads the cookies out of the Cookie and Set-Cookie headers. So while it
+     * reads the request, the credential headers and the cookie values of the request are masked, and it gets a copy
+     * of the response with the same masked; the request that is sent and the response the test gets are the real
+     * ones. The body of the response is read into memory for the copy, as AllureRestAssured does inside a test.
+     */
+    private static final class MaskingAllureFilter implements OrderedFilter {
+
+        private final AllureRestAssured allure = new AllureRestAssured();
+
+        @Override
+        public Response filter(
+                FilterableRequestSpecification request,
+                FilterableResponseSpecification response,
+                FilterContext context) {
+            SendingContext sending = new SendingContext(context, request);
+            try {
+                sending.mask();
+                Response attached = allure.filter(request, response, sending);
+                return sending.received == null ? attached : sending.received;
+            } finally {
+                sending.restore();
+            }
+        }
+
+        @Override
+        public int getOrder() {
+            return allure.getOrder();
+        }
+    }
+
+    /**
+     * The filter context of the chain, except that {@code next} sends the request with its real headers and
+     * cookies, keeps the real response and returns a masked copy of it.
+     */
+    private static final class SendingContext implements FilterContext {
+
+        private final FilterContext context;
+        private final FilterableRequestSpecification request;
+        private final Headers headers;
+        private final Cookies cookies;
+        private Response received;
+
+        SendingContext(FilterContext context, FilterableRequestSpecification request) {
+            this.context = context;
+            this.request = request;
+            this.headers = request.getHeaders();
+            this.cookies = request.getCookies();
+        }
+
+        void mask() {
+            request.replaceHeaders(masked(headers));
+            request.replaceCookies(masked(cookies));
+        }
+
+        void restore() {
+            request.replaceHeaders(headers);
+            request.replaceCookies(cookies);
+        }
+
+        @Override
+        public Response next(FilterableRequestSpecification sent, FilterableResponseSpecification response) {
+            restore();
+            Response real;
+            try {
+                real = context.next(request, response);
+            } finally {
+                mask();
+            }
+            received = real;
+            // The body is read first: the copy and the response of the test then share its bytes, not a stream.
+            byte[] body = real.asByteArray();
+            ResponseBuilder copy = new ResponseBuilder().clone(real);
+            if (body != null) {
+                copy.setBody(body);
+            }
+            return copy.setHeaders(masked(real.getHeaders())).setCookies(masked(real.getDetailedCookies())).build();
+        }
+
+        @Override
+        public Response send(RequestSender sender) {
+            return context.send(sender);
+        }
+
+        @Override
+        public void setValue(String name, Object value) {
+            context.setValue(name, value);
+        }
+
+        @Override
+        public <T> T getValue(String name) {
+            return context.getValue(name);
+        }
+
+        @Override
+        public boolean hasValue(String name) {
+            return context.hasValue(name);
+        }
+
+        @Override
+        public boolean hasValue(String name, Object value) {
+            return context.hasValue(name, value);
+        }
+    }
+
+    private static Headers masked(Headers headers) {
+        List<Header> masked = new ArrayList<>();
+        for (Header header : headers) {
+            boolean hidden = HEADERS.stream().anyMatch(header.getName()::equalsIgnoreCase);
+            masked.add(hidden ? new Header(header.getName(), MASK) : header);
+        }
+        return new Headers(masked);
+    }
+
+    private static Cookies masked(Cookies cookies) {
+        List<Cookie> masked = new ArrayList<>();
+        for (Cookie cookie : cookies) {
+            masked.add(new Cookie.Builder(cookie.getName(), MASK).build());
+        }
+        return new Cookies(masked);
+    }
+{{/if}}
+}

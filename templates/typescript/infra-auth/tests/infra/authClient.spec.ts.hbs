@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
+import { errors as playwrightErrors, request } from '@playwright/test';
 {{#if has.logging}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
@@ -9,7 +10,7 @@ import { expect, test } from '@playwright/test';
 {{/if}}
 {{fitImport "AuthClient, MAX_LIFETIME_SECONDS, REFRESH_MARGIN_MS, describeAuthSettings, redactedAuthSettings" "src/auth/authClient.ts"}}
 import type { AuthSettings } from '{{importOf "src/auth/authClient.ts"}}';
-import { authorizedRequest } from '{{importOf "src/auth/authRequest.ts"}}';
+{{fitImport "authorizedRequest, maskContext" "src/auth/authRequest.ts"}}
 
 // The AuthClient against an in-process OpenID Connect stub: discovery, the token endpoint and an API that wants the
 // bearer token. No identity provider and no network are needed.
@@ -106,6 +107,14 @@ async function failure(client: AuthClient): Promise<string> {
   );
   if (!(error instanceof Error)) throw new Error('The client did not fail.');
   return error.message;
+}
+
+/** The error `action` fails with, or undefined. */
+async function errorOf(action: () => Promise<unknown>): Promise<unknown> {
+  return action().then(
+    () => undefined,
+    (error: unknown) => error,
+  );
 }
 
 /** A local port that nothing listens on: a server is started on it, then closed. */
@@ -215,6 +224,58 @@ test.describe('AuthClient (OIDC stub)', () => {
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual({ subject: CLIENT_ID });
     await api.dispose();
+  });
+
+  test('the errors of the request context leave out the bearer token', { tag: '@smoke' }, async () => {
+    // Never answered: the request times out. Port 1 refuses the connection.
+    routes.set('/api/hangs', () => undefined);
+    routes.set('/api/fails', (res) => json(res, 500, '{}'));
+    const api = await authorizedRequest(new AuthClient(settings()), issuer);
+
+    const errors = [
+      await errorOf(() => api.get('/api/hangs', { timeout: 200 })),
+      await errorOf(() => api.post('http://127.0.0.1:1/')),
+      await errorOf(async () => {
+        await expect(await api.get('/api/fails')).toBeOK();
+      }),
+    ];
+    await api.dispose();
+
+    for (const error of errors) {
+      // Every property: the message, the stack, the call log and the cause.
+      for (const name of Object.getOwnPropertyNames(error)) {
+        const value: unknown = Reflect.get(error as object, name);
+        expect(inspect(value, { depth: 10 }), name).not.toContain('stub-token');
+      }
+      expect(String(error)).toContain('authorization: ***');
+    }
+    expect(errors[0]).toBeInstanceOf(playwrightErrors.TimeoutError);
+    expect(String(errors[0])).toContain('Timeout 200ms exceeded');
+    expect(String(errors[0])).toContain(`${issuer}/api/hangs`);
+    expect(String(errors[1])).toContain('ECONNREFUSED 127.0.0.1:1');
+    expect(String(errors[2])).toContain('500');
+  });
+
+  test('a Playwright whose requests cannot be masked is refused, without the token', { tag: '@smoke' }, async () => {
+    const authorization = 'Bearer ' + FAKE;
+    // The internals maskContext() uses, renamed or removed by an update of Playwright.
+    const changed = [undefined, {}, { fetch: () => undefined }, { fetchLog: () => undefined }];
+    for (const channel of changed) {
+      const context = await request.newContext({ extraHTTPHeaders: { authorization } });
+      const original: unknown = Reflect.get(context, '_channel');
+      Reflect.set(context, '_channel', channel);
+      let message = '';
+      try {
+        maskContext(context, authorization);
+      } catch (error) {
+        message = inspect(error);
+      }
+      Reflect.set(context, '_channel', original);
+      await context.dispose();
+
+      expect(message).toMatch(/cannot mask the bearer token with Playwright \d+\.\d+\.\d+/);
+      expect(message).not.toContain(FAKE);
+    }
   });
 
   test('a URL that can hide a password is refused without showing it', { tag: '@smoke' }, async () => {

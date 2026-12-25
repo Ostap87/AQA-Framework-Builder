@@ -1,16 +1,69 @@
+{{#if has.selenium}}
+{{#if has.pageObject}}
+"""Fixtures of the web tests: the page objects of Playwright, and for Selenium a browser session per test and a
+screenshot of every failed test."""
+{{else}}
 """Fixtures of the Selenium web tests: a browser session per test and a screenshot of every failed test."""
+{{/if}}
+{{else}}
+"""Fixtures of the web tests: the page objects, created for the browser page of the test."""
+{{/if}}
 
+{{#if has.selenium}}
 import re
 import warnings
 from collections.abc import Generator, Iterator
 
+{{/if}}
 import pytest
+{{#if has.pageObject}}
+from playwright.sync_api import Page
+{{/if}}
+{{#if has.selenium}}
 from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.remote.webdriver import WebDriver
 from urllib3.exceptions import HTTPError
+{{/if}}
 
+{{#if has.pageObject}}
+{{#if project.includeExamples}}
+from {{py.packages.ui}}.pages.home_page import HomePage
+from {{py.packages.ui}}.pages.login_page import LoginPage
+{{/if}}
+from {{py.packages.ui}}.pages.pages import Pages
+{{/if}}
+{{#if has.selenium}}
 from {{py.packages.ui}}.pages.selenium.driver import start_driver
+{{/if}}
+{{#if has.pageObject}}
 
+
+@pytest.fixture
+def pages(page: Page) -> Pages:
+    """Creates and opens page objects: `pages.open(LoginPage)`."""
+    return Pages(page)
+{{#if project.includeExamples}}
+
+
+@pytest.fixture
+def home_page(pages: Pages) -> HomePage:
+    """The home page, opened."""
+    return pages.open(HomePage)
+
+
+@pytest.fixture
+def login_page(pages: Pages) -> LoginPage:
+    """The login page, opened."""
+    return pages.open(LoginPage)
+{{/if}}
+{{/if}}
+{{#if has.selenium}}
+{{#if has.pageObject}}
+
+
+{{else}}
+
+{{/if}}
 DRIVER_KEY = pytest.StashKey[WebDriver]()
 
 
@@ -41,3 +94,4 @@ def pytest_runtest_makereport(item: pytest.Item) -> Generator[None, pytest.TestR
         except (WebDriverException, HTTPError) as error:
             warnings.warn(f"No screenshot of {item.nodeid}: {error}", stacklevel=1)
     return report
+{{/if}}

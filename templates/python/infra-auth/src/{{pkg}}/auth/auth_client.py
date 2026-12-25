@@ -89,7 +89,8 @@ class AuthSettings:
     # A test user: the password grant instead of client credentials. Empty: client credentials.
     username: str = ""
     password: str = field(default="", repr=False, compare=False)
-    # http to another host than localhost (a test provider in a container, AUTH_ALLOW_HTTP=1); never for a real one.
+    # http to another host than localhost (a test provider in a container: AUTH_ALLOW_HTTP, 1, true or yes); never
+    # for a real one.
     allow_http: bool = False
 
     def __repr__(self) -> str:

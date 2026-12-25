@@ -17,6 +17,8 @@ export interface NoticeData {
   /** An imported file was made with an older catalog: what changed since (plan 5b). */
   catalogUpdate?: CatalogUpdate;
   link?: string;
+  /** The state could not be saved in this browser (shown once). */
+  unsaved?: boolean;
 }
 
 export interface TransferBarProps {

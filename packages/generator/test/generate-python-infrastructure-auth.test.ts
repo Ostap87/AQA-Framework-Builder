@@ -519,6 +519,8 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(client).toContain('class AuthorizedSession(requests.Session):');
     expect(text(tree, `src/${PKG}/auth/api_request.py`)).toContain('class AuthorizedRequest:');
     expect(text(tree, '.env.example')).toMatch(/^# AUTH_ALLOW_HTTP=$/m);
+    // The same values and case handling as Java and TypeScript (R-YR43).
+    expect(text(tree, `src/${PKG}/auth/providers.py`)).toContain('value("AUTH_ALLOW_HTTP").lower() in ("1", "true", "yes")');
     expect(text(tree, '.gitignore')).toMatch(/^\.auth\/$/m);
     const readme = text(tree, 'README.md');
     expect(readme).toContain('- **Token endpoint checks**');
@@ -562,7 +564,7 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(tests).toContain('        client.discovery()["token_endpoint"] = elsewhere\n        assert client.token_endpoint() == oidc_stub.token_endpoint\n');
     expect(readme).toContain('`discovery()` checks both endpoints when\n  it reads the document and returns a copy of it');
     expect(readme).toContain('follows the rules of the token endpoint (call it with `allow_redirects=False`)');
-    expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');
+    expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_auth_allow_http_1_true_or_yes_allows_http_to_another_host(');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
   });
 

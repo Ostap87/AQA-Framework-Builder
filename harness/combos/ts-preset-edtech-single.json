@@ -55,14 +55,26 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "axe-playwright",
+      "k6",
+      "playwright-visual"
     ]
   },
   "preset": "edtech",
   "expect": {
-    "smokeTestsMin": 5,
-    "smokeTestsMax": 5,
-    "fullTestsMin": 9,
-    "fullTestsMax": 9,
-    "fullRunExceedsSmoke": true
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true,
+    "taggedRuns": {
+      "a11y": 2,
+      "visual": 2
+    },
+    "scripts": [
+      "perf:k6"
+    ]
   }
 }
