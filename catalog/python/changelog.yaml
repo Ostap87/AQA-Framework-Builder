@@ -4,6 +4,23 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.17
+    date: 2026-12-25
+    source: "plan h2: test management uploads and GitLab artifacts"
+    summary:
+      en: "Generated CI: GitLab keeps artifacts 7 days instead of 14."
+      uk: "Згенеровані CI: GitLab зберігає артефакти 7 днів замість 14."
+    notes:
+      - en: GitLab CI/CD keeps the artifacts (reports, logs) 7 days instead of 14; change `expire_in` to keep them longer.
+        uk: GitLab CI/CD зберігає артефакти (звіти, журнали) 7 днів замість 14; щоб зберігати довше, змініть `expire_in`.
+      - en: No versions change.
+        uk: Версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            output: true
   - catalogVersion: 2026.12.16
     date: 2026-12-25
     source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z"
