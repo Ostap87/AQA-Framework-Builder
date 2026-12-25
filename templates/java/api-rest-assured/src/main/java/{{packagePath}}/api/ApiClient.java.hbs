@@ -7,6 +7,7 @@ import io.restassured.config.HttpClientConfig;
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
 import io.restassured.config.ObjectMapperConfig;
 {{/if}}
+import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
 import io.restassured.mapper.ObjectMapperType;
@@ -43,18 +44,27 @@ public final class ApiClient {
                 .setBaseUri(baseUri)
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON);
-{{#if (or has.jackson2 has.jackson3 has.gson)}}
-        // The mapper is set explicitly: REST Assured must not guess it from the classpath (other libraries may bring
-        // another JSON library, and REST Assured 7 prefers Jackson 3 when it finds it).
-        spec.setConfig(HttpRedaction.config().httpClient(httpClientConfig()).objectMapperConfig(
-                ObjectMapperConfig.objectMapperConfig().defaultObjectMapperType(ObjectMapperType.{{#if has.jackson2}}JACKSON_2{{/if}}{{#if has.jackson3}}JACKSON_3{{/if}}{{#if has.gson}}GSON{{/if}})));
-{{else}}
-        spec.setConfig(HttpRedaction.config().httpClient(httpClientConfig()));
-{{/if}}
+        spec.setConfig(config());
 {{#if has.allure}}
         spec.addFilter(HttpRedaction.allureFilter());
 {{/if}}
         return given().spec(spec.build());
+    }
+
+    /**
+     * The configuration of every request: {@code RestAssured.config} with the headers of {@link HttpRedaction} hidden{{#if (or has.jackson2 has.jackson3 has.gson)}}, the JSON
+     * library of the project{{/if}} and the timeouts of {@link ApiTarget}. A request that sets its own {@code config(...)} replaces
+     * all of it: start it from this one.
+     */
+    public static RestAssuredConfig config() {
+{{#if (or has.jackson2 has.jackson3 has.gson)}}
+        // The mapper is set explicitly: REST Assured must not guess it from the classpath (other libraries may bring
+        // another JSON library, and REST Assured 7 prefers Jackson 3 when it finds it).
+        return HttpRedaction.config().httpClient(httpClientConfig()).objectMapperConfig(
+                ObjectMapperConfig.objectMapperConfig().defaultObjectMapperType(ObjectMapperType.{{#if has.jackson2}}JACKSON_2{{/if}}{{#if has.jackson3}}JACKSON_3{{/if}}{{#if has.gson}}GSON{{/if}}));
+{{else}}
+        return HttpRedaction.config().httpClient(httpClientConfig());
+{{/if}}
     }
 
     /** The HTTP client configuration of {@code RestAssured.config} with the timeouts of {@link ApiTarget}; a timeout set there wins. */

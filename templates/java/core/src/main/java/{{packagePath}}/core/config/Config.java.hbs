@@ -38,11 +38,11 @@ public final class Config {
         return positiveSeconds("api.read.timeout.seconds", 30);
     }
 
-    /** A timeout in seconds; zero is refused, because some HTTP clients read it as "wait for ever". */
+    /** A timeout of a second to a day; zero is refused, because some HTTP clients read it as "wait for ever". */
     private static int positiveSeconds(String key, int defaultValue) {
         int seconds = ConfigLoader.getInt(key, defaultValue);
-        if (seconds < 1) {
-            throw new IllegalStateException("Configuration value '" + key + "' must be at least 1 second: " + seconds);
+        if (seconds < 1 || seconds > 86_400) {
+            throw new IllegalStateException("Configuration value '" + key + "' must be 1 to 86400 seconds: " + seconds);
         }
         return seconds;
     }

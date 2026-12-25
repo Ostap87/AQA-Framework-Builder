@@ -10,7 +10,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -61,9 +60,9 @@ public final class HttpClientUserService {
         try {
             return call.get(ApiTarget.readTimeout().toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
-            throw new HttpTimeoutException("no complete response within " + ApiTarget.readTimeout().toSeconds() + " seconds");
+            throw new IOException("no complete response within " + ApiTarget.readTimeout().toSeconds() + " seconds", e);
         } catch (ExecutionException e) {
-            throw e.getCause() instanceof IOException io ? io : new IOException(e.getCause());
+            throw new IOException(e.getMessage(), e);
         } finally {
             // Closes the connection of a call that was given up; does nothing after a response.
             call.cancel(true);

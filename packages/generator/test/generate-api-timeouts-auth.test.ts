@@ -47,6 +47,10 @@ describe('Java API clients: timeouts (plan w3)', () => {
       expect(source, client).toContain('ApiTarget.readTimeout()');
     }
     expect(text(files, 'RetrofitUserService.java')).toContain('.client(client)');
+    // A request with a config of its own keeps the timeouts, and every text points to that method.
+    expect(text(files, 'ApiClient.java')).toContain('public static RestAssuredConfig config()');
+    expect(text(files, 'HttpRedaction.java')).toContain('{@link ApiClient#config()}, which has the timeouts too');
+    expect(files.get('README.md')!.content).toContain('must start it from `ApiClient.config()`');
     // HttpRequest.timeout ends with the response headers: the whole call needs its own limit.
     expect(text(files, 'HttpClientUserService.java')).toContain('call.get(ApiTarget.readTimeout().toMillis(), TimeUnit.MILLISECONDS)');
     expect(text(tree('playwright-api-junit6-multi'), 'PlaywrightUserService.java')).toContain(
@@ -98,7 +102,7 @@ describe('Karate: credentials stay out of the log and the reports (plan w3)', ()
     const headers = quoted(text(files, 'HttpRedaction.java'), 'HEADERS = Set.of(', ');');
     expect(headers.length).toBeGreaterThan(10);
     expect(masked).toEqual(headers);
-    for (const field of ['access_token', 'refresh_token', 'id_token', 'client_secret', 'password']) {
+    for (const field of ['access_token', 'refresh_token', 'id_token', 'client_secret', 'client_assertion', 'password']) {
       expect(config, field).toContain(`'$..${field}'`);
     }
     const runner = text(files, 'UsersKarateTest.java');

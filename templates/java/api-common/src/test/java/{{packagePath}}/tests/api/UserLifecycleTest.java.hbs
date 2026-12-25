@@ -21,11 +21,11 @@ import {{project.basePackage}}.core.config.Config;
 import {{project.basePackage}}.core.data.TeardownRegistry;
 import {{project.basePackage}}.core.data.TestDataFactory;
 import {{project.basePackage}}.tests.BaseTest;
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.concurrent.TimeUnit;
 {{#if has.testng}}
 import org.testng.SkipException;
 import org.testng.annotations.AfterMethod;
@@ -71,7 +71,7 @@ class UserLifecycleTest extends BaseTest {
     }
 
     @Test(groups = "smoke", description = "creates a user and registers its deletion")
-    public void createsUser() throws Exception {
+    public void createsUser() {
         onlyWithLocalStubs();
         String id = TestDataFactory.uniqueId("user");
         HttpResponse<String> created = createUser(id);
@@ -90,7 +90,7 @@ class UserLifecycleTest extends BaseTest {
     }
 
     @Test(groups = "smoke", description = "a failing test body still cleans up")
-    public void failingBodyStillCleansUp() throws Exception {
+    public void failingBodyStillCleansUp() {
         onlyWithLocalStubs();
         String id = TestDataFactory.uniqueId("user");
         TeardownRegistry local = new TeardownRegistry();
@@ -120,7 +120,7 @@ class UserLifecycleTest extends BaseTest {
     @Test
     @Order(1)
     @DisplayName("creates a user and registers its deletion")
-    void createsUser() throws Exception {
+    void createsUser() {
         onlyWithLocalStubs();
         String id = TestDataFactory.uniqueId("user");
         HttpResponse<String> created = createUser(id);
@@ -143,7 +143,7 @@ class UserLifecycleTest extends BaseTest {
     @Test
     @Order(3)
     @DisplayName("a failing test body still cleans up")
-    void failingBodyStillCleansUp() throws Exception {
+    void failingBodyStillCleansUp() {
         onlyWithLocalStubs();
         String id = TestDataFactory.uniqueId("user");
         TeardownRegistry local = new TeardownRegistry();
@@ -164,21 +164,24 @@ class UserLifecycleTest extends BaseTest {
     }
 {{/if}}
 
-    private static HttpResponse<String> createUser(String id) throws IOException, InterruptedException {
+    /** Waits {@link ApiTarget#readTimeout()} for the whole response; {@code HttpRequest.timeout} would end with its headers. */
+    private static <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler) {
+        return HTTP.sendAsync(request, handler).orTimeout(ApiTarget.readTimeout().toSeconds(), TimeUnit.SECONDS).join();
+    }
+
+    private static HttpResponse<String> createUser(String id) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users"))
-                .timeout(ApiTarget.readTimeout())
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"id\": \"" + id + "\"}"))
                 .build();
-        return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        return send(request, HttpResponse.BodyHandlers.ofString());
     }
 
-    private static void deleteUser(String id) throws IOException, InterruptedException {
+    private static void deleteUser(String id) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users/" + id))
-                .timeout(ApiTarget.readTimeout())
                 .DELETE()
                 .build();
-        int status = HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+        int status = send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
         if (status != 204) {
             throw new IllegalStateException("DELETE /api/users/" + id + " returned " + status);
         }

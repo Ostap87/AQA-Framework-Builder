@@ -319,10 +319,11 @@ Every client starts from `api.ApiTarget.baseUrl()`{{#if project.includeExamples}
 
 **Timeouts.** A client waits 10 seconds for the connection (`api.connect.timeout.seconds`, `API_CONNECT_TIMEOUT_SECONDS`) and
 30 seconds for the server (`api.read.timeout.seconds`, `API_READ_TIMEOUT_SECONDS`), then the call fails, so a server that hangs
-fails the test instead of blocking the run. Both are whole seconds, at least 1; `ApiTarget.connectTimeout()` and
+fails the test instead of blocking the run. Both are whole seconds, 1 to 86400; `ApiTarget.connectTimeout()` and
 `ApiTarget.readTimeout()` return them for a client of your own. What the read timeout limits depends on the library:
 {{#if has.rest-assured}}
-- REST Assured: the wait for the next data of the response. A timeout that you set in `RestAssured.config` wins.
+- REST Assured: the wait for the next data of the response. A timeout that you set in `RestAssured.config` wins. (REST Assured 7
+  runs on the JDK client and does not limit a response that stops inside its body: mind this before you upgrade.)
 {{/if}}
 {{#if (or has.okhttp has.retrofit)}}
 - {{#if has.okhttp}}OkHttp{{#if has.retrofit}} and Retrofit{{/if}}{{else}}Retrofit (through OkHttp){{/if}}: the wait for the next data of the response, and of the request while it is sent.
@@ -335,7 +336,9 @@ fails the test instead of blocking the run. Both are whole seconds, at least 1; 
 - Playwright API: the whole call, with the connection; it has no connect timeout of its own.
 {{/if}}
 {{#if has.karate}}
-- Karate: the wait for the next data of the response; `src/test/resources/karate-config.js` sets both for every feature.
+- Karate: the wait for the next data of the response; `src/test/resources/karate-config.js` sets both for every feature. When a
+  server stops inside the body, Karate 2.1.4 ends the wait but does not fail the step: it logs `error extracting response body`,
+  the status is there and `response` is empty. So check the body too (`match response == ...`), not only the status.
 {{/if}}
 {{#if has.rest-assured}}
 
@@ -350,7 +353,7 @@ by a placeholder{{#if has.allure}}, and the value of every cookie in the report{
 Not masked: the URL, query and form parameters, request and response bodies, and cookies in the REST Assured log
 (`log().all()` and `log().cookies()` print the cookies of `cookie(...)` and of the response as they are). So send
 credentials in a header, and do not log or attach the body of a login response. A request that sets its own
-`config(...)` must start it from `HttpRedaction.config()`. REST Assured 5 and 6 hide the headers in the log of
+`config(...)` must start it from `ApiClient.config()`, which has the timeouts too. REST Assured 5 and 6 hide the headers in the log of
 `log()` only: a logging filter that you add yourself (`RequestLoggingFilter`, `ResponseLoggingFilter`,
 `ErrorLoggingFilter`) prints them unless you give it the header list, and the log of a failed check
 (`enableLoggingOfRequestAndResponseIfValidationFails`) prints the response headers as they are. The message of a
@@ -389,9 +392,9 @@ An endpoint is a method of an interface: {{#if project.includeExamples}}`api.ret
 
 Credentials stay out of the Karate log and its reports: `src/test/resources/karate-config.js`, which Karate runs before every
 scenario, masks the values of `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of
-its list, the fields `access_token`, `refresh_token`, `id_token`, `client_secret` and `password` of JSON and form bodies, and
-bearer tokens elsewhere in a body or a header. Add the headers and fields of your API there. Not masked: the URL with its
-query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
+its list, the text fields of JSON, form and XML bodies whose name ends with `token`, `secret`, `password`, `assertion` or `apiKey`, and
+bearer and basic credentials elsewhere in a body or a header. Add the headers and fields of your API there. Not masked: a
+credential under another name, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
 `match` shows the actual value and a failed `status` shows the response body. So keep secrets in variables, not in the `.feature`
 file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The logger
 `io.karatelabs.js` prints the value of every expression at TRACE: {{#if has.logging}}the logging configuration keeps it at INFO{{else}}keep it at INFO{{/if}}.
@@ -849,7 +852,7 @@ The UI tests use the local browser unless `browser.remote.url` (environment vari
 
 `core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires (half its lifetime when that is shorter), also for parallel tests: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` belong in environment variables{{#if has.dotenv}} (or `.env`){{/if}} only: the configuration loader would also read `auth.client.secret` and `auth.password` from a `config/<env>` file, so never put them there. When the API answers 401, call `AuthClient.shared().invalidate(<the rejected token>)` and ask again: a newer token that another test already got stays.
 
-A placeholder left in a setting (`<tenant-id>`, or `${AUTH_CLIENT_SECRET}` / `$(AUTH_CLIENT_SECRET)` of a CI variable that is not defined) stops the client before any request, with an error that names the setting and not its value. The token response must have the `token_type` `Bearer`.
+A placeholder left in a setting (`<tenant-id>`, `YOUR_CLIENT_ID`, or the name of a CI variable that is not defined, such as `${AUTH_CLIENT_SECRET}`, `$(AUTH_CLIENT_SECRET)` or `%AUTH_CLIENT_SECRET%`) stops the client before any request, with an error that names the setting and not its value. The token response must have the `token_type` `Bearer`.
 
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with `AUTH_ALLOW_HTTP=true` (`auth.allow.http`; for a test provider in a container, never for a real one; the `token_endpoint` discovered from an https issuer stays https, even to a loopback host). The issuer is a URL without a query (`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document must equal `auth.issuer` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`) or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed (percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`. Errors and the printed settings (`Settings.toString()`) show a URL up to its path, with the query masked: a key goes in the query of `auth.token.url` (`AUTH_TOKEN_URL`) or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.
 {{#if has.keycloak}}

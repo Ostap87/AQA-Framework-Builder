@@ -42,7 +42,29 @@ class KarateRedactionProbeTest {
                 And request { password: '#(secret + "-JSON")', nested: { refresh_token: '#(secret + "-REFRESH")' }, visible: 'VISIBLE-MARK' }
                 When method post
                 Then status 200
+                Given url base + '/cut'
+                And header X-Custom = 'Basic ' + secret + 'BASICBASICBASIC'
+                And header Content-Type = 'application/json'
+                And request { client_assertion: '#(secret + "-ASSERTION")', userPassword: '#(secret + "-CAMEL")' }
+                When method post
+                Then status 200
+                Given url base + '/nested'
+                When method get
+                Then status 200
+                Given url base + '/xml'
+                When method get
+                Then status 200
+                Given url base + '/names'
+                When method get
+                Then status 200
             """;
+
+    /** Response bodies that no JSON path finds: cut off, JSON in a JSON string, XML, other names and letter case. */
+    private static final java.util.Map<String, String> BODIES = java.util.Map.of(
+            "/cut", "{\"visible\":\"VISIBLE-MARK\",\"access_token\":\"PLANTED-CUT\",\"rest\":",
+            "/nested", "{\"payload\":\"{\\\"access_token\\\":\\\"PLANTED-NESTED\\\"}\"}",
+            "/xml", "<r><access_token>PLANTED-XML</access_token></r>",
+            "/names", "{\"accessToken\":\"PLANTED-NAME\",\"token\":\"PLANTED-SHORT\",\"apiKey\":\"PLANTED-APIKEYFIELD\",\"Password\":\"PLANTED-CASE\"}");
 
     @Test
     void credentialsStayOutOfTheLogAndTheReports() throws Exception {
@@ -50,8 +72,9 @@ class KarateRedactionProbeTest {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             seen.add(exchange.getRequestHeaders().entrySet() + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            byte[] body = "{\"access_token\":\"PLANTED-BODY\",\"visible\":\"VISIBLE-MARK\"}".getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            String path = exchange.getRequestURI().getPath();
+            byte[] body = BODIES.getOrDefault(path, "{\"access_token\":\"PLANTED-BODY\",\"visible\":\"VISIBLE-MARK\"}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", path.equals("/xml") ? "application/xml" : path.equals("/cut") ? "text/plain" : "application/json");
             exchange.getResponseHeaders().add("Set-Cookie", "srv=PLANTED-SETCOOKIE; Path=/");
             exchange.getResponseHeaders().add("X-Auth-Token", "PLANTED-XAUTH");
             exchange.sendResponseHeaders(200, body.length);
@@ -76,7 +99,7 @@ class KarateRedactionProbeTest {
         }
         // What the server got is real: the mask must not change the requests.
         for (String real : List.of("PLANTED-FORM", "PLANTED-AUTH", "PLANTED-APIKEY", "PLANTED-OCP", "PLANTED-CUSTOM",
-                "PLANTED-COOKIE", "PLANTED-JSON", "PLANTED-REFRESH")) {
+                "PLANTED-COOKIE", "PLANTED-JSON", "PLANTED-REFRESH", "PLANTED-ASSERTION", "PLANTED-CAMEL", "PLANTEDBASIC")) {
             Assertions.assertTrue(seen.toString().contains(real), "the server did not get " + real);
         }
         TreeSet<String> leaks = new TreeSet<>();
@@ -85,7 +108,7 @@ class KarateRedactionProbeTest {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
                 String text = read(file);
                 visible |= text.contains("VISIBLE-MARK");
-                var matcher = java.util.regex.Pattern.compile("PLANTED-[A-Z]+").matcher(text);
+                var matcher = java.util.regex.Pattern.compile("PLANTED(?:-|BASIC)[A-Z]+").matcher(text);
                 while (matcher.find()) {
                     leaks.add(out.relativize(file) + ": " + matcher.group());
                 }

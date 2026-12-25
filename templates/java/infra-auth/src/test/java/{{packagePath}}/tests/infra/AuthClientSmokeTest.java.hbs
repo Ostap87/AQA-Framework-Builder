@@ -201,7 +201,7 @@ class AuthClientSmokeTest extends BaseTest {
     void tokenEndpointError() {
 {{/if}}
         server.createContext("/realms/stub/denied", exchange ->
-            respond(exchange, 401, "{\"error\":\"invalid_client\",\"error_description\":\"bad secret\"}"));
+            respond(exchange, 401, "{\"error\":\"invalid_client\",\"error_description\":\"bad secret\\nfake-secret\"}"));
         AuthClient client = new AuthClient(new AuthClient.Settings(
             "", issuer + "/denied", "aqa-tests", "fake-secret", "", "", "", ""));
 
@@ -211,6 +211,8 @@ class AuthClientSmokeTest extends BaseTest {
         IllegalStateException error = assertThrows(IllegalStateException.class, client::accessToken);
 {{/if}}
         assertTrue(error.getMessage().contains("401") && error.getMessage().contains("invalid_client"), error.getMessage());
+        // A provider that repeats the secret does not get it into the log, and its text stays on one line.
+        assertTrue(error.getMessage().endsWith("(bad secret ***)"), error.getMessage());
     }
 
 {{#if has.testng}}
@@ -414,7 +416,7 @@ class AuthClientSmokeTest extends BaseTest {
 {{/if}}
 
         String message = error.getMessage();
-        assertTrue(message.contains("not reachable: ") && message.contains("Exception") && !message.contains("null"),
+        assertTrue(message.contains("not reachable: ConnectException") && !message.contains("null"),
             message);
         // Not chained: a stack trace prints the cause with the message that the client leaves out.
         assertNull(error.getCause(), message);
@@ -556,6 +558,10 @@ class AuthClientSmokeTest extends BaseTest {
         unfilled.put("AUTH_PASSWORD",
             new AuthClient.Settings("", url, "aqa-tests", "fake-secret", "", "", "tester", "<tenant-id>"));
 
+        for (String secret : List.of("$\{{ secrets.NAME }}", "\"${NAME}\"", "$CLIENT_SECRET", "%CLIENT_SECRET%", "YOUR_CLIENT_SECRET")) {
+            String message = failure(new AuthClient(new AuthClient.Settings("", url, "aqa-tests", secret, "", "", "", "")));
+            assertTrue(message.contains("(AUTH_CLIENT_SECRET) still holds a placeholder"), message);
+        }
         unfilled.forEach((variable, settings) -> {
             String message = failure(new AuthClient(settings));
 
@@ -585,7 +591,7 @@ class AuthClientSmokeTest extends BaseTest {
     @DisplayName("only a Bearer token is accepted; the error does not show the token")
     void tokenTypeMustBeBearer() {
 {{/if}}
-        for (String type : List.of("\"mac\"", "\"DPoP\"", "\"stub-token-in-the-wrong-field\"", "null", "7")) {
+        for (String type : List.of("\"mac\"", "\"DPoP\"", "\"stub-token-in-the-wrong-field\"", "\"stub-token\"", "null", "7")) {
             tokenType = type;
 
             String message = failure(new AuthClient(settings("", "")));
