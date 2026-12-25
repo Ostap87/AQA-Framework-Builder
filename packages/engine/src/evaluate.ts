@@ -168,7 +168,7 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   }
   // Choices listed under a step that does not exist in the catalog.
   for (const [stepId, chosen] of Object.entries(selection.choices)) {
-    if (!stepIds.has(stepId)) issues.push(...optionIssues(catalog, stepId, chosen, byId, states));
+    if (!stepIds.has(stepId)) issues.push(...optionIssues(catalog, stepId, chosen ?? [], byId, states));
   }
   for (const e of validateProject(selection.project, selectionLanguage(selection))) {
     issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: e.field, reasons: [e.message] });

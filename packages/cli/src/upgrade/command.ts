@@ -132,10 +132,13 @@ function unknownOptionAdvice(catalog: Catalog, selection: Selection, id: string,
   if (implicitDefaultOf === undefined) return reason.en;
   const chosen = selection.choices[implicitDefaultOf] ?? [];
   const removal = chosen.map((x) => `--remove ${x}`).join(' ');
-  const others = catalog.options.filter((o) => o.step === implicitDefaultOf && o.status !== 'hidden').map((o) => `--add ${o.id}`);
+  const others = catalog.options.filter((o) => o.step === implicitDefaultOf && o.status !== 'hidden');
+  const added = others.find((o) => edits.add.includes(o.id));
   let next: string;
   if (edits.remove.includes(id)) {
-    next = chosen.length > 0 ? `The project does not use it: drop --remove ${id}.` : `To leave it, add another choice instead: ${others.join(' or ')}.`;
+    if (chosen.length > 0) next = `The project does not use it: drop --remove ${id}.`;
+    else if (added !== undefined) next = `To leave it, --add ${added.id} is enough: drop --remove ${id}.`;
+    else next = `To leave it, add another choice instead: ${others.map((o) => `--add ${o.id}`).join(' or ')}.`;
   } else if (chosen.length === 0) {
     next = `The project already uses it: drop --add ${id}.`;
   } else {

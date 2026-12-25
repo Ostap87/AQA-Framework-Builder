@@ -172,7 +172,7 @@ describe('fb generate and upgrade with a wrong selection', () => {
   });
 
   it('takes null for a step without a choice, also when that project is upgraded', async () => {
-    const r = await generateFrom({ ...good, choices: { ...good.choices, web: null } });
+    const r = await generateFrom({ ...good, choices: { ...good.choices, web: null, 'no-such-step': null } });
     expect([r.code, r.err]).toEqual([0, '']);
     const upgrade = await fb('upgrade', join(r.outDir, 'demo-tests'), '--add', 'playwright', '--dry-run');
     expect([upgrade.code, upgrade.err]).toEqual([0, '']);
@@ -192,6 +192,8 @@ describe('fb generate and upgrade with a wrong selection', () => {
     const mavenProject = await generateFrom(good);
     const leave = await fb('upgrade', join(mavenProject.outDir, 'demo-tests'), '--remove', 'maven', '--dry-run');
     expect(leave.err).toContain('To leave it, add another choice instead: --add gradle.');
+    const swap = await fb('upgrade', join(mavenProject.outDir, 'demo-tests'), '--remove', 'maven', '--add', 'gradle', '--dry-run');
+    expect(swap.err).toContain('To leave it, --add gradle is enough: drop --remove maven.');
     const already = await fb('upgrade', join(mavenProject.outDir, 'demo-tests'), '--add', 'maven', '--dry-run');
     expect(already.err).toContain('The project already uses it: drop --add maven.');
     const typo = await fb('upgrade', dir, '--add', 'playwrigth', '--dry-run');
