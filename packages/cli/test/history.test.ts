@@ -22,8 +22,11 @@ describe('hasCommit', () => {
 describe('isolatedRepository', () => {
   it('has the commits and the packages of this checkout in a folder of its own, and removing it keeps both', () => {
     const tmp = mkdtempSync(join(tmpdir(), 'fb-history-'));
+    let unlink = () => {};
     try {
-      const { dir, unlink } = isolatedRepository(REPO, join(tmp, 'repo'));
+      const isolated = isolatedRepository(REPO, join(tmp, 'repo'));
+      const { dir } = isolated;
+      unlink = isolated.unlink;
       const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
       expect(git(dir, 'rev-parse', 'HEAD')).toBe(git(REPO, 'rev-parse', 'HEAD'));
       expect(resolve(git(dir, 'rev-parse', '--show-toplevel'))).toBe(dir);
@@ -31,6 +34,7 @@ describe('isolatedRepository', () => {
       unlink();
       expect(existsSync(join(dir, 'node_modules'))).toBe(false);
     } finally {
+      unlink();
       rmSync(tmp, { recursive: true, force: true });
     }
     expect(existsSync(join(REPO, 'node_modules', 'yaml', 'package.json'))).toBe(true);
