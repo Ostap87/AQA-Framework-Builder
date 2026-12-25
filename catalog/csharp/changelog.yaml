@@ -4,7 +4,7 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
-  - catalogVersion: 2026.12.5
+  - catalogVersion: 2026.12.7
     date: 2026-12-25
     source: plan 10f
     summary:

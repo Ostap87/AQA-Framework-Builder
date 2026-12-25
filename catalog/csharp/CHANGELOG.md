@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.5 - 2026-12-25
+## 2026.12.7 - 2026-12-25
 
 Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), hardware clients (Modbus, MQTT, OPC UA, SCPI, serial, SNMP), non-functional checks (axe-core for Playwright and Selenium, visual comparison, k6, ZAP, Toxiproxy, NuGet audit), analyzers, SonarQube, Renovate, Object Mother and Loadable Component, for every runner and both layouts (plan 10f). _(plan 10f)_
 
