@@ -12,6 +12,29 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.34 - 2026-12-25
+
+API clients have timeouts: 10 seconds for the connection and 30 seconds for the server by default (`api.connect.timeout.seconds`, `api.read.timeout.seconds`). `AuthClient` refuses placeholders left in its settings and tokens that are not Bearer. Karate masks credentials in its log and reports. _(API client timeouts, AuthClient checks and Karate masking (plan w3))_
+
+- Before, the clients set no timeouts of their own: REST Assured and the Java HttpClient could wait for a hanging server for ever, and Retrofit and OkHttp used the 10-second defaults of OkHttp. The timeouts are whole seconds from 1 to 86400. A REST Assured request with its own `config(...)` must start it from `ApiClient.config()`. The README names what each library limits, and the limits of REST Assured 7 and Karate 2.1.4 with a response that stops inside its body.
+- `AuthClient` (Keycloak, Entra ID, Okta, Auth0, generic OIDC): an unfilled placeholder such as `<tenant-id>` or `${AUTH_CLIENT_SECRET}` stops it before any request, with an error that names the setting and not its value. Short-lived tokens are cached until half their lifetime, parallel tests share one request and its failure, and `invalidate(token)` drops only the rejected token.
+- Karate: the new `karate-config.js` masks the credential headers of `HttpRedaction` and the token, secret, password and API key fields of JSON, form and XML bodies. The README lists what is not masked.
+- Only generated files change; no versions change.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **Java HttpClient** (`java-httpclient`): generated output changed (see the notes).
+- **Karate** (`karate`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **OkHttp** (`okhttp`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Playwright API (APIRequestContext)** (`playwright-api`): generated output changed (see the notes).
+- **REST Assured** (`rest-assured`): generated output changed (see the notes).
+- **Retrofit** (`retrofit`): generated output changed (see the notes).
+
 ## 2026.12.33 - 2026-12-22
 
 README (ReportPortal): the ReportPortal server is not part of the project; run it separately, as the ReportPortal documentation describes (Docker or Kubernetes). The old text promised it in a later release of the generator. _(Audit quick fixes (P1-3, P1-4, P1-6))_

@@ -45,7 +45,7 @@ Packages under `{{project.basePackage}}`:
 - `ui`: the shared engine layer (`Ui`, screen interfaces); the engine is set by `ui.engine`.
 {{/if}}
 {{#if has.httpApi}}
-- `api`: `ApiTarget` (base URL), clients, services and models (`api.models`, records).
+- `api`: `ApiTarget` (base URL, timeouts), clients, services and models (`api.models`, records).
 {{/if}}
 {{#if has.relationalDb}}
 - `db`: `DataSources` and `DbConfig` (keys `db.url`, `db.user`, `db.password`).

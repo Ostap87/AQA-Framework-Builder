@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
  * 2.1.4 throws on {@code classpath:} feature paths on Windows. {@code Karate.run(...)} hides such errors (and a
  * missing feature file): it runs zero tests and the build stays green, so {@link #featureFileExists()} fails the run
  * when the file is missing. The base URL reaches the feature as the system property {@code baseUrl}
- * ({@code karate.properties['baseUrl']}), which the feature turns into a variable.
+ * ({@code karate.properties['baseUrl']}), which the feature turns into a variable. The timeouts reach
+ * {@code src/test/resources/karate-config.js} the same way; that file also masks credentials in the log and the report.
  */
 @Tag("smoke")
 class UsersKarateTest {
@@ -35,7 +36,9 @@ class UsersKarateTest {
     @Karate.Test
     Iterable<DynamicNode> users() {
         return Karate.run(FEATURE)
-                .systemProperty("baseUrl", ApiTarget.baseUrl());
+                .systemProperty("baseUrl", ApiTarget.baseUrl())
+                .systemProperty("connectTimeout", String.valueOf(ApiTarget.connectTimeout().toMillis()))
+                .systemProperty("readTimeout", String.valueOf(ApiTarget.readTimeout().toMillis()));
     }
 }
 {{/if}}
