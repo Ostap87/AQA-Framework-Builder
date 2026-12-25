@@ -47,7 +47,7 @@ export function applyStarterWithDomain(catalog: Catalog, selection: Selection, s
 
 /**
  * Preset selections on the first step: one button per starter, the one equal to the current selection marked. What each
- * contains waits in one closed disclosure, so the step itself starts higher (plan w1, R-U203); the buttons still refer to it.
+ * contains waits in one closed disclosure, so the step itself starts higher (plan w1, R-U203); the buttons are described by a hidden copy.
  */
 export function StartersPanel({ starters, selection, onApply, onSummary, resultOf = (starter) => starter }: StartersPanelProps) {
   const t = useT();
@@ -73,6 +73,10 @@ export function StartersPanel({ starters, selection, onApply, onSummary, resultO
               >
                 {starter.title[lang]}
               </button>
+              {/* Outside the disclosure: a browser finds no text for the description inside a closed one. */}
+              <span id={`${id}-${starter.id}`} hidden>
+                {starter.summary[lang]}
+              </span>
               {matches && (
                 <>
                   <span className="starter-current" id={`${id}-current`}>
@@ -95,7 +99,7 @@ export function StartersPanel({ starters, selection, onApply, onSummary, resultO
           {starters.map((starter) => (
             <div key={starter.id}>
               <dt>{starter.title[lang]}</dt>
-              <dd id={`${id}-${starter.id}`}>{starter.summary[lang]}</dd>
+              <dd>{starter.summary[lang]}</dd>
             </div>
           ))}
         </dl>

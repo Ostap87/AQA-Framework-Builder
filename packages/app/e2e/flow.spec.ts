@@ -123,7 +123,11 @@ for (const locale of ['en-US', 'uk-UA']) {
 test('a preset button is described by what the preset contains, also while the list is closed', async ({ page }) => {
   await openApp(page);
   await expect(page.locator('.starter-details')).not.toHaveAttribute('open');
-  await expect(page.getByRole('button', { name: 'Use API only' })).toHaveAccessibleDescription(/\w+ .*\w+/);
+  // From the browser: toHaveAccessibleDescription computes it on its own and reads closed <details> as well.
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  const button = nodes.find((node) => node.role?.value === 'button' && node.name?.value === 'Use API only');
+  expect(button?.description?.value).toMatch(/REST Assured/);
 });
 
 test('every Java step has a way to the summary', async ({ page }) => {
