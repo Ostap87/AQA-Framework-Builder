@@ -5,11 +5,11 @@ summary:
   en: >-
     Testcontainers 12.2.2, a throwaway Docker container of your database for tests. Every selected driver or client
     gets container tests tagged @docker, which only test:docker runs, one at a time; test and test:smoke leave them
-    out, and without Docker they skip themselves.
+    out, and without Docker test:docker fails and says why.
   uk: >-
     Testcontainers 12.2.2 — одноразовий Docker-контейнер вашої БД для тестів. Кожен обраний драйвер чи клієнт отримує
     контейнерні тести з тегом @docker, які запускає лише test:docker, по одному; test і test:smoke їх не запускають, а
-    без Docker вони пропускаються.
+    без Docker test:docker падає з поясненням.
 details:
   en: >-
     Why chosen: the tests run against the real database engine (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle
@@ -17,8 +17,8 @@ details:
     database adds its Testcontainers module (@testcontainers/postgresql and so on, 12.2.2) automatically. The SQL
     container tests share tests/db/usersSuite.ts: each starts its container in beforeAll, creates the users table,
     finds a user, misses an unknown one and checks that the unique key rejects a duplicate with that database's error;
-    MongoDB and Redis have their own. docker/dockerRuntime.ts skips the tests when no container runtime answers (Docker
-    Desktop, Docker Engine, Podman). The first run pulls the images (Oracle and SQL Server about 1 GB each). The CI
+    MongoDB and Redis have their own. docker/dockerRuntime.ts fails test:docker when no container runtime answers (Docker
+    Desktop, Docker Engine, Podman); REQUIRE_DOCKER=0 skips the tests instead. The first run pulls the images (Oracle and SQL Server about 1 GB each). The CI
     does not run test:docker. License MIT. When not: your database is only ever SQLite, or Docker is not allowed on
     your machines and CI agents.
   uk: >-
@@ -27,8 +27,8 @@ details:
     автоматично додає свій модуль Testcontainers (@testcontainers/postgresql тощо, 12.2.2). Контейнерні SQL-тести
     спільні — tests/db/usersSuite.ts: кожен запускає свій контейнер у beforeAll, створює таблицю users, знаходить
     користувача, не знаходить невідомого й перевіряє, що унікальний ключ відхиляє дублікат з помилкою саме цієї БД;
-    MongoDB і Redis мають власні. docker/dockerRuntime.ts пропускає тести, коли жодне середовище контейнерів не
-    відповідає (Docker Desktop, Docker Engine, Podman). Перший запуск завантажує образи (Oracle і SQL Server — близько
+    MongoDB і Redis мають власні. docker/dockerRuntime.ts завершує test:docker помилкою, коли жодне середовище
+    контейнерів не відповідає (Docker Desktop, Docker Engine, Podman); з REQUIRE_DOCKER=0 тести пропускаються. Перший запуск завантажує образи (Oracle і SQL Server — близько
     1 ГБ кожен). CI не запускає test:docker. Ліцензія MIT. Коли не підходить: ваша БД — лише SQLite або Docker
     заборонений на ваших машинах і CI-агентах.
 status: active
