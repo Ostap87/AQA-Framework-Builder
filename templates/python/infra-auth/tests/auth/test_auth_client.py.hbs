@@ -246,8 +246,9 @@ def test_a_secret_is_sent_only_over_https_or_to_localhost(oidc_stub: OidcStub) -
 @pytest.mark.smoke
 def test_an_unfilled_placeholder_is_named_before_any_request() -> None:
     for issuer in ("https://<tenant>.auth0.com/", "https://%3Ctenant%3E.auth0.com/"):
-        with pytest.raises(AuthError, match=r"replace the placeholder in the issuer \(AUTH_ISSUER\)"):
+        with pytest.raises(AuthError, match=r"replace the placeholder in the issuer \(AUTH_ISSUER\)") as refused:
             AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
+        assert "auth0.com" not in str(refused.value)
 
 
 @pytest.mark.smoke
@@ -260,12 +261,15 @@ def test_a_placeholder_in_a_setting_is_never_sent_or_shown(oidc_stub: OidcStub) 
         (replace(settings, audience=placeholder), r"the audience \(AUTH_AUDIENCE\)"),
         (replace(settings, client_secret=placeholder), r"the client secret \(AUTH_CLIENT_SECRET\)"),
         (replace(settings, username=placeholder), r"the username \(AUTH_USERNAME\)"),
+        (replace(settings, username="<user>@example.com", password="stub"), r"the username \(AUTH_USERNAME\)"),
         (replace(settings, username="tester", password=placeholder), r"the password \(AUTH_PASSWORD\)"),
     ):
         with pytest.raises(AuthError, match=f"replace the placeholder in {what}") as refused:
             AuthClient(unfilled).access_token()
-        # Only the name of the setting: a value may be a secret in the wrong variable.
+        # Only the name of the setting: a value may be a secret in the wrong variable. Nor does a frame hold the
+        # settings, which pytest would print under --showlocals.
         assert "value-of-the-provider" not in str(refused.value)
+        assert not any("settings" in entry.frame.f_locals for entry in refused.traceback[1:])
     assert oidc_stub.token_requests == []
 
 

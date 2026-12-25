@@ -120,6 +120,19 @@ def _is_placeholder(secret: str) -> bool:
     return re.fullmatch(r"\s*<[^<>]+>\s*", secret) is not None
 
 
+def _unfilled_setting(settings: AuthSettings) -> str:
+    """The name of the first setting (URLs aside: see _url_problem) with a placeholder left in it, or ""."""
+    checks = (
+        (_has_placeholder(settings.client_id), "the client id (AUTH_CLIENT_ID)"),
+        (_has_placeholder(settings.scope), "the scope (AUTH_SCOPE)"),
+        (_has_placeholder(settings.audience), "the audience (AUTH_AUDIENCE)"),
+        (_is_placeholder(settings.client_secret), "the client secret (AUTH_CLIENT_SECRET)"),
+        (_has_placeholder(settings.username), "the username (AUTH_USERNAME)"),
+        (_is_placeholder(settings.password), "the password (AUTH_PASSWORD)"),
+    )
+    return next((what for unfilled, what in checks if unfilled), "")
+
+
 # Named tuples: ruff format would drop the parentheses of a bare tuple for Python 3.14 (PEP 758), not valid in 3.13.
 _URL_ERRORS = (ValueError, LocationParseError)
 _NOT_SECONDS = (ValueError, TypeError, OverflowError)
@@ -197,7 +210,8 @@ def _url_problem(url: str, what: str, settings: AuthSettings, query: bool, https
         # Not shown either: a password that looks like a port, then a ? (`https://svc:12?pw@idp`), reads as a query.
         return f"AuthClient: {what} must be a URL without {refused}."
     if _has_placeholder(url):
-        return f"AuthClient: replace the placeholder in {what} ({_masked(url)})."
+        # Not shown: a secret may be in the wrong variable.
+        return f"AuthClient: replace the placeholder in {what}."
     scheme = urlsplit(url).scheme
     if host and scheme == "https":
         return ""
@@ -424,20 +438,12 @@ class AuthClient:
         return _checked_discovery(_json_of(response), issuer, url, self._settings)
 
     def _request_token(self) -> tuple[SecretText, float]:
+        # Before any request: an example value must not reach the provider. The settings are not a local yet, for pytest
+        # prints the locals of this frame under --showlocals: a value may be a secret in the wrong variable.
+        unfilled = _unfilled_setting(self._settings)
+        if unfilled:
+            raise AuthError(f"AuthClient: replace the placeholder in {unfilled}.")
         settings = self._settings
-        # Before any request: an example value must not reach the provider.
-        # Only booleans and names here, for pytest prints the locals of this frame under --showlocals; the error does
-        # not show the value either: it may be a secret in the wrong variable.
-        for unfilled, what in (
-            (_has_placeholder(settings.client_id), "the client id (AUTH_CLIENT_ID)"),
-            (_has_placeholder(settings.scope), "the scope (AUTH_SCOPE)"),
-            (_has_placeholder(settings.audience), "the audience (AUTH_AUDIENCE)"),
-            (_is_placeholder(settings.client_secret), "the client secret (AUTH_CLIENT_SECRET)"),
-            (_is_placeholder(settings.username), "the username (AUTH_USERNAME)"),
-            (_is_placeholder(settings.password), "the password (AUTH_PASSWORD)"),
-        ):
-            if unfilled:
-                raise AuthError(f"AuthClient: replace the placeholder in {what}.")
         endpoint = self.token_endpoint()
         session = OAuth2Session(
             client_id=settings.client_id,

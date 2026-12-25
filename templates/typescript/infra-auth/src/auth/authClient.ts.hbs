@@ -337,7 +337,7 @@ export class AuthClient {
     refusePlaceholder(scope, 'AUTH_SCOPE');
     refusePlaceholder(audience, 'AUTH_AUDIENCE');
     refusePlaceholder(clientSecret, 'AUTH_CLIENT_SECRET', true);
-    refusePlaceholder(username, 'AUTH_USERNAME', true);
+    refusePlaceholder(username, 'AUTH_USERNAME');
     refusePlaceholder(password, 'AUTH_PASSWORD', true);
     const form = new URLSearchParams(
       username === '' ? { grant_type: 'client_credentials' } : { grant_type: 'password', username, password },

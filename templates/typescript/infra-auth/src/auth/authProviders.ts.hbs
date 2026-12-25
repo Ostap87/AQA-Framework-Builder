@@ -78,7 +78,7 @@ const clients = new Map<string, AuthClient>();
 
 /**
  * The AuthClient of the selected provider, one per worker process: its tests share the cached token. A test that needs a
- * token of its own makes its own client: `new AuthClient(authSettings())`.
+ * token of its own, or revokes one or logs out, makes its own client: `new AuthClient(authSettings())`.
  */
 export function authClient(name: string = env.auth.provider): AuthClient {
   let client = clients.get(name);

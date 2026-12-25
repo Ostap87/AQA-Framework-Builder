@@ -219,6 +219,7 @@ test.describe('AuthClient (OIDC stub)', () => {
       [{ audience: 'https://<api-identifier>' }, 'AUTH_AUDIENCE'],
       [{ clientSecret: placeholder }, 'AUTH_CLIENT_SECRET'],
       [{ username: placeholder, password: FAKE }, 'AUTH_USERNAME'],
+      [{ username: '<user>@example.com', password: FAKE }, 'AUTH_USERNAME'],
       [{ username: 'tester', password: placeholder }, 'AUTH_PASSWORD'],
     ];
     for (const [overrides, name] of cases) {

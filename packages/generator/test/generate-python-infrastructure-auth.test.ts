@@ -216,9 +216,9 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     );
     expect(client).toContain('    end = re.search(r"[?#]", url)\n    return url if end is None else f"{url[: end.start() + 1]}***"\n');
     expect(client).not.toContain('_without_user_info');
-    expect(client).toContain('return f"AuthClient: replace the placeholder in {what} ({_masked(url)})."');
+    expect(client).toContain('return f"AuthClient: replace the placeholder in {what}."');
     // Any other setting is named without its value, which may be a secret in the wrong variable (R-P900).
-    expect(client).toContain('raise AuthError(f"AuthClient: replace the placeholder in {what}.")');
+    expect(client).toContain('raise AuthError(f"AuthClient: replace the placeholder in {unfilled}.")');
     expect(client).toContain('(_is_placeholder(settings.client_secret), "the client secret (AUTH_CLIENT_SECRET)"),');
     expect(client).toContain(
       'f"AuthClient: {what} ({_masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."',
