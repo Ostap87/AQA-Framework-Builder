@@ -44,23 +44,29 @@ pricing:
   note:
     en: >-
       k6 is free; Grafana Cloud k6 (distributed load, dashboards) is a paid service the generated project does not use.
-      uk: >- k6 безкоштовний; Grafana Cloud k6 (розподілене навантаження, дашборди) — платний сервіс, який проєкт не
+    uk: >-
+      k6 безкоштовний; Grafana Cloud k6 (розподілене навантаження, дашборди) — платний сервіс, який проєкт не
       використовує.
 license:
   spdx: AGPL-3.0-only
   note:
     en: >-
       The k6 binary is AGPL-3.0 and runs as a separate tool in the grafana/k6 Docker image; Testcontainers, the only
-      package the project references, is MIT. uk: >- Бінарник k6 має ліцензію AGPL-3.0 і запускається як окремий
-      інструмент у Docker-образі grafana/k6; Testcontainers, єдиний пакет, на який посилається проєкт, — MIT.
+      package the project references, is MIT.
+    uk: >-
+      Бінарник k6 має ліцензію AGPL-3.0 і запускається як окремий інструмент у Docker-образі grafana/k6; Testcontainers,
+      єдиний пакет, на який посилається проєкт, — MIT.
 constraints:
   - type: requiresAnyOf
     options: [playwright, selenium, playwright-api, restsharp, httpclient, refit]
     reason:
       en: >-
         The load scenario runs against the base URL of the web or API tests; choose Playwright or Selenium in the Web UI
-        step or an API client in the API step. uk: >- Сценарій навантаження працює проти базового URL вебтестів чи
-        API-тестів; оберіть Playwright чи Selenium у кроці Web UI або клієнт API у кроці API. fixStep: web
+        step or an API client in the API step.
+      uk: >-
+        Сценарій навантаження працює проти базового URL вебтестів чи API-тестів; оберіть Playwright чи Selenium у кроці
+        Web UI або клієнт API у кроці API.
+    fixStep: web
 default: false
 depth: full
 module: root

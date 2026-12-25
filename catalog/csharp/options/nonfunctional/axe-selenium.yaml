@@ -39,7 +39,8 @@ license:
   note:
     en: >-
       Deque.AxeCore.Selenium is MIT; Deque.AxeCore.Commons, which it depends on, and the axe-core script it carries are
-      MPL-2.0 (file-level copyleft: the files of these packages stay under MPL-2.0, your tests do not). uk: >-
+      MPL-2.0 (file-level copyleft: the files of these packages stay under MPL-2.0, your tests do not).
+    uk: >-
       Deque.AxeCore.Selenium — MIT; Deque.AxeCore.Commons, від якого він залежить, і скрипт axe-core, який той містить,
       — MPL-2.0 (копілефт на рівні файлів: файли цих пакетів лишаються під MPL-2.0, ваші тести — ні).
 constraints:

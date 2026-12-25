@@ -4,10 +4,10 @@ name: Loadable Component
 summary:
   en: >-
     Selenium's LoadableComponent: a page knows how to load itself and how to check that it is loaded, and Load() opens
-    it only when it is not open yet. Adds Pages/LoginPageLoadable.cs and its smoke test to the Selenium examples.
+    it only when it is not open yet. With the examples, adds Pages/LoginPageLoadable.cs and its smoke test.
   uk: >-
     LoadableComponent із Selenium: сторінка вміє себе завантажити й перевірити, що завантажена, а Load() відкриває її,
-    лише коли вона ще не відкрита. Додає Pages/LoginPageLoadable.cs і його smoke-тест до прикладів Selenium.
+    лише коли вона ще не відкрита. З прикладами додає Pages/LoginPageLoadable.cs і його smoke-тест.
 details:
   en: >-
     Why chosen: a class that derives from LoadableComponent<T> implements ExecuteLoad() (open the page) and

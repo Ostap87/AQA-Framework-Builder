@@ -139,9 +139,10 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
     // 10h: Podman conflicts with Docker, Selenium Grid needs Selenium.
     all['infrastructure'] = all['infrastructure']!.filter((id) => id !== 'podman' && id !== 'selenium-grid');
-    // 10f: Loadable Component and axe-core for Selenium need Selenium.
+    // 10f: Loadable Component and axe-core for Selenium need Selenium, Renovate conflicts with Dependabot.
     all['patterns'] = all['patterns']!.filter((id) => id !== 'loadable-component');
     all['nonfunctional'] = all['nonfunctional']!.filter((id) => id !== 'axe-selenium');
+    all['quality'] = all['quality']!.filter((id) => id !== 'renovate');
     expect(score(all).level).toBe('heavy');
     expect(score({ ...all, api: ['playwright-api', 'restsharp'], protocols: [], utilities: [] }).level).toBe('heavy');
     const webApi = c.starters!.find((s) => s.id === 'web-api')!.choices;

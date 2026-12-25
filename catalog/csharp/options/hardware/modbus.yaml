@@ -5,10 +5,10 @@ name: NModbus
 summary:
   en: >-
     NModbus reads and writes the registers of Modbus TCP devices (PLCs, drives, meters); a generated simulator answers
-    on a local port, so the smoke tests run without a device.
+    on a local port, so the example tests run without a device.
   uk: >-
-    NModbus читає й записує регістри пристроїв Modbus TCP (ПЛК, приводи, лічильники); згенерований симулятор
-    відповідає на локальному порту, тож smoke-тести працюють без пристрою.
+    NModbus читає й записує регістри пристроїв Modbus TCP (ПЛК, приводи, лічильники); згенерований симулятор відповідає
+    на локальному порту, тож тести-приклади працюють без пристрою.
 details:
   en: >-
     Why chosen: Modbus is still the most common register protocol of industrial and embedded devices, and NModbus is the
@@ -20,12 +20,12 @@ details:
     or a device that speaks only a vendor protocol.
   uk: >-
     Чому обирають: Modbus досі найпоширеніший регістровий протокол промислових і вбудованих пристроїв, а NModbus —
-    підтримувана бібліотека Modbus для .NET з master і slave для симуляторів (MIT); це опція Modbus з інших
-    каталогів. Що генерується: Hardware/ModbusDevice.cs (з'єднання через TCP, читання й запис holding-регістрів,
-    ідентифікатор пристрою й тайм-аут), Hardware/ModbusSimulator.cs (slave NModbus з образом регістрів на 127.0.0.1
-    і вільному порту) і, з прикладами, тест, що читає й записує регістри симулятора з межами. MIT. Коли не підходить:
-    Modbus RTU через RS-485 (NModbus підтримує його через послідовний порт, але згенерованого коду для нього тут
-    немає) або пристрій, що говорить лише протоколом виробника.
+    підтримувана бібліотека Modbus для .NET з master і slave для симуляторів (MIT); це опція Modbus з інших каталогів.
+    Що генерується: Hardware/ModbusDevice.cs (з'єднання через TCP, читання й запис holding-регістрів, ідентифікатор
+    пристрою й тайм-аут), Hardware/ModbusSimulator.cs (slave NModbus з образом регістрів на 127.0.0.1 і вільному порту)
+    і, з прикладами, тест, що читає й записує регістри симулятора з межами. MIT. Коли не підходить: Modbus RTU через
+    RS-485 (NModbus підтримує його через послідовний порт, але згенерованого коду для нього тут немає) або пристрій, що
+    говорить лише протоколом виробника.
 status: active
 pricing:
   model: free

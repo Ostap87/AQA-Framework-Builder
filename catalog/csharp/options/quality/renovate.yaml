@@ -36,6 +36,14 @@ license:
   note:
     en: Only renovate.json is generated; the bot runs outside your project.
     uk: Генерується лише renovate.json; бот працює поза вашим проєктом.
+constraints:
+  - type: conflictsWith
+    options: [dependabot]
+    reason:
+      en: Renovate and Dependabot would open duplicate update pull requests. Keep one of them.
+      uk: Renovate і Dependabot відкривали б однакові pull request з оновленнями. Залиште один із них.
+    fixStep: quality
+    alternatives: [dependabot]
 default: false
 depth: full
 module: root

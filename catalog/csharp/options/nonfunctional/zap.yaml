@@ -54,8 +54,11 @@ constraints:
     reason:
       en: >-
         The scan runs against the base URL of the web or API tests; choose Playwright or Selenium in the Web UI step or
-        an API client in the API step. uk: >- Сканування працює проти базового URL вебтестів чи API-тестів; оберіть
-        Playwright чи Selenium у кроці Web UI або клієнт API у кроці API. fixStep: web
+        an API client in the API step.
+      uk: >-
+        Сканування працює проти базового URL вебтестів чи API-тестів; оберіть Playwright чи Selenium у кроці Web UI або
+        клієнт API у кроці API.
+    fixStep: web
 default: false
 depth: full
 module: root

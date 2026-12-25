@@ -30,6 +30,8 @@ public sealed class ModbusDevice : IDisposable
             var master = new ModbusFactory().CreateMaster(connection);
             master.Transport.ReadTimeout = (int)timeout.TotalMilliseconds;
             master.Transport.WriteTimeout = (int)timeout.TotalMilliseconds;
+            // NModbus repeats a request three times by default: that multiplies the timeout, and a write could apply twice.
+            master.Transport.Retries = 0;
             return new ModbusDevice(connection, master, unitId);
         }
         catch
