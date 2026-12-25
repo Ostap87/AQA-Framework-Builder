@@ -403,7 +403,7 @@ launch gets the path of a file, and the file stays in the build output (and in t
 finishes the launch: do not attach files that way there while `RP_ENABLED=true`.{{/if}}{{#if has.githubActions}}
 The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual runs once the RP_API_KEY secret exists
 (RP_ENDPOINT, an `https://` address, and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}{{#if has.web}}
-The launch also gets the screenshot and Playwright trace of a failed test (the attachments of its result{{#if cs.mstest}}, on Windows{{/if}}), which record the
+The launch also gets the screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test (the attachments of its result{{#if cs.mstest}}, on Windows{{/if}}), which record the
 values typed into the page: run the tests against test accounts, not real credentials.{{/if}}
 {{/if}}
 {{#if has.tms}}
@@ -503,7 +503,7 @@ once per report.
   binary against the digest GitHub shows for the release asset) runs the tests and streams the Allure results to Allure
   TestOps; set `ALLURE_ENDPOINT` (an `https://` address, so the token is not sent in clear text), `ALLURE_PROJECT_ID` and
   `ALLURE_TOKEN`. `[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
-  screenshot and Playwright trace of a failed test, which record the values typed into the page: run the tests against
+  screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test, which record the values typed into the page: run the tests against
   test accounts, not real credentials.{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
   manual test runs (never a pull request) in allurectl once the ALLURE_TOKEN secret exists (ALLURE_ENDPOINT, an
   `https://` address, and ALLURE_PROJECT_ID are variables); it checks the binary's SHA-256 before it runs it.{{/if}}

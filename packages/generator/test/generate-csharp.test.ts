@@ -926,6 +926,7 @@ describe('reports, test management and snapshots (plan 10e)', () => {
       const baseTest = text(tree, `${dir}/Support/BaseTest.cs`);
       expect(baseTest, web).toContain('ResultFiles.Add(TestContext, ');
       expect(baseTest, web).not.toContain('TestContext.AddResultFile(');
+      expect(text(tree, 'README.md'), web).toContain(`screenshot and ${web === 'selenium' ? 'page source' : 'Playwright trace'} of a failed test`);
     }
     const multi = gen({ ...base, structure: 'multi' });
     expect([...multi.keys()].filter((p) => p.endsWith('/ResultFiles.cs'))).toEqual(['tests/CsReportportalMstestSingle.Web.Tests/Support/ResultFiles.cs']);
