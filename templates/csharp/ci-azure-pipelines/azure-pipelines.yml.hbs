@@ -1,4 +1,4 @@
-# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with the .NET {{runtimeVersion}} SDK of global.json.
+# Azure Pipelines for {{commentText project.name}} on a Microsoft-hosted Ubuntu agent with the .NET {{runtimeVersion}} SDK of global.json.
 # - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}}) (GitHub and
 #   Bitbucket Cloud: the pr trigger below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite (dotnet test)

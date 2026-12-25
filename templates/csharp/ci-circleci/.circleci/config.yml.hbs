@@ -1,4 +1,4 @@
-# CircleCI configuration for {{project.name}}; the jobs run in the .NET {{runtimeVersion}} SDK image (global.json).
+# CircleCI configuration for {{commentText project.name}}; the jobs run in the .NET {{runtimeVersion}} SDK image (global.json).
 # - every push: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
 # - nightly full run{{#if has.dotnetFormat}} (without the format check){{/if}}: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true

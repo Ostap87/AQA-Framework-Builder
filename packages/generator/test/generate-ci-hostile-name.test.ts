@@ -12,10 +12,10 @@ import type { FileTree } from '../src/generate.ts';
 import { renderTemplate } from '../src/render.ts';
 
 // Plan z1, finding 1: a free-text project field (the name, the description) never reaches a script line of a generated
-// CI file. Java, TypeScript and Python; C# is outside this plan.
+// CI file. C# joined with the CI backlog (its templates came from plans 10b and 10h).
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
-const LANGUAGES = ['java', 'typescript', 'python'] as const;
+const LANGUAGES = ['java', 'typescript', 'python', 'csharp'] as const;
 type Lang = (typeof LANGUAGES)[number];
 const META = { generatorVersion: '0.1.0' };
 
@@ -80,7 +80,7 @@ function problems(path: string, content: string): string[] {
 }
 
 describe('CI templates and free-text project fields (plan z1, finding 1)', () => {
-  it('no CI template of Java, TypeScript or Python uses the name or the description outside a comment or ghaString', () => {
+  it('no CI template uses the name or the description outside a comment or ghaString', () => {
     const offenders: string[] = [];
     for (const language of LANGUAGES) {
       const base = join(ROOT, 'templates', language);
