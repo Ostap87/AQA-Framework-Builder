@@ -24,4 +24,4 @@ For a catalog change (skip what does not apply):
 For code, template or app changes:
 
 - [ ] Tests added or updated; generated output of unrelated combos unchanged
-- [ ] Docs updated (README, spec or decisions) where behaviour changes
+- [ ] Docs updated (README, spec) where behaviour changes; decisions go to a new file in `docs/decisions/` (see its README)
