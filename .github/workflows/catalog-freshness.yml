@@ -678,7 +678,7 @@ jobs:
             done
             if [ "$failed" = true ]; then
               echo
-              echo "A gate failed, so this pull request is a draft: unit tests often name catalog versions; fix them on this branch."
+              echo "A gate failed, so this pull request is a draft: unit tests often name catalog versions; fix them on this branch. Finish that before the workflow runs again: a new or repeated run overwrites the commits on this branch."
             fi
             echo
             echo "This pull request was opened with GITHUB_TOKEN, so ci.yml does not run on it; the gates above replace it (the Windows harness does not run here)."

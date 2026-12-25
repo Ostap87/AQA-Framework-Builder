@@ -11,7 +11,7 @@ import { chooseBase } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
 import { applyActions, safeTarget } from '../src/upgrade/disk.ts';
 import { contentHash, parseJournal } from '../src/upgrade/journal.ts';
-import { hasCommit } from './history.ts';
+import { hasCommit, isolatedRepository } from './history.ts';
 
 // Plan z2b: an upgrade that stops half-way can be run again, and what an upgrade left for the user stays reported.
 const REPO = join(import.meta.dirname, '..', '..', '..');
@@ -78,11 +78,11 @@ const sha = (content: string | Buffer) => createHash('sha256').update(content).d
  * Runs an upgrade with a directory in the way of `blocked` (a file the upgrade adds), checks that it failed half-way
  * with the old stamp and a journal, removes the directory and returns the error message.
  */
-async function failOnce(dir: string, args: string[], blocked: string): Promise<string> {
+async function failOnce(dir: string, args: string[], blocked: string, repoRoot = REPO): Promise<string> {
   const stamp = readFileSync(at(dir, STAMP));
   mkdirSync(at(dir, blocked), { recursive: true });
   let message = '';
-  await upgrade([dir, ...args]).catch((error: Error) => {
+  await upgrade([dir, ...args], repoRoot).catch((error: Error) => {
     message = error.message;
   });
   expect(message).toContain(`Could not write "${blocked}"`);
@@ -467,24 +467,33 @@ describe('fb upgrade that fails half-way with a BASE from git history (plan z2b)
   const OLD = '0bd43e5';
   const hasHistory = hasCommit(REPO, OLD);
 
+  let isolated: string;
+  let unlink: (() => void) | undefined;
+  beforeAll(() => {
+    if (hasHistory) ({ dir: isolated, unlink } = isolatedRepository(REPO, join(tmp, 'repo')));
+  });
+  afterAll(() => unlink?.());
+
   it.skipIf(!hasHistory)('resumes with the recorded commit', { timeout: 240_000 }, async () => {
+    // The isolated repository has no work tree: the current catalog and templates come from this one.
+    const TARGET = [...GRADLE, '--catalog', join(REPO, 'catalog', 'java'), '--templates', join(REPO, 'templates', 'java')];
     const { generateAtCommit } = await import('../src/upgrade/git-source.ts');
     const { expect: _expect, ...selection } = JSON.parse(readFileSync(COMBO, 'utf8'));
     const dir = join(tmp, 'from-git');
-    for (const [path, file] of await generateAtCommit(REPO, OLD, 'java', selection)) {
+    for (const [path, file] of await generateAtCommit(isolated, OLD, 'java', selection)) {
       mkdirSync(join(at(dir, path), '..'), { recursive: true });
       writeFileSync(at(dir, path), file.content);
     }
     write(dir, 'README.md', `${read(dir, 'README.md')}\nOur note.\n`);
-    await failOnce(dir, [...GRADLE, '--base-ref', OLD], GRADLEW);
+    await failOnce(dir, [...TARGET, '--base-ref', OLD], GRADLEW, isolated);
     const readme = read(dir, 'README.md');
     expect(parseJournal(read(dir, JOURNAL_PATH))!.base).toEqual({ kind: 'commit', commit: expect.stringMatching(`^${OLD}`) });
-    const other = await upgrade([dir, ...GRADLE, '--base-ref', 'HEAD']);
+    const other = await upgrade([dir, ...TARGET, '--base-ref', 'HEAD'], isolated);
     expect(other.code).toBe(1);
     expect(other.err).toContain(`git commit ${OLD}`);
     // No --base-ref: the journal names the commit.
     const interrupted = read(dir, JOURNAL_PATH);
-    const result = await upgrade([dir, ...GRADLE]);
+    const result = await upgrade([dir, ...TARGET], isolated);
     expect(result.code, result.err).toBe(0);
     expect(read(dir, 'UPGRADE.md')).toContain(`git commit ${OLD}`);
     expect(read(dir, 'README.md')).toBe(readme);
@@ -494,7 +503,7 @@ describe('fb upgrade that fails half-way with a BASE from git history (plan z2b)
     expect(existsSync(at(dir, JOURNAL_PATH))).toBe(false);
     // The journal left over: OLD does not reproduce the new stamp, but the upgrade is complete and nothing is unresolved.
     leaveJournal(dir, interrupted);
-    const complete = await upgrade([dir, ...GRADLE, '--base-ref', OLD]);
+    const complete = await upgrade([dir, ...TARGET, '--base-ref', OLD], isolated);
     expect(complete.code, complete.out).toBe(0);
     expect(complete.out).toContain('already complete');
   });
