@@ -6,15 +6,20 @@ import { generateAtCommit, git } from './git-source.ts';
 /** At most this many old commits are regenerated when looking for the original generation. */
 export const MAX_GIT_CANDIDATES = 6;
 
+/** Which generation is BASE, so an interrupted upgrade can rebuild the same one (plan z2b). */
+export type BaseIdentity = { kind: 'none' } | { kind: 'current' } | { kind: 'commit'; commit: string };
+
 export interface BaseCandidate {
   /** For the report, e.g. "the current generator" or "git commit 0bd43e5 (Plan 6a…)". */
   label: string;
+  identity: BaseIdentity;
   generate: () => Promise<FileTree>;
 }
 
 export interface BaseResult {
   tree: FileTree | null;
   source: string | null;
+  identity: BaseIdentity;
   /** Why there is no BASE (two-way mode). */
   reason?: string;
   /** Candidates tried and why each one was not taken, for the report. */
@@ -31,9 +36,9 @@ export async function chooseBase(
   ours: (path: string) => Promise<FileContent | undefined>,
 ): Promise<BaseResult> {
   const stamp = await ours(STAMP_PATH);
-  if (stamp === undefined) return { tree: null, source: null, reason: `${STAMP_PATH} is missing`, notes: [] };
+  if (stamp === undefined) return noBase(`${STAMP_PATH} is missing`);
   const notes: string[] = [];
-  let best: { tree: FileTree; label: string; score: number } | undefined;
+  let best: { tree: FileTree; candidate: BaseCandidate; score: number } | undefined;
   let tried = 0;
   for await (const candidate of candidates) {
     tried++;
@@ -55,18 +60,17 @@ export async function chooseBase(
       const disk = await ours(path);
       if (disk !== undefined && equivalentContent(file.content, disk)) score++;
     }
-    if (best === undefined || score > best.score) best = { tree, label: candidate.label, score };
+    if (best === undefined || score > best.score) best = { tree, candidate, score };
     if (score === tree.size - 1) break;
   }
   if (best === undefined) {
-    return {
-      tree: null,
-      source: null,
-      reason: tried ? 'no candidate reproduced your framework-builder.json' : 'no candidate found',
-      notes,
-    };
+    return noBase(tried ? 'no candidate reproduced your framework-builder.json' : 'no candidate found', notes);
   }
-  return { tree: best.tree, source: best.label, notes };
+  return { tree: best.tree, source: best.candidate.label, identity: best.candidate.identity, notes };
+}
+
+export function noBase(reason: string | undefined, notes: string[] = []): BaseResult {
+  return { tree: null, source: null, identity: { kind: 'none' }, ...(reason === undefined ? {} : { reason }), notes };
 }
 
 function firstLine(error: unknown): string {
@@ -146,6 +150,13 @@ export async function commitsWithCatalogVersion(
   return out;
 }
 
+/** Whether the search could have found `commit` for `catalogVersion`: in HEAD's first-parent history, with that version. */
+export async function isSearchable(repoRoot: string, language: string, commit: string, catalogVersion: string | undefined): Promise<boolean> {
+  if (catalogVersion === undefined || !(await isGitRoot(repoRoot))) return false;
+  const history = (await git(repoRoot, ['rev-list', '--first-parent', 'HEAD'])).split('\n');
+  return history.includes(commit) && (await catalogVersionAt(repoRoot, commit, language)) === catalogVersion;
+}
+
 /** The git paths whose content decides what `fb generate` produces (the CLI only reads and writes files). */
 export function generationInputs(language: string): string[] {
   return ['packages/engine/src', 'packages/generator/src', `catalog/${language}`, `templates/${language}`];
@@ -193,5 +204,5 @@ export interface GitCandidateOptions {
 }
 
 export function gitCandidate(options: GitCandidateOptions, commit: string, label: string): BaseCandidate {
-  return { label, generate: () => generateAtCommit(options.repoRoot, commit, options.language, options.stampSelection) };
+  return { label, identity: { kind: 'commit', commit }, generate: () => generateAtCommit(options.repoRoot, commit, options.language, options.stampSelection) };
 }

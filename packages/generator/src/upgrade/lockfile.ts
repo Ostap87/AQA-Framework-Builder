@@ -24,8 +24,9 @@ export interface LockfileNoteOptions {
 /**
  * The lines of the note, empty when there is nothing to say: not a Python project, no `pyproject.toml` changed or got a
  * new version next to it, and the lockfile tool stayed the same. A `pyproject.toml` "changed" only when the upgrade
- * wrote it (updated, added, merged, removed, or text conflict markers); a `.fb-new` file (no merge base, or a binary
- * conflict) leaves it as it was, so the note says where the new version is instead.
+ * wrote it (updated, added, merged, removed, or this run wrote conflict markers); one with the markers of an earlier
+ * run "has unresolved conflicts"; a `.fb-new` file (no merge base, or a binary conflict) leaves it as it was, so the
+ * note says where the new version is instead.
  */
 export function upgradeLockfileNotes(after: ResolvedProject, plan: UpgradePlan, options: LockfileNoteOptions = {}): string[] {
   if (after.language !== 'python') return [];
@@ -41,13 +42,16 @@ export function upgradeLockfileNotes(after: ResolvedProject, plan: UpgradePlan, 
   }
   if (pm.lockFile === '') return notes;
   const pyprojects = plan.entries.filter((e) => isPyproject(e.path));
-  const written = pyprojects.filter((e) => ON_DISK.includes(e.status) || (e.status === 'conflict' && e.sideFile === undefined));
-  const conflicted = written.filter((e) => e.status === 'conflict');
+  const conflicted = pyprojects.filter((e) => e.status === 'conflict' && e.conflicts);
+  const marked = conflicted.filter((e) => plan.actions.some((a) => a.path === e.path));
+  const written = pyprojects.filter((e) => ON_DISK.includes(e.status) || marked.includes(e));
+  const unresolved = conflicted.filter((e) => !marked.includes(e));
   const beside = pyprojects.filter((e) => e.sideFile !== undefined && (e.status === 'side-file' || e.status === 'conflict'));
-  if (written.length === 0 && beside.length === 0 && !switched) return notes;
+  if (written.length === 0 && unresolved.length === 0 && beside.length === 0 && !switched) return notes;
 
   const what: string[] = [];
   if (written.length) what.push(`${quoted(written.map((e) => e.path))} changed`);
+  if (unresolved.length) what.push(`${quoted(unresolved.map((e) => e.path))} ${unresolved.length === 1 ? 'has' : 'have'} unresolved conflicts`);
   if (beside.length) {
     what.push(`the new version of ${quoted(beside.map((e) => e.path))} is in ${quoted(beside.map((e) => e.sideFile!))}`);
   }

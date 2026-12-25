@@ -484,7 +484,7 @@ test('a TypeScript share link opens TypeScript; old stored Java progress (no lan
   await expectSteps(page, TS_STEP_TITLES);
   await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
   // The Java state it replaced can be restored.
-  await page.getByRole('button', { name: 'Restore my previous selection' }).click();
+  await page.getByRole('button', { name: /^Bring back: 1\. / }).click();
   await expectSteps(page, STEP_TITLES);
   await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
 });
