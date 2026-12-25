@@ -231,11 +231,12 @@ pipeline {
         sh 'chmod +x mvnw'
 {{/if}}
         script {
-          // Each check runs even when an earlier one failed; the stage fails if any did.
+          // Each check runs even when an earlier one failed; the stage fails if any did.{{#if has.qase}} Every sh step is its own
+          // shell, so each one switches Qase off for a pull request again.{{/if}}
           def runChecks = {
 {{#each nonfunctionalRuns}}
             catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-              sh './mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
+              sh '{{#if @root.has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
             }
 {{/each}}
           }

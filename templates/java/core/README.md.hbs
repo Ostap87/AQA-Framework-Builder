@@ -2423,7 +2423,7 @@ The pipelines run the UI tests in {{defaultBrowser}}; choose two or more browser
 {{/if}}
 {{/if}}
 {{#if has.tms}}
-{{#unless has.azureTestPlans}}
+{{#unless (or has.azureTestPlans has.qase has.allureTestops)}}
 {{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 {{#if has.githubActions}}
 The upload of the results to the test management system is written for GitHub Actions only; in other CI systems, call

@@ -75,6 +75,16 @@ describe.each(builds)('%s: a pull request sends nothing (plan v5)', (_name, lang
     // Jenkins: every sh step is its own shell, so the guard stands in the step that runs the tests.
     if (ci === 'jenkins') expect(lines[at]).toMatch(TEST_RUN);
     else expect(at).toBeLessThan(first);
+    // Azure Pipelines: a script step is its own shell too.
+    if (ci === 'azure-pipelines') {
+      const steps: string[] = [];
+      const collect = (node: unknown): void => {
+        if (typeof node !== 'object' || node === null) return;
+        for (const [key, value] of Object.entries(node)) if (typeof value === 'string' && (key === 'bash' || key === 'script')) steps.push(value); else collect(value);
+      };
+      collect(parse(lines.join('\n')));
+      expect(steps.find((step) => TEST_RUN.test(step))).toContain(guard);
+    }
     if (file.endsWith('.yml')) expect(() => parse(lines.join('\n'))).not.toThrow();
   });
 
@@ -112,6 +122,28 @@ describe.each(builds)('%s: a pull request sends nothing (plan v5)', (_name, lang
       for (const [path, file] of plain) if (!path.endsWith('.md')) expect(String(file.content), `${ci}: ${path}`).not.toMatch(/QASE_MODE/);
     }
   });
+});
+
+const jenkinsBuilds: [string, Lang, Record<string, string[]>, number][] = [
+  ['Java, Maven', 'java', {}, 2],
+  ['Java, Gradle', 'java', { buildtool: ['gradle'] }, 2],
+  ['Java, a stage per browser', 'java', { browsers: ['firefox', 'webkit'] }, 2],
+  ['TypeScript', 'typescript', {}, 2],
+];
+it.each(jenkinsBuilds)('Jenkins, non-functional checks, %s: every step that runs tests switches Qase off', (_name, language, build, count) => {
+  // "Build Now" on the job of a pull request starts the Non-functional stage with CHANGE_ID set.
+  const web: Record<string, string[]> = language === 'java' ? { web: ['playwright'] } : {};
+  const jenkinsfile = (tms: string[]): string => text(treeOf(language, 'jenkins', { ...web, ...build, nonfunctional: ['axe-playwright'], tms }), 'Jenkinsfile');
+  const runs = jenkinsfile(['qase']).split('\n').filter((line) => /^\s*sh '.*(\btest\b|test:)/.test(line) && !line.includes('process.versions'));
+  expect(runs.some((line) => line.includes('a11y'))).toBe(true);
+  expect(runs).toHaveLength(count);
+  for (const line of runs) expect(line).toContain(`sh '${GUARDS[3][2]}; `);
+  expect(jenkinsfile([])).not.toContain('QASE_MODE');
+});
+
+it.each([['qase', false], ['allure-testops', false], ['testrail', true]] as const)('Java README, %s: "call the command after the tests" is said: %s', (tms, said) => {
+  const readme = flat(text(treeOf('java', 'gitlab-ci', { tms: [tms] }), 'README.md'));
+  expect(readme.includes('call the command shown in "Test management" after the tests')).toBe(said);
 });
 
 it('Bitbucket, a step per browser: every pull request step switches Qase off', () => {

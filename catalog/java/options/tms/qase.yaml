@@ -11,7 +11,7 @@ summary:
     Репортер Qase для JUnit або TestNG і приклад тесту, пов'язаного з кейсом Qase через @QaseId. Звітування за
     замовчуванням вимкнено (режим Qase off), тож тести працюють без сервера; щоб надсилати результати у ваш
     проєкт Qase, задайте QASE_MODE=testops, QASE_TESTOPS_PROJECT і QASE_TESTOPS_API_TOKEN. Згенерований CI ніколи не
-    надсилає результати pull request.
+    надсилає результатів pull request.
 details:
   en: >-
     Why chosen: Qase is a hosted test management system whose reporter sends every test result to a test run while
