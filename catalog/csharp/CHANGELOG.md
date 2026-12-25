@@ -47,6 +47,7 @@ API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.
 
 ### Changed
 
+- **AGENTS.md (instructions for AI coding agents)** (`agents-md`): generated output changed (see the notes).
 - **DotNetEnv (.env files)** (`dotnetenv`): generated output changed (see the notes).
 - **Microsoft.Extensions.Configuration** (`ms-configuration`): generated output changed (see the notes).
 - **MSTest** (`mstest`): generated output changed (see the notes).
@@ -55,6 +56,7 @@ API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.
 - **Playwright API (APIRequestContext)** (`playwright-api`): generated output changed (see the notes).
 - **RestSharp** (`restsharp`): generated output changed (see the notes).
 - **Selenium WebDriver** (`selenium`): generated output changed (see the notes).
+- **Serilog** (`serilog`): generated output changed (see the notes).
 - **xUnit.net v3** (`xunit-v3`): generated output changed (see the notes).
 
 ## 2026.12.3 - 2026-12-24

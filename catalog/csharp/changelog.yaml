@@ -117,6 +117,9 @@ entries:
             status: active
             versions: [ 2.38.0 ]
         changed:
+          - id: agents-md
+            name: AGENTS.md (instructions for AI coding agents)
+            output: true
           - id: dotnetenv
             name: DotNetEnv (.env files)
             output: true
@@ -140,6 +143,9 @@ entries:
             output: true
           - id: selenium
             name: Selenium WebDriver
+            output: true
+          - id: serilog
+            name: Serilog
             output: true
           - id: xunit-v3
             name: xUnit.net v3
