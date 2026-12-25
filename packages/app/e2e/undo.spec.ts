@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import lzString from 'lz-string';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { languageButton, navButton, openApp, STEP_TITLES, stepHeading } from './helpers.ts';
+import { languageButton, navButton, openApp, STEP_TITLES, stepHeading, switchTo } from './helpers.ts';
 
 // lz-string is CommonJS: Node (the test runner) gives it as the default export only.
 const { compressToEncodedURIComponent } = lzString;
@@ -74,9 +74,9 @@ test('a link over saved work: the work comes back after a dismissed notice and a
 for (const how of ['a new visit', 'the open tab'] as const) {
   test(`a link in another language (${how}): the current work and that language's own selection both come back`, async ({ page }) => {
     await openApp(page);
-    await language(page, 'TypeScript').click();
+    await switchTo(page, 'TypeScript');
     await ownWork(page, 'My TypeScript');
-    await language(page, 'Java').click();
+    await switchTo(page, 'Java');
     await expect(stepHeading(page)).toHaveText(STEP_TITLES[0]!);
     await ownWork(page, 'My Java');
 
@@ -88,8 +88,7 @@ for (const how of ['a new visit', 'the open tab'] as const) {
     await bringBack(page).click();
     await expect(languageButton(page, 'Java')).toHaveAttribute('aria-pressed', 'true');
     await expect(projectName(page)).toHaveValue('My Java');
-    await language(page, 'TypeScript').click();
-    await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
+    await switchTo(page, 'TypeScript');
     await navButton(page, 'Project').click();
     await expect(projectName(page)).toHaveValue('My TypeScript');
   });
@@ -116,9 +115,9 @@ test('an import is undone after another notice; discarding a second one keeps th
 
 test('two links with work in between: both replaced selections survive a reload and come back one after the other', async ({ page }) => {
   await openApp(page);
-  await language(page, 'TypeScript').click();
+  await switchTo(page, 'TypeScript');
   await ownWork(page, 'My TypeScript');
-  await language(page, 'Java').click();
+  await switchTo(page, 'Java');
   await ownWork(page, 'My Java');
   await visitLink(page, TS_LINK_SELECTION);
   await projectName(page).fill('From Link, edited');
@@ -132,8 +131,7 @@ test('two links with work in between: both replaced selections survive a reload 
   await bringBack(page).click();
   await expect(projectName(page)).toHaveValue('My Java');
   // The entry the first link overwrote is back, and the edited link is still offered.
-  await language(page, 'TypeScript').click();
-  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
+  await switchTo(page, 'TypeScript');
   await navButton(page, 'Project').click();
   await expect(projectName(page)).toHaveValue('My TypeScript');
   await page.reload();
@@ -226,7 +224,7 @@ test('blocked localStorage: the app warns once, keeps every language and brings 
   await language(page, 'TypeScript').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Switch to TypeScript' }).click();
   await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
-  await language(page, 'Java').click();
+  await switchTo(page, 'Java');
   await navButton(page, 'Build tool').click();
   await expect(page.getByRole('radio', { name: /^Gradle/ })).toBeChecked();
 

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { buildButton, download, languageButton, openApp, PY_STEP_TITLES, stepHeading } from './helpers.ts';
+import { buildButton, download, languageButton, openApp, PY_STEP_TITLES, stepHeading, switchTo } from './helpers.ts';
 
 // Plan w1: the catalog of a language is loaded when it is needed, and the page has a Content-Security-Policy.
 
@@ -79,8 +79,7 @@ test('the policy lets a whole session through, the ZIP of every language include
   const blocked = () => page.evaluate(() => (window as unknown as { blocked: string[] }).blocked);
   await openApp(page);
   for (const language of ['Java', 'TypeScript', 'Python', 'C#']) {
-    if (language !== 'Java') await languageButton(page, language).click();
-    await expect(languageButton(page, language)).toHaveAttribute('aria-pressed', 'true');
+    await switchTo(page, language);
     await page.getByRole('button', { name: 'Go to summary' }).last().click();
     await expect(page.locator('.file-tree')).toBeVisible();
     await download(page, buildButton(page));
