@@ -1603,8 +1603,8 @@ mkdir -p test-results
 {{#if has.podman}}podman{{else}}docker{{/if}} run --rm --shm-size=2g {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$PWD/test-results:/tests/test-results" {{py.imageName}}
 ```
-
 {{#if has.stagehand}}
+
 The image has no Google Chrome: the Stagehand smoke test needs no browser, but the Stagehand tests of the full run
 (`{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{py.pm.docker.run}}pytest`) fail in the container; run them on this machine.
 {{/if}}
