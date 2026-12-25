@@ -24,7 +24,7 @@ export function catalogFromFiles(files: Record<string, string>): Catalog {
       throw new Error(`${path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   };
-  if (files['catalog.json'] === undefined) throw new Error('there is no catalog.json.');
+  if (files['catalog.json'] === undefined) throw new Error('catalog.json: the file is missing.');
   const meta = read('catalog.json') as Pick<Catalog, 'catalogVersion' | 'language' | 'title' | 'order' | 'structures'>;
   const steps = yamlPaths(files, 'steps', false).map((path) => read(path) as Step);
   const options = yamlPaths(files, 'options', true).map((path) => read(path) as Option);

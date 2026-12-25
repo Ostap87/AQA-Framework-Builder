@@ -25,6 +25,9 @@ export function loadedSource(catalogs: readonly Catalog[]): CatalogSource {
   };
 }
 
+/** A request that has run for this long without an answer may hang: asking again sends another one. */
+export const ASK_AGAIN_MS = 5_000;
+
 /**
  * Catalogs in files of the site. `fetch` and not `import()`: a browser may remember a failed `import()` and never ask
  * again, so "Try again" would not work.
@@ -32,8 +35,9 @@ export function loadedSource(catalogs: readonly Catalog[]): CatalogSource {
 export function fetchSource(
   entries: readonly (LanguageInfo & { url: string })[],
   get: (url: string) => Promise<Response> = (url) => fetch(url),
+  now: () => number = () => performance.now(),
 ): CatalogSource {
-  const requests = new Map<Language, Promise<Catalog>>();
+  const requests = new Map<Language, { catalog: Promise<Catalog>; since: number; loaded: boolean }>();
   const request = (language: Language) =>
     loadPart(async () => {
       const entry = entries.find((e) => e.language === language);
@@ -47,13 +51,23 @@ export function fetchSource(
   return {
     languages: entries.map(({ url: _url, ...info }) => info),
     load: (language) => {
-      let running = requests.get(language);
-      if (running === undefined) {
-        running = request(language);
-        requests.set(language, running);
-        running.catch(() => requests.delete(language));
-      }
-      return running;
+      const running = requests.get(language);
+      if (running !== undefined && (running.loaded || now() - running.since < ASK_AGAIN_MS)) return running.catalog;
+      const again = request(language);
+      // The earlier request may still answer first, for example on a slow connection.
+      const catalog =
+        running === undefined
+          ? again
+          : Promise.any([running.catalog, again]).catch(() => {
+              throw new LoadError('Every request failed.');
+            });
+      const entry = { catalog, since: now(), loaded: false };
+      requests.set(language, entry);
+      catalog.then(
+        () => (entry.loaded = true),
+        () => requests.get(language) === entry && requests.delete(language),
+      );
+      return catalog;
     },
   };
 }

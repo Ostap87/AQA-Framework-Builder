@@ -42,7 +42,7 @@ import {
 import { isoDay, TodayContext } from './model/today.ts';
 import { documentLanguage, importJson } from './model/transfer.ts';
 import type { AppState } from './model/state.ts';
-import { bringBack, keepReplaced, keepStartedOver, leaveApplied, MAX_UNDO, ownRecord, selectionKey } from './model/undo.ts';
+import { bringBack, keepOffered, keepReplaced, keepStartedOver, leaveApplied, ownRecord, selectionKey } from './model/undo.ts';
 import type { EntryOf, ReplacedState, UndoRecord } from './model/undo.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
 import { LanguageConfirm, LanguagePicker, languageTitle } from './components/LanguagePicker.tsx';
@@ -723,8 +723,8 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
     if (waiting.current !== ready) return;
     // A starter or a domain chosen since: the task takes its offer away unasked, so the stack keeps what it replaced.
     const made = latestPrevious.current;
-    if (made !== null && made !== offeredBefore.current && ready.kind !== 'restoreOwn') {
-      updateUndo((records) => [...records, made].slice(-MAX_UNDO));
+    if (made !== null && made !== offeredBefore.current) {
+      updateUndo((records) => keepOffered(records, made, ready.kind === 'restore' ? ready.record.id : undefined));
     }
     perform(ready);
   }, [ready]);

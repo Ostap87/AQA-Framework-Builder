@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Catalog } from '@fb/engine';
 import { bundledCatalogs } from '../bundled-catalogs.ts';
 import { languageInfo } from '../../src/model/languages.ts';
-import { fetchSource, loadedSource, startCatalogs } from '../../src/model/catalog-source.ts';
+import { ASK_AGAIN_MS, fetchSource, loadedSource, startCatalogs } from '../../src/model/catalog-source.ts';
 import type { CatalogSource } from '../../src/model/catalog-source.ts';
 import { LoadError } from '../../src/model/load-part.ts';
 import { loadUndo, STORAGE_KEY, UNDO_KEY } from '../../src/model/persist.ts';
@@ -77,6 +77,51 @@ describe('catalogs over the network (plan w1)', () => {
     const source = fetchSource(entries, get);
     await expect(source.load('typescript')).rejects.toBeInstanceOf(LoadError);
     expect(await source.load('typescript')).toEqual(ts);
+  });
+
+  describe('a request that hangs', () => {
+    /** Every request waits until the test answers it. */
+    const hanging = () => {
+      const requests: { resolve: (response: Response) => void; reject: (error: Error) => void }[] = [];
+      const get = () => new Promise<Response>((resolve, reject) => requests.push({ resolve, reject }));
+      let time = 0;
+      return { requests, source: fetchSource(entries, get, () => time), pass: (ms: number) => void (time += ms) };
+    };
+
+    it('is asked for again when the user asks again later, not at once; the first answer counts', async () => {
+      const { requests, source, pass } = hanging();
+      const first = source.load('typescript');
+      expect(source.load('typescript')).toBe(first);
+      expect(requests).toHaveLength(1);
+      pass(ASK_AGAIN_MS);
+      const second = source.load('typescript');
+      expect(requests).toHaveLength(2);
+      requests[1]!.resolve(answer(ts));
+      expect(await second).toEqual(ts);
+      // Loaded: no more requests, however late, and a late failure of the first one changes nothing.
+      requests[0]!.reject(new Error('timeout'));
+      await expect(first).rejects.toBeInstanceOf(LoadError);
+      pass(ASK_AGAIN_MS);
+      expect(await source.load('typescript')).toEqual(ts);
+      expect(requests).toHaveLength(2);
+    });
+
+    it('may still answer after the repeated one failed; a failure of both is a LoadError', async () => {
+      const { requests, source, pass } = hanging();
+      const quiet = (promise: Promise<unknown>) => void promise.catch(() => {});
+      quiet(source.load('typescript'));
+      pass(ASK_AGAIN_MS);
+      const second = source.load('typescript');
+      requests[1]!.reject(new Error('offline'));
+      requests[0]!.resolve(answer(ts));
+      expect(await second).toEqual(ts);
+      quiet(source.load('java'));
+      pass(ASK_AGAIN_MS);
+      const both = source.load('java');
+      requests[2]!.reject(new Error('offline'));
+      requests[3]!.reject(new Error('offline'));
+      await expect(both).rejects.toBeInstanceOf(LoadError);
+    });
   });
 });
 

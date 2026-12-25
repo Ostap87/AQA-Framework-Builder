@@ -49,7 +49,11 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
     return () => clearTimeout(timer);
   }, [attempt]);
   // Without the link the wizard needs the catalog of the saved work only.
-  const linkInTheWay = () => hasShareHash() && !missing.current.has(storedLanguage() ?? source.languages[0]!.language);
+  const linkInTheWay = () => {
+    const saved = storedLanguage();
+    const needed = source.languages.find((l) => l.language === saved) ?? source.languages[0]!;
+    return hasShareHash() && !missing.current.has(needed.language);
+  };
   if (catalogs !== null) return <App source={source} catalogs={catalogs} takeFocus={attempt > 0} {...(today === undefined ? {} : { today })} />;
   return (
     <div className="app">

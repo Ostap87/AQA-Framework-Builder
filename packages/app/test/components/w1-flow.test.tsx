@@ -113,6 +113,20 @@ describe('the download (R-U201, R-U202)', () => {
     expect(screen.queryByRole('button', { name: 'Reload the page' })).toBeNull();
   });
 
+  it.each([
+    ['done', (end: { resolve: (zip: Uint8Array<ArrayBuffer>) => void }) => end.resolve(new Uint8Array(1))],
+    ['failed', (end: { reject: (error: Error) => void }) => end.reject(new Error('old'))],
+  ])('a build that is %s after the selection has changed says nothing about the new one', async (_name, finish) => {
+    const end: { resolve: (zip: Uint8Array<ArrayBuffer>) => void; reject: (error: Error) => void } = { resolve: () => {}, reject: () => {} };
+    vi.mocked(buildZip).mockReturnValueOnce(new Promise((resolve, reject) => Object.assign(end, { resolve, reject })));
+    const { user, container } = openProject();
+    await user.click(downloadButton());
+    await user.type(screen.getByRole('textbox', { name: 'Project name' }), '2');
+    expect(status(container).textContent).not.toBe('');
+    finish(end);
+    await waitFor(() => expect(status(container).textContent).toBe(''));
+  });
+
   it('a part of the app that did not load asks for a reload, not for another selection', async () => {
     vi.mocked(buildZip).mockRejectedValueOnce(new LoadError(new TypeError('Failed to fetch')));
     const { user, container } = openProject();

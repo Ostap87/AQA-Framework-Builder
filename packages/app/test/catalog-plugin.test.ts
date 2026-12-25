@@ -36,7 +36,7 @@ describe('the plugin on a folder of its own (plan w1)', () => {
     writeFileSync(join(root, 'java', 'catalog.json'), '{');
     expect(() => readCatalogs(root)).toThrow(/java.catalog\.json/);
     rmSync(join(root, 'java', 'catalog.json'));
-    expect(() => readCatalogs(root)).toThrow(/java/);
+    expect(() => readCatalogs(root)).toThrow('catalog/java/catalog.json: the file is missing.');
   });
 
   it('a change of the catalog reloads the page of the dev server, a change elsewhere does not', () => {
