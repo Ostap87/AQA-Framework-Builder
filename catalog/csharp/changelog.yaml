@@ -4,6 +4,104 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.5
+    date: 2026-12-25
+    source: plan 10e
+    summary:
+      en: Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, snapshots (Snapshooter), Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (plan 10e).
+      uk: Тестові дані з файлів CSV, YAML і Excel, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, знімки (Snapshooter), Allure Report 3, ReportPortal і крок керування тестами (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (план 10e).
+    notes:
+      - en: "Every option works with NUnit; with xUnit v3 and MSTest too, except those without a working stable package: Allure Report 3, Allure TestOps and Qase need NUnit, and snapshots do not work with MSTest. The wizard shows the reason."
+        uk: "Кожна опція працює з NUnit; з xUnit v3 і MSTest — теж, крім тих, для яких немає робочого стабільного пакета: Allure Report 3, Allure TestOps і Qase потребують NUnit, а знімки не працюють з MSTest. Майстер показує причину."
+      - en: "ReportPortal is off until RP_ENABLED=true, and no test management option sends anything without its secrets: the GitHub Actions workflow uses them only on nightly and manual runs, never for a pull request."
+        uk: "ReportPortal вимкнено, доки не задано RP_ENABLED=true, і жодна опція керування тестами нічого не надсилає без своїх секретів: workflow GitHub Actions використовує їх лише для нічних і ручних запусків, ніколи — для pull request."
+      - en: "Existing selections: .gitattributes keeps *.snap files (Snapshooter) with LF line ends instead of *.verified.* files, and the decision records list the new alternatives; nothing else in their output changes."
+        uk: "Наявні вибори: .gitattributes зберігає файли *.snap (Snapshooter) з кінцями рядків LF замість *.verified.*, а записи рішень перелічують нові альтернативи; решта їхнього виводу не змінюється."
+    changes:
+      steps:
+        added: [ tms ]
+      options:
+        added:
+          - id: allure-testops
+            name: Allure TestOps
+            step: tms
+            status: active
+            versions: [ 2.24.4 ]
+          - id: allure3
+            name: Allure Report 3
+            step: reports
+            status: active
+            versions: [ 3.34.1 ]
+          - id: autofixture
+            name: AutoFixture
+            step: data
+            status: active
+            versions: [ 4.18.1 ]
+          - id: azure-test-plans
+            name: Azure Test Plans
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: data-csv
+            name: CSV test data files (CsvHelper)
+            step: data
+            status: active
+            versions: [ 34.1.0 ]
+          - id: data-excel
+            name: Excel test data files (MiniExcel)
+            step: data
+            status: active
+            versions: [ 2.0.1 ]
+          - id: data-yaml
+            name: YAML test data files (YamlDotNet)
+            step: data
+            status: active
+            versions: [ 18.1.2 ]
+          - id: ms-di
+            name: Microsoft.Extensions.DependencyInjection
+            step: config
+            status: active
+            versions: [ 11.0.1 ]
+          - id: nlog
+            name: NLog
+            step: logging
+            status: active
+            versions: [ 6.2.2 ]
+          - id: qase
+            name: Qase (Qase.NUnit.Reporter)
+            step: tms
+            status: active
+            versions: [ 2.5.1 ]
+          - id: reportportal
+            name: ReportPortal
+            step: reports
+            status: active
+            versions: [ 4.9.0, 3.9.0 ]
+          - id: shouldly
+            name: Shouldly
+            step: assertions
+            status: active
+            versions: [ 4.3.0 ]
+          - id: snapshot
+            name: Snapshot testing (Snapshooter)
+            step: assertions
+            status: active
+            versions: [ 1.3.1 ]
+          - id: testrail
+            name: TestRail
+            step: tms
+            status: active
+            versions: [ 1.16.1 ]
+          - id: xray
+            name: Xray
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: zephyr-scale
+            name: Zephyr Scale
+            step: tms
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.4
     date: 2026-12-24
     source: plan 10c
