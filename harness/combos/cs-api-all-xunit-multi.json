@@ -1,0 +1,71 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Api All Xunit Multi",
+    "artifactId": "cs-api-all-xunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csapiallxunitmulti",
+    "version": "0.1.0",
+    "description": "Playwright with every API option and Polly on xUnit v3 in a framework library and two test projects, xUnit assertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp",
+      "httpclient",
+      "refit",
+      "newtonsoft-json",
+      "njsonschema",
+      "pact",
+      "wiremock"
+    ],
+    "protocols": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "utilities": [
+      "polly"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullTestsMin": 32,
+    "fullTestsMax": 32,
+    "fullRunExceedsSmoke": true
+  }
+}

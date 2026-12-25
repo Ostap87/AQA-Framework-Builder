@@ -6,6 +6,7 @@ import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { csBrowsersOf, generateCsharp } from '../src/csharp/generate-cs.ts';
+import { ASPNETCORE_SHARED_PACKAGES } from '../src/csharp/csproj.ts';
 import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
@@ -73,6 +74,7 @@ const SIMPLE_NAME_USES: RegExp[] = [
   /\b(?:typeof|nameof|is|as|cref=")\s*\(?([A-Z]\w*)/g,
   /\busing\s+(?:static\s+)?([A-Z]\w*)/g,
   /\b([A-Z]\w*)\s*\?\s+[A-Za-z_]/g,
+  /\bcatch\s*\(\s*([A-Z]\w*)\s*\)/g,
 ];
 
 describe('generateCsharp (plan 10a)', () => {
@@ -124,7 +126,7 @@ describe('generateCsharp (plan 10a)', () => {
   });
 
   it('never names the root namespace after a type or namespace the code uses by its simple name (QA 10a M-1/M-2)', () => {
-    for (const id of ['task', 'serilog', 'logging', 'environment', 'path', 'file', 'console', 'uri', 'user', 'test-context']) {
+    for (const id of ['task', 'serilog', 'logging', 'environment', 'path', 'file', 'console', 'uri', 'user', 'test-context', 'create-topics-exception', 'stopwatch']) {
       const name = csNameOf(id);
       expect(CS_RESERVED_NAMES.has(name), id).toBe(false);
       expect(name, id).toMatch(/Framework$/);
@@ -173,6 +175,81 @@ describe('generateCsharp (plan 10a)', () => {
     expect(tree.has('tests/CsDefaultsSingle.Api.Tests/Tests/Api/UsersApiTests.cs')).toBe(true);
     expect([...tree.keys()].filter((p) => p.endsWith('.cs') && !/^(src|tests)\//.test(p))).toEqual([]);
     expect(() => generateCsharp({ ...resolved, structure: 'modular' as 'multi' }, TEMPLATES, META)).toThrow(/single and multi/);
+  });
+});
+
+describe('Protocol Buffers items (plan 10c)', () => {
+  it('compiles every .proto file with Grpc.Tools: messages only without a service, the server base classes only next to the stub (R-C41)', () => {
+    const selection = combo('cs-grpc-protobuf-single');
+    const path = csLayoutOf(resolveCs(selection)).testsCsproj;
+    const csproj = (protocols: string[], includeExamples = true): string =>
+      text(gen({ ...selection, project: { ...selection.project, includeExamples }, choices: { ...selection.choices, protocols } }), path);
+    const both = csproj(['grpc', 'protobuf']);
+    expect(both).toContain('<Protobuf Include="Protos/users.proto" GrpcServices="Both" />');
+    expect(both).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="None" />');
+    expect(both).not.toMatch(/<None [^>]*\.proto"/);
+    expect(both).toContain('<PackageReference Include="Grpc.Tools" PrivateAssets="all" />');
+    expect(both).toContain('<PackageReference Include="Google.Protobuf" />');
+    expect(both).toContain('<PackageReference Include="Grpc.AspNetCore.Server" />');
+    const clientOnly = csproj(['grpc', 'protobuf'], false);
+    expect(clientOnly).toContain('<Protobuf Include="Protos/users.proto" GrpcServices="Client" />');
+    expect(clientOnly).not.toContain('Grpc.AspNetCore.Server');
+    expect(clientOnly).not.toContain('Microsoft.AspNetCore.App');
+    const messagesOnly = csproj(['protobuf']);
+    expect(messagesOnly).toContain('<Protobuf Include="Protos/order.proto" GrpcServices="None" />');
+    expect(messagesOnly).not.toContain('users.proto');
+    expect(csproj(['websocket'])).not.toContain('<Protobuf ');
+  });
+
+  it('lists the gRPC server package only when a project hosts the example stub server (R-C41)', () => {
+    const selection = combo('cs-api-protocols-no-examples-single');
+    expect(selection.choices['protocols']).toContain('grpc');
+    const tree = gen(selection);
+    expect(text(tree, 'Directory.Packages.props')).not.toContain('Grpc.AspNetCore.Server');
+    expect(text(tree, csLayoutOf(resolveCs(selection)).testsCsproj)).toContain('GrpcServices="Client"');
+    const multi = gen(combo('cs-protocols-all-mstest-multi'));
+    const owners = [...multi].filter(([p, f]) => p.endsWith('.csproj') && String(f.content).includes('Grpc.AspNetCore.Server')).map(([p]) => p);
+    expect(owners).toEqual(['src/CsProtocolsAllMstestMulti.Framework/CsProtocolsAllMstestMulti.Framework.csproj']);
+  });
+});
+
+describe('in-process servers (R-C37)', () => {
+  it('gives the project that hosts Kestrel the ASP.NET Core framework and drops the packages it already contains', () => {
+    const net10 = gen(combo('cs-defaults-single'));
+    const [net10Csproj] = [...net10].filter(([p]) => p.endsWith('.csproj')).map(([, f]) => String(f.content));
+    expect(net10Csproj).toContain('<FrameworkReference Include="Microsoft.AspNetCore.App" />');
+    const net11 = combo('cs-dotnet11-nunit-multi');
+    const tree = gen(net11);
+    const framework = csLayoutOf(resolveCs(net11)).projects[0]!;
+    const library = text(tree, framework.csproj);
+    expect(library).toContain('<FrameworkReference Include="Microsoft.AspNetCore.App" />');
+    const shared = new Set(ASPNETCORE_SHARED_PACKAGES.map((id) => id.toLowerCase()));
+    expect(packageReferences(library).filter((id) => shared.has(id.toLowerCase()))).toEqual([]);
+    expect(packageVersions(text(tree, 'Directory.Packages.props')).filter((p) => shared.has(p.id.toLowerCase()))).toEqual([]);
+    // The test projects declare it too, or their restore resolves the floor of a transitive dependency of a dropped package.
+    for (const project of csLayoutOf(resolveCs(net11)).projects.slice(1)) {
+      expect(text(tree, project.csproj), project.csproj).toContain('<FrameworkReference Include="Microsoft.AspNetCore.App" />');
+    }
+    const noServer = gen(combo('cs-no-examples-single'));
+    for (const [path, file] of noServer) if (path.endsWith('.csproj')) expect(String(file.content), path).not.toContain('FrameworkReference');
+  });
+});
+
+describe('option texts (QA 10c M-2)', () => {
+  it('names only C# files that a combo with the option and its examples generates', () => {
+    const missing: string[] = [];
+    const generated = new Map<Selection, string[]>();
+    const pathsOf = (s: Selection): string[] => generated.get(s) ?? generated.set(s, [...gen(s).keys()]).get(s)!;
+    for (const option of catalog.options) {
+      const named = new Set([option.details.en, option.details.uk].flatMap((t) => [...t.matchAll(/[\w./]*\w\.cs\b/g)].map((m) => m[0])));
+      if (named.size === 0) continue;
+      const paths = [...combos.values()]
+        .filter((s) => s.project.includeExamples !== false && (s.choices[option.step] ?? []).includes(option.id))
+        .flatMap(pathsOf);
+      if (paths.length === 0) missing.push(`${option.id}: no combo with the examples`);
+      for (const file of named) if (!paths.some((p) => p === file || p.endsWith(`/${file}`))) missing.push(`${option.id}: ${file}`);
+    }
+    expect(missing).toEqual([]);
   });
 });
 
@@ -248,6 +325,7 @@ describe('runner attributes (R-C30)', () => {
       smoke: '[Category("Smoke")]',
       smokeFilter: 'Category=Smoke',
       retries: 0,
+      contextProperty: '',
       category: 'Category',
       docker: '[Category("Docker")]',
       cloud: '[Category("Cloud")]',
@@ -523,6 +601,167 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     expect(teamcity).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
   });
 });
+describe('API clients and protocols with every runner and multi (plan 10c after 10b)', () => {
+  const NUNIT_API = /\[(Test|TestFixture|SetUp|TearDown|OneTimeSetUp|OneTimeTearDown|Category|AllureNUnit)\b|Assert\.(That|Ignore|Catch)\b|Is\.EqualTo|TestContext\.CurrentContext/;
+  const examples = (tree: FileTree): [string, string][] =>
+    textFiles(tree).filter(([path]) => /\/Tests\/(Api|Protocols)\/\w+Tests\.cs$|\/ResilienceTests\.cs$/.test(path));
+
+  it('keeps the protocol code, schemas and .proto files in the framework library and the protocol tests in Api.Tests', () => {
+    const selection = combo('cs-protocols-all-mstest-multi');
+    expect(selection.choices['api']).toEqual([]);
+    const layout = csLayoutOf(resolveCs(selection));
+    expect(layout.projects.map((p) => p.role)).toEqual(['framework', 'web', 'api']);
+    const tree = gen(selection);
+    const framework = 'src/CsProtocolsAllMstestMulti.Framework';
+    const api = 'tests/CsProtocolsAllMstestMulti.Api.Tests';
+    const library = text(tree, `${framework}/CsProtocolsAllMstestMulti.Framework.csproj`);
+    expect(library).toContain('<Protobuf Include="Protos/users.proto" GrpcServices="Both" />');
+    expect(library).toContain('<PackageReference Include="Grpc.Tools" PrivateAssets="all" />');
+    const apiProject = text(tree, `${api}/CsProtocolsAllMstestMulti.Api.Tests.csproj`);
+    expect(apiProject).not.toMatch(/<Protobuf |Grpc\.Tools/);
+    expect(tree.has(`${framework}/Protocols/GrpcStubServer.cs`)).toBe(true);
+    expect(tree.has(`${framework}/Schemas/user-created.avsc`)).toBe(true);
+    expect(tree.has(`${api}/Tests/Protocols/GrpcUsersTests.cs`)).toBe(true);
+    expect(tree.has('tests/CsProtocolsAllMstestMulti.Web.Tests/Tests/Web/WebSocketPageTests.cs')).toBe(true);
+    expect([...tree.keys()].filter((p) => p.includes('/Tests/Protocols/') && !p.startsWith(api))).toEqual([]);
+
+    const pageOnly = { ...selection, choices: { ...selection.choices, protocols: ['playwright-websocket'] } };
+    expect(csLayoutOf(resolveCs(pageOnly)).projects.map((p) => p.role)).toEqual(['framework', 'web']);
+  });
+
+  it('writes the API and protocol examples of xUnit v3 and MSTest without NUnit, and gives every call the test token (R-C40)', () => {
+    for (const name of ['cs-api-all-xunit-multi', 'cs-protocols-all-xunit-single', 'cs-api-all-mstest-single', 'cs-protocols-all-mstest-multi']) {
+      const files = examples(gen(combo(name)));
+      expect(files.length, name).toBeGreaterThan(5);
+      for (const [path, code] of files) {
+        expect(code, path).not.toMatch(NUNIT_API);
+        expect(code, path).toMatch(name.includes('xunit') ? /\[(Fact|RetryFact\(\d+\))\]/ : /\[TestMethod\]/);
+      }
+    }
+    const tokens: [string, string, string][] = [
+      ['cs-protocols-all-xunit-single', 'tests/CsProtocolsAllXunitSingle.Tests', 'TestContext.Current.CancellationToken'],
+      ['cs-protocols-all-single', 'tests/CsProtocolsAllSingle.Tests', 'TestContext.CurrentContext.CancellationToken'],
+      ['cs-protocols-all-mstest-multi', 'tests/CsProtocolsAllMstestMulti.Api.Tests', 'TestContext.CancellationToken'],
+    ];
+    for (const [name, dir, token] of tokens) {
+      const tree = gen(combo(name));
+      for (const file of ['GraphQlTests', 'WebSocketTests', 'KafkaMessageTests', 'StubHttpServerTests']) {
+        const code = text(tree, `${dir}/Tests/Protocols/${file}.cs`);
+        expect(code, `${name}: ${file}`).toContain(token);
+        expect(code, `${name}: ${file}`).not.toContain('CancellationToken.None');
+      }
+      const mstest = name.includes('mstest');
+      expect(text(tree, `${dir}/Tests/Protocols/GraphQlTests.cs`).includes('public TestContext TestContext { get; set; }'), name).toBe(mstest);
+    }
+  });
+
+  it('adds the Playwright package of the chosen runner for the page WebSocket tests', () => {
+    const base = combo('cs-playwright-websocket-single');
+    const adapters = (runner: string): string[] =>
+      packageVersions(text(gen({ ...base, choices: { ...base.choices, runner: [runner] } }), 'Directory.Packages.props'))
+        .map((p) => p.id)
+        .filter((id) => id.startsWith('Microsoft.Playwright.'));
+    expect(adapters('nunit')).toEqual(['Microsoft.Playwright.NUnit']);
+    expect(adapters('xunit-v3')).toEqual(['Microsoft.Playwright.Xunit.v3']);
+    expect(adapters('mstest')).toEqual(['Microsoft.Playwright.MSTest.v4']);
+  });
+
+  it('reports the errors of the cancellation callbacks on a pool thread, never before Kestrel was told to stop (R-C57, R-C58)', () => {
+    const server = text(gen(combo('cs-protocols-all-single')), 'tests/CsProtocolsAllSingle.Tests/Protocols/StubHttpServer.cs');
+    const teardown = server.slice(server.indexOf('private async Task TearDownAsync('), server.indexOf('private void ReportCallbackErrors('));
+    const report = /_ = cancelling\.ContinueWith\(\s*task => ReportCallbackErrors\(task\.Exception!\),\s*CancellationToken\.None,\s*TaskContinuationOptions\.OnlyOnFaulted,\s*TaskScheduler\.Default\);/;
+    expect(teardown).toMatch(report);
+    expect(server).not.toContain('TaskContinuationOptions.ExecuteSynchronously');
+    expect(teardown.split('ReportCallbackErrors(').length - 1).toBe(1);
+    expect(teardown).not.toContain('onCancellationCallbackError(');
+    const order = ['shutdown.CancelAsync()', 'cancelling.ContinueWith(', 'app.StopAsync(', 'cancelling.WaitAsync('].map((step) => teardown.indexOf(step));
+    expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]!)), String(order)).toBe(true);
+  });
+});
+describe('review of the 10c and 10h integration (R-C59..R-C61)', () => {
+  const byPath = (tree: FileTree, end: string): string => {
+    const hits = textFiles(tree).filter(([path]) => path.endsWith(end));
+    if (hits.length !== 1) throw new Error(`${hits.length} files end with ${end}`);
+    return hits[0]![1];
+  };
+
+  it('pact: .runsettings turns the usage statistics of Pact off for the test process (R-C59)', () => {
+    const variable = /<RunConfiguration>\s*(?:<!--[^>]*-->\s*)?<EnvironmentVariables>\s*<PACT_DO_NOT_TRACK>true<\/PACT_DO_NOT_TRACK>/;
+    for (const [name, selection] of combos) {
+      const tree = gen(selection);
+      const settings = textFiles(tree).filter(([path]) => path.endsWith('.runsettings'));
+      expect(settings.length, name).toBeGreaterThan(0);
+      const pact = (selection.choices['api'] ?? []).includes('pact');
+      for (const [path, content] of settings) expect(variable.test(content), `${name}: ${path}`).toBe(pact);
+      expect(text(tree, 'README.md').includes('PACT_DO_NOT_TRACK'), name).toBe(pact);
+    }
+  });
+
+  it('brokers: .env.example lists the variables, and .env is loaded before they are read (R-C60)', () => {
+    const base = combo('cs-protocols-all-single');
+    const withEnv = gen({ ...base, choices: { ...base.choices, config: ['dotnetenv'] } });
+    const example = text(withEnv, '.env.example');
+    for (const name of ['KAFKA_BOOTSTRAP_SERVERS', 'RABBITMQ_URI', 'RABBITMQ_ALLOW_PLAINTEXT']) expect(example).toContain(`\n# ${name}=\n`);
+    const without = gen({ ...base, choices: { ...base.choices, config: ['ms-configuration'] } });
+    for (const file of ['/KafkaSettings.cs', '/RabbitMqSettings.cs']) {
+      const source = byPath(withEnv, file);
+      const load = source.indexOf('_ = TestSettings.Current;');
+      expect(load, file).toBeGreaterThan(0);
+      expect(source.indexOf('Environment.GetEnvironmentVariable('), file).toBeGreaterThan(load);
+      expect(byPath(without, file), file).not.toContain('TestSettings');
+    }
+  });
+
+  it('rabbitmq: an unencrypted address of another host needs RABBITMQ_ALLOW_PLAINTEXT=1, and no error shows the address (R-C61)', () => {
+    const source = byPath(gen(combo('cs-rabbitmq-websocket-single')), '/RabbitMqSettings.cs');
+    expect(source).toContain('uri.Scheme == "amqp" && !uri.IsLoopback && !allowPlaintext');
+    const errors = [...source.matchAll(/new ArgumentException\(([\s\S]*?)\);/g)].map((m) => m[1]!);
+    expect(errors).toHaveLength(2);
+    for (const error of errors) expect(error).not.toMatch(/\{(?:value|uri)\b/);
+  });
+});
+
+describe('end-to-end example (R-C62)', () => {
+  it('is generated only with a client it can call, for every API option next to every browser library', () => {
+    const base = combo('cs-httpclient-polly-single');
+    const apis = catalog.options.filter((o) => o.step === 'api').map((o) => o.id);
+    expect(apis).toContain('httpclient');
+    const withTest: string[] = [];
+    for (const web of ['playwright', 'selenium']) {
+      for (const api of apis) {
+        if (web === 'selenium' && api === 'playwright-api') continue;
+        const files = textFiles(gen({ ...base, choices: { ...base.choices, web: [web], api: [api] } }));
+        const test = files.find(([path]) => path.endsWith('/NewUserTests.cs'));
+        if (test === undefined) continue;
+        withTest.push(`${web}+${api}`);
+        const clients = [...test[1].matchAll(/\b\w*UsersClient\b/g)].map((m) => m[0]);
+        expect(clients.length, `${web}+${api}`).toBeGreaterThan(0);
+        for (const client of clients) expect(files.some(([path]) => path.endsWith(`/${client}.cs`)), `${web}+${api}: ${client}`).toBe(true);
+      }
+    }
+    expect(withTest.sort()).toEqual(['playwright+playwright-api', 'playwright+restsharp', 'selenium+restsharp']);
+  });
+});
+
+describe('README and AGENTS.md name only what is generated (review N-6, N-7)', () => {
+  it('names Api/ and Support/LogMessages.cs exactly when the project has them', () => {
+    const base = combo('cs-httpclient-polly-single');
+    const apis = [[], ...catalog.options.filter((o) => o.step === 'api' && o.id !== 'playwright-api').map((o) => [o.id]), ['playwright-api']];
+    for (const api of apis) {
+      for (const includeExamples of [true, false]) {
+        const choices = { ...base.choices, web: api[0] === 'playwright-api' ? ['playwright'] : [], api, patterns: ['adr', 'agents-md'] };
+        const tree = gen({ ...base, project: { ...base.project, includeExamples }, choices });
+        const name = `${api.join()}, examples ${includeExamples}`;
+        const paths = [...tree.keys()];
+        const hasApi = paths.some((path) => /\/Api\/[^/]+\.cs$/.test(path) && !path.includes('/Tests/'));
+        expect(/^ +Api\/ /m.test(text(tree, 'README.md')), `README: ${name}`).toBe(hasApi);
+        expect(text(tree, 'AGENTS.md').includes('/Api/`: API clients'), `AGENTS.md: ${name}`).toBe(hasApi);
+        expect(text(tree, 'README.md').includes('Support/LogMessages.cs'), `LogMessages: ${name}`).toBe(paths.some((path) => path.endsWith('/LogMessages.cs')));
+      }
+    }
+  });
+});
+
 describe('infrastructure (plan 10h)', () => {
   const infraCombos = (): [string, Selection][] => [...combos].filter(([name]) => name.startsWith('cs-infra-'));
 

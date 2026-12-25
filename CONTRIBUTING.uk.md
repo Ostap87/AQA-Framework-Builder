@@ -409,7 +409,7 @@ Bitbucket і CircleCI, артефакт `latest_logs/` із SeleniumBase). Harne
 `"expect.a11y": true` і падає, якщо запуск не виконав жодного тесту. Combos: `py-selenium-axe-single`,
 `py-seleniumbase-axe-poetry-multi`.
 
-**C#, плани 10a і 10b.** Опція `catalog/csharp/` має `artifacts: []` і перелічує свої NuGet-пакети в `nuget: [{ id,
+**C#, плани 10a–10c.** Опція `catalog/csharp/` має `artifacts: []` і перелічує свої NuGet-пакети в `nuget: [{ id,
 version }]` свого варіанта, з точними id NuGet; `fb validate` відхиляє id зі списку заборонених у
 `packages/engine/src/nuget.ts` (наприклад, FluentAssertions, Moq чи метапакет MSTest), а генератор відхиляє пакет
 спільного фреймворку .NET і дві версії одного id. Генератор (`packages/generator/src/csharp/`) будує в коді `global.json`,
@@ -417,11 +417,15 @@ version }]` свого варіанта, з точними id NuGet; `fb validat
 `.csproj` і `.slnx`; решта береться з `templates/csharp/<folder>/`. Згенерований код має збиратися з `-warnaserror` і
 проходити `dotnet format --verify-no-changes`: harness запускає обидва для кожної комбінації `cs-*`, потім аудит ліцензій
 NuGet (`harness/nuget-licence-audit.mjs`: SPDX-вирази з дозволеного списку, файл ліцензії лише з SHA-256 відомого тексту
-в `LICENCE_FILES`, URL ліцензії лише якщо `LICENCE_URLS` містить його для цієї версії пакета і, коли пакет постачає текст, з його SHA-256), smoke-запуск (`Category=Smoke`, з MSTest `TestCategory=Smoke`) і повний запуск,
+в `LICENCE_FILES`, URL ліцензії лише якщо `LICENCE_URLS` містить його для цієї версії пакета і, коли пакет постачає
+текст, з його SHA-256, нативні бінарні файли лише такі, як перелічено в `NATIVE_FILES`), smoke-запуск
+(`Category=Smoke`, з MSTest `TestCategory=Smoke`) і повний запуск,
 лічені з JUnit XML. Новому пакету з файлом ліцензії потрібен його хеш там, після перевірки тексту. План 10b додає
 структуру `multi` (аудит ліцензій для кожного тестового проєкту, результати Allure сумуються), xUnit.net v3, MSTest,
 Selenium, .NET 11 (комбінаціям `cs-dotnet11-*` і `cs-selenium-mstest-single` потрібен SDK .NET 11) та інші CI- і
-VCS-хости; `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
+VCS-хости; план 10c — API-клієнти, протоколи і Polly (з `multi` їхні клієнти, хелпери, схеми і `.proto`-файли лежать у
+бібліотеці фреймворку, тести — у тестових проєктах; їхні приклади беруть атрибути з `runner-attrs.ts` і
+працюють з кожним раннером). `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
 відмовляють для C# до плану 10i (NuGet). Локально запускайте комбінації з SDK .NET 10 і 11 (`dotnet` у PATH або
 `HARNESS_DOTNET`) і встановленим браузером (`PW_CHANNEL=msedge`; ніколи `playwright install`); запуски у Firefox і WebKit
 потребують CI або `HARNESS_PLAYWRIGHT_INSTALL=1`. `generate-csharp.test.ts`, `csharp-combo.test.ts` і

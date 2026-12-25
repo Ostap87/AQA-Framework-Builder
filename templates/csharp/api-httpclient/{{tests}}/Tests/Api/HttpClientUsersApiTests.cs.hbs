@@ -1,0 +1,166 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.Http.Json;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+using {{cs.name}}.DemoSut;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>API tests of the users endpoints through HttpClient and the <see cref="HttpUsersClient"/> typed client.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class HttpClientUsersApiTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public async Task GetsAnExistingUserWithHttpClient()
+    {
+        using var response = await ApiServices.Get<HttpUsersClient>().GetUserAsync(1{{{cs.ctArg}}});
+        var user = await response.Content.ReadFromJsonAsync<User>({{{cs.ctOnlyArg}}});
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
+        user.Should().NotBeNull();
+        user!.Username.Should().Be("demo-user");
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("demo-user", user?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.AreEqual("demo-user", user?.Username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/json"));
+            Assert.That(user?.Username, Is.EqualTo("demo-user"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task CreatesAUserWithHttpClient()
+    {
+        var user = new UserBuilder().Build();
+
+        using var response = await ApiServices.Get<HttpUsersClient>().CreateUserAsync(user{{{cs.ctArg}}});
+        var created = await response.Content.ReadFromJsonAsync<User>({{{cs.ctOnlyArg}}});
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location.Should().NotBeNull();
+        created.Should().NotBeNull();
+        created!.Id.Should().BePositive();
+        created.Username.Should().Be(user.Username);
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.NotNull(response.Headers.Location);
+        Assert.True(created?.Id > 0, "the new user gets a positive id");
+        Assert.Equal(user.Username, created?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+        Assert.IsNotNull(response.Headers.Location);
+        Assert.IsTrue(created?.Id > 0, "the new user gets a positive id");
+        Assert.AreEqual(user.Username, created?.Username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(response.Headers.Location, Is.Not.Null);
+            Assert.That(created?.Id, Is.Positive);
+            Assert.That(created?.Username, Is.EqualTo(user.Username));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task UnknownUserIsNotFoundWithTheNamedClient()
+    {
+        using var response = await ApiServices.CreateClient().GetAsync(new Uri("api/users/404", UriKind.Relative){{{cs.ctArg}}});
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+{{else}}
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ACookieOfOneRequestIsNotSentWithTheNext()
+    {
+        // The factory pools the message handlers, so a cookie jar would carry a session from one test to another, and
+        // ApiServices.AddTestHandlers turns cookies off. The check needs routes only the demo application has, so it
+        // runs against a private demo server, whatever TEST_BASEURL points at, with a client registered the same way.
+        using var demo = new DemoServer();
+        var services = new ServiceCollection();
+        services.AddHttpClient("cookies", client => client.BaseAddress = new Uri($"{demo.Url}/")).AddTestHandlers();
+        using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+
+        using var setCookie = await factory.CreateClient("cookies").GetAsync(new Uri("api/cookies/set", UriKind.Relative){{{cs.ctArg}}});
+        var setCookieHeader = setCookie.Headers.TryGetValues("Set-Cookie", out var values) ? string.Join("; ", values) : string.Empty;
+        using var response = await factory.CreateClient("cookies").GetAsync(new Uri("api/cookies", UriKind.Relative){{{cs.ctArg}}});
+        var echo = await response.Content.ReadFromJsonAsync<CookieEcho>({{{cs.ctOnlyArg}}});
+
+{{#if has.awesomeAssertions}}
+        setCookie.StatusCode.Should().Be(HttpStatusCode.OK);
+        setCookieHeader.Should().Contain("demo-session=", "the first answer sets the cookie");
+        echo.Should().NotBeNull();
+        echo!.Cookie.Should().BeEmpty("the next request does not send it back");
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.OK, setCookie.StatusCode);
+        Assert.Contains("demo-session=", setCookieHeader, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, echo?.Cookie);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.OK, setCookie.StatusCode);
+        Assert.Contains("demo-session=", setCookieHeader, "the first answer sets the cookie");
+        Assert.AreEqual(string.Empty, echo?.Cookie, "the next request does not send it back");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(setCookie.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(setCookieHeader, Does.Contain("demo-session="), "the first answer sets the cookie");
+            Assert.That(echo?.Cookie, Is.Empty, "the next request does not send it back");
+        }
+{{/if}}
+    }
+    /// <summary>The answer of GET /api/cookies of the demo application: the Cookie header it received.</summary>
+    private sealed record CookieEcho(string Cookie);
+}
+{{/if}}

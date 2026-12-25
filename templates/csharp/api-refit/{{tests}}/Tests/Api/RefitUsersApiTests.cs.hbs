@@ -1,0 +1,123 @@
+{{#if project.includeExamples}}
+using System.Net;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>API tests of the users endpoints through the Refit interface <see cref="IUsersApi"/>.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class RefitUsersApiTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public async Task GetsAnExistingUserWithRefit()
+    {
+        using var response = await ApiServices.Get<IUsersApi>().GetUserAsync(1{{{cs.ctArg}}});
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Should().NotBeNull();
+        response.Content!.Username.Should().Be("demo-user");
+        response.Content.Email.Should().Be("demo-user@example.com");
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("demo-user", response.Content?.Username);
+        Assert.Equal("demo-user@example.com", response.Content?.Email);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual("demo-user", response.Content?.Username);
+        Assert.AreEqual("demo-user@example.com", response.Content?.Email);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(response.Content?.Username, Is.EqualTo("demo-user"));
+            Assert.That(response.Content?.Email, Is.EqualTo("demo-user@example.com"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task CreatesAUserWithRefit()
+    {
+        var user = new UserBuilder().Build();
+
+        using var response = await ApiServices.Get<IUsersApi>().CreateUserAsync(user{{{cs.ctArg}}});
+
+{{#if has.awesomeAssertions}}
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Content.Should().NotBeNull();
+        response.Content!.Id.Should().BePositive();
+        response.Content.Username.Should().Be(user.Username);
+{{else if cs.xunit}}
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.True(response.Content?.Id > 0, "the new user gets a positive id");
+        Assert.Equal(user.Username, response.Content?.Username);
+{{else if cs.mstest}}
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+        Assert.IsTrue(response.Content?.Id > 0, "the new user gets a positive id");
+        Assert.AreEqual(user.Username, response.Content?.Username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(response.Content?.Id, Is.Positive);
+            Assert.That(response.Content?.Username, Is.EqualTo(user.Username));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task UnknownUserIsAnUnsuccessfulResponseWithRefit()
+    {
+        using var response = await ApiServices.Get<IUsersApi>().GetUserAsync(404{{{cs.ctArg}}});
+
+{{#if has.awesomeAssertions}}
+        response.IsSuccessStatusCode.Should().BeFalse();
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        response.Error.Should().NotBeNull();
+{{else if cs.xunit}}
+        Assert.False(response.IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.NotNull(response.Error);
+{{else if cs.mstest}}
+        Assert.IsFalse(response.IsSuccessStatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.IsNotNull(response.Error);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.IsSuccessStatusCode, Is.False);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(response.Error, Is.Not.Null);
+        }
+{{/if}}
+    }
+}
+{{/if}}
