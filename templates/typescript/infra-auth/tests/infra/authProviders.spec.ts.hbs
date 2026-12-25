@@ -4,7 +4,7 @@
 {{else}}
 import { expect, test } from '@playwright/test';
 {{/if}}
-import { AUTH_PROVIDERS, authSettings } from '{{importOf "src/auth/authProviders.ts"}}';
+import { AUTH_PROVIDERS, authClient, authSettings } from '{{importOf "src/auth/authProviders.ts"}}';
 
 // The provider presets of the project: the selected identity providers, and AUTH_PROVIDER checked by name.
 test.describe('Identity provider settings', () => {
@@ -30,6 +30,12 @@ test.describe('Identity provider settings', () => {
       .map((preset) => preset.issuer.replaceAll(/<[^>]+>/g, 'example'))
       .filter((issuer) => issuer !== '');
     for (const issuer of issuers) expect(() => new URL(issuer)).not.toThrow();
+  });
+
+  test('the tests of a worker share one client per provider, and its token', { tag: '@smoke' }, () => {
+    const [name] = Object.keys(AUTH_PROVIDERS);
+
+    expect(authClient(name)).toBe(authClient(name));
   });
 
   test('an unknown AUTH_PROVIDER is rejected with the known names', { tag: '@smoke' }, () => {
