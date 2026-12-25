@@ -17,8 +17,8 @@ entries:
         uk: "Контейнер: користувач — `pwuser` в образі Playwright і `tests` в образі Temurin; образ Selenium уже мав `seluser`. Якщо ви підключаєте папку звітів на хості Linux, запускайте контейнер від свого користувача: команди є в README, також для Podman і для результатів Allure багатомодульного проєкту."
       - en: Docker Compose now also passes, where the project reads them, `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION`, `QASE_*`, `RP_LAUNCH`, `UI_ENGINE`, `QAT_*`, `DB_MIGRATE`, `TIMEOUT_SECONDS`, `API_*_TIMEOUT_SECONDS`, `PLAYWRIGHT_TRACE`, `PLAYWRIGHT_VIDEO`, `VAULT_MOUNT`, `VAULT_NAMESPACE` and `AWS_SECRETS_ENDPOINT`.
         uk: Docker Compose тепер передає також, якщо проєкт їх читає, `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION`, `QASE_*`, `RP_LAUNCH`, `UI_ENGINE`, `QAT_*`, `DB_MIGRATE`, `TIMEOUT_SECONDS`, `API_*_TIMEOUT_SECONDS`, `PLAYWRIGHT_TRACE`, `PLAYWRIGHT_VIDEO`, `VAULT_MOUNT`, `VAULT_NAMESPACE` і `AWS_SECRETS_ENDPOINT`.
-      - en: A project with PMD and `AuthClient`, Vault, AWS Secrets Manager or a remote Selenium browser passes its own `verify` again. Only generated files change; no versions change.
-        uk: Проєкт із PMD і `AuthClient`, Vault, AWS Secrets Manager або віддаленим браузером Selenium знову проходить власний `verify`. Змінюються лише згенеровані файли; версії не змінилися.
+      - en: A project with PMD and `AuthClient`, Vault, AWS Secrets Manager or a remote Selenium browser passes its own `verify` again. The README of a Karate project names more limits of the credential mask. Only generated files change; no versions change.
+        uk: Проєкт із PMD і `AuthClient`, Vault, AWS Secrets Manager або віддаленим браузером Selenium знову проходить власний `verify`. README проєкту з Karate називає більше меж маскування облікових даних. Змінюються лише згенеровані файли; версії не змінилися.
     changes:
       options:
         changed:
@@ -33,6 +33,9 @@ entries:
             output: true
           - id: aws-secrets-manager
             name: AWS Secrets Manager
+            output: true
+          - id: browserstack-web
+            name: BrowserStack Automate
             output: true
           - id: docker
             name: Docker (Dockerfile + Compose)
@@ -61,11 +64,20 @@ entries:
           - id: podman
             name: Podman
             output: true
+          - id: sauce-labs-web
+            name: Sauce Labs
+            output: true
           - id: selenide
             name: Selenide
             output: true
           - id: selenium
             name: Selenium WebDriver 4
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
             output: true
   - catalogVersion: 2026.12.34
     date: 2026-12-25

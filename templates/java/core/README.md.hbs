@@ -797,7 +797,7 @@ The tests run as an unprivileged user ({{#if (or has.selenium has.selenide has.s
 ```
 {{#unless (or has.selenium has.selenide has.serenity)}}
 
-Or mount a report folder{{#if root.children.length}}, one for each tests module{{#if has.allure}} and one for the Allure results{{/if}}{{/if}}. On a Linux host the folder belongs to you, so run the container as your user{{#if has.podman}}: `podman run` maps it with `--userns=keep-id`, which `compose run` does not have. It reads neither `.env` nor your shell: pass each variable with `-e NAME`, and add `--network` to reach the services below by name. With SELinux (Fedora, RHEL) add `:Z` to the end of the `-v` value. Create the folder first:{{else}} (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:{{/if}}
+Or mount a report folder{{#if root.children.length}}, one for each tests module{{#if has.allure}} and one for the Allure results{{/if}}{{/if}}. On a Linux host the folder belongs to you, so run the container as your user{{#if has.podman}}: `podman run` maps it with `--userns=keep-id`, which `compose run` does not have. It reads neither `.env` nor your shell: pass each variable with `-e NAME`, and add `--network` to reach the services below by name. With SELinux (Fedora, RHEL) add `:Z` to the end of each `-v` value. Create the folder first:{{else}} (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:{{/if}}
 
 ```bash
 mkdir -p container-target{{#if (and root.children.length has.allure)}} container-allure{{/if}}
