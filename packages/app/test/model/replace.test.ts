@@ -21,6 +21,11 @@ const catalog: Catalog = {
     tool('two', [conflicts('one')]),
     tool('three', [conflicts('one'), requires('runner', 'testng')]),
     tool('needy', [requires('reports', 'one', 'two')]),
+    // Only `four` says that it does not go with `one` and `two`; both sides are not always declared.
+    tool('four', [conflicts('one', 'two')]),
+    tool('broken', [requires('runner', 'testng')]),
+    { ...tool('other-step', [conflicts('two')]), step: 'assertions' },
+    { ...tool('was-broken', [conflicts('one')]), step: 'assertions' },
   ],
 };
 const select = (...reports: string[]): Selection => {
@@ -35,6 +40,20 @@ describe('replacementFor', () => {
 
   it('also takes out what only works with a replaced option', () => {
     expect(replacementFor(catalog, select('one', 'one-addon'), 'two')).toEqual(['one', 'one-addon']);
+  });
+
+  it('also takes out an option that itself does not go with the new one, unavailable before or not', () => {
+    expect(replacementFor(catalog, select('one', 'four'), 'two')).toEqual(['one', 'four']);
+  });
+
+  it('leaves an option alone whose problem is another one', () => {
+    expect(replacementFor(catalog, select('one', 'broken'), 'two')).toEqual(['one']);
+  });
+
+  it('offers nothing when the replacement would break a choice of another step, even if it repairs one', () => {
+    const { choices, ...rest } = select('one');
+    const selection = { ...rest, choices: { ...choices, assertions: ['other-step', 'was-broken'] } };
+    expect(replacementFor(catalog, selection, 'two')).toBeNull();
   });
 
   it('offers nothing when the option would still be unavailable, is available, or needs an addition instead', () => {

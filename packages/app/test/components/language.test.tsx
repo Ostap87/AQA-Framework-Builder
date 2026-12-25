@@ -52,6 +52,18 @@ describe('language picker (plan 7a)', () => {
     onlyTypeScriptIds(stored().selection);
   });
 
+  it('another choice while the question is open: the new question takes the focus, the current language closes it', async () => {
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    await user.click(languageButton('Python'));
+    await user.click(languageButton('TypeScript'));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Switch to TypeScript' }));
+    await user.click(languageButton('Java'));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(languageButton('Java').getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('asks before switching a changed selection; Cancel keeps Java, Switch loads TypeScript, switching back restores Java', async () => {
     const user = userEvent.setup();
     render(<App today={FIXTURE_TODAY} />);

@@ -243,7 +243,9 @@ describe('start over (R-U205)', () => {
     await user.click(screen.getByRole('button', { name: 'Start over' }));
     expect(stored().selection).toEqual(initialState(rich).selection);
     expect(stored().stepIndex).toBe(0);
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Java version' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Java version' })).toBeTruthy();
+    // Not on the heading, which is off the screen while the notice is shown.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start over' }));
     expect(notice().textContent).toContain('You started over');
     unmount();
     renderWizard({ catalog: rich });

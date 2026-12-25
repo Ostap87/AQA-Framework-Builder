@@ -432,12 +432,12 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
     const replaced = replacedState();
     const same = selectionKey(replaced.state.selection) === selectionKey(fresh.selection);
     if (!same) updateUndo((records) => keepStartedOver(records, replaced, fresh.selection, entryOf));
-    headingRef.current?.focus();
+    // The focus stays on the button, next to the notice: the heading of the first step is far below both.
+    shownStep.current = 0;
     setPendingLanguage(null);
     dispatch({ type: 'replaceState', state: fresh });
     setNotice({ lead: same ? 'startOver.nothing' : 'startOver.done' });
-    // The heading has the focus, but the panels above it would leave the confirmation off the screen.
-    requestAnimationFrame(() => document.querySelector('.notice-region')?.scrollIntoView?.({ block: 'start' }));
+    requestAnimationFrame(() => document.querySelector('.notice-region')?.scrollIntoView?.({ block: 'nearest' }));
   };
   /** A click on a bar that shows another tab's old stack only refreshes the bar. */
   const isStaleClick = (): boolean => {
@@ -571,8 +571,8 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   };
   /** The picker's choice: asks first when the current selection differs from its language's defaults. */
   const chooseLanguage = (next: Language) => {
-    if (next === language) return;
-    if (differsFromDefaults(catalog, selection)) setPendingLanguage(next);
+    if (next === language) setPendingLanguage(null);
+    else if (differsFromDefaults(catalog, selection)) setPendingLanguage(next);
     else applyLanguage(next);
   };
   const pendingCatalog = pendingLanguage === null ? undefined : catalogs.find((c) => c.language === pendingLanguage);
@@ -617,6 +617,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
         >
           {pendingCatalog !== undefined && (
             <LanguageConfirm
+              key={pendingCatalog.language}
               current={catalog}
               target={pendingCatalog}
               onConfirm={() => applyLanguage(pendingCatalog.language)}
