@@ -169,7 +169,9 @@ test('TypeScript (plan 7i1b): a domain preset pre-selects its options, the READM
   await openApp(page);
   await picker(page).getByText('TypeScript', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
-  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client).');
+  await expect(page.getByRole('status').first()).toContainText(
+    'Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client), axe-core for Playwright, ZAP (dynamic security scan), Dependency audit (package manager and OSV-Scanner).',
+  );
   await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
   await navButton(page, 'Project').click();
   const uiBytes = await downloadBytes(await download(page, buildButton(page)));

@@ -32,6 +32,13 @@ recommends:
     reason:
       en: Feeds, bets and settlements flow through Kafka topics.
       uk: Потоки даних, ставки й розрахунки проходять через топіки Kafka.
+  - option: k6
+    reason:
+      en: Traffic spikes at kick-off and at goals must not break bet placement.
+      uk: Піки трафіку на початку матчу й після голів не мають ламати приймання ставок.
+    unlessSelected:
+      - gatling-js
+      - artillery
   - option: playwright-request
     reason:
       en: Accounts, wallets and bet history are HTTP APIs.
