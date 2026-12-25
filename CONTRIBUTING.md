@@ -225,10 +225,12 @@ commit) and setup-python, and the Python minors on endoflife.date, are report-on
 
 **The bot's jobs (plan 9i, security review RN3-1).** The job `freshness` of the workflow fetches, bumps and runs
 the gates with `contents: read` and a checkout without stored credentials. Before any gate runs the bumped packages,
-it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 1 day) and the
+it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 7 days) and the
 reports, and reports the SHA-256 of each as a job output. It saves no cache by configuration: Gradle and uv are
 restore-only, Maven and npm are not cached (code a gate runs can still write the Actions cache on purpose; that is a
-tracked follow-up). The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
+tracked follow-up). After a version bump the job `harness` (`contents: read`, the same rules for credentials and
+caches) checks the patch's hash, applies it and runs the combos in up to three shards (`harness/freshness-shards.mjs`);
+a failed shard turns the run red and the pull request into a draft. The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
 create-pull-request gets the job token) runs only when the catalogs changed. It checks both hashes and that the
 artifacts hold only the expected files. It also checks that the patch only creates, changes or deletes regular
 `.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, with no path segment
@@ -237,7 +239,7 @@ the pull request. The job `status-issue` (`issues: write`) checks the reports' h
 them. Neither runs a repository script or installs a package. The hashes bind these jobs to what `freshness` had
 before its gates; the security boundary is the allowlist plus your review of the pull request. A new catalog file of
 another type fails `publish`: widen the allowlist in the workflow first. Change a step that runs repository code only
-in `freshness`, and pass its results to the other jobs through job outputs used in `env`, never interpolated into a
+in `freshness` or `harness`, and pass its results to the other jobs through job outputs used in `env`, never interpolated into a
 script.
 
 **Python: the build-time estimate (plan 9i).** Run the `py-*` combos with `HARNESS_PYTHON_PACKAGE_MANAGER=uv`, and a

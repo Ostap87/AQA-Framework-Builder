@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -28,7 +29,8 @@ describe('publishing the wizard to GitHub Pages', () => {
   type PagesJob = Job & {
     needs?: string[];
     environment?: { name: string };
-    concurrency?: { group: string; 'cancel-in-progress': boolean };
+    concurrency?: { group: string; 'cancel-in-progress': boolean; queue?: string };
+    outputs?: Record<string, string>;
     steps: { id?: string; name?: string; if?: string; uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, string> }[];
   };
   const ci = workflow('ci.yml');
@@ -67,6 +69,12 @@ describe('publishing the wizard to GitHub Pages', () => {
     expect(upload).toBeGreaterThan(e2e);
     expect(steps[upload]?.if).toBe(onMain);
     expect(steps[upload]?.with?.['path']).toBe('packages/app/dist');
+    // "Re-run all jobs" uploads again: deploy-pages refuses two artifacts of one name, so each attempt has its own, and
+    // "Re-run failed jobs" deploys the one of the attempt that ran the app job.
+    expect(steps[upload]?.with?.['name']).toBe('github-pages-${{ github.run_attempt }}');
+    expect((ci.jobs['app'] as PagesJob).outputs).toEqual({ 'pages-artifact': 'github-pages-${{ github.run_attempt }}' });
+    const deploy = pages.steps.find((s) => s.uses?.startsWith('actions/deploy-pages@'));
+    expect(deploy?.with).toEqual({ artifact_name: '${{ needs.app.outputs.pages-artifact }}' });
     // The E2E server builds that folder with the base path of the published site.
     const config = readFileSync(new URL('../playwright.config.ts', import.meta.url), 'utf8');
     expect(config).toContain("const BASE_PATH = '/AQA-Framework-Builder/';");
@@ -76,7 +84,9 @@ describe('publishing the wizard to GitHub Pages', () => {
   });
 
   it('deploys one commit at a time, and never an older commit over a newer one', () => {
-    expect(pages.concurrency).toEqual({ group: 'pages', 'cancel-in-progress': false });
+    // `queue: max`: by default a job that joins the group cancels the one that waits, so a stale commit could drop the
+    // newest one and then skip itself, and nobody would publish.
+    expect(pages.concurrency).toEqual({ group: 'pages', 'cancel-in-progress': false, queue: 'max' });
     const tip = pages.steps.findIndex((s) => s.id === 'tip');
     const deploy = pages.steps.findIndex((s) => s.uses?.startsWith('actions/deploy-pages@'));
     expect(tip).toBeGreaterThanOrEqual(0);
@@ -406,6 +416,43 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     expect(apply).toBeLessThan(index(harness.steps, (s) => s.run === 'npm ci'));
   });
 
+  it('applies the patch in the harness job only when its hash is right', () => {
+    const gitBash = `${process.env['ProgramFiles'] ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe`;
+    const bash = process.platform === 'win32' ? gitBash : 'bash';
+    if (process.platform === 'win32' && !existsSync(bash)) return;
+    const script = harness.steps.find((s) => s.run?.includes('git apply "$patch"'))!.run!;
+    const dir = mkdtempSync(join(tmpdir(), 'fb-patch-'));
+    try {
+      const patch = 'diff --git a/a.yaml b/a.yaml\n--- a/a.yaml\n+++ b/a.yaml\n@@ -1 +1 @@\n-old\n+new\n';
+      const target = join(dir, 'a.yaml');
+      writeFileSync(target, 'old\n');
+      mkdirSync(join(dir, 'catalog-patch'));
+      writeFileSync(join(dir, 'catalog-patch', 'catalog.patch'), patch);
+      expect(spawnSync('git', ['init', '-q'], { cwd: dir }).status).toBe(0);
+      const run = (sha256: string) =>
+        spawnSync(bash, ['-e', '-c', script], {
+          cwd: dir,
+          env: { ...process.env, RUNNER_TEMP: dir.replaceAll('\\', '/'), PATCH_SHA256: sha256 },
+          encoding: 'utf8',
+        }).status;
+      expect(run('0'.repeat(64))).toBe(1);
+      expect(run('')).toBe(1);
+      expect(readFileSync(target, 'utf8')).toBe('old\n');
+      expect(run(createHash('sha256').update(patch).digest('hex'))).toBe(0);
+      expect(readFileSync(target, 'utf8').trimEnd()).toBe('new');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('gives every registry check a time limit of its own, together within the limit of the job', () => {
+    const limited = check.steps.filter((s) => /main\.ts (freshness|metrics|status)/.test(s.run ?? '')) as (Step & { 'timeout-minutes'?: number })[];
+    expect(limited).toHaveLength(9);
+    for (const s of limited) expect(s['timeout-minutes'], s.name).toBeGreaterThan(0);
+    const total = limited.reduce((sum, s) => sum + s['timeout-minutes']!, 0);
+    expect(total).toBeLessThanOrEqual(check['timeout-minutes']! - 30);
+  });
+
   it('gives the C# combos of a full run the .NET SDKs of ci.yml', () => {
     const sdk = (steps: Step[]) => steps.find((s) => s.uses?.startsWith('actions/setup-dotnet@'));
     const ci = sdk(workflow('ci.yml').jobs['harness']!.steps as Step[])!;
@@ -423,7 +470,7 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     }
   });
 
-  it('uploads the catalog patch with its hash before any gate runs the bumped packages, kept for a day', () => {
+  it('uploads the catalog patch with its hash before any gate runs the bumped packages, kept for a week', () => {
     const patch = index(check.steps, (s) => s.id === 'patch');
     const upload = index(check.steps, (s) => s.with?.['name'] === 'catalog-freshness-patch');
     const report = index(check.steps, (s) => s.with?.['name'] === 'catalog-freshness-report');
@@ -433,7 +480,8 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     // The patch's index is read from HEAD, not copied from the checkout's: no stat data, so no racy-git miss (review I9).
     expect(check.steps[patch]?.run).toContain('GIT_INDEX_FILE="$index" git read-tree HEAD');
     expect(check.steps[patch]?.run).not.toMatch(/^\s*cp\s/m);
-    expect(check.steps[upload]?.with?.['retention-days']).toBe(1);
+    // A week: the failed harness shards or the publish job can still be run again on a later day.
+    expect(check.steps[upload]?.with?.['retention-days']).toBe(7);
     expect(Math.max(patch, upload, report)).toBeLessThan(gate);
     expect(check.outputs?.['patch-sha256']).toBe('${{ steps.patch.outputs.sha256 }}');
   });
