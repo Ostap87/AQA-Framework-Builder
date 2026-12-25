@@ -34,15 +34,16 @@ export const ASK_AGAIN_MS = 5_000;
  */
 export function fetchSource(
   entries: readonly (LanguageInfo & { url: string })[],
-  get: (url: string) => Promise<Response> = (url) => fetch(url),
+  // The browser holds a request back while another one for the same address fills its cache, so a repeated one goes past it.
+  get: (url: string, repeated: boolean) => Promise<Response> = (url, repeated) => fetch(url, repeated ? { cache: 'reload' } : {}),
   now: () => number = () => performance.now(),
 ): CatalogSource {
   const requests = new Map<Language, { catalog: Promise<Catalog>; since: number; loaded: boolean }>();
-  const request = (language: Language) =>
+  const request = (language: Language, repeated: boolean) =>
     loadPart(async () => {
       const entry = entries.find((e) => e.language === language);
       if (entry === undefined) throw new Error(`No catalog for "${language}".`);
-      const response = await get(entry.url);
+      const response = await get(entry.url, repeated);
       if (!response.ok) throw new Error(`${entry.url}: ${response.status}`);
       const catalog = (await response.json()) as Catalog;
       if (catalog.language !== language) throw new Error(`${entry.url} is not the catalog of "${language}".`);
@@ -53,13 +54,14 @@ export function fetchSource(
     load: (language) => {
       const running = requests.get(language);
       if (running !== undefined && (running.loaded || now() - running.since < ASK_AGAIN_MS)) return running.catalog;
-      const again = request(language);
-      // The earlier request may still answer first, for example on a slow connection.
+      const asked = request(language, running !== undefined);
+      // The earlier request may still answer first, for example on a slow connection; only the new one tells of a failure.
       const catalog =
         running === undefined
-          ? again
-          : Promise.any([running.catalog, again]).catch(() => {
-              throw new LoadError('Every request failed.');
+          ? asked
+          : new Promise<Catalog>((resolve, reject) => {
+              running.catalog.then(resolve, () => {});
+              asked.then(resolve, reject);
             });
       const entry = { catalog, since: now(), loaded: false };
       requests.set(language, entry);

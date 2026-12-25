@@ -64,7 +64,7 @@ describe('catalogs over the network (plan w1)', () => {
     expect(first).toEqual(ts);
     expect(second).toBe(first);
     expect(await source.load('typescript')).toBe(first);
-    expect(get.mock.calls).toEqual([['/ts.json']]);
+    expect(get.mock.calls).toEqual([['/ts.json', false]]);
   });
 
   it.each([
@@ -82,8 +82,9 @@ describe('catalogs over the network (plan w1)', () => {
   describe('a request that hangs', () => {
     /** Every request waits until the test answers it. */
     const hanging = () => {
-      const requests: { resolve: (response: Response) => void; reject: (error: Error) => void }[] = [];
-      const get = () => new Promise<Response>((resolve, reject) => requests.push({ resolve, reject }));
+      const requests: { repeated: boolean; resolve: (response: Response) => void; reject: (error: Error) => void }[] = [];
+      const get = (_url: string, repeated: boolean) =>
+        new Promise<Response>((resolve, reject) => requests.push({ repeated, resolve, reject }));
       let time = 0;
       return { requests, source: fetchSource(entries, get, () => time), pass: (ms: number) => void (time += ms) };
     };
@@ -95,7 +96,8 @@ describe('catalogs over the network (plan w1)', () => {
       expect(requests).toHaveLength(1);
       pass(ASK_AGAIN_MS);
       const second = source.load('typescript');
-      expect(requests).toHaveLength(2);
+      // The browser holds a request back while another one for the same address fills its cache: the repeated one goes past it.
+      expect(requests.map((r) => r.repeated)).toEqual([false, true]);
       requests[1]!.resolve(answer(ts));
       expect(await second).toEqual(ts);
       // Loaded: no more requests, however late, and a late failure of the first one changes nothing.
@@ -106,21 +108,26 @@ describe('catalogs over the network (plan w1)', () => {
       expect(requests).toHaveLength(2);
     });
 
-    it('may still answer after the repeated one failed; a failure of both is a LoadError', async () => {
+    it('may still answer before the repeated one', async () => {
       const { requests, source, pass } = hanging();
-      const quiet = (promise: Promise<unknown>) => void promise.catch(() => {});
-      quiet(source.load('typescript'));
+      void source.load('typescript');
+      pass(ASK_AGAIN_MS);
+      const second = source.load('typescript');
+      requests[0]!.resolve(answer(ts));
+      expect(await second).toEqual(ts);
+    });
+
+    it('does not hide that the repeated one failed', async () => {
+      const { requests, source, pass } = hanging();
+      void source.load('typescript');
       pass(ASK_AGAIN_MS);
       const second = source.load('typescript');
       requests[1]!.reject(new Error('offline'));
-      requests[0]!.resolve(answer(ts));
-      expect(await second).toEqual(ts);
-      quiet(source.load('java'));
-      pass(ASK_AGAIN_MS);
-      const both = source.load('java');
-      requests[2]!.reject(new Error('offline'));
-      requests[3]!.reject(new Error('offline'));
-      await expect(both).rejects.toBeInstanceOf(LoadError);
+      await expect(second).rejects.toBeInstanceOf(LoadError);
+      const third = source.load('typescript');
+      expect(requests).toHaveLength(3);
+      requests[2]!.resolve(answer(ts));
+      expect(await third).toEqual(ts);
     });
   });
 });
