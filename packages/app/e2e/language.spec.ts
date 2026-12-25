@@ -17,6 +17,7 @@ import {
   stepNav,
   TS_STEP_TITLES,
   zipTexts,
+  languageButton,
 } from './helpers.ts';
 
 // lz-string is CommonJS: Node (the test runner) gives it as the default export only.
@@ -47,10 +48,10 @@ async function expectSteps(page: Page, titles: readonly string[]): Promise<void>
 
 test('TypeScript: pick the language, step through with the defaults (Allure, ESLint, GitHub Actions), and the ZIP matches the CLI', async ({ page }) => {
   await openApp(page);
-  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expect(languageButton(page, 'Java')).toHaveAttribute('aria-pressed', 'true');
   // The defaults are unchanged, so the switch needs no confirmation.
   await picker(page).getByText('TypeScript', { exact: true }).click();
-  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expectSteps(page, TS_STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(TS_STEP_TITLES[0]!);
@@ -153,7 +154,7 @@ test('TypeScript (plan 7i1a): a starter sets every step, stays TypeScript, and t
   await starters.getByRole('button', { name: 'Use Hardware QAT' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: Hardware QAT');
   await expect(starters.locator('.starter.is-current')).toContainText('Hardware QAT');
-  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
 
   await navButton(page, 'Web UI').click();
   await expect(page.getByRole('checkbox', { name: /Playwright/ })).not.toBeChecked();
@@ -169,8 +170,10 @@ test('TypeScript (plan 7i1b): a domain preset pre-selects its options, the READM
   await openApp(page);
   await picker(page).getByText('TypeScript', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
-  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client).');
-  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await expect(page.getByRole('status').first()).toContainText(
+    'Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client), axe-core for Playwright, ZAP (dynamic security scan), Dependency audit (package manager and OSV-Scanner).',
+  );
+  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
   await navButton(page, 'Project').click();
   const uiBytes = await downloadBytes(await download(page, buildButton(page)));
   const readme = zipTexts(uiBytes, '/README.md');
@@ -252,7 +255,7 @@ test('Python (plan 9a): pick the language, step through, and the ZIP has pyproje
   await openApp(page);
   // The defaults are unchanged, so the switch needs no confirmation.
   await picker(page).getByText('Python', { exact: true }).click();
-  await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
+  await expect(languageButton(page, 'Python')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expectSteps(page, PY_STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(PY_STEP_TITLES[0]!);
@@ -300,7 +303,7 @@ test('C# (plans 10a, 10b): pick the language, step through, and the ZIP has the 
   expect(CS_STEP_TITLES).toContain('CI/CD');
   await openApp(page);
   await picker(page).getByText('C#', { exact: true }).click();
-  await expect(picker(page).getByRole('radio', { name: 'C#' })).toBeChecked();
+  await expect(languageButton(page, 'C#')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expectSteps(page, CS_STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(CS_STEP_TITLES[0]!);
@@ -338,7 +341,7 @@ test('Python (plan 9i): a starter sets every step, stays Python, and the ZIP mat
   await starters.getByRole('button', { name: 'Use API only' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
   await expect(starters.locator('.starter.is-current')).toContainText('API only');
-  await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
+  await expect(languageButton(page, 'Python')).toHaveAttribute('aria-pressed', 'true');
 
   await navButton(page, 'Web UI').click();
   await expect(page.getByRole('checkbox', { name: /^Playwright browser tests/ })).not.toBeChecked();
@@ -359,7 +362,7 @@ test('Python (plan 9i): a domain preset pre-selects its options, the README gets
   await picker(page).getByText('Python', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
   await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir.resources), axe-core for Playwright, ZAP (dynamic security scan), pip-audit (dependency audit).');
-  await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
+  await expect(languageButton(page, 'Python')).toHaveAttribute('aria-pressed', 'true');
   await navButton(page, 'Project').click();
   const uiBytes = await downloadBytes(await download(page, buildButton(page)));
   expect(zipTexts(uiBytes, '/README.md')).toContain('## Domain notes: Medical / Healthcare');
@@ -427,12 +430,17 @@ test('switching a changed selection asks first; Stay keeps Java, Switch opens Ty
   await expect(dialog.getByRole('button', { name: 'Switch to TypeScript' })).toBeFocused();
   await dialog.getByRole('button', { name: 'Stay with Java' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expect(languageButton(page, 'Java')).toHaveAttribute('aria-pressed', 'true');
   await expectSteps(page, STEP_TITLES);
 
-  // Keyboard: the arrow key moves to TypeScript, Enter confirms.
-  await picker(page).getByRole('radio', { name: 'Java' }).focus();
+  // Keyboard: arrow keys change nothing; Tab moves to TypeScript, Enter chooses it, Enter confirms.
+  await languageButton(page, 'Java').focus();
   await page.keyboard.press('ArrowRight');
+  await expect(dialog).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(languageButton(page, 'TypeScript')).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  await page.keyboard.press('Enter');
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
@@ -445,7 +453,7 @@ test('switching a changed selection asks first; Stay keeps Java, Switch opens Ty
   await stepNav(page).getByRole('button', { name: /^API client/ }).click();
   await expect(page.getByRole('checkbox', { name: /^Gson/ })).toBeChecked();
   await page.reload();
-  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expect(languageButton(page, 'Java')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('checkbox', { name: /^Gson/ })).toBeChecked();
 });
 
@@ -453,7 +461,7 @@ test('an old Java share link (no language) still opens Java, on the Project step
   await page.goto(`./#cfg=${compressToEncodedURIComponent(JSON.stringify(OLD_JAVA_SELECTION))}`);
   await expect(stepHeading(page)).toHaveText('Project');
   await expectSteps(page, STEP_TITLES);
-  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expect(languageButton(page, 'Java')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Project name')).toHaveValue('Old Java Link');
   const notice = page.locator('.notice-region');
   await expect(notice).toContainText('The selection from the link was opened.');
@@ -472,7 +480,7 @@ test('a TypeScript share link opens TypeScript; old stored Java progress (no lan
   await page.goto('./');
   await expectSteps(page, STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(STEP_TITLES[2]!);
-  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expect(languageButton(page, 'Java')).toHaveAttribute('aria-pressed', 'true');
   // No notice: nothing was dropped from the old state.
   await expect(page.locator('.notice-region')).toHaveText('');
 
@@ -480,11 +488,11 @@ test('a TypeScript share link opens TypeScript; old stored Java progress (no lan
   await page.goto(`./#cfg=${compressToEncodedURIComponent(JSON.stringify(tsSelection))}`);
   await expect(stepHeading(page)).toHaveText('Project');
   await expectSteps(page, TS_STEP_TITLES);
-  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
   // The Java state it replaced can be restored.
-  await page.getByRole('button', { name: 'Restore my previous selection' }).click();
+  await page.getByRole('button', { name: /^Bring back: 1\. / }).click();
   await expectSteps(page, STEP_TITLES);
-  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expect(languageButton(page, 'Java')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('TypeScript (plan 7f2): the Non-functional testing step adds axe, k6 and the audit; the ZIP matches the CLI', async ({ page }) => {

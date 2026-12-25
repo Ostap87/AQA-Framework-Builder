@@ -155,13 +155,12 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(compose).toContain('podman compose run --rm tests');
     expect(compose).not.toMatch(/\bdocker compose\b/);
     expect(compose).toContain('image: localstack/localstack:4.14.0\n');
-    // The tests service reads .env.<ENV> and passes the settings of every chosen service through, never a value.
+    // The tests service reads .env.<ENV>, and compose.env names the settings of every chosen service, never a value.
     expect(compose).toContain('      - path: .env.${ENV:-dev}\n        required: false\n');
-    for (const name of ['AUTH_CLIENT_SECRET', 'AUTH_USERNAME', 'VAULT_NAMESPACE', 'AWS_SECRET_ID', 'AWS_PROFILE']) {
-      expect(compose).toContain(`      - ${name}\n`);
+    for (const name of ['AUTH_CLIENT_SECRET', 'AUTH_USERNAME', 'VAULT_NAMESPACE', 'AWS_SECRET_ID', 'AWS_SESSION_TOKEN']) {
+      expect(text(many, 'compose.env').split('\n')).toContain(name);
     }
-    const testsService = compose.slice(compose.indexOf('  tests:'), compose.indexOf('\n\n', compose.indexOf('  tests:')));
-    expect(testsService).not.toMatch(/^ {6}- [A-Z_]+=/m);
+    expect(text(many, 'compose.env')).not.toMatch(/^[^#\n]*=/m);
   });
 
   it('the header of compose.yaml names the image tags of its own services only (review F5)', () => {
@@ -334,12 +333,14 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     expect(text(tree, 'src/auth/authProviders.ts')).toContain('allowHttp: auth.allowHttp,');
     expect(text(tree, '.env.example')).toMatch(/^AUTH_ALLOW_HTTP=$/m);
-    expect(text(tree, 'compose.yaml')).toMatch(/^ {6}- AUTH_PASSWORD\n.*\n {6}- AUTH_ALLOW_HTTP$/m);
+    expect(text(tree, 'compose.env')).toMatch(/^AUTH_PASSWORD\nAUTH_ALLOW_HTTP$/m);
     expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
     expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(17);
     for (const name of [
+      'the errors of the request context leave out the bearer token',
+      'a Playwright whose requests cannot be masked is refused, without the token',
       'a URL that can hide a password is refused without showing it',
       'http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set',
       'the discovery document must name the configured issuer',
@@ -378,7 +379,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
     expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(17);
     const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
     expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");

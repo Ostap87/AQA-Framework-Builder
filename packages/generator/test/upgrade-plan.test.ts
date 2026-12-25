@@ -97,11 +97,11 @@ describe('planUpgrade: classification (plan 8a)', () => {
     expect(writes(plan)).toEqual({
       'both.txt': 'A\nb\nc\nd\nE\n',
       'clash.txt': 'a\n<<<<<<< yours\nMINE\n=======\nTHEIRS\n>>>>>>> generated\nc\n',
-      'framework-builder.json': STAMP_NEW,
       'fresh.txt': 'fresh\n',
       'occupied.txt.fb-new': 'generated\n',
       'untouched.txt': 'new\n',
     });
+    expect(plan.stamp).toEqual({ kind: 'write', path: 'framework-builder.json', content: STAMP_NEW });
     expect(deletes(plan)).toEqual(['dropped.txt']);
     expect(plan.entries.find((e) => e.path === 'clash.txt')?.conflicts).toBe(1);
     expect(plan.entries.find((e) => e.path === 'occupied.txt')?.sideFile).toBe('occupied.txt.fb-new');
@@ -176,7 +176,8 @@ describe('planUpgrade: two-way mode and safety (plan 8a)', () => {
     });
     expect(plan.mode).toBe('two-way');
     expect(status(plan)).toEqual({ 'framework-builder.json': 'stamp', 'a.txt': 'side-file', 'b.txt': 'current', 'c.txt': 'added' });
-    expect(Object.keys(writes(plan)).sort()).toEqual(['a.txt.fb-new', 'c.txt', 'framework-builder.json']);
+    expect(Object.keys(writes(plan)).sort()).toEqual(['a.txt.fb-new', 'c.txt']);
+    expect(plan.stamp).toEqual({ kind: 'write', path: 'framework-builder.json', content: STAMP_NEW });
     expect(deletes(plan)).toEqual([]);
   });
 

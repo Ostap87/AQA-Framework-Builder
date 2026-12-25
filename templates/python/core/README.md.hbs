@@ -1243,7 +1243,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   The password grant is deprecated (RFC 9700, section 2.4) and removed in OAuth 2.1, and it fails for users with MFA
   or a federated login: prefer client credentials.
 - **Token endpoint checks**: the client sends its secret only over https, or over http to `localhost`, `127.0.0.1` or
-  `::1` (`AUTH_ALLOW_HTTP=1` allows http to another host: a test provider only); the token endpoint that the discovery
+  `::1` (`AUTH_ALLOW_HTTP=1`, `true` or `yes` allows http to another host: a test provider only); the token endpoint that the discovery
   document of an https issuer names must be https too, whatever `AUTH_ALLOW_HTTP` says and also on `localhost`
   (`AUTH_TOKEN_URL` is your own choice: its rules do not change). The `userinfo_endpoint` of the document, which a test
   calls with the token, follows the rules of the token endpoint (call it with `allow_redirects=False`). The client
@@ -1583,8 +1583,21 @@ require a minimum number of reviewers on the main branch there as well.
 | `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` | stops and removes the Playwright server (a `down` without the profile leaves it running) |
 {{/if}}
 
-The container reads `.env.<ENV>` when it exists and takes `BASE_URL`, the credentials{{#if has.authClient}}, every `AUTH_*` key of the identity provider{{/if}}{{#if (or has.playwrightServer (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb))}} and the remote browser keys{{/if}} from
-your shell; `.dockerignore` keeps `.venv/`, the caches and the `.env` files out of the image. Keep the image tag in step
+The `tests` service gets its settings from two places:
+
+1. `.env.<ENV>` (`.env.{{defaultEnv}}` by default), when the file exists: every variable in it reaches the container.
+2. Your shell or the CI: a variable that is set there and named in `compose.env` wins over the file, for example
+   `BASE_URL=https://test.example.com {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` (PowerShell: set `$env:BASE_URL` first).
+   `compose.env` holds names only, never a value: it is committed. Add the name of a variable of your own there.
+
+The shell wins with Docker Compose 2.35 or later (`docker compose version`). An older one silently takes the value of
+`.env.<ENV>` when both set a variable; pass it with `run --rm -e BASE_URL=... tests` there. Compose also reads a file
+named `.env` next to `compose.yaml` as if it were your shell, so its values win over `.env.<ENV>` too.
+
+A variable set to an empty value in the shell also wins: unset it to use the file. Put a value of `.env.<ENV>` with a `$`
+in single quotes (`APP_PASSWORD='pa$word'`): Compose replaces `$word` with a variable otherwise.
+
+`.dockerignore` keeps `.venv/`, the caches, `compose.env` and the `.env` files out of the image. Keep the image tag in step
 with `playwright` in `pyproject.toml`: the browsers of the image belong to that version. The image has only Playwright's
 own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}}, so `compose.yaml` clears `PW_CHANNEL` (a `PW_CHANNEL=chrome` of `.env.<ENV>` would fail
 there). The tests run as the unprivileged `pwuser` of the image, with 2 GB of shared memory for the browsers.

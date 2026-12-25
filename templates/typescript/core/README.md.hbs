@@ -352,7 +352,7 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 - `{{pathOf "tests/nonfunctional/"}}`: {{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}the configurations and run scripts of the tools{{#if project.includeExamples}}, with the specs that check them{{/if}}{{else}}the Toxiproxy specs{{/if}}
 {{/if}}
 {{#if (or has.docker has.podman)}}
-- `Dockerfile`, `.dockerignore`, `compose.yaml`: the test image and the services of the project
+- `Dockerfile`, `.dockerignore`, `compose.yaml`, `compose.env`: the test image and the services of the project
 {{/if}}
 {{#if has.authClient}}
 - `{{pathOf "src/auth/"}}`: the OIDC token client and the provider presets
@@ -1014,6 +1014,26 @@ only on request.
 {{#if has.podman}}podman{{else}}docker{{/if}} compose down -v
 ```
 
+The `tests` service gets its settings from two places:
+
+1. `.env.<ENV>` (`.env.{{defaultEnv}}` by default), when the file exists: every variable in it reaches the container.
+2. Your shell or the CI: a variable that is set there and named in `compose.env` wins over the file, for example
+   `{{#if project.includeExamples}}DEMO_SUT=false {{/if}}BASE_URL=https://test.example.com {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` (PowerShell: set `$env:BASE_URL`{{#if project.includeExamples}} and `$env:DEMO_SUT`{{/if}} first).
+   `compose.env` holds names only, never a value: it is committed. Add the name of a variable of your own there.
+
+The shell wins with Docker Compose 2.35 or later (`docker compose version`). An older one silently takes the value of
+`.env.<ENV>` when both set a variable; pass it with `run --rm -e BASE_URL=... tests` there. Compose also reads a file
+named `.env` next to `compose.yaml` as if it were your shell, so its values win over `.env.<ENV>` too.
+
+Set `ENV` itself in the shell, not with `run -e ENV=...`: Compose picks the file `.env.<ENV>` by the `ENV` of your shell,
+so `-e` changes the name of the environment in the container but still reads the file of the other one.
+
+A variable set to an empty value in the shell also wins: unset it to use the file. Put a value of `.env.<ENV>` with a `$`
+in single quotes (`APP_PASSWORD='pa$word'`): Compose replaces `$word` with a variable otherwise.
+{{#unless browsers.edge}}
+The image has only Playwright's own browsers, so `compose.yaml` clears `PW_CHANNEL`.
+{{/unless}}
+
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis has.kafka has.rabbitmq has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
 The servers of this project start with `--profile <name>`; each service comment in `compose.yaml` gives its address from
 the host and from the `tests` service:
@@ -1140,7 +1160,14 @@ export PLAYWRIGHT_SERVICE_URL='wss://<region>.api.playwright.microsoft.com/playw
 
 `{{pathOf "src/auth/authClient.ts"}}` gets OAuth 2.0 access tokens from an OpenID Connect provider (discovery, then the client
 credentials grant, or the password grant when `AUTH_USERNAME` is set) and keeps a token until 30 seconds before it
-expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token. `{{pathOf "src/auth/authProviders.ts"}}`
+expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token and masks it in
+the text of failed requests and of `expect(response).toBeOK()` (`authorization: ***`). It uses an internal of Playwright
+and fails with a clear error if another Playwright version changed it. Not masked: a token that the server repeats in a
+response body, and the Playwright trace. With the default `trace: 'retain-on-failure'` the `trace.zip` of every failed
+test, and an HTML or blob report that contains it, hold the request headers with the token: keep `test-results/`,
+`playwright-report/` and `blob-report/` private, or turn the trace off for these tests with `test.use({ trace: 'off' })`
+at the top of the spec file. `DEBUG=pw:api` prints the token too, in the console and in every report, even with the trace
+off: do not set it for these tests in CI. `{{pathOf "src/auth/authProviders.ts"}}`
 holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
 `AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with

@@ -36,18 +36,15 @@ export class ResolveError extends Error {
   }
 }
 
-export function resolve(
-  catalog: Catalog,
-  selection: Selection,
-  versionPrefs: Record<OptionId, 'current' | 'previous' | 'newer'> = {},
-): ResolvedProject {
-  const issues = validateSelection(catalog, selection);
-  if (issues.length > 0) throw new ResolveError(issues);
-
+/**
+ * The chosen options in catalog order, each followed by the options it adds automatically (`auto`). It does not check
+ * the choices, so it also answers for a selection that `resolve` rejects.
+ */
+export function includedOptions(catalog: Catalog, choices: Selection['choices']): { option: Option; auto: boolean }[] {
   const byId = new Map(catalog.options.map((o) => [o.id, o]));
   const selectedIds: OptionId[] = [];
   for (const step of [...catalog.steps].sort((a, b) => a.order - b.order)) {
-    const chosen = selection.choices[step.id] ?? [];
+    const chosen = choices[step.id] ?? [];
     for (const option of catalog.options) {
       if (option.step === step.id && chosen.includes(option.id)) selectedIds.push(option.id);
     }
@@ -78,7 +75,18 @@ export function resolve(
       }
     }
   }
+  return ordered;
+}
 
+export function resolve(
+  catalog: Catalog,
+  selection: Selection,
+  versionPrefs: Record<OptionId, 'current' | 'previous' | 'newer'> = {},
+): ResolvedProject {
+  const issues = validateSelection(catalog, selection);
+  if (issues.length > 0) throw new ResolveError(issues);
+
+  const ordered = includedOptions(catalog, selection.choices);
   const allIds = new Set(ordered.map((o) => o.option.id));
   const options: ResolvedOption[] = ordered.map(({ option, auto }) => ({
     option,

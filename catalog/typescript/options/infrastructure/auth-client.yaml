@@ -14,8 +14,8 @@ details:
     Added automatically by Keycloak, Microsoft Entra ID, Okta, Auth0 and the generic OIDC provider: src/auth/ and the
     smoke tests of tests/infra/authClient.spec.ts and authProviders.spec.ts. Plain fetch, no library.
   uk: >-
-    Додається автоматично опціями Keycloak, Microsoft Entra ID, Okta, Auth0 і загального постачальника OIDC: src/auth/ і
-    smoke-тести tests/infra/authClient.spec.ts та authProviders.spec.ts. Звичайний fetch, без бібліотеки.
+    Додається автоматично варіантами Keycloak, Microsoft Entra ID, Okta, Auth0 і загального постачальника OIDC:
+    src/auth/ і smoke-тести tests/infra/authClient.spec.ts та authProviders.spec.ts. Звичайний fetch, без бібліотеки.
 status: hidden
 pricing:
   model: free

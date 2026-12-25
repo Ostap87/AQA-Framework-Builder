@@ -83,7 +83,7 @@ constraints:
     options: [cucumber, serenity]
     reason:
       en: The generated Xray set-up links classic JUnit tests; Cucumber and Serenity BDD scenarios are imported to Xray as Cucumber results instead, which this option does not set up. Use Zephyr Scale or TestRail, which read the JUnit XML of any run.
-      uk: Згенероване налаштування Xray пов'язує класичні тести JUnit; сценарії Cucumber і Serenity BDD імпортуються в Xray як результати Cucumber, чого ця опція не налаштовує. Оберіть Zephyr Scale або TestRail, які читають JUnit XML будь-якого запуску.
+      uk: Згенероване налаштування Xray пов'язує класичні тести JUnit; сценарії Cucumber і Serenity BDD імпортуються в Xray як результати Cucumber, чого цей варіант не налаштовує. Оберіть Zephyr Scale або TestRail, які читають JUnit XML будь-якого запуску.
     fixStep: approach
     alternatives: [zephyr-scale, testrail]
 depth: wired

@@ -19,7 +19,7 @@ details:
     Playwright or the type-aware lint rules; choose ESLint (with the strict rules) and Prettier instead.
   uk: >-
     Чому обирають: один швидкий нативний інструмент замість ESLint, typescript-eslint і Prettier; форматує як Prettier
-    (одинарні лапки, кінцеві коми, 120 символів — налаштування опції Prettier) і дає ті самі скрипти lint, format і
+    (одинарні лапки, кінцеві коми, 120 символів — налаштування варіанта Prettier) і дає ті самі скрипти lint, format і
     format:check, тож CI і чекліст pull request не змінюються. Не має правил, що читають типи TypeScript, і плагіна
     Playwright, тож не бачить пропущеного await перед перевіркою чи забутого test.only. Файли Markdown і згенеровані
     файли лишаються як є. MIT OR Apache-2.0. Коли не підходить: потрібні правила Playwright чи правила з типами;

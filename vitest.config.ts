@@ -10,7 +10,15 @@ export default defineConfig({
       },
       {
         extends: './packages/app/vite.config.ts',
-        test: { name: 'app-dom', root: 'packages/app', include: ['test/**/*.test.tsx'], environment: 'jsdom' },
+        test: {
+          name: 'app-dom',
+          root: 'packages/app',
+          include: ['test/**/*.test.tsx'],
+          environment: 'jsdom',
+          setupFiles: ['test/setup-dom.ts'],
+          // As in the CLI and the generator; more than the 10 seconds `waitFor` may take (test/setup-dom.ts).
+          testTimeout: 30_000,
+        },
       },
     ],
   },

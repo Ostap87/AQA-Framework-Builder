@@ -26,7 +26,7 @@ describe('learning mode (plan 5d)', () => {
     expect(detailsOf(container).every((d) => !d.open)).toBe(true);
   });
 
-  it('shows the step explanation, opens every option card and remembers the choice outside the app state', async () => {
+  it('shows the step explanation, leaves the option cards closed (plan w1) and remembers the choice outside the app state', async () => {
     localStorage.setItem(LEARNING_KEY, 'off');
     const { user, container } = renderWizard({ catalog });
     await user.click(toggle());
@@ -34,7 +34,7 @@ describe('learning mode (plan 5d)', () => {
     expect(screen.getByText(learn.en).closest('p')?.textContent).toContain('What is this step for');
     const details = detailsOf(container);
     expect(details.length).toBeGreaterThan(0);
-    expect(details.every((d) => d.open)).toBe(true);
+    expect(details.some((d) => d.open)).toBe(false);
     expect(localStorage.getItem(LEARNING_KEY)).toBe('on');
     expect(localStorage.getItem(STORAGE_KEY)).not.toContain('learning');
 

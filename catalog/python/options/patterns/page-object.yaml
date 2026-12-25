@@ -24,8 +24,8 @@ details:
   uk: >-
     Чому обирають: кожен вебпроєкт уже має один сторінковий об'єкт на сторінку (Page Object із «Завжди включено» цього
     кроку); фікстури прибирають створення й виклик open() з кожного тесту — так pytest ділиться підготовкою, — і це
-    відповідник опції page-fixtures каталогу TypeScript (test.extend у Playwright). Опція зберігає id page-object, тож
-    збережені конфігурації й надалі завантажуються. Що генерується: pages/pages.py (Pages.open(SomePage) створює й
+    відповідник варіанта page-fixtures каталогу TypeScript (test.extend у Playwright). Варіант зберігає id page-object,
+    тож збережені конфігурації й надалі завантажуються. Що генерується: pages/pages.py (Pages.open(SomePage) створює й
     відкриває сторінковий об'єкт), tests/web/conftest.py (фікстура pages і, з прикладами, home_page та login_page) і, з
     прикладами, tests/web/test_page_fixtures.py, що їх використовує. Звичайний Python: до pyproject.toml нічого не
     додається. Коли не підходить: тести навмисно створюють сторінкові об'єкти в тілі тесту (тест, що спершу відкриває
@@ -53,7 +53,7 @@ versions:
   - label: current
     version: n/a
     artifacts: []
-templates: [patterns-page-object]
+templates: [web-conftest, patterns-page-object]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://martinfowler.com/bliki/PageObject.html

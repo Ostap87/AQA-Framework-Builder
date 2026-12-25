@@ -21,7 +21,7 @@ details:
     retain-on-failure), і керує Chromium, Firefox і WebKit через один API; плагін для pytest дає фікстури browser,
     context і page. Проєкт використовує встановлений Edge чи Chrome, якщо задано PW_CHANNEL (msedge, chrome), інакше
     власний Chromium Playwright (uv run playwright install chromium). Apache-2.0. Коли не підходить: проєкт тестує
-    лише API; зніміть цю опцію: page object і вебтести не генеруються, а API-тести працюють через APIRequestContext
+    лише API; зніміть цей варіант: page object і вебтести не генеруються, а API-тести працюють через APIRequestContext
     від Playwright або Requests — що оберете.
 status: active
 pricing:

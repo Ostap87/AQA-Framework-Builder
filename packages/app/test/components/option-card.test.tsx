@@ -36,10 +36,8 @@ describe('option cards', () => {
     expect(screen.getByRole('img', { name: 'Restrictive license: Copyleft network clause.' })).toBeTruthy();
   });
 
-  it('keeps details behind a disclosure with a safe external link', async () => {
-    const { user } = renderWizard();
-    // Learning mode, on for a first visit (plan y4a), opens the details; without it they start closed.
-    await user.click(screen.getByRole('button', { name: 'Learning mode' }));
+  it('keeps details behind a disclosure with a safe external link', () => {
+    renderWizard();
     const disclosure = screen.getAllByText('Why choose it')[0]!.closest('details')!;
     expect(disclosure.open).toBe(false);
     expect(within(disclosure).getByText('Java 21 details (en)')).toBeTruthy();
