@@ -40,7 +40,7 @@ afterAll(() => {
 
 describe('dockerAvailable() of the @docker tests (TypeScript)', () => {
   /** What dockerAvailable() of the generated project answers with a container runtime, or without one. */
-  function answer(runtime: boolean, environment: Record<string, string>): string {
+  function answer(runtime: boolean, environment: { [name: string]: string | undefined }): string {
     const folder = mkdtempSync(join(tmpdir(), 'fb-docker-'));
     folders.push(folder);
     const stub = join(folder, 'node_modules', 'testcontainers');
