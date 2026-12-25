@@ -58,14 +58,14 @@ const DRM_MAP: Text = {
 const DRM_BEFORE: Text = {
   en: [
     "Playwright's own Chromium, Firefox and WebKit builds have no Widevine, PlayReady or FairPlay, and Playwright",
-    'cannot drive branded Firefox or Safari, so the default Firefox and WebKit runs do not test Widevine, PlayReady',
+    'cannot drive branded Firefox or Safari, so its default Firefox and WebKit runs do not test Widevine, PlayReady',
     'or FairPlay playback. Run Widevine checks in branded Chrome or Edge, PlayReady checks in Edge on Windows and',
     "FairPlay checks in Safari on macOS or iOS, or use real devices, each with the DRM vendor's test licence",
     'server.',
   ].join(' '),
   uk: [
     'Власні збірки Chromium, Firefox і WebKit від Playwright не мають Widevine, PlayReady чи FairPlay, а Playwright',
-    'не може керувати фірмовими Firefox і Safari, тож прогони за замовчуванням у Firefox і WebKit не перевіряють',
+    'не може керувати фірмовими Firefox і Safari, тож його прогони за замовчуванням у Firefox і WebKit не перевіряють',
     'відтворення з Widevine, PlayReady чи FairPlay. Перевірки Widevine запускайте у фірмових збірках (каналах)',
     'Chrome чи Edge, PlayReady — в Edge на Windows, FairPlay — у Safari на macOS чи iOS. Інший варіант — справжні',
     'пристрої. Щоразу працюйте з тестовим сервером ліцензій постачальника DRM.',
@@ -152,42 +152,43 @@ const MEDICAL_AXE: Text = {
 const DRM_HOW_TO: Record<Language, Text> = {
   java: {
     en: [
-      "In this project -Dbrowser.name=edge launches the installed Microsoft Edge, while chrome is Playwright's",
-      "Chromium. Playwright's default argument --disable-component-update can leave even branded Chrome and Edge",
-      'without Widevine: for Widevine checks, remove it with setIgnoreDefaultArgs in PlaywrightFactory.',
+      'If Playwright drives the browser, -Dbrowser.name=edge launches the installed Microsoft Edge, while chrome is',
+      "Playwright's Chromium; Playwright's default argument --disable-component-update can leave even branded Chrome and",
+      'Edge without Widevine, so for Widevine checks remove it with setIgnoreDefaultArgs in PlaywrightFactory.',
     ].join(' '),
     uk: [
-      'У цьому проєкті -Dbrowser.name=edge запускає встановлений Microsoft Edge, а chrome — це Chromium від',
-      'Playwright. Widevine може бути недоступним навіть у фірмових Chrome і Edge через типовий аргумент Playwright',
-      '--disable-component-update: для перевірок Widevine вилучіть цей аргумент за допомогою setIgnoreDefaultArgs у',
-      'PlaywrightFactory.',
+      'Якщо браузером керує Playwright, -Dbrowser.name=edge запускає встановлений Microsoft Edge, а chrome — це',
+      'Chromium від Playwright; Widevine може бути недоступним навіть у фірмових Chrome і Edge через типовий аргумент',
+      'Playwright --disable-component-update, тож для перевірок Widevine вилучіть цей аргумент за допомогою',
+      'setIgnoreDefaultArgs у PlaywrightFactory.',
     ].join(' '),
   },
   typescript: {
     en: [
-      "For Chrome or Edge, add a Playwright project with channel: 'chrome' or channel: 'msedge'. Playwright's",
-      'default argument --disable-component-update can leave even branded Chrome and Edge without Widevine: for',
-      "Widevine checks, set launchOptions: { ignoreDefaultArgs: ['--disable-component-update'] } in the use section",
+      "If Playwright drives the browser, add a Playwright project with channel: 'chrome' or channel: 'msedge' for Chrome",
+      "or Edge; Playwright's default argument --disable-component-update can leave even branded Chrome and Edge without",
+      "Widevine, so for Widevine checks set launchOptions: { ignoreDefaultArgs: ['--disable-component-update'] } in the use section",
       'of that project.',
     ].join(' '),
     uk: [
-      "Для Chrome чи Edge додайте проєкт Playwright із channel: 'chrome' або channel: 'msedge'. Widevine може бути",
-      'недоступним навіть у фірмових Chrome і Edge через типовий аргумент Playwright --disable-component-update:',
+      "Якщо браузером керує Playwright, для Chrome чи Edge додайте проєкт Playwright із channel: 'chrome' або",
+      "channel: 'msedge'; Widevine може бути недоступним навіть у фірмових Chrome і Edge через типовий аргумент",
+      'Playwright --disable-component-update, тож',
       "для перевірок Widevine задайте launchOptions: { ignoreDefaultArgs: ['--disable-component-update'] } у секції",
       'use цього проєкту.',
     ].join(' '),
   },
   python: {
     en: [
-      "For Chrome or Edge, run pytest --browser chromium --browser-channel chrome (or msedge). Playwright's default",
-      'argument --disable-component-update can leave even branded Chrome and Edge without Widevine: for Widevine',
-      'checks, add "ignore_default_args": ["--disable-component-update"] to the dictionary that the',
+      'If Playwright drives the browser, run pytest --browser chromium --browser-channel chrome (or msedge) for Chrome or',
+      "Edge; Playwright's default argument --disable-component-update can leave even branded Chrome and Edge without",
+      'Widevine, so for Widevine checks add "ignore_default_args": ["--disable-component-update"] to the dictionary that the',
       'browser_type_launch_args fixture returns for chromium.',
     ].join(' '),
     uk: [
-      'Для Chrome чи Edge запускайте pytest --browser chromium --browser-channel chrome (або msedge). Widevine може',
-      'бути недоступним навіть у фірмових Chrome і Edge через типовий аргумент Playwright',
-      '--disable-component-update: для перевірок Widevine додайте "ignore_default_args":',
+      'Якщо браузером керує Playwright, для Chrome чи Edge запускайте pytest --browser chromium --browser-channel',
+      'chrome (або msedge); Widevine може бути недоступним навіть у фірмових Chrome і Edge через типовий аргумент',
+      'Playwright --disable-component-update, тож для перевірок Widevine додайте "ignore_default_args":',
       '["--disable-component-update"] до словника, який фікстура browser_type_launch_args повертає для chromium.',
     ].join(' '),
   },
@@ -210,11 +211,11 @@ const reasons = (language: Language, id: string, options: string[]): Record<stri
       .map((r) => [r.option, flat(r.reason)]),
   );
 const AXE = ['axe-playwright', 'axe-selenium'];
-const bothAxe = (text: Text): Record<string, Text> => ({ 'axe-playwright': text, 'axe-selenium': text });
 
 describe.each(LANGUAGES)('%s preset wording (plan y2)', (language) => {
-  /** The TypeScript presets recommend no axe option (plan 9i, still open). */
-  const axe = (text: Text): Record<string, Text> => (language === 'typescript' ? {} : bothAxe(text));
+  /** The TypeScript catalog has axe for Playwright only (R-YR1). */
+  const axe = (text: Text): Record<string, Text> =>
+    language === 'typescript' ? { 'axe-playwright': text } : { 'axe-playwright': text, 'axe-selenium': text };
 
   it('government names Section 508 and the ADA Title II rule with both dates (F1)', () => {
     expect(notes(language, 'government')[0]).toEqual(GOV);
@@ -241,13 +242,19 @@ describe.each(LANGUAGES)('%s preset wording (plan y2)', (language) => {
     expect(notes(language, 'edtech')[0]).toEqual(EDTECH);
   });
 
-  it('medical says which law applies to whom; TypeScript recommends no axe option and has no such note (F8)', () => {
+  it('medical says which law applies to whom (F8, R-YR3)', () => {
     expect(reasons(language, 'medical', AXE)).toEqual(axe(MEDICAL_AXE));
-    if (language === 'typescript') {
-      const all = notes(language, 'medical').map((n) => `${n.en} ${n.uk}`).join(' ');
-      expect(all).not.toMatch(/Section 50[48]|ADA Title II|Accessibility Act|акт про доступність/);
-    } else {
-      expect(notes(language, 'medical')[1]).toEqual(MEDICAL);
+    expect(notes(language, 'medical')[1]).toEqual(MEDICAL);
+  });
+
+  // R-YR4: the notes are the same with Selenium, whose project has none of these files, commands or settings.
+  it('media names the Playwright commands and settings of the project only under a condition', () => {
+    const PROJECT_FACT = /-Dbrowser\.name|PlaywrightFactory|setIgnoreDefaultArgs|--browser-channel|browser_type_launch_args|channel:|launchOptions/;
+    for (const [lang, condition] of [['en', 'If Playwright drives the browser, '], ['uk', 'Якщо браузером керує Playwright, ']] as const) {
+      const sentences = notes(language, 'media').flatMap((n) => n[lang].split(/(?<=[^.]\.) (?=[A-ZА-ЯІЇЄҐ])/));
+      const facts = sentences.filter((s) => PROJECT_FACT.test(s));
+      expect(facts, lang).not.toHaveLength(0);
+      for (const fact of facts) expect(fact.startsWith(condition), fact).toBe(true);
     }
   });
 
@@ -293,7 +300,7 @@ describe('sources of the preset wording (plan y2)', () => {
     expect(sources('government')).toEqual(expect.arrayContaining([SECTION_508, ADA, ADA_CFR]));
     expect(sources('media')).toEqual(expect.arrayContaining(MEDIA));
     expect(sources('edtech')).toEqual(LAW);
-    expect(sources('medical')).toEqual(language === 'typescript' ? [] : [...LAW, HHS_CFR]);
+    expect(sources('medical')).toEqual([...LAW, HHS_CFR]);
   });
 
   it('python media cites the pytest plugin options', () => {
@@ -303,7 +310,7 @@ describe('sources of the preset wording (plan y2)', () => {
   it.each(LANGUAGES)('%s: the date the sources were checked', (language) => {
     expect(preset(language, 'government').verifiedAt).toBe('2026-12-23');
     expect(preset(language, 'edtech').verifiedAt).toBe('2026-12-23');
-    expect(preset(language, 'medical').verifiedAt).toBe(language === 'typescript' ? undefined : '2026-12-23');
+    expect(preset(language, 'medical').verifiedAt).toBe('2026-12-23');
     // The earlier dates stay: not every media source opened on 2026-12-23 (R-J627).
     expect(preset(language, 'media').verifiedAt).toBe(language === 'python' ? '2026-12-19' : '2026-12-20');
   });

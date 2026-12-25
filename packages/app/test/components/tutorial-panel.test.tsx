@@ -5,6 +5,7 @@ import type { Catalog, Option, Starter } from '@fb/engine';
 import { App } from '../../src/App.tsx';
 import { applyStarter } from '../../src/components/StartersPanel.tsx';
 import { bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { translate } from '../../src/i18n/useT.ts';
 import { STORAGE_KEY } from '../../src/model/persist.ts';
 import { initialState, TUTORIAL_STEP } from '../../src/model/state.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
@@ -54,6 +55,12 @@ describe.each(bundledCatalogs.map((c) => [c.language, c] as const))('the tutoria
     await user.click(radio(panel(), 'None'));
     expect(radio(panel(), 'None').checked).toBe(true);
     expect(choices()[TUTORIAL_STEP]).toBeUndefined();
+  });
+
+  it('the starters hint says that the chosen tutorial stays, in both languages (R-YR6)', () => {
+    open();
+    expect(starters().textContent).toContain('your project details and the tutorial you chose stay');
+    expect(translate('uk', 'starters.hint')).toContain('дані проєкту й обраний посібник залишаються');
   });
 
   it('every starter keeps the chosen tutorial and still matches; so does going back to None', async () => {
