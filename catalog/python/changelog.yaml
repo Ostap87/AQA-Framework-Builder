@@ -4,6 +4,33 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.14
+    date: 2026-12-25
+    source: OAuth client safety (w4)
+    summary:
+      en: The OAuth client of the identity providers refuses a `<placeholder>` left in the client secret, username or password too, and its error names only the setting, never its value.
+      uk: OAuth-клієнт провайдерів ідентичності відхиляє `<плейсхолдер>` також у секреті клієнта, імені користувача й паролі, а помилка називає лише налаштування, без його значення.
+    notes:
+      - en: The README now says that a Playwright trace and DEBUG=pw:api show the token of authorized_request, and how to avoid it.
+        uk: README тепер попереджає, що трасування Playwright і DEBUG=pw:api показують токен authorized_request, і пояснює, як цього уникнути.
+    changes:
+      options:
+        changed:
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: okta
+            name: Okta
+            output: true
   - catalogVersion: 2026.12.13
     date: 2026-12-22
     source: Audit quick fixes (P1-3, P1-4, P1-6)

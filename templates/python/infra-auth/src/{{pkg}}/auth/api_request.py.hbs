@@ -75,7 +75,8 @@ def _mask(text: str) -> str:
 def authorized_request(playwright: Playwright, base_url: str, client: AuthClient) -> AuthorizedRequest:
     """A request context for `base_url` with the client's current token in every request; dispose() it after use.
 
-    The token is read once: a context that lives longer than the token (5 minutes or more) needs a new one.
+    The token is read once: a context that lives longer than the token (5 minutes or more) needs a new one. A Playwright
+    trace records the header with the token, and DEBUG=pw:api prints it: see the README.
     """
     return AuthorizedRequest(
         playwright.request.new_context(base_url=f"{base_url.rstrip('/')}/", extra_http_headers=client.bearer_headers())
