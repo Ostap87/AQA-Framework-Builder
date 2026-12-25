@@ -21,8 +21,8 @@ details:
   uk: >-
     Чому обирають: Podman запускає OCI-контейнери без демона й без root і безкоштовний для компаній будь-якого розміру,
     тож замінює Docker Desktop там, де його ліцензія — проблема. Dockerfile є коректним Containerfile, а podman compose
-    читає compose.yaml. Що генерується: файли опції Docker і розділ README, що показує podman build / podman compose, як
-    спрямувати Testcontainers на сокет Podman (DOCKER_HOST) і що в rootless-режимі його контейнер очищення Ryuk треба
+    читає compose.yaml. Що генерується: файли варіанта Docker і розділ README, що показує podman build / podman compose,
+    як спрямувати Testcontainers на сокет Podman (DOCKER_HOST) і що в rootless-режимі його контейнер очищення Ryuk треба
     вимкнути (TESTCONTAINERS_RYUK_DISABLED=true). Файли перевірено лише з Docker. Apache-2.0. Коли не підходить: на
     ваших машинах уже є Docker Engine, або інструмент у ланцюжку потребує Docker API, який Podman емулює лише частково.
 status: active

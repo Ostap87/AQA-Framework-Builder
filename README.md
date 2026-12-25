@@ -286,7 +286,13 @@ npm run app:preview   # serves the production build locally
 What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
-  explains why and links to the step that fixes it.
+  explains why and links to the step that fixes it. When the cause is in the same step, one button replaces the
+  conflicting option, for example "Replace Gson with Jackson 3".
+- **Go to summary.** You need not walk through every step: the notice of an applied preset or domain and every step offer
+  "Go to summary", the last step with the project details and the download.
+- **Programming language.** The header switches between Java, TypeScript, Python and C# and says how many options each
+  has. With the keyboard, Tab moves between the languages and Enter chooses one; the arrow keys change nothing. The first
+  switch to a language keeps the tutorial you chose.
 - **Step statuses.** The step list says in words, with an icon, where you are: "Current step", "Visited", "Skipped"
   (an optional step you left or passed without choosing anything) and "Not visited" (also for a step whose defaults
   you have not looked at yet). "Skipped" is about your choice: the project may still include the built-in tools such a
@@ -316,9 +322,9 @@ What the app offers:
   Web with non-functional checks and Web with containers and infrastructure (TS starters parity, catalog 2026.12.28).
   Python has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API;
   Web with containers and infrastructure uses Playwright.
-- **Tutorial on the first screen.** Next to the starters you can add the optional `TUTORIAL.md` (English or Ukrainian).
+- **Tutorial on the first screen.** Above the domain and the starters you can add the optional `TUTORIAL.md` (English or Ukrainian).
   It is the same choice as on the Tutorial step. A starter keeps it, and it does not affect "Matches your selection".
-- **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
+- **Compare options.** Each step with something to compare, the tool used by default included, has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,
   report server, output), each with its source link and check date. A GitHub column shows stars, the latest
@@ -332,10 +338,14 @@ What the app offers:
   excluded); for TypeScript and Python, install plus the first smoke run of the selected package manager
   (Python's Poetry and pip times are estimated from uv measurements).
   None of this blocks the build.
-- **Build.** The button stays disabled while the selection has problems; each problem is listed with a
+- **Download project (.zip).** The button on the Project step stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
-  (`npm run fb -- generate --selection <file> --out <dir> --zip`).
+  (`npm run fb -- generate --selection <file> --out <dir> --zip`). The page confirms the download, or shows the reason why
+  the project could not be built. If a part of the app itself did not load, for example after a site update, it asks you
+  to reload the page: the selection is not the cause.
 - **Saved progress.** Your progress is kept in the browser's local storage.
+- **Start over.** "Start over" in the header puts back the default selection and project details of the current language
+  and opens the first step. The replaced selection joins the list of "Bring back a replaced selection" below.
 - **Export, import and share.** Export the selection as JSON, import it again later, or copy a link
   that contains the selection. The exported file can be passed to the CLI as is (`--selection`). Both
   the app and the CLI also read a bare selection and a generated project's `framework-builder.json`.
@@ -347,10 +357,11 @@ What the app offers:
   then last only until you reload the page, and one may not be brought back until there is room again.
 - **Interface languages.** English and Ukrainian; the generated project is always in English (only the optional `TUTORIAL.md`
   follows the language you pick for it).
-- **Learning mode.** Explains for beginners what each step is for and opens the details of every option. It is on when
-  you open the wizard for the first time; the "Learning mode" button in the header switches it off and on, and the
-  browser remembers your choice. It stays off when you already have saved progress or start from someone's share link.
-  The preference is separate from the selection, so share links and exports do not carry it.
+- **Learning mode.** Explains for beginners what each step is for. It is on when you open the wizard for the first time;
+  the "Learning mode" button in the header switches it off and on, and the browser remembers your choice. It stays off
+  when you already have saved progress. A link copied in learning mode opens it in a browser without a choice of its own
+  (`&learning=on` at the end of the link); your own choice always wins. The preference is separate from the selection, so
+  exports and ZIPs do not carry it.
 
 What the generated project can use:
 

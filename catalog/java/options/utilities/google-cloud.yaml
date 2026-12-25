@@ -20,11 +20,11 @@ details:
     chosen, because AWS, Azure and Google Cloud together bring both Netty 4.1 and 4.2. When not: the application does not use
     Google Cloud, or an S3-compatible server is enough (use MinIO). The library is free; the Google Cloud service is paid.
   uk: >-
-    Чому обирають: офіційний клієнт для Cloud Storage; Apache-2.0. Опція імпортує libraries-bom 26.94.0 і додає
+    Чому обирають: офіційний клієнт для Cloud Storage; Apache-2.0. Варіант імпортує libraries-bom 26.94.0 і додає
     google-cloud-storage без версії, тож бібліотеки Google (gRPC, protobuf, gax) лишаються на одному перевіреному наборі
-    (26.95.0 від 5 грудня 2026 поки не використовується). Дерево має 90 артефактів — найважче серед хмарних опцій, а gRPC
-    приносить власний shaded Netty. Дерево просить Jackson 2.22; опція імпортує jackson-bom 2.21.9 перед libraries-bom, тож
-    Jackson лишається на лінії 2.21 опції REST Assured, а збірка проходить правило збіжності Maven Enforcer (бібліотеки Google Cloud тоді працюють на Jackson 2.21.9 замість 2.22.4, яку просить libraries-bom; це не перевірено справжніми викликами Google Cloud), і імпортує opentelemetry-bom 1.68.0 (версія Selenium, на мінорну версію вища за 1.67.0 у Google Cloud) та закріплює commons-codec 1.23.0. Вона працює з WebDriverManager та Selenium (перевірено харнесом); із Selenide перевірено лише без WebDriverManager. Можна обрати лише один
+    (26.95.0 від 5 грудня 2026 поки не використовується). Дерево має 90 артефактів — найважче серед хмарних варіантів, а gRPC
+    приносить власний shaded Netty. Дерево просить Jackson 2.22; варіант імпортує jackson-bom 2.21.9 перед libraries-bom, тож
+    Jackson лишається на лінії 2.21 варіанта REST Assured, а збірка проходить правило збіжності Maven Enforcer (бібліотеки Google Cloud тоді працюють на Jackson 2.21.9 замість 2.22.4, яку просить libraries-bom; це не перевірено справжніми викликами Google Cloud), і імпортує opentelemetry-bom 1.68.0 (версія Selenium, на мінорну версію вища за 1.67.0 у Google Cloud) та закріплює commons-codec 1.23.0. Він працює з WebDriverManager та Selenium (перевірено харнесом); із Selenide перевірено лише без WebDriverManager. Можна обрати лише один
     хмарний SDK, бо AWS, Azure і Google Cloud разом приносять і Netty 4.1, і 4.2. Коли не підходить: застосунок не використовує
     Google Cloud, або вистачає S3-сумісного сервера (скористайтеся MinIO). Бібліотека безкоштовна; сервіс Google Cloud платний.
 textsWith:
@@ -44,14 +44,14 @@ textsWith:
         and Google Cloud together bring both Netty 4.1 and 4.2. When not: the application does not use Google Cloud,
         or an S3-compatible server is enough (use MinIO). The library is free; the Google Cloud service is paid.
       uk: >-
-        Чому обирають: офіційний клієнт для Cloud Storage; Apache-2.0. Опція імпортує libraries-bom 26.94.0 і додає
+        Чому обирають: офіційний клієнт для Cloud Storage; Apache-2.0. Варіант імпортує libraries-bom 26.94.0 і додає
         google-cloud-storage без версії, тож бібліотеки Google (gRPC, protobuf, gax) лишаються на одному перевіреному
         наборі (26.95.0 від 5 грудня 2026 поки не використовується). Дерево має 90 артефактів — найважче серед хмарних
-        опцій, а gRPC приносить власний shaded Netty. Дерево просить Jackson 2.22; опція імпортує jackson-bom 2.21.9
-        перед libraries-bom, тож Jackson лишається на лінії 2.21 опції REST Assured, а збірка має одну версію Jackson
-        (бібліотеки Google Cloud тоді працюють на Jackson 2.21.9 замість 2.22.4, яку просить libraries-bom; це не
-        перевірено справжніми викликами Google Cloud), і імпортує opentelemetry-bom 1.68.0 (версія Selenium, на
-        мінорну версію вища за 1.67.0 у Google Cloud) та закріплює commons-codec 1.23.0. Вона працює з
+        варіантів, а gRPC приносить власний shaded Netty. Дерево просить Jackson 2.22; варіант імпортує jackson-bom
+        2.21.9 перед libraries-bom, тож Jackson лишається на лінії 2.21 варіанта REST Assured, а збірка має одну версію
+        Jackson (бібліотеки Google Cloud тоді працюють на Jackson 2.21.9 замість 2.22.4, яку просить libraries-bom; це
+        не перевірено справжніми викликами Google Cloud), і імпортує opentelemetry-bom 1.68.0 (версія Selenium, на
+        мінорну версію вища за 1.67.0 у Google Cloud) та закріплює commons-codec 1.23.0. Він працює з
         WebDriverManager та Selenium (перевірено харнесом); із Selenide перевірено лише без WebDriverManager. Можна
         обрати лише один хмарний SDK, бо AWS, Azure і Google Cloud разом приносять і Netty 4.1, і 4.2. Коли не
         підходить: застосунок не використовує Google Cloud, або вистачає S3-сумісного сервера (скористайтеся MinIO).

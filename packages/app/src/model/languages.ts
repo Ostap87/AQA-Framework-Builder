@@ -28,6 +28,11 @@ export function catalogForSelection(
   return catalog === undefined ? { ok: false, error: uiMessage('error.language.unsupported') } : { ok: true, catalog };
 }
 
+/** How much a language offers: the options a user can choose (hidden ones do not count) and the steps (plan w1, R-U212). */
+export function catalogSize(catalog: Catalog): { options: number; steps: number } {
+  return { options: catalog.options.filter((o) => o.status !== 'hidden').length, steps: catalog.steps.length };
+}
+
 /** The catalog of `selection`'s language among `catalogs`; the first catalog when there is none (never for app state). */
 export function catalogOf(catalogs: readonly Catalog[], selection: Pick<Selection, 'language'>): Catalog {
   const language = selectionLanguage(selection);

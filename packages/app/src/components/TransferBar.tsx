@@ -32,15 +32,19 @@ export interface TransferBarProps {
   selection: Selection;
   onReplace: (selection: Selection) => void;
   onNotice: (notice: NoticeData) => void;
+  /** Learning mode is on: the link opens a new browser in it (plan w1, R-U208). */
+  learning?: boolean;
+  /** Back to the default selection and the first step (plan w1, R-U205). */
+  onStartOver?: () => void;
 }
 
 /** The share link for `selection` on the current page (origin + path, no query). */
-export function shareUrl(selection: Selection): string {
-  return `${location.origin}${location.pathname}${toShareHash(selection)}`;
+export function shareUrl(selection: Selection, learning = false): string {
+  return `${location.origin}${location.pathname}${toShareHash(selection, learning)}`;
 }
 
-/** Header actions: export the selection as JSON, import it from a file, and copy a share link. */
-export function TransferBar({ catalog, catalogs = [catalog], selection, onReplace, onNotice }: TransferBarProps) {
+/** Header actions: export the selection as JSON, import it from a file, copy a share link, and start over. */
+export function TransferBar({ catalog, catalogs = [catalog], selection, onReplace, onNotice, learning = false, onStartOver }: TransferBarProps) {
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -72,7 +76,7 @@ export function TransferBar({ catalog, catalogs = [catalog], selection, onReplac
   };
 
   const onCopy = async () => {
-    const link = shareUrl(selection);
+    const link = shareUrl(selection, learning);
     try {
       if (navigator.clipboard?.writeText === undefined) throw new Error('Clipboard is not available.');
       await navigator.clipboard.writeText(link);
@@ -107,6 +111,11 @@ export function TransferBar({ catalog, catalogs = [catalog], selection, onReplac
       <button type="button" onClick={() => void onCopy()}>
         {t('action.copyLink')}
       </button>
+      {onStartOver !== undefined && (
+        <button type="button" onClick={onStartOver}>
+          {t('action.startOver')}
+        </button>
+      )}
     </div>
   );
 }

@@ -23,7 +23,7 @@ vi.mock('../../src/model/build.ts', async (importOriginal) => {
 const PROJECT_INDEX = bundledCatalog.steps.length;
 const stored = (): AppState => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
 const stepNav = () => screen.getByRole('navigation', { name: 'Wizard steps' });
-const buildButton = () => screen.getByRole('button', { name: 'Build' });
+const buildButton = () => screen.getByRole('button', { name: 'Download project (.zip)' });
 const issueList = () => screen.queryByRole('region', { name: /Fix before building/ });
 const notice = () => screen.getAllByRole('status')[0]!;
 const summary = () => screen.getByRole('table', { name: 'Libraries in the generated project' });
@@ -76,7 +76,7 @@ describe('Project step', () => {
 
     expect(buildButton().getAttribute('aria-disabled')).toBe('true');
     expect(document.getElementById(buildButton().getAttribute('aria-describedby')!)!.textContent).toBe(
-      'Build is unavailable until the problems listed above are fixed.',
+      'The project can be downloaded when the problems listed above are fixed.',
     );
     await user.click(buildButton());
     expect(downloadBytes).not.toHaveBeenCalled();
@@ -223,7 +223,7 @@ describe('Project step', () => {
     const { user } = renderApp();
     vi.mocked(buildZip).mockRejectedValueOnce(new Error('boom'));
     await user.click(buildButton());
-    const status = screen.getByText('The project could not be built. Try again or change the selection.');
+    const status = screen.getByText('The project could not be built. Try again or change the selection. Reason: boom');
     expect(downloadBytes).not.toHaveBeenCalled();
     await user.type(screen.getByRole('textbox', { name: 'Description' }), '!');
     expect(status.textContent).toBe('');
