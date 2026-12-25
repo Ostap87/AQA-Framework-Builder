@@ -4,6 +4,24 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.15
+    date: 2026-12-25
+    source: Containers and Docker tests (w4)
+    summary:
+      en: The test container can run as any user, so its reports in mounted folders belong to you on a Linux host.
+      uk: Контейнер із тестами може працювати від будь-якого користувача, тож на Linux звіти у змонтованих теках належать вам.
+    notes:
+      - en: The README shows the command with --user "$(id -u):$(id -g)" -e HOME=/tmp, also for rootless Podman.
+        uk: README наводить команду з --user "$(id -u):$(id -g)" -e HOME=/tmp, також для rootless Podman.
+    changes:
+      options:
+        changed:
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: podman
+            name: Podman
+            output: true
   - catalogVersion: 2026.12.14
     date: 2026-12-25
     source: OAuth client safety (w4)
