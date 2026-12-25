@@ -15,17 +15,17 @@ details:
     library of the Java catalog. What is generated: Utilities/CloudStorage.cs (a client signed in with the Application
     Default Credentials, or an unauthenticated one for an emulator, and the text of an object) and, with the examples, a
     test in the Docker category: Testcontainers starts fake-gcs-server, a Cloud Storage emulator, and the test writes
-    and reads an object. dotnet test skips the Docker tests; dotnet test --filter Category=Docker runs them. No key is
-    in the code. Apache-2.0. When not: the application under test does not use Cloud Storage. The library is free;
-    Cloud Storage is a paid service.
+    and reads an object. dotnet test skips the Docker tests; dotnet test --filter Category=Docker (MSTest:
+    TestCategory=Docker) runs them. No key is in the code. Apache-2.0. When not: the application under test does not use
+    Cloud Storage. The library is free; Cloud Storage is a paid service.
   uk: >-
     Чому обирають: офіційний клієнт Cloud Storage (Google.Cloud.Storage.V1) під Apache-2.0; це аналог бібліотеки Google
     Cloud з каталогу Java. Що генерується: Utilities/CloudStorage.cs (клієнт із входом через Application Default
     Credentials або без автентифікації для емулятора і текст об'єкта) і, з прикладами, тест категорії Docker:
     Testcontainers запускає fake-gcs-server, емулятор Cloud Storage, і тест записує й читає об'єкт. dotnet test
-    пропускає Docker-тести; dotnet test --filter Category=Docker їх запускає. У коді немає ключів. Apache-2.0. Коли не
-    підходить: застосунок, що тестується, не використовує Cloud Storage. Бібліотека безкоштовна; Cloud Storage — платний
-    сервіс.
+    пропускає Docker-тести; dotnet test --filter Category=Docker (для MSTest — TestCategory=Docker) їх запускає. У коді
+    немає ключів. Apache-2.0. Коли не підходить: застосунок, що тестується, не використовує Cloud Storage. Бібліотека
+    безкоштовна; Cloud Storage — платний сервіс.
 status: active
 pricing:
   model: free
@@ -48,12 +48,13 @@ versions:
   - label: current
     version: 5.1.0
     artifacts: []
+    taggedRuns: [docker]
     nuget:
       - id: Google.Cloud.Storage.V1
         version: 5.1.0
       - id: Testcontainers
         version: 4.17.0
-templates: [docker-local-ports, util-google-cloud]
+templates: [infra-base, infra-docker-tests, util-google-cloud]
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://www.nuget.org/packages/Google.Cloud.Storage.V1/5.1.0

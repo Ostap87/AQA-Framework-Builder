@@ -1,0 +1,103 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs 10f All Xunit Multi",
+    "artifactId": "cs-10f-all-xunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.cs10fallxunitmulti",
+    "version": "0.1.0",
+    "description": "Every utility, hardware and non-functional option of stage 10f and Object Mother on xUnit v3 in a framework library and test projects, with the analyzers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "hardware": [
+      "modbus",
+      "mqtt",
+      "opcua",
+      "scpi-socket",
+      "serial",
+      "snmp"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "utilities": [
+      "anglesharp",
+      "aws-sdk",
+      "azure-sdk",
+      "bouncy-castle",
+      "google-cloud",
+      "jwt",
+      "mailkit",
+      "mailpit",
+      "mapster",
+      "minio",
+      "nsubstitute",
+      "pdfpig",
+      "ssh-net",
+      "time-provider-testing"
+    ],
+    "reports": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "visual-comparator",
+      "k6",
+      "zap",
+      "toxiproxy",
+      "nuget-audit"
+    ],
+    "patterns": [
+      "object-mother"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 99,
+    "fullTestsMin": 1,
+    "fullTestsMax": 99,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

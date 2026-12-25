@@ -1,0 +1,75 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Patterns Selenium Single",
+    "artifactId": "cs-patterns-selenium-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cspatternsseleniumsingle",
+    "version": "0.1.0",
+    "description": "Selenium on NUnit with the Loadable Component and Object Mother patterns and axe-core for Selenium",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [
+      "edge"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "utilities": [],
+    "reports": [],
+    "nonfunctional": [
+      "axe-selenium"
+    ],
+    "patterns": [
+      "object-mother",
+      "loadable-component"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 99,
+    "fullTestsMin": 1,
+    "fullTestsMax": 99,
+    "fullRunExceedsSmoke": true
+  }
+}

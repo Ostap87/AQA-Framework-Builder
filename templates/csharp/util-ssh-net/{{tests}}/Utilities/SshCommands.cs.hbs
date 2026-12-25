@@ -15,25 +15,41 @@ namespace {{cs.name}}.Utilities;
 public static class SshCommands
 {
     /// <summary>An SSH client signed in with a password and connected to the host with that key.</summary>
-    public static Task<SshClient> ConnectAsync(string host, int port, string user, string password, string hostKeySha256) =>
-        ConnectAsync(new SshClient(host, port, user, password), host, hostKeySha256);
+    public static Task<SshClient> ConnectAsync(
+        string host, int port, string user, string password, string hostKeySha256, CancellationToken cancellationToken = default) =>
+        ConnectAsync(new SshClient(host, port, user, password), host, hostKeySha256, cancellationToken);
 
     /// <summary>An SFTP client signed in with a password and connected to the host with that key.</summary>
-    public static Task<SftpClient> ConnectSftpAsync(string host, int port, string user, string password, string hostKeySha256) =>
-        ConnectAsync(new SftpClient(host, port, user, password), host, hostKeySha256);
+    public static Task<SftpClient> ConnectSftpAsync(
+        string host, int port, string user, string password, string hostKeySha256, CancellationToken cancellationToken = default) =>
+        ConnectAsync(new SftpClient(host, port, user, password), host, hostKeySha256, cancellationToken);
 
     /// <summary>
     /// An SSH client signed in with a private key file (OpenSSH or PEM; <paramref name="passphrase"/> null for a key
     /// without one) and connected to the host with that key.
     /// </summary>
     public static Task<SshClient> ConnectWithKeyAsync(
-        string host, int port, string user, string privateKeyPath, string? passphrase, string hostKeySha256) =>
-        SignedInWithKeyAsync(privateKeyPath, passphrase, key => ConnectAsync(new SshClient(host, port, user, key), host, hostKeySha256));
+        string host,
+        int port,
+        string user,
+        string privateKeyPath,
+        string? passphrase,
+        string hostKeySha256,
+        CancellationToken cancellationToken = default) =>
+        SignedInWithKeyAsync(privateKeyPath, passphrase, key =>
+            ConnectAsync(new SshClient(host, port, user, key), host, hostKeySha256, cancellationToken));
 
     /// <summary>An SFTP client signed in with a private key file and connected to the host with that key.</summary>
     public static Task<SftpClient> ConnectSftpWithKeyAsync(
-        string host, int port, string user, string privateKeyPath, string? passphrase, string hostKeySha256) =>
-        SignedInWithKeyAsync(privateKeyPath, passphrase, key => ConnectAsync(new SftpClient(host, port, user, key), host, hostKeySha256));
+        string host,
+        int port,
+        string user,
+        string privateKeyPath,
+        string? passphrase,
+        string hostKeySha256,
+        CancellationToken cancellationToken = default) =>
+        SignedInWithKeyAsync(privateKeyPath, passphrase, key =>
+            ConnectAsync(new SftpClient(host, port, user, key), host, hostKeySha256, cancellationToken));
 
     /// <summary>
     /// The standard output of the command; throws when its exit status is not zero. The message of the exception holds
@@ -57,7 +73,7 @@ public static class SshCommands
         return await connect(key);
     }
 
-    private static async Task<TClient> ConnectAsync<TClient>(TClient client, string host, string hostKeySha256)
+    private static async Task<TClient> ConnectAsync<TClient>(TClient client, string host, string hostKeySha256, CancellationToken cancellationToken)
         where TClient : BaseClient
     {
         try
@@ -71,7 +87,7 @@ public static class SshCommands
             };
             try
             {
-                await client.ConnectAsync(CancellationToken.None);
+                await client.ConnectAsync(cancellationToken);
             }
             catch (SshConnectionException) when (received is not null && received != expected)
             {

@@ -20,9 +20,9 @@ details:
     first (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256 on the host), and refuse to connect without it or
     to a host with another key; keep the fingerprint with the host in the settings. The example test reads the
     fingerprint from its own throwaway container. dotnet test skips the Docker tests; dotnet test --filter
-    Category=Docker runs them. No key or password is in the code: keep the password, or the path and the passphrase of
-    the key, in the user secrets or the CI secrets. MIT. When not: the hosts are Windows machines managed through WinRM
-    or PowerShell remoting.
+    Category=Docker (MSTest: TestCategory=Docker) runs them. No key or password is in the code: keep the password, or
+    the path and the passphrase of the key, in the user secrets or the CI secrets. MIT. When not: the hosts are Windows
+    machines managed through WinRM or PowerShell remoting.
   uk: >-
     Чому обирають: клієнт SSH і SFTP для .NET на чистому керованому коді під MIT; це аналог JSch з каталогу Java. Що
     генерується: Utilities/SshCommands.cs (клієнти SSH і SFTP із входом за паролем або файлом приватного ключа, команда
@@ -32,9 +32,10 @@ details:
     StrictHostKeyChecking: їм потрібен SHA-256 відбиток Ed25519-ключа хоста, типу, який SSH.NET узгоджує першим
     (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256 на хості), без нього або з іншим ключем хоста вони не
     підключаються; зберігайте відбиток разом з адресою хоста в налаштуваннях. Приклад тесту читає відбиток зі свого
-    одноразового контейнера. dotnet test пропускає Docker-тести; dotnet test --filter Category=Docker їх запускає. У
-    коді немає ні ключа, ні пароля: зберігайте пароль або шлях і парольну фразу ключа в user secrets чи секретах CI.
-    MIT. Коли не підходить: хости — Windows-машини, керовані через WinRM чи PowerShell remoting.
+    одноразового контейнера. dotnet test пропускає Docker-тести; dotnet test --filter Category=Docker (для MSTest —
+    TestCategory=Docker) їх запускає. У коді немає ні ключа, ні пароля: зберігайте пароль або шлях і парольну фразу
+    ключа в user secrets чи секретах CI. MIT. Коли не підходить: хости — Windows-машини, керовані через WinRM чи
+    PowerShell remoting.
 status: active
 pricing:
   model: free
@@ -56,12 +57,13 @@ versions:
   - label: current
     version: 2026.0.1
     artifacts: []
+    taggedRuns: [docker]
     nuget:
       - id: SSH.NET
         version: 2026.0.1
       - id: Testcontainers
         version: 4.17.0
-templates: [docker-local-ports, util-ssh-net]
+templates: [infra-base, infra-docker-tests, util-ssh-net]
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://www.nuget.org/packages/SSH.NET/2026.0.1

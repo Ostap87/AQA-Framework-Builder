@@ -31,15 +31,15 @@ public static class S3Storage
     });
 
     /// <summary>Writes a text object.</summary>
-    public static Task PutTextAsync(IAmazonS3 s3, string bucket, string key, string text) =>
-        s3.PutObjectAsync(new PutObjectRequest { BucketName = bucket, Key = key, ContentBody = text, ContentType = "text/plain" });
+    public static Task PutTextAsync(IAmazonS3 s3, string bucket, string key, string text, CancellationToken cancellationToken = default) =>
+        s3.PutObjectAsync(new PutObjectRequest { BucketName = bucket, Key = key, ContentBody = text, ContentType = "text/plain" }, cancellationToken);
 
     /// <summary>The text of an object.</summary>
-    public static async Task<string> GetTextAsync(IAmazonS3 s3, string bucket, string key)
+    public static async Task<string> GetTextAsync(IAmazonS3 s3, string bucket, string key, CancellationToken cancellationToken = default)
     {
-        using var response = await s3.GetObjectAsync(bucket, key);
+        using var response = await s3.GetObjectAsync(bucket, key, cancellationToken);
         using var reader = new StreamReader(response.ResponseStream);
-        return await reader.ReadToEndAsync();
+        return await reader.ReadToEndAsync(cancellationToken);
     }
 
     /// <summary>A URL that downloads the object without credentials until it expires.</summary>

@@ -36,17 +36,17 @@ depth: full
 module: root
 versions:
   - label: current
-    version: 8.25.0
+    version: 8.26.0
     artifacts: []
     nuget:
       - id: Microsoft.IdentityModel.JsonWebTokens
-        version: 8.25.0
+        version: 8.26.0
       - id: Microsoft.Bcl.Cryptography
         version: 11.0.1
 templates: [util-jwt]
-verifiedAt: "2026-12-22"
+verifiedAt: "2026-12-25"
 sourceUrls:
-  - https://www.nuget.org/packages/Microsoft.IdentityModel.JsonWebTokens/8.25.0
+  - https://www.nuget.org/packages/Microsoft.IdentityModel.JsonWebTokens/8.26.0
   - https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.jsonwebtokens.jsonwebtokenhandler
   - https://github.com/advisories/GHSA-jhxf-6qff-p2jg
 docsUrl: https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.jsonwebtokens.jsonwebtokenhandler

@@ -13,28 +13,28 @@ details:
   en: >-
     Why chosen: k6 is a widely used open-source load tool with scenarios in JavaScript, executors with a constant
     arrival rate and thresholds that fail the run; NBomber, the .NET load library, needs a paid licence for
-    organisations. k6 is a Go binary, not a NuGet package: the pinned grafana/k6 image runs it, so every machine and
-    the CI use the same version without an install. What is generated: Nonfunctional/K6/pages.k6.js (constant arrival
-    rate of PERF_USERS users per second for PERF_SECONDS seconds, defaults 5 and 5; thresholds: under 1 % failed
-    requests and a 95th percentile under 2 s), Nonfunctional/K6Runner.cs (mounts the scenario into the container,
-    reaches the host through host.docker.internal on Windows and macOS and the host network on Linux, writes the
-    summary to nonfunctional-reports/k6) and, with the examples, Tests/Nonfunctional/LoadTests.cs in the Docker
-    category: the scenario against the base URL of the run passes its thresholds. dotnet test skips the Docker tests;
-    dotnet test --filter Category=Docker runs them. A k6 on the PATH runs the same scenario: k6 run
-    Nonfunctional/K6/pages.k6.js with BASE_URL set. Licence: AGPL-3.0 (k6, run as a separate tool in its container:
-    the project does not link it), MIT (Testcontainers). When not: no Docker on the test machines, or the load must
-    come from many machines (Grafana Cloud k6, paid).
+    organisations. k6 is a Go binary, not a NuGet package: the pinned grafana/k6 image runs it, so every machine and the
+    CI use the same version without an install. What is generated: Nonfunctional/K6/pages.k6.js (constant arrival rate
+    of PERF_USERS users per second for PERF_SECONDS seconds, defaults 5 and 5; thresholds: under 1 % failed requests and
+    a 95th percentile under 2 s), Nonfunctional/K6Runner.cs (mounts the scenario into the container, reaches the host
+    through host.docker.internal on Windows and macOS and the host network on Linux, writes the summary to
+    nonfunctional-reports/k6) and, with the examples, Tests/Nonfunctional/LoadTests.cs in the Docker category: the
+    scenario against the base URL of the run passes its thresholds. dotnet test skips the Docker tests; dotnet test
+    --filter Category=Docker (MSTest: TestCategory=Docker) runs them. A k6 on the PATH runs the same scenario: k6 run
+    Nonfunctional/K6/pages.k6.js with BASE_URL set. Licence: AGPL-3.0 (k6, run as a separate tool in its container: the
+    project does not link it), MIT (Testcontainers). When not: no Docker on the test machines, or the load must come
+    from many machines (Grafana Cloud k6, paid).
   uk: >-
     Чому обирають: k6 — поширений відкритий інструмент навантаження зі сценаріями на JavaScript, виконавцями зі сталою
-    частотою прибуття і порогами, за порушення яких запуск завершується з помилкою; NBomber, бібліотека навантаження
-    для .NET, потребує платної ліцензії для організацій. k6 — бінарник на Go, а не пакет NuGet: його запускає
-    закріплений образ grafana/k6, тож кожна машина й CI використовують ту саму версію без встановлення. Що
-    генерується: Nonfunctional/K6/pages.k6.js (стала частота PERF_USERS користувачів за секунду протягом PERF_SECONDS
-    секунд, типово 5 і 5; пороги: менше 1 % невдалих запитів і 95-й перцентиль менше 2 с), Nonfunctional/K6Runner.cs
-    (монтує сценарій у контейнер, звертається до хоста через host.docker.internal у Windows і macOS та через мережу
-    хоста в Linux, пише підсумок у nonfunctional-reports/k6) і, з прикладами, Tests/Nonfunctional/LoadTests.cs
-    категорії Docker: сценарій проти базового URL запуску проходить свої пороги. dotnet test пропускає Docker-тести;
-    dotnet test --filter Category=Docker їх запускає. k6 із PATH виконує той самий сценарій: k6 run
+    частотою прибуття і порогами, за порушення яких запуск завершується з помилкою; NBomber, бібліотека навантаження для
+    .NET, потребує платної ліцензії для організацій. k6 — бінарник на Go, а не пакет NuGet: його запускає закріплений
+    образ grafana/k6, тож кожна машина й CI використовують ту саму версію без встановлення. Що генерується:
+    Nonfunctional/K6/pages.k6.js (стала частота PERF_USERS користувачів за секунду протягом PERF_SECONDS секунд, типово
+    5 і 5; пороги: менше 1 % невдалих запитів і 95-й перцентиль менше 2 с), Nonfunctional/K6Runner.cs (монтує сценарій у
+    контейнер, звертається до хоста через host.docker.internal у Windows і macOS та через мережу хоста в Linux, пише
+    підсумок у nonfunctional-reports/k6) і, з прикладами, Tests/Nonfunctional/LoadTests.cs категорії Docker: сценарій
+    проти базового URL запуску проходить свої пороги. dotnet test пропускає Docker-тести; dotnet test --filter
+    Category=Docker (для MSTest — TestCategory=Docker) їх запускає. k6 із PATH виконує той самий сценарій: k6 run
     Nonfunctional/K6/pages.k6.js із заданим BASE_URL. Ліцензія: AGPL-3.0 (k6, запускається як окремий інструмент у
     своєму контейнері: проєкт його не підключає), MIT (Testcontainers). Коли не підходить: на тестових машинах немає
     Docker, або навантаження має йти з багатьох машин (Grafana Cloud k6, платний).
@@ -74,10 +74,11 @@ versions:
   - label: current
     version: 2.4.0
     artifacts: []
+    taggedRuns: [docker]
     nuget:
       - id: Testcontainers
         version: 4.17.0
-templates: [nf-reports, nf-docker-target, nf-k6]
+templates: [infra-base, infra-docker-tests, nf-reports, nf-docker-target, nf-k6]
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://hub.docker.com/r/grafana/k6/tags

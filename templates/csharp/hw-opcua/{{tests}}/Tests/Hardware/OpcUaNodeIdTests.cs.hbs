@@ -13,10 +13,12 @@ namespace {{cs.name}}.Tests.Hardware;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class OpcUaNodeIdTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -28,6 +30,14 @@ public sealed class OpcUaNodeIdTests
         nodeId.NamespaceIndex.Should().Be(2);
         nodeId.IdType.Should().Be(IdType.String);
         nodeId.IdentifierAsString.Should().Be("Line1.Press.Temperature");
+{{else if cs.xunit}}
+        Assert.Equal(2, nodeId.NamespaceIndex);
+        Assert.Equal(IdType.String, nodeId.IdType);
+        Assert.Equal("Line1.Press.Temperature", nodeId.IdentifierAsString);
+{{else if cs.mstest}}
+        Assert.AreEqual(2, nodeId.NamespaceIndex);
+        Assert.AreEqual(IdType.String, nodeId.IdType);
+        Assert.AreEqual("Line1.Press.Temperature", nodeId.IdentifierAsString);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -38,7 +48,7 @@ public sealed class OpcUaNodeIdTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -48,6 +58,10 @@ public sealed class OpcUaNodeIdTests
 
 {{#if has.awesomeAssertions}}
         currentTime.Should().Be(VariableIds.Server_ServerStatus_CurrentTime);
+{{else if cs.xunit}}
+        Assert.Equal(VariableIds.Server_ServerStatus_CurrentTime, currentTime);
+{{else if cs.mstest}}
+        Assert.AreEqual(VariableIds.Server_ServerStatus_CurrentTime, currentTime);
 {{else}}
         Assert.That(currentTime, Is.EqualTo(VariableIds.Server_ServerStatus_CurrentTime));
 {{/if}}

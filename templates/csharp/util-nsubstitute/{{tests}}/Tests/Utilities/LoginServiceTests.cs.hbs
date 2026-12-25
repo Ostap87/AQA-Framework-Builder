@@ -15,10 +15,12 @@ namespace {{cs.name}}.Tests.Utilities;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class LoginServiceTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -37,6 +39,14 @@ public sealed class LoginServiceTests
         accepted.Should().BeTrue();
         rejected.Should().BeFalse();
         unknown.Should().BeFalse();
+{{else if cs.xunit}}
+        Assert.True(accepted);
+        Assert.False(rejected);
+        Assert.False(unknown);
+{{else if cs.mstest}}
+        Assert.IsTrue(accepted);
+        Assert.IsFalse(rejected);
+        Assert.IsFalse(unknown);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

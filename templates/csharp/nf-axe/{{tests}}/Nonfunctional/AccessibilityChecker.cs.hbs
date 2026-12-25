@@ -1,13 +1,18 @@
 using System.Text.Json;
 using Deque.AxeCore.Commons;
+{{#if has.axeSelenium}}
+using Deque.AxeCore.Selenium;
+using OpenQA.Selenium;
+{{else}}
 using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
+{{/if}}
 
 namespace {{cs.name}}.Nonfunctional;
 
 /// <summary>
-/// Scans a Playwright page with axe-core against the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA and writes the
-/// violations to nonfunctional-reports/a11y/&lt;name&gt;.json.
+/// Scans {{#if has.axeSelenium}}the page of a WebDriver{{else}}a Playwright page{{/if}} with axe-core against the WCAG 2.0, 2.1
+/// and 2.2 rules of levels A and AA and writes the violations to nonfunctional-reports/a11y/&lt;name&gt;.json.
 /// </summary>
 public static class AccessibilityChecker
 {
@@ -15,13 +20,19 @@ public static class AccessibilityChecker
     public static readonly IReadOnlySet<string> Blocking = new HashSet<string>(StringComparer.Ordinal) { "critical", "serious" };
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
-    private static readonly List<string> WcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+    private static readonly {{#if has.axeSelenium}}string[]{{else}}List<string>{{/if}} WcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
     /// <summary>The violations of the page, written to the report <paramref name="name"/>.json.</summary>
+{{#if has.axeSelenium}}
+    public static IReadOnlyList<AccessibilityViolation> Scan(IWebDriver driver, string name)
+    {
+        var result = new AxeBuilder(driver).WithTags(WcagTags).Analyze();
+{{else}}
     public static async Task<IReadOnlyList<AccessibilityViolation>> ScanAsync(IPage page, string name)
     {
         var options = new AxeRunOptions { RunOnly = new RunOnlyOptions { Type = "tag", Values = WcagTags } };
         var result = await page.RunAxe(options);
+{{/if}}
         var violations = result.Violations
             .Select(item => new AccessibilityViolation(
                 item.Id,
@@ -31,7 +42,11 @@ public static class AccessibilityChecker
                 [.. item.Nodes.Select(node => node.Target?.ToString() ?? node.Html)]))
             .ToList();
         var report = Path.Combine(NonfunctionalReports.FolderFor("a11y"), $"{name}.json");
+{{#if has.axeSelenium}}
+        File.WriteAllText(report, JsonSerializer.Serialize(new { url = driver.Url, violations }, JsonOptions));
+{{else}}
         await File.WriteAllTextAsync(report, JsonSerializer.Serialize(new { url = page.Url, violations }, JsonOptions));
+{{/if}}
         return violations;
     }
 

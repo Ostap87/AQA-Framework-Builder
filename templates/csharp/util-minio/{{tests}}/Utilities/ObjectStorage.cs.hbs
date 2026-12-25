@@ -30,11 +30,11 @@ public static class ObjectStorage
     /// bucket these keys already own with success or with BucketAlreadyOwnedByYou, which the client throws as an
     /// ArgumentException; a bucket of someone else (BucketAlreadyExists) stays an error.
     /// </summary>
-    public static async Task EnsureBucketAsync(IMinioClient minio, string bucket)
+    public static async Task EnsureBucketAsync(IMinioClient minio, string bucket, CancellationToken cancellationToken = default)
     {
         try
         {
-            await minio.MakeBucketAsync(new MakeBucketArgs().WithBucket(bucket));
+            await minio.MakeBucketAsync(new MakeBucketArgs().WithBucket(bucket), cancellationToken);
         }
         catch (ArgumentException e) when (e.Message.StartsWith(AlreadyOwned, StringComparison.Ordinal))
         {
@@ -43,26 +43,28 @@ public static class ObjectStorage
     }
 
     /// <summary>Writes a text object.</summary>
-    public static async Task PutTextAsync(IMinioClient minio, string bucket, string name, string text)
+    public static async Task PutTextAsync(IMinioClient minio, string bucket, string name, string text, CancellationToken cancellationToken = default)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
         using var content = new MemoryStream(bytes);
-        await minio.PutObjectAsync(new PutObjectArgs()
+        var request = new PutObjectArgs()
             .WithBucket(bucket)
             .WithObject(name)
             .WithStreamData(content)
             .WithObjectSize(bytes.Length)
-            .WithContentType("text/plain"));
+            .WithContentType("text/plain");
+        await minio.PutObjectAsync(request, cancellationToken);
     }
 
     /// <summary>The text of an object.</summary>
-    public static async Task<string> GetTextAsync(IMinioClient minio, string bucket, string name)
+    public static async Task<string> GetTextAsync(IMinioClient minio, string bucket, string name, CancellationToken cancellationToken = default)
     {
         using var content = new MemoryStream();
-        await minio.GetObjectAsync(new GetObjectArgs()
+        var request = new GetObjectArgs()
             .WithBucket(bucket)
             .WithObject(name)
-            .WithCallbackStream((stream, cancellation) => stream.CopyToAsync(content, cancellation)));
+            .WithCallbackStream((stream, cancellation) => stream.CopyToAsync(content, cancellation));
+        await minio.GetObjectAsync(request, cancellationToken);
         return Encoding.UTF8.GetString(content.ToArray());
     }
 }

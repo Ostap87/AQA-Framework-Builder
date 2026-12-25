@@ -18,13 +18,13 @@ public static class BlobStorage
     public static BlobServiceClient FromConnectionString(string connectionString) => new(connectionString);
 
     /// <summary>Writes a text blob, replacing the blob of the same name.</summary>
-    public static async Task UploadTextAsync(BlobContainerClient container, string name, string text) =>
-        await container.GetBlobClient(name).UploadAsync(BinaryData.FromString(text), overwrite: true);
+    public static async Task UploadTextAsync(BlobContainerClient container, string name, string text, CancellationToken cancellationToken = default) =>
+        await container.GetBlobClient(name).UploadAsync(BinaryData.FromString(text), overwrite: true, cancellationToken);
 
     /// <summary>The text of a blob.</summary>
-    public static async Task<string> DownloadTextAsync(BlobContainerClient container, string name)
+    public static async Task<string> DownloadTextAsync(BlobContainerClient container, string name, CancellationToken cancellationToken = default)
     {
-        var download = await container.GetBlobClient(name).DownloadContentAsync();
+        var download = await container.GetBlobClient(name).DownloadContentAsync(cancellationToken);
         return download.Value.Content.ToString();
     }
 

@@ -14,12 +14,14 @@ namespace {{cs.name}}.Tests.Hardware;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class MqttDeviceTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -41,6 +43,14 @@ public sealed class MqttDeviceTests
         telemetry.Topic.Should().Be("devices/pump-1/telemetry");
         temperature.Should().BeInRange(15.0, 30.0);
         command.Payload.Should().Be("stop");
+{{else if cs.xunit}}
+        Assert.Equal("devices/pump-1/telemetry", telemetry.Topic);
+        Assert.InRange(temperature, 15.0, 30.0);
+        Assert.Equal("stop", command.Payload);
+{{else if cs.mstest}}
+        Assert.AreEqual("devices/pump-1/telemetry", telemetry.Topic);
+        Assert.IsInRange(15.0, 30.0, temperature);
+        Assert.AreEqual("stop", command.Payload);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

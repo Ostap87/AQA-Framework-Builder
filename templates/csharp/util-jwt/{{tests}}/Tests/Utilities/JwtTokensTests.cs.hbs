@@ -13,13 +13,15 @@ namespace {{cs.name}}.Tests.Utilities;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class JwtTokensTests
 {
     private const string Issuer = "https://login.example.com";
     private const string Audience = "users-api";
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -38,6 +40,14 @@ public sealed class JwtTokensTests
         valid.IsValid.Should().BeTrue();
         invalid.IsValid.Should().BeFalse();
         subject.Should().Be("ada");
+{{else if cs.xunit}}
+        Assert.True(valid.IsValid);
+        Assert.False(invalid.IsValid);
+        Assert.Equal("ada", subject);
+{{else if cs.mstest}}
+        Assert.IsTrue(valid.IsValid);
+        Assert.IsFalse(invalid.IsValid);
+        Assert.AreEqual("ada", subject);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

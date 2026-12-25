@@ -6,42 +6,57 @@ using Allure.NUnit;
 using AwesomeAssertions;
 {{/if}}
 using Testcontainers.Azurite;
+using {{cs.name}}.Infra;
 using {{cs.name}}.Utilities;
 
 namespace {{cs.name}}.Tests.Utilities;
 
 /// <summary>
 /// Writes and reads a blob on Azurite, the storage emulator of Microsoft, in Docker. Docker category: dotnet test
-/// skips it, dotnet test --filter Category=Docker runs it.
+/// skips it, dotnet test --filter {{cs.attrs.category}}=Docker runs it.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
-[Category("Docker")]
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+{{{cs.attrs.docker}}}
 public sealed class BlobStorageDockerTests
 {
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
     private const string Image = "mcr.microsoft.com/azure-storage/azurite:3.38.0";
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
     public async Task WritesAndReadsABlob()
     {
-        await using var azurite = new AzuriteBuilder(Image)
-            .WithInMemoryPersistence()
-            .WithCreateParameterModifier(LocalPorts.Only)
-            .Build();
-        await azurite.StartAsync();
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        await using var azurite = DockerRuntime.Build(
+            () => new AzuriteBuilder(Image)
+                .WithInMemoryPersistence()
+                .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await azurite.StartAsync(deadline.Token);
         var container = BlobStorage.FromConnectionString(azurite.GetConnectionString()).GetBlobContainerClient("reports");
 
-        await container.CreateIfNotExistsAsync();
-        await BlobStorage.UploadTextAsync(container, "daily/summary.txt", "42 passed");
-        var text = await BlobStorage.DownloadTextAsync(container, "daily/summary.txt");
+        await container.CreateIfNotExistsAsync(cancellationToken: deadline.Token);
+        await BlobStorage.UploadTextAsync(container, "daily/summary.txt", "42 passed", deadline.Token);
+        var text = await BlobStorage.DownloadTextAsync(container, "daily/summary.txt", deadline.Token);
 
 {{#if has.awesomeAssertions}}
         text.Should().Be("42 passed");
+{{else if cs.xunit}}
+        Assert.Equal("42 passed", text);
+{{else if cs.mstest}}
+        Assert.AreEqual("42 passed", text);
 {{else}}
         Assert.That(text, Is.EqualTo("42 passed"));
 {{/if}}

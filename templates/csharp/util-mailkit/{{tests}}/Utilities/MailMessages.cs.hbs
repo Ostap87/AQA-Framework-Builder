@@ -29,7 +29,8 @@ public static class MailMessages
     /// encrypted: TLS from the start on port 465, STARTTLS on any other port, and the connection fails when the server
     /// does not offer it. Without credentials (a local test server such as Mailpit) STARTTLS is used when offered.
     /// </summary>
-    public static async Task SendAsync(MimeMessage message, string host, int port, ICredentials? credentials = null)
+    public static async Task SendAsync(
+        MimeMessage message, string host, int port, ICredentials? credentials = null, CancellationToken cancellationToken = default)
     {
         await using var client = new SmtpClient();
         // StartTlsWhenAvailable falls back to clear text when STARTTLS is missing (or stripped on the way), which is
@@ -37,13 +38,13 @@ public static class MailMessages
         var security = credentials is null
             ? SecureSocketOptions.StartTlsWhenAvailable
             : port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
-        await client.ConnectAsync(host, port, security);
+        await client.ConnectAsync(host, port, security, cancellationToken);
         if (credentials is not null)
         {
-            await client.AuthenticateAsync(credentials);
+            await client.AuthenticateAsync(credentials, cancellationToken);
         }
-        await client.SendAsync(new SendRequest(message));
-        await client.DisconnectAsync(quit: true);
+        await client.SendAsync(new SendRequest(message), cancellationToken);
+        await client.DisconnectAsync(quit: true, cancellationToken);
     }
 
     /// <summary>The MIME text of the message.</summary>

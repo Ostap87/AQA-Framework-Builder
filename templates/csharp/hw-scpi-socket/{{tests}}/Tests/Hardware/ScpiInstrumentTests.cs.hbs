@@ -13,10 +13,12 @@ namespace {{cs.name}}.Tests.Hardware;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class ScpiInstrumentTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -35,6 +37,12 @@ public sealed class ScpiInstrumentTests
 {{#if has.awesomeAssertions}}
         identification.Should().Be(ScpiSimulator.Identification);
         measured.Should().BeApproximately(5.0, 0.05);
+{{else if cs.xunit}}
+        Assert.Equal(ScpiSimulator.Identification, identification);
+        Assert.Equal(5.0, measured, 0.05);
+{{else if cs.mstest}}
+        Assert.AreEqual(ScpiSimulator.Identification, identification);
+        Assert.AreEqual(5.0, measured, 0.05);
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -44,7 +52,7 @@ public sealed class ScpiInstrumentTests
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -57,6 +65,12 @@ public sealed class ScpiInstrumentTests
 
 {{#if has.awesomeAssertions}}
         await FluentActions.Awaiting(instrument.CheckErrorsAsync).Should().ThrowAsync<InvalidOperationException>().WithMessage("*-113*");
+{{else if cs.xunit}}
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(instrument.CheckErrorsAsync);
+        Assert.Contains("-113", error.Message, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(instrument.CheckErrorsAsync);
+        Assert.Contains("-113", error.Message);
 {{else}}
         await Assert.ThatAsync(instrument.CheckErrorsAsync, Throws.InvalidOperationException.With.Message.Contains("-113"));
 {{/if}}

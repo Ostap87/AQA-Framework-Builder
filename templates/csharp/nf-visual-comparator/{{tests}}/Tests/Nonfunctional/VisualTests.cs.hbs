@@ -12,10 +12,12 @@ namespace {{cs.name}}.Tests.Nonfunctional;
 /// does not, and a baseline is recorded once and then matched. Compare your pages with
 /// <c>VisualComparator.ForProject(BrowserName).CheckBaseline("home", screenshot)</c>.
 /// </summary>
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class VisualTests : BaseTest
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -29,12 +31,16 @@ public sealed class VisualTests : BaseTest
 
 {{#if has.awesomeAssertions}}
         check.Outcome.Should().Be(VisualOutcome.Matched);
+{{else if cs.xunit}}
+        Assert.Equal(VisualOutcome.Matched, check.Outcome);
+{{else if cs.mstest}}
+        Assert.AreEqual(VisualOutcome.Matched, check.Outcome);
 {{else}}
         Assert.That(check.Outcome, Is.EqualTo(VisualOutcome.Matched));
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -50,6 +56,12 @@ public sealed class VisualTests : BaseTest
 {{#if has.awesomeAssertions}}
         check.Outcome.Should().Be(VisualOutcome.Mismatched);
         File.Exists(check.DiffPath).Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.Equal(VisualOutcome.Mismatched, check.Outcome);
+        Assert.True(File.Exists(check.DiffPath));
+{{else if cs.mstest}}
+        Assert.AreEqual(VisualOutcome.Mismatched, check.Outcome);
+        Assert.IsTrue(File.Exists(check.DiffPath));
 {{else}}
         using (Assert.EnterMultipleScope())
         {
@@ -59,7 +71,7 @@ public sealed class VisualTests : BaseTest
 {{/if}}
     }
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -75,6 +87,12 @@ public sealed class VisualTests : BaseTest
 {{#if has.awesomeAssertions}}
         recorded.Outcome.Should().Be(VisualOutcome.Recorded);
         matched.Outcome.Should().Be(VisualOutcome.Matched);
+{{else if cs.xunit}}
+        Assert.Equal(VisualOutcome.Recorded, recorded.Outcome);
+        Assert.Equal(VisualOutcome.Matched, matched.Outcome);
+{{else if cs.mstest}}
+        Assert.AreEqual(VisualOutcome.Recorded, recorded.Outcome);
+        Assert.AreEqual(VisualOutcome.Matched, matched.Outcome);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

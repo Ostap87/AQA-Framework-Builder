@@ -14,10 +14,12 @@ namespace {{cs.name}}.Tests.Utilities;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class S3StorageTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -31,6 +33,14 @@ public sealed class S3StorageTests
 {{#if has.awesomeAssertions}}
         url.AbsolutePath.Should().Be("/reports/daily/summary.txt");
         url.Query.Should().Contain("X-Amz-Signature=").And.Contain("X-Amz-Expires=300");
+{{else if cs.xunit}}
+        Assert.Equal("/reports/daily/summary.txt", url.AbsolutePath);
+        Assert.Contains("X-Amz-Signature=", url.Query, StringComparison.Ordinal);
+        Assert.Contains("X-Amz-Expires=300", url.Query, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.AreEqual("/reports/daily/summary.txt", url.AbsolutePath);
+        Assert.Contains("X-Amz-Signature=", url.Query);
+        Assert.Contains("X-Amz-Expires=300", url.Query);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

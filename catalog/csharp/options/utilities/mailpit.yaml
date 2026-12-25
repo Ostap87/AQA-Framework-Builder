@@ -16,16 +16,16 @@ details:
     generated: Utilities/MailpitClient.cs (the messages of a search and their text through the API, with HttpClient)
     and, with the examples, a test in the Docker category: Testcontainers starts axllent/mailpit, the test sends a
     message (through MailKit when chosen, else through the send API of Mailpit) and finds it. dotnet test skips the
-    Docker tests; dotnet test --filter Category=Docker runs them. MIT. When not: no Docker on the test machines; point
-    MailpitClient at a shared Mailpit server instead.
+    Docker tests; dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. MIT. When not: no Docker
+    on the test machines; point MailpitClient at a shared Mailpit server instead.
   uk: >-
     Чому обирають: підтримуваний наступник MailHog під MIT, з API пошуку і вебінтерфейсом для листів; це аналог
     GreenMail з каталогу Java (GreenMail — бібліотека Java, тож .NET запускає сервер у контейнері). Що генерується:
     Utilities/MailpitClient.cs (листи за пошуком і їхній текст через API, з HttpClient) і, з прикладами, тест категорії
     Docker: Testcontainers запускає axllent/mailpit, тест надсилає лист (через MailKit, якщо його обрано, інакше через
     API надсилання Mailpit) і знаходить його. dotnet test пропускає Docker-тести; dotnet test --filter Category=Docker
-    їх запускає. MIT. Коли не підходить: на тестових машинах немає Docker; спрямуйте MailpitClient на спільний сервер
-    Mailpit.
+    (для MSTest — TestCategory=Docker) їх запускає. MIT. Коли не підходить: на тестових машинах немає Docker; спрямуйте
+    MailpitClient на спільний сервер Mailpit.
 status: active
 pricing:
   model: free
@@ -41,10 +41,11 @@ versions:
   - label: current
     version: 1.35.1
     artifacts: []
+    taggedRuns: [docker]
     nuget:
       - id: Testcontainers
         version: 4.17.0
-templates: [docker-local-ports, util-mailpit]
+templates: [infra-base, infra-docker-tests, util-mailpit]
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://hub.docker.com/r/axllent/mailpit/tags

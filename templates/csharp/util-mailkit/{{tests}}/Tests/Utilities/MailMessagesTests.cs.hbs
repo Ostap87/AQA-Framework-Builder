@@ -13,10 +13,12 @@ namespace {{cs.name}}.Tests.Utilities;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class MailMessagesTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -30,6 +32,14 @@ public sealed class MailMessagesTests
         read.Subject.Should().Be("Your code");
         read.To.Mailboxes.Single().Address.Should().Be("ada@example.com");
         read.TextBody.Should().Contain("123456");
+{{else if cs.xunit}}
+        Assert.Equal("Your code", read.Subject);
+        Assert.Equal("ada@example.com", read.To.Mailboxes.Single().Address);
+        Assert.Contains("123456", read.TextBody, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.AreEqual("Your code", read.Subject);
+        Assert.AreEqual("ada@example.com", read.To.Mailboxes.Single().Address);
+        Assert.Contains("123456", read.TextBody);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

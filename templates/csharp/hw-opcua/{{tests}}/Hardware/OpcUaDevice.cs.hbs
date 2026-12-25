@@ -23,7 +23,7 @@ public sealed class OpcUaDevice : IAsyncDisposable
     }
 
     /// <summary>Connects to an endpoint such as opc.tcp://host:4840 without security; the timeout is the session's.</summary>
-    public static async Task<OpcUaDevice> ConnectAsync(Uri endpointUrl, TimeSpan timeout)
+    public static async Task<OpcUaDevice> ConnectAsync(Uri endpointUrl, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(endpointUrl);
         var telemetry = DefaultTelemetry.Create(_ => { });
@@ -35,13 +35,13 @@ public sealed class OpcUaDevice : IAsyncDisposable
                 .AsClient()
                 .AddSecurityConfiguration(ApplicationConfigurationBuilder.CreateDefaultApplicationCertificates("CN={{cs.name}}", CertificateStoreType.Directory, pki), pki)
                 .SetAutoAcceptUntrustedCertificates(true)
-                .CreateAsync();
-            await application.CheckApplicationInstanceCertificatesAsync(false, null);
-            var description = await CoreClientUtils.SelectEndpointAsync(configuration, endpointUrl.ToString(), false, telemetry)
+                .CreateAsync(cancellationToken);
+            await application.CheckApplicationInstanceCertificatesAsync(false, null, cancellationToken);
+            var description = await CoreClientUtils.SelectEndpointAsync(configuration, endpointUrl.ToString(), false, telemetry, cancellationToken)
                 ?? throw new InvalidOperationException($"The OPC UA server {endpointUrl} offers no endpoint.");
             var endpoint = new ConfiguredEndpoint(null, description, EndpointConfiguration.Create(configuration));
             var session = await new DefaultSessionFactory(telemetry).CreateAsync(
-                configuration, endpoint, false, false, "{{cs.name}}", (uint)timeout.TotalMilliseconds, new UserIdentity(), default);
+                configuration, endpoint, false, false, "{{cs.name}}", (uint)timeout.TotalMilliseconds, new UserIdentity(), default, cancellationToken);
             return new OpcUaDevice(telemetry, session);
         }
         catch
@@ -52,17 +52,18 @@ public sealed class OpcUaDevice : IAsyncDisposable
     }
 
     /// <summary>The current time of the server.</summary>
-    public async Task<DateTime> ServerTimeAsync() =>
-        (DateTime)await session.ReadValueAsync<DateTimeUtc>(VariableIds.Server_ServerStatus_CurrentTime);
+    public async Task<DateTime> ServerTimeAsync(CancellationToken cancellationToken = default) =>
+        (DateTime)await session.ReadValueAsync<DateTimeUtc>(VariableIds.Server_ServerStatus_CurrentTime, cancellationToken);
 
     /// <summary>The value of a variable; throws when the server reports another type or a bad status.</summary>
-    public Task<T> ReadAsync<T>(string nodeId) => session.ReadValueAsync<T>(Resolve(nodeId));
+    public Task<T> ReadAsync<T>(string nodeId, CancellationToken cancellationToken = default) =>
+        session.ReadValueAsync<T>(Resolve(nodeId), cancellationToken);
 
     /// <summary>Writes the value of a variable, for example <c>Variant.From(42.0)</c>; throws on a bad status.</summary>
-    public async Task WriteAsync(string nodeId, Variant value)
+    public async Task WriteAsync(string nodeId, Variant value, CancellationToken cancellationToken = default)
     {
         var write = new WriteValue { NodeId = Resolve(nodeId), AttributeId = Attributes.Value, Value = new DataValue(value) };
-        var response = await session.WriteAsync(null, [write], default);
+        var response = await session.WriteAsync(null, [write], cancellationToken);
         var status = response.Results[0];
         if (StatusCode.IsBad(status))
         {

@@ -13,10 +13,12 @@ namespace {{cs.name}}.Tests;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class UsersTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -34,6 +36,18 @@ public sealed class UsersTests
         withEmail.Email.Should().Be("ada@example.com");
         withoutPassword.Password.Should().BeEmpty();
         withoutPassword.Username.Should().NotBeEmpty();
+{{else if cs.xunit}}
+        Assert.NotEqual(second.Username, first.Username);
+        Assert.StartsWith("admin-", admin.Username, StringComparison.Ordinal);
+        Assert.Equal("ada@example.com", withEmail.Email);
+        Assert.Empty(withoutPassword.Password);
+        Assert.NotEmpty(withoutPassword.Username);
+{{else if cs.mstest}}
+        Assert.AreNotEqual(second.Username, first.Username);
+        Assert.StartsWith("admin-", admin.Username);
+        Assert.AreEqual("ada@example.com", withEmail.Email);
+        Assert.IsEmpty(withoutPassword.Password);
+        Assert.IsNotEmpty(withoutPassword.Username);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

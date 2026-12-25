@@ -129,7 +129,7 @@ attribute); a test that passes only on a repeat is flaky: fix it rather than rai
 - **{{title.en}}**: {{summary.en}}
 {{/each}}
 
-{{#if (or has.adr has.agentsMd (and has.objectMother project.includeExamples))}}
+{{#if (or has.adr has.agentsMd (and project.includeExamples (or has.objectMother has.loadableComponent)))}}
 ### Optional patterns
 
 {{#if has.adr}}
@@ -141,9 +141,13 @@ attribute); a test that passes only on a repeat is flaky: fix it rather than rai
   it for Claude Code); keep it up to date with the project.
 {{/if}}
 {{#if (and has.objectMother project.includeExamples)}}
-- **Object Mother** (`{{cs.testsDir}}/Data/Users.cs`): named test users (`Users.Standard()`, `Users.Admin()`,
+- **Object Mother** (`{{cs.frameworkDir}}/Data/Users.cs`): named test users (`Users.Standard()`, `Users.Admin()`,
   `Users.WithEmail(...)`, `Users.WithoutPassword()`) built on `UserBuilder`; add a persona here instead of assembling
   it in a test.
+{{/if}}
+{{#if (and has.loadableComponent project.includeExamples)}}
+- **Loadable Component** (`{{cs.frameworkDir}}/Pages/LoginPageLoadable.cs`): Selenium's `LoadableComponent`; `Load()` opens
+  the page only when it is not open yet and fails when it does not open.
 {{/if}}
 
 {{/if}}
@@ -437,7 +441,7 @@ interface of the machine.
 {{#if has.snmp}}
 - **SNMP** (`Hardware/SnmpDevice.cs`): reads the values of a network device; `SnmpSimulator` is an agent in the process.
 {{/if}}
-{{#if has.axePlaywright}}
+{{#if (or has.axePlaywright has.axeSelenium)}}
 - **Accessibility** (`Nonfunctional/AccessibilityChecker.cs`): scans a page with axe-core against WCAG 2.2 A and AA and
   writes the violations to `nonfunctional-reports/a11y/`.
 {{/if}}

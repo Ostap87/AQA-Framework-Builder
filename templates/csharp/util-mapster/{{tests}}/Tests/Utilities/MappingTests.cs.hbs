@@ -14,10 +14,12 @@ namespace {{cs.name}}.Tests.Utilities;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class MappingTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -29,6 +31,10 @@ public sealed class MappingTests
 
 {{#if has.awesomeAssertions}}
         view.Should().Be(new UserView { Login = "ada", Email = "ada@example.com" });
+{{else if cs.xunit}}
+        Assert.Equal(new UserView { Login = "ada", Email = "ada@example.com" }, view);
+{{else if cs.mstest}}
+        Assert.AreEqual(new UserView { Login = "ada", Email = "ada@example.com" }, view);
 {{else}}
         Assert.That(view, Is.EqualTo(new UserView { Login = "ada", Email = "ada@example.com" }));
 {{/if}}

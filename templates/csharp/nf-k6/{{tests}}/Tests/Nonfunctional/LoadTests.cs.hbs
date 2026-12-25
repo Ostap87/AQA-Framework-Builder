@@ -5,29 +5,62 @@ using Allure.NUnit;
 {{#if has.awesomeAssertions}}
 using AwesomeAssertions;
 {{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
 using {{cs.name}}.Nonfunctional;
+{{#unless cs.nunitSingle}}
+using {{cs.name}}.Support;
+{{/unless}}
 
 namespace {{cs.name}}.Tests.Nonfunctional;
 
 /// <summary>
 /// A short load test of the application under test with k6 in Docker (the scenario and its thresholds are in
-/// Nonfunctional/K6/pages.k6.js). Docker category: dotnet test skips it, dotnet test --filter Category=Docker runs it.
+/// Nonfunctional/K6/pages.k6.js). Docker category: dotnet test skips it, dotnet test --filter {{cs.attrs.category}}=Docker runs it.
 /// </summary>
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-[Category("Docker")]
+{{#if cs.xunit}}
+[CollectionDefinition(nameof(LoadTests), DisableParallelization = true)]
+[Collection(nameof(LoadTests))]
+{{else if cs.mstest}}
+[TestClass]
+[DoNotParallelize]
+{{/if}}
+{{{cs.attrs.docker}}}
 public sealed class LoadTests
 {
-    [Test]
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
     public async Task PagesStayWithinTheThresholds()
     {
-        var run = await K6Runner.RunAsync(TestRun.BaseUrl);
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        // Without a Docker engine the test is skipped here; K6Runner starts its own container.
+        await using var engine = DockerRuntime.Build(() => new ContainerBuilder(K6Runner.Image).Build(), reason => {{cs.attrs.skip}}(reason));
 
+        var run = await K6Runner.RunAsync(TestRun.BaseUrl, cancellationToken: deadline.Token);
+
+{{#if cs.nunit}}
         TestContext.Out.WriteLine(run.Output);
+{{else if cs.xunit}}
+        TestContext.Current.TestOutputHelper?.WriteLine(run.Output);
+{{else}}
+        TestContext.WriteLine(run.Output);
+{{/if}}
 {{#if has.awesomeAssertions}}
         File.Exists(run.SummaryPath).Should().BeTrue("k6 writes its summary even when a threshold is crossed");
         run.ExitCode.Should().Be(0, "k6 exits with 99 when a threshold is crossed; see nonfunctional-reports/k6");
+{{else if cs.xunit}}
+        Assert.True(File.Exists(run.SummaryPath), "k6 writes its summary even when a threshold is crossed");
+        Assert.True(run.ExitCode == 0, "k6 exits with 99 when a threshold is crossed; see nonfunctional-reports/k6");
+{{else if cs.mstest}}
+        Assert.IsTrue(File.Exists(run.SummaryPath), "k6 writes its summary even when a threshold is crossed");
+        Assert.AreEqual(0, run.ExitCode, "k6 exits with 99 when a threshold is crossed; see nonfunctional-reports/k6");
 {{else}}
         using (Assert.EnterMultipleScope())
         {

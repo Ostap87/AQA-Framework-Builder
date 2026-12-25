@@ -13,7 +13,9 @@ namespace {{cs.name}}.Tests.Utilities;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class HtmlDocumentsTests
 {
     private const string Page = """
@@ -25,7 +27,7 @@ public sealed class HtmlDocumentsTests
 
     private static readonly string[] ExpectedLinks = ["/login.html", "/help.html"];
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -37,6 +39,14 @@ public sealed class HtmlDocumentsTests
         HtmlDocuments.TextOf(document, "h1.title").Should().Be("Welcome");
         HtmlDocuments.TextOf(document, "#missing").Should().BeNull();
         HtmlDocuments.Links(document).Should().Equal(ExpectedLinks);
+{{else if cs.xunit}}
+        Assert.Equal("Welcome", HtmlDocuments.TextOf(document, "h1.title"));
+        Assert.Null(HtmlDocuments.TextOf(document, "#missing"));
+        Assert.Equal(ExpectedLinks, HtmlDocuments.Links(document));
+{{else if cs.mstest}}
+        Assert.AreEqual("Welcome", HtmlDocuments.TextOf(document, "h1.title"));
+        Assert.IsNull(HtmlDocuments.TextOf(document, "#missing"));
+        CollectionAssert.AreEqual(ExpectedLinks, HtmlDocuments.Links(document).ToList());
 {{else}}
         using (Assert.EnterMultipleScope())
         {

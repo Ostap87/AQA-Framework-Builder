@@ -14,10 +14,12 @@ namespace {{cs.name}}.Tests.Utilities;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class SessionTimeoutTests
 {
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -35,6 +37,12 @@ public sealed class SessionTimeoutTests
 {{#if has.awesomeAssertions}}
         afterTouch.Should().BeFalse();
         session.Expired.Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.False(afterTouch);
+        Assert.True(session.Expired);
+{{else if cs.mstest}}
+        Assert.IsFalse(afterTouch);
+        Assert.IsTrue(session.Expired);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

@@ -13,12 +13,14 @@ namespace {{cs.name}}.Tests.Hardware;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class SerialDeviceTests
 {
     private static readonly string[] ExpectedCommands = ["VER?", "TEMP?"];
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -39,6 +41,14 @@ public sealed class SerialDeviceTests
         version.Should().StartWith("FW 2.");
         temperature.Should().BeInRange(20.0, 45.0);
         simulator.Commands.Should().Equal(ExpectedCommands);
+{{else if cs.xunit}}
+        Assert.StartsWith("FW 2.", version, StringComparison.Ordinal);
+        Assert.InRange(temperature, 20.0, 45.0);
+        Assert.Equal(ExpectedCommands, simulator.Commands);
+{{else if cs.mstest}}
+        Assert.StartsWith("FW 2.", version);
+        Assert.IsInRange(20.0, 45.0, temperature);
+        CollectionAssert.AreEqual(ExpectedCommands, simulator.Commands.ToList());
 {{else}}
         using (Assert.EnterMultipleScope())
         {

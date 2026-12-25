@@ -14,12 +14,14 @@ namespace {{cs.name}}.Tests.Utilities;
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
-{{cs.attrs.parallel}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
 public sealed class BlobStorageTests
 {
     private const int AccountKeyBytes = 64;
 
-    [Test]
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
@@ -36,6 +38,14 @@ public sealed class BlobStorageTests
 {{#if has.awesomeAssertions}}
         url.AbsolutePath.Should().Be("/testaccount/reports/daily/summary.txt");
         url.Query.Should().Contain("sp=r").And.Contain("sig=");
+{{else if cs.xunit}}
+        Assert.Equal("/testaccount/reports/daily/summary.txt", url.AbsolutePath);
+        Assert.Contains("sp=r", url.Query, StringComparison.Ordinal);
+        Assert.Contains("sig=", url.Query, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.AreEqual("/testaccount/reports/daily/summary.txt", url.AbsolutePath);
+        Assert.Contains("sp=r", url.Query);
+        Assert.Contains("sig=", url.Query);
 {{else}}
         using (Assert.EnterMultipleScope())
         {

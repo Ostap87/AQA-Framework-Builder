@@ -36,7 +36,7 @@ import { csLayoutOf, csRouteOf } from './layout.ts';
 import type { CsLayout, CsProject } from './layout.ts';
 import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
-import { csCiOf } from './ci.ts';
+import { CS_REPORTS_FOLDER, csCiOf } from './ci.ts';
 import type { CsCi } from './ci.ts';
 
 /** The template folder every C# project starts from. */
@@ -448,6 +448,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
       selenium,
       dotnetFormat: has['dotnet-format'] === true,
       allure: has['allure'] === true,
+      nonfunctionalReports: resolved.options.some(({ option }) => (option.templates ?? []).includes(CS_REPORTS_FOLDER)),
     }),
     dockerTests: tags.has('docker'),
     cloudTests: tags.has('cloud'),
