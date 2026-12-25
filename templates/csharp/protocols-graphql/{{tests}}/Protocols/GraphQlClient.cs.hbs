@@ -1,0 +1,26 @@
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>The outcome of a GraphQL request: the <c>data</c> object and the messages of the <c>errors</c> list.</summary>
+public sealed record GraphQlResponse(JsonObject? Data, IReadOnlyList<string> Errors);
+
+/// <summary>
+/// Sends GraphQL operations over HTTP (a JSON <c>POST</c> with <c>query</c> and <c>variables</c>) and splits the
+/// answer into data and errors; a GraphQL server reports most errors with status 200.
+/// </summary>
+public sealed class GraphQlClient(HttpClient http, Uri endpoint)
+{
+    public async Task<GraphQlResponse> PostAsync(string query, object? variables = null, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsJsonAsync(endpoint, new { query, variables }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken)
+            ?? throw new InvalidOperationException("The GraphQL response has no body.");
+        var errors = body["errors"] is JsonArray list
+            ? list.Select(error => error?["message"]?.GetValue<string>() ?? "(no message)").ToList()
+            : [];
+        return new GraphQlResponse(body["data"] as JsonObject, errors);
+    }
+}

@@ -1,0 +1,81 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Protocols All Single",
+    "artifactId": "cs-protocols-all-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csprotocolsallsingle",
+    "version": "0.1.0",
+    "description": "Playwright and RestSharp with every protocol option and Polly, NUnit assertions, Allure and Serilog",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [
+      "graphql",
+      "grpc",
+      "protobuf",
+      "avro",
+      "soap",
+      "websocket",
+      "playwright-websocket",
+      "kafka",
+      "rabbitmq",
+      "streaming-manifests",
+      "fhir"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [
+      "polly"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 16,
+    "smokeTestsMax": 16,
+    "fullTestsMin": 52,
+    "fullTestsMax": 52,
+    "fullRunExceedsSmoke": true
+  }
+}

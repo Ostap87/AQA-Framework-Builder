@@ -20,7 +20,8 @@ test.describe('Identity provider (cloud)', { tag: '@cloud' }, () => {
 
     const token = await client.accessToken();
     expect(token.length).toBeGreaterThan(20);
-    expect(await client.accessToken()).toBe(token);
+    // A boolean: a failed comparison of the tokens would print them, and the trace keeps the arguments of expect().
+    expect((await client.accessToken()) === token, 'the cached token is used again').toBe(true);
   });
 });
 {{/if}}

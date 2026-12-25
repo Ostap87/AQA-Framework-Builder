@@ -1,0 +1,60 @@
+using System.Globalization;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>A representation (one encoding of a stream) of an MPEG-DASH manifest.</summary>
+public sealed record DashRepresentation(string Id, string? MimeType, long Bandwidth, int? Width, int? Height);
+
+/// <summary>
+/// The parts of an MPEG-DASH manifest (MPD, ISO/IEC 23009-1) that streaming tests check: the presentation type and
+/// duration and every representation of every adaptation set.
+/// </summary>
+public sealed class DashManifest
+{
+    public static readonly XNamespace Mpd = "urn:mpeg:dash:schema:mpd:2011";
+
+    private DashManifest(string type, TimeSpan? duration, IReadOnlyList<DashRepresentation> representations)
+    {
+        Type = type;
+        Duration = duration;
+        Representations = representations;
+    }
+
+    /// <summary><c>static</c> (video on demand) or <c>dynamic</c> (live).</summary>
+    public string Type { get; }
+
+    public TimeSpan? Duration { get; }
+
+    public IReadOnlyList<DashRepresentation> Representations { get; }
+
+    public static async Task<DashManifest> LoadAsync(HttpClient http, Uri uri, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        return Parse(await http.GetStringAsync(uri, cancellationToken));
+    }
+
+    public static DashManifest Parse(string xml)
+    {
+        var root = XDocument.Parse(xml).Root;
+        if (root is null || root.Name != Mpd + "MPD")
+        {
+            throw new FormatException("Not an MPEG-DASH manifest: the root is not an MPD element.");
+        }
+
+        var duration = (string?)root.Attribute("mediaPresentationDuration");
+        var representations = root.Descendants(Mpd + "Representation")
+            .Select(representation => new DashRepresentation(
+                (string?)representation.Attribute("id") ?? "",
+                (string?)representation.Attribute("mimeType") ?? (string?)representation.Parent?.Attribute("mimeType"),
+                long.Parse((string?)representation.Attribute("bandwidth") ?? "0", CultureInfo.InvariantCulture),
+                (int?)representation.Attribute("width"),
+                (int?)representation.Attribute("height")))
+            .ToList();
+        return new DashManifest(
+            (string?)root.Attribute("type") ?? "static",
+            duration is null ? null : XmlConvert.ToTimeSpan(duration),
+            representations);
+    }
+}

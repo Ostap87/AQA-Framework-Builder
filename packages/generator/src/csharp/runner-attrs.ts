@@ -17,6 +17,9 @@
  *   through `[assembly: Parallelize(Scope = ExecutionScope.ClassLevel)]` (`MSTestSettings.cs`). MSTest's `[Retry(N)]`
  *   counts repeats and repeats any failure.
  *
+ * The cancellation token of the running test (R-C40) is written here too: NUnit's and xUnit's static test context, and
+ * MSTest's `TestContext` property, which every MSTest class that passes the token declares (`contextProperty`).
+ *
  * Plan 10h (R-C100): the tests that need Docker or a cloud account carry the category `Docker` or `Cloud` (NUnit
  * `[Category]`, xUnit `[Trait("Category", ...)]`, MSTest `[TestCategory]`); `Directory.Build.props` leaves both
  * categories out of a `dotnet test` without `--filter`, and `--filter Category=Docker` (MSTest: `TestCategory=Docker`)
@@ -57,6 +60,11 @@ export interface CsRunnerAttrs {
   smokeFilter: string;
   /** The number of repeats (`retries`). */
   retries: number;
+  /**
+   * The member a test class declares to reach `cancellationToken`: MSTest's `TestContext` property (set by MSTest), empty with
+   * NUnit and xUnit (static contexts). A class deriving from a base test that declares it (Selenium, Playwright) must not.
+   */
+  contextProperty: string;
   /** The test property of the categories in `dotnet test --filter`: `Category`, MSTest `TestCategory`. */
   category: string;
   /** The attribute of the tests that need Docker (category `Docker`). */
@@ -102,6 +110,7 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[Category("Smoke")]',
         smokeFilter: 'Category=Smoke',
         retries,
+        contextProperty: '',
         category: 'Category',
         docker: '[Category("Docker")]',
         cloud: '[Category("Cloud")]',
@@ -119,6 +128,7 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[Trait("Category", "Smoke")]',
         smokeFilter: 'Category=Smoke',
         retries,
+        contextProperty: '',
         category: 'Category',
         docker: '[Trait("Category", "Docker")]',
         cloud: '[Trait("Category", "Cloud")]',
@@ -135,6 +145,7 @@ export function runnerAttrsOf(runner: string, retries: number, flaky: CsFlakyKin
         smoke: '[TestCategory("Smoke")]',
         smokeFilter: 'TestCategory=Smoke',
         retries,
+        contextProperty: 'public TestContext TestContext { get; set; } = null!;',
         category: 'TestCategory',
         docker: '[TestCategory("Docker")]',
         cloud: '[TestCategory("Cloud")]',

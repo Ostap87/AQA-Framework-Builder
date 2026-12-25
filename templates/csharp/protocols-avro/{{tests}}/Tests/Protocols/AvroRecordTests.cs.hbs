@@ -1,0 +1,118 @@
+{{#if project.includeExamples}}
+using Avro;
+using Avro.Generic;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>Avro records of Schemas/user-created.avsc encoded with <see cref="AvroCodec"/>, and schema evolution.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class AvroRecordTests
+{
+    private const string UserCreatedSchema = "user-created.avsc";
+
+    /// <summary>The next version of the event: a new field with a default, so old events still read.</summary>
+    private const string UserCreatedV2 = """
+        {
+          "type": "record", "name": "UserCreated", "namespace": "example.events",
+          "fields": [
+            { "name": "id", "type": "int" },
+            { "name": "username", "type": "string" },
+            { "name": "email", "type": "string" },
+            { "name": "plan", "type": "string", "default": "free" }
+          ]
+        }
+        """;
+
+    private static GenericRecord NewUser(RecordSchema schema)
+    {
+        var user = new GenericRecord(schema);
+        user.Add("id", 7);
+        user.Add("username", "ann");
+        user.Add("email", "ann@example.com");
+        return user;
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void ARecordSurvivesTheBinaryForm()
+    {
+        var schema = AvroCodec.LoadSchema(UserCreatedSchema);
+
+        var copy = AvroCodec.Decode(AvroCodec.Encode(NewUser(schema)), schema);
+
+{{#if has.awesomeAssertions}}
+        copy["username"].Should().Be("ann");
+        copy["id"].Should().Be(7);
+{{else if cs.xunit}}
+        Assert.Equal("ann", copy["username"]);
+        Assert.Equal(7, copy["id"]);
+{{else if cs.mstest}}
+        Assert.AreEqual("ann", copy["username"]);
+        Assert.AreEqual(7, copy["id"]);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(copy["username"], Is.EqualTo("ann"));
+            Assert.That(copy["id"], Is.EqualTo(7));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void AValueOfTheWrongTypeIsRejected()
+    {
+        var user = NewUser(AvroCodec.LoadSchema(UserCreatedSchema));
+        user.Add("id", "seven");
+
+{{#if has.awesomeAssertions}}
+        FluentActions.Invoking(() => AvroCodec.Encode(user)).Should().Throw<AvroException>();
+{{else if cs.xunit}}
+        Assert.ThrowsAny<AvroException>(() => AvroCodec.Encode(user));
+{{else if cs.mstest}}
+        Assert.Throws<AvroException>(() => AvroCodec.Encode(user));
+{{else}}
+        Assert.That(() => AvroCodec.Encode(user), Throws.InstanceOf<AvroException>());
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ANewReaderReadsAnOldEventWithTheDefault()
+    {
+        var writer = AvroCodec.LoadSchema(UserCreatedSchema);
+        var reader = (RecordSchema)Schema.Parse(UserCreatedV2);
+
+        var user = AvroCodec.Decode(AvroCodec.Encode(NewUser(writer)), writer, reader);
+
+{{#if has.awesomeAssertions}}
+        user["plan"].Should().Be("free");
+{{else if cs.xunit}}
+        Assert.Equal("free", user["plan"]);
+{{else if cs.mstest}}
+        Assert.AreEqual("free", user["plan"]);
+{{else}}
+        Assert.That(user["plan"], Is.EqualTo("free"));
+{{/if}}
+    }
+}
+{{/if}}

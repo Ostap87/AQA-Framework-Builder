@@ -1,0 +1,148 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Confluent.Kafka;
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>
+/// Kafka messages with Confluent.Kafka: the JSON serialization and the client settings run anywhere; the round trip
+/// through a broker runs when <c>KAFKA_BOOTSTRAP_SERVERS</c> is set and is skipped otherwise; it creates a topic of its
+/// own (<see cref="KafkaTopic"/>) and deletes it afterwards.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class KafkaMessageTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    private static readonly SerializationContext ValueContext = new(MessageComponentType.Value, "user-events");
+    private static readonly TimeSpan ConsumeTimeout = TimeSpan.FromSeconds(30);
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void AnEventSurvivesTheJsonSerializer()
+    {
+        var serializer = new JsonMessageSerializer<UserEvent>();
+        var sent = new UserEvent(7, "user-created");
+
+        var bytes = serializer.Serialize(sent, ValueContext);
+        var received = serializer.Deserialize(bytes, isNull: false, ValueContext);
+
+{{#if has.awesomeAssertions}}
+        received.Should().Be(sent);
+{{else if cs.xunit}}
+        Assert.Equal(sent, received);
+{{else if cs.mstest}}
+        Assert.AreEqual(sent, received);
+{{else}}
+        Assert.That(received, Is.EqualTo(sent));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void TheProducerWaitsForEveryReplica()
+    {
+        var config = KafkaSettings.Producer("localhost:9092");
+
+        // Building a client loads the native librdkafka library; it connects only when it sends.
+        using var producer = new ProducerBuilder<string, string>(config).SetLogHandler((_, _) => { }).Build();
+
+{{#if has.awesomeAssertions}}
+        config.Acks.Should().Be(Acks.All);
+        config.EnableIdempotence.Should().BeTrue();
+        producer.Name.Should().StartWith("rdkafka");
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Equal(Acks.All, config.Acks),
+            () => Assert.True(config.EnableIdempotence),
+            () => Assert.StartsWith("rdkafka", producer.Name, StringComparison.Ordinal));
+{{else if cs.mstest}}
+        Assert.AreEqual(Acks.All, config.Acks);
+        Assert.IsTrue(config.EnableIdempotence);
+        Assert.StartsWith("rdkafka", producer.Name);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(config.Acks, Is.EqualTo(Acks.All));
+            Assert.That(config.EnableIdempotence, Is.True);
+            Assert.That(producer.Name, Does.StartWith("rdkafka"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AnEventGoesThroughTheBroker()
+    {
+        var servers = KafkaSettings.BootstrapServers;
+        if (servers is null)
+        {
+            Assert.{{#if cs.xunit}}Skip{{else if cs.mstest}}Inconclusive{{else}}Ignore{{/if}}($"Set {KafkaSettings.BootstrapServersVariable} to run the tests against a Kafka broker.");
+        }
+
+        await using var topic = await KafkaTopic.CreateAsync(servers, "user-events"{{{cs.ctArg}}});
+        var sent = new UserEvent(7, "user-created");
+        using (var producer = new ProducerBuilder<string, UserEvent>(KafkaSettings.Producer(servers))
+            .SetValueSerializer(new JsonMessageSerializer<UserEvent>())
+            .Build())
+        {
+            await producer.ProduceAsync(topic.Name, new Message<string, UserEvent> { Key = "7", Value = sent }{{{cs.ctArg}}});
+        }
+
+        using var consumer = new ConsumerBuilder<string, UserEvent>(KafkaSettings.Consumer(servers, topic.Name))
+            .SetValueDeserializer(new JsonMessageSerializer<UserEvent>())
+            .Build();
+        consumer.Subscribe(topic.Name);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource({{{cs.testToken}}});
+        deadline.CancelAfter(ConsumeTimeout);
+        ConsumeResult<string, UserEvent> result;
+        try
+        {
+            result = consumer.Consume(deadline.Token);
+        }
+        catch (OperationCanceledException) when (!{{{cs.testToken}}}.IsCancellationRequested)
+        {
+            throw new TimeoutException($"No message on {topic.Name} within {ConsumeTimeout.TotalSeconds} s.");
+        }
+        finally
+        {
+            consumer.Close();
+        }
+        var received = result.Message.Value;
+
+{{#if has.awesomeAssertions}}
+        received.Should().Be(sent);
+{{else if cs.xunit}}
+        Assert.Equal(sent, received);
+{{else if cs.mstest}}
+        Assert.AreEqual(sent, received);
+{{else}}
+        Assert.That(received, Is.EqualTo(sent));
+{{/if}}
+    }
+
+    /// <summary>The value of a message on the user events topic.</summary>
+    private sealed record UserEvent(int UserId, string Type);
+}
+{{/if}}
