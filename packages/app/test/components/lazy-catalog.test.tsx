@@ -34,8 +34,9 @@ function manualSource() {
   return {
     source,
     pending: () => waiting.map((w) => w.language),
-    /** Answers the oldest request. */
-    answer: (ok = true) => waiting.shift()!.answer(ok),
+    /** Answers the oldest request, or the oldest one for `language`. */
+    answer: (ok = true, language?: Language) =>
+      waiting.splice(language === undefined ? 0 : waiting.findIndex((w) => w.language === language), 1)[0]!.answer(ok),
   };
 }
 
@@ -342,6 +343,37 @@ describe('the wizard loads a catalog when it needs it (plan w1)', () => {
     await net.answer(false);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open without the link' })).toBeNull();
+  });
+
+  it('a start that takes long offers to leave the link aside only when the saved work is there', async () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));
+      location.hash = toShareHash(named(py, 'Shared').selection);
+      const { net } = await open(0);
+      expect(net.pending()).toEqual(['python', 'java']);
+      act(() => vi.advanceTimersByTime(SLOW_START_MS));
+      expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Open without the link' })).toBeNull();
+      await net.answer(true, 'java');
+      expect(screen.getByRole('button', { name: 'Open without the link' })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a catalog that comes late takes the focus from the buttons to the heading', async () => {
+    vi.useFakeTimers();
+    try {
+      const { net } = await open(0);
+      act(() => vi.advanceTimersByTime(SLOW_START_MS));
+      screen.getByRole('button', { name: 'Reload the page' }).focus();
+      await net.answer();
+      expect(screen.getByRole('navigation')).toBeTruthy();
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a start that fails without a link offers no way around one', async () => {

@@ -16,8 +16,10 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
-  // The languages whose catalogs did not load in this attempt.
-  const missing = useRef(new Set<string>());
+  // The languages asked for in this attempt whose catalogs are not there: they failed, or still load.
+  const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
+  // The wizard takes the focus over from the buttons of this page, which go away.
+  const takeFocus = useRef(false);
   const status = useRef<HTMLParagraphElement>(null);
   const retry = () => {
     // The button goes away while it loads.
@@ -29,15 +31,19 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
   useEffect(() => {
     let current = true;
     document.documentElement.lang = lang;
-    missing.current = new Set();
-    const failures = missing.current;
-    const load = (language: Language) =>
-      source.load(language).catch((error: unknown) => {
-        failures.add(language);
-        throw error;
-      });
+    setMissing(new Set());
+    const load = async (language: Language) => {
+      if (current) setMissing((languages) => new Set([...languages, language]));
+      const catalog = await source.load(language);
+      if (current) setMissing((languages) => new Set([...languages].filter((l) => l !== language)));
+      return catalog;
+    };
     startCatalogs({ ...source, load }, () => location.hash).then(
-      (loaded) => current && setCatalogs(loaded),
+      (loaded) => {
+        if (!current) return;
+        takeFocus.current = document.activeElement !== null && document.activeElement !== document.body;
+        setCatalogs(loaded);
+      },
       () => current && setFailed(true),
     );
     return () => {
@@ -48,13 +54,13 @@ export function CatalogLoader({ source, today }: { source: CatalogSource; today?
     const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
     return () => clearTimeout(timer);
   }, [attempt]);
-  // Without the link the wizard needs the catalog of the saved work only.
+  // Without the link the wizard needs the catalog of the saved work only: no help while that one is missing itself.
   const linkInTheWay = () => {
     const saved = storedLanguage();
     const needed = source.languages.find((l) => l.language === saved) ?? source.languages[0]!;
-    return hasShareHash() && !missing.current.has(needed.language);
+    return hasShareHash() && !missing.has(needed.language);
   };
-  if (catalogs !== null) return <App source={source} catalogs={catalogs} takeFocus={attempt > 0} {...(today === undefined ? {} : { today })} />;
+  if (catalogs !== null) return <App source={source} catalogs={catalogs} takeFocus={takeFocus.current} {...(today === undefined ? {} : { today })} />;
   return (
     <div className="app">
       <header className="app-header">
