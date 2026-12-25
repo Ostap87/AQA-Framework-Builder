@@ -457,6 +457,7 @@ describe('Infrastructure step (plan 3k)', () => {
       [['API_CONNECT_TIMEOUT_SECONDS', 'API_READ_TIMEOUT_SECONDS'], { api: ['okhttp'] }, { api: [] }],
       [['PLAYWRIGHT_TRACE', 'PLAYWRIGHT_VIDEO'], { web: ['playwright'] }, { web: ['selenium'] }],
       [['VAULT_MOUNT', 'VAULT_NAMESPACE'], { infrastructure: ['docker', 'hashicorp-vault'] }, {}],
+      [['RP_LAUNCH'], { reports: ['reportportal'] }, {}],
       [['AWS_SECRETS_ENDPOINT'], { infrastructure: ['docker', 'aws-secrets-manager'] }, {}],
     ];
     for (const [expected, read, notRead] of cases) {
@@ -480,6 +481,18 @@ describe('Infrastructure step (plan 3k)', () => {
       // env.name is the name of the file; browser.name depends on the browser of the image (R-YR52).
       expect(keys.filter((key) => !env.includes(key))).toEqual(expect.arrayContaining(['ENV_NAME']));
       expect(keys.filter((key) => !env.includes(key) && !['ENV_NAME', 'BROWSER_NAME'].includes(key))).toEqual([]);
+    }
+  });
+
+  it('README keeps the Allure results of a multi-module run: they are in target/ of the root, not of a module', () => {
+    for (const tool of ['docker', 'podman']) {
+      const readme = (layout: 'single' | 'multi', reports: string[]) =>
+        text(treeOf(layout, { infrastructure: [tool], reports }), 'README.md');
+      const multi = readme('multi', ['allure']);
+      expect(multi).toContain(`\n${tool} cp aqa-run:/tests/tests ./container-tests\n${tool} cp aqa-run:/tests/target ./container-target\n`);
+      expect(multi).toMatch(/ -v "\$PWD\/container-target:\/tests\/tests\/<module>\/target" -v "\$PWD\/container-allure:\/tests\/target" /);
+      for (const other of [readme('multi', []), readme('single', ['allure'])]) expect(other).not.toContain('container-allure');
+      expect(readme('multi', [])).not.toContain('aqa-run:/tests/target');
     }
   });
 

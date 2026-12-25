@@ -785,24 +785,27 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 
 The `tests` service takes the variables named in `docker-compose.yml` from your shell or from the `.env` file next to it; the shell wins. Compose replaces `$b` in a value of `.env` unless the value is in single quotes (`NAME='a$b'`){{#if has.dotenv}}. `ConfigLoader` keeps these quotes when the tests run on this machine, so set such a value in the shell instead{{/if}}.
 
-The tests run as an unprivileged user ({{#if (or has.selenium has.selenide has.serenity)}}`seluser`{{else if has.playwright}}`pwuser`{{else}}`tests`{{/if}}), not as root. To keep the reports, name the container and copy them out of it after the run{{#if root.children.length}} (the reports are in `target/` of each tests module){{/if}}:
+The tests run as an unprivileged user ({{#if (or has.selenium has.selenide has.serenity)}}`seluser`{{else if has.playwright}}`pwuser`{{else}}`tests`{{/if}}), not as root. To keep the reports, name the container and copy them out of it after the run{{#if root.children.length}} (the reports are in `target/` of each tests module{{#if has.allure}}, the Allure results in `target/` of the project root{{/if}}){{/if}}:
 
 ```bash
 {{#if has.podman}}podman{{else}}docker{{/if}} compose run --name aqa-run tests
 {{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/{{#if root.children.length}}tests ./container-tests{{else}}target ./container-target{{/if}}
+{{#if (and root.children.length has.allure)}}
+{{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/target ./container-target
+{{/if}}
 {{#if has.podman}}podman{{else}}docker{{/if}} rm aqa-run
 ```
 {{#unless (or has.selenium has.selenide has.serenity)}}
 
-Or mount a report folder{{#if root.children.length}}, one for each tests module{{/if}}. On a Linux host the folder belongs to you, so run the container as your user{{#if has.podman}}: `podman run` maps it with `--userns=keep-id`, which `compose run` does not have. It reads neither `.env` nor your shell: pass each variable with `-e NAME`, and add `--network` to reach the services below by name. With SELinux (Fedora, RHEL) add `:Z` to the end of the `-v` value. Create the folder first:{{else}} (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:{{/if}}
+Or mount a report folder{{#if root.children.length}}, one for each tests module{{#if has.allure}} and one for the Allure results{{/if}}{{/if}}. On a Linux host the folder belongs to you, so run the container as your user{{#if has.podman}}: `podman run` maps it with `--userns=keep-id`, which `compose run` does not have. It reads neither `.env` nor your shell: pass each variable with `-e NAME`, and add `--network` to reach the services below by name. With SELinux (Fedora, RHEL) add `:Z` to the end of the `-v` value. Create the folder first:{{else}} (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:{{/if}}
 
 ```bash
-mkdir -p container-target
+mkdir -p container-target{{#if (and root.children.length has.allure)}} container-allure{{/if}}
 {{#if has.podman}}
 podman build -t {{project.artifactId}} .
-podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" --shm-size=2g -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{project.artifactId}}
+podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" --shm-size=2g -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{#if (and root.children.length has.allure)}}-v "$PWD/container-allure:/tests/target" {{/if}}{{project.artifactId}}
 {{else}}
-docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" tests
+docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{#if (and root.children.length has.allure)}}-v "$PWD/container-allure:/tests/target" {{/if}}tests
 {{/if}}
 ```
 {{/unless}}
