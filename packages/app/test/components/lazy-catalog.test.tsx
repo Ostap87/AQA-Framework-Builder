@@ -219,6 +219,98 @@ describe('the wizard loads a catalog when it needs it (plan w1)', () => {
     expect(undo.map((r) => r.state.selection.project.name)).toEqual(['Other tab']);
   });
 
+  it('a language that comes late is not applied under the question about another one', async () => {
+    const { net, user } = await open();
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    await user.click(languageButton('TypeScript'));
+    await user.click(screen.getByRole('button', { name: 'Switch to TypeScript' }));
+    await user.click(languageButton('Python'));
+    await net.answer();
+    expect(language()).toBe('java');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Switch to Python' }));
+    await user.click(screen.getByRole('button', { name: 'Stay with Java' }));
+    expect(language()).toBe('java');
+  });
+
+  it('a link that comes while a language question is open closes the question', async () => {
+    const { net, user } = await open();
+    await user.click(screen.getByRole('radio', { name: /^Java 25/ }));
+    await user.click(languageButton('TypeScript'));
+    location.hash = toShareHash(named(py, 'Shared').selection);
+    await waitFor(() => expect(net.pending()).toEqual(['python']));
+    await net.answer();
+    expect(state().selection.project.name).toBe('Shared');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('Try again at the start keeps the focus: while it loads, after another failure and in the wizard', async () => {
+    const { net, user } = await open(0);
+    await net.answer(false);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    await net.answer(false);
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await net.answer();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: by('java').steps[0]!.title.en }));
+  });
+
+  it('Try again and Dismiss in the notice keep the focus there', async () => {
+    const { net, user } = await open();
+    const region = screen.getByRole('status');
+    await user.click(languageButton('Python'));
+    await net.answer(false);
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(document.activeElement).toBe(region);
+    await net.answer(false);
+    expect(document.activeElement).toBe(region);
+    await user.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    expect(document.activeElement).toBe(region);
+  });
+
+  it('dismissing the loading notice gives the task up; dismissing another notice does not', async () => {
+    const { net, user } = await open();
+    await user.click(languageButton('Python'));
+    await user.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await net.answer();
+    expect(language()).toBe('java');
+    await user.click(languageButton('TypeScript'));
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(status()).not.toContain('Loading'));
+    await user.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await net.answer();
+    expect(language()).toBe('typescript');
+  });
+
+  it('Start over leaves no failed link in the address, also after another notice', async () => {
+    const { net, user } = await open();
+    location.hash = toShareHash(named(py, 'Shared').selection);
+    await waitFor(() => expect(net.pending()).toEqual(['python']));
+    await net.answer(false);
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(location.hash).toBe('');
+  });
+
+  it('a link whose catalog does not load can be left aside for the saved work', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(named(by('java'), 'Mine')));
+    location.hash = toShareHash(named(py, 'Shared').selection);
+    const { net, user } = await open(0);
+    while (net.pending().length > 0) await net.answer(false);
+    await user.click(screen.getByRole('button', { name: 'Open without the link' }));
+    expect(location.hash).toBe('');
+    expect(net.pending()).toEqual(['java']);
+    await net.answer();
+    expect(state().selection.project.name).toBe('Mine');
+  });
+
+  it('a start that fails without a link offers no way around one', async () => {
+    const { net } = await open(0);
+    await net.answer(false);
+    expect(screen.queryByRole('button', { name: 'Open without the link' })).toBeNull();
+  });
+
   it('leaving the page while a catalog loads causes no error', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { net } = await open(0);

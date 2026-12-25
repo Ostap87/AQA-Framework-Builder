@@ -44,8 +44,9 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
       expect(await violations(page)).toEqual([]);
       expect(await overflow(page)).toBe(0);
       offline = false;
-      await page.getByRole('button', { name: 'Try again' }).click();
+      await page.getByRole('button', { name: 'Try again' }).press('Enter');
       await expect(stepHeading(page)).toHaveText('Java version');
+      await expect(stepHeading(page)).toBeFocused();
     });
 
     test('no connection on a switch: the wizard stays as it is, Try again switches', async ({ page, context }) => {
@@ -58,8 +59,9 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
       expect(await violations(page)).toEqual([]);
       expect(await overflow(page)).toBe(0);
       await context.setOffline(false);
-      await notice.getByRole('button', { name: 'Try again' }).click();
+      await notice.getByRole('button', { name: 'Try again' }).press('Enter');
       await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
+      await expect(notice).toBeFocused();
       await expect(notice).toContainText('The wizard now builds a framework in: TypeScript');
     });
   });

@@ -71,6 +71,8 @@ export function browserLang(): Lang {
 
 const SHARE_PREFIX = '#cfg=';
 
+export const hasShareHash = (): boolean => location.hash.startsWith(SHARE_PREFIX);
+
 /** The steps opened earlier in `catalog`'s language, as saved in this browser (plan y4a). */
 const savedVisited = (catalog: Catalog): readonly StepId[] => loadLanguageState(catalog)?.visited ?? [];
 
@@ -143,8 +145,8 @@ function boot(catalogs: readonly Catalog[], known: readonly Language[]): Boot {
 }
 
 /** Removes a `#cfg=` hash from the address (without a history entry), so a reload uses saved progress. */
-function dropShareHash(): void {
-  if (location.hash.startsWith(SHARE_PREFIX)) history.replaceState(history.state, '', location.pathname + location.search);
+export function dropShareHash(): void {
+  if (hasShareHash()) history.replaceState(history.state, '', location.pathname + location.search);
 }
 
 /** The dropped-ids message: at most `MAX_DROPPED_SHOWN` ids, then "and N more". */
@@ -208,13 +210,15 @@ export interface AppProps {
   /** Every language the wizard offers, and where its catalog comes from (default: the languages of `catalogs`). */
   source?: CatalogSource;
   today?: string;
+  /** The page before the wizard had the focus: the heading of the step takes it over. */
+  takeFocus?: boolean;
 }
 
 /**
  * `today` (`YYYY-MM-DD`) dates the freshness badges; it defaults to the browser's local date and is a prop so tests
  * can fix it. The catalog follows the selection's programming language (plan 7a): `selection.language`, absent = Java.
  */
-export function App({ catalog: single, catalogs: given, source: from, today }: AppProps) {
+export function App({ catalog: single, catalogs: given, source: from, today, takeFocus = false }: AppProps) {
   const [day] = useState(() => today ?? isoDay(new Date()));
   const [catalogs, setCatalogs] = useState<readonly Catalog[]>(() => given ?? (single !== undefined ? [single] : []));
   const [source] = useState(() => from ?? loadedSource(catalogs));
@@ -384,6 +388,11 @@ export function App({ catalog: single, catalogs: given, source: from, today }: A
   const openLink = (hash: string) => {
     const opened = openShareLink(catalogs, latestState.current, hash, true, visitedIn);
     if (opened.ok) {
+      if (pendingLanguage !== null) {
+        // The question was about the selection the link replaces.
+        headingRef.current?.focus();
+        setPendingLanguage(null);
+      }
       keepForUndo(opened.state.selection);
       dispatch({ type: 'replaceState', state: opened.state });
       setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped });
@@ -411,6 +420,9 @@ export function App({ catalog: single, catalogs: given, source: from, today }: A
     focusAfterSwitch.current = false;
     headingRef.current?.focus();
   }, [language]);
+  useEffect(() => {
+    if (takeFocus) headingRef.current?.focus();
+  }, []);
   // Move focus to the new step's heading on every step change (not on first render).
   useEffect(() => {
     if (shownStep.current === stepIndex) return;
@@ -645,10 +657,11 @@ export function App({ catalog: single, catalogs: given, source: from, today }: A
   };
   /** Gives up the task that waits for a catalog; its link leaves the address, or a reload would still open it. */
   const giveUp = (next?: Task) => {
+    // Also when another notice has taken the place of the one that offered to try the link again.
+    if (next?.kind !== 'link') dropShareHash();
     if (waiting.current === null && retry === null) return;
     waiting.current = null;
     setNotice(null);
-    if (next?.kind !== 'link') dropShareHash();
   };
   /** Runs `task` at once when its catalogs are loaded, else after loading them; meanwhile the wizard stays as it is. */
   const perform = (task: Task) => {
@@ -663,7 +676,7 @@ export function App({ catalog: single, catalogs: given, source: from, today }: A
       detail: { en: translate('en', key, { language: title('en') }), uk: translate('uk', key, { language: title('uk') }) },
     });
     waiting.current = task;
-    setNotice(notice('language.loading'), task.kind === 'restoreOwn' ? task.record : null);
+    setNotice({ ...notice('language.loading'), loading: true }, task.kind === 'restoreOwn' ? task.record : null);
     Promise.all(missing.map((l) => source.load(l))).then(
       (loaded) => {
         // Also when the task was given up: the catalogs are there now.
@@ -691,8 +704,11 @@ export function App({ catalog: single, catalogs: given, source: from, today }: A
     if (next === language) {
       setPendingLanguage(null);
       giveUp();
-    } else if (differsFromDefaults(catalog, selection)) setPendingLanguage(next);
-    else perform({ kind: 'language', language: next, confirmed: false });
+    } else if (differsFromDefaults(catalog, selection)) {
+      // The newest choice counts: nothing that still loads may change the wizard under the question.
+      giveUp();
+      setPendingLanguage(next);
+    } else perform({ kind: 'language', language: next, confirmed: false });
   };
   const confirmLanguage = (next: Language) => {
     setPendingLanguage(null);
@@ -752,7 +768,7 @@ export function App({ catalog: single, catalogs: given, source: from, today }: A
           <Notice
             message={notice !== null ? noticeMessage(lang, notice) : null}
             revision={noticeRevision}
-            onDismiss={() => (retry !== null ? giveUp() : setNotice(null))}
+            onDismiss={() => (retry !== null || notice?.loading === true ? giveUp() : setNotice(null))}
           >
             {offersSummary && (
               <button type="button" className="primary" onClick={() => goTo(projectIndex)}>
@@ -761,7 +777,15 @@ export function App({ catalog: single, catalogs: given, source: from, today }: A
             )}
             {retry !== null && (
               <>
-                <button type="button" className="primary" onClick={() => perform(retry)}>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={(event) => {
+                    // The button goes away while it loads.
+                    event.currentTarget.closest<HTMLElement>('.notice-region')?.focus();
+                    perform(retry);
+                  }}
+                >
                   {t('load.retry')}
                 </button>
                 <button type="button" onClick={() => location.reload()}>

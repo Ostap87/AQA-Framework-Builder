@@ -27,7 +27,8 @@ const en = {
   'load.retry': 'Try again',
   'start.loading': 'Loading the wizard…',
   'start.failed':
-    'The wizard did not load. Check the connection and try again; if the site has just been updated, reload the page. A saved selection is still in this browser.',
+    'The wizard did not load. Check the connection and try again; if the site has just been updated, reload the page. Nothing saved in this browser was changed.',
+  'start.withoutLink': 'Open without the link',
   'error.language.unsupported': 'The selection is for a programming language this version of the app does not offer.',
   'learning.toggle': 'Learning mode',
   'learning.hint': 'Explains what each step is for',
@@ -291,13 +292,14 @@ const uk: Record<UiKey, string> = {
   'language.confirm': 'Перейти на {language}',
   'language.cancel': 'Залишитися з {current}',
   'language.switched': 'Тепер майстер створює фреймворк мовою:',
-  'language.loading': 'Завантажується: {language}. До того ваш вибір лишається без змін.',
+  'language.loading': 'Завантажується: {language}. Доки триває завантаження, діє поточний вибір.',
   'language.loadFailed':
     'Не вдалося завантажити: {language}. Перевірте з’єднання й спробуйте ще раз; якщо сайт щойно оновили, перезавантажте сторінку. Нічого не змінено.',
   'load.retry': 'Спробувати ще раз',
   'start.loading': 'Майстер завантажується…',
   'start.failed':
-    'Майстер не завантажився. Перевірте з’єднання й спробуйте ще раз; якщо сайт щойно оновили, перезавантажте сторінку. Збережений вибір лишився в цьому браузері.',
+    'Майстер не завантажився. Перевірте з’єднання й спробуйте ще раз; якщо сайт щойно оновили, перезавантажте сторінку. Збережене в цьому браузері не змінилося.',
+  'start.withoutLink': 'Відкрити без посилання',
   'error.language.unsupported': 'Вибір зроблено для мови програмування, якої ця версія застосунку не пропонує.',
   'learning.toggle': 'Режим навчання',
   'learning.hint': 'Пояснює, навіщо потрібен кожен крок',

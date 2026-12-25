@@ -626,6 +626,7 @@ a {
 /* The empty live region stays rendered (no box styles) so screen readers track it. */
 .notice {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--gap);
   align-items: start;
   justify-content: space-between;
@@ -635,6 +636,12 @@ a {
   border-radius: var(--radius);
   background: var(--warn-bg);
 }
+
+/* Holds the focus after its button is gone; there is nothing to outline. */
+.notice-region:not(.notice):focus {
+  outline: none;
+}
+
 
 .notice p {
   margin: 0;
@@ -713,7 +720,8 @@ a {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
-  flex: 1;
+  /* Where the text would get narrower than this, the button goes below it. */
+  flex: 1 1 14rem;
 }
 
 .share-link {
