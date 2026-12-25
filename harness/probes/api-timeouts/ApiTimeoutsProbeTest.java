@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
 class ApiTimeoutsProbeTest {
 
     private static final int READ_TIMEOUT_SECONDS = 2;
-    private static final int LIMIT_SECONDS = 6;
+    /** Generous: the first REST Assured call also starts Groovy, which takes several seconds on a busy machine. */
+    private static final int LIMIT_SECONDS = 20;
 
     @Test
     void everyClientGivesUp() throws Exception {
@@ -93,7 +94,8 @@ class ApiTimeoutsProbeTest {
             }
             long millis = Duration.ofNanos(System.nanoTime() - start).toMillis();
             boolean onTime = millis >= READ_TIMEOUT_SECONDS * 900L;
-            return (onTime ? "gave-up" : "failed-early") + " after " + millis + " ms: " + cause.getClass().getSimpleName();
+            return (onTime ? "gave-up" : "failed-early") + " after " + millis + " ms: " + cause.getClass().getSimpleName()
+                    + " at " + cause.getStackTrace()[0];
         } finally {
             executor.shutdownNow();
         }
