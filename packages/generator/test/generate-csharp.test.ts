@@ -743,6 +743,25 @@ describe('end-to-end example (R-C62)', () => {
   });
 });
 
+describe('README and AGENTS.md name only what is generated (review N-6, N-7)', () => {
+  it('names Api/ and Support/LogMessages.cs exactly when the project has them', () => {
+    const base = combo('cs-httpclient-polly-single');
+    const apis = [[], ...catalog.options.filter((o) => o.step === 'api' && o.id !== 'playwright-api').map((o) => [o.id]), ['playwright-api']];
+    for (const api of apis) {
+      for (const includeExamples of [true, false]) {
+        const choices = { ...base.choices, web: api[0] === 'playwright-api' ? ['playwright'] : [], api, patterns: ['adr', 'agents-md'] };
+        const tree = gen({ ...base, project: { ...base.project, includeExamples }, choices });
+        const name = `${api.join()}, examples ${includeExamples}`;
+        const paths = [...tree.keys()];
+        const hasApi = paths.some((path) => /\/Api\/[^/]+\.cs$/.test(path) && !path.includes('/Tests/'));
+        expect(/^ +Api\/ /m.test(text(tree, 'README.md')), `README: ${name}`).toBe(hasApi);
+        expect(text(tree, 'AGENTS.md').includes('/Api/`: API clients'), `AGENTS.md: ${name}`).toBe(hasApi);
+        expect(text(tree, 'README.md').includes('Support/LogMessages.cs'), `LogMessages: ${name}`).toBe(paths.some((path) => path.endsWith('/LogMessages.cs')));
+      }
+    }
+  });
+});
+
 describe('infrastructure (plan 10h)', () => {
   const infraCombos = (): [string, Selection][] => [...combos].filter(([name]) => name.startsWith('cs-infra-'));
 

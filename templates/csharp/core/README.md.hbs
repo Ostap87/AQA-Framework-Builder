@@ -173,7 +173,7 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   Steps/                        business steps over the pages
 {{/if}}
 {{/if}}
-{{#if has.api}}
+{{#if (or has.restsharp has.httpclient has.refit has.newtonsoftJson has.njsonschema (and project.includeExamples (or has.pact has.playwrightApi)))}}
   Api/                          API clients (service objects){{#if (or has.httpclient has.refit)}}, ApiServices (IHttpClientFactory){{/if}}{{#if has.newtonsoftJson}}, JsonNet{{/if}}{{#if has.njsonschema}}, SchemaValidator{{/if}}{{#if (and has.pact project.includeExamples)}}, the Pact contract{{/if}}
 {{/if}}
 {{#if (or has.graphql has.soap has.websocket has.avro has.kafka has.rabbitmq has.streamingManifests has.fhir (and has.grpc project.includeExamples))}}
@@ -230,7 +230,7 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   Steps/                        business steps over the pages
 {{/if}}
 {{/if}}
-{{#if has.api}}
+{{#if (or has.restsharp has.httpclient has.refit has.newtonsoftJson has.njsonschema (and project.includeExamples (or has.pact has.playwrightApi)))}}
   Api/                          API clients (service objects){{#if (or has.httpclient has.refit)}}, ApiServices (IHttpClientFactory){{/if}}{{#if has.newtonsoftJson}}, JsonNet{{/if}}{{#if has.njsonschema}}, SchemaValidator{{/if}}{{#if (and has.pact project.includeExamples)}}, the Pact contract{{/if}}
 {{/if}}
 {{#if (or has.graphql has.soap has.websocket has.avro has.kafka has.rabbitmq has.streamingManifests has.fhir (and has.grpc project.includeExamples))}}
@@ -320,7 +320,7 @@ test assembly (`allureConfig.json`). Show the report with the Allure command lin
 
 `Support/Logging.cs` gives Microsoft.Extensions.Logging loggers written by Serilog to the console and to
 `logs/tests-<date>.log` next to the test assembly: `private static readonly ILogger Log = Logging.For<MyClass>();`.
-{{#if project.includeExamples}}
+{{#if (and project.includeExamples cs.testRun)}}
 The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, generated at compile time).
 {{/if}}
 {{/if}}
