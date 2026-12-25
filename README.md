@@ -340,7 +340,8 @@ What the app offers:
   None of this blocks the build.
 - **Download project (.zip).** The button on the Project step stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
-  (`npm run fb -- generate --selection <file> --out <dir> --zip`). The page confirms the download, or shows the reason why
+  (`npm run fb -- generate --selection <file> --out <dir> --zip`). `npm run fb -- --help` lists the commands and
+  `npm run fb -- <command> --help` their options. The page confirms the download, or shows the reason why
   the project could not be built. If a part of the app itself did not load, for example after a site update, it asks you
   to reload the page: the selection is not the cause.
 - **Saved progress.** Your progress is kept in the browser's local storage.
@@ -532,7 +533,7 @@ What the generated project can use:
   with `@AGENTS.md`), built from the selection: commands, module layout, packages, conventions, no versions, under 8 KiB.
   Screenplay (Serenity BDD with Selenium only): the login scenario's steps become an actor with a `LogIn` task and a
   `TheStatusMessage` question (`serenity-screenplay`, `serenity-screenplay-webdriver`). Loadable Component (Selenium
-  only, not with Serenity): `LoginPageLoadable` knows how to open itself and check that it is loaded, with a smoke test. Every project with examples also
+  only, not with Serenity): `LoginPageLoadable` knows how to open itself and check that it is loaded, with a smoke test (not with Cucumber). Every project with examples also
   gets the default patterns, listed read-only on the step and in the README: Page Object with a Base Page and a Page
   Component (`LoginForm`), Fluent pages, a test-data Builder (`UserBuilder`), factories, ThreadLocal drivers, Strategy for several
   engines, Service Object, a steps Facade (`LoginSteps`, classic tests), Template Method base tests, a Singleton
@@ -610,7 +611,7 @@ installed browser channel instead, for example Microsoft Edge: set `PW_CHANNEL=m
 
 The harness generates a project for every `harness/combos/*.json` and runs its smoke suite with the Maven
 Wrapper, or with the Gradle Wrapper for the `gradle-*` combos; the combos of the other languages (`ts-*`, `py-*`,
-`cs-*`) run with their own tools, see below (`npm run harness`, or `npm run harness -- <combo>`). A smoke run that executes no tests fails. A combo can
+`cs-*`) run with their own tools (`npm run harness`, or `npm run harness -- <combo>`). A smoke run that executes no tests fails. A combo can
 carry an `expect` block that the harness removes before generating:
 
 ```json
