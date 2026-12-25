@@ -17,6 +17,14 @@ parameters:
   nightly:
     type: boolean
     default: false
+{{#if has.qase}}
+  # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
+  # project, like the nightly run.
+  qase:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
 
 executors:
   jdk:
@@ -44,6 +52,10 @@ jobs:
         type: string
       env:
         type: string
+{{#if has.qase}}
+      qase:
+        type: string
+{{/if}}
 {{#if has.browserMatrix}}
       browser:
         type: string
@@ -67,7 +79,13 @@ jobs:
 {{/if}}
       - run:
           name: Run the tests
+{{#if has.qase}}
+          command: |
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+            ./mvnw -B test -P"<< parameters.suite >>" -Denv="<< parameters.env >>"
+{{else}}
           command: ./mvnw -B test -P"<< parameters.suite >>" -Denv="<< parameters.env >>"
+{{/if}}
       - save_cache:
           key: {{#if has.gradle}}gradle-v1-\{{ checksum "gradle/libs.versions.toml" }}-\{{ checksum "gradle/wrapper/gradle-wrapper.properties" }}{{else}}maven-v1-\{{ checksum "pom.xml" }}{{/if}}
           paths:
@@ -199,6 +217,9 @@ workflows:
       - tests:
           suite: << pipeline.parameters.suite >>
           env: << pipeline.parameters.env >>
+{{#if has.qase}}
+          qase: << pipeline.parameters.qase >>
+{{/if}}
 {{#if has.browserMatrix}}
           matrix:
             parameters:
@@ -219,6 +240,9 @@ workflows:
       - tests:
           suite: regression
           env: {{defaultEnv}}
+{{#if has.qase}}
+          qase: "on"
+{{/if}}
 {{#if has.browserMatrix}}
           matrix:
             parameters:

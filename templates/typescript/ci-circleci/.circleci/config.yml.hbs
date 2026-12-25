@@ -18,6 +18,14 @@ parameters:
   nightly:
     type: boolean
     default: false
+{{#if has.qase}}
+  # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
+  # project, like the nightly run.
+  qase:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
 
 executors:
   node:
@@ -64,6 +72,10 @@ jobs:
         type: string
       env:
         type: string
+{{#if has.qase}}
+      qase:
+        type: string
+{{/if}}
     environment:
       ENV: << parameters.env >>
     steps:
@@ -76,7 +88,13 @@ jobs:
 {{/if}}
       - run:
           name: Run the << parameters.suite >> suite
+{{#if has.qase}}
+          command: |
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+            if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
+{{else}}
           command: if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
+{{/if}}
       - store_test_results:
           path: test-results/junit.xml
 {{#if has.playwrightTest}}
@@ -206,6 +224,9 @@ workflows:
       - tests:
           suite: << pipeline.parameters.suite >>
           env: << pipeline.parameters.env >>
+{{#if has.qase}}
+          qase: << pipeline.parameters.qase >>
+{{/if}}
 {{#if has.sonar}}
       - sonar
 {{/if}}
@@ -218,6 +239,9 @@ workflows:
       - tests:
           suite: full
           env: {{defaultEnv}}
+{{#if has.qase}}
+          qase: "on"
+{{/if}}
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
       - nonfunctional
 {{/if}}

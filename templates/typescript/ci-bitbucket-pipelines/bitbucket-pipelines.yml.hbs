@@ -34,6 +34,10 @@ definitions:
           # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
           - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 {{/if}}
+{{#if has.qase}}
+          # A pull request sends nothing to Qase, even with QASE_MODE=testops in the repository variables.
+          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export QASE_MODE=off; fi
+{{/if}}
           # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
           - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
           - if [ "${SUITE:-smoke}" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi

@@ -70,6 +70,10 @@ tests:
     # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
     - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 {{/if}}
+{{#if has.qase}}
+    # A merge request sends nothing to Qase, even with QASE_MODE=testops in the CI/CD variables.
+    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export QASE_MODE=off; fi
+{{/if}}
     - if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
   artifacts:
     when: always

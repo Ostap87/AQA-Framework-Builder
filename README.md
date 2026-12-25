@@ -508,8 +508,8 @@ What the generated project can use:
   (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported through the Xray Cloud
   REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
-  example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
-  secret is set (Xray, Zephyr Scale and TestRail: never for a pull request). ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
+  example tests, a README section with the upload command and, with GitHub Actions, an upload that runs only when its
+  secret is set and never for a pull request. In the other CI systems Qase is switched off for pull requests too. ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
   the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
   runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
 - **Non-functional testing** (step 19, multi-select, optional; nothing is preselected). Accessibility with axe-core

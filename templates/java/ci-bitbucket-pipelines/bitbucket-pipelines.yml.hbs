@@ -23,6 +23,10 @@ definitions:
           # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
           - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
+{{#if has.qase}}
+          # A pull request sends nothing to Qase, even with QASE_MODE=testops in the repository variables.
+          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export QASE_MODE=off; fi
+{{/if}}
           # SUITE and TEST_ENV come from the custom pipeline run-tests; pull requests use the defaults.
 {{#if has.browserMatrix}}
           # BROWSER_NAME (run-tests, or set by the per-browser steps below) overrides the browser.name key of the configuration.
@@ -152,6 +156,9 @@ pipelines:
 {{/if}}
 {{#if @root.has.playwrightEdge}}
                 - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup @root.versions "playwright.version")}} install msedge
+{{/if}}
+{{#if @root.has.qase}}
+                - export QASE_MODE=off
 {{/if}}
                 - BROWSER_NAME={{this}} ./mvnw -B test -Psmoke -Denv={{@root.defaultEnv}}
 {{/each}}

@@ -123,10 +123,16 @@ pipeline {
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
         // A failed test marks the build failed but lets the non-functional stage run.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh 'if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+{{#if has.qase}}
+          // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{/if}}
+          sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
         }
 {{else}}
-        sh 'if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+{{#if has.qase}}
+        // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{/if}}
+        sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
 {{/if}}
       }
     }
