@@ -22,8 +22,8 @@ details:
   uk: >-
     Чому обирають: Object Mother дає типовим тестовим об'єктам одну назву й одне місце, тож зміна того, що таке
     звичайний користувач, зачіпає одну функцію, а кожна персона має ідентифікатор, що починається з ідентифікатора
-    запуску (RUN_ID у налаштуваннях), тож паралельні воркери й повторні запуски не конфліктують; це опція Object Mother
-    з каталогу TypeScript. Що генерується: data/user_mother.py (звичайний Python, до pyproject.toml нічого не
+    запуску (RUN_ID у налаштуваннях), тож паралельні воркери й повторні запуски не конфліктують; це варіант Object
+    Mother з каталогу TypeScript. Що генерується: data/user_mother.py (звичайний Python, до pyproject.toml нічого не
     додається; з Faker він викликає new_user(), без нього будує користувача сам) і tests/test_user_mother.py —
     smoke-тест персон. Коли не підходить: тестам потрібно багато трохи різних об'єктів — фабрика з перевизначеннями
     (factory_boy, polyfactory) масштабується краще, ніж окрема функція на кожен варіант. Безкоштовно, платного плану
@@ -42,7 +42,7 @@ versions:
   - label: current
     version: n/a
     artifacts: []
-templates: [patterns-object-mother]
+templates: [data-package, patterns-object-mother]
 verifiedAt: "2026-12-17"
 sourceUrls:
   - https://martinfowler.com/bliki/ObjectMother.html

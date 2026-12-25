@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tsstarterwebinfrastructuresingle",
     "version": "0.1.0",
-    "description": "Starter web-infrastructure: Docker image and compose file, a Playwright server, Keycloak and HashiCorp Vault with Playwright web on npm and Node.js 24, dotenv, ADRs and GitHub Actions; the @docker tests start the server, Keycloak and Vault with Testcontainers",
+    "description": "Starter web-infrastructure: Playwright web tests in Chromium and Firefox and API tests on npm and Node.js 24, with a Docker image and compose file, a Playwright server, Keycloak and HashiCorp Vault, dotenv, ADRs and GitHub Actions; the @docker tests start the server, Keycloak and Vault with Testcontainers",
     "environments": [
       "dev",
       "stage"
@@ -25,8 +25,13 @@
     "web": [
       "playwright-web"
     ],
-    "browsers": [],
-    "api": [],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "api": [
+      "playwright-request"
+    ],
     "protocols": [],
     "db": [],
     "hardware": [],
@@ -59,10 +64,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 23,
-    "smokeTestsMax": 23,
-    "fullTestsMin": 24,
-    "fullTestsMax": 24,
+    "smokeTestsMin": 34,
+    "smokeTestsMax": 34,
+    "fullTestsMin": 38,
+    "fullTestsMax": 38,
     "fullRunExceedsSmoke": true,
     "docker": true,
     "container": true

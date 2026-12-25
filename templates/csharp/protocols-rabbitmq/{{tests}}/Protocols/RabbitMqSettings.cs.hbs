@@ -1,0 +1,64 @@
+{{#if has.dotnetenv}}
+using {{cs.name}}.Config;
+{{/if}}
+using RabbitMQ.Client;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>
+/// Where the RabbitMQ tests find the broker: the environment variable <c>RABBITMQ_URI</c> (such as
+/// <c>amqp://guest:guest@localhost:5672/</c>). Without it the tests that need a broker are skipped.
+/// The address carries the password, so another host needs <c>amqps://</c>.
+/// </summary>
+public static class RabbitMqSettings
+{
+    public const string UriVariable = "RABBITMQ_URI";
+
+    /// <summary>The value 1 allows <c>amqp://</c> to another host than this machine: a test broker only.</summary>
+    public const string AllowPlaintextVariable = "RABBITMQ_ALLOW_PLAINTEXT";
+
+    /// <summary>The configured broker address, or <c>null</c> when no broker is configured.</summary>
+    public static Uri? BrokerUri
+    {
+        get
+        {
+{{#if has.dotnetenv}}
+            // Loads the .env file into the environment.
+            _ = TestSettings.Current;
+{{/if}}
+            return Environment.GetEnvironmentVariable(UriVariable)?.Trim() is { Length: > 0 } value
+                ? Parse(value, Environment.GetEnvironmentVariable(AllowPlaintextVariable)?.Trim() == "1")
+                : null;
+        }
+    }
+
+    /// <summary>
+    /// The broker address: <c>amqps://</c>, or <c>amqp://</c> on this machine (on another host only with
+    /// <paramref name="allowPlaintext"/>). The errors never show the value, which holds the password.
+    /// </summary>
+    public static Uri Parse(string value, bool allowPlaintext)
+    {
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("amqp" or "amqps") || uri.Host.Length == 0)
+        {
+            throw new ArgumentException(
+                $"{UriVariable} must be an amqps:// or amqp:// address; percent-encode the special characters of its user and password.");
+        }
+
+        if (uri.Scheme == "amqp" && !uri.IsLoopback && !allowPlaintext)
+        {
+            throw new ArgumentException(
+                $"{UriVariable} needs amqps:// for a broker on another host: the password would go unencrypted; " +
+                $"{AllowPlaintextVariable}=1 allows it for a test broker.");
+        }
+
+        return uri;
+    }
+
+    public static ConnectionFactory Factory(Uri brokerUri) => new()
+    {
+        Uri = brokerUri,
+        ClientProvidedName = "{{cs.name}}.Tests",
+        RequestedConnectionTimeout = TimeSpan.FromSeconds(10),
+        AutomaticRecoveryEnabled = false,
+    };
+}

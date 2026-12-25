@@ -31,6 +31,15 @@ implicitDefault:
     uk: >-
       Проєкт збирається за допомогою Maven 3.9: pom.xml перелічує бібліотеки й плагіни, а Maven Wrapper (mvnw) сам
       завантажує Maven, тож потрібен лише JDK.
+  details:
+    en: >-
+      Why chosen: Maven describes the build in pom.xml, without build scripts of your own, and many Java teams and CI
+      servers already use it. When not: you want incremental and parallel builds or build logic in Kotlin; choose
+      Gradle then. Apache-2.0, free.
+    uk: >-
+      Чому обирають: Maven описує збирання в pom.xml, без власних скриптів збирання, і ним уже користується багато
+      Java-команд і CI-серверів. Коли не підходить: потрібне інкрементне й паралельне збирання або логіка збирання на
+      Kotlin; тоді оберіть Gradle. Apache-2.0, безкоштовно.
   license:
     spdx: Apache-2.0
   docsUrl: https://maven.apache.org/guides/

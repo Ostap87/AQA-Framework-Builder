@@ -16,7 +16,7 @@ notes:
       or processor's specification and compare them with the processor's sample messages, or use the processor's
       simulator.
     uk: >-
-      Карткові повідомлення (ISO 8583) не пропонуються як опція: складайте їх власним помічником за специфікацією
+      Карткові повідомлення (ISO 8583) не пропонуються як варіант: складайте їх власним помічником за специфікацією
       платіжної системи чи процесингу й порівнюйте зі зразками повідомлень процесингу або використовуйте його симулятор.
   - en: >-
       Payment APIs often require mutual TLS: set the client certificate in the HTTP client (clientCertificates of
@@ -29,15 +29,15 @@ notes:
       compare generated messages with the published schemas and approved samples. PCI DSS forbids real card numbers in
       test data: use test PANs from the payment provider.
     uk: >-
-      SWIFT MT поступово замінюється на ISO 20022 (MX, pacs/pain/camt), тобто XML: опції SWIFT тут немає, тож порівнюйте
-      згенеровані повідомлення з опублікованими схемами й погодженими зразками. PCI DSS забороняє реальні номери карток
-      у тестових даних: беріть тестові PAN від платіжного провайдера.
+      SWIFT MT поступово замінюється на ISO 20022 (MX, pacs/pain/camt), тобто XML: варіанта SWIFT тут немає, тож
+      порівнюйте згенеровані повідомлення з опублікованими схемами й погодженими зразками. PCI DSS забороняє реальні
+      номери карток у тестових даних: беріть тестові PAN від платіжного провайдера.
   - en: >-
       Signatures and encryption of payment payloads need no extra library: Node.js has them in its built-in crypto
       module (which also reads X.509 certificates), and the jose option covers JWS and JWE.
     uk: >-
       Підписи й шифрування платіжних даних не потребують окремої бібліотеки: у Node.js вони є у вбудованому модулі
-      crypto (він також читає сертифікати X.509), а опція jose покриває JWS і JWE.
+      crypto (він також читає сертифікати X.509), а варіант jose покриває JWS і JWE.
 recommends:
   - option: jose
     reason:
@@ -47,4 +47,16 @@ recommends:
     reason:
       en: Accounts, payments and trading are exposed as HTTP APIs.
       uk: Рахунки, платежі й трейдинг доступні як HTTP API.
+  - option: dependency-audit
+    reason:
+      en: Regulators and auditors expect known vulnerabilities to be tracked.
+      uk: Регулятори й аудитори очікують відстеження відомих вразливостей.
+  - option: zap
+    reason:
+      en: Scan internet banking for common web vulnerabilities.
+      uk: Скануйте інтернет-банкінг на поширені вебвразливості.
+  - option: hashicorp-vault
+    reason:
+      en: Banks usually keep certificates and API keys in a vault (BUSL licence, so not pre-selected).
+      uk: Банки зазвичай тримають сертифікати й API-ключі у сховищі секретів (ліцензія BUSL, тож не вибирається заздалегідь).
 harnessCombo: ts-preset-finance-single

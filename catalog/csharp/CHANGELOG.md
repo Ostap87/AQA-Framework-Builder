@@ -12,6 +12,77 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.4 - 2026-12-24
+
+API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly and eleven protocols (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, HLS/DASH manifests, FHIR) for every runner and both layouts (plan 10c). _(plan 10c)_
+
+- With the multi layout the clients, protocol helpers, schemas and .proto files live in the framework library (Grpc.Tools only as a build tool there); the protocol tests go to the API test project, which is created for any protocol other than Playwright WebSocket.
+- Playwright WebSocket adds the Playwright package of the chosen runner (NUnit, xUnit v3 or MSTest). The complexity limits for C# stay Lean up to 19 points and Moderate up to 47.
+- The demo application and the protocol stub server run on Kestrel, which binds a free loopback port itself (no port race), and a failing stub handler fails the test; every example call gets the test's cancellation token with all three runners; the HttpClient clients keep no cookies between tests; the Kafka broker test creates and deletes a topic of its own; the gRPC server package and server stubs are only in the project that hosts the example server.
+- Every project that hosts the demo application or the protocol stub server, and with multi every test project that uses it from the framework library, references the ASP.NET Core shared framework (Microsoft.AspNetCore.App); on .NET 11 the Microsoft.Extensions.Configuration packages it already contains are no longer referenced separately.
+- The usage statistics of Pact are off (.runsettings sets PACT_DO_NOT_TRACK). KAFKA_BOOTSTRAP_SERVERS and RABBITMQ_URI are read from .env too and listed in .env.example; an unencrypted amqp:// address of another host is refused unless RABBITMQ_ALLOW_PLAINTEXT=1.
+
+### Added
+
+- Wizard step `protocols`.
+- Wizard step `utilities`.
+- **Apache Avro** (`avro`), step `protocols`: 1.12.2.
+- **HL7 FHIR (Firely .NET SDK)** (`fhir`), step `protocols`: 6.10.0.
+- **GraphQL (HttpClient)** (`graphql`), step `protocols`: n/a.
+- **gRPC (Grpc.Net.Client)** (`grpc`), step `protocols`: 2.85.0.
+- **HttpClient (IHttpClientFactory)** (`httpclient`), step `api`: 11.0.1.
+- **Apache Kafka (Confluent.Kafka)** (`kafka`), step `protocols`: 2.16.0.
+- **Newtonsoft.Json (Json.NET)** (`newtonsoft-json`), step `api`: 13.0.4.
+- **NJsonSchema** (`njsonschema`), step `api`: 11.6.2.
+- **Pact (PactNet)** (`pact`), step `api`: 5.1.0.
+- **Playwright WebSocket** (`playwright-websocket`), step `protocols`: 1.66.1.
+- **Polly** (`polly`), step `utilities`: 8.9.1.
+- **Protocol Buffers (Google.Protobuf)** (`protobuf`), step `protocols`: 3.37.1.
+- **RabbitMQ (RabbitMQ.Client)** (`rabbitmq`), step `protocols`: 7.3.1.
+- **Refit** (`refit`), step `api`: 18.2.1.
+- **SOAP (HttpClient and XDocument)** (`soap`), step `protocols`: n/a.
+- **Streaming manifests (HLS and DASH)** (`streaming-manifests`), step `protocols`: n/a.
+- **WebSocket (ClientWebSocket)** (`websocket`), step `protocols`: n/a.
+- **WireMock.Net** (`wiremock`), step `api`: 2.38.0.
+
+### Changed
+
+- **AGENTS.md (instructions for AI coding agents)** (`agents-md`): generated output changed (see the notes).
+- **DotNetEnv (.env files)** (`dotnetenv`): generated output changed (see the notes).
+- **Microsoft.Extensions.Configuration** (`ms-configuration`): generated output changed (see the notes).
+- **MSTest** (`mstest`): generated output changed (see the notes).
+- **NUnit** (`nunit`): generated output changed (see the notes).
+- **Playwright for .NET** (`playwright`): generated output changed (see the notes).
+- **Playwright API (APIRequestContext)** (`playwright-api`): generated output changed (see the notes).
+- **RestSharp** (`restsharp`): generated output changed (see the notes).
+- **Selenium WebDriver** (`selenium`): generated output changed (see the notes).
+- **Serilog** (`serilog`): generated output changed (see the notes).
+- **xUnit.net v3** (`xunit-v3`): generated output changed (see the notes).
+
+## 2026.12.3 - 2026-12-24
+
+Infrastructure step: Testcontainers Docker tests (Docker or Podman), Selenium Grid 4, a Playwright server, the cloud browsers of BrowserStack, Sauce Labs and TestMu AI, secrets from HashiCorp Vault (tested on OpenBao), AWS Secrets Manager and Azure Key Vault, and access tokens from Keycloak, Auth0, Okta, Microsoft Entra ID or any OpenID Connect provider (plan 10h). _(C# 10h: infrastructure (Testcontainers/Docker, Selenium Grid, Playwright server, cloud browsers, Vault/AWS/Azure secrets, Keycloak/OIDC))_
+
+- The tests that need Docker or a paid account carry the categories Docker and Cloud: a plain dotnet test leaves them out, and dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. Without an engine a Docker test is skipped locally and fails on a CI agent or with REQUIRE_DOCKER=1; GitHub Actions gets an optional nightly docker job (repository variable RUN_DOCKER_TESTS).
+- Container ports are published on 127.0.0.1 only and test servers get random passwords; keys come from the environment or .env (a generated .env.example lists them) and are masked in the errors of the cloud browsers. The paid services are never defaults; HashiCorp Vault is BUSL-1.1, so its Docker test runs OpenBao (MPL-2.0) unless VAULT_TEST_SERVER=hashicorp.
+
+### Added
+
+- **Auth0** (`auth0`), step `infrastructure`: 7.51.0.
+- **AWS Secrets Manager** (`aws-secrets-manager`), step `infrastructure`: 4.1.100.1.
+- **Azure Key Vault** (`azure-key-vault`), step `infrastructure`: 4.12.0.
+- **BrowserStack Automate** (`browserstack-web`), step `infrastructure`: n/a.
+- **Microsoft Entra ID** (`entra-id`), step `infrastructure`: 4.94.0.
+- **Generic OIDC provider** (`generic-oidc`), step `infrastructure`: 8.1.0.
+- **HashiCorp Vault** (`hashicorp-vault`), step `infrastructure`: 2.2.2.
+- **Keycloak** (`keycloak`), step `infrastructure`: 26.8.2.
+- **Okta** (`okta`), step `infrastructure`: 8.1.0.
+- **Playwright server (Docker)** (`playwright-server`), step `infrastructure`: 1.66.1.
+- **Podman** (`podman`), step `infrastructure`: n/a.
+- **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
+- **Selenium Grid 4** (`selenium-grid`), step `infrastructure`: 4.55.0.
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
+
 ## 2026.12.2 - 2026-12-23
 
 Two more runners (xUnit.net v3, MSTest), Selenium WebDriver, .NET 11, the multi layout (framework library plus web and API test projects), six more CI systems with their VCS hosts, Dependabot, gitleaks, retries of failed tests and the web-api starter (plan 10b). _(plan 10b)_

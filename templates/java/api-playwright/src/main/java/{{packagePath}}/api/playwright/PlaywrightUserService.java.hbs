@@ -37,7 +37,10 @@ public final class PlaywrightUserService implements AutoCloseable {
         Playwright playwright = Playwright.create(new Playwright.CreateOptions().setEnv(NO_BROWSER_DOWNLOAD));
         try {
             APIRequestContext context = playwright.request()
-                    .newContext(new APIRequest.NewContextOptions().setBaseURL(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/"));
+                    .newContext(new APIRequest.NewContextOptions()
+                            .setBaseURL(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/")
+                            // One limit for the whole request: Playwright has no connect timeout of its own.
+                            .setTimeout(ApiTarget.readTimeout().toMillis()));
             return new PlaywrightUserService(playwright, context);
         } catch (RuntimeException e) {
             playwright.close();

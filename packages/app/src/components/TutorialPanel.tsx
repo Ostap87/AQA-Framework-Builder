@@ -16,7 +16,7 @@ export interface TutorialPanelProps {
 }
 
 /**
- * The tutorial on the first screen, next to the starters (plan y4a): a compact radio group over the choice of the
+ * The tutorial, first on the first screen (plan y4a; its place: plan w1, R-U203): a compact radio group over the choice of the
  * tutorial step, so both places always show the same. Names, summaries and availability come from the catalog.
  */
 export function TutorialPanel({ catalog, selection, states, onToggle, onGoToStep, stepTitle }: TutorialPanelProps) {

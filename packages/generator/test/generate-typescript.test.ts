@@ -1124,7 +1124,9 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     const upload = step(workflow, 'Send the results to TestRail');
     expect(upload).toContain('pip install trcli==1.16.1');
     expect(upload).toContain('parse_junit -f test-results/junit.xml --case-matcher property');
-    secretsOnlyIn(workflow, 'Send the results to TestRail', ['TESTRAIL_API_KEY']);
+    // trcli reads the key from TR_CLI_KEY (plan z1): the secret is in the env of this step and nowhere else.
+    expect(upload).toContain('          TR_CLI_KEY: ${{ secrets.TESTRAIL_API_KEY }}');
+    expect(workflow.match(/secrets\.[A-Z_]+ \}\}/g)).toHaveLength(1);
     expect(text(files, 'README.md')).toContain('--case-matcher property');
   });
 
@@ -1574,6 +1576,7 @@ describe('cloud storage and mail (plan 7f1c2)', () => {
     mailpit: ['src/utilities/mailpit.ts'],
   };
   const DOCKER_RUNTIME = 'src/docker/dockerRuntime.ts';
+  const LOCAL_CONTAINER = 'src/docker/localContainer.ts';
   const paths = (files: FileTree): string[] => [...files.keys()].filter((p) => p.includes('utilities/') || p.includes('docker/')).sort();
   const unique = (list: string[]): string[] => [...new Set(list)].sort();
 
@@ -1649,11 +1652,11 @@ describe('cloud storage and mail (plan 7f1c2)', () => {
   });
 
   it('writes the helpers always, the Docker check with a container option and one spec per library only with the examples', () => {
-    const helpers = unique([...Object.values(OWN).flat(), DOCKER_RUNTIME]);
+    const helpers = unique([...Object.values(OWN).flat(), DOCKER_RUNTIME, LOCAL_CONTAINER]);
     expect(paths(tree(ALL))).toEqual(unique([...helpers, ...Object.values(SPEC)]));
     expect(paths(tree(ALL, { includeExamples: false }))).toEqual(helpers);
     for (const id of ALL) {
-      const docker = DOCKER.includes(id) ? [DOCKER_RUNTIME] : [];
+      const docker = DOCKER.includes(id) ? [DOCKER_RUNTIME, LOCAL_CONTAINER] : [];
       expect(paths(tree([id])), id).toEqual(unique([...(OWN[id] ?? []), ...docker, SPEC[id]!]));
     }
     expect(paths(tree(['aws-sdk-s3', 'minio'])).filter((p) => p.endsWith('s3TestServer.ts'))).toEqual(['src/utilities/s3TestServer.ts']);

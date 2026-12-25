@@ -14,7 +14,7 @@ details:
     the mssql of the SQL Server option and takes the same connection settings (mssqlConfig).
   uk: >-
     Додається автоматично, самостійно не обирається. @prisma/adapter-mssql 7.10.1 (Apache-2.0), той самий випуск, що й
-    Prisma; використовує mssql з опції SQL Server і ті самі налаштування з'єднання (mssqlConfig).
+    Prisma; використовує mssql з варіанта SQL Server і ті самі налаштування з'єднання (mssqlConfig).
 status: hidden
 pricing:
   model: free

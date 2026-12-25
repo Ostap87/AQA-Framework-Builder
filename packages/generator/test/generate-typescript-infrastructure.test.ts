@@ -155,13 +155,12 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(compose).toContain('podman compose run --rm tests');
     expect(compose).not.toMatch(/\bdocker compose\b/);
     expect(compose).toContain('image: localstack/localstack:4.14.0\n');
-    // The tests service reads .env.<ENV> and passes the settings of every chosen service through, never a value.
+    // The tests service reads .env.<ENV>, and compose.env names the settings of every chosen service, never a value.
     expect(compose).toContain('      - path: .env.${ENV:-dev}\n        required: false\n');
-    for (const name of ['AUTH_CLIENT_SECRET', 'AUTH_USERNAME', 'VAULT_NAMESPACE', 'AWS_SECRET_ID', 'AWS_PROFILE']) {
-      expect(compose).toContain(`      - ${name}\n`);
+    for (const name of ['AUTH_CLIENT_SECRET', 'AUTH_USERNAME', 'VAULT_NAMESPACE', 'AWS_SECRET_ID', 'AWS_SESSION_TOKEN']) {
+      expect(text(many, 'compose.env').split('\n')).toContain(name);
     }
-    const testsService = compose.slice(compose.indexOf('  tests:'), compose.indexOf('\n\n', compose.indexOf('  tests:')));
-    expect(testsService).not.toMatch(/^ {6}- [A-Z_]+=/m);
+    expect(text(many, 'compose.env')).not.toMatch(/^[^#\n]*=/m);
   });
 
   it('the header of compose.yaml names the image tags of its own services only (review F5)', () => {
@@ -235,10 +234,14 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
         expect(all, `${name}: tests/${entry}`).toContainEqual(expect.stringMatching(new RegExp(`^tests/${entry}`)));
       }
     }
+    const webOnly = text(gen(withChoices('ts-starter-web-infrastructure-single', { api: [] })), 'README.md');
+    expect(webOnly).toContain('and the web examples run against it.');
+    expect(webOnly).toContain('specs (*.spec.ts): web/, config.spec.ts\n');
+    expect(webOnly).toContain('Put page objects in `src/pages` and specs in `tests/`.');
     const starter = text(gen(combo('ts-starter-web-infrastructure-single')), 'README.md');
-    expect(starter).toContain('and the web examples run against it.');
-    expect(starter).toContain('specs (*.spec.ts): web/, config.spec.ts\n');
-    expect(starter).toContain('Put page objects in `src/pages` and specs in `tests/`.');
+    expect(starter).toContain('and the web and API examples run against it.');
+    expect(starter).toContain('specs (*.spec.ts): web/, api/, config.spec.ts\n');
+    expect(starter).toContain('Put page objects in `src/pages`, API clients in `src/api` and specs in `tests/`.');
     expect(starter).toContain(
       '`VAULT_NAMESPACE`). `docker compose --profile secrets up -d` starts a dev server.\n\nThe smoke tests use',
     );
@@ -330,19 +333,38 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     expect(text(tree, 'src/auth/authProviders.ts')).toContain('allowHttp: auth.allowHttp,');
     expect(text(tree, '.env.example')).toMatch(/^AUTH_ALLOW_HTTP=$/m);
-    expect(text(tree, 'compose.yaml')).toMatch(/^ {6}- AUTH_PASSWORD\n.*\n {6}- AUTH_ALLOW_HTTP$/m);
+    expect(text(tree, 'compose.env')).toMatch(/^AUTH_PASSWORD\nAUTH_ALLOW_HTTP$/m);
     expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
     expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(22);
     for (const name of [
+      'the errors of the request context leave out the bearer token',
+      'a Playwright whose requests cannot be masked is refused, without the token',
       'a URL that can hide a password is refused without showing it',
       'http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set',
       'the discovery document must name the configured issuer',
       'a redirect of the discovery or the token endpoint is not followed',
       'expires_in: a number only, cached for a day at most, not when not positive',
+      'a short-lived token is cached for half its lifetime',
+      'parallel callers share one token request, also at a renewal',
+      'a token that is not a Bearer token is refused',
+      'a placeholder left in the settings is named before any request',
+      'a secret with < or > in it is not a placeholder',
     ])
       expect(spec).toContain(`'${name}'`);
+  });
+
+  it('the AuthClient refuses placeholders and other token types, and the providers share one client (R-T800..R-T803)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: false }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    for (const name of ['TOKEN_URL', 'ISSUER', 'CLIENT_ID', 'SCOPE', 'AUDIENCE', 'CLIENT_SECRET', 'USERNAME', 'PASSWORD'])
+      expect(client, name).toMatch(new RegExp(`refusePlaceholder\\(\\w+, 'AUTH_${name}'`));
+    // The message names the variable only, never the value.
+    expect(client).toContain('`AuthClient: replace the placeholder in ${variable} with the value of your provider.`');
+    expect(client).toContain("type.toLowerCase() !== 'bearer'");
+    expect(client).toContain('Math.min(REFRESH_MARGIN_MS, lifetimeMs / 2)');
+    expect(text(tree, 'src/auth/authProviders.ts')).toContain('const clients = new Map<string, AuthClient>();');
   });
 
   it('the AuthClient refuses an @ in the query of a URL as in its path, without showing the URL (FU-6)', () => {
@@ -374,7 +396,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
     expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(15);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(22);
     const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
     expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");

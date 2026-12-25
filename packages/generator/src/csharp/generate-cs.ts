@@ -22,6 +22,7 @@ import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
 import type { Caveat, DomainNotes, StackEntry } from '../render.ts';
 import { domainNotes } from '../domain-notes.ts';
+import { taggedRunsOf } from '../tagged-runs.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { adrRecords, LEARNING_STEP } from '../adr.ts';
 import type { AdrRecord } from '../adr.ts';
@@ -29,7 +30,7 @@ import { tsTemplateFlags } from '../shared/template-context.ts';
 import type { TsLearnContext, TsLearnStep, TsOptionEntry, TsStamp } from '../shared/template-context.ts';
 import { buildGlobalJson } from './global-json.ts';
 import { buildPackagesProps, csPackagesOf } from './packages-props.ts';
-import { buildCsprojs } from './csproj.ts';
+import { buildCsprojs, csReferencedPackages } from './csproj.ts';
 import { buildSlnx } from './solution.ts';
 import { csLayoutOf, csRouteOf } from './layout.ts';
 import type { CsLayout, CsProject } from './layout.ts';
@@ -247,8 +248,10 @@ export interface CsDb {
   /** The README marks these images: their server is not under an OSI-approved licence. */
   nonOsiImages: CsDbImage[];
   /**
-   * The `dotnet test --filter` of the full run of the generated CI with Testcontainers (R-C265): the Docker category left
-   * out by name (`TestCategory!=Docker` with MSTest), or empty without Testcontainers.
+   * The `dotnet test --filter` of the full run of the generated CI with Testcontainers (R-C265, R-C275): the Docker
+   * category left out by name (`TestCategory!=Docker` with MSTest), the same as `gatedFilter`. Empty without
+   * Testcontainers, and with Cloud tests too: a filter of the command line replaces the one of Directory.Build.props,
+   * which leaves both categories out.
    */
   fullFilter: string;
   /**
@@ -257,13 +260,10 @@ export interface CsDb {
    */
   hooksFile: string;
   /**
-   * The command of the Docker run (R-C252): the Testcontainers tests are opt-in with every runner. NUnit `[Explicit]`, xUnit
-   * explicit tests (`xUnit.Explicit=on`) and MSTest's `DockerRun` condition (`RUN_DOCKER_TESTS=1`), each with the
-   * `Docker` category of the filter.
+   * The command of the Docker run (R-C100, R-C274): the tests of the category `Docker`, which Directory.Build.props
+   * leaves out of a run without a filter.
    */
   dockerRun: string;
-  /** The test attribute of a Docker test: xUnit's carries `Explicit = true`, the others are `attrs.test`. */
-  dockerTest: string;
 }
 
 const SQL_DRIVERS: CsSqlDriver[] = [
@@ -281,20 +281,7 @@ const DB_ACCESS_TITLES: Record<string, string> = {
   'ef-core': 'Entity Framework Core',
 };
 
-const DOCKER_RUNS: Record<string, string> = {
-  nunit: 'dotnet test --filter Category=Docker',
-  'xunit-v3': 'dotnet test --filter Category=Docker -- xUnit.Explicit=on',
-  mstest: 'RUN_DOCKER_TESTS=1 dotnet test --filter TestCategory=Docker',
-};
-
-/** `[Fact]` → `[Fact(Explicit = true)]`, `[RetryFact(3)]` → `[RetryFact(3, Explicit = true)]` (xUnit); otherwise `attrs.test`. */
-const dockerTestOf = (runner: string, attrs: CsRunnerAttrs): string =>
-  runner !== 'xunit-v3'
-    ? attrs.test
-    : attrs.test.replace(/^\[(\w+)(?:\((\d+)\))?\]$/, (_, name: string, attempts?: string) =>
-        attempts === undefined ? `[${name}(Explicit = true)]` : `[${name}(${attempts}, Explicit = true)]`);
-
-export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs, apiTestsDir: string): CsDb {
+export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs, apiTestsDir: string, gated: readonly string[]): CsDb {
   const chosen = new Set(resolved.options.filter(({ option }) => option.step === 'db').map(({ option }) => option.id));
   const drivers = SQL_DRIVERS.filter((d) => chosen.has(d.id));
   const servers = drivers.filter((d) => d.server);
@@ -303,7 +290,6 @@ export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs, apiTests
     ...image,
     ref: `${image.tag}@${image.digest}`,
   }));
-  const testcontainers = chosen.has('testcontainers');
   return {
     sql: drivers.length > 0,
     drivers,
@@ -317,10 +303,9 @@ export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs, apiTests
     images: pinned,
     imageRef: Object.fromEntries(pinned.map((image) => [image.id, image.ref])),
     nonOsiImages: pinned.filter((image) => image.nonOsi),
-    fullFilter: testcontainers ? (resolved.runner === 'mstest' ? 'TestCategory!=Docker' : 'Category!=Docker') : '',
+    fullFilter: chosen.has('testcontainers') && gated.length === 1 ? `${attrs.category}!=${gated[0]}` : '',
     hooksFile: `${apiTestsDir}/Support/TestRunHooks.cs`,
-    dockerRun: DOCKER_RUNS[resolved.runner] ?? DOCKER_RUNS['nunit']!,
-    dockerTest: dockerTestOf(resolved.runner, attrs),
+    dockerRun: `dotnet test --filter ${attrs.category}=Docker`,
   };
 }
 
@@ -352,12 +337,12 @@ export interface CsFacts extends CsLayout {
   /** The name of the runner in the texts: NUnit, xUnit v3 or MSTest. */
   runnerTitle: string;
   /**
-   * The cancellation token of the running test, as a C# expression (`attrs.token`): NUnit's and xUnit's static test
+   * The cancellation token of the running test, as a C# expression (`attrs.cancellationToken`): NUnit's and xUnit's static test
    * context, MSTest's `TestContext` property (the test class declares it: `attrs.contextProperty`).
    */
   testToken: string;
   /**
-   * The cancellation token argument of a call in a test, with every runner (R-C250): a stopped or timed-out test cancels
+   * The cancellation token argument of a call in a test, with every runner (R-C40): a stopped or timed-out test cancels
    * its I/O (xUnit's analyzer xUnit1051 also requires it). `ctArg` follows other arguments (`, cancellationToken: …`),
    * `ctOnlyArg` is the only one.
    */
@@ -391,6 +376,26 @@ export interface CsFacts extends CsLayout {
   db: CsDb;
   /** The commands of the CI templates other than GitHub Actions. */
   ci: CsCi;
+  /**
+   * Plan 10h (R-C100): the example tests that start containers (category `Docker`, the `docker` tagged run of the
+   * catalog), or the containers of the db step for tests of your own, and those that need a cloud account (category
+   * `Cloud`, the `cloud` tagged run).
+   */
+  dockerTests: boolean;
+  /** Docker tests of the infrastructure step (`Tests/Infra/`), next to or without those of the db step. */
+  infraDockerTests: boolean;
+  cloudTests: boolean;
+  /**
+   * The test case filter of `Directory.Build.props` that leaves those categories out of a `dotnet test` without
+   * `--filter` (`Category!=Docker&Category!=Cloud`), or empty without them.
+   */
+  gatedFilter: string;
+  /** The Playwright web tests connect to a Playwright server or a cloud browser when one is configured. */
+  remotePlaywright: boolean;
+  /** A cloud browser farm is chosen (CLOUD_BROWSER picks one of them). */
+  cloudBrowsers: boolean;
+  /** The values of CLOUD_BROWSER: the chosen farms. */
+  clouds: string[];
 }
 
 /** A built-in pattern: a `default` of the patterns step. */
@@ -524,6 +529,13 @@ function csAdrRecords(resolved: ResolvedProject, has: Record<string, boolean>): 
   return records;
 }
 
+/** The cloud browser farms (plan 10h): CLOUD_BROWSER picks one of the chosen ones. */
+const CS_CLOUD_BROWSERS: Record<string, string> = {
+  'browserstack-web': 'browserstack',
+  'sauce-labs-web': 'sauce-labs',
+  'testmu-ai-web': 'testmu-ai',
+};
+
 /** The repeats of a failed test with the `retries` option (R-C30). */
 export const CS_RETRIES = 2;
 
@@ -568,8 +580,14 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
   const flaky = has['playwright'] === true ? 'playwright' : selenium ? 'selenium' : usesPlaywright ? 'playwright' : 'other';
   const browsers = csBrowsersOf(resolved);
   const attrs = runnerAttrsOf(resolved.runner, retries, flaky);
+  const tags = new Set(examples ? taggedRunsOf(resolved) : []);
+  // With Testcontainers the category is gated without examples too: the project has the containers for its own tests.
+  const dockerTests = tags.has('docker') || has['testcontainers'] === true;
+  const gated = [dockerTests ? 'Docker' : '', tags.has('cloud') ? 'Cloud' : ''].filter((c) => c !== '');
+  const clouds = Object.entries(CS_CLOUD_BROWSERS).filter(([id]) => has[id] === true).map(([, cloud]) => cloud);
+  const cloudBrowsers = clouds.length > 0;
   const apiTestsDir = (layout.projects.find((p) => p.role === 'api') ?? { dir: layout.testsDir }).dir;
-  const db = csDbOf(resolved, attrs, apiTestsDir);
+  const db = csDbOf(resolved, attrs, apiTestsDir, gated);
   return {
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,
@@ -577,15 +595,15 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     sdkImage: sdkImageOf(resolved.runtimeVersion),
     imageName: `${resolved.project.artifactId.replace(/-+$/, '')}-tests`,
     demoSut: examples && (web || api),
-    // Selenium has no request API: its end-to-end test needs RestSharp.
-    e2e: examples && web && api && (has['playwright'] === true || has['restsharp'] === true),
+    // The end-to-end test creates its user with UsersClient (RestSharp) or, next to Playwright, PlaywrightUsersClient (R-C62).
+    e2e: examples && web && (has['restsharp'] === true || (has['playwright'] === true && has['playwright-api'] === true)),
     nunit: resolved.runner === 'nunit',
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',
     runnerTitle: RUNNER_TITLES[resolved.runner] ?? resolved.runner,
-    testToken: attrs.token,
-    ctArg: `, cancellationToken: ${attrs.token}`,
-    ctOnlyArg: `cancellationToken: ${attrs.token}`,
+    testToken: attrs.cancellationToken,
+    ctArg: `, cancellationToken: ${attrs.cancellationToken}`,
+    ctOnlyArg: `cancellationToken: ${attrs.cancellationToken}`,
     nunitSingle: resolved.runner === 'nunit' && !layout.multi,
     selenium,
     testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),
@@ -613,6 +631,13 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
       dotnetFormat: has['dotnet-format'] === true,
       allure: has['allure'] === true,
     }),
+    dockerTests,
+    infraDockerTests: examples && resolved.options.some(({ option, variant }) => option.step === 'infrastructure' && variant.taggedRuns?.includes('docker') === true),
+    cloudTests: tags.has('cloud'),
+    gatedFilter: gated.map((c) => `${attrs.category}!=${c}`).join('&'),
+    remotePlaywright: has['playwright'] === true && (has['playwright-server'] === true || cloudBrowsers),
+    cloudBrowsers,
+    clouds,
   };
 }
 
@@ -677,7 +702,6 @@ export function generateCsharp(
   const files: FileTree = new Map();
   const built = new Set(['global.json', 'Directory.Packages.props', cs.solution, ...cs.projects.map((p) => p.csproj)]);
   files.set('global.json', { content: buildGlobalJson(resolved.runtimeVersion) });
-  files.set('Directory.Packages.props', { content: buildPackagesProps(cs.packages) });
   files.set(cs.solution, { content: buildSlnx(cs) });
 
   const emit = (path: string, content: string, source: string): void => {
@@ -733,9 +757,14 @@ export function generateCsharp(
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
   }
   // A project file copies the non-C# files of its project to the build output, so it is built after the templates.
-  for (const [path, content] of buildCsprojs({ layout: cs, packages: cs.packages, has, paths: files.keys() }, resolved.runner)) {
+  const serviceProtos = new Set(
+    [...files].filter(([path, file]) => path.endsWith('.proto') && typeof file.content === 'string' && /^service\s/m.test(file.content)).map(([path]) => path),
+  );
+  const csprojInput = { layout: cs, packages: cs.packages, has, paths: [...files.keys()], runtimeVersion: resolved.runtimeVersion, serviceProtos };
+  for (const [path, content] of buildCsprojs(csprojInput, resolved.runner)) {
     files.set(path, { content });
   }
+  files.set('Directory.Packages.props', { content: buildPackagesProps(csReferencedPackages(csprojInput)) });
   if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(shown, producedBy);
   for (const { option } of resolved.options) {
     if (!deferred(option)) continue;

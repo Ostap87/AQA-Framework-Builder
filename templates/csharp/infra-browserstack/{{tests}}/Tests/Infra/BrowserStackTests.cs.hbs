@@ -1,0 +1,102 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if cs.playwrightWeb}}
+using System.Text.Json;
+{{/if}}
+using {{cs.name}}.Infra.Browsers;
+{{#if cs.selenium}}
+using OpenQA.Selenium.Chrome;
+{{/if}}
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>The BrowserStack session settings, built with fake keys and no network.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class BrowserStackTests
+{
+    private static readonly Dictionary<string, string> Fake = new()
+    {
+        ["CLOUD_BROWSER"] = "browserstack",
+        ["BROWSERSTACK_USERNAME"] = "fake-user",
+        ["BROWSERSTACK_ACCESS_KEY"] = "fake-key",
+        ["CLOUD_BUILD"] = "smoke",
+    };
+
+    private static string? Read(string name) => Fake.GetValueOrDefault(name);
+{{#if cs.playwrightWeb}}
+
+    {{{cs.attrs.test}}}
+    public void TheCapabilitiesGoUrlEncodedIntoTheCdpEndpoint()
+    {
+        var (endpoint, _) = BrowserStack.ConnectOptions(Read, "chromium");
+
+        using var caps = Capabilities(endpoint);
+        var expected = new Dictionary<string, string>
+        {
+            ["browser"] = "chrome",
+            ["browser_version"] = "latest",
+            ["os"] = "Windows",
+            ["os_version"] = "11",
+            ["build"] = "smoke",
+            ["browserstack.username"] = "fake-user",
+            ["browserstack.accessKey"] = "fake-key",
+            ["browserstack.local"] = "false",
+            ["client.playwrightVersion"] = "{{cs.playwrightVersion}}",
+        };
+        Check.Equal(expected.Count, caps.RootElement.EnumerateObject().Count());
+        foreach (var (name, value) in expected)
+        {
+            Check.Equal(value, caps.RootElement.GetProperty(name).GetString(), name);
+        }
+    }
+
+    {{{cs.attrs.test}}}
+    public void FirefoxAndWebkitGetThePlaywrightBuildsAndMissingKeysAreAClearError()
+    {
+        using var caps = Capabilities(BrowserStack.ConnectOptions(Read, "webkit").Endpoint);
+        Check.Equal("playwright-webkit", caps.RootElement.GetProperty("browser").GetString());
+
+        var error = Check.Throws<ArgumentException>(() => BrowserStack.ConnectOptions(name => name == "BROWSERSTACK_USERNAME" ? "fake-user" : null, "chromium"));
+        Check.Equal("BrowserStack needs BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY.", error.Message);
+    }
+
+    private static JsonDocument Capabilities(string endpoint)
+    {
+        var prefix = $"{BrowserStack.Endpoint}?caps=";
+        Check.True(endpoint.StartsWith(prefix, StringComparison.Ordinal), "the capabilities are the query of the CDP endpoint");
+        return JsonDocument.Parse(Uri.UnescapeDataString(endpoint[prefix.Length..]));
+    }
+{{/if}}
+{{#if cs.selenium}}
+
+    {{{cs.attrs.test}}}
+    public void TheKeysGoInTheBstackOptionsOfTheSession()
+    {
+        var (hub, options) = CloudBrowser.Capabilities(new ChromeOptions(), Read)!.Value;
+
+        Check.Equal(BrowserStack.Hub, hub);
+        var capabilities = options.ToCapabilities();
+        Check.Equal<object?>("latest", capabilities.GetCapability("browserVersion"));
+        var block = Check.As<IDictionary<string, object>>(capabilities.GetCapability("bstack:options"));
+        Check.Equal<object?>("fake-user", block["userName"]);
+        Check.Equal<object?>("fake-key", block["accessKey"]);
+        Check.Equal<object?>("smoke", block["buildName"]);
+        Check.Equal<object?>(false, block["local"]);
+    }
+
+    {{{cs.attrs.test}}}
+    public void MissingKeysAreAClearError()
+    {
+        var error = Check.Throws<ArgumentException>(() => BrowserStack.Capabilities(new ChromeOptions(), name => name == "BROWSERSTACK_USERNAME" ? "fake-user" : null));
+        Check.Equal("BrowserStack needs BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY.", error.Message);
+    }
+{{/if}}
+}
+{{/if}}

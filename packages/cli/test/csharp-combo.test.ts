@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   CSHARP_EXPECT_KEYS,
   csharpBrowserRuns,
-  csharpDockerRun,
+  csharpCategoryFilter,
   csharpExecutedTests,
   csharpExpectProblems,
   csharpFullFilter,
+  csharpGatedCategories,
   csharpUnfilteredRunProblem,
   DOCKER_SYSTEM_TIME_ARGS,
   dockerSystemSeconds,
@@ -67,23 +68,16 @@ describe('harness/csharp-combo.mjs', () => {
     ]);
   });
 
-  it('requires the exact count of the Docker run with docker, and only with it (10d-int expert)', () => {
+  it('takes the exact count of the Docker run only with docker (10d-int expert)', () => {
     expect(csharpExpectProblems({ docker: true, dockerTests: 0 })).toEqual([]);
-    expect(csharpExpectProblems({ docker: true })).toEqual(['"expect.dockerTests" is required with "expect.docker"']);
+    expect(csharpExpectProblems({ docker: true })).toEqual([]);
     expect(csharpExpectProblems({ dockerTests: 3 })).toEqual(['"expect.dockerTests" needs "expect.docker": true']);
     expect(csharpExpectProblems({ docker: true, dockerTests: 1.5 })).toEqual(['"expect.dockerTests" must be a non-negative integer']);
   });
 
-  it('expects the unfiltered run to count the full run, plus the unrun explicit Docker tests the logger lists with xUnit v3', () => {
-    expect(csharpUnfilteredRunProblem({ runner: ['nunit'] }, { executed: 9, full: 9, dockerTests: 3 })).toBeUndefined();
-    expect(csharpUnfilteredRunProblem({ runner: ['mstest'] }, { executed: 9, full: 9, dockerTests: 3 })).toBeUndefined();
-    expect(csharpUnfilteredRunProblem({ runner: ['xunit-v3'] }, { executed: 12, full: 9, dockerTests: 3 })).toBeUndefined();
-    expect(csharpUnfilteredRunProblem({ runner: ['nunit'] }, { executed: 12, full: 9, dockerTests: 3 })).toBe(
-      "the unfiltered run executed 12 tests, expected 9 (the full run's 9)",
-    );
-    expect(csharpUnfilteredRunProblem({ runner: ['xunit-v3'] }, { executed: 9, full: 9, dockerTests: 3 })).toBe(
-      "the unfiltered run executed 9 tests, expected 12 (the full run's 9 and the 3 unrun explicit Docker tests the JUnit logger lists)",
-    );
+  it('expects the unfiltered run to count the full run', () => {
+    expect(csharpUnfilteredRunProblem({ executed: 9, full: 9 })).toBeUndefined();
+    expect(csharpUnfilteredRunProblem({ executed: 12, full: 9 })).toBe("the unfiltered run executed 12 tests, expected 9 (the full run's)");
   });
 
   it("reads the Docker daemon's clock from docker info, for the docker events window (R-C270)", () => {
@@ -100,6 +94,16 @@ describe('harness/csharp-combo.mjs', () => {
       'events', '--since', '100', '--until', '160', '--filter', 'type=container', '--filter', 'event=create',
       '--filter', 'label=org.testcontainers=true', '--format', '{{.Actor.ID}}',
     ]);
+  });
+
+  it('filters a category by the property of the runner and reads the categories Directory.Build.props leaves out', () => {
+    expect(csharpCategoryFilter({ runner: ['nunit'] }, 'Docker')).toBe('Category=Docker');
+    expect(csharpCategoryFilter({ runner: ['mstest'] }, 'Docker')).toBe('TestCategory=Docker');
+    const props = (filter: string) => `<Project><PropertyGroup><VSTestTestCaseFilter>${filter}</VSTestTestCaseFilter></PropertyGroup></Project>`;
+    expect(csharpGatedCategories(props('TestCategory!=Docker&amp;TestCategory!=Cloud'))).toEqual(['Docker', 'Cloud']);
+    expect(csharpGatedCategories(props('Category!=Cloud'))).toEqual(['Cloud']);
+    expect(csharpGatedCategories('<Project />')).toEqual([]);
+    expect(csharpExpectProblems({ docker: 'yes' })).toEqual(['"expect.docker" must be true or false']);
   });
 
   it('puts the run settings overrides after the double dash and the results in the given folder', () => {
@@ -138,19 +142,12 @@ describe('harness/csharp-combo.mjs', () => {
     expect(testProjectDirs('p', list)).toEqual(['tests/A.Tests', 'tests/B.Tests']);
   });
 
-  it('runs the Docker tests of each runner: NUnit by category, xUnit v3 with explicit tests on, MSTest with RUN_DOCKER_TESTS', () => {
-    expect(csharpDockerRun({ runner: ['nunit'] })).toEqual({ filter: 'Category=Docker', settings: [], env: {} });
-    expect(csharpDockerRun(undefined)).toEqual({ filter: 'Category=Docker', settings: [], env: {} });
-    expect(csharpDockerRun({ runner: ['xunit-v3'] })).toEqual({ filter: 'Category=Docker', settings: ['xUnit.Explicit=on'], env: {} });
-    expect(csharpDockerRun({ runner: ['mstest'] })).toEqual({ filter: 'TestCategory=Docker', settings: [], env: { RUN_DOCKER_TESTS: '1' } });
-  });
-
-  it('leaves the Docker category out of the full run only with Testcontainers', () => {
-    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net', 'testcontainers'] })).toBe('Category!=Docker');
-    expect(csharpFullFilter({ db: ['testcontainers'] })).toBe('Category!=Docker');
-    expect(csharpFullFilter({ runner: ['mstest'], db: ['testcontainers'] })).toBe('TestCategory!=Docker');
-    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net'] })).toBeUndefined();
-    expect(csharpFullFilter(undefined)).toBeUndefined();
+  it('leaves the Docker category out of the full run by name only with Testcontainers and no other gated category', () => {
+    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net', 'testcontainers'] }, ['Docker'])).toBe('Category!=Docker');
+    expect(csharpFullFilter({ runner: ['mstest'], db: ['testcontainers'] }, ['Docker'])).toBe('TestCategory!=Docker');
+    expect(csharpFullFilter({ runner: ['nunit'], db: ['testcontainers'] }, ['Docker', 'Cloud'])).toBeUndefined();
+    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net'] }, ['Docker'])).toBeUndefined();
+    expect(csharpFullFilter(undefined, [])).toBeUndefined();
   });
 
   it('runs firefox and webkit only, and downloads them only on CI or when asked', () => {

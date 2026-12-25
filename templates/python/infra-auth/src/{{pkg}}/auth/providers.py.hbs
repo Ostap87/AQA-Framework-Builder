@@ -61,8 +61,8 @@ DEFAULT_PROVIDER: Final = "{{#if has.keycloak}}keycloak{{else if has.entraId}}en
 
 def auth_settings(name: str | None = None, environ: Mapping[str, str] | None = None) -> AuthSettings:
     """The settings of the provider `name` (default: AUTH_PROVIDER, else DEFAULT_PROVIDER): its example values,
-    overridden by every AUTH_* variable that is set (`environ`, default os.environ). AUTH_ALLOW_HTTP=1 allows http to
-    another host than localhost, for a test provider only."""
+    overridden by every AUTH_* variable that is set (`environ`, default os.environ). AUTH_ALLOW_HTTP (1, true or
+    yes, in any case) allows http to another host than localhost, for a test provider only."""
     env = os.environ if environ is None else environ
 
     def value(key: str, example: str = "") -> str:
@@ -81,7 +81,7 @@ def auth_settings(name: str | None = None, environ: Mapping[str, str] | None = N
         audience=value("AUTH_AUDIENCE", example.audience),
         username=value("AUTH_USERNAME"),
         password=value("AUTH_PASSWORD"),
-        allow_http=value("AUTH_ALLOW_HTTP") == "1",
+        allow_http=value("AUTH_ALLOW_HTTP").lower() in ("1", "true", "yes"),
     )
 
 

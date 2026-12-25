@@ -51,7 +51,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.toxiproxy has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
 - **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
-  Testcontainers supports. Without it those tests {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}.
+  Testcontainers supports. Without it `test:docker` fails and says why{{#unless has.jest}}; with `REQUIRE_DOCKER=0` its tests skip themselves{{/unless}}.
 {{/if}}
 {{#if (or has.k6 has.zap)}}
 - **Docker**, for {{#if has.k6}}`{{@root.pm.run}} perf:k6`{{#if has.zap}} and {{/if}}{{/if}}{{#if has.zap}}`{{@root.pm.run}} security:zap`{{/if}} (the tools run in their Docker images).
@@ -138,8 +138,9 @@ commit already pins the dependency tree.
 
 {{#each taggedRuns}}
 Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
-their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), {{#if @root.has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}
-when Docker is not running, and {{#if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
+their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), and fail
+when Docker is not running{{#unless @root.has.jest}} (started without that script, or with `REQUIRE_DOCKER=0`, they skip themselves; `REQUIRE_DOCKER=1` always
+makes them fail){{/unless}}; {{#if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
 organisation variable `RUN_DOCKER_TESTS` is true (see "Continuous integration"){{else}}the CI does not run them{{/if}}{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
 (cloud browsers, identity providers, AWS), skip themselves without the credentials of `.env.example`, and the CI does not
 run them{{/if}}{{#if (eq this "ai")}}. An LLM performs their steps
@@ -313,7 +314,20 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 {{/if}}
 {{/if}}
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit has.toxiproxy has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
-- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running
+- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests fail with a clear reason when Docker is not running{{#unless has.jest}} (or skip themselves, see "npm scripts"){{/unless}},
+  and `localContainer(Class, image)`, which creates a Testcontainers container that publishes its ports on 127.0.0.1 only
+  when the Docker engine is on this machine. When the tests themselves run in a container (a dev container, a container
+  job in CI), with a remote engine and with Testcontainers Cloud the ports stay on every interface, as Testcontainers
+  publishes them. Create your own containers with `localContainer` too: with a plain `new`, the ports of Kafka, LocalStack
+  and the Google Cloud emulators stay on every interface. Once a test process has imported `localContainer`, the rule
+  also covers the containers that Testcontainers starts itself: Ryuk, which removes what a killed run leaves behind, and
+  the SSH server of `exposeHostPorts`. A Ryuk that another project has already started is used as it is, with a warning
+  if its port is open{{#if (eq @root.pm.name "yarn")}}.{{/if}}
+{{#if (eq @root.pm.name "yarn")}}
+  With Yarn a container module may bring its own copy of `testcontainers`, and importing `localContainer` alone does not
+  cover that copy: a module container that you create with a plain `new` before the first `localContainer` call for a class
+  of that copy publishes its own ports and the port of Ryuk on every interface
+{{/if}}
 {{/if}}
 {{#if project.includeExamples}}
 {{#if has.webdriverio}}
@@ -339,7 +353,7 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 - `{{pathOf "tests/nonfunctional/"}}`: {{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}the configurations and run scripts of the tools{{#if project.includeExamples}}, with the specs that check them{{/if}}{{else}}the Toxiproxy specs{{/if}}
 {{/if}}
 {{#if (or has.docker has.podman)}}
-- `Dockerfile`, `.dockerignore`, `compose.yaml`: the test image and the services of the project
+- `Dockerfile`, `.dockerignore`, `compose.yaml`, `compose.env`: the test image and the services of the project
 {{/if}}
 {{#if has.authClient}}
 - `{{pathOf "src/auth/"}}`: the OIDC token client and the provider presets
@@ -559,9 +573,12 @@ project. A result is matched to a case by the annotation `{ type: 'test_id', des
 
 ```bash
 pip install trcli==1.16.1
-trcli -y -h https://<your>.testrail.io --project "<project>" -u <user> -k <api key> \
-  parse_junit -f test-results/junit.xml --case-matcher property --title "Smoke run"
+export TR_CLI_HOST=https://<your>.testrail.io TR_CLI_USERNAME=<user> TR_CLI_PROJECT='<project>'
+# TR_CLI_KEY: the API key, from your secret store
+trcli -y parse_junit -f test-results/junit.xml --case-matcher property --title "Smoke run"
 ```
+
+trcli reads the server, user, project and API key from the `TR_CLI_*` variables, so the key is never on a command line.
 {{#if has.githubActions}}
 
 In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
@@ -819,7 +836,7 @@ run the tests.
 {{#if has.testcontainers}}
 - **Testcontainers** (`{{pathOf "src/docker/dockerRuntime.ts"}}`): each `@docker` suite starts a throwaway container of its
   database in `beforeAll` and removes it in `afterAll`; `{{@root.pm.run}} test:docker` runs them one at a time, the other
-  scripts leave them out, and without Docker they {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}. The first run pulls the images{{#if (or has.mssql has.oracle)}}
+  scripts leave them out, and without Docker it fails and says why. The first run pulls the images{{#if (or has.mssql has.oracle)}}
   (SQL Server and Oracle about 1 GB each){{/if}}.
 {{/if}}
 {{#if project.includeExamples}}
@@ -973,7 +990,7 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
 {{#if has.toxiproxy}}
 - **Toxiproxy** (`{{@root.pm.run}} test:docker`{{#if project.includeExamples}}, `{{pathOf "tests/nonfunctional/toxiproxy.spec.ts"}}`{{/if}}): Testcontainers starts
   `ghcr.io/shopify/toxiproxy` and `toxiproxy-node-client` adds latency or cuts the connection between a client and its
-  server, to check timeouts and error handling. Without Docker the tests skip themselves.
+  server, to check timeouts and error handling. Without Docker the script fails and says why.
 {{/if}}
 
 {{/if}}
@@ -996,6 +1013,37 @@ only on request.
 {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{pm.run}} test
 {{#if has.podman}}podman{{else}}docker{{/if}} compose --profile <profile> up -d
 {{#if has.podman}}podman{{else}}docker{{/if}} compose down -v
+```
+
+The `tests` service gets its settings from two places:
+
+1. `.env.<ENV>` (`.env.{{defaultEnv}}` by default), when the file exists: every variable in it reaches the container.
+2. Your shell or the CI: a variable that is set there and named in `compose.env` wins over the file, for example
+   `{{#if project.includeExamples}}DEMO_SUT=false {{/if}}BASE_URL=https://test.example.com {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` (PowerShell: set `$env:BASE_URL`{{#if project.includeExamples}} and `$env:DEMO_SUT`{{/if}} first).
+   `compose.env` holds names only, never a value: it is committed. Add the name of a variable of your own there.
+
+The shell wins with Docker Compose 2.35 or later (`docker compose version`). An older one silently takes the value of
+`.env.<ENV>` when both set a variable; pass it with `run --rm -e BASE_URL=... tests` there. Compose also reads a file
+named `.env` next to `compose.yaml` as if it were your shell, so its values win over `.env.<ENV>` too.
+
+Set `ENV` itself in the shell, not with `run -e ENV=...`: Compose picks the file `.env.<ENV>` by the `ENV` of your shell,
+so `-e` changes the name of the environment in the container but still reads the file of the other one.
+
+A variable set to an empty value in the shell also wins: unset it to use the file. Put a value of `.env.<ENV>` with a `$`
+in single quotes (`APP_PASSWORD='pa$word'`): Compose replaces `$word` with a variable otherwise.
+{{#unless browsers.edge}}
+The image has only Playwright's own browsers, so `compose.yaml` clears `PW_CHANNEL`.
+{{/unless}}
+
+The tests run as the unprivileged `pwuser` of the image (uid 1001). To get the reports on your machine, mount their
+folders. On a Linux host create them first and run the container as yourself, so that it can write there and the files
+belong to you; {{#if has.podman}}`--userns=keep-id` is for rootless Podman, whose container users
+are otherwise not the users of the host (leave it out with rootful Podman):{{else}}Docker Desktop needs no `--user`:{{/if}}
+
+```bash
+mkdir -p test-results playwright-report
+{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --init --ipc=host {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD/test-results:/tests/test-results" -v "$PWD/playwright-report:/tests/playwright-report" {{project.artifactId}}
 ```
 
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis has.kafka has.rabbitmq has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
@@ -1041,7 +1089,9 @@ the host, point `DOCKER_HOST` at the Podman socket (`podman machine inspect` sho
 `{{pathOf "src/infra/remoteBrowser.ts"}}` connects the browser tests to a Playwright server when `PW_TEST_CONNECT_WS_ENDPOINT` is
 set (for example `ws://localhost:3000/`); unset, the browsers start on this machine. The server must run the same
 Playwright version as `@playwright/test`; `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright up -d` starts one. The browsers reach the
-demo app and other local servers of this machine through `exposeNetwork: '<loopback>'`.{{#if project.includeExamples}} The `@docker` test
+demo app and other local servers of this machine through `exposeNetwork: '<loopback>'`. The server has Playwright's own
+browsers only, so `PW_CHANNEL` counts for local browsers and is not sent to it{{#if browsers.edge}}; the `edge` project needs a server
+machine with Microsoft Edge installed, so leave it out with `--project` otherwise{{/if}}.{{#if project.includeExamples}} The `@docker` test
 `{{pathOf "tests/infra/playwrightServer.spec.ts"}}` starts the server with Testcontainers and opens the login page through it
 (the first run pulls the Playwright image, about 2 GB).{{/if}}
 
@@ -1124,7 +1174,18 @@ export PLAYWRIGHT_SERVICE_URL='wss://<region>.api.playwright.microsoft.com/playw
 
 `{{pathOf "src/auth/authClient.ts"}}` gets OAuth 2.0 access tokens from an OpenID Connect provider (discovery, then the client
 credentials grant, or the password grant when `AUTH_USERNAME` is set) and keeps a token until 30 seconds before it
-expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token. `{{pathOf "src/auth/authProviders.ts"}}`
+expires, or half its lifetime when that is shorter. It accepts `Bearer` tokens only, and a `<placeholder>` left in a
+setting fails before any request. `authClient()` returns one client per worker: the tests of a worker
+share one token, and each parallel worker gets its own. A test that revokes its token or logs out uses
+`new AuthClient(authSettings())`, or the later tests of the worker get the dead token. `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token and masks it in
+the text of failed requests and of `expect(response).toBeOK()` (`authorization: ***`). It uses an internal of Playwright
+and fails with a clear error if another Playwright version changed it. Not masked: a token that the server repeats in a
+response body, and the Playwright trace. With the default `trace: 'retain-on-failure'` the `trace.zip` of every failed
+test, and an HTML or blob report that contains it, hold the request headers with the token: keep `test-results/`,
+`playwright-report/` and `blob-report/` private, or turn the trace off for these tests with `test.use({ trace: 'off' })`
+at the top of the spec file (`context.tracing.stop()` does not help: Playwright Test then fails the test). `DEBUG=pw:api` prints the token too, in the console and in every report, even with the trace
+off: do not set it for these tests in CI. Never pass a token to `expect()`: a failed assertion prints it, and the
+trace keeps it; compare to a boolean or check its length. `{{pathOf "src/auth/authProviders.ts"}}`
 holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
 `AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with
@@ -1185,8 +1246,9 @@ with the header `X-Vault-Token`), so the store works with it unchanged: point `V
 `VAULT_TOKEN` to an OpenBao token. For a dev server use the image `openbao/openbao:2.7.4` and the variables
 `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS` instead of `VAULT_DEV_ROOT_TOKEN_ID` and `VAULT_DEV_LISTEN_ADDRESS`:
 the OpenBao image reads only the `BAO_` names{{#if (or has.docker has.podman)}} (the `vault` service of `compose.yaml`){{/if}}.{{#if project.includeExamples}} In `{{pathOf "tests/infra/vaultSecretStore.spec.ts"}}`,
-start `new VaultContainer('openbao/openbao:2.7.4')` and add `.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next
-to `.withVaultToken(ROOT_TOKEN)`, which sets only the `VAULT_` names.{{/if}}
+start `localContainer(VaultContainer, 'openbao/openbao:2.7.4')` and add
+`.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next to `.withVaultToken(ROOT_TOKEN)`, which sets only the
+`VAULT_` names.{{/if}}
 {{#if has.githubActions}}
 
 Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request

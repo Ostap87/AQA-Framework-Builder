@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { Catalog, Option, Starter } from '@fb/engine';
 import { App } from '../../src/App.tsx';
 import { applyStarter } from '../../src/components/StartersPanel.tsx';
-import { bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogs } from '../bundled-catalogs.ts';
+import { translate } from '../../src/i18n/useT.ts';
 import { STORAGE_KEY } from '../../src/model/persist.ts';
 import { initialState, TUTORIAL_STEP } from '../../src/model/state.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
@@ -26,7 +27,7 @@ describe.each(bundledCatalogs.map((c) => [c.language, c] as const))('the tutoria
     return user;
   };
 
-  it('shows None and every option of the catalog, right after the starters, with None chosen', () => {
+  it('shows None and every option of the catalog, before the domain and the starters (plan w1), with None chosen', () => {
     open();
     const group = within(panel()).getByRole('radiogroup', { name: step.title.en });
     const radios = within(group).getAllByRole<HTMLInputElement>('radio');
@@ -35,7 +36,7 @@ describe.each(bundledCatalogs.map((c) => [c.language, c] as const))('the tutoria
     for (const o of options) {
       expect(document.getElementById(radio(group, o.name).getAttribute('aria-describedby')!)!.textContent).toBe(o.summary.en);
     }
-    expect(starters().nextElementSibling).toBe(panel());
+    expect([...document.querySelectorAll('main > section')].indexOf(panel())).toBe(0);
   });
 
   it('is the same choice as the Tutorial step, both ways, and None clears it', async () => {
@@ -56,6 +57,12 @@ describe.each(bundledCatalogs.map((c) => [c.language, c] as const))('the tutoria
     expect(choices()[TUTORIAL_STEP]).toBeUndefined();
   });
 
+  it('the starters hint says that the chosen tutorial stays, in both languages (R-YR6)', () => {
+    open();
+    expect(starters().textContent).toContain('your project details and the tutorial you chose stay');
+    expect(translate('uk', 'starters.hint')).toContain('дані проєкту й обраний посібник залишаються');
+  });
+
   it('every starter keeps the chosen tutorial and still matches; so does going back to None', async () => {
     const user = open();
     const [first] = options as [Option];
@@ -64,7 +71,7 @@ describe.each(bundledCatalogs.map((c) => [c.language, c] as const))('the tutoria
       await user.click(within(starters()).getByRole('button', { name: `Use ${starter.title.en}` }));
       expect(choices()[TUTORIAL_STEP], starter.id).toEqual([first.id]);
       expect({ ...choices(), [TUTORIAL_STEP]: [] }, starter.id).toEqual({ ...starter.choices, [TUTORIAL_STEP]: [] });
-      const current = () => [...starters().querySelectorAll('.starter.is-current button')].map((b) => b.textContent);
+      const current = () => [...starters().querySelectorAll('.starter.is-current button:first-child')].map((b) => b.textContent);
       expect(current(), starter.id).toEqual([starter.title.en]);
       await user.click(radio(panel(), 'None'));
       expect(current(), starter.id).toEqual([starter.title.en]);

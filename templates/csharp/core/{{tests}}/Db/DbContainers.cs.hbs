@@ -1,7 +1,5 @@
 {{#if has.testcontainers}}
-using System.Net;
 using System.Security.Cryptography;
-using Docker.DotNet.Models;
 using DotNet.Testcontainers.Containers;
 {{#if has.testcontainersMariadb}}
 using Testcontainers.MariaDb;
@@ -24,6 +22,7 @@ using Testcontainers.PostgreSql;
 {{#if has.testcontainersRedis}}
 using Testcontainers.Redis;
 {{/if}}
+using {{cs.name}}.Infra;
 
 namespace {{cs.name}}.Db;
 
@@ -62,9 +61,6 @@ namespace {{cs.name}}.Db;
 /// </remarks>
 public static class DbContainers
 {
-    /// <summary>The environment variable with the address the containers publish their ports on (127.0.0.1 by default).</summary>
-    public const string BindAddressVariable = "TESTCONTAINERS_BIND_ADDRESS";
-
     /// <summary>The environment variable with the minutes a container gets to start (10 by default).</summary>
     public const string StartTimeoutVariable = "TESTCONTAINERS_START_TIMEOUT_MINUTES";
 
@@ -76,67 +72,50 @@ public static class DbContainers
     private static readonly Lazy<Task<PostgreSqlContainer>> PostgreSqlServer = new(() => StartAsync(() =>
         new PostgreSqlBuilder("{{{cs.db.imageRef.postgresql}}}")
             .WithPassword(NewPassword())
-            .WithCreateParameterModifier(Publish)
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
             .Build()));
 {{/if}}
 {{#if has.testcontainersMysql}}
     private static readonly Lazy<Task<MySqlContainer>> MySqlServer = new(() => StartAsync(() =>
         new MySqlBuilder("{{{cs.db.imageRef.mysql}}}")
             .WithPassword(NewPassword())
-            .WithCreateParameterModifier(Publish)
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
             .Build()));
 {{/if}}
 {{#if has.testcontainersMariadb}}
     private static readonly Lazy<Task<MariaDbContainer>> MariaDbServer = new(() => StartAsync(() =>
         new MariaDbBuilder("{{{cs.db.imageRef.mariadb}}}")
             .WithPassword(NewPassword())
-            .WithCreateParameterModifier(Publish)
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
             .Build()));
 {{/if}}
 {{#if has.testcontainersMssql}}
     private static readonly Lazy<Task<MsSqlContainer>> MsSqlServer = new(() => StartAsync(() =>
         new MsSqlBuilder("{{{cs.db.imageRef.mssql}}}")
             .WithPassword(NewPassword())
-            .WithCreateParameterModifier(Publish)
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
             .Build()));
 {{/if}}
 {{#if has.testcontainersOracle}}
     private static readonly Lazy<Task<OracleContainer>> OracleServer = new(() => StartAsync(() =>
         new OracleBuilder("{{{cs.db.imageRef.oracle}}}")
             .WithPassword(NewPassword())
-            .WithCreateParameterModifier(Publish)
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
             .Build()));
 {{/if}}
 {{#if has.testcontainersMongodb}}
     private static readonly Lazy<Task<MongoDbContainer>> MongoDbServer = new(() => StartAsync(() =>
         new MongoDbBuilder("{{{cs.db.imageRef.mongodb}}}")
             .WithPassword(NewPassword())
-            .WithCreateParameterModifier(Publish)
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
             .Build()));
 {{/if}}
 {{#if has.testcontainersRedis}}
     private static readonly Lazy<Task<RedisContainer>> RedisServer = new(() => StartAsync(() =>
         new RedisBuilder("{{{cs.db.imageRef.redis}}}")
-            .WithCreateParameterModifier(Publish)
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
             .Build()));
 {{/if}}
-
-    /// <summary>
-    /// The address the containers publish their ports on: <c>TESTCONTAINERS_BIND_ADDRESS</c>, or 127.0.0.1 without it.
-    /// </summary>
-    public static IPAddress BindAddress()
-    {
-        var value = Environment.GetEnvironmentVariable(BindAddressVariable);
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return IPAddress.Loopback;
-        }
-        if (!IPAddress.TryParse(value.Trim(), out var address))
-        {
-            throw new InvalidOperationException($"{BindAddressVariable} is not an IP address: \"{value}\".");
-        }
-        return address;
-    }
 
     /// <summary>
     /// The connection string of the container of <paramref name="provider"/>, started on first use. The tests share the
@@ -235,13 +214,12 @@ public static class DbContainers
         where T : IContainer
     {
         var timeout = StartTimeout();
-        BindAddress();
         var container = build();
         lock (Gate)
         {
             Started.Add(container);
         }
-        EnsureReachable(container);
+        DockerRuntime.EnsureReachable(container.Hostname);
         using var deadline = new CancellationTokenSource(timeout);
         try
         {
@@ -252,53 +230,23 @@ public static class DbContainers
             throw new TimeoutException(
                 $"The container of {container.Image.FullName} did not start in {timeout.TotalMinutes} min ({StartTimeoutVariable}).");
         }
-        EnsureReachable(container);
+        DockerRuntime.EnsureReachable(container.Hostname);
         return container;
     }
 
     private static TimeSpan StartTimeout()
     {
-        var value = Environment.GetEnvironmentVariable(StartTimeoutVariable);
-        if (string.IsNullOrWhiteSpace(value))
+        var value = EnvironmentVariables.Get(StartTimeoutVariable);
+        if (value is null)
         {
             return DefaultStartTimeout;
         }
-        if (!int.TryParse(value.Trim(), out var minutes) || minutes <= 0)
+        if (!int.TryParse(value, out var minutes) || minutes <= 0)
         {
             throw new InvalidOperationException($"{StartTimeoutVariable} is not a positive number of minutes: \"{value}\".");
         }
         return TimeSpan.FromMinutes(minutes);
     }
-
-    // The ports go on the bind address only: Testcontainers publishes them on every interface (0.0.0.0) otherwise.
-    private static void Publish(CreateContainerParameters parameters)
-    {
-        var address = BindAddress().ToString();
-        foreach (var bindings in parameters.HostConfig?.PortBindings?.Values ?? [])
-        {
-            foreach (var binding in bindings ?? [])
-            {
-                binding.HostIP = address;
-            }
-        }
-    }
-
-    // A loopback binding is reachable only from the Docker host itself: fail with a hint, not with a connection timeout.
-    private static void EnsureReachable(IContainer container)
-    {
-        if (!IPAddress.IsLoopback(BindAddress()) || IsLoopback(container.Hostname))
-        {
-            return;
-        }
-        throw new InvalidOperationException(
-            $"The containers publish their ports on {BindAddress()}, but the tests reach the Docker host as \"{container.Hostname}\" "
-            + $"(a remote DOCKER_HOST, TESTCONTAINERS_HOST_OVERRIDE or a run inside a container): set {BindAddressVariable} "
-            + "to an address of the Docker host the tests reach.");
-    }
-
-    private static bool IsLoopback(string hostname) =>
-        string.Equals(hostname, "localhost", StringComparison.OrdinalIgnoreCase)
-        || (IPAddress.TryParse(hostname, out var address) && IPAddress.IsLoopback(address));
 
     // 27 letters and digits: SQL Server's complexity rules (upper and lower case letters, digits) and Oracle's 30
     // character limit both hold.

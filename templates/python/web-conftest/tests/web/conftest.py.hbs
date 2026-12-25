@@ -1,0 +1,97 @@
+{{#if has.selenium}}
+{{#if has.pageObject}}
+"""Fixtures of the web tests: the page objects of Playwright, and for Selenium a browser session per test and a
+screenshot of every failed test."""
+{{else}}
+"""Fixtures of the Selenium web tests: a browser session per test and a screenshot of every failed test."""
+{{/if}}
+{{else}}
+"""Fixtures of the web tests: the page objects, created for the browser page of the test."""
+{{/if}}
+
+{{#if has.selenium}}
+import re
+import warnings
+from collections.abc import Generator, Iterator
+
+{{/if}}
+import pytest
+{{#if has.pageObject}}
+from playwright.sync_api import Page
+{{/if}}
+{{#if has.selenium}}
+from selenium.common.exceptions import WebDriverException
+from selenium.webdriver.remote.webdriver import WebDriver
+from urllib3.exceptions import HTTPError
+{{/if}}
+
+{{#if has.pageObject}}
+{{#if project.includeExamples}}
+from {{py.packages.ui}}.pages.home_page import HomePage
+from {{py.packages.ui}}.pages.login_page import LoginPage
+{{/if}}
+from {{py.packages.ui}}.pages.pages import Pages
+{{/if}}
+{{#if has.selenium}}
+from {{py.packages.ui}}.pages.selenium.driver import start_driver
+{{/if}}
+{{#if has.pageObject}}
+
+
+@pytest.fixture
+def pages(page: Page) -> Pages:
+    """Creates and opens page objects: `pages.open(LoginPage)`."""
+    return Pages(page)
+{{#if project.includeExamples}}
+
+
+@pytest.fixture
+def home_page(pages: Pages) -> HomePage:
+    """The home page, opened."""
+    return pages.open(HomePage)
+
+
+@pytest.fixture
+def login_page(pages: Pages) -> LoginPage:
+    """The login page, opened."""
+    return pages.open(LoginPage)
+{{/if}}
+{{/if}}
+{{#if has.selenium}}
+{{#if has.pageObject}}
+
+
+{{else}}
+
+{{/if}}
+DRIVER_KEY = pytest.StashKey[WebDriver]()
+
+
+@pytest.fixture
+def driver(request: pytest.FixtureRequest) -> Iterator[WebDriver]:
+    """A new browser session (BROWSER: chrome, edge or firefox) for one test; it is closed after the test."""
+    session = start_driver()
+    request.node.stash[DRIVER_KEY] = session
+    try:
+        yield session
+    finally:
+        session.quit()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item: pytest.Item) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Saves the page of a test that failed with the driver fixture to test-results/selenium/<test id>.png.
+
+    A session that is gone (the test quit the driver, the browser crashed) only warns: the failure stays the report.
+    """
+    report = yield
+    session = item.stash.get(DRIVER_KEY, None)
+    if report.when == "call" and report.failed and session is not None:
+        folder = item.config.rootpath / "test-results" / "selenium"
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            session.save_screenshot(str(folder / f"{re.sub(r'[^\w.-]+', '_', item.nodeid)}.png"))
+        except (WebDriverException, HTTPError) as error:
+            warnings.warn(f"No screenshot of {item.nodeid}: {error}", stacklevel=1)
+    return report
+{{/if}}

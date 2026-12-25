@@ -4,21 +4,21 @@ name: Testcontainers
 summary:
   en: >-
     Testcontainers 4.17.0, a throwaway Docker container of each chosen database for the tests, on 127.0.0.1 with a
-    random password. The container tests are in the Docker category and explicit: only the Docker run of the README
-    runs them; the default run, the smoke tests and the generated CI leave them out.
+    random password. The container tests are in the Docker category: dotnet test --filter Category=Docker runs them;
+    the default run, the smoke tests and the full run of the generated CI leave them out.
   uk: >-
     Testcontainers 4.17.0 — одноразовий Docker-контейнер кожної обраної БД для тестів, на 127.0.0.1 з випадковим
-    паролем. Контейнерні тести мають категорію Docker і явні (Explicit): їх запускає лише запуск Docker з README;
-    звичайний запуск, smoke-тести та згенерований CI їх не зачіпають.
+    паролем. Контейнерні тести мають категорію Docker: їх запускає dotnet test --filter Category=Docker; звичайний
+    запуск, smoke-тести та повний запуск згенерованого CI їх не зачіпають.
 details:
   en: >-
     Why chosen: the tests run against the real database engine (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle Database
     Free, MongoDB or Redis), so dialect differences show up before a shared environment. Every chosen database adds its
     Testcontainers module (Testcontainers.PostgreSql and so on) automatically. Db/DbContainers.cs starts each container
     on first use, once per run, and Tests/Db/DbTestRun.cs removes them after the run; the SQL repository fixtures, the
-    MongoDB and the Redis tests use them instead of the connection settings. The run command depends on the runner:
-    dotnet test --filter Category=Docker with NUnit, the same with -- xUnit.Explicit=on with xUnit v3, and
-    RUN_DOCKER_TESTS=1 with --filter TestCategory=Docker with MSTest. The first run pulls the images (Oracle and SQL
+    MongoDB and the Redis tests use them instead of the connection settings. The run command is
+    dotnet test --filter Category=Docker (TestCategory=Docker with MSTest); without a Docker engine the tests are skipped
+    on your machine and fail on a CI agent. The first run pulls the images (Oracle and SQL
     Server about 1-1.5 GB each): postgres:17-alpine, mysql:8.4, mariadb:11.4, mcr.microsoft.com/mssql/server:2022-latest,
     gvenzl/oracle-free:23-slim-faststart, mongo:8.0 and valkey/valkey:8-alpine (Valkey, a Redis-compatible server under
     BSD-3-Clause), each pinned by the digest of its tag, so every run uses the same build (Dependabot does not update
@@ -33,9 +33,9 @@ details:
     Free, MongoDB чи Redis), тож відмінності діалектів видно ще до спільного середовища. Кожна обрана БД автоматично
     додає свій модуль Testcontainers (Testcontainers.PostgreSql тощо). Db/DbContainers.cs запускає кожен контейнер під
     час першого використання, один раз за запуск, а Tests/Db/DbTestRun.cs прибирає їх після запуску; фікстури
-    SQL-репозиторію, тести MongoDB і Redis використовують їх замість налаштувань підключення. Команда запуску залежить
-    від раннера: dotnet test --filter Category=Docker з NUnit, те саме з -- xUnit.Explicit=on з xUnit v3 і
-    RUN_DOCKER_TESTS=1 з --filter TestCategory=Docker з MSTest. Перший запуск завантажує образи (Oracle і SQL Server —
+    SQL-репозиторію, тести MongoDB і Redis використовують їх замість налаштувань підключення. Команда запуску —
+    dotnet test --filter Category=Docker (TestCategory=Docker з MSTest); без рушія Docker тести на вашій машині
+    пропускаються, а на CI-агенті падають. Перший запуск завантажує образи (Oracle і SQL Server —
     близько 1–1,5 ГБ кожен): postgres:17-alpine, mysql:8.4, mariadb:11.4, mcr.microsoft.com/mssql/server:2022-latest,
     gvenzl/oracle-free:23-slim-faststart, mongo:8.0 і valkey/valkey:8-alpine (Valkey — сервер, сумісний з Redis, під
     BSD-3-Clause), кожен закріплений дайджестом свого тегу, тож кожен запуск використовує ту саму збірку (Dependabot не
@@ -81,7 +81,8 @@ versions:
     nuget:
       - id: Testcontainers
         version: 4.17.0
-templates: []
+    taggedRuns: [docker]
+templates: [infra-base, infra-docker-tests]
 verifiedAt: "2026-12-22"
 sourceUrls:
   - https://www.nuget.org/packages/Testcontainers/4.17.0

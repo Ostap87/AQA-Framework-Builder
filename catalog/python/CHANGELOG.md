@@ -12,6 +12,31 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.15 - 2026-12-25
+
+The test container can run as any user, so its reports in mounted folders belong to you on a Linux host. _(Containers and Docker tests (w4))_
+
+- The README shows the command with --user "$(id -u):$(id -g)" -e HOME=/tmp, also for rootless Podman.
+
+### Changed
+
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+
+## 2026.12.14 - 2026-12-25
+
+The OAuth client of the identity providers refuses a `<placeholder>` left in the client secret, username or password too, and its error names only the setting, never its value. _(OAuth client safety (w4))_
+
+- The README now says that a Playwright trace and DEBUG=pw:api show the token of authorized_request, and how to avoid it.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+
 ## 2026.12.13 - 2026-12-22
 
 New defaults, as in the Java catalog: a selection that keeps the defaults now gets Allure reports (allure-pytest), Faker test data, Loguru logging, Ruff, ADRs and AGENTS.md. _(Audit quick fixes (P1-3, P1-4, P1-6))_

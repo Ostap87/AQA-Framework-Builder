@@ -2,7 +2,7 @@ import { cleanup, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { complexity, resolve } from '@fb/engine';
 import type { Catalog, CatalogBuildTime, Selection } from '@fb/engine';
-import { bundledCatalogFor } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogFor } from '../bundled-catalogs.ts';
 import { STORAGE_KEY } from '../../src/model/persist.ts';
 import { initialState } from '../../src/model/state.ts';
 import { renderWizard, setupCleanWizard } from './helpers.tsx';

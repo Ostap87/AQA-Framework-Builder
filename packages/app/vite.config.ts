@@ -1,12 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { catalogs, contentSecurityPolicy } from './vite/catalogs.ts';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig({
   base: process.env.FB_BASE ?? '/',
-  plugins: [react()],
+  plugins: [react(), catalogs(fileURLToPath(new URL('../../catalog', import.meta.url))), contentSecurityPolicy()],
   server: {
     fs: {
       allow: [repoRoot],

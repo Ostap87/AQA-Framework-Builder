@@ -10,6 +10,9 @@ using AwesomeAssertions;
 using {{cs.name}}.Config;
 {{/unless}}
 using {{cs.name}}.Db;
+{{#if has.testcontainersMongodb}}
+using {{cs.name}}.Infra;
+{{/if}}
 using MongoDB.Bson;
 using MongoDB.Driver;
 
@@ -91,29 +94,18 @@ public sealed class MongoTests
 {{/if}}
     }
 
-{{#if has.testcontainersMongodb}}
-    {{{cs.db.dockerTest}}}
-{{else}}
     {{{cs.attrs.test}}}
-{{/if}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
 {{#if has.testcontainersMongodb}}
-{{#if cs.xunit}}
-    [Trait("Category", "Docker")]
-{{else if cs.mstest}}
-    [DockerRun]
-    [TestCategory("Docker")]
-{{else}}
-    [Explicit("starts a MongoDB container: {{{cs.db.dockerRun}}}")]
-    [Category("Docker")]
-{{/if}}
+    {{{cs.attrs.docker}}}
 {{/if}}
     public async Task StoresUsersWithAUniqueUsername()
     {
 {{#if has.testcontainersMongodb}}
-        using var database = new DocumentDatabase(await DbContainers.ConnectionStringAsync("mongodb"{{{cs.ctArg}}}));
+        using var database = new DocumentDatabase(await DockerRuntime.StartAsync(
+            () => DbContainers.ConnectionStringAsync("mongodb"{{{cs.ctArg}}}), reason => {{cs.attrs.skip}}(reason)));
 {{else}}
         var connectionString = TestSettings.Current.MongoConnectionString;
         if (connectionString.Length == 0)

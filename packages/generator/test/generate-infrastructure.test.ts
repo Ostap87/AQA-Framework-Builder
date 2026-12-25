@@ -226,6 +226,9 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(text(podman, 'Dockerfile')).toBe(text(docker, 'Dockerfile'));
     expect(text(podman, 'docker-compose.yml')).toBe(text(docker, 'docker-compose.yml'));
     expect(text(podman, 'README.md')).toContain('podman compose run --rm tests');
+    // --userns is an option of `podman run`; `compose run` refuses it.
+    expect(text(podman, 'README.md')).toMatch(/^podman run --rm --userns=keep-id .*container-target:/m);
+    expect(text(podman, 'README.md')).not.toMatch(/compose run .*--userns/);
     expect(text(podman, 'README.md')).toContain('TESTCONTAINERS_RYUK_DISABLED');
   });
 
@@ -379,6 +382,177 @@ describe('Infrastructure step (plan 3k)', () => {
     const readme = text(tree, 'README.md');
     expect(readme).not.toContain('come from environment variables only');
     expect(readme).toContain('from a `config/<env>` file, so never put them there.');
+  });
+
+  it('compose passes every variable of .env.example through to the tests service, by name only (R-YR50)', () => {
+    const variants: Selection['choices'][] = [
+      { infrastructure: ['docker'] },
+      { web: ['selenium'], db: ['jdbi', 'mongodb', 'jedis'], infrastructure: ['docker', 'selenium-grid', 'keycloak', 'hashicorp-vault'] },
+      { web: ['selenium'], infrastructure: ['docker', 'browserstack-web', 'aws-secrets-manager'] },
+      { web: ['selenium'], infrastructure: ['docker', 'sauce-labs-web'] },
+      { web: ['selenium'], infrastructure: ['docker', 'testmu-ai-web'] },
+      { mobile: ['appium-android', 'browserstack'], infrastructure: ['docker'] },
+    ];
+    for (const choices of variants) {
+      const tree = treeOf('single', choices);
+      if ('mobile' in choices) expect(text(tree, '.env.example')).toMatch(/^MOBILE_CLOUD=$/m);
+      const documented = [...text(tree, '.env.example').matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]!);
+      expect(documented).toEqual(expect.arrayContaining(['BASE_URL', 'API_BASE_URL', 'DEMO_SUT_ENABLED', 'APP_USERNAME', 'APP_PASSWORD']));
+      const env = composeOf(tree).services['tests']!.environment as string[];
+      // Names without a value: the only fixed one is BROWSER_HEADLESS.
+      expect(env.filter((entry) => entry.includes('='))).toEqual(['BROWSER_HEADLESS=true']);
+      expect(new Set(env).size).toBe(env.length);
+      expect(documented.filter((name) => !env.includes(name))).toEqual([]);
+      // Compose removes an ENV of the image when its name is listed here and not set.
+      const image = [...text(tree, 'Dockerfile').matchAll(/^ENV ([A-Z0-9_]+)=/gm)].map((match) => match[1]!);
+      expect(image.filter((name) => env.includes(name))).toEqual([]);
+    }
+    const mobile = composeOf(treeOf('single', variants.at(-1)!)).services['tests']!.environment;
+    expect(mobile).toEqual(
+      expect.arrayContaining([
+        'APPIUM_URL',
+        'MOBILE_PLATFORM_NAME',
+        'MOBILE_APP',
+        'MOBILE_DEVICE_NAME',
+        'MOBILE_PLATFORM_VERSION',
+        'MOBILE_CLOUD',
+        'BROWSERSTACK_USERNAME',
+      ]),
+    );
+    const withoutExamples = treeOf('single', { infrastructure: ['docker'] }, false);
+    for (const path of ['docker-compose.yml', '.env.example']) expect(text(withoutExamples, path)).not.toContain('DEMO_SUT_ENABLED');
+    // Only what the project reads.
+    const plain = composeOf(treeOf('single', { infrastructure: ['docker'] })).services['tests']!.environment;
+    expect(plain).not.toContainEqual(expect.stringMatching(/^(DB|MONGO|REDIS|AWS|BROWSERSTACK|SAUCE|LT|APPIUM|MOBILE)_/));
+  });
+
+  it('compose passes the settings of ReportPortal and logging only where they are read, and never BROWSER_NAME (R-YR52)', () => {
+    const treeWith = (choices: Choices) => treeOf('single', { infrastructure: ['docker'], ...choices });
+    const names = (tree: FileTree) => composeOf(tree).services['tests']!.environment as string[];
+    const rp = ['RP_ENABLE', 'RP_ENDPOINT', 'RP_API_KEY', 'RP_PROJECT'];
+    const reporting = treeWith({ web: ['selenium'], logging: ['slf4j-logback'], reports: ['reportportal'] });
+    expect(names(reporting)).toEqual(expect.arrayContaining([...rp, 'LOG_LEVEL']));
+    // Every RP_* name of the README reaches the container.
+    const documented = [...text(reporting, 'README.md').matchAll(/^\| `(RP_[A-Z_]+)`/gm)].map((match) => match[1]!);
+    expect(documented).toEqual(rp);
+    const plain = names(treeWith({ logging: [], reports: [] }));
+    expect(plain).not.toContainEqual(expect.stringMatching(/^(RP_|LOG_LEVEL)/));
+    // The image has the default browser only (Selenium) or no Edge (Playwright); the README says how to choose another one.
+    for (const web of ['selenium', 'playwright']) {
+      const tree = treeWith({ web: [web] });
+      expect(names(tree)).not.toContain('BROWSER_NAME');
+      expect(text(tree, 'README.md')).toContain('-e BROWSER_NAME=firefox tests');
+    }
+    expect(text(treeWith({ web: [] }), 'README.md')).not.toContain('BROWSER_NAME=firefox tests');
+  });
+
+  it('compose passes the documented variables that are not in .env.example only where they are read (R-J710)', () => {
+    const names = (layout: 'single' | 'multi', choices: Choices) =>
+      composeOf(treeOf(layout, { infrastructure: ['docker'], ...choices })).services['tests']!.environment as string[];
+    const cases: [string[], Choices, Choices][] = [
+      [['QASE_MODE', 'QASE_TESTOPS_API_TOKEN', 'QASE_TESTOPS_PROJECT'], { tms: ['qase'] }, {}],
+      [['UI_ENGINE'], { web: ['playwright', 'selenium'] }, { web: ['playwright'] }],
+      [['QAT_STATION', 'QAT_OPERATOR'], { hardware: ['scpi-socket'] }, {}],
+      [['DB_MIGRATE'], { db: ['jdbi', 'flyway'] }, { db: ['jdbi'] }],
+      [['API_CONNECT_TIMEOUT_SECONDS', 'API_READ_TIMEOUT_SECONDS'], { api: ['okhttp'] }, { api: [] }],
+      [['PLAYWRIGHT_TRACE', 'PLAYWRIGHT_VIDEO'], { web: ['playwright'] }, { web: ['selenium'] }],
+      [['VAULT_MOUNT', 'VAULT_NAMESPACE'], { infrastructure: ['docker', 'hashicorp-vault'] }, {}],
+      [['RP_LAUNCH'], { reports: ['reportportal'] }, {}],
+      [['AWS_SECRETS_ENDPOINT'], { infrastructure: ['docker', 'aws-secrets-manager'] }, {}],
+    ];
+    for (const [expected, read, notRead] of cases) {
+      expect(names('single', read)).toEqual(expect.arrayContaining(expected));
+      for (const name of expected) expect(names('single', notRead)).not.toContain(name);
+    }
+  });
+
+  it('compose passes every key of the configuration file except the ones it sets or leaves to the config (R-J710)', () => {
+    const choices: Choices[] = [
+      { web: ['playwright', 'selenium'], db: ['jdbi', 'mongodb', 'jedis'], infrastructure: ['docker', 'keycloak', 'hashicorp-vault'] },
+      { web: ['selenium'], infrastructure: ['docker', 'browserstack-web', 'aws-secrets-manager'] },
+      { mobile: ['appium-android', 'browserstack'], infrastructure: ['docker'] },
+    ];
+    for (const choice of choices) {
+      const tree = treeOf('single', choice);
+      const config = text(tree, [...tree.keys()].find((path) => path.endsWith('config/dev.properties'))!);
+      const keys = [...config.matchAll(/^([a-z][a-z0-9.]*)=/gm)].map((match) => match[1]!.toUpperCase().replaceAll('.', '_'));
+      expect(keys).toContain('TIMEOUT_SECONDS');
+      const env = (composeOf(tree).services['tests']!.environment as string[]).map((entry) => entry.split('=')[0]!);
+      // env.name is the name of the file; browser.name depends on the browser of the image (R-YR52).
+      expect(keys.filter((key) => !env.includes(key))).toEqual(expect.arrayContaining(['ENV_NAME']));
+      expect(keys.filter((key) => !env.includes(key) && !['ENV_NAME', 'BROWSER_NAME'].includes(key))).toEqual([]);
+    }
+  });
+
+  it('RemoteBrowser hides the login of a broken URL and says so to PMD, so the project passes its own verify (R-J712)', () => {
+    const tree = treeOf('single', { web: ['selenium'], infrastructure: ['docker', 'selenium-grid'], quality: ['pmd'] });
+    const source = text(tree, [...tree.keys()].find((path) => path.endsWith('/RemoteBrowser.java'))!);
+    // The cause would repeat the URL with its user and password.
+    expect(source).toContain('is not a URL: " + masked(url));');
+    expect(source).toMatch(/@SuppressWarnings\("PMD\.PreserveStackTrace"\)[^\n]*\n {4}private static URL toUrl\(String url\)/);
+  });
+
+  it('README keeps the Allure results of a multi-module run: they are in target/ of the root, not of a module', () => {
+    for (const tool of ['docker', 'podman']) {
+      const readme = (layout: 'single' | 'multi', reports: string[]) =>
+        text(treeOf(layout, { infrastructure: [tool], reports }), 'README.md');
+      const multi = readme('multi', ['allure']);
+      expect(multi).toContain(`\n${tool} cp aqa-run:/tests/tests ./container-tests\n${tool} cp aqa-run:/tests/target ./container-target\n`);
+      expect(multi).toMatch(/ -v "\$PWD\/container-target:\/tests\/tests\/<module>\/target" -v "\$PWD\/container-allure:\/tests\/target" /);
+      for (const other of [readme('multi', []), readme('single', ['allure'])]) expect(other).not.toContain('container-allure');
+      expect(readme('multi', [])).not.toContain('aqa-run:/tests/target');
+    }
+  });
+
+  it('SimpleJson passes the PMD rules of the project: no assignment in an operand, the cause is kept (R-J712)', () => {
+    const tree = treeOf('single', { infrastructure: ['auth0'], quality: ['pmd'] });
+    const source = text(tree, [...tree.keys()].find((path) => path.endsWith('/SimpleJson.java'))!);
+    expect(source).not.toMatch(/\(pos(\+\+|--)\)/);
+    expect(source).toMatch(/catch \(NumberFormatException e\) \{\n\s+throw new IllegalArgumentException\(.+, e\);/);
+  });
+
+  it('the tests run as an unprivileged user in every image (R-J711)', () => {
+    const lines = (choices: Choices) =>
+      text(treeOf('single', { infrastructure: ['docker'], ...choices }), 'Dockerfile').split('\n');
+    const cases: [Choices, string, string][] = [
+      [{}, 'tests', '/tests'],
+      [{ buildtool: ['gradle'] }, 'tests', '/tests'],
+      [{ web: ['playwright'] }, 'pwuser', '/tests'],
+      [{ web: ['selenium'] }, 'seluser', '/home/seluser/tests'],
+    ];
+    for (const [choices, user, folder] of cases) {
+      const file = lines(choices);
+      const at = (line: string) => file.indexOf(line);
+      expect(file.filter((line) => line.startsWith('USER '))).toEqual([`USER ${user}`]);
+      expect(at(`COPY --chown=${user}:${user} . .`)).toBeGreaterThan(at(`WORKDIR ${folder}`));
+      // The build (wrapper, dependencies) already runs as that user.
+      const build = file.findIndex((line) => /^RUN chmod \+x (mvnw|gradlew)/.test(line));
+      expect(build).toBeGreaterThan(at(`USER ${user}`));
+      // docker run --user with the user of a Linux host: the project and the home stay writable.
+      if (user !== 'seluser') {
+        expect(at(`ENV HOME=/home/${user}`)).toBeGreaterThan(-1);
+        expect(file[build]).toContain('chmod -R a+rwX /tests "$HOME"');
+        // Java takes user.home from the user database, not from HOME: uid 1000 is `ubuntu` in these images.
+        const home = file[build]!.includes('gradlew') ? `GRADLE_USER_HOME=/home/${user}/.gradle` : `MAVEN_OPTS=-Duser.home=/home/${user}`;
+        expect(at(`ENV ${home}`), user).toBeGreaterThan(-1);
+        expect(at(`ENV ${home}`), user).toBeLessThan(build);
+        // Maven cannot overwrite the compiled files of another user.
+        expect(file[build]!.includes('find . -name target -type d -prune -exec rm -rf {} +')).toBe(file[build]!.includes('mvnw'));
+        // Gradle refuses a daemon folder of another user.
+        expect(file[build]!.includes('rm -rf "$HOME/.gradle/daemon"')).toBe(file[build]!.includes('gradlew'));
+      }
+    }
+  });
+
+  it('.dockerignore keeps every .env file except .env.example out of the image (R-YR53)', () => {
+    for (const layout of ['single', 'multi'] as const) {
+      const tree = treeOf(layout, { infrastructure: ['docker'] });
+      const lines = text(tree, '.dockerignore').split('\n');
+      expect(lines).toEqual(expect.arrayContaining(['**/.env', '**/.env.*', '!**/.env.example']));
+      // The last matching line wins.
+      expect(lines.indexOf('!**/.env.example')).toBeGreaterThan(lines.indexOf('**/.env.*'));
+      expect(text(tree, 'Dockerfile')).not.toContain('.env');
+    }
   });
 
   it('compose passes every AUTH_* setting of AuthClient through to the tests service (FU-14)', () => {

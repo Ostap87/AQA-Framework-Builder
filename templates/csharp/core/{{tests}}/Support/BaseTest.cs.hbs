@@ -6,6 +6,9 @@ using Allure.Net.Commons;
 using Allure.NUnit;
 {{/if}}
 using {{cs.name}}.Config;
+{{#if cs.remotePlaywright}}
+using {{cs.name}}.Infra.Browsers;
+{{/if}}
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework.Interfaces;
@@ -37,6 +40,30 @@ public abstract class BaseTest : PageTest
             Height = TestSettings.Current.ViewportHeight,
         },
     };
+{{#if cs.remotePlaywright}}
+
+    /// <summary>
+    /// Where the browser of a test runs: {{#if cs.cloudBrowsers}}the cloud of CLOUD_BROWSER{{#if has.playwrightServer}}, else {{/if}}{{/if}}{{#if has.playwrightServer}}the Playwright server of PW_TEST_CONNECT_WS_ENDPOINT{{/if}}, else this
+    /// machine. The remote browser gets the launch options of the run (headless): leave PW_CHANNEL unset with it.
+    /// </summary>
+{{#if cs.cloudBrowsers}}
+    public override async Task<(string, BrowserTypeConnectOptions?)?> ConnectOptionsAsync()
+    {
+        if (await CloudBrowser.ConnectOptionsAsync(BrowserType.Name) is { } cloud)
+        {
+            return cloud;
+        }
+{{#if has.playwrightServer}}
+        return PlaywrightServer.FromEnvironment();
+{{else}}
+        return null;
+{{/if}}
+    }
+{{else}}
+    public override Task<(string, BrowserTypeConnectOptions?)?> ConnectOptionsAsync() =>
+        Task.FromResult<(string, BrowserTypeConnectOptions?)?>(PlaywrightServer.FromEnvironment());
+{{/if}}
+{{/if}}
 
     [SetUp]
     public Task StartTracingAsync() => Context.Tracing.StartAsync(new()

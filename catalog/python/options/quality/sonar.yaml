@@ -24,7 +24,7 @@ details:
     instance and no wish for a hosted service; Ruff, mypy and Bandit cover the checks locally.
   uk: >-
     Чому обирають: SonarQube — платформа якості коду, яку вже використовує більшість компаній, з бар'єром якості на
-    pull request та історією проблем; це опція Sonar з каталогу TypeScript. Що генерується: sonar-project.properties
+    pull request та історією проблем; це варіант Sonar з каталогу TypeScript. Що генерується: sonar-project.properties
     (ключ проєкту — назва проєкту, джерела — пакети фреймворку, тести — тестові папки, вихідні папки виключено),
     dev-пакет pysonar (uv run pysonar) і завдання CI на pull request і ручних запусках (Jenkins: кожна збірка, крім
     нічної та збірок pull request, тож код pull request ніколи не отримує токен), яке з повідомленням

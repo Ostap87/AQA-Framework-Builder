@@ -1,0 +1,71 @@
+id: browserstack-web
+step: infrastructure
+group: cloud-browsers
+name: BrowserStack Automate
+summary:
+  en: >-
+    Playwright or Selenium sessions on BrowserStack Automate when CLOUD_BROWSER=browserstack: the Playwright CDP
+    endpoint with its caps, or https://hub.browserstack.com/wd/hub with the bstack:options block; the user name and
+    access key come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY. A cloud test opens a page in the farm.
+  uk: >-
+    Сесії Playwright або Selenium на BrowserStack Automate, коли CLOUD_BROWSER=browserstack: CDP-endpoint Playwright з
+    його caps або https://hub.browserstack.com/wd/hub із блоком bstack:options; ім’я користувача й ключ доступу беруться
+    з BROWSERSTACK_USERNAME і BROWSERSTACK_ACCESS_KEY. Хмарний тест відкриває сторінку у фермі.
+details:
+  en: >-
+    Why chosen: many desktop browser and OS versions without a browser lab, through the plain WebDriver protocol or
+    Playwright's connect, so the generated code only adds the vendor's endpoint and capabilities. What is generated:
+    Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER picks the farm; CLOUD_BUILD names the build, default the artifact id;
+    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs, with Selenium DriverFactory.Create),
+    Infra/Browsers/BrowserStack.cs (wss://cdp.browserstack.com/playwright with the caps, or bstack:options with
+    BROWSERSTACK_OS, BROWSERSTACK_OS_VERSION and BROWSERSTACK_LOCAL for BrowserStack Local),
+    Tests/Infra/BrowserStackTests.cs (unit tests with fake keys, no network) and Tests/Infra/CloudBrowserTests.cs (the
+    Cloud category: a real session that opens a page; it fails without the keys, because the cloud run is chosen on
+    purpose). The pages must be reachable from the farm: a public base URL or the vendor's tunnel. The BrowserStack SDK
+    (browserstack.yml) is not generated. Commercial service with a free trial. When not: you run the browsers yourself
+    (a Playwright server or a Selenium Grid), or your company uses another farm.
+  uk: >-
+    Чому обирають: багато версій настільних браузерів і ОС без власної лабораторії через звичайний протокол WebDriver
+    або connect від Playwright, тож згенерований код лише додає endpoint і capabilities постачальника. Що генерується:
+    Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER обирає ферму; CLOUD_BUILD називає збірку, за замовчуванням — artifact
+    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs, із Selenium — DriverFactory.Create),
+    Infra/Browsers/BrowserStack.cs (wss://cdp.browserstack.com/playwright із caps або bstack:options з BROWSERSTACK_OS,
+    BROWSERSTACK_OS_VERSION і BROWSERSTACK_LOCAL для BrowserStack Local), Tests/Infra/BrowserStackTests.cs (модульні
+    тести з фіктивними ключами, без мережі) і Tests/Infra/CloudBrowserTests.cs (категорія Cloud: справжня сесія, що
+    відкриває сторінку; без ключів падає, бо хмарний запуск обирають навмисно). Сторінки мають бути доступні з ферми:
+    публічна базова адреса або тунель постачальника. BrowserStack SDK (browserstack.yml) не генерується. Комерційний
+    сервіс із пробним періодом. Коли не підходить: ви запускаєте браузери самі (сервер Playwright або Selenium Grid),
+    або компанія користується іншою фермою.
+status: active
+pricing:
+  model: paid
+  note:
+    en: "Paid plans; a free trial is available, and open-source projects can apply for a free plan."
+    uk: "Платні тарифи; є пробний період, а проєкти з відкритим кодом можуть подати заявку на безкоштовний тариф."
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Microsoft.Playwright (MIT) or Selenium.WebDriver (Apache-2.0) only; the cloud is a commercial service.
+    uk: Згенерований код використовує лише Microsoft.Playwright (MIT) або Selenium.WebDriver (Apache-2.0); хмара — комерційний сервіс.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright, selenium]
+    reason:
+      en: BrowserStack Automate runs the browsers of the web tests (Playwright or Selenium WebDriver); choose one of them in the Web UI step.
+      uk: BrowserStack Automate запускає браузери вебтестів (Playwright або Selenium WebDriver); оберіть один із них на кроці Web UI.
+    fixStep: web
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-base, infra-cloud, infra-browserstack]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.browserstack.com/docs/automate/playwright/playwright-capabilities
+  - https://www.browserstack.com/docs/automate/selenium/select-browsers-and-devices
+  - https://www.browserstack.com/pricing
+docsUrl: https://www.browserstack.com/docs/automate
+githubRepo: browserstack/browserstack-examples-playwright

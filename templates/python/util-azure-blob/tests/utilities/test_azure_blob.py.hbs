@@ -19,7 +19,7 @@ from azure.storage.blob import (
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
-from {{dockerHelper.module}} import require_docker
+{{pyImport dockerHelper.module "container_url, publish_port, require_docker"}}
 
 AZURITE_IMAGE = "mcr.microsoft.com/azure-storage/azurite:3.38.0"
 _BLOB_PORT = 10000
@@ -57,11 +57,10 @@ def container() -> Iterator[ContainerClient]:
         DockerContainer(AZURITE_IMAGE)
         # Only the blob service, kept in memory; the client may use a newer API version than the emulator knows.
         .with_command("azurite-blob --blobHost 0.0.0.0 --inMemoryPersistence --skipApiVersionCheck")
-        .with_exposed_ports(_BLOB_PORT)
         .waiting_for(LogMessageWaitStrategy("Azurite Blob service successfully listens on"))
     )
-    with azurite:
-        endpoint = f"http://{azurite.get_container_host_ip()}:{azurite.get_exposed_port(_BLOB_PORT)}/{_ACCOUNT}"
+    with publish_port(azurite, _BLOB_PORT):
+        endpoint = f"{container_url(azurite, _BLOB_PORT)}/{_ACCOUNT}"
         # In the project: BlobServiceClient.from_connection_string(os.environ["AZURE_STORAGE_CONNECTION_STRING"]).
         service = BlobServiceClient.from_connection_string(
             f"DefaultEndpointsProtocol=http;AccountName={_ACCOUNT};AccountKey={_ACCOUNT_KEY};BlobEndpoint={endpoint};"

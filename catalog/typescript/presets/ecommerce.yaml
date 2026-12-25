@@ -22,6 +22,21 @@ notes:
       Для оформлення замовлення використовуйте пісочницю платіжного провайдера й тестові картки; ніколи — справжні
       картки (PCI DSS).
 recommends:
+  - option: axe-playwright
+    reason:
+      en: Checkout must be accessible (European Accessibility Act).
+      uk: Оформлення замовлення має бути доступним (European Accessibility Act).
+  - option: k6
+    reason:
+      en: Black Friday and flash sales multiply traffic.
+      uk: Чорна п'ятниця й флеш-розпродажі множать трафік.
+    unlessSelected:
+      - gatling-js
+      - artillery
+  - option: playwright-visual
+    reason:
+      en: Product pages and banners break visually more often than functionally.
+      uk: Сторінки товарів і банери частіше ламаються візуально, ніж функційно.
   - option: faker
     reason:
       en: Synthetic customers, addresses and products.

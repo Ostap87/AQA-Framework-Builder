@@ -24,8 +24,7 @@ export function csharpExpectProblems(expect) {
   for (const key of BOOLEAN_KEYS) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
-  // The Docker run counts exactly (10d-int expert): the number of its tests goes with `docker`, and only with it.
-  if (expect.docker === true && !('dockerTests' in expect)) problems.push('"expect.dockerTests" is required with "expect.docker"');
+  // The Docker run counts exactly with `dockerTests` (10d-int expert), else it needs one test (plan 10h).
   if ('dockerTests' in expect && expect.docker !== true) problems.push('"expect.dockerTests" needs "expect.docker": true');
   return problems;
 }
@@ -139,42 +138,39 @@ export function testProjectDirs(projectDir, list = (d) => readdirSync(d, { withF
  * TestCategory, NUnit's `[Category]` and xUnit's `[Trait("Category", ...)]` the property Category.
  */
 export function csharpSmokeFilter(choices) {
-  return (choices?.runner ?? []).includes('mstest') ? 'TestCategory=Smoke' : 'Category=Smoke';
+  return csharpCategoryFilter(choices, 'Smoke');
+}
+
+/** The `dotnet test --filter` of the tests of one category (Smoke, or Docker of plan 10h) for the runner of `choices`. */
+export function csharpCategoryFilter(choices, category) {
+  return `${(choices?.runner ?? []).includes('mstest') ? 'TestCategory' : 'Category'}=${category}`;
 }
 
 /**
- * The counted run of the Docker tests (plan 10d, R-C252): NUnit's explicit `[Category("Docker")]` tests run under a
- * filter that names their category; xUnit v3's explicit tests also need `xUnit.Explicit=on`; MSTest's `[DockerRun]`
- * ignores them unless RUN_DOCKER_TESTS is 1.
+ * The categories Directory.Build.props leaves out of a `dotnet test` without `--filter` (plan 10h, R-C100): the
+ * `!=` terms of its VSTestTestCaseFilter (Docker, Cloud), none without one.
  */
-export function csharpDockerRun(choices) {
-  const runner = choices?.runner ?? [];
-  if (runner.includes('mstest')) return { filter: 'TestCategory=Docker', settings: [], env: { RUN_DOCKER_TESTS: '1' } };
-  if (runner.includes('xunit-v3')) return { filter: 'Category=Docker', settings: ['xUnit.Explicit=on'], env: {} };
-  return { filter: 'Category=Docker', settings: [], env: {} };
+export function csharpGatedCategories(props) {
+  const filter = /<VSTestTestCaseFilter>([^<]*)<\/VSTestTestCaseFilter>/.exec(props)?.[1] ?? '';
+  return [...filter.replaceAll('&amp;', '&').matchAll(/!=(\w+)/g)].map((m) => m[1]);
 }
 
 /**
- * The `dotnet test --filter` of the full run (R-C256): with Testcontainers the Docker category is left out by name.
- * JunitXml.TestLogger writes xUnit v3's explicit tests that did not run as plain test cases, without `<skipped>`, so an
- * unfiltered full run would count them as executed; NUnit's explicit tests and MSTest's ignored ones are excluded
- * either way. Undefined without Testcontainers (the full run stays unfiltered).
+ * The `dotnet test --filter` of the full run (R-C256, R-C275), the one of the generated CI: with Testcontainers the Docker
+ * category is left out by name when it is the only gated one (`gated`: csharpGatedCategories). Undefined otherwise: the
+ * filter of Directory.Build.props holds.
  */
-export function csharpFullFilter(choices) {
-  if (!(choices?.db ?? []).includes('testcontainers')) return undefined;
-  return (choices?.runner ?? []).includes('mstest') ? 'TestCategory!=Docker' : 'Category!=Docker';
+export function csharpFullFilter(choices, gated) {
+  if (!(choices?.db ?? []).includes('testcontainers') || gated.length !== 1) return undefined;
+  return csharpCategoryFilter(choices, gated[0]).replace('=', '!=');
 }
 
 /**
- * Why the unfiltered run of a Testcontainers combo (no filter, no Docker opt-in: what `dotnet test` does on a machine
- * without Docker) counted wrong, or undefined. It must execute what the full run executed; with xUnit v3 the JUnit logger
- * also lists the explicit Docker tests it did not run (R-C256), so there it is the full run plus the Docker tests.
+ * Why the unfiltered run of a Testcontainers combo (what a plain `dotnet test` does) counted wrong, or undefined: it must
+ * execute what the full run executed, so Directory.Build.props and the filter of the CI leave the same tests out.
  */
-export function csharpUnfilteredRunProblem(choices, { executed, full, dockerTests }) {
-  const xunit = (choices?.runner ?? []).includes('xunit-v3');
-  const expected = xunit ? full + dockerTests : full;
-  if (executed === expected) return undefined;
-  return `the unfiltered run executed ${executed} tests, expected ${expected} (the full run's ${full}${xunit ? ` and the ${dockerTests} unrun explicit Docker tests the JUnit logger lists` : ''})`;
+export function csharpUnfilteredRunProblem({ executed, full }) {
+  return executed === full ? undefined : `the unfiltered run executed ${executed} tests, expected ${full} (the full run's)`;
 }
 
 /** The `docker info` arguments that print the Docker daemon's clock (RFC 3339 with nanoseconds). */

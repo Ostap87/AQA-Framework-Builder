@@ -4,11 +4,22 @@ package {{project.basePackage}}.api;
 import {{project.basePackage}}.core.ApiStubs;
 {{/if}}
 import {{project.basePackage}}.core.config.Config;
+import java.time.Duration;
 
-/** Where the API under test is: every API client starts from {@link #baseUrl()}. */
+/** Where the API under test is and how long to wait for it: every API client starts from {@link #baseUrl()} and sets both timeouts. */
 public final class ApiTarget {
 
     private ApiTarget() {
+    }
+
+    /** How long a client waits for the connection: {@code api.connect.timeout.seconds}. */
+    public static Duration connectTimeout() {
+        return Duration.ofSeconds(Config.apiConnectTimeoutSeconds());
+    }
+
+    /** How long a client waits for the answer of the server: {@code api.read.timeout.seconds}. */
+    public static Duration readTimeout() {
+        return Duration.ofSeconds(Config.apiReadTimeoutSeconds());
     }
 
 {{#if project.includeExamples}}

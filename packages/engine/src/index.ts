@@ -17,3 +17,7 @@ export * from './nuget.ts';
 export * from './nuget-db.ts';
 export * from './defaults.ts';
 export { autoIncludeRefs } from './auto-include.ts';
+export * from './windows-names.ts';
+export * from './selection-shape.ts';
+export * from './unknown-option.ts';
+export * from './closest.ts';

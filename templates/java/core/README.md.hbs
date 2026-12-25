@@ -220,7 +220,7 @@ Each environment has its own file under `src/main/resources/config/`{{#if root.c
 Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in a fixed order: see
 [Configuration precedence](#configuration-precedence) below.
 
-Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}{{#if has.mobile}}, `mobile.platform.name`, `appium.url`, `mobile.app`, `mobile.device.name`, `mobile.platform.version`{{#if has.mobileCloud}}, `mobile.cloud`{{/if}}{{/if}}. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.httpApi}}, `api.connect.timeout.seconds`, `api.read.timeout.seconds`{{/if}}{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}{{#if has.mobile}}, `mobile.platform.name`, `appium.url`, `mobile.app`, `mobile.device.name`, `mobile.platform.version`{{#if has.mobileCloud}}, `mobile.cloud`{{/if}}{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
 by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
@@ -316,24 +316,61 @@ is the only class that names the engine classes; add new shared steps to it rath
 ## API clients
 
 Every client starts from `api.ApiTarget.baseUrl()`{{#if project.includeExamples}}: the local API stubs while `demo.sut.enabled=true`, otherwise `api.base.url`{{else}}, which is `api.base.url` of the selected environment{{/if}}.
+
+**Timeouts.** A client waits 10 seconds for the connection (`api.connect.timeout.seconds`, `API_CONNECT_TIMEOUT_SECONDS`) and
+30 seconds for the server (`api.read.timeout.seconds`, `API_READ_TIMEOUT_SECONDS`), then the call fails, so a server that hangs
+fails the test instead of blocking the run. Both are whole seconds, 1 to 86400; `ApiTarget.connectTimeout()` and
+`ApiTarget.readTimeout()` return them for a client of your own. What the read timeout limits depends on the library:
+{{#if has.rest-assured}}
+- REST Assured: the wait for the next data of the response. A timeout that you set in `RestAssured.config` wins. (REST Assured 7
+  runs on the JDK client and does not limit a response that stops inside its body: mind this before you upgrade.)
+{{/if}}
+{{#if (or has.okhttp has.retrofit)}}
+- {{#if has.okhttp}}OkHttp{{#if has.retrofit}} and Retrofit{{/if}}{{else}}Retrofit (through OkHttp){{/if}}: the wait for the next data of the response, and of the request while it is sent.
+{{/if}}
+{{#if has.java-httpclient}}
+- Java HttpClient: the whole call. `HttpRequest.timeout` alone is not enough: in the JDKs up to 25 it ends with the response
+  headers, so {{#if project.includeExamples}}`HttpClientUserService` waits for the result of `sendAsync` with a limit{{else}}call `sendAsync` and wait for its result with `get(timeout, unit)`{{/if}}.
+{{/if}}
+{{#if has.playwright-api}}
+- Playwright API: the whole call, with the connection; it has no connect timeout of its own.
+{{/if}}
+{{#if has.karate}}
+- Karate: the wait for the next data of the response; `src/test/resources/karate-config.js` sets both for every feature. When a
+  server stops inside the body, Karate 2.1.4 ends the wait but does not fail the step: it logs `error extracting response body`,
+  the status is there and `response` is empty. So check the body too (`match response == ...`), not only the status.
+{{/if}}
 {{#if has.rest-assured}}
 
 ### REST Assured
 
 `ApiClient.create()` builds the base request specification (base URL, JSON content type{{#if has.allure}}, the `AllureRestAssured` filter that attaches every request and response to the Allure report{{/if}}).
 {{#if project.includeExamples}}`api.services.UserService` shows a call: `GET /users/{id}` and a check of the status.{{/if}}
+
+Credentials stay out of the REST Assured log{{#if has.allure}} and the Allure report{{/if}}: `api.HttpRedaction` replaces the values of
+`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of its `HEADERS` list
+by a placeholder{{#if has.allure}}, and the value of every cookie in the report{{/if}}. Add the credential headers of your API to that list.
+Not masked: the URL, query and form parameters, request and response bodies, and cookies in the REST Assured log
+(`log().all()` and `log().cookies()` print the cookies of `cookie(...)` and of the response as they are). So send
+credentials in a header, and do not log or attach the body of a login response. A request that sets its own
+`config(...)` must start it from `ApiClient.config()`, which has the timeouts too. REST Assured 5 and 6 hide the headers in the log of
+`log()` only: a logging filter that you add yourself (`RequestLoggingFilter`, `ResponseLoggingFilter`,
+`ErrorLoggingFilter`) prints them unless you give it the header list, and the log of a failed check
+(`enableLoggingOfRequestAndResponseIfValidationFails`) prints the response headers as they are. The message of a
+failed check is not masked either: when `then().header(...)` or `then().cookie(...)` fails, REST Assured lists the
+headers or the cookies of the response in the error{{#if has.allure}}, and the error is part of the Allure report{{/if}}.
 {{/if}}
 {{#if has.retrofit}}
 
 ### Retrofit
 
-An endpoint is a method of an interface: {{#if project.includeExamples}}`api.retrofit.UsersApi` declares `@GET("users/{id}")`, and `RetrofitUserService` builds it with `Retrofit.Builder`{{else}}declare an interface with `@GET`, `@POST` and `@Path`, and build it with `Retrofit.Builder`{{/if}} (the base URL must end with a slash). The JSON converter follows the JSON library: {{#if has.gson}}`converter-gson`{{else}}`converter-jackson`{{/if}}.
+An endpoint is a method of an interface: {{#if project.includeExamples}}`api.retrofit.UsersApi` declares `@GET("users/{id}")`, and `RetrofitUserService` builds it with `Retrofit.Builder`{{else}}declare an interface with `@GET`, `@POST` and `@Path`, and build it with `Retrofit.Builder` and an `OkHttpClient` that has the timeouts of `ApiTarget`{{/if}} (the base URL must end with a slash). The JSON converter follows the JSON library: {{#if has.gson}}`converter-gson`{{else}}`converter-jackson`{{/if}}.
 {{/if}}
 {{#if has.okhttp}}
 
 ### OkHttp
 
-{{#if project.includeExamples}}`api.okhttp.OkHttpUserService` holds one `OkHttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `OkHttpClient` per service, send the request and read the body with `Json.fromJson`.{{/if}}
+{{#if project.includeExamples}}`api.okhttp.OkHttpUserService` holds one `OkHttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `OkHttpClient` per service with `new OkHttpClient.Builder()` and the timeouts of `ApiTarget`, send the request and read the body with `Json.fromJson`.{{/if}}
 {{/if}}
 {{#if has.java-httpclient}}
 
@@ -345,13 +382,24 @@ An endpoint is a method of an interface: {{#if project.includeExamples}}`api.ret
 
 ### Playwright API
 
-{{#if project.includeExamples}}`api.playwright.PlaywrightUserService` owns one `Playwright` instance and one `APIRequestContext` (base URL from `ApiTarget`), reads the body with `Json.fromJson` and implements `AutoCloseable`: close it when the tests are done. It needs no browser.{{else}}Create one `APIRequestContext` per service with `playwright.request().newContext(...)`, read the body with `Json.fromJson` and close it with the `Playwright` instance when the tests are done. It needs no browser.{{/if}}
+{{#if project.includeExamples}}`api.playwright.PlaywrightUserService` owns one `Playwright` instance and one `APIRequestContext` (base URL from `ApiTarget`), reads the body with `Json.fromJson` and implements `AutoCloseable`: close it when the tests are done. It needs no browser.{{else}}Create one `APIRequestContext` per service with `playwright.request().newContext(...)` (`setTimeout` with `ApiTarget.readTimeout()`), read the body with `Json.fromJson` and close it with the `Playwright` instance when the tests are done. It needs no browser.{{/if}}
 {{/if}}
 {{#if has.karate}}
 
 ### Karate
 
-{{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` (tagged `smoke`) starts Karate on `src/test/resources/karate/users.feature` and passes `ApiTarget.baseUrl()` as the system property `baseUrl`; the feature turns it into a variable with `karate.properties['baseUrl']`. Each scenario appears as its own JUnit test, and `featureFileExists` fails the run if the feature file is not found (run the tests from the module directory), because Karate would otherwise report 0 tests and pass.{{else}}Put `.feature` files in `src/test/resources/karate` and run them from a JUnit 6 class with `Karate.run("src/test/resources/karate/<name>.feature")` (a path relative to the module directory: Karate 2.1.4 throws on `classpath:` feature paths on Windows, and `Karate.run` then runs zero tests without an error); pass `ApiTarget.baseUrl()` with `.systemProperty("baseUrl", ...)` and read it in the feature with `karate.properties['baseUrl']`.{{/if}} Karate has its own HTTP client and JSON support, so no JSON library is added. The Karate framework is free (MIT); the Xplorer app, the IDE plugins and Enterprise add-ons are paid and not used here.{{#if has.allure}} Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).{{/if}}
+{{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` (tagged `smoke`) starts Karate on `src/test/resources/karate/users.feature` and passes `ApiTarget.baseUrl()` as the system property `baseUrl`; the feature turns it into a variable with `karate.properties['baseUrl']`. Each scenario appears as its own JUnit test, and `featureFileExists` fails the run if the feature file is not found (run the tests from the module directory), because Karate would otherwise report 0 tests and pass.{{else}}Put `.feature` files in `src/test/resources/karate` and run them from a JUnit 6 class with `Karate.run("src/test/resources/karate/<name>.feature")` (a path relative to the module directory: Karate 2.1.4 throws on `classpath:` feature paths on Windows, and `Karate.run` then runs zero tests without an error); pass `ApiTarget.baseUrl()` with `.systemProperty("baseUrl", ...)` and read it in the feature with `karate.properties['baseUrl']`; pass `connectTimeout` and `readTimeout` (milliseconds, from `ApiTarget`) the same way.{{/if}} Karate has its own HTTP client and JSON support, so no JSON library is added. The Karate framework is free (MIT); the Xplorer app, the IDE plugins and Enterprise add-ons are paid and not used here.{{#if has.allure}} Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).{{/if}}
+
+Credentials stay out of the Karate log and its reports: `src/test/resources/karate-config.js`, which Karate runs before every
+scenario, masks the values of `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of
+its list, the text fields of JSON, form and XML bodies whose name ends with `token`, `secret`, `password`, `assertion` or `apiKey`, and
+bearer and basic credentials elsewhere in a body or a header. Add the headers and fields of your API there. Not masked: a
+credential under another name (or under one with more than 40 characters before `token`, `secret`...), a value nested in an
+object or a list under such a name, XML text next to a CDATA section, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
+`match` shows the actual value and a failed `status` shows the response body. So keep secrets in variables, not in the `.feature`
+file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The Apache HTTP client under Karate has loggers
+of its own (`org.apache.hc`) that print requests with their headers and bodies at DEBUG and TRACE, past the mask: keep the root level at INFO. The logger
+`io.karatelabs.js` prints the value of every expression at TRACE: {{#if has.logging}}the logging configuration keeps it at INFO{{else}}keep it at INFO{{/if}}.
 {{/if}}
 {{#if has.json-schema-validator}}
 
@@ -407,7 +455,7 @@ The database layer (`{{project.basePackage}}.db`{{#if root.children.length}}, in
 
 **Demo database.** In the default environment (`{{defaultEnv}}`) `db.url` is `jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1`: an in-memory H2 database, so the example tests need no server and no Docker.
 {{#if has.dbMigrations}}
-The schema comes from {{#if has.flyway}}Flyway (`db/migration/V1__users.sql`){{else}}Liquibase (`db/changelog/db.changelog-master.yaml`){{/if}}, so `db/schema.sql` is not generated. `DemoDatabase.ensureSchema` calls `Migrations.migrate(DataSource)` for every database URL, not only for H2: that is the purpose of a migration tool, so a real database you point `DB_URL` at is migrated too (use a database you own). Applying the migrations again is harmless. {{#if has.flyway}}Flyway expects an empty schema (or one it created) on that database; on an existing database without Flyway's history table it stops with an error, unless you decide to set `baselineOnMigrate` in `Migrations` yourself (it is not turned on).{{else}}Liquibase has no such rule: it runs the change sets that its tracking table does not list yet, so on an existing database with a `users` table the first change set fails, unless you mark it as already run.{{/if}} The example schema uses portable column types (INTEGER, VARCHAR, SMALLINT).
+The schema comes from {{#if has.flyway}}Flyway (`db/migration/V1__users.sql`){{else}}Liquibase (`db/changelog/db.changelog-master.yaml`){{/if}}, so `db/schema.sql` is not generated. `DemoDatabase.ensureSchema` calls `Migrations.migrate(DataSource)` only for an embedded H2 database (in memory or a file). A real database you point `DB_URL` at, an H2 server (`jdbc:h2:tcp:`) included, is not changed: the tests then read the schema it already has, and one warning in the test output says that the migrations were skipped. If the example tests then fail because the `users` table does not exist (`relation "users" does not exist`, `Table '...users' doesn't exist`), the database has no schema yet: either let the migrations create it (use a database you own) by setting `db.migrate=true` (`-Ddb.migrate=true` or the environment variable `DB_MIGRATE=true`), or go back to the H2 demo database: the default environment without your `DB_URL`; calling `Migrations.migrate(DataSource)` yourself always migrates{{#if has.testcontainers}}, as the container tests do for their own containers{{/if}}. Applying the migrations again is harmless. {{#if has.flyway}}Flyway expects an empty schema (or one it created) on a database it migrates; on an existing database without Flyway's history table it stops with an error, unless you decide to set `baselineOnMigrate` in `Migrations` yourself (it is not turned on).{{else}}Liquibase has no such rule: it runs the change sets that its tracking table does not list yet, so on an existing database with a `users` table the first change set fails, unless you mark it as already run.{{/if}} The example schema uses portable column types (INTEGER, VARCHAR, SMALLINT).
 {{else}}
 `DemoDatabase.ensureSchema` creates the `users` table and one seed row from `db/schema.sql` and is safe to call repeatedly; for any other database it does nothing, so a real database is never changed by the framework.
 {{/if}}
@@ -735,6 +783,38 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 {{#if has.podman}}podman{{else}}docker{{/if}} compose build --no-cache tests               # rebuild after a change of the {{#if has.gradle}}build files{{else}}pom{{/if}}
 ```
 
+The `tests` service takes the variables named in `docker-compose.yml` from your shell or from the `.env` file next to it; the shell wins. Compose replaces `$b` in a value of `.env` unless the value is in single quotes (`NAME='a$b'`){{#if has.dotenv}}. `ConfigLoader` keeps these quotes when the tests run on this machine, so set such a value in the shell instead{{/if}}.
+
+The tests run as an unprivileged user ({{#if (or has.selenium has.selenide has.serenity)}}`seluser`{{else if has.playwright}}`pwuser`{{else}}`tests`{{/if}}), not as root. To keep the reports, name the container and copy them out of it after the run{{#if root.children.length}} (the reports are in `target/` of each tests module{{#if has.allure}}, the Allure results in `target/` of the project root{{/if}}){{/if}}:
+
+```bash
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --name aqa-run tests
+{{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/{{#if root.children.length}}tests ./container-tests{{else}}target ./container-target{{/if}}
+{{#if (and root.children.length has.allure)}}
+{{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/target ./container-target
+{{/if}}
+{{#if has.podman}}podman{{else}}docker{{/if}} rm aqa-run
+```
+{{#unless (or has.selenium has.selenide has.serenity)}}
+
+Or mount a report folder{{#if root.children.length}}, one for each tests module{{#if has.allure}} and one for the Allure results{{/if}}{{/if}}. On a Linux host the folder belongs to you, so run the container as your user{{#if has.podman}}: `podman run` maps it with `--userns=keep-id`, which `compose run` does not have. It reads neither `.env` nor your shell: pass each variable with `-e NAME`, and add `--network` to reach the services below by name. With SELinux (Fedora, RHEL) add `:Z` to the end of each `-v` value. Create the folder first:{{else}} (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:{{/if}}
+
+```bash
+mkdir -p container-target{{#if (and root.children.length has.allure)}} container-allure{{/if}}
+{{#if has.podman}}
+podman build -t {{project.artifactId}} .
+podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" --shm-size=2g -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{#if (and root.children.length has.allure)}}-v "$PWD/container-allure:/tests/target" {{/if}}{{project.artifactId}}
+{{else}}
+docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{#if (and root.children.length has.allure)}}-v "$PWD/container-allure:/tests/target" {{/if}}tests
+{{/if}}
+```
+{{/unless}}
+{{#if has.webUi}}
+
+`BROWSER_NAME` is not passed on, because the image does not have every browser: {{#if (or has.selenium has.selenide has.serenity)}}it has only {{defaultBrowser}}. Set it for one run together with a remote browser (`BROWSER_REMOTE_URL`) that has the other one{{else}}it has Playwright's own browsers, but not Edge. Set it for one run{{/if}}:
+`{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm -e BROWSER_NAME=firefox tests`.
+{{/if}}
+
 `docker-compose.yml` has the `tests` service and, behind profiles, the services of this selection{{#if (or has.seleniumGrid has.playwrightServer has.keycloak has.hashicorpVault has.kafkaClients has.rabbitmq has.sonar)}}:{{else}} (none yet).{{/if}}
 {{#if has.seleniumGrid}}
 - `grid`: Selenium Grid 4 (hub on http://localhost:4444 and one node per browser of the project);
@@ -797,7 +877,9 @@ The UI tests use the local browser unless `browser.remote.url` (environment vari
 {{#if has.authClient}}
 ### Authentication
 
-`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` belong in environment variables{{#if has.dotenv}} (or `.env`){{/if}} only: the configuration loader would also read `auth.client.secret` and `auth.password` from a `config/<env>` file, so never put them there.
+`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires (half its lifetime when that is shorter), also for parallel tests: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` belong in environment variables{{#if has.dotenv}} (or `.env`){{/if}} only: the configuration loader would also read `auth.client.secret` and `auth.password` from a `config/<env>` file, so never put them there. When the API answers 401, call `AuthClient.shared().invalidate(<the rejected token>)` and ask again: a newer token that another test already got stays.
+
+A placeholder left in a setting (`<tenant-id>`, `YOUR_CLIENT_ID`, or the name of a CI variable that is not defined, such as `${AUTH_CLIENT_SECRET}`, `$(AUTH_CLIENT_SECRET)` or `%AUTH_CLIENT_SECRET%`) stops the client before any request, with an error that names the setting and not its value. The token response must have the `token_type` `Bearer`.
 
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with `AUTH_ALLOW_HTTP=true` (`auth.allow.http`; for a test provider in a container, never for a real one; the `token_endpoint` discovered from an https issuer stays https, even to a loopback host). The issuer is a URL without a query (`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document must equal `auth.issuer` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`) or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed (percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`. Errors and the printed settings (`Settings.toString()`) show a URL up to its path, with the query masked: a key goes in the query of `auth.token.url` (`AUTH_TOKEN_URL`) or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.
 {{#if has.keycloak}}
@@ -1012,6 +1094,20 @@ the IDE. Parallel execution is off.
 {{else}}
 Parallel execution is off; enable it in `src/test/resources/junit-platform.properties`.
 {{/if}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if (or has.dockerTests has.zap)}}
+
+With a local Docker engine the containers of the tests publish their ports on 127.0.0.1 only, not on every network
+interface: Testcontainers applies `tests.support.LoopbackPorts` to every container that the module creates. (Before Docker
+Engine 28.0.0 machines in the same network segment can reach such a port too.) With a remote engine, Testcontainers Cloud
+or tests that run in a container the ports stay on every interface of the machine with the engine.
+
+A `withCreateContainerCmdModifier` of your own runs after that class: if it sets port bindings, name the address there
+too, `Ports.Binding.bindIpAndPort("127.0.0.1", port)`; a binding without an address is published on every interface.
+{{/if}}
+{{/if}}
+{{/unless}}
 {{#if has.cucumber}}
 
 ## BDD with Cucumber
@@ -1155,7 +1251,7 @@ set `reportVersion` to `3.33.0`.
 ### Failure evidence
 {{/if}}
 
-When a UI test fails, the browser is still open and the framework saves, in `target/`:
+When a UI {{#if has.cucumber}}scenario{{else}}test{{/if}} fails, the browser is still open and the framework saves, in `target/`:
 
 - `screenshots/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.png`: a screenshot of the page;
 - `page-sources/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.html`: the HTML of the page{{#if has.allure}};
@@ -1165,6 +1261,11 @@ A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the 
 (`ArtifactPaths` reserves the names). {{#if has.cucumber}}Both are attached to the scenario as well. If collecting the evidence itself fails, the error is written to
 the scenario log and the scenario result does not change.{{else}}If collecting the evidence itself fails, that error is added to
 the test failure as a suppressed exception; it never hides the failure.{{/if}}
+
+{{#if has.cucumber}}A failed step or `@Before` hook counts as a failed scenario.{{else}}{{#if has.testng}}A test that is skipped because `@BeforeMethod` failed while the browser is open leaves the same evidence; a failed `@AfterMethod`
+leaves it named after that method: `<Class>.<configuration method>`. TestNG then skips the other tests of
+the class with the same error, so each of them leaves its evidence as well, often of an empty page.{{else}}A `@BeforeEach` or `@AfterEach` method that fails while the browser is open leaves the same evidence, named after the test it
+belongs to.{{/if}}{{/if}} When the browser itself does not start, there is no page to capture.
 {{/if}}
 {{#if has.playwright}}
 
@@ -1961,9 +2062,12 @@ build. A result is matched to a case by a case id prefix of the test method name
 
 ```bash
 pip install trcli==1.16.0
-trcli -y -h https://<your>.testrail.io --project "<project>" -u <user> -k <api key> \
-  parse_junit -f "**/target/surefire-reports/TEST-*.xml" --case-matcher name --title "Smoke run"
+export TR_CLI_HOST=https://<your>.testrail.io TR_CLI_USERNAME=<user> TR_CLI_PROJECT='<project>'
+# TR_CLI_KEY: the API key, from your secret store
+trcli -y parse_junit -f "**/target/surefire-reports/TEST-*.xml" --case-matcher name --title "Smoke run"
 ```
+
+trcli reads the server, user, project and API key from the `TR_CLI_*` variables, so the key is never on a command line.
 {{#if has.github-actions}}
 
 In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`

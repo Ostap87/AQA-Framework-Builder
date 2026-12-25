@@ -1,0 +1,113 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.WebSockets;
+using System.Text;
+using Microsoft.AspNetCore.Http;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>WebSocket conversations with <see cref="TextWebSocket"/> against a stub server (point it at your service instead).</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class WebSocketTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public async Task TheServerEchoesAMessage()
+    {
+        await using var server = await StubHttpServer.StartAsync(EchoAsync{{{cs.ctArg}}});
+        await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl{{{cs.ctArg}}});
+
+        await socket.SendAsync("ping"{{{cs.ctArg}}});
+        var answer = await socket.ReceiveAsync({{{cs.ctOnlyArg}}});
+
+{{#if has.awesomeAssertions}}
+        answer.Should().Be("echo: ping");
+{{else if cs.xunit}}
+        Assert.Equal("echo: ping", answer);
+{{else if cs.mstest}}
+        Assert.AreEqual("echo: ping", answer);
+{{else}}
+        Assert.That(answer, Is.EqualTo("echo: ping"));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task TheServerPushesEventsAfterSubscribing()
+    {
+        await using var server = await StubHttpServer.StartAsync(EchoAsync{{{cs.ctArg}}});
+        await using var socket = await TextWebSocket.ConnectAsync(server.WebSocketUrl{{{cs.ctArg}}});
+
+        await socket.SendAsync("subscribe"{{{cs.ctArg}}});
+        var first = await socket.ReceiveAsync({{{cs.ctOnlyArg}}});
+        var second = await socket.ReceiveAsync({{{cs.ctOnlyArg}}});
+
+{{#if has.awesomeAssertions}}
+        new[] { first, second }.Should().Equal("event: 1", "event: 2");
+{{else if cs.xunit}}
+        Assert.Equal("event: 1", first);
+        Assert.Equal("event: 2", second);
+{{else if cs.mstest}}
+        Assert.AreEqual("event: 1", first);
+        Assert.AreEqual("event: 2", second);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first, Is.EqualTo("event: 1"));
+            Assert.That(second, Is.EqualTo("event: 2"));
+        }
+{{/if}}
+    }
+
+    /// <summary>The stub WebSocket service: echoes messages and pushes two events on <c>subscribe</c>.</summary>
+    private static async Task EchoAsync(HttpContext context, CancellationToken cancellationToken)
+    {
+        if (!context.WebSockets.IsWebSocketRequest)
+        {
+            await StubHttpServer.RespondAsync(context, HttpStatusCode.BadRequest, "text/plain", "WebSocket only", cancellationToken);
+            return;
+        }
+
+        using var socket = await context.WebSockets.AcceptWebSocketAsync();
+        var buffer = new byte[4096];
+        while (socket.State == WebSocketState.Open)
+        {
+            var received = await socket.ReceiveAsync(buffer, cancellationToken);
+            if (received.MessageType == WebSocketMessageType.Close)
+            {
+                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", cancellationToken);
+                break;
+            }
+
+            var message = Encoding.UTF8.GetString(buffer, 0, received.Count);
+            var answers = message == "subscribe" ? new[] { "event: 1", "event: 2" } : [$"echo: {message}"];
+            foreach (var answer in answers)
+            {
+                await socket.SendAsync(Encoding.UTF8.GetBytes(answer), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+            }
+        }
+    }
+}
+{{/if}}

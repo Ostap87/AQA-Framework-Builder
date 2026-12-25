@@ -411,7 +411,7 @@ GitLab, Bitbucket and CircleCI, `latest_logs/` artifacts with SeleniumBase). The
 Python combo with `"expect.a11y": true` and fails when it executes no test. Combos: `py-selenium-axe-single`,
 `py-seleniumbase-axe-poetry-multi`.
 
-**C# plans 10a and 10b.** An option of `catalog/csharp/` has `artifacts: []` and lists its NuGet packages in `nuget: [{ id,
+**C# plans 10a to 10c.** An option of `catalog/csharp/` has `artifacts: []` and lists its NuGet packages in `nuget: [{ id,
 version }]` of its variant, with exact NuGet ids; `fb validate` rejects an id of the deny-list in
 `packages/engine/src/nuget.ts` (for example FluentAssertions, Moq or the MSTest metapackage), and the generator rejects
 a package of the .NET shared framework and two versions of one id. The generator (`packages/generator/src/csharp/`)
@@ -419,12 +419,17 @@ builds `global.json`, `Directory.Packages.props` (Central Package Management: on
 without versions), the `.csproj` and the `.slnx` in code; everything else comes from `templates/csharp/<folder>/`.
 Generated code must build with `-warnaserror` and pass `dotnet format --verify-no-changes`: the harness runs both on every
 `cs-*` combo, then the NuGet licence audit (`harness/nuget-licence-audit.mjs`: SPDX expressions of the allow-list, a
-licence file only with the SHA-256 of a known text in `LICENCE_FILES`, a licence URL only when `LICENCE_URLS` lists it),
-a smoke run (`Category=Smoke`, with MSTest `TestCategory=Smoke`) and a full run, counted from the JUnit XML. A new package with a licence file needs its
-hash there, after reading the text. Plan 10b adds the `multi` structure (one licence audit per test project, Allure results summed over them), xUnit.net v3,
-MSTest, Selenium, .NET 11 (combos `cs-dotnet11-*`, `cs-selenium-mstest-single` need the .NET 11 SDK) and the other
-CI and VCS hosts; `fb freshness`, `fb metrics`, `fb status` and `fb upgrade` refuse C# until plan 10i (NuGet). Run the combos
-locally with a .NET 10 and 11 SDK (`dotnet` on PATH or `HARNESS_DOTNET`) and an installed browser (`PW_CHANNEL=msedge`; never
+licence file only with the SHA-256 of a known text in `LICENCE_FILES`, a licence URL only when `LICENCE_URLS` lists it
+for that package version and, when the package ships the text, with its SHA-256, native binaries only as `NATIVE_FILES`
+lists them), a smoke run (`Category=Smoke`, with MSTest `TestCategory=Smoke`) and a full run, counted from the JUnit
+XML. A new package with a licence file needs its hash there, after reading the text. Plan 10b adds the `multi`
+structure (one licence audit per test project, Allure results summed over them), xUnit.net v3, MSTest, Selenium, .NET 11
+(combos `cs-dotnet11-*`, `cs-selenium-mstest-single` need the .NET 11 SDK) and the other CI and VCS hosts; plan 10c the
+API clients, the protocols and Polly (with `multi` the framework library holds their clients, helpers, schemas and
+`.proto` files, the test projects their tests; their examples take attributes from `runner-attrs.ts` and work with
+every runner).
+`fb freshness`, `fb metrics`, `fb status` and `fb upgrade` refuse C# until plan 10i (NuGet). Run the combos locally
+with a .NET 10 and 11 SDK (`dotnet` on PATH or `HARNESS_DOTNET`) and an installed browser (`PW_CHANNEL=msedge`; never
 `playwright install`); the Firefox and WebKit runs need CI or `HARNESS_PLAYWRIGHT_INSTALL=1`.
 `generate-csharp.test.ts`, `csharp-combo.test.ts` and `nuget-licence-audit.test.ts` cover the generator and the harness
 helpers.
@@ -434,6 +439,11 @@ helpers.
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;
   `LicenseRef-Proprietary-Service` for a SaaS). Set `restrictive: true` for licences that restrict use or
   redistribution (BUSL, FSL, …).
+  The C# catalog applies one rule to every option (R-C118): a commercial hosted service (a SaaS, a cloud) is
+  `LicenseRef-Proprietary-Service`; a server or tool the team runs itself carries its own licence (Keycloak `Apache-2.0`,
+  HashiCorp Vault `BUSL-1.1` with `restrictive: true`); with no vendor (generic OpenID Connect) it is `NOASSERTION`. A
+  `note` names the licences of the NuGet packages and container images of the generated project wherever they differ
+  from `spdx`.
 - `pricing.model`: `free`, `freemium` or `paid`, with a `note` for limits and plans. Paid and restrictive tools are
   never defaults and never part of a domain preset.
 
@@ -624,8 +634,9 @@ calendar version (TypeScript started at `2026.12.1`) and its own `changelog.yaml
 5. **Harness runner.** Combos `harness/combos/<prefix>-*.json` with `"language": "<id>"`; `harness/run-harness.mjs`
    picks the runner by the combo's language (`runNodeCombo` for TypeScript, `runPythonCombo` for Python, `runCsharpCombo` for C#). Every
    selectable option must be in some combo of its language.
-6. **App bundle.** The wizard bundles every `catalog/*` and `templates/*` folder by itself
-   (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); check the language picker, a ZIP download
+6. **App bundle.** The build turns every `catalog/*` folder into one JSON file, which the wizard loads when that language
+   is chosen (`packages/app/vite/catalogs.ts`), and bundles every `templates/*` folder
+   (`packages/app/src/data/template-bundle.ts`); check the language picker, a ZIP download
    (`npm run app:e2e`) and the ZIP parity test, which compares the browser ZIP with the CLI ZIP for every combo.
 7. **Docs and checks.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (every catalog), the new combos
    through the harness, and the byte-identity proof of the other languages: generate every Java and TypeScript combo
@@ -666,5 +677,12 @@ The workflow "Catalog PR check" (`.github/workflows/catalog-pr.yml`) runs `fb va
 touches the catalog, the harness combos, the engine or the CLI. It compares the catalog with the target branch, so
 it also checks the `verifiedAt` of new and re-versioned options. Every problem appears as an annotation on the
 file and line in the "Files changed" tab, and the job summary lists the problems and the added, changed and removed
-options, steps, starters and presets. The regular CI (`ci.yml`) runs the unit tests, the web app tests and the full
-harness on Linux and Windows (three shards on each, `HARNESS_SHARD`; plan 10a).
+options, steps, starters and presets. The regular CI (`ci.yml`) runs the unit tests, the web app tests and the
+harness on Linux and Windows. On `main` and in a manual run that is the full harness (three shards on each,
+`HARNESS_SHARD`; plan 10a). For a pull request the job `plan` (`harness/plan-combos.mjs`) picks the combos: all of
+them when the change touches the harness, the workflows, the engine, the CLI, a file the harness reads directly (a
+`package.json`, the lockfile, a few catalog files), a path it does not know, or when the pull request does not target
+`main`; none for documentation, the wizard and package tests; otherwise the combos that are new, whose JSON changed or
+whose generated project differs from the base commit, and all of them once that is more than half. The job `ci-ok` sums
+up the run. To run everything on a branch, start
+the workflow by hand: `gh workflow run ci.yml --ref <branch>`.

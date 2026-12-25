@@ -150,7 +150,7 @@ public final class SimpleJson {
         StringBuilder out = new StringBuilder();
         pos++;
         while (pos < text.length()) {
-            char c = text.charAt(pos++);
+            char c = next();
             if (c == '"') {
                 return out.toString();
             }
@@ -161,7 +161,7 @@ public final class SimpleJson {
             if (pos >= text.length()) {
                 break;
             }
-            char escaped = text.charAt(pos++);
+            char escaped = next();
             switch (escaped) {
                 case 'b' -> out.append('\b');
                 case 'f' -> out.append('\f');
@@ -200,7 +200,7 @@ public final class SimpleJson {
                 return new BigInteger(token);
             }
         } catch (NumberFormatException e) {
-            throw error("Bad number " + token);
+            throw new IllegalArgumentException(at("Bad number " + token), e);
         }
     }
 
@@ -210,6 +210,12 @@ public final class SimpleJson {
         }
         pos += word.length();
         return value;
+    }
+
+    private char next() {
+        char c = text.charAt(pos);
+        pos++;
+        return c;
     }
 
     private boolean peek(char c) {
@@ -230,6 +236,10 @@ public final class SimpleJson {
     }
 
     private IllegalArgumentException error(String message) {
-        return new IllegalArgumentException(message + " at position " + pos + " of the JSON");
+        return new IllegalArgumentException(at(message));
+    }
+
+    private String at(String message) {
+        return message + " at position " + pos + " of the JSON";
     }
 }

@@ -1,0 +1,17 @@
+using System.Text.Json;
+using Hl7.Fhir.Model;
+using Hl7.Fhir.Serialization;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>FHIR R4 resources as JSON (the Firely SDK on System.Text.Json), validated against the FHIR model.</summary>
+public static class FhirJson
+{
+    private static readonly JsonSerializerOptions Options = new JsonSerializerOptions().ForFhir(ModelInfo.ModelInspector);
+
+    public static string Serialize(Resource resource) => JsonSerializer.Serialize(resource, Options);
+
+    public static T Deserialize<T>(string json)
+        where T : Resource =>
+        JsonSerializer.Deserialize<T>(json, Options) ?? throw new JsonException("The JSON is null, not a FHIR resource.");
+}

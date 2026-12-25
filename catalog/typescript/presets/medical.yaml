@@ -20,12 +20,27 @@ notes:
       дані діють і для тестових середовищ. Натомість генеруйте синтетичних пацієнтів: Synthea (Apache-2.0, окремий
       генератор, а не бібліотека) пише реалістичні FHIR-бандли, які можна завантажити в тестований FHIR-сервер.
   - en: >-
+      Patient portals are often covered by accessibility law: in the US, providers that receive HHS funding must meet
+      WCAG 2.1 AA under the Section 504 rule from 11 May 2027 (10 May 2028 with fewer than 15 employees), and public
+      hospitals under ADA Title II; in the EU, public hospitals fall under Directive 2016/2102 (WCAG 2.1 AA via EN 301
+      549). The European Accessibility Act has no healthcare category but may apply depending on the product or service
+      (e.g. e-commerce, e-books); Section 508 binds only US federal agencies. Automated axe checks find only part of the
+      issues, so plan manual screen-reader checks too.
+    uk: >-
+      Портали пацієнтів часто підпадають під закони про доступність: у США постачальники медичних послуг, які отримують
+      фінансування HHS, мають відповідати WCAG 2.1 AA за правилом Section 504 з 11 травня 2027 року (з 10 травня 2028
+      року, якщо працівників менше 15), а державні й комунальні лікарні — за ADA Title II; в ЄС державні й комунальні
+      лікарні підпадають під директиву 2016/2102 (WCAG 2.1 AA через EN 301 549). Європейський акт про доступність не має
+      окремої категорії для медичних послуг, але може застосовуватися залежно від продукту чи послуги (наприклад,
+      електронна комерція, електронні книги); Section 508 зобов'язує лише федеральні відомства США. Автоматичні
+      перевірки axe знаходять лише частину проблем, тож плануйте й ручні перевірки зі зчитувачем екрана.
+  - en: >-
       Not offered as options: HL7 v2 messages and DICOM imaging; add a library yourself when the product uses them. FHIR
       profile validation is done with the server's $validate operation or the HL7 FHIR Validator (a Java command-line
       tool) with the FHIR packages.
     uk: >-
-      Не пропонуються як опції: повідомлення HL7 v2 і медичні зображення DICOM; додайте бібліотеку самі, якщо продукт їх
-      використовує. Валідацію за профілями FHIR виконує операція $validate сервера або HL7 FHIR Validator
+      Не пропонуються як варіанти: повідомлення HL7 v2 і медичні зображення DICOM; додайте бібліотеку самі, якщо продукт
+      їх використовує. Валідацію за профілями FHIR виконує операція $validate сервера або HL7 FHIR Validator
       (Java-інструмент командного рядка) з пакетами FHIR.
   - en: >-
       Regulated software (IEC 62304, FDA 21 CFR Part 11, EU MDR) needs traceability from requirements to tests: a test
@@ -42,6 +57,22 @@ recommends:
     reason:
       en: Synthetic names, addresses and identifiers instead of real patient data.
       uk: Синтетичні імена, адреси й ідентифікатори замість реальних даних пацієнтів.
+  - option: axe-playwright
+    reason:
+      en: >-
+        Patient portals are often required to meet WCAG 2.1 AA (HHS Section 504 rule, ADA Title II, EU Directive
+        2016/2102).
+      uk: >-
+        Портали пацієнтів часто мають відповідати WCAG 2.1 AA (правило HHS за Section 504, ADA Title II, директива ЄС
+        2016/2102).
+  - option: zap
+    reason:
+      en: Health data is a prime target; scan the web application for common vulnerabilities.
+      uk: Медичні дані — головна ціль атак; скануйте вебзастосунок на поширені вразливості.
+  - option: dependency-audit
+    reason:
+      en: Known vulnerabilities in dependencies are an audit finding in regulated software.
+      uk: Відомі вразливості в залежностях — зауваження аудиту в регульованому ПЗ.
   - option: xray
     reason:
       en: Requirement-to-test traceability for regulated software (paid).
@@ -50,4 +81,16 @@ recommends:
     reason:
       en: Requirement-to-test traceability for regulated software (paid).
       uk: Трасування вимог до тестів для регульованого ПЗ (платно).
+  - option: hashicorp-vault
+    reason:
+      en: Keeps the credentials of clinical test systems out of the repository (BUSL licence, so not pre-selected).
+      uk: Тримає облікові дані тестових клінічних систем поза репозиторієм (ліцензія BUSL, тож не вибирається заздалегідь).
 harnessCombo: ts-preset-medical-single
+verifiedAt: "2026-12-23"
+sourceUrls:
+  - https://eur-lex.europa.eu/eli/dir/2016/2102/oj
+  - https://eur-lex.europa.eu/eli/dir/2019/882/oj
+  - https://www.ada.gov/resources/2024-03-08-web-rule/
+  - https://www.section508.gov/develop/applicability-conformance/
+  - https://www.section508.gov/manage/laws-and-policies/
+  - https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-A/part-84/subpart-I/section-84.84

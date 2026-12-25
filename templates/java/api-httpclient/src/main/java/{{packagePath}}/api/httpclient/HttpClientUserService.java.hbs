@@ -10,11 +10,15 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /** Calls of the users API ({@code /users}) with the JDK's {@link HttpClient}. */
 public final class HttpClientUserService {
 
-    private final HttpClient client = HttpClient.newHttpClient();
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(ApiTarget.connectTimeout()).build();
     private final String baseUrl;
 
     private HttpClientUserService(String baseUrl) {
@@ -34,7 +38,7 @@ public final class HttpClientUserService {
                 .build();
         HttpResponse<String> response;
         try {
-            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            response = send(request);
         } catch (IOException e) {
             throw new UncheckedIOException("GET /users/" + id + " failed", e);
         } catch (InterruptedException e) {
@@ -45,6 +49,24 @@ public final class HttpClientUserService {
             throw new IllegalStateException("GET /users/" + id + " returned status " + response.statusCode());
         }
         return Json.fromJson(response.body(), User.class);
+    }
+
+    /**
+     * Sends the request and waits {@link ApiTarget#readTimeout()} for the whole response. {@code HttpRequest.timeout} is not
+     * enough: in the JDKs up to 25 it ends with the response headers, so a server that stops inside the body blocks the test for ever.
+     */
+    private HttpResponse<String> send(HttpRequest request) throws IOException, InterruptedException {
+        CompletableFuture<HttpResponse<String>> call = client.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+        try {
+            return call.get(ApiTarget.readTimeout().toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            throw new IOException("no complete response within " + ApiTarget.readTimeout().toSeconds() + " seconds", e);
+        } catch (ExecutionException e) {
+            throw new IOException(e.getMessage(), e);
+        } finally {
+            // Closes the connection of a call that was given up; does nothing after a response.
+            call.cancel(true);
+        }
     }
 }
 {{/if}}

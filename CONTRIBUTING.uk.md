@@ -409,7 +409,7 @@ Bitbucket і CircleCI, артефакт `latest_logs/` із SeleniumBase). Harne
 `"expect.a11y": true` і падає, якщо запуск не виконав жодного тесту. Combos: `py-selenium-axe-single`,
 `py-seleniumbase-axe-poetry-multi`.
 
-**C#, плани 10a і 10b.** Опція `catalog/csharp/` має `artifacts: []` і перелічує свої NuGet-пакети в `nuget: [{ id,
+**C#, плани 10a–10c.** Опція `catalog/csharp/` має `artifacts: []` і перелічує свої NuGet-пакети в `nuget: [{ id,
 version }]` свого варіанта, з точними id NuGet; `fb validate` відхиляє id зі списку заборонених у
 `packages/engine/src/nuget.ts` (наприклад, FluentAssertions, Moq чи метапакет MSTest), а генератор відхиляє пакет
 спільного фреймворку .NET і дві версії одного id. Генератор (`packages/generator/src/csharp/`) будує в коді `global.json`,
@@ -417,11 +417,15 @@ version }]` свого варіанта, з точними id NuGet; `fb validat
 `.csproj` і `.slnx`; решта береться з `templates/csharp/<folder>/`. Згенерований код має збиратися з `-warnaserror` і
 проходити `dotnet format --verify-no-changes`: harness запускає обидва для кожної комбінації `cs-*`, потім аудит ліцензій
 NuGet (`harness/nuget-licence-audit.mjs`: SPDX-вирази з дозволеного списку, файл ліцензії лише з SHA-256 відомого тексту
-в `LICENCE_FILES`, URL ліцензії лише якщо його містить `LICENCE_URLS`), smoke-запуск (`Category=Smoke`, з MSTest `TestCategory=Smoke`) і повний запуск,
+в `LICENCE_FILES`, URL ліцензії лише якщо `LICENCE_URLS` містить його для цієї версії пакета і, коли пакет постачає
+текст, з його SHA-256, нативні бінарні файли лише такі, як перелічено в `NATIVE_FILES`), smoke-запуск
+(`Category=Smoke`, з MSTest `TestCategory=Smoke`) і повний запуск,
 лічені з JUnit XML. Новому пакету з файлом ліцензії потрібен його хеш там, після перевірки тексту. План 10b додає
 структуру `multi` (аудит ліцензій для кожного тестового проєкту, результати Allure сумуються), xUnit.net v3, MSTest,
 Selenium, .NET 11 (комбінаціям `cs-dotnet11-*` і `cs-selenium-mstest-single` потрібен SDK .NET 11) та інші CI- і
-VCS-хости; `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
+VCS-хости; план 10c — API-клієнти, протоколи і Polly (з `multi` їхні клієнти, хелпери, схеми і `.proto`-файли лежать у
+бібліотеці фреймворку, тести — у тестових проєктах; їхні приклади беруть атрибути з `runner-attrs.ts` і
+працюють з кожним раннером). `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
 відмовляють для C# до плану 10i (NuGet). Локально запускайте комбінації з SDK .NET 10 і 11 (`dotnet` у PATH або
 `HARNESS_DOTNET`) і встановленим браузером (`PW_CHANNEL=msedge`; ніколи `playwright install`); запуски у Firefox і WebKit
 потребують CI або `HARNESS_PLAYWRIGHT_INSTALL=1`. `generate-csharp.test.ts`, `csharp-combo.test.ts` і
@@ -432,6 +436,11 @@ VCS-хости; `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;
   `LicenseRef-Proprietary-Service` для SaaS). Встановіть `restrictive: true` для ліцензій, що обмежують використання
   чи поширення (BUSL, FSL, …).
+  Каталог C# застосовує одне правило до кожної опції (R-C118): комерційний хостований сервіс (SaaS, хмара) —
+  `LicenseRef-Proprietary-Service`; сервер чи інструмент, який команда запускає сама, має власну ліцензію (Keycloak
+  `Apache-2.0`, HashiCorp Vault `BUSL-1.1` з `restrictive: true`); без постачальника (generic OpenID Connect) —
+  `NOASSERTION`. Примітка `note` називає ліцензії пакетів NuGet і контейнерних образів згенерованого проєкту, якщо вони
+  відрізняються від `spdx`.
 - `pricing.model`: `free`, `freemium` або `paid`, з приміткою `note` про ліміти й плани. Платні й обмежувальні
   інструменти ніколи не бувають типовими й не входять до доменних пресетів.
 
@@ -622,7 +631,8 @@ id опції, тож мова — це переважно дані й один 
    обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript, `runPythonCombo` для Python, `runCsharpCombo` для C#). Кожна опція,
    яку можна вибрати, має бути в якійсь комбінації своєї мови.
 6. **Пакет застосунку.** Майстер сам пакує кожну теку `catalog/*` і `templates/*`
-   (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); перевірте перемикач мови, завантаження ZIP
+   (`packages/app/vite/catalogs.ts`: каталог кожної мови — окремий JSON-файл, який майстер завантажує, коли цю мову
+   вибрано; `packages/app/src/data/template-bundle.ts`: шаблони); перевірте перемикач мови, завантаження ZIP
    (`npm run app:e2e`) і тест паритету ZIP, який порівнює ZIP браузера з ZIP CLI для кожної комбінації.
 7. **Документація й перевірки.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (усі каталоги), нові
    комбінації через harness і доказ байтової ідентичності інших мов: згенеруйте кожну комбінацію Java і TypeScript до
@@ -664,5 +674,11 @@ Workflow "Catalog PR check" (`.github/workflows/catalog-pr.yml`) запуска�
 зачіпає каталог, комбінації harness, рушій чи CLI. Він порівнює каталог із цільовою гілкою, тож перевіряє й
 `verifiedAt` нових опцій та опцій зі зміненими версіями. Кожна проблема з'являється як анотація на файлі й рядку у
 вкладці "Files changed", а підсумок job перелічує проблеми й додані, змінені та вилучені опції, кроки, стартери й
-пресети. Звичайний CI (`ci.yml`) запускає модульні тести, тести вебзастосунку й повний harness на Linux і Windows
-(на кожній — трьома частинами, `HARNESS_SHARD`; план 10a).
+пресети. Звичайний CI (`ci.yml`) запускає модульні тести, тести вебзастосунку й harness на Linux і Windows.
+У `main` і в ручному запуску це повний harness (на кожній ОС трьома частинами, `HARNESS_SHARD`; план 10a). Для pull
+request задача `plan` (`harness/plan-combos.mjs`) обирає комбінації: усі, якщо зміна зачіпає harness, workflow,
+engine, CLI, файл, який harness читає напряму (`package.json`, lock-файл, кілька файлів каталогу), невідомий їй шлях
+або якщо pull request спрямований не в `main`; жодної для документації, майстра й тестів пакетів; інакше ті, що нові,
+мають змінений JSON або чий згенерований проєкт відрізняється від базового коміту, і всі, щойно таких понад половину.
+Задача `ci-ok` підсумовує запуск.
+Повний запуск на гілці — вручну: `gh workflow run ci.yml --ref <гілка>`.

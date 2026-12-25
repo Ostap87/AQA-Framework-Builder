@@ -16,6 +16,10 @@ export function dotnetExitProblem(outcome: { code?: number | null; error?: unkno
 export function junitReportsIn(dir: string, list?: (dir: string) => string[]): string[];
 /** The executed tests of a run, summed over its JUnit reports (their texts); throws on a malformed report. */
 export function csharpExecutedTests(reports: string[]): number;
+/** The `dotnet test --filter` of the tests of one category (Smoke, Docker) for the runner of `choices`. */
+export function csharpCategoryFilter(choices: Record<string, string[]> | undefined, category: string): string;
+/** The categories (Docker, Cloud) the VSTestTestCaseFilter of Directory.Build.props leaves out, none without one. */
+export function csharpGatedCategories(props: string): string[];
 /** The target framework (`net10.0`) of Directory.Build.props, or undefined. */
 export function targetFrameworkOf(props: string): string | undefined;
 /** The project-relative folders (`tests/<name>`) of the test projects, sorted. */
@@ -23,25 +27,16 @@ export function testProjectDirs(
   projectDir: string,
   list?: (dir: string) => { name: string; isDirectory(): boolean }[],
 ): string[];
-/** The `dotnet test --filter` of the full run: the Docker category left out with Testcontainers, else undefined. */
-export function csharpFullFilter(choices: Record<string, string[]> | undefined): string | undefined;
-/** Why the unfiltered run of a Testcontainers combo counted other than the full run (plus xUnit's unrun Docker tests). */
-export function csharpUnfilteredRunProblem(
-  choices: Record<string, string[]> | undefined,
-  counts: { executed: number; full: number; dockerTests: number },
-): string | undefined;
+/** The `dotnet test --filter` of the full run: the Docker category left out with Testcontainers when only it is gated. */
+export function csharpFullFilter(choices: Record<string, string[]> | undefined, gated: string[]): string | undefined;
+/** Why the unfiltered run of a Testcontainers combo counted other than the full run. */
+export function csharpUnfilteredRunProblem(counts: { executed: number; full: number }): string | undefined;
 /** The `docker info` arguments that print the Docker daemon's clock. */
 export const DOCKER_SYSTEM_TIME_ARGS: string[];
 /** Unix seconds of the `docker info` SystemTime text, or undefined when it is not one. */
 export function dockerSystemSeconds(text: string | undefined): number | undefined;
 /** The `docker events` arguments listing the Testcontainers containers created between `since` and `until` (daemon s). */
 export function testcontainersCreatedArgs(since: number, until: number): string[];
-/** The filter, run settings and extra environment of the counted run of the Docker tests of the combo's runner. */
-export function csharpDockerRun(choices: Record<string, string[]> | undefined): {
-  filter: string;
-  settings: string[];
-  env: Record<string, string>;
-};
 /** The Playwright browsers (firefox, webkit) the combo's browsers step asks the harness to install and run. */
 export function csharpBrowserRuns(choices: Record<string, string[]> | undefined): string[];
 /** Whether the harness may download Playwright browsers (CI=true or HARNESS_PLAYWRIGHT_INSTALL=1). */

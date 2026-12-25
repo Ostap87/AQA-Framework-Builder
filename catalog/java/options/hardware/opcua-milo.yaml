@@ -26,10 +26,10 @@ details:
     генерується: OpcUaDevice (підключення до endpoint URL, читання й запис змінної за URI простору імен та
     ідентифікатором), OpcUaSimulator (сервер Milo на 127.0.0.1 і вільному порту з політикою безпеки None, анонімним
     доступом і простором імен симульованих змінних) та smoke-процедура, що записує уставку й вимірює її з межами. POM
-    імпортує netty-bom 4.2.19.Final (Milo побудовано на Netty 4.1.138) і фіксує Bouncy Castle 1.87 (лінію опцій Bouncy
-    Castle та MinIO), jspecify 1.0.1 і slf4j-api 2.0.20. Коли не підходить: потрібні захищені endpoint-и із
+    імпортує netty-bom 4.2.19.Final (Milo побудовано на Netty 4.1.138) і фіксує Bouncy Castle 1.87 (лінію варіантів
+    Bouncy Castle та MinIO), jspecify 1.0.1 і slf4j-api 2.0.20. Коли не підходить: потрібні захищені endpoint-и із
     сертифікатами в симуляторі (клієнт їх підтримує, згенерований сервер — ні), OPC UA PubSub, або проєкт використовує
-    опцію AWS чи Google Cloud SDK (вони приносять Netty 4.1).
+    варіант AWS чи Google Cloud SDK (вони приносять Netty 4.1).
 textsWith:
   gradle:
     details:
@@ -51,9 +51,9 @@ textsWith:
         простору імен та ідентифікатором), OpcUaSimulator (сервер Milo на 127.0.0.1 і вільному порту з політикою
         безпеки None, анонімним доступом і простором імен симульованих змінних) та smoke-процедура, що записує уставку
         й вимірює її з межами. Збірка імпортує netty-bom 4.2.19.Final як platform (Milo побудовано на Netty 4.1.138) і
-        фіксує Bouncy Castle 1.87 (лінію опцій Bouncy Castle та MinIO), jspecify 1.0.1 і slf4j-api 2.0.20. Коли не
+        фіксує Bouncy Castle 1.87 (лінію варіантів Bouncy Castle та MinIO), jspecify 1.0.1 і slf4j-api 2.0.20. Коли не
         підходить: потрібні захищені endpoint-и із сертифікатами в симуляторі (клієнт їх підтримує, згенерований
-        сервер — ні), OPC UA PubSub, або проєкт використовує опцію AWS чи Google Cloud SDK (вони приносять Netty 4.1).
+        сервер — ні), OPC UA PubSub, або проєкт використовує варіант AWS чи Google Cloud SDK (вони приносять Netty 4.1).
 status: active
 pricing:
   model: free

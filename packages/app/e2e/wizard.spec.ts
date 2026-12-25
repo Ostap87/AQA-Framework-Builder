@@ -9,7 +9,9 @@ import {
   navButton,
   nextButton,
   nextToProject,
+  FRESH_CATALOG_CLOCK,
   openApp,
+  STALE_CATALOG_CLOCK,
   STEP_TITLES,
   stepHeading,
   stepNav,
@@ -83,7 +85,7 @@ test('a blocking problem disables Build, lists the issue and links to its field'
   await environments.fill('');
 
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.getByText('Build is unavailable until the problems listed above are fixed.')).toBeVisible();
+  await expect(page.getByText('The project can be downloaded when the problems listed above are fixed.')).toBeVisible();
   const issues = page.getByRole('region', { name: /^Fix before building/ });
   const issue = issues.getByRole('listitem').filter({ hasText: 'At least one environment is required' });
   await expect(issue).toContainText('Environments:');
@@ -192,7 +194,7 @@ test('keyboard only: Tab reaches the checked radio, an arrow key changes it, Ent
   const testng = page.getByRole('radio', { name: /TestNG/ });
   await expect(testng).toBeChecked();
   const isFocused = (locator: typeof testng) => locator.evaluate((el) => el === document.activeElement);
-  for (let i = 0; i < 40 && !(await isFocused(testng)); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 50 && !(await isFocused(testng)); i++) await page.keyboard.press('Tab');
   await expect(testng).toBeFocused();
 
   // The runner radios are JUnit 5, JUnit 6, TestNG: ArrowUp from TestNG moves to JUnit 6 and selects it.
@@ -804,14 +806,16 @@ test('Compare options opens a table of the step options and closes it again', as
 });
 
 test('the Project step shows the complexity and the catalog freshness; old facts get a freshness badge', async ({ page }) => {
+  // Fixed clocks derived from the catalog: the real date would fail this test 90 days after the oldest verifiedAt.
+  await page.clock.setFixedTime(FRESH_CATALOG_CLOCK);
   await openApp(page);
   await navButton(page, 'Project').click();
   await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Complexity: (Lean|Moderate|Heavy) \(score \d+/);
   await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Approximate build time: about \d+ s/);
   await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('Every chosen option was verified in the last 90 days.');
 
-  // A year later every fact is past the 90-day cadence.
-  await page.clock.setFixedTime(new Date(Date.now() + 365 * 86_400_000));
+  // On the first day after the 90-day cadence of the newest fact, every fact is past it.
+  await page.clock.setFixedTime(STALE_CATALOG_CLOCK);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('of the chosen options were verified more than 90 days ago');
   await navButton(page, STEP_TITLES[0]!).click();
@@ -827,7 +831,7 @@ test("the Catalog panel tells what's new, and importing an older export says how
   await whatsNew.click();
   await expect(catalog.locator('details')).toHaveAttribute('open', '');
   await expect(catalog.locator('details')).toContainText(
-    /New (options|steps|starters|domain presets|versions)|Status changed|Moved to another step|Generated output changed|Deprecated|Removed (options|steps|starters|domain presets)|No options, steps or presets changed in this release\./,
+    /New (options|steps|presets|domains|versions)|Status changed|Moved to another step|Generated output changed|Deprecated|Removed (options|steps|presets|domains)|No options, steps, presets or domains changed in this release\./,
   );
 
   const older = { ...(JSON.parse(exported.bytes.toString('utf8')) as object), catalogVersion: '2026.12.19' };
@@ -841,7 +845,7 @@ test("the Catalog panel tells what's new, and importing an older export says how
   );
 });
 
-test('learning mode explains each step and opens the option details, survives a reload, and the Tutorial step adds TUTORIAL.md byte-identical to the CLI', async ({ page }) => {
+test('learning mode explains each step, leaves the option details closed (plan w1), survives a reload, and the Tutorial step adds TUTORIAL.md byte-identical to the CLI', async ({ page }) => {
   await openApp(page);
   const learning = page.getByRole('button', { name: 'Learning mode' });
   // On for a first visit (plan y4a); off and on again.
@@ -854,7 +858,7 @@ test('learning mode explains each step and opens the option details, survives a 
   await expect(page.locator('.step-learn')).toContainText('What is this step for: The tests are Java code');
   const details = page.locator('details.card-details');
   expect(await details.count()).toBeGreaterThan(0);
-  for (const d of await details.all()) await expect(d).toHaveAttribute('open', '');
+  await expect(page.locator('details.card-details[open]')).toHaveCount(0);
 
   await page.reload();
   await expect(learning).toHaveAttribute('aria-pressed', 'true');

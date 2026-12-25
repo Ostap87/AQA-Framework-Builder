@@ -61,15 +61,21 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "k6"
     ]
   },
   "preset": "gaming",
   "expect": {
-    "smokeTestsMin": 10,
-    "smokeTestsMax": 10,
-    "fullTestsMin": 20,
-    "fullTestsMax": 20,
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullTestsMin": 21,
+    "fullTestsMax": 21,
     "fullRunExceedsSmoke": true,
-    "docker": true
+    "docker": true,
+    "scripts": [
+      "perf:k6"
+    ]
   }
 }

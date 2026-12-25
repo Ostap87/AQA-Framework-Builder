@@ -151,7 +151,8 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     // Cached: publish_port and container_host always agree (R-P343).
     expect(runtime).toContain('@cache\ndef _local_engine() -> bool:');
     expect(runtime).toContain('if ":" in host and not host.startswith("["):\n        host = f"[{host}]"');
-    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient, get_docker_host\n');
+    // The address docker-py connects to decides, not the spelling of DOCKER_HOST (R-P816).
+    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient\n');
   });
 
   it('masks the access token in reprs, also inside the storage state, and proves it with a failing test', () => {
@@ -215,7 +216,10 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     );
     expect(client).toContain('    end = re.search(r"[?#]", url)\n    return url if end is None else f"{url[: end.start() + 1]}***"\n');
     expect(client).not.toContain('_without_user_info');
-    expect(client).toContain('return f"AuthClient: replace the placeholder in {what} ({_masked(url)})."');
+    expect(client).toContain('return f"AuthClient: replace the placeholder in {what}."');
+    // Any other setting is named without its value, which may be a secret in the wrong variable (R-P900).
+    expect(client).toContain('raise AuthError(f"AuthClient: replace the placeholder in {unfilled}.")');
+    expect(client).toContain('(_is_placeholder(settings.client_secret), "the client secret (AUTH_CLIENT_SECRET)"),');
     expect(client).toContain(
       'f"AuthClient: {what} ({_masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."',
     );
@@ -518,6 +522,8 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(client).toContain('class AuthorizedSession(requests.Session):');
     expect(text(tree, `src/${PKG}/auth/api_request.py`)).toContain('class AuthorizedRequest:');
     expect(text(tree, '.env.example')).toMatch(/^# AUTH_ALLOW_HTTP=$/m);
+    // The same values and case handling as Java and TypeScript (R-YR43).
+    expect(text(tree, `src/${PKG}/auth/providers.py`)).toContain('value("AUTH_ALLOW_HTTP").lower() in ("1", "true", "yes")');
     expect(text(tree, '.gitignore')).toMatch(/^\.auth\/$/m);
     const readme = text(tree, 'README.md');
     expect(readme).toContain('- **Token endpoint checks**');
@@ -561,8 +567,17 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(tests).toContain('        client.discovery()["token_endpoint"] = elsewhere\n        assert client.token_endpoint() == oidc_stub.token_endpoint\n');
     expect(readme).toContain('`discovery()` checks both endpoints when\n  it reads the document and returns a copy of it');
     expect(readme).toContain('follows the rules of the token endpoint (call it with `allow_redirects=False`)');
-    expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_only_auth_allow_http_1_allows_http_to_another_host(');
+    expect(text(tree, 'tests/auth/test_auth_providers.py')).toContain('def test_auth_allow_http_1_true_or_yes_allows_http_to_another_host(');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
+  });
+
+  it('the stub reads the body of every POST before it answers, also of a redirect and a 404 (R-P818)', () => {
+    const tree = gen({ infrastructure: ['generic-oidc'] });
+    const post = /def do_POST\(self\) -> None:\n([\s\S]*?)\n\n/.exec(text(tree, `src/${PKG}/auth/oidc_stub.py`))?.[1] ?? '';
+    expect(post).toContain('"/redirect-token"');
+    expect(post).toContain('self._json(404, {})');
+    expect(post.match(/self\.rfile\.read\(/g)).toHaveLength(1);
+    expect(post.indexOf('self.rfile.read(')).toBeLessThan(post.indexOf('if self.path'));
   });
 
   it('Vault: https or localhost, no redirect, the BUSL-1.1 licence in the README; AWS: no botocore debug log', () => {

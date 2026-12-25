@@ -15,6 +15,9 @@ using {{cs.name}}.Config;
 {{/if}}
 using {{cs.name}}.Db;
 {{#if (and cs.db.servers.length has.testcontainers)}}
+using {{cs.name}}.Infra;
+{{/if}}
+{{#if (and cs.db.servers.length has.testcontainers)}}
 using NUnit.Framework.Internal;
 {{/if}}
 
@@ -59,7 +62,7 @@ public sealed class UserRepositoryTests(string access, string provider, string t
 {{/if}}
 {{#each cs.db.servers}}
 {{#if @root.has.testcontainers}}
-            yield return InDocker(new TestFixtureData(library, "{{id}}", "docker"), "{{title}}");
+            yield return InDocker(new TestFixtureData(library, "{{id}}", "docker"));
 {{else}}
             yield return new TestFixtureData(library, "{{id}}", "configured");
 {{/if}}
@@ -68,10 +71,10 @@ public sealed class UserRepositoryTests(string access, string provider, string t
     }
 {{#if (and cs.db.servers.length has.testcontainers)}}
 
-    private static TestFixtureData InDocker(TestFixtureData fixture, string database)
+    private static TestFixtureData InDocker(TestFixtureData fixture)
     {
         fixture.Properties.Add(PropertyNames.Category, "Docker");
-        return fixture.Explicit($"starts a {database} container: {{{cs.db.dockerRun}}}");
+        return fixture;
     }
 {{/if}}
 
@@ -199,7 +202,8 @@ public sealed class UserRepositoryTests(string access, string provider, string t
 {{#if has.testcontainers}}
         if (target == "docker")
         {
-            return await DbContainers.ConnectionStringAsync(provider, cancellationToken);
+            return await DockerRuntime.StartAsync(
+                () => DbContainers.ConnectionStringAsync(provider, cancellationToken), reason => {{cs.attrs.skip}}(reason));
         }
 {{else}}
         var settings = TestSettings.Current;
@@ -228,6 +232,9 @@ using {{cs.name}}.Config;
 {{/unless}}
 {{/if}}
 using {{cs.name}}.Db;
+{{#if (and cs.db.servers.length has.testcontainers)}}
+using {{cs.name}}.Infra;
+{{/if}}
 
 namespace {{cs.name}}.Tests.Db;
 
@@ -282,10 +289,9 @@ public sealed class UserRepositoryTests : IAsyncDisposable
     }
 {{#if (and cs.db.servers.length has.testcontainers)}}
 
-    /// <summary>An explicit row of the Docker category: only the Docker run ({{{cs.db.dockerRun}}}) starts it.</summary>
+    /// <summary>A row of the Docker category: only the Docker run ({{{cs.db.dockerRun}}}) starts it.</summary>
     private static TheoryDataRow<string, string, string> InDocker(TheoryDataRow<string, string, string> row)
     {
-        row.Explicit = true;
         row.WithTrait("Category", "Docker");
         return row;
     }
@@ -301,7 +307,7 @@ public sealed class UserRepositoryTests : IAsyncDisposable
 {{/if}}
 {{#each cs.db.servers}}
 {{#if @root.has.testcontainers}}
-            yield return InDocker((library, "{{id}}", "docker"), "{{title}}");
+            yield return InDocker((library, "{{id}}", "docker"));
 {{else}}
             yield return new((library, "{{id}}", "configured"));
 {{/if}}
@@ -310,15 +316,11 @@ public sealed class UserRepositoryTests : IAsyncDisposable
     }
 {{#if (and cs.db.servers.length has.testcontainers)}}
 
-    /// <summary>A row of the Docker category, ignored unless the Docker run ({{{cs.db.dockerRun}}}) asks for it.</summary>
+    /// <summary>A row of the Docker category: only the Docker run ({{{cs.db.dockerRun}}}) starts it.</summary>
     private static TestDataRow<(string Access, string Provider, string Target)> InDocker(
-        (string Access, string Provider, string Target) target, string database)
+        (string Access, string Provider, string Target) target)
     {
-        return new(target)
-        {
-            TestCategories = ["Docker"],
-            IgnoreMessage = DockerRunAttribute.Enabled ? null : $"starts a {database} container: {{{cs.db.dockerRun}}}",
-        };
+        return new(target) { TestCategories = ["Docker"] };
     }
 {{/if}}
 {{/if}}
@@ -487,7 +489,8 @@ public sealed class UserRepositoryTests : IAsyncDisposable
 {{#if has.testcontainers}}
         if (target == "docker")
         {
-            return await DbContainers.ConnectionStringAsync(provider{{{cs.ctArg}}});
+            return await DockerRuntime.StartAsync(
+                () => DbContainers.ConnectionStringAsync(provider{{{cs.ctArg}}}), reason => {{cs.attrs.skip}}(reason));
         }
 {{else}}
         var settings = TestSettings.Current;

@@ -1,0 +1,106 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.testcontainers}}
+using System.Net;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// The gate of the Docker tests without an engine (skipped on this machine, failed on a CI agent) and the engines whose
+/// ports are on another machine; no container, no network.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class DockerRuntimeTests
+{
+    {{{cs.attrs.test}}}
+    public void WithoutAnEngineADockerTestIsSkippedOnThisMachineAndFailsOnACiAgent()
+    {
+        Func<int> noEngine = () => throw new DockerUnavailableException("Docker is either not running or misconfigured.");
+        string? skipped = null;
+        // The runner's skip ends the test; this stand-in only records the reason, so the error of the engine follows.
+        Check.Throws<DockerUnavailableException>(() => DockerRuntime.Build(noEngine, reason => skipped = reason, _ => null));
+        Check.True(skipped?.StartsWith("No Docker engine (Docker is either not running", StringComparison.Ordinal) == true, skipped ?? "not skipped");
+        var required = new Dictionary<string, string>
+        {
+            ["REQUIRE_DOCKER"] = "1",
+            ["CI"] = "true",
+            ["TF_BUILD"] = "True",
+            ["JENKINS_URL"] = "https://jenkins.example/",
+            ["TEAMCITY_VERSION"] = "2026.1",
+            ["GITLAB_CI"] = "true",
+        };
+        foreach (var (name, value) in required)
+        {
+            skipped = null;
+            Check.Throws<DockerUnavailableException>(() => DockerRuntime.Build(noEngine, reason => skipped = reason, n => n == name ? value : null));
+            Check.True(skipped is null, $"{name}={value} fails instead of skipping");
+        }
+        Check.True(!DockerRuntime.IsRequired(name => name switch { "REQUIRE_DOCKER" => "0", "CI" => "true", _ => null }), "REQUIRE_DOCKER=0 skips on CI too");
+        Check.True(!DockerRuntime.IsRequired(name => name == "CI" ? "false" : null), "CI=false is no CI agent");
+        Check.Equal(42, DockerRuntime.Build(() => 42, reason => skipped = reason, _ => null));
+    }
+
+    {{{cs.attrs.test}}}
+    public void PortsStayOnLoopbackUnlessTheEngineIsOnAnotherMachine()
+    {
+        Check.True(!DockerRuntime.IsRemote(new Uri("npipe://./pipe/docker_engine"), null), "Docker Desktop on Windows");
+        Check.True(!DockerRuntime.IsRemote(new Uri("unix:///var/run/docker.sock"), ""), "a local socket");
+        Check.True(!DockerRuntime.IsRemote(new Uri("tcp://127.0.0.1:2375"), null), "tcp on this machine");
+        Check.True(!DockerRuntime.IsRemote(new Uri("tcp://localhost:2375"), null), "tcp on localhost");
+        Check.True(!DockerRuntime.IsRemote(new Uri("tcp://[::1]:2375"), null), "tcp on ::1");
+        Check.True(!DockerRuntime.IsRemote(null, null), "no engine");
+        Check.True(DockerRuntime.IsRemote(new Uri("tcp://docker.example:2376"), null), "tcp to another host");
+        Check.True(DockerRuntime.IsRemote(new Uri("https://10.0.0.5:2376"), null), "https to another host");
+        Check.True(DockerRuntime.IsRemote(new Uri("unix:///var/run/docker.sock"), "host.docker.internal"), "TESTCONTAINERS_HOST_OVERRIDE of another host");
+        Check.True(!DockerRuntime.IsRemote(new Uri("tcp://docker.example:2376"), "localhost"), "TESTCONTAINERS_HOST_OVERRIDE of this machine");
+    }
+{{#if has.testcontainers}}
+
+    {{{cs.attrs.test}}}
+    public void TheBindAddressIsLoopbackUnlessTheVariableNamesAnother()
+    {
+        Check.Equal(IPAddress.Loopback, DockerRuntime.BindAddress(_ => null));
+        Check.Equal(IPAddress.Loopback, DockerRuntime.BindAddress(_ => " "));
+        Check.Equal(IPAddress.Parse("10.0.0.5"), DockerRuntime.BindAddress(name => name == DockerRuntime.BindAddressVariable ? " 10.0.0.5 " : null));
+        Check.Throws<InvalidOperationException>(() => DockerRuntime.BindAddress(_ => "docker.example"));
+        DockerRuntime.EnsureReachable("127.0.0.1", _ => null);
+        DockerRuntime.EnsureReachable("localhost", _ => null);
+        DockerRuntime.EnsureReachable("docker.example", _ => "0.0.0.0");
+        var error = Check.Throws<InvalidOperationException>(() => DockerRuntime.EnsureReachable("docker.example", _ => null));
+        Check.True(error.Message.Contains(DockerRuntime.BindAddressVariable, StringComparison.Ordinal), error.Message);
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task ASharedContainerWithoutAnEngineSkipsOrFailsLikeABuiltOne()
+    {
+        Func<Task<int>> noEngine = () => Task.FromException<int>(new DockerUnavailableException("Docker is not running."));
+        string? skipped = null;
+        await Check.ThrowsAsync<DockerUnavailableException>(() => DockerRuntime.StartAsync(noEngine, reason => skipped = reason, _ => null));
+        Check.True(skipped?.StartsWith("No Docker engine (Docker is not running", StringComparison.Ordinal) == true, skipped ?? "not skipped");
+        skipped = null;
+        await Check.ThrowsAsync<DockerUnavailableException>(() => DockerRuntime.StartAsync(noEngine, reason => skipped = reason, name => name == "CI" ? "true" : null));
+        Check.True(skipped is null, "CI fails instead of skipping");
+    }
+{{/if}}
+
+    {{{cs.attrs.test}}}
+    public async Task TheDeadlineOfADockerTestEndsWithTheTest()
+    {
+        using var test = new CancellationTokenSource();
+        using var deadline = DockerRuntime.Deadline(test.Token);
+        Check.True(!deadline.IsCancellationRequested, "a new deadline is open");
+        await test.CancelAsync();
+        Check.True(deadline.IsCancellationRequested, "the test's token cancels the deadline");
+    }
+}
+{{/if}}

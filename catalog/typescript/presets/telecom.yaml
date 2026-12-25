@@ -21,7 +21,7 @@ notes:
       Network elements expose SNMP and, increasingly, gNMI/NETCONF; the net-snmp option includes an in-process agent so
       tests run without equipment.
     uk: >-
-      Мережеві елементи надають SNMP і дедалі частіше gNMI/NETCONF; опція net-snmp містить вбудований агент, тож тести
+      Мережеві елементи надають SNMP і дедалі частіше gNMI/NETCONF; варіант net-snmp містить вбудований агент, тож тести
       працюють без обладнання.
 recommends:
   - option: grpc-js
@@ -40,6 +40,13 @@ recommends:
     reason:
       en: Network equipment is monitored and configured over SNMP.
       uk: Мережеве обладнання моніториться й налаштовується через SNMP.
+  - option: k6
+    reason:
+      en: Provisioning and charging must keep up with subscriber peaks.
+      uk: Провізіонінг і тарифікація мають витримувати піки абонентів.
+    unlessSelected:
+      - gatling-js
+      - artillery
   - option: playwright-request
     reason:
       en: BSS and TM Forum Open APIs are REST.

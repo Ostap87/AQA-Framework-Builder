@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { Language } from '@fb/engine';
 import { fsTemplateSource, loadCatalogFromDir } from '@fb/cli';
-import { bundledCatalog, bundledCatalogFor, bundledCatalogs } from '../src/data/catalog-bundle.ts';
-import { bundledLanguages, bundledTemplates, bundledTemplatesFor } from '../src/data/template-bundle.ts';
+import { bundledCatalog, bundledCatalogFor, bundledCatalogs } from './bundled-catalogs.ts';
+import { bundledTemplates, bundledTemplatesFor } from '../src/data/template-bundle.ts';
 
 // Plan 9i (integration review I-4, R-P643): loading every catalog and template tree from disk took longer than the
 // 5 s default under a full parallel run.
@@ -68,13 +68,5 @@ describe('bundled templates', () => {
     }
     expect(bundledTemplatesFor('java')).toBe(bundledTemplates);
     expect(bundledTemplatesFor('typescript').list('core')).toContain('core/.env.{{env}}.hbs');
-  });
-
-  it('pairs each bundled catalog with its templates, in the catalog order', () => {
-    expect([...bundledLanguages.keys()]).toEqual(EXPECTED_LANGUAGES);
-    for (const [language, bundle] of bundledLanguages) {
-      expect(bundle.catalog).toBe(bundledCatalogFor(language));
-      expect(bundle.templates).toBe(bundledTemplatesFor(language));
-    }
   });
 });

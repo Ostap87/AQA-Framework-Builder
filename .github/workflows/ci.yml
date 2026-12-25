@@ -1,15 +1,28 @@
 name: ci
 
+# Z3-9: a push runs CI only on main. A commit of a pull request runs once, by `pull_request` (a bare `push:` ran it a
+# second time); a branch without a pull request runs by hand (workflow_dispatch). GitHub starts no `pull_request` run
+# while the pull request conflicts with its base: resolve the conflict, or run the workflow by hand on the branch.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# One run per pull request: a new commit cancels the run of the commit before it (Z3-9). A run on main and a manual
+# run get a group of their own (the run id), so GitHub neither cancels them nor drops one that waits behind another.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   unit:
     runs-on: ubuntu-latest
+    # About 2 min in Dec 2026.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -22,9 +35,26 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+      # Z3-10: this check was a step of the harness job; here it also runs when the plan job selects no combo (the ZIP
+      # code does not show in the generated directories the plan compares).
+      - name: Check that the ZIP keeps mvnw and gradlew executable and mvnw.cmd and gradlew.bat in CRLF
+        run: |
+          node packages/cli/src/main.ts generate --selection harness/combos/defaults-multi.json --out zipcheck --zip
+          node packages/cli/src/main.ts generate --selection harness/combos/gradle-defaults-multi.json --out zipcheck-gradle --zip
+          cd zipcheck
+          unzip -q defaults-multi.zip
+          test -x defaults-multi/mvnw
+          grep -c $'\r' defaults-multi/mvnw.cmd
+          cd ../zipcheck-gradle
+          unzip -q gradle-defaults-multi.zip
+          test -x gradle-defaults-multi/gradlew
+          grep -c $'\r' gradle-defaults-multi/gradlew.bat
+
   # Builds the wizard with the GitHub Pages base path and runs the Playwright E2E, axe and privacy checks.
   app:
     runs-on: ubuntu-latest
+    # 3 to 7 min in Dec 2026.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -47,6 +77,39 @@ jobs:
             packages/app/test-results
           if-no-files-found: ignore
 
+  # Z3-10: decides which harness combos this run needs (harness/plan-combos.mjs has the rules). Not a pull request into
+  # the default branch: every combo. A pull request: its merge commit is compared with the base commit it was merged
+  # with (the first parent, generated in a worktree with its own `npm ci`); the script answers "every combo" whenever
+  # it cannot judge a change by the generated output, and fails only when the head does not generate a combo.
+  plan:
+    runs-on: ubuntu-latest
+    # Generating both commits (436 combos each, Dec 2026) took 15 to 20 min in a container on a fully loaded PC; not yet
+    # measured on a GitHub runner. A plan that runs out of time fails `ci-ok`; it never passes for a skipped harness.
+    timeout-minutes: 45
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      combos: ${{ steps.plan.outputs.combos }}
+      count: ${{ steps.plan.outputs.count }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      # The merge commit of a pull request and both its parents.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # Only a pull request installs and generates anything; without an install there is no npm cache to save.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: ${{ github.event_name == 'pull_request' && 'npm' || '' }}
+
+      - if: github.event_name == 'pull_request'
+        run: npm ci
+
+      - name: Plan the harness combos
+        id: plan
+        run: node harness/plan-combos.mjs
+
   # Generates a project per harness/combos/*.json and runs its smoke suite with the Maven Wrapper (the Gradle Wrapper
   # for the gradle-* combos; npm and Playwright Test with the runner's Node.js for the ts-* combos, plan 7a; uv and pytest
   # for the py-* combos, plan 9a; the .NET SDK, NUnit and Playwright for .NET for the cs-* combos, plan 10a).
@@ -59,30 +122,16 @@ jobs:
   # (HARNESS_COMBO_TIMEOUT_MINUTES; the longest combo takes about 5 min).
   # Plan 10a (section 8.4): the C# combos add about 0.6-1.2 min each, so both platforms run in three shards; the ten C#
   # combos of plan 10b (runners, multi, Selenium, CI) add about 10-15 min, spread over the same three shards.
+  # Z3-10: the combos and the shards come from the plan job. A push to main and a manual run get every combo in three
+  # shards per operating system, as before; a pull request gets the combos it affects (one shard per 30 combos), every
+  # combo when the plan cannot tell, and none when it changes only documentation, the wizard or package tests.
   harness:
+    needs: plan
+    if: needs.plan.outputs.mode == 'all' || needs.plan.outputs.mode == 'some'
     name: harness (${{ matrix.os }}, ${{ matrix.shard }})
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            shard: 1/3
-            shard-id: 1-of-3
-          - os: ubuntu-latest
-            shard: 2/3
-            shard-id: 2-of-3
-          - os: ubuntu-latest
-            shard: 3/3
-            shard-id: 3-of-3
-          - os: windows-latest
-            shard: 1/3
-            shard-id: 1-of-3
-          - os: windows-latest
-            shard: 2/3
-            shard-id: 2-of-3
-          - os: windows-latest
-            shard: 3/3
-            shard-id: 3-of-3
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 240
     steps:
@@ -217,20 +266,6 @@ jobs:
           path: ${{ runner.temp }}/cs-ms-playwright
           key: cs-pw-${{ runner.os }}-${{ steps.cs-playwright.outputs.version }}-${{ matrix.shard-id }}
 
-      - name: Check that the ZIP keeps mvnw and gradlew executable and mvnw.cmd and gradlew.bat in CRLF
-        if: runner.os == 'Linux'
-        run: |
-          node packages/cli/src/main.ts generate --selection harness/combos/defaults-multi.json --out zipcheck --zip
-          node packages/cli/src/main.ts generate --selection harness/combos/gradle-defaults-multi.json --out zipcheck-gradle --zip
-          cd zipcheck
-          unzip -q defaults-multi.zip
-          test -x defaults-multi/mvnw
-          grep -c $'\r' defaults-multi/mvnw.cmd
-          cd ../zipcheck-gradle
-          unzip -q gradle-defaults-multi.zip
-          test -x gradle-defaults-multi/gradlew
-          grep -c $'\r' gradle-defaults-multi/gradlew.bat
-
       # Playwright for Java downloads browsers on the first run but not the Linux libraries they need.
       # The npm package of the catalog's Playwright minor version installs them; npx runs it without
       # adding a dependency to this repository.
@@ -274,8 +309,11 @@ jobs:
           PW_CHANNEL: ${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}
           # C# combos download Firefox and WebKit (plan 10a) into the cached folder restored above.
           HARNESS_PLAYWRIGHT_BROWSERS: ${{ runner.temp }}/cs-ms-playwright
-          # The part of the combos this job runs (R-P642, R-P671; plan 10a: three shards): 1/3 to 3/3 on Ubuntu and on Windows.
+          # The part of the combos this job runs (R-P642, R-P671; plan 10a): 1/3 to 3/3 of a full run on Ubuntu and on
+          # Windows; a partial run (Z3-10) has one to three shards.
           HARNESS_SHARD: ${{ matrix.shard }}
+          # The combos the plan job selected (Z3-10); empty for a full run: every combo.
+          HARNESS_COMBOS: ${{ needs.plan.outputs.combos }}
           # Minutes per combo before its processes are killed and it FAILs (R-P671): 4x the longest combo, with headroom
           # for a cold Maven, Gradle or uv cache; a hang then costs 20 min of the job, not 30.
           HARNESS_COMBO_TIMEOUT_MINUTES: '20'
@@ -314,3 +352,34 @@ jobs:
           # harness/.out is a hidden directory, which upload-artifact skips by default.
           include-hidden-files: true
           if-no-files-found: ignore
+
+  # Z3-10: the one check to require in the branch protection of main. It runs always and passes only when plan, unit
+  # and app succeeded and the harness did what the plan said: succeeded for "all" and "some", was skipped for "none".
+  # A skipped job counts as passed for GitHub, so the harness jobs themselves must not be required checks.
+  ci-ok:
+    needs: [plan, unit, app, harness]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the results of the other jobs
+        shell: bash
+        env:
+          PLAN: ${{ needs.plan.result }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          UNIT: ${{ needs.unit.result }}
+          APP: ${{ needs.app.result }}
+          HARNESS: ${{ needs.harness.result }}
+        run: |
+          echo "plan: $PLAN (mode: ${MODE:-none given}), unit: $UNIT, app: $APP, harness: $HARNESS"
+          if [ "$PLAN" != success ] || [ "$UNIT" != success ] || [ "$APP" != success ]; then
+            echo "::error::plan, unit and app must succeed"
+            exit 1
+          fi
+          case "$MODE/$HARNESS" in
+            all/success | some/success | none/skipped) ;;
+            *)
+              echo "::error::the harness result \"$HARNESS\" does not fit the plan \"$MODE\""
+              exit 1
+              ;;
+          esac

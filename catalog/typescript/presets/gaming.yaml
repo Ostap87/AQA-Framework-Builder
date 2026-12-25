@@ -16,7 +16,7 @@ notes:
       offered: AltTester for Unity, GameDriver (commercial) or the Unreal Engine automation tools (C++). Run them as a
       separate suite.
     uk: >-
-      Цей пресет тестує бекенд і сервіси гри. Інтерфейс ігрового клієнта потребує інструментів для конкретного рушія,
+      Ця галузь охоплює тестування бекенду й сервісів гри. Інтерфейс ігрового клієнта потребує інструментів для конкретного рушія,
       які не пропонуються: AltTester для Unity, GameDriver (комерційний) або інструменти автоматизації Unreal Engine
       (C++). Запускайте їх окремим набором.
   - en: >-
@@ -52,6 +52,13 @@ recommends:
     reason:
       en: Compact binary messages for game state and events.
       uk: Компактні бінарні повідомлення для стану гри й подій.
+  - option: k6
+    reason:
+      en: Launch days, events and matchmaking bring sudden load.
+      uk: Дні запуску, івенти й підбір гравців дають раптове навантаження.
+    unlessSelected:
+      - gatling-js
+      - artillery
   - option: kafka
     reason:
       en: Game events, telemetry and leaderboards flow through Kafka.

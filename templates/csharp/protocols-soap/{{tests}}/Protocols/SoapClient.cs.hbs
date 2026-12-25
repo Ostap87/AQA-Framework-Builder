@@ -1,0 +1,66 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Xml.Linq;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>
+/// Calls SOAP 1.1 operations: wraps the body element in an envelope, posts it with the <c>SOAPAction</c> header and
+/// returns the first element of the response body; a SOAP fault becomes a <see cref="SoapFaultException"/>.
+/// </summary>
+public sealed class SoapClient(HttpClient http, Uri endpoint)
+{
+    public static readonly XNamespace Envelope = "http://schemas.xmlsoap.org/soap/envelope/";
+
+    public async Task<XElement> CallAsync(string action, XElement body, CancellationToken cancellationToken = default)
+    {
+        var envelope = new XDocument(new XElement(Envelope + "Envelope",
+            new XAttribute(XNamespace.Xmlns + "soap", Envelope),
+            new XElement(Envelope + "Body", body)));
+        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+        {
+            Content = new StringContent(envelope.ToString(SaveOptions.DisableFormatting), Encoding.UTF8, "text/xml"),
+        };
+        request.Headers.Add("SOAPAction", $"\"{action}\"");
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/xml"));
+
+        using var response = await http.SendAsync(request, cancellationToken);
+        var answer = XDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var content = answer.Root?.Element(Envelope + "Body")?.Elements().FirstOrDefault()
+            ?? throw new InvalidOperationException($"The SOAP response (HTTP {(int)response.StatusCode}) has no body.");
+        if (content.Name == Envelope + "Fault")
+        {
+            throw new SoapFaultException((string?)content.Element("faultcode") ?? "", (string?)content.Element("faultstring") ?? "");
+        }
+
+        response.EnsureSuccessStatusCode();
+        return content;
+    }
+}
+
+/// <summary>A SOAP fault returned by the service.</summary>
+public sealed class SoapFaultException : Exception
+{
+    public SoapFaultException()
+    {
+    }
+
+    public SoapFaultException(string message)
+        : base(message)
+    {
+    }
+
+    public SoapFaultException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+
+    public SoapFaultException(string faultCode, string faultString)
+        : base($"{faultCode}: {faultString}")
+    {
+        FaultCode = faultCode;
+    }
+
+    /// <summary>The <c>faultcode</c> of the fault, such as <c>soap:Client</c>.</summary>
+    public string FaultCode { get; } = "";
+}

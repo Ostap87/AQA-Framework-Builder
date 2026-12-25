@@ -21,9 +21,11 @@
 //   interrupted, so each has a limit of its own (5 min, then killed: the combo FAILs) and none starts once the combo is
 //   out of time (R-P667).
 // - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given,
-//   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. CI splits the Ubuntu and the
-//   Windows job in two this way (R-P671). A shard with no combo prints a note and exits 0, or FAILs (exit code 1)
+//   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. A full CI run splits the Ubuntu
+//   and the Windows job in three this way (R-P671, Z3-10). A shard with no combo prints a note and exits 0, or FAILs (exit code 1)
 //   with HARNESS_REQUIRE_ALL=1; an empty combo list always FAILs (R-P668).
+// - Combo list (Z3-10): the names given as arguments; without arguments the names in HARNESS_COMBOS (separated by
+//   whitespace; unset or empty: every combo). An unknown name FAILs either way.
 // - An invalid HARNESS_COMBO_TIMEOUT_MINUTES or HARNESS_SHARD stops the harness before it runs anything, with a one-line
 //   error and exit code 2 (R-P662).
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
@@ -195,22 +197,20 @@
 //   (pwsh; into HARNESS_PLAYWRIGHT_BROWSERS when set), only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1; a
 //   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
 //   HARNESS_DOCKER=1 the compose file and the image are checked as for TypeScript combos. `expect` keys: smokeTestsMin/Max,
-//   fullTestsMin/Max, fullRunExceedsSmoke, container.
+//   fullTestsMin/Max, fullRunExceedsSmoke, container, docker.
 //   Plan 10b: the smoke filter is TestCategory=Smoke with MSTest; with `multi` the licence audit covers every test project,
 //   the runs of the solution count the tests of all of them and their allure-results together, and the browser runs use the
 //   test project that has `playwright.ps1`. Selenium combos run with BROWSER (DriverFactory) from PW_CHANNEL (msedge: edge,
 //   else chrome) unless BROWSER is set; their Firefox smoke run (BROWSER=firefox, Selenium Manager downloads the browser
 //   when it is missing) follows the download rule above.
-//   Plan 10d: `docker` must be set exactly when the db step has Testcontainers (its tests are explicit, in the Docker
-//   category, out of the smoke and the full run: the full run filters Category!=Docker, TestCategory!=Docker with MSTest,
-//   csharpFullFilter, because the JUnit logger reports xUnit v3's unrun explicit tests as executed). An unfiltered run
-//   without the Docker opt-in follows (plain `dotnet test`): it must pass with the full run's tests (with xUnit v3 plus
-//   the unrun explicit Docker tests the logger lists, csharpUnfilteredRunProblem). With HARNESS_DOCKER=1 docker events must
-//   then list no Testcontainers container created since the smoke run (the window in the Docker daemon's clock from
-//   docker info, R-C270), and a further run filtered to the Docker category
-//   (per runner, csharpDockerRun: xUnit v3 adds xUnit.Explicit=on, MSTest RUN_DOCKER_TESTS=1) must pass and execute
-//   exactly `dockerTests` tests (0 without examples); without HARNESS_DOCKER it prints that the docker run was skipped.
-//   `expect` keys: docker, dockerTests (required with docker).
+//   Plan 10h: Directory.Build.props leaves the Docker and Cloud categories out of a run without filter, so the smoke and full
+//   runs never start a container or reach a paid service. `docker` must be set exactly when it leaves Docker out; with
+//   HARNESS_DOCKER=1 a further run (filter Category=Docker, TestCategory with MSTest, REQUIRE_DOCKER=1) must pass and execute
+//   exactly `dockerTests` tests when `expect` has it, else at least one; without HARNESS_DOCKER it prints that the docker run
+//   was skipped. The Cloud tests never run in the harness.
+//   Plan 10d: with Testcontainers in the db step the full run names the filter of the generated CI (csharpFullFilter), and an
+//   unfiltered run (plain `dotnet test`) must pass with the full run's tests; with HARNESS_DOCKER=1 docker events must then
+//   list no Testcontainers container created since the smoke run (in the clock of the Docker daemon, R-C270).
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -219,7 +219,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
-  csharpBrowserRuns, csharpExecutedTests, csharpDockerRun, csharpExpectProblems, csharpFullFilter, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpFullFilter, csharpGatedCategories, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   DOCKER_SYSTEM_TIME_ARGS, dockerSystemSeconds, testcontainersCreatedArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
@@ -239,7 +239,7 @@ import {
   withPythonPackageManager,
 } from './python-combo.mjs';
 import { assetsPackagesFolder, auditAssets } from './nuget-licence-audit.mjs';
-import { nothingToRun, parseShard, shardCombos } from './shard.mjs';
+import { combosFromEnv, nothingToRun, parseShard, shardCombos } from './shard.mjs';
 import { comboTimeoutMinutes, createComboGuard, currentGuard, probeSync, withTimeLimit } from './time-limit.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -1552,6 +1552,12 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   // browser of the browsers step is; the other browsers get runs of their own below.
   const mainSettings = playwright ? ['Playwright.BrowserName=chromium'] : [];
   const testcontainers = (selection.choices?.db ?? []).includes('testcontainers');
+  // Plan 10h: the Docker and Cloud tests stay out of the runs without filter (Directory.Build.props); the Docker ones run
+  // last.
+  const gated = csharpGatedCategories(readFileSync(join(projectDir, 'Directory.Build.props'), 'utf8'));
+  if (Boolean(expect?.docker) !== gated.includes('Docker')) {
+    return fail(`expect.docker must be set exactly when Directory.Build.props leaves Docker tests out (gated: ${gated.join(', ') || 'none'})`);
+  }
   // The Docker daemon's clock in Unix seconds (R-C270): docker events counts in it, and Docker Desktop's VM clock can lag
   // the host's by minutes (a host-clock `--until` then kept docker events waiting past the probe's time limit).
   const daemonSeconds = () => {
@@ -1570,7 +1576,7 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   const allure = (selection.choices?.reports ?? []).includes('allure');
   const allureDirs = testDirs.map((dir) => join(projectDir, dir, 'bin', 'Debug', tfm, 'allure-results'));
   for (const dir of allureDirs) rmSync(dir, { recursive: true, force: true });
-  const full = await countedRun('full', { filter: csharpFullFilter(selection.choices), settings: mainSettings });
+  const full = await countedRun('full', { filter: csharpFullFilter(selection.choices, gated), settings: mainSettings });
   if (full.failed) return full.failed;
   counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
   const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
@@ -1613,17 +1619,13 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       counts.push(`${downloads.join(', ')} runs skipped`);
     }
   }
-  if (Boolean(expect?.docker) !== testcontainers) {
-    return fail(`expect.docker must be set exactly when the db step has Testcontainers (testcontainers: ${testcontainers ? 'yes' : 'no'})`);
-  }
   if (testcontainers) {
-    // The plain `dotnet test` of a machine without Docker: no filter and no Docker opt-in (10d-int expert). It must pass
-    // with the full run's tests and start no container: without a Docker daemon a start fails the run; with one (HARNESS_DOCKER)
-    // docker events must list no Testcontainers container created since the smoke run.
-    const { RUN_DOCKER_TESTS: _optIn, ...withoutOptIn } = env;
-    const unfiltered = await countedRun('unfiltered', { settings: mainSettings, runEnv: withoutOptIn });
+    // A plain `dotnet test` (10d-int expert): it must pass with the full run's tests and start no container. Without a
+    // Docker daemon a start skips or fails its test; with one (HARNESS_DOCKER) docker events must list no Testcontainers
+    // container created since the smoke run.
+    const unfiltered = await countedRun('unfiltered', { settings: mainSettings });
     if (unfiltered.failed) return unfiltered.failed;
-    const unfilteredProblem = csharpUnfilteredRunProblem(selection.choices, { executed: unfiltered.executed, full: full.executed, dockerTests: expect.dockerTests });
+    const unfilteredProblem = csharpUnfilteredRunProblem({ executed: unfiltered.executed, full: full.executed });
     if (unfilteredProblem) return fail(unfilteredProblem);
     counts.push(`unfiltered: ${unfiltered.executed} tests`);
     if (RUN_DOCKER) {
@@ -1636,12 +1638,20 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       if (created.status !== 0) return fail(`docker events failed (exit code ${created.status})`);
       const ids = (created.stdout ?? '').split(/\s+/).filter(Boolean);
       if (ids.length > 0) return fail(`the smoke, full and unfiltered runs started ${ids.length} Testcontainers containers (${ids.join(', ')})`);
-      counts.push('no container without the opt-in');
-      const dockerRun = csharpDockerRun(selection.choices);
-      const docker = await countedRun('docker', { filter: dockerRun.filter, settings: dockerRun.settings, runEnv: { ...env, ...dockerRun.env } });
+      counts.push('no container without the Docker filter');
+    }
+  }
+  if (expect?.docker) {
+    if (RUN_DOCKER) {
+      const docker = await countedRun('docker', {
+        filter: csharpCategoryFilter(selection.choices, 'Docker'), settings: mainSettings, runEnv: { ...env, REQUIRE_DOCKER: '1' },
+      });
       if (docker.failed) return docker.failed;
+      if (expect.dockerTests === undefined && docker.executed === 0) return fail('the docker run executed no test');
+      if (expect.dockerTests !== undefined && docker.executed !== expect.dockerTests) {
+        return fail(`the docker run executed ${docker.executed} tests, expected exactly ${expect.dockerTests}`);
+      }
       counts.push(`docker: ${docker.executed} tests`);
-      if (docker.executed !== expect.dockerTests) return fail(`the docker run executed ${docker.executed} tests, expected exactly ${expect.dockerTests}`);
     } else {
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');
@@ -1704,7 +1714,9 @@ async function main() {
     return 2;
   }
   const available = allCombos();
-  const requested = process.argv.slice(2);
+  // Z3-10: without names on the command line, HARNESS_COMBOS (names separated by whitespace) is the list: the plan job
+  // of ci.yml passes the affected combos this way, past the command-line limit of cmd.exe behind `npm run`.
+  const requested = process.argv.length > 2 ? process.argv.slice(2) : combosFromEnv(process.env.HARNESS_COMBOS);
   const unknown = requested.filter((n) => !available.includes(n));
   if (unknown.length > 0) {
     console.error(`Unknown combo(s): ${unknown.join(', ')}. Available: ${available.join(', ')}`);

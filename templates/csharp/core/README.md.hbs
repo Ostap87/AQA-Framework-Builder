@@ -38,7 +38,8 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 - Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
 - Optional: opt out of telemetry. The .NET SDK and the test adapter (through `Microsoft.Testing.Extensions.Telemetry`,
   which brings `Microsoft.ApplicationInsights`) send anonymous usage data; set `DOTNET_CLI_TELEMETRY_OPTOUT=1` and
-  `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` to turn it off{{#if has.githubActions}} (`.github/workflows/tests.yml` sets both){{/if}}.
+  `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` to turn it off{{#if has.githubActions}} (`.github/workflows/tests.yml` sets both){{/if}}.{{#if has.pact}}
+  The usage statistics of Pact are already off: `.runsettings` sets `PACT_DO_NOT_TRACK=true` for `dotnet test`.{{/if}}
 
 ## Quick start
 
@@ -67,7 +68,7 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | Command | What it does |
 | --- | --- |
 | `dotnet build` | restores the packages and builds the solution |
-| `dotnet test` | runs every test{{#if has.testcontainers}} but the Docker tests (below){{/if}} |
+| `dotnet test` | runs every test{{#if (or cs.dockerTests cs.cloudTests)}} except the {{#if (and cs.dockerTests cs.cloudTests)}}categories{{else}}category{{/if}} {{#if cs.dockerTests}}`Docker`{{/if}}{{#if (and cs.dockerTests cs.cloudTests)}} and {{/if}}{{#if cs.cloudTests}}`Cloud`{{/if}}: run them with `dotnet test --filter {{cs.attrs.category}}={{#if cs.dockerTests}}Docker{{else}}Cloud{{/if}}`{{#if (and cs.dockerTests cs.cloudTests)}} or `--filter {{cs.attrs.category}}=Cloud`{{/if}} (see "Docker and cloud tests"){{/if}} |
 | `dotnet test --filter {{cs.attrs.smokeFilter}}` | runs the smoke tests (`{{{cs.attrs.smoke}}}`) |
 | `dotnet test --filter "FullyQualifiedName~Login"` | runs the tests whose name contains `Login` |
 {{#if cs.playwrightWeb}}
@@ -78,9 +79,6 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 {{#if cs.selenium}}
 | `BROWSER=firefox dotnet test` | runs the web tests in another installed browser (`chrome`, `edge`, `firefox`; default `{{cs.browsers.first.id}}`) |
 | `HEADLESS=false dotnet test` | shows the browser (the web tests run headless by default) |
-{{/if}}
-{{#if has.testcontainers}}
-| `{{{cs.db.dockerRun}}}` | runs the database tests in Docker containers ({{#if cs.mstest}}ignored without `RUN_DOCKER_TESTS=1`{{else}}explicit: only this filter selects them{{/if}}) |
 {{/if}}
 {{#if has.dotnetFormat}}
 | `dotnet format` | formats the code and applies the analyzer fixes (`.editorconfig`); CI runs `dotnet format --verify-no-changes` |
@@ -167,10 +165,10 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.serilog}}, logging{{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.serilog}}, logging{{/if}}
 {{else}}
-{{#if has.serilog}}
-  Support/                      logging
+{{#if (or has.serilog has.polly)}}
+  Support/                      {{#if has.polly}}Eventually (waiting){{#if has.serilog}}, {{/if}}{{/if}}{{#if has.serilog}}logging{{/if}}
 {{/if}}
 {{/if}}
 {{#if has.web}}
@@ -179,8 +177,17 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   Steps/                        business steps over the pages
 {{/if}}
 {{/if}}
-{{#if has.api}}
-  Api/                          API clients (service objects)
+{{#if (or has.restsharp has.httpclient has.refit has.newtonsoftJson has.njsonschema (and project.includeExamples (or has.pact has.playwrightApi)))}}
+  Api/                          API clients (service objects){{#if (or has.httpclient has.refit)}}, ApiServices (IHttpClientFactory){{/if}}{{#if has.newtonsoftJson}}, JsonNet{{/if}}{{#if has.njsonschema}}, SchemaValidator{{/if}}{{#if (and has.pact project.includeExamples)}}, the Pact contract{{/if}}
+{{/if}}
+{{#if (or has.graphql has.soap has.websocket has.avro has.kafka has.rabbitmq has.streamingManifests has.fhir (and has.grpc project.includeExamples))}}
+  Protocols/                    protocol clients and helpers{{#if (and has.protocols project.includeExamples)}} (and the stub servers of the examples){{/if}}
+{{/if}}
+{{#if (or has.grpc has.protobuf)}}
+  Protos/                       Protocol Buffers definitions, compiled by Grpc.Tools
+{{/if}}
+{{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
+  Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
 {{/if}}
 {{#if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
@@ -218,10 +225,10 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.serilog}}, logging{{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.serilog}}, logging{{/if}}
 {{else}}
-{{#if has.serilog}}
-  Support/                      logging
+{{#if (or has.serilog has.polly)}}
+  Support/                      {{#if has.polly}}Eventually (waiting){{#if has.serilog}}, {{/if}}{{/if}}{{#if has.serilog}}logging{{/if}}
 {{/if}}
 {{/if}}
 {{#if has.web}}
@@ -230,8 +237,17 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   Steps/                        business steps over the pages
 {{/if}}
 {{/if}}
-{{#if has.api}}
-  Api/                          API clients (service objects)
+{{#if (or has.restsharp has.httpclient has.refit has.newtonsoftJson has.njsonschema (and project.includeExamples (or has.pact has.playwrightApi)))}}
+  Api/                          API clients (service objects){{#if (or has.httpclient has.refit)}}, ApiServices (IHttpClientFactory){{/if}}{{#if has.newtonsoftJson}}, JsonNet{{/if}}{{#if has.njsonschema}}, SchemaValidator{{/if}}{{#if (and has.pact project.includeExamples)}}, the Pact contract{{/if}}
+{{/if}}
+{{#if (or has.graphql has.soap has.websocket has.avro has.kafka has.rabbitmq has.streamingManifests has.fhir (and has.grpc project.includeExamples))}}
+  Protocols/                    protocol clients and helpers{{#if (and has.protocols project.includeExamples)}} (and the stub servers of the examples){{/if}}
+{{/if}}
+{{#if (or has.grpc has.protobuf)}}
+  Protos/                       Protocol Buffers definitions, compiled by Grpc.Tools
+{{/if}}
+{{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
+  Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
 {{/if}}
 {{#if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
@@ -315,7 +331,7 @@ test assembly (`allureConfig.json`). Show the report with the Allure command lin
 
 `Support/Logging.cs` gives Microsoft.Extensions.Logging loggers written by Serilog to the console and to
 `logs/tests-<date>.log` next to the test assembly: `private static readonly ILogger Log = Logging.For<MyClass>();`.
-{{#if project.includeExamples}}
+{{#if (and project.includeExamples cs.testRun)}}
 The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, generated at compile time).
 {{/if}}
 {{/if}}
@@ -386,19 +402,8 @@ cancelled test, but it has a 30-second timeout of its own.
 
 With Testcontainers the server tests use a throwaway Docker container per database instead of the settings, started on
 first use and removed after the run.
-{{#if cs.mstest}}
-They are in the `Docker` category and ignored unless `RUN_DOCKER_TESTS` is `1` (`[DockerRun]`), so `dotnet test` and the smoke tests
-leave them out: run them with `{{{cs.db.dockerRun}}}` on a machine with Docker. In PowerShell set the variable for that
-one run only: `$env:RUN_DOCKER_TESTS = '1'; try { dotnet test --filter TestCategory=Docker } finally { Remove-Item Env:RUN_DOCKER_TESTS }`.
-{{else}}
-They are in the `Docker` category and explicit, so `dotnet test` and the smoke tests leave them out: run them with
-`{{{cs.db.dockerRun}}}` on a machine with Docker.
-{{/if}}
-{{#if cs.xunit}}
-The JUnit XML report (JunitXml.TestLogger) lists an explicit xUnit test that did not run as a plain test case, as if it
-had passed, so there the Docker tests seem to pass in every run; {{#if has.ci}}the CI leaves them out by name (`--filter {{cs.db.fullFilter}}`), and {{/if}}the
-TRX report and the console count them as not run.
-{{/if}}
+They are in the `Docker` category, so `dotnet test` and the smoke tests leave them out: run them with
+`{{{cs.db.dockerRun}}}` on a machine with Docker (see "Docker and cloud tests").
 The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about 1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}:
 
 | Database | Image (`Db/DbContainers.cs`) | Server license |
@@ -425,10 +430,97 @@ The environment variables of the containers:
 
 - `TESTCONTAINERS_BIND_ADDRESS`: the address the ports are published on (default `127.0.0.1`). With a remote Docker host
   (`DOCKER_HOST` on another machine) the tests cannot reach its loopback and fail with a hint: set an address of the
-  Docker host the tests reach; `0.0.0.0` opens the databases to the whole network of the Docker host.
+  Docker host the tests reach; `0.0.0.0` opens the databases to the whole network of the Docker host.{{#if cs.infraDockerTests}} The other
+  Docker tests publish their ports on this address too.{{/if}}
 - `TESTCONTAINERS_START_TIMEOUT_MINUTES`: how long a container may take to pull its image and start (default `10`);
   past it the tests that need it fail instead of hanging. Removing a container gets a minute, and Ryuk removes what is
   left when the run ends.
+{{/if}}
+{{/if}}
+{{#if (or has.httpclient has.refit has.newtonsoftJson has.njsonschema has.pact has.wiremock has.polly has.protocols)}}
+
+## API, protocols and resilience
+
+{{#if (or has.httpclient has.refit)}}
+- `Api/ApiServices.cs` builds the HTTP clients from one `IHttpClientFactory`, pointed at the application under test{{#if has.polly}}
+  and with the standard resilience handler (retries, timeouts, circuit breaker; only the idempotent GET, HEAD, PUT,
+  DELETE and OPTIONS requests are retried, never POST or PATCH, which could apply twice; a real API may still treat a
+  repeated PUT or DELETE differently, such as a 404 for the second DELETE, so for such an API keep the retries to the
+  safe methods with `options.Retry.DisableForUnsafeHttpMethods()`){{/if}}:
+  `ApiServices.CreateClient()`{{#if project.includeExamples}}{{#if has.httpclient}},
+  the typed client `ApiServices.Get<HttpUsersClient>()`{{/if}}{{#if has.refit}}, the Refit interface `ApiServices.Get<IUsersApi>()`{{/if}}{{/if}}.{{#if (and has.refit project.includeExamples)}}
+  Refit's generated client reads and writes JSON through `Api/UsersJsonContext.cs` (System.Text.Json source generator):
+  add every new body type there.{{/if}}
+{{/if}}
+{{#if has.newtonsoftJson}}
+- `Api/JsonNet.cs` (Newtonsoft.Json): the serializer settings of the tests, JSONPath queries (`JsonNet.Select`) and
+  JSON comparison that ignores the property order (`JsonNet.SameJson`).
+{{/if}}
+{{#if has.njsonschema}}
+- `Api/SchemaValidator.cs` (NJsonSchema) validates a JSON document against a schema of `Schemas/` and returns the errors.
+  Keep the schemas local: a `$ref` to a remote URL makes NJsonSchema download it while the tests run, so resolve it
+  only from a source you trust and only when you need it.
+{{/if}}
+{{#if has.pact}}
+- Pact (PactNet): {{#if project.includeExamples}}`Api/UsersContract.cs` is the consumer-driven contract of the users API; the
+  consumer test writes the pact file to `pacts/` of the test output, the provider test replays it against the application.{{else}}write a consumer test against `Pact.V4(...)`
+  and verify the provider with `PactVerifier`; the pact files are the contract.{{/if}}
+{{/if}}
+{{#if has.wiremock}}
+- WireMock.Net replaces a third-party service: `WireMockServer.Start("http://127.0.0.1:0")` listens on a free loopback
+  port (without a URL it listens on every network interface); stub the responses and check `server.LogEntries`.
+{{/if}}
+{{#if has.polly}}
+- `Support/Eventually.cs` (Polly) waits for an asynchronous outcome: `await Eventually.UntilAsync(() => condition, "what")`
+  probes until it holds and throws `TimeoutException` after the timeout (10 s by default); pass the test's cancellation
+  token as the last argument. Never `Thread.Sleep`.
+{{/if}}
+{{#if has.grpc}}
+- gRPC: `Protos/*.proto` is compiled by Grpc.Tools into the messages and the client (`UserService.UserServiceClient`);
+  call it through `GrpcChannel.ForAddress(...)`. An `http://` address is only for the local test server; a real service
+  is called through `https://` with its certificate validated.
+{{/if}}
+{{#if has.protobuf}}
+- Protocol Buffers: `Protos/*.proto` is compiled by Grpc.Tools into message classes (binary with `ToByteArray()`/`Parser`,
+  JSON with `JsonFormatter`/`JsonParser`).
+{{/if}}
+{{#if has.avro}}
+- Avro: `Protocols/AvroCodec.cs` encodes and decodes generic records with a schema from `Schemas/*.avsc`.
+{{/if}}
+{{#if has.kafka}}
+- Kafka (Confluent.Kafka): set `KAFKA_BOOTSTRAP_SERVERS` (such as `localhost:9092`) to run the tests that need a broker;
+  without it they are skipped. The generated settings hold no credentials. For a remote broker that needs them, set
+  `SecurityProtocol = SecurityProtocol.SaslSsl`, `SaslMechanism`, `SaslUsername` and `SaslPassword` in the producer and
+  consumer settings of `Protocols/KafkaSettings.cs` and in the `AdminClientConfig` of `Protocols/KafkaTopic.cs`, and read
+  the user and the password from environment variables only.
+{{/if}}
+{{#if has.rabbitmq}}
+- RabbitMQ (RabbitMQ.Client): set `RABBITMQ_URI` (such as `amqp://guest:guest@localhost:5672/`) to run the tests that need
+  a broker; without it they are skipped. The URI carries the password, so a broker on another host needs `amqps://`:
+  `amqp://` is refused there unless `RABBITMQ_ALLOW_PLAINTEXT=1` allows it for a test broker.
+{{/if}}
+{{#if has.graphql}}
+- GraphQL: `Protocols/GraphQlClient.cs` posts a query with variables and returns the `data` object and the `errors`.
+{{/if}}
+{{#if has.soap}}
+- SOAP: `Protocols/SoapClient.cs` sends a SOAP 1.1 envelope and turns a fault into `SoapFaultException`.
+{{/if}}
+{{#if has.websocket}}
+- WebSocket: `Protocols/TextWebSocket.cs` sends and receives text messages, each receive with a timeout.
+{{/if}}
+{{#if has.playwrightWebsocket}}
+- WebSocket in the browser: `Page.RouteWebSocketAsync(...)` mocks the server of a page and checks what the page sends.
+{{/if}}
+{{#if has.streamingManifests}}
+- Streaming: `Protocols/HlsPlaylist.cs` (HLS) and `Protocols/DashManifest.cs` (MPEG-DASH) parse the manifests, so a test
+  checks the variants, the segments and that every variant is reachable.
+{{/if}}
+{{#if has.fhir}}
+- FHIR R4 (Firely SDK): `Protocols/FhirJson.cs` for the JSON form, `FhirClient` for the REST API of a FHIR server.
+{{/if}}
+{{#if (and has.protocols project.includeExamples)}}
+
+The protocol examples run against in-process stub servers, so they need no external service; point them at yours.
 {{/if}}
 {{/if}}
 {{#if has.dotnetFormat}}
@@ -462,12 +554,240 @@ clone, run that command once. Without gitleaks on the PATH the hook warns and le
 `gitleaks git --redact --verbose .` scans the whole history{{#if has.ci}}, as the CI does{{/if}}. A finding that is no secret: add a
 `// gitleaks:allow` comment to its line or its fingerprint to `.gitleaksignore`.
 {{/if}}
-{{#if has.docker}}
+{{#if (or has.docker has.podman)}}
 
 ## Containers
 
-`Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `docker compose run --rm tests` runs the
+`Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` runs the
 smoke tests in it (the reports land in `./TestResults`). The demo application runs inside the container.
+{{#if has.playwrightServer}}
+`{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright` starts the Playwright server of the project on `127.0.0.1:3000` (see "Remote and cloud
+browsers"); `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` stops and removes it.
+{{/if}}
+{{#if has.podman}}
+
+Podman: `podman compose` needs a compose provider (podman-compose or Docker Compose). The tests that start containers
+with Testcontainers (`dotnet test --filter {{cs.attrs.category}}=Docker`) use the Podman socket: start it (`podman machine start` on
+Windows and macOS, `systemctl --user enable --now podman.socket` on Linux), point `DOCKER_HOST` at it (for example
+`unix://$XDG_RUNTIME_DIR/podman/podman.sock`) and set `TESTCONTAINERS_RYUK_DISABLED=true`: rootless Podman cannot run the
+cleanup container of Testcontainers.
+{{/if}}
+{{/if}}
+{{#if (or cs.dockerTests cs.cloudTests)}}
+
+## Docker and cloud tests
+
+`Directory.Build.props` leaves the tests of the categories {{#if cs.dockerTests}}`Docker` (they start containers){{/if}}{{#if (and cs.dockerTests cs.cloudTests)}} and {{/if}}{{#if cs.cloudTests}}`Cloud` (they need an
+account of a paid service){{/if}} out of a plain `dotnet test`; a `--filter` of the command line replaces that filter:
+
+| Command | What it runs |
+| --- | --- |
+{{#if cs.dockerTests}}
+| `dotnet test --filter {{cs.attrs.category}}=Docker` | the tests that start their servers with Testcontainers, each port published on `127.0.0.1` only |
+{{/if}}
+{{#if cs.cloudTests}}
+| `dotnet test --filter {{cs.attrs.category}}=Cloud` | the checks against the real services; they fail, naming the variables to set, while one is missing |
+{{/if}}
+{{#if cs.dockerTests}}
+
+A Docker test without a Docker engine is skipped on this machine and fails on a CI agent (`CI`, `TF_BUILD`,
+`JENKINS_URL`, `TEAMCITY_VERSION` or `GITLAB_CI` set) or with `REQUIRE_DOCKER=1`; `REQUIRE_DOCKER=0` skips there too.
+So a CI job that runs this category never passes with every test skipped; set `REQUIRE_DOCKER=1` on a CI agent that
+none of those variables marks. The smoke run of the CI leaves the category out{{#if has.githubActions}}: the optional `docker` job below runs it{{/if}}.
+{{#if cs.infraDockerTests}}
+A Docker test{{#if has.testcontainers}} of `Tests/Infra/`{{/if}} fails after 5 minutes (`DockerRuntime.TimeLimit`, the first pull of its image included) instead of
+hanging the run{{#if has.testcontainers}}; the database containers have a limit of their own (see "Databases"){{/if}}. The{{else}}
+A database container that does not start in time fails its tests instead of hanging the run (see "Databases").
+The{{/if}} "Run All" of an IDE (Visual Studio, Rider, VS Code) ignores the filter of
+`Directory.Build.props` and runs the `Docker`{{#if cs.cloudTests}} and `Cloud`{{/if}} tests too: without an engine{{#if cs.cloudTests}} or keys{{/if}} they are
+skipped or fail there, unlike in a plain `dotnet test`.
+
+- **Ryuk**: Testcontainers starts its cleanup container, Ryuk, next to the test containers; it removes them when the
+  test process ends, even after a crash. While the tests run, its port is published without authentication on every
+  interface of the engine: keep the firewall of this machine on. To turn it off on one machine, set
+  `TESTCONTAINERS_RYUK_DISABLED=true` or put `ryuk.disabled=true` in `~/.testcontainers.properties`; the tests still
+  remove their containers, and the ones a crash leaves behind go with
+  `docker rm -f $(docker ps -aq --filter label=org.testcontainers=true)`.
+- **Images**: the first run pulls them from Docker Hub{{#if has.keycloak}} (Keycloak from quay.io){{/if}}. Behind a mirror or a proxy
+  registry, set `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` (for example `registry.example.com/dockerhub/`): it goes before
+  every Docker Hub image.
+- **Ports**: every port of the test containers is published on `127.0.0.1` only. With an engine on another machine
+  (`DOCKER_HOST=tcp://…` of another host, or `TESTCONTAINERS_HOST_OVERRIDE`) {{#if cs.infraDockerTests}}the ports stay on its interfaces, or the
+  tests could not reach them: use such an engine in a trusted network only.{{#if has.testcontainers}} The database containers do not start there
+  until `TESTCONTAINERS_BIND_ADDRESS` names the address to publish on (see "Databases"); it then holds for every port.{{/if}}{{else}}the database containers do not
+  start until `TESTCONTAINERS_BIND_ADDRESS` names the address to publish on (see "Databases").{{/if}}
+- **Devcontainers**: in a devcontainer that uses the engine of the host (Docker outside of Docker, or the socket of the
+  host mounted into it) the test containers run next to the devcontainer, not in it, so `localhost` does not reach them.
+  Set `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` (`containerEnv` of `devcontainer.json`; on a Linux host also
+  `"runArgs": ["--add-host=host.docker.internal:host-gateway"]`){{#if has.testcontainers}} and `TESTCONTAINERS_BIND_ADDRESS` to an address of the
+  host the devcontainer reaches{{/if}}: the tests then reach the containers through the host{{#if cs.infraDockerTests}},
+  whose ports stay on its interfaces as with a remote engine{{/if}} (see "Ports").
+{{#if has.githubActions}}
+- **CI**: the `docker` job of `.github/workflows/tests.yml` runs `dotnet test --filter {{cs.attrs.category}}=Docker` with
+  `REQUIRE_DOCKER=1` nightly and on manual runs when the repository or organisation variable `RUN_DOCKER_TESTS` is
+  `true` (Settings > Secrets and variables > Actions > Variables).
+{{else if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.jenkins has.teamcity)}}
+- **CI**: the generated pipeline runs the smoke tests only. To run the Docker tests there, add a scheduled job on an
+  agent with a Docker engine that runs `dotnet test --filter {{cs.attrs.category}}=Docker` with `REQUIRE_DOCKER=1`.
+{{/if}}
+- **Engine**: Testcontainers takes the engine of `DOCKER_HOST` (`unix://…`, `npipe://…` or `tcp://host:2376` with
+  `DOCKER_TLS_VERIFY` and `DOCKER_CERT_PATH`), of `docker.host` in `~/.testcontainers.properties` or of the Docker context
+  (`DOCKER_CONTEXT`); when that one does not answer, it falls back to the local engine (the Docker Desktop pipe or
+  `/var/run/docker.sock`){{#if has.podman}} (Podman: see "Containers"){{/if}}. An engine on another machine is remote for the tests (see
+  "Ports").
+{{/if}}
+{{#if cs.cloudTests}}
+
+The paid services are optional: run their checks by hand or in a scheduled CI job with the keys in its secrets, never
+on pull requests (the CI runs the smoke tests, which leave `Cloud` out). Give the tests accounts and keys of their own
+with the least privileges, never personal or admin ones, and in CI prefer the short-lived credentials of OIDC
+federation (an AWS IAM role, an Azure workload identity) to stored keys.
+{{/if}}
+{{/if}}
+{{#if (or has.playwrightServer cs.cloudBrowsers)}}
+
+## Remote and cloud browsers
+
+{{#if cs.playwrightWeb}}
+The web tests{{#if cs.cloudBrowsers}} start their browsers in the cloud of `CLOUD_BROWSER`{{#if has.playwrightServer}}, else{{/if}}{{/if}}{{#if has.playwrightServer}} connect them to the
+Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they launch on this machine (`BaseTest` overrides
+`ConnectOptionsAsync` of Playwright's test base).
+{{else}}
+The WebDriver tests start their browser in the cloud of `CLOUD_BROWSER`{{#if has.seleniumGrid}}, else on the Selenium Grid of `BROWSER_REMOTE_URL`{{/if}}; when it is
+empty they launch it on this machine (`DriverFactory`).
+{{/if}}
+The keys come from the environment ({{#if has.dotnetenv}}`.env` or {{/if}}the CI secrets), never from the settings.
+
+{{#if has.playwrightServer}}
+- **Playwright server** (`Infra/Browsers/PlaywrightServer.cs`): start one of Playwright {{cs.playwrightVersion}}{{#if (or has.docker has.podman)}}
+  (`{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright`){{/if}} and set `PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/`: every web test then
+  runs in its browsers, which open the addresses of this machine through the connection (`ExposeNetwork`). The server
+  has no authentication: it is for local use only{{#if (or has.docker has.podman)}}, and `compose.yaml` publishes its port on `127.0.0.1` alone{{/if}}.
+  `ws://` is accepted for `localhost`, `127.0.0.1`, `::1` or a compose service name only; a server on another host
+  needs `wss://`, and its browsers do not reach the addresses of this machine. Do not set `PW_CHANNEL` with a server:
+  it has its own browsers. The Docker run starts a server with Testcontainers and opens the demo app in it.
+{{/if}}
+{{#if cs.cloudBrowsers}}
+- **Cloud browsers** (`Infra/Browsers/CloudBrowser.cs`, paid services with a free trial): `CLOUD_BROWSER` is {{#if has.browserstackWeb}}`browserstack`
+  (BrowserStack Automate: `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY`; `BROWSERSTACK_LOCAL=true` uses a running
+  BrowserStack Local{{#if cs.playwrightWeb}}; `BROWSERSTACK_BROWSER` is the browser of the Chromium tests: `chrome` (default), `edge` or
+  `playwright-chromium`{{/if}}), {{/if}}{{#if has.sauceLabsWeb}}`sauce-labs` (Sauce Labs: `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY`, `SAUCE_REGION`;
+  `SAUCE_TUNNEL_NAME` names a running Sauce Connect tunnel), {{/if}}{{#if has.testmuAiWeb}}`testmu-ai` (TestMu AI, formerly LambdaTest: `LT_USERNAME`,
+  `LT_ACCESS_KEY`, `TESTMU_PLATFORM`; `TESTMU_TUNNEL=true` uses a running tunnel{{#if cs.playwrightWeb}}; `TESTMU_BROWSER` is the browser of the
+  Chromium tests: `Chrome` (default), `MicrosoftEdge` or `pw-chromium`{{/if}}), {{/if}}with the keys of that cloud.
+  `CLOUD_BUILD` names the build the sessions are grouped under (default: the project name). With `CLOUD_BROWSER` set,
+  every web test runs in the cloud; a cloud browser reaches the addresses of this machine only through the tunnel of
+  its cloud, so set `TEST_BASEURL` to a public address otherwise. `dotnet test --filter {{cs.attrs.category}}=Cloud` opens a page in
+  a cloud browser.{{#if (and cs.playwrightWeb has.sauceLabsWeb)}} Sauce Labs runs only the Playwright versions it lists: a newer one is refused until
+  it is supported.{{/if}}
+  An error of `CloudBrowser` shows `***` in place of the keys{{#if (and cs.playwrightWeb (or has.browserstackWeb has.testmuAiWeb))}} and of the query of an endpoint: the Playwright endpoints
+  of {{#if has.browserstackWeb}}BrowserStack{{/if}}{{#if (and has.browserstackWeb has.testmuAiWeb)}} and {{/if}}{{#if has.testmuAiWeb}}TestMu AI{{/if}} carry the keys in their query (`wss://…?caps=…`), which Playwright leaves
+  out of its own errors and call logs{{/if}}. Keep the keys in masked CI secrets, and do not publish the reports, traces or
+  logs of a cloud run where people outside the team can read them.{{#if cs.playwrightWeb}} Do not set `DEBUG=pw:*` (the debug logs of Playwright)
+  during a cloud run: they print the messages of the connection, with the endpoint and its keys.{{/if}}
+{{/if}}
+{{/if}}
+{{#if has.seleniumGrid}}
+
+## Selenium Grid
+
+With `BROWSER_REMOTE_URL` set (for example `http://localhost:4444`), the WebDriver tests open their browser on that
+Selenium Grid (`Infra/Browsers/SeleniumGrid.cs`, used by `DriverFactory`); when it is empty, on this machine. The URL is
+http:// or https://, a host, an optional port and path, no query, and for a Grid with basic authentication a user and
+password (`https://user:password@grid.example.com:4444`, percent-encoded). They go in the `Authorization` header of
+each request, never in a message: an error shows the scheme, host and port at most. A password goes over `http://`
+only to `localhost`, `127.0.0.1` or `::1`; for a test Grid elsewhere set `BROWSER_REMOTE_ALLOW_HTTP=1`, else use `https://`.
+
+A Grid of Chromium in Docker on this machine, its port on 127.0.0.1 only (add `-e SE_ROUTER_USERNAME=… -e
+SE_ROUTER_PASSWORD=…` for basic authentication). The `standalone-chromium` images are open source and run on amd64 and
+arm64 (the `standalone-chrome` images hold Google Chrome, amd64 only):
+
+```bash
+docker run -d --rm --name selenium-grid -p 127.0.0.1:4444:4444 --shm-size=2g selenium/standalone-chromium:156.0-chromedriver-156.0-grid-4.55.0-20261212
+```
+
+Then set `BROWSER_REMOTE_URL=http://localhost:4444` and `BROWSER=chrome` (Chromium answers the Chrome options);
+`docker stop selenium-grid` removes the Grid.
+Its browsers open the addresses from the Grid's side: set `TEST_BASEURL` to an address the Grid reaches. Keep the Grid
+version of the tag (`4.55.0`, `SeleniumGrid.Image`) in step with Selenium.WebDriver of `Directory.Packages.props`.
+{{#if project.includeExamples}}
+The Docker run starts that image with Testcontainers behind a random user and password, checks that it refuses a
+request without them and opens a page in a Grid browser.
+{{/if}}
+{{/if}}
+{{#if (or has.keycloak has.entraId has.okta has.auth0 has.genericOidc has.hashicorpVault has.awsSecretsManager has.azureKeyVault)}}
+
+## Identity provider and secrets
+
+{{#if (or has.keycloak has.entraId has.okta has.auth0 has.genericOidc)}}
+- **Access tokens** (`Infra/Auth/`): `AuthProviders.Client()` gives an `ITokenClient` whose `GetAccessTokenAsync()`
+  returns an OAuth 2.0 / OpenID Connect access token (client credentials, or the password grant of a test user when
+  `AUTH_USERNAME` is set: deprecated by RFC 9700 and failing with MFA, so prefer client credentials), cached until
+  30 seconds before it expires; `BearerTokenHandler` sends it with an `HttpClient`. `AUTH_PROVIDER` picks the preset of
+  {{#if has.keycloak}}Keycloak, {{/if}}{{#if has.entraId}}Microsoft Entra ID (MSAL), {{/if}}{{#if has.okta}}Okta, {{/if}}{{#if has.auth0}}Auth0 (its Authentication API SDK), {{/if}}{{#if has.genericOidc}}any OpenID Connect provider, {{/if}}and every `AUTH_*` variable
+  (`AUTH_ISSUER`, `AUTH_TOKEN_URL`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `AUTH_SCOPE`, `AUTH_AUDIENCE`, `AUTH_USERNAME`,
+  `AUTH_PASSWORD`) overrides a value. The presets hold placeholders (`<tenant>`): one left in a value stops the client
+  before any request. The secret goes only over https, or http to `localhost`, `127.0.0.1` or `::1`
+  (`AUTH_ALLOW_HTTP=1` allows another host: a test provider only); a redirect is an error, and the errors name the
+  endpoint, the HTTP status and the provider's error code, never a secret. Register a client of its own for the tests
+  with the fewest scopes and roles they need (and a test user without admin rights), never a production client.
+{{/if}}
+{{#if has.keycloak}}
+- **Keycloak** (`Infra/Auth/aqa-realm.json`): a local test realm with the client `aqa-tests` and the user `tester`;
+  their secret and password are local fixtures, never import the realm into a shared Keycloak. The Docker run starts
+  Keycloak with Testcontainers and gets a token of the realm. The `keycloak` preset expects Keycloak on
+  `localhost:8180`; start it with the realm (set `KC_BOOTSTRAP_ADMIN_PASSWORD` in your shell first, Docker passes it on):
+
+  ```bash
+  docker run -d --rm --name keycloak -p 127.0.0.1:8180:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD \
+    -v "$PWD/{{cs.frameworkDir}}/Infra/Auth/aqa-realm.json:/opt/keycloak/data/import/aqa-realm.json:ro" \
+    quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
+  ```
+
+  then `AUTH_PROVIDER=keycloak` and `AUTH_CLIENT_SECRET` of the realm; `docker stop keycloak` removes it.
+{{/if}}
+{{#if (or has.entraId has.okta has.auth0 has.genericOidc)}}
+- **Cloud check** (`dotnet test --filter {{cs.attrs.category}}=Cloud`): a real token from the provider of `AUTH_PROVIDER`; it needs the
+  provider's issuer, a client id and `AUTH_CLIENT_SECRET` (or a test user) and fails without them.
+{{/if}}
+{{#if has.hashicorpVault}}
+- **HashiCorp Vault** (`Infra/Secrets/VaultSecretStore.cs`, VaultSharp): `VaultSecretStore.FromEnvironment().GetAsync("aqa/app", "password")`
+  reads a key of a secret of the KV version 2 engine (`VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_MOUNT`, `VAULT_NAMESPACE`); the
+  Docker run tests it against a dev server. The token goes only to an https Vault, or to http on this machine
+  (`VAULT_ALLOW_HTTP=1` allows another host: a test server only), and a redirect is an error. Give the tests a token
+  of a read-only policy on their paths (`read` of `<mount>/data/<path>`), short-lived (`vault token create -policy=…
+  -ttl=1h`), never a root token. A cancelled read stops waiting at once; VaultSharp itself takes no cancellation token,
+  so its request ends with its 30-second timeout.
+  Licence: VaultSharp is Apache-2.0. The Docker run starts OpenBao (`openbao/openbao:2.7.4`, https://openbao.org), the
+  MPL-2.0 fork of Vault with the same KV version 2 API. `VAULT_TEST_SERVER=hashicorp` runs it against HashiCorp Vault
+  (`hashicorp/vault`) instead: that server and image are under the Business Source License 1.1, source-available, not
+  open source. Testing your own systems with it is allowed; for any other use read HashiCorp's licensing FAQ
+  (https://www.hashicorp.com/license-faq).
+{{/if}}
+{{#if has.awsSecretsManager}}
+- **AWS Secrets Manager** (`Infra/Secrets/AwsSecretStore.cs`, AWS SDK for .NET; a paid service):
+  `AwsSecretStore.FromEnvironment().GetAsync("aqa/app", "password")` reads a key of a JSON secret with the SDK's default
+  credentials (`AWS_REGION`, `AWS_PROFILE` or the `AWS_*` keys, SSO, the role of a CI agent; `AWS_SECRETS_ENDPOINT` for
+  another endpoint). The Docker run tests it against moto, an AWS emulator, with fake credentials; the cloud run reads
+  the secret of `AWS_SECRET_ID`. `AWS_SECRETS_ENDPOINT` must be https, or http on this machine
+  (`AWS_SECRETS_ALLOW_HTTP=1` allows another host: a test emulator only). The identity of the tests needs
+  `secretsmanager:GetSecretValue` on the ARNs of their secrets only (and `kms:Decrypt` on the key of a secret encrypted
+  with a customer-managed KMS key); in CI, assume an IAM role through OIDC instead of storing access keys.
+{{/if}}
+{{#if has.azureKeyVault}}
+- **Azure Key Vault** (`Infra/Secrets/AzureKeyVaultSecretStore.cs`, Azure SDK; a paid service):
+  `AzureKeyVaultSecretStore.FromEnvironment().GetAsync("aqa-app", "password")` reads a secret (or a key of a JSON
+  secret) of the vault of `AZURE_KEY_VAULT_URL` with `DefaultAzureCredential` (`az login` or Visual Studio on a laptop,
+  a workload or managed identity in CI, or `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET`). There is no
+  emulator: the cloud run reads the secret of `AZURE_KEY_VAULT_SECRET`. `AZURE_TOKEN_CREDENTIALS=prod` keeps
+  `DefaultAzureCredential` to the environment, workload and managed identities (a CI agent then never picks up a
+  developer sign-in), `dev` to the developer tools. Give the identity of the tests the role "Key Vault Secrets User" on
+  that vault only (RBAC), not on the subscription; in CI, a workload identity federated through OIDC needs no secret.
+{{/if}}
+{{#if (or has.hashicorpVault has.awsSecretsManager has.azureKeyVault)}}
+  A missing secret or key throws `SecretException` with the path and the key, never a value; the example tests compare
+  secrets as booleans, so a failed assertion prints no value.
+{{/if}}
 {{/if}}
 {{#if has.ci}}
 

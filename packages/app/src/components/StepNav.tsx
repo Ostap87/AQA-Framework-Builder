@@ -72,9 +72,11 @@ export function StepNav({ items, current, visited, issues, onGo }: StepNavProps)
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLElement>(null);
   const currentId = items[current]?.id;
+  // Another UI language: longer titles wrap and move the steps, though the list itself keeps its height.
+  const titles = items.map((item) => item.title).join('\n');
   useEffect(() => {
     if (listRef.current !== null) reveal(listRef.current);
-  }, [current, currentId]);
+  }, [current, currentId, titles]);
   // The window or the header changed the height of the list: a step that has the focus must not leave the view.
   useEffect(() => {
     const list = listRef.current;

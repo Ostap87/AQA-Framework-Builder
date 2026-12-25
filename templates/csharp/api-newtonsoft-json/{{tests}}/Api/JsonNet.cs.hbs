@@ -1,0 +1,32 @@
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
+
+namespace {{cs.name}}.Api;
+
+/// <summary>
+/// Newtonsoft.Json (Json.NET) for the JSON jobs of the tests: one set of settings (camelCase names, nulls left out),
+/// JSONPath queries over a document and a comparison of two documents that ignores the order of the properties.
+/// </summary>
+public static class JsonNet
+{
+    /// <summary>The settings of the tests: camelCase names, null values left out, no type names read or written.</summary>
+    public static readonly JsonSerializerSettings Settings = new()
+    {
+        ContractResolver = new CamelCasePropertyNamesContractResolver(),
+        NullValueHandling = NullValueHandling.Ignore,
+        TypeNameHandling = TypeNameHandling.None,
+    };
+
+    public static string Serialize(object value) => JsonConvert.SerializeObject(value, Settings);
+
+    public static T Deserialize<T>(string json) =>
+        JsonConvert.DeserializeObject<T>(json, Settings)
+        ?? throw new JsonSerializationException($"The JSON is null, not a {typeof(T).Name}.");
+
+    /// <summary>The value at a JSONPath of a document ("$.items[0].id"), or null when there is none.</summary>
+    public static JToken? Select(string json, string path) => JToken.Parse(json).SelectToken(path);
+
+    /// <summary>Whether two documents are the same JSON: the order of the properties does not matter, the order of array items does.</summary>
+    public static bool SameJson(string expected, string actual) => JToken.DeepEquals(JToken.Parse(expected), JToken.Parse(actual));
+}

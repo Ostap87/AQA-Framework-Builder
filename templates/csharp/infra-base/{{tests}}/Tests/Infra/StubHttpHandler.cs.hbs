@@ -1,0 +1,26 @@
+{{#if has.infrastructure}}
+{{#if project.includeExamples}}
+using System.Net;
+using System.Text;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>An HTTP handler that answers every request with <paramref name="answer"/> and records the requests: the unit tests of the clients run without a network.</summary>
+internal sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+{
+    public List<(HttpMethod Method, Uri? Uri, string? Authorization, string Body)> Requests { get; } = [];
+
+    public static HttpResponseMessage Json(string json, HttpStatusCode status = HttpStatusCode.OK) =>
+        new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        // NonValidated: a signature such as AWS4-HMAC-SHA256 is not a header value that the typed property parses.
+        var authorization = request.Headers.NonValidated.TryGetValues("Authorization", out var values) ? values.ToString() : null;
+        Requests.Add((request.Method, request.RequestUri, authorization, body));
+        return answer(request);
+    }
+}
+{{/if}}
+{{/if}}

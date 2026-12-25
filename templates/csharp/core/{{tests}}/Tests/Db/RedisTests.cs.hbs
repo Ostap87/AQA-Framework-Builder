@@ -9,6 +9,9 @@ using AwesomeAssertions;
 using {{cs.name}}.Config;
 {{/unless}}
 using {{cs.name}}.Db;
+{{#if has.testcontainersRedis}}
+using {{cs.name}}.Infra;
+{{/if}}
 using StackExchange.Redis;
 
 namespace {{cs.name}}.Tests.Db;
@@ -81,29 +84,18 @@ public sealed class RedisTests
 {{/if}}
     }
 
-{{#if has.testcontainersRedis}}
-    {{{cs.db.dockerTest}}}
-{{else}}
     {{{cs.attrs.test}}}
-{{/if}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
 {{#if has.testcontainersRedis}}
-{{#if cs.xunit}}
-    [Trait("Category", "Docker")]
-{{else if cs.mstest}}
-    [DockerRun]
-    [TestCategory("Docker")]
-{{else}}
-    [Explicit("starts a Redis container: {{{cs.db.dockerRun}}}")]
-    [Category("Docker")]
-{{/if}}
+    {{{cs.attrs.docker}}}
 {{/if}}
     public async Task StoresValuesThatExpire()
     {
 {{#if has.testcontainersRedis}}
-        await using var connection = await ConnectionMultiplexer.ConnectAsync(await DbContainers.ConnectionStringAsync("redis"{{{cs.ctArg}}}));
+        await using var connection = await ConnectionMultiplexer.ConnectAsync(await DockerRuntime.StartAsync(
+            () => DbContainers.ConnectionStringAsync("redis"{{{cs.ctArg}}}), reason => {{cs.attrs.skip}}(reason)));
 {{else}}
         var connectionString = TestSettings.Current.RedisConnectionString;
         if (connectionString.Length == 0)

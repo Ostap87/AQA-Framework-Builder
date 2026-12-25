@@ -1,5 +1,5 @@
 import { selectionLanguage } from '@fb/engine';
-import type { Catalog, I18n, Selection } from '@fb/engine';
+import type { Catalog, I18n, Language, Selection } from '@fb/engine';
 import { uiMessage } from '../i18n/ui.ts';
 
 /**
@@ -26,6 +26,26 @@ export function catalogForSelection(
   const language = value ?? 'java';
   const catalog = catalogList(catalogs).find((c) => c.language === language);
   return catalog === undefined ? { ok: false, error: uiMessage('error.language.unsupported') } : { ok: true, catalog };
+}
+
+/** How much a language offers: the options a user can choose (hidden ones do not count) and the steps (plan w1, R-U212). */
+export function catalogSize(catalog: Catalog): { options: number; steps: number } {
+  return { options: catalog.options.filter((o) => o.status !== 'hidden').length, steps: catalog.steps.length };
+}
+
+/** What the wizard knows of a language before its catalog is loaded (plan w1, R-U213). */
+export interface LanguageInfo {
+  language: Language;
+  title?: I18n;
+  order?: number;
+  /** Options that can be chosen, and steps: `catalogSize`. */
+  options: number;
+  steps: number;
+}
+
+export function languageInfo(catalog: Catalog): LanguageInfo {
+  const { language, title, order } = catalog;
+  return { language, ...(title === undefined ? {} : { title }), ...(order === undefined ? {} : { order }), ...catalogSize(catalog) };
 }
 
 /** The catalog of `selection`'s language among `catalogs`; the first catalog when there is none (never for app state). */

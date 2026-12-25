@@ -22,9 +22,7 @@ export const CS_DB_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'Testcontainers', 'TestFixtureData', 'TestFixtureSource', 'ToJson', 'UpgradeEngineBuilder', 'UserRow',
   'UsersDbContext', 'UsersSchema',
   // The xUnit v3 and MSTest database tests and the cancellable helpers (R-C250..R-C255).
-  'AggregateException', 'AttributeTargets', 'AttributeUsage', 'CommandDefinition', 'ConditionBaseAttribute',
-  'ConditionMode', 'DockerRun', 'DockerRunAttribute', 'Enabled', 'IAsyncDisposable', 'IgnoreMessage', 'TestDataRow',
-  'TheoryDataRow',
+  'AggregateException', 'CommandDefinition', 'IAsyncDisposable', 'TestDataRow', 'TheoryDataRow',
   // The loopback ports of the containers and their binding test (R-C258).
   'CreateContainerParameters', 'Docker', 'TestcontainersSettings',
   // The schema gate of the repository tests (R-C261).

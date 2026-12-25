@@ -33,6 +33,17 @@ notes:
       Інтеграції з LMS використовують LTI 1.3 (OAuth 2.0 з підписаними JWT), а записи навчання — xAPI; дані дітей
       підпадають під COPPA, FERPA і GDPR, тож використовуйте лише синтетичних учнів.
 recommends:
+  - option: axe-playwright
+    reason:
+      en: Learning content must be accessible to every learner (WCAG 2.2).
+      uk: Навчальний контент має бути доступним кожному учню (WCAG 2.2).
+  - option: k6
+    reason:
+      en: Exams and deadlines start for everyone at once.
+      uk: Іспити й дедлайни починаються для всіх одночасно.
+    unlessSelected:
+      - gatling-js
+      - artillery
   - option: playwright-request
     reason:
       en: Courses, grades and LMS integrations are HTTP APIs.
@@ -41,6 +52,10 @@ recommends:
     reason:
       en: LTI 1.3 launches are signed JWTs.
       uk: Запуски LTI 1.3 — це підписані JWT.
+  - option: playwright-visual
+    reason:
+      en: Catch unintended layout changes of course pages and quizzes.
+      uk: Помічайте ненавмисні зміни розкладки сторінок курсів і тестів.
 harnessCombo: ts-preset-edtech-single
 verifiedAt: "2026-12-23"
 sourceUrls:

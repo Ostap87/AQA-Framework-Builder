@@ -1,0 +1,75 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Infra Playwright Mstest Multi",
+    "artifactId": "cs-infra-playwright-mstest-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csinfraplaywrightmstestmulti",
+    "version": "0.1.0",
+    "description": "Playwright on MSTest in a framework library and test projects with Podman, a Playwright server, BrowserStack, HashiCorp Vault and Auth0",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [
+      "podman",
+      "playwright-server",
+      "browserstack-web",
+      "hashicorp-vault",
+      "auth0"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 33,
+    "fullTestsMax": 33,
+    "fullRunExceedsSmoke": true,
+    "container": true,
+    "docker": true
+  }
+}

@@ -16,8 +16,8 @@ details:
     Why chosen: the RabbitMQ client most Node.js projects use, pure JavaScript with its own types (MIT). What is
     generated: protocols/rabbitmq/rabbitClient.ts, tests/protocols/rabbitmq.spec.ts (smoke: the message mapping; a
     connection without a broker fails; @docker: starts rabbitmq:4.4.1-management-alpine with @testcontainers/rabbitmq
-    12.2.2, publishes and consumes messages in order, times out on an empty queue) and docker/dockerRuntime.ts (the
-    @docker tests skip themselves without Docker). Queues are durable because RabbitMQ 4 refuses transient queues that
+    12.2.2, publishes and consumes messages in order, times out on an empty queue) and docker/dockerRuntime.ts (without
+    Docker test:docker fails and says why). Queues are durable because RabbitMQ 4 refuses transient queues that
     are not exclusive. test and test:smoke leave the @docker tests out; test:docker runs them. When not: the product
     uses another broker, or speaks AMQP 1.0 or RabbitMQ Streams only.
   uk: >-
@@ -25,7 +25,7 @@ details:
     типами (MIT). Що генерується: protocols/rabbitmq/rabbitClient.ts, tests/protocols/rabbitmq.spec.ts (smoke:
     перетворення повідомлень; з'єднання без брокера завершується помилкою; @docker: запускає
     rabbitmq:4.4.1-management-alpine через @testcontainers/rabbitmq 12.2.2, надсилає й читає повідомлення по порядку,
-    чекає до тайм-ауту на порожній черзі) і docker/dockerRuntime.ts (тести @docker пропускаються без Docker). Черги
+    чекає до тайм-ауту на порожній черзі) і docker/dockerRuntime.ts (без Docker test:docker падає з поясненням). Черги
     стійкі (durable), бо RabbitMQ 4 відхиляє тимчасові черги, які не є ексклюзивними. test і test:smoke не запускають
     тести @docker; їх запускає test:docker. Коли не підходить: продукт використовує інший брокер або працює лише з
     AMQP 1.0 чи RabbitMQ Streams.

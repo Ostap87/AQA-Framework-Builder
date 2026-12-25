@@ -4,6 +4,98 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.36
+    date: 2026-12-25
+    source: Containers and Docker tests (w4)
+    summary:
+      en: The test:docker script no longer passes silently without Docker, the test image runs as an unprivileged user, and PW_CHANNEL no longer breaks tests that use a Playwright server.
+      uk: Скрипт test:docker більше не завершується успішно без Docker, образ із тестами працює від непривілейованого користувача, а PW_CHANNEL більше не ламає тести із сервером Playwright.
+    notes:
+      - en: test:docker fails with the reason when no container runtime answers. REQUIRE_DOCKER=1 asks for the same in any run; under Playwright and Vitest, REQUIRE_DOCKER=0 brings the skipping back. Ordinary runs skip these tests as before.
+        uk: test:docker падає з поясненням, коли середовище контейнерів не відповідає. REQUIRE_DOCKER=1 вимагає того самого в будь-якому запуску; для Playwright і Vitest REQUIRE_DOCKER=0 повертає пропуск. Звичайні запуски, як і раніше, пропускають ці тести.
+      - en: The image now runs as pwuser. To keep reports in mounted folders on a Linux host, run it with --user "$(id -u):$(id -g)" -e HOME=/tmp; the README has the full command, also for rootless Podman.
+        uk: Образ тепер працює від користувача pwuser. Щоб зберегти звіти у змонтованих теках на Linux, запускайте його з --user "$(id -u):$(id -g)" -e HOME=/tmp; повна команда, також для rootless Podman, є в README.
+      - en: PW_CHANNEL applies only to browsers started on this machine; a Playwright server uses its own browsers.
+        uk: PW_CHANNEL діє лише для браузерів, запущених на цій машині; сервер Playwright використовує власні браузери.
+    changes:
+      options:
+        changed:
+          - id: aws-sdk-s3
+            name: AWS SDK for JavaScript v3 (Amazon S3)
+            output: true
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            output: true
+          - id: azure-storage-blob
+            name: Azure Blob Storage
+            output: true
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: google-cloud-storage
+            name: Google Cloud Storage
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
+          - id: kafka
+            name: Apache Kafka (Confluent client)
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: mailpit
+            name: Mailpit
+            output: true
+          - id: minio
+            name: MinIO client
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: podman
+            name: Podman
+            output: true
+          - id: rabbitmq
+            name: RabbitMQ (amqplib)
+            output: true
+          - id: testcontainers
+            name: Testcontainers
+            output: true
+          - id: toxiproxy
+            name: Toxiproxy (Testcontainers)
+            output: true
+  - catalogVersion: 2026.12.35
+    date: 2026-12-25
+    source: OAuth client safety (w4)
+    summary:
+      en: "The OAuth client of the identity providers is stricter and reuses tokens better: a setting still holding a `<placeholder>` stops it before any request, only Bearer tokens are accepted, and short-lived tokens are cached."
+      uk: "OAuth-клієнт провайдерів ідентичності став суворішим і краще повторно використовує токени: налаштування, у якому лишився `<плейсхолдер>`, зупиняє його до першого запиту, приймаються лише токени Bearer, а короткоживучі токени кешуються."
+    notes:
+      - en: The error names only the AUTH_* variable, never its value. A token is renewed 30 seconds before it expires, or after half its lifetime when that is shorter; parallel callers share one request.
+        uk: Помилка називає лише змінну AUTH_*, без її значення. Токен оновлюється за 30 секунд до завершення дії або після половини строку, якщо він коротший; паралельні виклики ділять один запит.
+      - en: authClient() now returns one client per worker process, so its tests share the cached token. A test that revokes its token or logs out should use new AuthClient(authSettings()).
+        uk: authClient() тепер повертає один клієнт на процес воркера, тож його тести ділять кешований токен. Тест, що відкликає токен або виходить із сеансу, має створити new AuthClient(authSettings()).
+      - en: The token still reaches Playwright traces, reports that contain them and the DEBUG=pw:api output; the README says how to keep them private.
+        uk: Токен, як і раніше, потрапляє в трасування Playwright, звіти з ними та вивід DEBUG=pw:api; README пояснює, як тримати їх закритими.
+    changes:
+      options:
+        changed:
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: okta
+            name: Okta
+            output: true
   - catalogVersion: 2026.12.34
     date: 2026-12-22
     source: Audit quick fixes (P1-3, P1-4, P1-6)

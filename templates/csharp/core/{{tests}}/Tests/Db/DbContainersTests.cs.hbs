@@ -6,6 +6,7 @@ using Allure.NUnit;
 using AwesomeAssertions;
 {{/if}}
 using {{cs.name}}.Db;
+using {{cs.name}}.Infra;
 using DotNet.Testcontainers.Configurations;
 
 namespace {{cs.name}}.Tests.Db;
@@ -28,26 +29,18 @@ public sealed class DbContainersTests
     {{{cs.attrs.contextProperty}}}
 {{/if}}
 
-    {{{cs.db.dockerTest}}}
+    {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
     {{{cs.attrs.retry}}}
 {{/if}}
-{{#if cs.xunit}}
-    [Trait("Category", "Docker")]
-{{else if cs.mstest}}
-    [DockerRun]
-    [TestCategory("Docker")]
-{{else}}
-    [Explicit("starts the database containers: {{{cs.db.dockerRun}}}")]
-    [Category("Docker")]
-{{/if}}
+    {{{cs.attrs.docker}}}
     public async Task PublishesThePortsOnTheBindAddressOnly()
     {
         var addresses = new List<string>();
         using var docker = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
         foreach (var provider in Providers)
         {
-            var container = await DbContainers.ContainerAsync(provider{{{cs.ctArg}}});
+            var container = await DockerRuntime.StartAsync(() => DbContainers.ContainerAsync(provider{{{cs.ctArg}}}), reason => {{cs.attrs.skip}}(reason));
             var inspection = await docker.Containers.InspectContainerAsync(container.Id{{{cs.ctArg}}});
             foreach (var bindings in inspection.NetworkSettings?.Ports?.Values ?? [])
             {
@@ -55,7 +48,7 @@ public sealed class DbContainersTests
             }
         }
         var published = string.Join(", ", addresses.Distinct().Order());
-        var expected = DbContainers.BindAddress().ToString();
+        var expected = DockerRuntime.BindAddress().ToString();
 
 {{#if has.awesomeAssertions}}
         published.Should().Be(expected);

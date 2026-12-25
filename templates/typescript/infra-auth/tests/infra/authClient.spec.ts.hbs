@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
+import { errors as playwrightErrors, request } from '@playwright/test';
 {{#if has.logging}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
@@ -9,7 +10,7 @@ import { expect, test } from '@playwright/test';
 {{/if}}
 {{fitImport "AuthClient, MAX_LIFETIME_SECONDS, REFRESH_MARGIN_MS, describeAuthSettings, redactedAuthSettings" "src/auth/authClient.ts"}}
 import type { AuthSettings } from '{{importOf "src/auth/authClient.ts"}}';
-import { authorizedRequest } from '{{importOf "src/auth/authRequest.ts"}}';
+{{fitImport "authorizedRequest, maskContext" "src/auth/authRequest.ts"}}
 
 // The AuthClient against an in-process OpenID Connect stub: discovery, the token endpoint and an API that wants the
 // bearer token. No identity provider and no network are needed.
@@ -23,6 +24,8 @@ let issuer = '';
 let tokenRequests: URLSearchParams[] = [];
 // The expires_in of the stub as a JSON value.
 let expiresIn = '300';
+// The token_type of the stub as a JSON value; undefined: left out.
+let tokenType: string | undefined = '"Bearer"';
 // More paths of the stub, per test.
 let routes = new Map<string, (res: ServerResponse) => void>();
 
@@ -44,11 +47,8 @@ function tokenEndpoint(req: IncomingMessage, res: ServerResponse): void {
     tokenRequests.push(form);
     const basic = `Basic ${Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')}`;
     if (req.headers.authorization !== basic) return json(res, 401, JSON.stringify({ error: 'invalid_client' }));
-    json(
-      res,
-      200,
-      `{"access_token":"stub-token-${tokenRequests.length}","token_type":"Bearer","expires_in":${expiresIn}}`,
-    );
+    const type = tokenType === undefined ? '' : `"token_type":${tokenType},`;
+    json(res, 200, `{"access_token":"stub-token-${tokenRequests.length}",${type}"expires_in":${expiresIn}}`);
   });
 }
 
@@ -79,6 +79,7 @@ test.beforeAll(async () => {
 test.beforeEach(() => {
   tokenRequests = [];
   expiresIn = '300';
+  tokenType = '"Bearer"';
   routes = new Map();
 });
 
@@ -106,6 +107,14 @@ async function failure(client: AuthClient): Promise<string> {
   );
   if (!(error instanceof Error)) throw new Error('The client did not fail.');
   return error.message;
+}
+
+/** The error `action` fails with, or undefined. */
+async function errorOf(action: () => Promise<unknown>): Promise<unknown> {
+  return action().then(
+    () => undefined,
+    (error: unknown) => error,
+  );
 }
 
 /** A local port that nothing listens on: a server is started on it, then closed. */
@@ -159,6 +168,77 @@ test.describe('AuthClient (OIDC stub)', () => {
     expect(await client.accessToken()).toBe('stub-token-1');
     now += 2_000;
     expect(await client.accessToken()).toBe('stub-token-2');
+  });
+
+  test('a short-lived token is cached for half its lifetime', { tag: '@smoke' }, async () => {
+    expiresIn = '20';
+    let now = 1_000_000;
+    const client = new AuthClient(settings(), () => now);
+
+    expect(await client.accessToken()).toBe('stub-token-1');
+    now += 9_000;
+    expect(await client.accessToken()).toBe('stub-token-1');
+    now += 2_000;
+    expect(await client.accessToken()).toBe('stub-token-2');
+    expect(tokenRequests).toHaveLength(2);
+  });
+
+  test('parallel callers share one token request, also at a renewal', { tag: '@smoke' }, async () => {
+    expiresIn = '20';
+    let now = 1_000_000;
+    const client = new AuthClient(settings(), () => now);
+    const callers = () => Promise.all(Array.from({ length: 10 }, () => client.accessToken()));
+
+    expect(new Set(await callers())).toEqual(new Set(['stub-token-1']));
+    now += 11_000;
+    expect(new Set(await callers())).toEqual(new Set(['stub-token-2']));
+    expect(tokenRequests).toHaveLength(2);
+  });
+
+  test('a token that is not a Bearer token is refused', { tag: '@smoke' }, async () => {
+    // The type is case-insensitive (RFC 6749, section 5.1).
+    tokenType = '"bearer"';
+    expect(await new AuthClient(settings()).accessToken()).toBe('stub-token-1');
+    for (const other of ['"DPoP"', '"N_A"', '""', 'null', '1', undefined]) {
+      tokenType = other;
+      const message = await failure(new AuthClient(settings()));
+
+      expect(message, other).toContain('Bearer tokens only');
+      expect(message, other).not.toContain('stub-token');
+    }
+  });
+
+  test('a placeholder left in the settings is named before any request', { tag: '@smoke' }, async () => {
+    const placeholder = '<value-of-the-provider>';
+    const cases: [Partial<AuthSettings>, string][] = [
+      [{ issuer: 'https://<tenant>.example.test/' }, 'AUTH_ISSUER'],
+      [{ issuer: `${issuer}/%3Ctenant%3E` }, 'AUTH_ISSUER'],
+      [{ issuer: '', tokenUrl: 'https://idp.example.test/<tenant>/token' }, 'AUTH_TOKEN_URL'],
+      [{ clientId: placeholder }, 'AUTH_CLIENT_ID'],
+      [{ scope: 'api://<api-id>/.default' }, 'AUTH_SCOPE'],
+      [{ audience: 'https://<api-identifier>' }, 'AUTH_AUDIENCE'],
+      [{ clientSecret: placeholder }, 'AUTH_CLIENT_SECRET'],
+      [{ username: placeholder, password: FAKE }, 'AUTH_USERNAME'],
+      [{ username: '<user>@example.com', password: FAKE }, 'AUTH_USERNAME'],
+      [{ username: 'tester', password: placeholder }, 'AUTH_PASSWORD'],
+    ];
+    for (const [overrides, name] of cases) {
+      const message = await failure(new AuthClient(settings(overrides)));
+
+      expect(message, name).toContain(`replace the placeholder in ${name}`);
+      // Only the name of the variable: no value, so no secret either.
+      expect(message, name).not.toContain('value-of-the-provider');
+      expect(message, name).not.toContain(CLIENT_SECRET);
+      expect(message, name).not.toContain(FAKE);
+    }
+    expect(tokenRequests).toHaveLength(0);
+  });
+
+  test('a secret with < or > in it is not a placeholder', { tag: '@smoke' }, async () => {
+    for (const clientSecret of ['a<b>c', '<<x', 'x>y<']) {
+      // The stub knows another secret: its answer shows that the request was sent.
+      expect(await failure(new AuthClient(settings({ clientSecret })))).toContain('answered 401: invalid_client');
+    }
   });
 
   test('password grant for a test user', { tag: '@smoke' }, async () => {
@@ -215,6 +295,58 @@ test.describe('AuthClient (OIDC stub)', () => {
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual({ subject: CLIENT_ID });
     await api.dispose();
+  });
+
+  test('the errors of the request context leave out the bearer token', { tag: '@smoke' }, async () => {
+    // Never answered: the request times out. Port 1 refuses the connection.
+    routes.set('/api/hangs', () => undefined);
+    routes.set('/api/fails', (res) => json(res, 500, '{}'));
+    const api = await authorizedRequest(new AuthClient(settings()), issuer);
+
+    const errors = [
+      await errorOf(() => api.get('/api/hangs', { timeout: 200 })),
+      await errorOf(() => api.post('http://127.0.0.1:1/')),
+      await errorOf(async () => {
+        await expect(await api.get('/api/fails')).toBeOK();
+      }),
+    ];
+    await api.dispose();
+
+    for (const error of errors) {
+      // Every property: the message, the stack, the call log and the cause.
+      for (const name of Object.getOwnPropertyNames(error)) {
+        const value: unknown = Reflect.get(error as object, name);
+        expect(inspect(value, { depth: 10 }), name).not.toContain('stub-token');
+      }
+      expect(String(error)).toContain('authorization: ***');
+    }
+    expect(errors[0]).toBeInstanceOf(playwrightErrors.TimeoutError);
+    expect(String(errors[0])).toContain('Timeout 200ms exceeded');
+    expect(String(errors[0])).toContain(`${issuer}/api/hangs`);
+    expect(String(errors[1])).toContain('ECONNREFUSED 127.0.0.1:1');
+    expect(String(errors[2])).toContain('500');
+  });
+
+  test('a Playwright whose requests cannot be masked is refused, without the token', { tag: '@smoke' }, async () => {
+    const authorization = 'Bearer ' + FAKE;
+    // The internals maskContext() uses, renamed or removed by an update of Playwright.
+    const changed = [undefined, {}, { fetch: () => undefined }, { fetchLog: () => undefined }];
+    for (const channel of changed) {
+      const context = await request.newContext({ extraHTTPHeaders: { authorization } });
+      const original: unknown = Reflect.get(context, '_channel');
+      Reflect.set(context, '_channel', channel);
+      let message = '';
+      try {
+        maskContext(context, authorization);
+      } catch (error) {
+        message = inspect(error);
+      }
+      Reflect.set(context, '_channel', original);
+      await context.dispose();
+
+      expect(message).toMatch(/cannot mask the bearer token with Playwright \d+\.\d+\.\d+/);
+      expect(message).not.toContain(FAKE);
+    }
   });
 
   test('a URL that can hide a password is refused without showing it', { tag: '@smoke' }, async () => {

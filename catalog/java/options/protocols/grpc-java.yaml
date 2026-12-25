@@ -29,9 +29,9 @@ details:
     protoc-gen-grpc-java 1.86.0 генерує стаби сервісу. Що генерується: src/test/proto/greeter.proto, GrpcChannels
     (plaintext-канал до host:port з помічником дедлайну, in-process-канал, коректне закриття) і GrpcProtocolTest (унарний
     виклик і статус NOT_FOUND на in-process-сервісі Greeter). grpc-netty-shaded — транспорт для справжніх серверів; він
-    містить власний Netty, тож не конфліктує з іншими опціями. Коли не підходить: сервіс має лише REST чи GraphQL, або
-    проєкт використовує опцію Google Cloud SDK (її BOM керує власною лінією gRPC). Розширення WireMock для gRPC поки не
-    пропонується (лише бета-релізи).
+    містить власний Netty, тож не конфліктує з іншими варіантами. Коли не підходить: сервіс має лише REST чи GraphQL,
+    або проєкт використовує варіант Google Cloud SDK (його BOM керує власною лінією gRPC). Розширення WireMock для gRPC
+    поки не пропонується (лише бета-релізи).
 status: active
 pricing:
   model: free
