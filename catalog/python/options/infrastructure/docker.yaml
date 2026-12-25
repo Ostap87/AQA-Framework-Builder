@@ -27,7 +27,7 @@ details:
     mcr.microsoft.com/playwright/python:v<версія Playwright>-noble, uv, скопійований з ghcr.io/astral-sh/uv, версія
     Python кроку збирання, яку uv встановлює для кожного менеджера пакетів, бо в образі є лише Python 3.12, залежності
     встановлює менеджер пакетів проєкту під час збирання образу, за замовчуванням — smoke-запуск), .dockerignore (без
-    .venv, кешів, звітів і файлів .env в образі), compose.yaml (docker compose run --rm tests; з опцією
+    .venv, кешів, звітів і файлів .env в образі), compose.yaml (docker compose run --rm tests; з варіантом
     Playwright-сервера ще й сервер за профілем playwright) і розділ README. Тести @docker (Testcontainers) запускаються
     на хості: контейнер тестів не має власного середовища контейнерів. Docker Engine — Apache-2.0; Docker Desktop у
     великих компаніях потребує платної підписки. Коли не підходить: тести запускаються лише на агентах збирання, де

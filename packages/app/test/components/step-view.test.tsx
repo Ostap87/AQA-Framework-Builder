@@ -155,7 +155,7 @@ describe("StepView defaults (plan 3d4, R-P4)", () => {
     expect(items()).toEqual([]);
   });
 
-  it("collapses a list of four or more items outside learning mode, with the count in the summary", () => {
+  it("collapses a list of four or more items, also in learning mode, with the count in the summary", () => {
     const x = { en: "x", uk: "x" };
     const s: Step = {
       ...step,
@@ -167,7 +167,7 @@ describe("StepView defaults (plan 3d4, R-P4)", () => {
     expect(within(details).getByText("Always included (4)").closest("summary")).not.toBeNull();
     cleanup();
     const learning = view(s, undefined, { learning: true });
-    expect((learning.container.querySelector(".step-defaults details") as HTMLDetailsElement).open).toBe(true);
+    expect((learning.container.querySelector(".step-defaults details") as HTMLDetailsElement).open).toBe(false);
     cleanup();
     const short = view({ ...s, defaults: s.defaults!.slice(0, 3) });
     expect((short.container.querySelector(".step-defaults details") as HTMLDetailsElement).open).toBe(true);

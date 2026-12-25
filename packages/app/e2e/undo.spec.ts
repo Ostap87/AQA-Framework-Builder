@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import lzString from 'lz-string';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { navButton, openApp, STEP_TITLES, stepHeading } from './helpers.ts';
+import { languageButton, navButton, openApp, STEP_TITLES, stepHeading } from './helpers.ts';
 
 // lz-string is CommonJS: Node (the test runner) gives it as the default export only.
 const { compressToEncodedURIComponent } = lzString;
@@ -83,13 +83,13 @@ for (const how of ['a new visit', 'the open tab'] as const) {
     if (how === 'a new visit') await visitLink(page, TS_LINK_SELECTION);
     else await page.evaluate((hash) => void (location.hash = hash), hashOf(TS_LINK_SELECTION));
     await expect(projectName(page)).toHaveValue('From Link');
-    await expect(page.getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+    await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
 
     await bringBack(page).click();
-    await expect(page.getByRole('radio', { name: 'Java' })).toBeChecked();
+    await expect(languageButton(page, 'Java')).toHaveAttribute('aria-pressed', 'true');
     await expect(projectName(page)).toHaveValue('My Java');
     await language(page, 'TypeScript').click();
-    await expect(page.getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+    await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
     await navButton(page, 'Project').click();
     await expect(projectName(page)).toHaveValue('My TypeScript');
   });
@@ -133,7 +133,7 @@ test('two links with work in between: both replaced selections survive a reload 
   await expect(projectName(page)).toHaveValue('My Java');
   // The entry the first link overwrote is back, and the edited link is still offered.
   await language(page, 'TypeScript').click();
-  await expect(page.getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await expect(languageButton(page, 'TypeScript')).toHaveAttribute('aria-pressed', 'true');
   await navButton(page, 'Project').click();
   await expect(projectName(page)).toHaveValue('My TypeScript');
   await page.reload();

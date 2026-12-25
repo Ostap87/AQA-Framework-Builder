@@ -7,13 +7,15 @@ export interface DomainPanelProps {
   selection: Selection;
   /** `null`: Generic. */
   onChoose: (presetId: string | null) => void;
+  /** Leads to the last step; offered once a domain is chosen (plan w1, R-U200). */
+  onSummary?: () => void;
 }
 
 /**
  * The domain preset on the first step (plan 3l): Generic or one of the catalog presets, then the chosen domain's
  * summary, notes and recommendations (each marked selected or not, with its reason).
  */
-export function DomainPanel({ catalog, selection, onChoose }: DomainPanelProps) {
+export function DomainPanel({ catalog, selection, onChoose, onSummary }: DomainPanelProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -44,7 +46,14 @@ export function DomainPanel({ catalog, selection, onChoose }: DomainPanelProps) 
       </select>
       {preset !== undefined && (
         <>
-          <p className="domain-summary">{preset.summary[lang]}</p>
+          <p className="domain-summary">
+            {preset.summary[lang]}{' '}
+            {onSummary !== undefined && (
+              <button type="button" className="link-button" onClick={onSummary}>
+                {t('nav.summary')}
+              </button>
+            )}
+          </p>
           <details className="domain-details">
             <summary>{t('domain.notes')}</summary>
             <ul>

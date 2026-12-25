@@ -43,6 +43,12 @@ export function ImplicitDefaultCard({ item, group, selected, onSelect }: Implici
           </>
         )}
       </p>
+      {item.details !== undefined && (
+        <details className="card-details">
+          <summary>{t('option.why')}</summary>
+          <p>{item.details[lang]}</p>
+        </details>
+      )}
     </div>
   );
 }

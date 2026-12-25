@@ -20,7 +20,7 @@ details:
     the simpler built-in Dependabot is enough.
   uk: >-
     Чому обирають: Renovate працює на кожному git-хостингу цього каталогу й читає pyproject.toml проєктів uv, Poetry і
-    pip з їхніми lock-файлами (uv.lock, poetry.lock), файли CI та образи Docker; це опція Renovate з каталогу
+    pip з їхніми lock-файлами (uv.lock, poetry.lock), файли CI та образи Docker; це варіант Renovate з каталогу
     TypeScript. Що генерується: renovate.json з рекомендованим набором налаштувань і одним згрупованим pull request у
     понеділок зранку з мінорними й патч-оновленнями; мажорні оновлення йдуть окремо; версія — лише через 3 дні після
     випуску (minimumReleaseAge); з pre-commit увімкнено його менеджер для версій хуків. Встановіть застосунок Mend

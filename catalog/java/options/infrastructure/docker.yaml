@@ -28,8 +28,8 @@ details:
     попередньо встановленими браузерами, Selenium і Selenide — на selenium/standalone-chrome, решта — на eclipse-temurin;
     у образ копіюється Temurin JDK версії Java проєкту; залежності завантажуються під час збирання образу), .dockerignore,
     docker-compose.yml (docker compose run --rm tests; docker compose --profile grid up -d тощо) і розділ README. Сервіси
-    опцій Kafka, RabbitMQ і SonarQube потрапляють у цей один файл. Образи Selenium публікуються лише для amd64. Docker
-    Engine — Apache-2.0; Docker Desktop у великих компаніях потребує платної підписки. Коли не підходить: тести
+    варіантів Kafka, RabbitMQ і SonarQube потрапляють у цей один файл. Образи Selenium публікуються лише для amd64.
+    Docker Engine — Apache-2.0; Docker Desktop у великих компаніях потребує платної підписки. Коли не підходить: тести
     запускаються лише на агентах збирання, де вже є JDK і браузери, або контейнери заборонені.
 textsWith:
   gradle:

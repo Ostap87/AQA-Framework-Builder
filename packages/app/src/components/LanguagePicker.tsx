@@ -1,6 +1,7 @@
 import { useContext, useEffect, useId, useRef } from 'react';
 import type { Catalog, Lang, Language } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
+import { catalogSize } from '../model/languages.ts';
 
 /** The name of a language in the picker: the catalog's `title` (plan 7a), else its id. */
 export function languageTitle(catalog: Catalog, lang: Lang): string {
@@ -16,9 +17,10 @@ export interface LanguagePickerProps {
 }
 
 /**
- * The programming-language choice in the header, before step 1 (plan 7a R-T12): a radio group shown as a segmented
- * control, one radio per catalog. Nothing is shown when the app offers a single language. The radios stay on the
- * current language until the app switches, so a cancelled switch leaves them unchanged.
+ * The programming-language choice in the header, before step 1 (plan 7a R-T12): one toggle button per catalog with the
+ * number of its options, counted from the catalog (plan w1, R-U204 and R-U212). Buttons, not radios: a radio switches on
+ * every arrow key, and a switch replaces the whole wizard. Nothing is shown when the app offers a single language. The
+ * pressed button follows the app, so a cancelled switch leaves it unchanged.
  */
 export function LanguagePicker({ catalogs, language, onChoose }: LanguagePickerProps) {
   const t = useT();
@@ -26,23 +28,24 @@ export function LanguagePicker({ catalogs, language, onChoose }: LanguagePickerP
   const id = useId();
   if (catalogs.length < 2) return null;
   return (
-    <fieldset className="language-picker">
-      <legend id={`${id}-legend`}>{t('language.legend')}</legend>
+    <div className="language-picker" role="group" aria-labelledby={`${id}-legend`}>
+      <span className="language-legend" id={`${id}-legend`}>
+        {t('language.legend')}
+      </span>
       <div className="segmented">
         {catalogs.map((catalog) => (
-          <label key={catalog.language} className={catalog.language === language ? 'is-current' : undefined}>
-            <input
-              type="radio"
-              name={`${id}-language`}
-              value={catalog.language}
-              checked={catalog.language === language}
-              onChange={() => onChoose(catalog.language)}
-            />
-            {languageTitle(catalog, lang)}
-          </label>
+          <button
+            key={catalog.language}
+            type="button"
+            aria-pressed={catalog.language === language}
+            onClick={() => onChoose(catalog.language)}
+          >
+            <span className="language-name">{languageTitle(catalog, lang)}</span>{' '}
+            <span className="language-size">{t('language.size', { count: catalogSize(catalog).options })}</span>
+          </button>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }
 

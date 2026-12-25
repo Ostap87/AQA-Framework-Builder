@@ -11,7 +11,7 @@ import { initialState, visitedSteps } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
 import { selectionKey } from '../../src/model/undo.ts';
 import { exportJson } from '../../src/model/transfer.ts';
-import { FIXTURE_TODAY, setupCleanWizard } from './helpers.tsx';
+import { FIXTURE_TODAY, languageButton, setupCleanWizard } from './helpers.tsx';
 
 const java = bundledCatalogFor('java')!;
 const ts = bundledCatalogFor('typescript')!;
@@ -71,7 +71,7 @@ async function rename(user: ReturnType<typeof userEvent.setup>, name: string): P
 }
 /** Chooses `name` in the language picker and confirms if asked. */
 async function pick(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
-  await user.click(screen.getByRole('radio', { name }));
+  await user.click(languageButton(name));
   const confirm = screen.queryByRole('alertdialog');
   if (confirm !== null) await user.click(within(confirm).getAllByRole('button')[0]!);
 }
@@ -149,7 +149,7 @@ describe('undo of a share link and an import (plan z2a)', () => {
     expect(languages()['typescript']).toEqual(myTs);
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: java.steps[2]!.title.en }));
     // Unrelated to the bar: the picker now finds the user's own TypeScript state.
-    await user.click(screen.getByRole('radio', { name: 'TypeScript' }));
+    await user.click(languageButton('TypeScript'));
     const confirm = screen.queryByRole('alertdialog');
     if (confirm !== null) await user.click(within(confirm).getAllByRole('button')[0]!);
     expect(stored().selection.project.name).toBe('My TS');
@@ -244,9 +244,9 @@ describe('undo of a share link and an import (plan z2a)', () => {
     }
     const { user } = open();
     pasteLink({ ...tsLink });
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'TypeScript' }).checked).toBe(true);
+    expect(languageButton('TypeScript').getAttribute('aria-pressed')).toBe('true');
     await user.click(bringBack());
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Java' }).checked).toBe(true);
+    expect(languageButton('Java').getAttribute('aria-pressed')).toBe('true');
     expect(bar()).toBeNull();
   });
 

@@ -15,7 +15,7 @@ details:
     License MIT.
   uk: >-
     Додається автоматично, самостійно не обирається. Версію задає cucumber-bom підходу: 8.1.0 (JUnit 6 і TestNG) або 7.34.9
-    (JUnit 5); обидві зібрано під Guice 7.0.0. cucumber-guice не приносить Guice: він надходить з опції Guice. Ліцензія MIT.
+    (JUnit 5); обидві зібрано під Guice 7.0.0. cucumber-guice не приносить Guice: він надходить з варіанта Guice. Ліцензія MIT.
 status: hidden
 pricing:
   model: free
