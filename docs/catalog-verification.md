@@ -159,7 +159,7 @@
 | Опція | Версія в каталозі | Перевірено |
 |---|---|---|
 | `qase` | 4.1.67 | `io.qase:qase-junit5-reporter` (JUnit 5/6), `io.qase:qase-testng-reporter`; scope `test`; Apache-2.0; реліз 2026-11-30; закріплення lombok 1.18.48 і `org.json:json` 20260814; не з Cucumber і Serenity |
-| `xray` | 1.1.0 (JUnit 6); 0.12.0 (JUnit 5) | `app.getxray:xray-junit-extensions`; scope `test`; EPL-2.0; 1.1.0 — 2026-10-15; імпорт — `app.getxray:xray-maven-plugin` 0.11.3 (2026-03-20), лише в CI; TestNG не пропонується (`xray-testng-extensions` 0.5.0 приносить JUnit 4) |
+| `xray` | 1.1.0 (JUnit 6); 0.12.0 (JUnit 5) | `app.getxray:xray-junit-extensions`; scope `test`; EPL-2.0; 1.1.0 — 2026-10-15; імпорт — Xray Cloud REST API v2, лише в CI (з 2026-12-25; раніше для Maven — `xray-maven-plugin` 0.11.3); TestNG не пропонується (`xray-testng-extensions` 0.5.0 приносить JUnit 4) |
 | `zephyr-scale` | n/a | Zephyr Scale Cloud REST API `POST /v2/automations/executions/junit`; без артефактів; пропрієтарний сервіс |
 | `testrail` | n/a | `trcli` 1.16.0 (PyPI, 2026-10-30; MPL-2.0), `actions/setup-python@v7` (v7.1.0); без артефактів |
 | `allure-testops` | n/a | `allurectl` 2.24.3 (GitHub, 2026-11-19, `allurectl_linux_amd64`); потребує Allure Report 2; без артефактів |

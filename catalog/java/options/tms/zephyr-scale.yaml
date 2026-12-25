@@ -3,13 +3,13 @@ step: tms
 name: Zephyr Scale
 summary:
   en: >-
-    Sends the JUnit XML results of every run to Zephyr Scale Cloud through its REST API. The project gets no extra
-    dependency; with GitHub Actions the workflow uploads the results once the ZEPHYR_TOKEN secret exists, and the README
-    shows the same command for any other CI.
+    Sends the JUnit XML results of a run to Zephyr Scale Cloud through its REST API. The project gets no extra
+    dependency; with GitHub Actions the workflow uploads the results of the nightly and manual runs (never of a pull
+    request) once the ZEPHYR_TOKEN secret exists, and the README shows the same command for any other CI.
   uk: >-
-    Надсилає JUnit XML-результати кожного запуску в Zephyr Scale Cloud через його REST API. Проєкт не отримує
-    додаткових залежностей; з GitHub Actions workflow завантажує результати, щойно з'явиться секрет ZEPHYR_TOKEN, а
-    README показує ту саму команду для будь-якого іншого CI.
+    Надсилає в Zephyr Scale Cloud через його REST API JUnit XML-результати запуску. Проєкт не отримує
+    додаткових залежностей; з GitHub Actions workflow завантажує результати нічних і ручних запусків (ніколи — pull
+    request), щойно з'явиться секрет ZEPHYR_TOKEN, а README показує ту саму команду для будь-якого іншого CI.
 details:
   en: >-
     Why chosen: Zephyr Scale is a widely used test management app for Jira; its Cloud API accepts the JUnit XML that
