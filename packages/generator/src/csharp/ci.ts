@@ -27,6 +27,11 @@ export interface CsCi {
    */
   hostedInstall: string;
   /**
+   * Playwright's own ffmpeg, which records the videos, for a hosted agent with Edge as the only browser: every browser
+   * Playwright downloads brings it, the installed Edge does not. Empty otherwise.
+   */
+  hostedFfmpeg: string;
+  /**
    * The Microsoft Edge install of a hosted agent, only where Edge is missing (the Microsoft-hosted image has it, and
    * `install msedge` over it reinstalls it with CI set or stops with a notice without), or empty without Edge.
    */
@@ -106,6 +111,7 @@ export function csCiOf(input: CsCiInput): CsCi {
       input.playwrightWeb && (!input.browsers.edge || input.browsers.download)
         ? `${script} --with-deps ${input.browsers.edge ? input.browsers.download : input.browsers.install}`
         : '',
+    hostedFfmpeg: input.playwrightWeb && input.browsers.edge && !input.browsers.download ? `${script} ffmpeg` : '',
     hostedEdge: input.playwrightWeb && input.browsers.edge ? `command -v microsoft-edge-stable >/dev/null || ${script} --with-deps msedge` : '',
     run,
     kotlinRun: run.map((line) => line.replaceAll('$', () => "${'$'}")),

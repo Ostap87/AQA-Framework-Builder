@@ -8,10 +8,12 @@
  * A file that is not readable XML with a `testsuites` or `testsuite` root is skipped with a warning; without one JUnit
  * report the summary says "No JUnit report found" (QA I-4). One blank line separates the functions, as the generated
  * files never have two blank lines in a row.
- * Test names are HTML-escaped inside `<code>` (a backtick or `<` in a name cannot break the Markdown), and workflow
- * command data is escaped (`%`, CR, LF) as the runner expects.
+ * With some reports unreadable, a line under the table says that the counts are incomplete.
+ * Test names are HTML-escaped inside `<code>`, and the Markdown punctuation in them becomes numeric character references
+ * (`<code>` alone does not stop Markdown: `__init__` or `[a](b)` in a name would be formatted). Workflow command data is
+ * escaped (`%`, CR, LF) as the runner expects.
  */
-export const JUNIT_SUMMARY_SCRIPT = `import glob, html, os, sys, xml.etree.ElementTree as ET
+export const JUNIT_SUMMARY_SCRIPT = `import glob, html, os, re, sys, xml.etree.ElementTree as ET
 
 sys.stdout.reconfigure(errors='replace')
 
@@ -22,7 +24,8 @@ def shown(name):
     name = ' '.join(name.split())
     if len(name) > 200:
         name = name[:197] + '...'
-    return f'<code>{html.escape(name)}</code>'
+    text = re.sub(r'[\\\\\`*_\\[\\]~]', lambda match: f'&#{ord(match[0])};', html.escape(name))
+    return f'<code>{text}</code>'
 
 def summarise():
     dedupe = os.environ.get('DEDUPE_RERUNS') == 'true'
@@ -31,13 +34,16 @@ def summarise():
     results = {}
     runs = 0
     reports = 0
+    unreadable = 0
     for path in files:
         try:
             report = ET.parse(path).getroot()
         except (ET.ParseError, OSError) as error:
+            unreadable += 1
             print('::warning::' + command_data(f'{path} is not a JUnit XML report: {error}'))
             continue
         if report.tag not in ('testsuites', 'testsuite'):
+            unreadable += 1
             print('::warning::' + command_data(f'{path} is not a JUnit XML report: the root is <{report.tag}>'))
             continue
         reports += 1
@@ -65,6 +71,8 @@ def summarise():
     else:
         lines += ['| Passed | Failed | Skipped |', '| ---: | ---: | ---: |']
         lines.append(f"| {counts['passed']} | {counts['failed']} | {counts['skipped']} |")
+    if reports and unreadable:
+        lines += ['', f'Report files that could not be read: {unreadable}. The counts are incomplete.']
     if failed:
         lines += ['', 'Failed tests:', ''] + [f'- {shown(name)}' for name in failed[:30]]
         if len(failed) > 30:
