@@ -82,7 +82,7 @@ the import name of a dependency). Options add requests, pydantic, jsonschema, fa
 Allure reports, ruff and mypy (strict), code-host files and one of seven CI configurations, plus an English or
 Ukrainian `TUTORIAL.md`. After `uv sync`, `uv run pytest -m smoke` passes offline and `uv run pytest` runs everything;
 `uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy` check the code when chosen. The build step picks
-Python 3.12, 3.13 or 3.14 (default). Browsers: set `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser,
+Python 3.12, 3.13, 3.14 (default) or 3.15. Browsers: set `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser,
 otherwise run `uv run playwright install chromium` once.
 
 **Python plan 9b.** The build step also offers Python 3.15 (3.14 stays the default). The buildtool step replaces uv
@@ -176,7 +176,7 @@ the ai run only in a throwaway container or VM against trusted pages; `ai` tests
 timeouts, and the API keys stay out of the settings' repr. Stagehand's LLM requests leave from its browser extension,
 not from Python, so Python proxy or base-URL settings do not apply to them.
 
-**Python plan 9h (M1).** The Python generator gains the `infrastructure` step (order 22, as in Java): `docker` or
+**Python plan 9h (M1).** The Python generator gains the `infrastructure` step (order 22; 24 in Java): `docker` or
 `podman` (a Dockerfile on `mcr.microsoft.com/playwright/python:v<playwright>-noble` and a compose file; uv installs the
 project's Python for every package manager, the tests run as the unprivileged `pwuser` with 2 GB of shared memory, and
 the image ships Playwright's bundled browsers only, so compose clears `PW_CHANNEL`), `playwright-server` (tests connect
@@ -272,7 +272,7 @@ and `fb upgrade` do not support C# yet (plan 10i adds NuGet).
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and
-download the generated Maven or Gradle project as a ZIP file.
+download the generated project as a ZIP file.
 
 Requirements: Node.js `^22.18.0` or `>=24.3.0`.
 
@@ -334,7 +334,8 @@ What the app offers:
   None of this blocks the build.
 - **Build.** The button stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
-  (`npm run fb -- generate --selection <file> --out <dir> --zip`).
+  (`npm run fb -- generate --selection <file> --out <dir> --zip`). `npm run fb -- --help` lists the commands and
+  `npm run fb -- <command> --help` their options.
 - **Saved progress.** Your progress is kept in the browser's local storage.
 - **Export, import and share.** Export the selection as JSON, import it again later, or copy a link
   that contains the selection. The exported file can be passed to the CLI as is (`--selection`). Both
@@ -520,9 +521,10 @@ What the generated project can use:
   on `TestDataFactory`, with a smoke test) and `AGENTS.md` for coding agents (default; plus a `CLAUDE.md` that imports it
   with `@AGENTS.md`), built from the selection: commands, module layout, packages, conventions, no versions, under 8 KiB.
   Screenplay (Serenity BDD with Selenium only): the login scenario's steps become an actor with a `LogIn` task and a
-  `TheStatusMessage` question (`serenity-screenplay`, `serenity-screenplay-webdriver`). Every project with examples also
-  gets the default patterns, listed read-only on the step and in the README: Page Object with a Page Component
-  (`LoginForm`), Fluent pages, a test-data Builder (`UserBuilder`), factories, ThreadLocal drivers, Strategy for several
+  `TheStatusMessage` question (`serenity-screenplay`, `serenity-screenplay-webdriver`). Loadable Component (Selenium
+  only, not with Serenity): `LoginPageLoadable` knows how to open itself and check that it is loaded, with a smoke test (not with Cucumber). Every project with examples also
+  gets the default patterns, listed read-only on the step and in the README: Page Object with a Base Page and a Page
+  Component (`LoginForm`), Fluent pages, a test-data Builder (`UserBuilder`), factories, ThreadLocal drivers, Strategy for several
   engines, Service Object, a steps Facade (`LoginSteps`, classic tests), Template Method base tests, a Singleton
   configuration and listeners as Decorators.
   Nothing else is added to the build.
@@ -597,7 +599,8 @@ installed browser channel instead, for example Microsoft Edge: set `PW_CHANNEL=m
 ### Harness
 
 The harness generates a project for every `harness/combos/*.json` and runs its smoke suite with the Maven
-Wrapper, or with the Gradle Wrapper for the `gradle-*` combos (`npm run harness`, or `npm run harness -- <combo>`). A smoke run that executes no tests fails. A combo can
+Wrapper, or with the Gradle Wrapper for the `gradle-*` combos; the combos of the other languages (`ts-*`, `py-*`,
+`cs-*`) run with their own tools (`npm run harness`, or `npm run harness -- <combo>`). A smoke run that executes no tests fails. A combo can
 carry an `expect` block that the harness removes before generating:
 
 ```json
@@ -762,11 +765,12 @@ An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness 
 one-line error and exit code 2 (a failed combo gives exit code 1).
 
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
-generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
+generates projects with older commits of this repository (Maven single- and multi-module, Gradle, npm, uv and Poetry), edits them as a user
 would (a new test class, a changed property, a README paragraph, a deleted example test), upgrades them with the current
-code and runs their smoke suite; two more cases add an option (`--add datafaker`) and provoke a conflict. It needs the
+code and runs their smoke suite; two more cases per language add an option (`--add datafaker` in Java) and provoke a conflict. It needs the
 git history (`fetch-depth: 0` in CI) and accepts case names (`maven-single`, `maven-multi`, `gradle`, `add-option`,
-`conflict`).
+`conflict`; `ts-single`, `ts-multi`, `ts-add-option`, `ts-conflict`; `py-single`, `py-multi`, `py-add-option`,
+`py-conflict`).
 
 ### Upgrading a generated project
 
@@ -860,7 +864,8 @@ younger than `--min-age-days` (G11). Options that use one artifact move together
 validates the catalog before writing and lists prose that still names an old version as review notes.
 
 `.github/workflows/catalog-freshness.yml` runs it every Monday (and by hand) with `--apply`. When the catalog
-changes, it runs typecheck, unit tests and the full harness on Linux, then opens or updates one pull request
+changes, it runs typecheck, unit tests and the harness on Linux (every combo after a Java bump, otherwise the combos of the
+languages that changed), then opens or updates one pull request
 from `bot/catalog-freshness`. A failed check makes the pull request a draft. The checks, bumps and gates run in a
 read-only job without stored credentials; it uploads the catalog changes as a patch and seals the patch and the
 reports with their hashes before the gates. A second job checks the hashes, and that the patch touches only
@@ -874,9 +879,9 @@ requests" in the repository settings.
 every option against the npm registry (`packageManager` `yarn@…` as the package `@yarnpkg/cli-dist`). It proposes the
 newest release on the line that is not deprecated and not above the `latest` dist-tag; a pinned pre-release moves
 only to a later stage of the same release (`1.0.0-rc.6` → `rc.7` or `1.0.0`). A release whose `engines.node` drops a
-Node.js major of the catalog's `build` options is reported under "Held", not applied. The weekly bot checks both
-catalogs and opens one pull request; when only the TypeScript catalog changed, its harness gate runs the `ts-*`
-combos only.
+Node.js major of the catalog's `build` options is reported under "Held", not applied. The weekly bot checks the
+Java, TypeScript and Python catalogs and opens one pull request; without a Java bump its harness gate runs only the
+`ts-*` and `py-*` combos of the catalogs that changed.
 
 ### Catalog validation
 

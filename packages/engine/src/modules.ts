@@ -1,4 +1,5 @@
 import type { ModuleKind, Option, OptionId, ResolvedOption } from './types.ts';
+import { isReservedWindowsName } from './windows-names.ts';
 
 export interface ModuleNode {
   name: string;
@@ -21,9 +22,6 @@ const RESERVED_NAMES = new Set([
   // Root files without an extension (CI, Docker, build wrappers): a module folder of the same name is the same path on
   // the case-insensitive file systems of Windows and macOS (plan 9b review RF1).
   'jenkinsfile', 'dockerfile', 'gradlew', 'mvnw',
-  'con', 'prn', 'aux', 'nul',
-  'com1', 'com2', 'com3', 'com4', 'com5', 'com6', 'com7', 'com8', 'com9',
-  'lpt1', 'lpt2', 'lpt3', 'lpt4', 'lpt5', 'lpt6', 'lpt7', 'lpt8', 'lpt9',
 ]);
 
 /** Returns null when the name is a valid module name, otherwise an English message. */
@@ -33,7 +31,7 @@ export function validateModuleName(name: string): string | null {
   if (name.includes('/') || name.includes('\\') || name.includes('..')) {
     return 'Module name must not contain path separators or "..".';
   }
-  if (RESERVED_NAMES.has(name.toLowerCase())) return `"${name}" is a reserved name and cannot be used as a module name.`;
+  if (RESERVED_NAMES.has(name.toLowerCase()) || isReservedWindowsName(name)) return `"${name}" is a reserved name and cannot be used as a module name.`;
   if (!/^[a-z0-9-]+$/.test(name)) return 'Module name may contain only lowercase letters a-z, digits and hyphens.';
   return null;
 }
