@@ -51,7 +51,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.toxiproxy has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
 - **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
-  Testcontainers supports. Without it those tests {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}.
+  Testcontainers supports. Without it `test:docker` fails and says why{{#unless has.jest}}; with `REQUIRE_DOCKER=0` its tests skip themselves{{/unless}}.
 {{/if}}
 {{#if (or has.k6 has.zap)}}
 - **Docker**, for {{#if has.k6}}`{{@root.pm.run}} perf:k6`{{#if has.zap}} and {{/if}}{{/if}}{{#if has.zap}}`{{@root.pm.run}} security:zap`{{/if}} (the tools run in their Docker images).
@@ -138,8 +138,9 @@ commit already pins the dependency tree.
 
 {{#each taggedRuns}}
 Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
-their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), {{#if @root.has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}
-when Docker is not running, and {{#if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
+their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), and fail
+when Docker is not running{{#unless @root.has.jest}} (started without that script, or with `REQUIRE_DOCKER=0`, they skip themselves; `REQUIRE_DOCKER=1` always
+makes them fail){{/unless}}; {{#if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
 organisation variable `RUN_DOCKER_TESTS` is true (see "Continuous integration"){{else}}the CI does not run them{{/if}}{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
 (cloud browsers, identity providers, AWS), skip themselves without the credentials of `.env.example`, and the CI does not
 run them{{/if}}{{#if (eq this "ai")}}. An LLM performs their steps
@@ -313,7 +314,7 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 {{/if}}
 {{/if}}
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit has.toxiproxy has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
-- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running,
+- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests fail with a clear reason when Docker is not running{{#unless has.jest}} (or skip themselves, see "npm scripts"){{/unless}},
   and `localContainer(Class, image)`, which creates a Testcontainers container that publishes its ports on 127.0.0.1 only
   when the Docker engine is on this machine. When the tests themselves run in a container (a dev container, a container
   job in CI), with a remote engine and with Testcontainers Cloud the ports stay on every interface, as Testcontainers
@@ -835,7 +836,7 @@ run the tests.
 {{#if has.testcontainers}}
 - **Testcontainers** (`{{pathOf "src/docker/dockerRuntime.ts"}}`): each `@docker` suite starts a throwaway container of its
   database in `beforeAll` and removes it in `afterAll`; `{{@root.pm.run}} test:docker` runs them one at a time, the other
-  scripts leave them out, and without Docker they {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}. The first run pulls the images{{#if (or has.mssql has.oracle)}}
+  scripts leave them out, and without Docker it fails and says why. The first run pulls the images{{#if (or has.mssql has.oracle)}}
   (SQL Server and Oracle about 1 GB each){{/if}}.
 {{/if}}
 {{#if project.includeExamples}}
@@ -989,7 +990,7 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
 {{#if has.toxiproxy}}
 - **Toxiproxy** (`{{@root.pm.run}} test:docker`{{#if project.includeExamples}}, `{{pathOf "tests/nonfunctional/toxiproxy.spec.ts"}}`{{/if}}): Testcontainers starts
   `ghcr.io/shopify/toxiproxy` and `toxiproxy-node-client` adds latency or cuts the connection between a client and its
-  server, to check timeouts and error handling. Without Docker the tests skip themselves.
+  server, to check timeouts and error handling. Without Docker the script fails and says why.
 {{/if}}
 
 {{/if}}
@@ -1034,6 +1035,17 @@ in single quotes (`APP_PASSWORD='pa$word'`): Compose replaces `$word` with a var
 The image has only Playwright's own browsers, so `compose.yaml` clears `PW_CHANNEL`.
 {{/unless}}
 
+The tests run as the unprivileged `pwuser` of the image (uid 1001). To get the reports on your machine, mount their
+folders. On a Linux host create them first and run the container as yourself, so that it can write there and the files
+belong to you; {{#if has.podman}}`--userns=keep-id` is for rootless Podman, whose container users
+are otherwise not the users of the host (leave it out with rootful Podman):{{else}}Docker Desktop needs no `--user`:{{/if}}
+
+```bash
+mkdir -p test-results playwright-report
+{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --init --ipc=host {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD/test-results:/tests/test-results" -v "$PWD/playwright-report:/tests/playwright-report" {{project.artifactId}}
+```
+
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis has.kafka has.rabbitmq has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
 The servers of this project start with `--profile <name>`; each service comment in `compose.yaml` gives its address from
 the host and from the `tests` service:
@@ -1077,7 +1089,9 @@ the host, point `DOCKER_HOST` at the Podman socket (`podman machine inspect` sho
 `{{pathOf "src/infra/remoteBrowser.ts"}}` connects the browser tests to a Playwright server when `PW_TEST_CONNECT_WS_ENDPOINT` is
 set (for example `ws://localhost:3000/`); unset, the browsers start on this machine. The server must run the same
 Playwright version as `@playwright/test`; `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright up -d` starts one. The browsers reach the
-demo app and other local servers of this machine through `exposeNetwork: '<loopback>'`.{{#if project.includeExamples}} The `@docker` test
+demo app and other local servers of this machine through `exposeNetwork: '<loopback>'`. The server has Playwright's own
+browsers only, so `PW_CHANNEL` counts for local browsers and is not sent to it{{#if browsers.edge}}; the `edge` project needs a server
+machine with Microsoft Edge installed, so leave it out with `--project` otherwise{{/if}}.{{#if project.includeExamples}} The `@docker` test
 `{{pathOf "tests/infra/playwrightServer.spec.ts"}}` starts the server with Testcontainers and opens the login page through it
 (the first run pulls the Playwright image, about 2 GB).{{/if}}
 

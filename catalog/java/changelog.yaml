@@ -4,7 +4,7 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
-  - catalogVersion: 2026.12.35
+  - catalogVersion: 2026.12.36
     date: 2026-12-25
     source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z"
     summary:
@@ -12,7 +12,7 @@ entries:
       uk: "Згенеровані CI: завдання gitleaks `secrets` має ліміт часу 10 хвилин у кожній CI-системі, а кожне завдання GitHub Actions тепер має ліміт часу. Нічний запуск Jenkins збирає лише `main`. Завдання тестів GitHub Actions пише в підсумок запуску кількості JUnit і до 30 впалих тестів. GitHub Actions і Azure Pipelines працюють на `ubuntu-24.04` замість `ubuntu-latest`. Файли CODEOWNERS для GitHub, GitLab і Bitbucket охоплюють також кореневі файли CI і `.gitleaks.toml`. Sonar позначено як обмежувальний: його аналізатори мають ліцензію Sonar Source-Available License v1.0, не схвалену OSI. Цей випуск також фіксує попередні зміни, які не мали запису: посилені `AuthClient` і секрети CI, порти Testcontainers лише на 127.0.0.1, приховані облікові дані REST Assured, міграції зовнішніх баз лише з `db.migrate=true` і змінні `.env.example` у контейнері тестів."
     notes:
       - en: "Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the non-functional job gets 60 minutes and all other jobs 30."
-        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions завдання нефункціональних тестів має 60 хвилин, а кожне інше — 30."
+        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions завдання нефункціональних тестів має 60 хвилин, а решта завдань — по 30."
       - en: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly."
         uk: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. Multibranch Pipeline більше не запускає нічний набір на кожній гілці й pull request; таймер `main` він реєструє після першої збірки `main`, а Pipeline from SCM (без BRANCH_NAME) і далі збирає щоночі."
       - en: 'The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.'
@@ -163,6 +163,81 @@ entries:
             output: true
           - id: zephyr-scale
             name: Zephyr Scale
+            output: true
+  - catalogVersion: 2026.12.35
+    date: 2026-12-25
+    source: UI failure evidence and the test container (plan w3)
+    summary:
+      en: "A failed `@BeforeEach`, `@AfterEach` or `@AfterMethod` now leaves the same evidence as a failed UI test: screenshot, page source and, with Playwright, trace and video. The tests in the container run as an unprivileged user, and Docker Compose passes on the settings it used to drop, such as `MOBILE_PLATFORM_NAME`."
+      uk: "Збій `@BeforeEach`, `@AfterEach` або `@AfterMethod` тепер лишає ті самі докази, що й збій UI-тесту: знімок екрана, код сторінки, а з Playwright ще трасу й відео. Тести в контейнері працюють від непривілейованого користувача, а Docker Compose передає налаштування, які раніше губилися, наприклад `MOBILE_PLATFORM_NAME`."
+    notes:
+      - en: "Evidence (Playwright, Selenide, Selenium): the original error stays the error of the test. A test skipped by an assumption in `@BeforeEach` leaves none. In TestNG a failed `@BeforeMethod` was covered before."
+        uk: "Докази (Playwright, Selenide, Selenium): помилкою тесту лишається початкова помилка. Тест, пропущений через припущення в `@BeforeEach`, доказів не лишає. У TestNG збій `@BeforeMethod` враховувався й раніше."
+      - en: "Container: the user is `pwuser` in the Playwright image and `tests` in the Temurin image; the Selenium image already had `seluser`. If you mount a report folder on a Linux host, run the container as your user: the README has the commands, also for Podman and for the Allure results of a multi-module project."
+        uk: "Контейнер: користувач — `pwuser` в образі Playwright і `tests` в образі Temurin; образ Selenium уже мав `seluser`. Якщо ви підключаєте папку звітів на хості Linux, запускайте контейнер від свого користувача: команди є в README, також для Podman і для результатів Allure багатомодульного проєкту."
+      - en: Docker Compose now also passes, where the project reads them, `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION`, `QASE_*`, `RP_LAUNCH`, `UI_ENGINE`, `QAT_*`, `DB_MIGRATE`, `TIMEOUT_SECONDS`, `API_*_TIMEOUT_SECONDS`, `PLAYWRIGHT_TRACE`, `PLAYWRIGHT_VIDEO`, `VAULT_MOUNT`, `VAULT_NAMESPACE` and `AWS_SECRETS_ENDPOINT`.
+        uk: Docker Compose тепер передає також, якщо проєкт їх читає, `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION`, `QASE_*`, `RP_LAUNCH`, `UI_ENGINE`, `QAT_*`, `DB_MIGRATE`, `TIMEOUT_SECONDS`, `API_*_TIMEOUT_SECONDS`, `PLAYWRIGHT_TRACE`, `PLAYWRIGHT_VIDEO`, `VAULT_MOUNT`, `VAULT_NAMESPACE` і `AWS_SECRETS_ENDPOINT`.
+      - en: A project with PMD and `AuthClient`, Vault, AWS Secrets Manager or a remote Selenium browser passes its own `verify` again. The README of a Karate project names more limits of the credential mask. Only generated files change; no versions change.
+        uk: Проєкт із PMD і `AuthClient`, Vault, AWS Secrets Manager або віддаленим браузером Selenium знову проходить власний `verify`. README проєкту з Karate називає більше меж маскування облікових даних. Змінюються лише згенеровані файли; версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: appium-android
+            name: Appium — Android (UiAutomator2)
+            output: true
+          - id: appium-ios
+            name: Appium — iOS (XCUITest)
+            output: true
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            output: true
+          - id: browserstack-web
+            name: BrowserStack Automate
+            output: true
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
+          - id: karate
+            name: Karate
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: okta
+            name: Okta
+            output: true
+          - id: playwright
+            name: Playwright for Java
+            output: true
+          - id: podman
+            name: Podman
+            output: true
+          - id: sauce-labs-web
+            name: Sauce Labs
+            output: true
+          - id: selenide
+            name: Selenide
+            output: true
+          - id: selenium
+            name: Selenium WebDriver 4
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
             output: true
   - catalogVersion: 2026.12.34
     date: 2026-12-25
