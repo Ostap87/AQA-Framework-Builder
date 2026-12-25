@@ -453,7 +453,8 @@ interface of the machine.
 {{#if has.k6}}
 - **Load test with k6** (`Nonfunctional/K6Runner.cs`, `Nonfunctional/K6/*.k6.js`): runs a k6 script in the
   `grafana/k6` image; the thresholds of the script decide the result. The environment variables
-  `PERF_USERS` (new users per second) and `PERF_SECONDS` set the load (5 and 5 without them).
+  `PERF_USERS` (new users per second) and `PERF_SECONDS` set the load (5 and 5 without them); the test ends after
+  5 minutes with the pull of the image, so give a longer load its own deadline in `LoadTests.cs`.
 {{/if}}
 {{#if has.zap}}
 - **Security scan with ZAP** (`Nonfunctional/ZapScanner.cs`): the ZAP baseline scan in the `zaproxy/zap-stable` image,

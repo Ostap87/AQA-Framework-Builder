@@ -32,6 +32,8 @@ public sealed class ModbusDevice : IDisposable
             master.Transport.WriteTimeout = (int)timeout.TotalMilliseconds;
             // NModbus repeats a request three times by default: that multiplies the timeout, and a write could apply twice.
             master.Transport.Retries = 0;
+            // Without it a device that keeps answering "busy" is asked again without end.
+            master.Transport.SlaveBusyUsesRetryCount = true;
             return new ModbusDevice(connection, master, unitId);
         }
         catch
