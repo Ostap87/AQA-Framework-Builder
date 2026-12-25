@@ -194,7 +194,7 @@
 //   tests unless `smokeTestsMax: 0` allows it (a project without examples). With Allure chosen, the full run must leave
 //   allure-results when it executed tests. With ReportPortal chosen, a smoke run with RP_ENABLED=true and no
 //   RP_SERVER_URL must fail with exit code 1 or -1 and the missing Server:Url in its log (the extension loaded; plan
-//   10e, R-C26).
+//   10e, R-C304).
 //   Environment: ENV=dev, PW_CHANNEL as for TypeScript combos (Playwright's chromium with that channel), no RP_*, REPORTPORTAL_*,
 //   QASE_* or ALLURE_* variable of the shell, SNAPSHOOTER_STRICT_MODE=true.
 //   Firefox and WebKit of the browsers step run a further smoke run each, after the project's `playwright.ps1 install`
@@ -1586,7 +1586,7 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     }
   }
   if ((selection.choices?.reports ?? []).includes('reportportal')) {
-    // Plan 10e, R-C26: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
+    // Plan 10e, R-C304: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
     // without a server URL it stops the run, while the runs above (ReportPortal.json "enabled": false) passed. Only
     // that failure counts: the run's own part of the log must name the missing Server:Url.
     // env has no RP_* variable (dotnetEnvironment): only RP_ENABLED is set.

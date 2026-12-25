@@ -53,7 +53,7 @@ describe('harness/csharp-combo.mjs', () => {
     );
   });
 
-  it('counts the ReportPortal load check only when the listener stopped the run for the missing Server:Url (R-C26)', () => {
+  it('counts the ReportPortal load check only when the listener stopped the run for the missing Server:Url (R-C304)', () => {
     const log = "System.Collections.Generic.KeyNotFoundException: Property 'Server:Url' not found in the configuration.\n   at ReportPortal.NUnitExtension.ReportPortalListener..ctor()";
     expect(reportPortalLoadProblem({ code: 1 }, log)).toBeUndefined();
     expect(reportPortalLoadProblem({ code: 4294967295 }, log)).toBeUndefined();

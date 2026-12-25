@@ -264,7 +264,9 @@ JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, 
 Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; 10b adds .NET 11, xUnit.net v3,
 MSTest, Selenium WebDriver, retries of failed tests, Dependabot and gitleaks (both on by default), GitLab, Bitbucket and
 Azure DevOps Repos, and GitLab CI/CD, Azure Pipelines, Bitbucket Pipelines, CircleCI, Jenkins and TeamCity, with the
-starters `minimal` and `web-api`; only
+starters `minimal` and `web-api`; 10e adds CSV, YAML and Excel test data, AutoFixture, dependency injection, NLog, Shouldly,
+Snapshooter, Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps and
+Azure Test Plans); only
 packages that pass the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
 are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
 and `fb upgrade` do not support C# yet (plan 10i adds NuGet).

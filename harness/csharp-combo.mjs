@@ -82,7 +82,7 @@ export function dotnetExitProblem(outcome, run) {
 }
 
 /**
- * Why the ReportPortal load check failed, or undefined (plan 10e, R-C26). `log` is the output of a smoke run with
+ * Why the ReportPortal load check failed, or undefined (plan 10e, R-C304). `log` is the output of a smoke run with
  * RP_ENABLED=true and no RP_SERVER_URL, which must name the missing Server:Url:
  * - `nunit` (ReportPortal.NUnit): the run must stop because ReportPortalListener cannot build its client, with exit code
  *   1 (VSTest reports the failed run) or -1 (an aborted test host, 4294967295 on Windows).
