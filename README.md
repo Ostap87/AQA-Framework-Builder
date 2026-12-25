@@ -521,7 +521,7 @@ What the generated project can use:
   with `@AGENTS.md`), built from the selection: commands, module layout, packages, conventions, no versions, under 8 KiB.
   Screenplay (Serenity BDD with Selenium only): the login scenario's steps become an actor with a `LogIn` task and a
   `TheStatusMessage` question (`serenity-screenplay`, `serenity-screenplay-webdriver`). Loadable Component (Selenium
-  only): `LoginPageLoadable` knows how to open itself and check that it is loaded, with a smoke test. Every project with examples also
+  only, not with Serenity): `LoginPageLoadable` knows how to open itself and check that it is loaded, with a smoke test. Every project with examples also
   gets the default patterns, listed read-only on the step and in the README: Page Object with a Base Page and a Page
   Component (`LoginForm`), Fluent pages, a test-data Builder (`UserBuilder`), factories, ThreadLocal drivers, Strategy for several
   engines, Service Object, a steps Facade (`LoginSteps`, classic tests), Template Method base tests, a Singleton

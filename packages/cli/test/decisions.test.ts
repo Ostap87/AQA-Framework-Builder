@@ -8,10 +8,27 @@ const docs = join(import.meta.dirname, '..', '..', '..', 'docs');
 const dir = join(docs, 'decisions');
 const FILE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*\.md$/;
 
+const withoutCode = (markdown: string) => markdown.replace(/^ *```[\s\S]*?^ *```/gm, '');
+
 /** The ids a file defines: list items `- ✅ **Рішення R-X1:** ...`; a mention of an id elsewhere is no definition. */
 function decisionIds(markdown: string): string[] {
-  return [...markdown.matchAll(/^\s*[-*] .{0,4}\*\*Рішення (R-[A-Z]+\d+(?:-\d+)?[a-z]?)(?![\w-])/gmu)].map((m) => m[1]!);
+  return [...withoutCode(markdown).matchAll(/^\s*[-*] .{0,4}\*\*Рішення (R-[A-Z]+\d+(?:-\d+)?[a-z]?)(?![\w-])/gmu)].map((m) => m[1]!);
 }
+
+/**
+ * Lines that look like a definition but are not in the one form `decisionIds` reads, so a duplicate would hide in them:
+ * a heading or a numbered item, `**R-X1:**` without the word, or several ids in one item (`R-X1, R-X2`, `R-X1–R-X3`).
+ */
+function unreadable(markdown: string): string[] {
+  return withoutCode(markdown)
+    .split('\n')
+    .filter((line) => /^\s*(?:(?:[-*]|\d+\.|#+)\s+.{0,4}|.{0,4}(?=\*\*))(?:\*\*)?(?:Рішення[^:]*\bR-[A-Z]+\d|R-[A-Z]+\d+[^:]*:)/u.test(line))
+    .filter((line) => decisionIds(line).length === 0 || /R-[A-Z]+\d+[a-z]?\s*(?:,|–|—|-|…|\.\.|і|та)\s*R-/.test(line.split(':')[0]!));
+}
+
+/** An entry: a decision, or an addition to an earlier one (`- ✅ **Доповнення до R-X1:** ...`), which defines no id. */
+const hasEntry = (markdown: string) =>
+  decisionIds(markdown).length > 0 || /^\s*[-*] .{0,4}\*\*Доповнення до R-[A-Z]+\d/mu.test(withoutCode(markdown));
 
 /** Every id defined more than once, with the files that define it. */
 function duplicateIds(files: Record<string, string>): Record<string, string[]> {
@@ -34,6 +51,14 @@ describe('decision log (docs/decisions)', () => {
     expect(found).toEqual({ 'R-X1': ['a.md', 'b.md'], 'R-X2': ['a.md', 'a.md'] });
   });
 
+  it('ignores code blocks and finds the definitions it could not read', () => {
+    expect(decisionIds('```markdown\n- ✅ **Рішення R-X1:** приклад\n```\n- ✅ **Рішення R-X2:** a\n')).toEqual(['R-X2']);
+    const wrong = ['1. ✅ **Рішення R-X1:** a', '### Рішення R-X1', '- **R-X1:** a', '- ✅ **Рішення R-X1, R-X2:** a', '- ✅ **Рішення R-X1–R-X3:** a'];
+    for (const line of wrong) expect(unreadable(line), line).toEqual([line]);
+    const right = ['- ✅ **Рішення R-X1:** див. R-X2, R-X3', "- ✅ **Рішення R-X1 (рев'ю):** a", '- ✅ **Доповнення до R-X1:** a', 'Рішення описано вище, R-X1.', '# План X'];
+    for (const line of right) expect(unreadable(line), line).toEqual([]);
+  });
+
   it('reads the ids of the frozen log, so the pattern matches the real style', () => {
     expect(decisionIds(readFileSync(join(docs, 'decisions.md'), 'utf8')).length).toBeGreaterThan(1000);
   });
@@ -42,9 +67,18 @@ describe('decision log (docs/decisions)', () => {
     expect(duplicateIds(files)).toEqual({});
   });
 
-  it('names every file YYYY-MM-DD-<topic>.md and defines at least one decision in it', () => {
+  it('has no id of the frozen log defined again', () => {
+    const old = new Set(decisionIds(readFileSync(join(docs, 'decisions.md'), 'utf8')));
+    expect(names.flatMap((name) => decisionIds(files[name]!).filter((id) => old.has(id)).map((id) => `${name}: ${id}`))).toEqual([]);
+  });
+
+  it('writes every definition in the form the check reads', () => {
+    expect(names.flatMap((name) => unreadable(files[name]!).map((line) => `${name}: ${line.slice(0, 80)}`))).toEqual([]);
+  });
+
+  it('names every file YYYY-MM-DD-<topic>.md with at least one entry in it', () => {
     expect(names.filter((name) => !FILE_NAME.test(name))).toEqual([]);
-    expect(names.filter((name) => decisionIds(files[name]!).length === 0)).toEqual([]);
+    expect(names.filter((name) => !hasEntry(files[name]!))).toEqual([]);
   });
 
   it('has the rule in README.md and the note at the top of the frozen file', () => {
