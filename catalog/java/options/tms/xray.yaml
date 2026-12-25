@@ -3,13 +3,15 @@ step: tms
 name: Xray
 summary:
   en: >-
-    The Xray JUnit extensions, which write an Xray-enhanced JUnit XML report to target/xray-reports, and an example test
-    linked to an Xray test and a requirement. Nothing is sent during the run; with GitHub Actions the workflow imports the
-    report into Xray Cloud once the XRAY_CLIENT_ID and XRAY_CLIENT_SECRET secrets exist.
+    The Xray JUnit extensions, which write an Xray-enhanced JUnit XML report to target/xray-reports, and an example
+    test linked to an Xray test and a requirement. Nothing is sent during the run; with GitHub Actions the workflow
+    imports the report of the nightly and manual runs (never of a pull request) into Xray Cloud once the
+    XRAY_CLIENT_ID and XRAY_CLIENT_SECRET secrets exist.
   uk: >-
     Розширення Xray для JUnit, що пишуть розширений JUnit XML-звіт для Xray у target/xray-reports, і приклад тесту,
-    пов'язаного з тестом Xray та вимогою. Під час запуску нічого не надсилається; з GitHub Actions workflow
-    імпортує звіт у Xray Cloud, щойно з'являться секрети XRAY_CLIENT_ID і XRAY_CLIENT_SECRET.
+    пов'язаного з тестом Xray та вимогою. Під час запуску нічого не надсилається; з GitHub Actions workflow імпортує у
+    Xray Cloud звіт нічних і ручних запусків (ніколи — pull request), щойно з'являться секрети XRAY_CLIENT_ID і
+    XRAY_CLIENT_SECRET.
 details:
   en: >-
     Why chosen: Xray is the most used test management app for Jira; issues, tests and executions live next to the

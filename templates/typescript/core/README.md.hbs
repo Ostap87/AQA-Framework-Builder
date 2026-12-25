@@ -532,15 +532,17 @@ test to an Xray test with the annotation `{ type: 'test_key', description: '<iss
 `test_key` becomes a new Xray test. Import the report into Xray Cloud through its REST API:
 
 ```bash
-set -euo pipefail
-# XRAY_CLIENT_ID and XRAY_CLIENT_SECRET: the Xray API key, from your secret store
-token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
-  | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
-  | jq -r 'strings')
-[ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
-printf 'Authorization: Bearer %s\n' "$token" \
-  | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
-    "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+(
+  set -euo pipefail
+  # XRAY_CLIENT_ID and XRAY_CLIENT_SECRET: the Xray API key, from your secret store
+  token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+    | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+    | jq -r 'strings')
+  [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
+  printf 'Authorization: Bearer %s\n' "$token" \
+    | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
+      "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+)
 ```
 
 jq reads the variables and curl reads the request and the token header on stdin, so no secret is on a command line.

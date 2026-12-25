@@ -18,7 +18,7 @@ Generated CI: a pull request run no longer uploads results to TestRail, Xray or 
 
 - Test management uploads (GitHub Actions): the results go to TestRail, Xray and Zephyr Scale only from the nightly and the manual runs, never from a pull request, whose results are not the branch's.
 - The secrets of Xray and Zephyr Scale and the Xray token reach jq and curl through environment variables and stdin, not as process arguments, which the process list of the machine shows; the README commands do the same. A failed login or an empty token stops the step.
-- Behaviour change with Maven: the Xray reports are imported through the Xray Cloud REST API, as with Gradle, instead of `xray-maven-plugin`, which took the client secret as a `-D` argument. Each report becomes its own test execution.
+- Behaviour change with Maven: the Xray reports are imported through the Xray Cloud REST API, as with Gradle, instead of `xray-maven-plugin`, which took the client secret as a `-D` argument. Each report becomes its own test execution. The option text no longer describes the plugin route for Xray Server/Data Center.
 - GitLab CI/CD keeps the artifacts (reports, logs) 7 days instead of 14; change `expire_in` to keep them longer.
 - No versions change.
 

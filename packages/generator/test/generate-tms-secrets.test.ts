@@ -58,7 +58,16 @@ function secretArguments(script: string): string[] {
     .map((command) => command.trim())
     // Builtins of the shell start no process, and `[ -z … ]` is one of them; an assignment starts with the command inside.
     .filter((command) => !/^(printf|echo|export|\[|if \[)/.test(command))
-    .filter((command) => /\$\{?(token|XRAY_CLIENT_ID|XRAY_CLIENT_SECRET|ZEPHYR_TOKEN|TR_CLI_KEY|TESTRAIL_API_KEY)\b|<(token|client id|client secret)>/.test(command));
+    .filter((command) => /\$\{?(token|XRAY_CLIENT_ID|XRAY_CLIENT_SECRET|ZEPHYR_TOKEN|TR_CLI_KEY|TESTRAIL_API_KEY)\b|<(token|client id|client secret)>|\$\{\{ *secrets\./.test(command));
+}
+
+/** An answer without a token (an error object, null) becomes an empty text, and an empty token stops before the import. */
+function expectLoginGuard(script: string): void {
+  expect(script).toContain('set -euo pipefail');
+  expect(script).toContain("jq -r 'strings'");
+  const guard = script.search(/if \[ -z "\$token" \]; then .*exit 1; fi|\[ -n "\$token" \] \|\| \{ .*exit 1; \}/);
+  expect(guard).toBeGreaterThan(script.indexOf('/api/v2/authenticate'));
+  expect(guard).toBeLessThan(script.indexOf('/api/v2/import/execution/junit'));
 }
 
 const builds: [Lang, Record<string, string[]>][] = [['java', {}], ['java', { buildtool: ['gradle'] }], ['typescript', {}], ['python', {}]];
@@ -75,10 +84,12 @@ describe('uploads to the test management systems (plan h2)', () => {
     expect(secretArguments(step.run!)).toEqual([]);
     // Without pipefail a failed login would go on with an empty token.
     if (step.run!.includes('|')) expect(step.run).toContain('set -euo pipefail');
+    if (tms === 'xray') expectLoginGuard(step.run!);
 
     const readme = text(tree, 'README.md');
     const scripts = [...readme.matchAll(/^ *```bash\n([\s\S]*?)^ *```/gm)].map((block) => block[1]!);
     expect(scripts.flatMap(secretArguments)).toEqual([]);
+    if (tms === 'xray') expectLoginGuard(scripts.find((script) => script.includes('/api/v2/authenticate'))!);
     expect(readme.replace(/\s+/g, ' ')).toMatch(/never for a pull request/);
   });
 
@@ -86,6 +97,7 @@ describe('uploads to the test management systems (plan h2)', () => {
     expect(secretArguments('token=$(jq -n --arg s "$XRAY_CLIENT_SECRET" \'{}\' \\\n  | curl --data @- https://x)')).toHaveLength(1);
     expect(secretArguments('curl -H "Authorization: Bearer $ZEPHYR_TOKEN" https://x')).toHaveLength(1);
     expect(secretArguments('./mvnw -B x:import \\\n  -Dxray.clientSecret="$XRAY_CLIENT_SECRET"')).toHaveLength(1);
+    expect(secretArguments('curl -H "Authorization: Bearer ${{ secrets.ZEPHYR_TOKEN }}" https://x')).toHaveLength(1);
     expect(secretArguments('printf \'Authorization: Bearer %s\\n\' "$token" \\\n  | curl -H @- https://x')).toEqual([]);
   });
 });

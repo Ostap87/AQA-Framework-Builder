@@ -2015,15 +2015,17 @@ The Xray JUnit extensions write an enriched JUnit XML report, `target/xray-repor
 (nothing is added to the build):
 
 ```bash
-set -euo pipefail
-# XRAY_CLIENT_ID and XRAY_CLIENT_SECRET: the Xray API key, from your secret store
-token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
-  | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
-  | jq -r 'strings')
-[ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
-printf 'Authorization: Bearer %s\n' "$token" \
-  | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @<path to TEST-xray.xml> \
-    "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+(
+  set -euo pipefail
+  # XRAY_CLIENT_ID and XRAY_CLIENT_SECRET: the Xray API key, from your secret store
+  token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+    | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+    | jq -r 'strings')
+  [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
+  printf 'Authorization: Bearer %s\n' "$token" \
+    | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @<path to TEST-xray.xml> \
+      "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+)
 ```
 
 jq reads the variables and curl reads the request and the token header on stdin, so no secret is on a command line.
