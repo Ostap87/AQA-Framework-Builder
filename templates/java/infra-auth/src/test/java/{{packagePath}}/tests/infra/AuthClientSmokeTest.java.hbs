@@ -575,7 +575,7 @@ class AuthClientSmokeTest extends BaseTest {
 {{/if}}
         // Only a secret that is a placeholder as a whole is refused: a real one may contain these characters.
         String token = new AuthClient(
-            new AuthClient.Settings("", url, "aqa-tests", "a<b>c$(d)", "", "", "", "")).accessToken();
+            new AuthClient.Settings("", url, "your-company", "a<b>c$(d)", "", "", "", "")).accessToken();
 {{#if has.testng}}
         assertEquals(token, "stub-token-1");
 {{else}}
