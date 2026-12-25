@@ -27,7 +27,8 @@ constraints:
     options: [browser-use]
     reason:
       en: browser-use pins its own Pydantic version, which differs from the one of this option; clear browser-use in the Web step.
-      uk: browser-use фіксує власну версію Pydantic, відмінну від версії цієї опції; зніміть browser-use на кроці Web.
+      uk: browser-use фіксує власну версію Pydantic, відмінну від версії цього варіанта; зніміть browser-use на кроці
+        Web.
     fixStep: web
 depth: full
 module: core

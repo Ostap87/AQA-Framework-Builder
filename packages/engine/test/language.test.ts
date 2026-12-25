@@ -118,6 +118,20 @@ describe('selection language and catalog language', () => {
     expect(() => resolve(tsCatalog, tsSelection({ structure: 'multi' }))).toThrow(ResolveError);
   });
 
+  it('a structure that is neither single nor multi is UNSUPPORTED_STRUCTURE, also without a structures list', () => {
+    const { structures: _structures, ...open } = tsCatalog;
+    for (const structure of ['Single', 'multi-module', '', null, undefined, 1]) {
+      for (const [catalog, selection] of [[java, defaultSelection(java, project)], [open, tsSelection()]] as const) {
+        const issues = validateSelection(catalog, { ...selection, structure } as unknown as Selection);
+        expect(issues.map((i) => i.code), String(structure)).toEqual(['UNSUPPORTED_STRUCTURE']);
+        expect(issues[0]!.reasons![0]!.en).toContain('"single" or "multi"');
+        expect(issues[0]!.reasons![0]!.uk).toContain('"single" або "multi"');
+      }
+    }
+    const { structure: _structure, ...without } = defaultSelection(java, project);
+    expect(validateSelection(java, without as Selection)[0]!.reasons![0]!.en).toBe('The project structure is missing; choose "single" or "multi".');
+  });
+
   it('a catalog without structures accepts single and multi', () => {
     const { structures: _structures, ...open } = tsCatalog;
     expect(validateSelection(open, tsSelection({ structure: 'multi' }))).toEqual([]);

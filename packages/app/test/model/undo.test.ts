@@ -3,7 +3,7 @@ import type { Selection } from '@fb/engine';
 import { withCatalogLanguage } from '../../src/model/languages.ts';
 import { canonicalJson, initialState } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
-import { bringBack, keepReplaced, leaveApplied, MAX_UNDO } from '../../src/model/undo.ts';
+import { bringBack, keepOffered, keepReplaced, leaveApplied, MAX_UNDO } from '../../src/model/undo.ts';
 import type { UndoRecord } from '../../src/model/undo.ts';
 import { smallCatalog } from './fixtures.ts';
 
@@ -172,5 +172,19 @@ describe('bringBack: the stack once a record is brought back (plan z2a)', () => 
     const starter = { id: 'starter', state: mine, languages: {}, applied: canonicalJson(link.selection) };
     const names = bringBackTop([...records, starter], now(named('Edited')), entries()).map((r) => r.state.selection.project.name);
     expect(names).toEqual(['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Edited']);
+  });
+});
+
+describe('an offer that a delayed task takes away (plan w1, R-U214)', () => {
+  const record = (id: string): UndoRecord => ({ id, state: initialState(smallCatalog), languages: {}, applied: null });
+  const ids = (records: readonly UndoRecord[]) => records.map((r) => r.id).join('');
+
+  it('goes on top; a full stack drops the oldest, but not the record that is being brought back', () => {
+    const full = ['a', 'b', 'c', 'd', 'e'].map(record);
+    expect(full).toHaveLength(MAX_UNDO);
+    expect(ids(keepOffered(full.slice(0, 2), record('x')))).toBe('abx');
+    expect(ids(keepOffered(full, record('x')))).toBe('bcdex');
+    expect(ids(keepOffered(full, record('x'), 'a'))).toBe('acdex');
+    expect(ids(keepOffered(full, record('x'), 'c'))).toBe('bcdex');
   });
 });

@@ -29,11 +29,11 @@ details:
     (підключення, публікація, підписка, очікування повідомлення з тайм-аутом), MqttSimulator (мінімальний MQTT
     3.1.1-брокер на чистій Java на 127.0.0.1 і вільному порту: CONNECT, SUBSCRIBE з шаблонами + і #, PUBLISH з QoS 0 і
     1, PINGREQ, DISCONNECT; без retained-повідомлень, сталих сесій і TLS) та smoke-процедура, де симульований датчик
-    публікує, а тест вимірює payload з межами. Клієнт працює на Netty: POM імпортує netty-bom 4.2.19.Final (лінію опції
-    Azure SDK) і фіксує reactive-streams 1.0.4 та org.jetbrains:annotations 26.1.0. Коли не підходить: справжній брокер
-    є частиною того, що ви тестуєте (замість симулятора використайте Testcontainers з Mosquitto чи HiveMQ), потрібні MQTT
-    через WebSockets або клієнтські TLS-сертифікати (клієнт їх підтримує, симулятор — ні), або проєкт використовує опцію
-    AWS чи Google Cloud SDK (вони приносять Netty 4.1).
+    публікує, а тест вимірює payload з межами. Клієнт працює на Netty: POM імпортує netty-bom 4.2.19.Final (лінію
+    варіанта Azure SDK) і фіксує reactive-streams 1.0.4 та org.jetbrains:annotations 26.1.0. Коли не підходить:
+    справжній брокер є частиною того, що ви тестуєте (замість симулятора використайте Testcontainers з Mosquitto чи
+    HiveMQ), потрібні MQTT через WebSockets або клієнтські TLS-сертифікати (клієнт їх підтримує, симулятор — ні), або
+    проєкт використовує варіант AWS чи Google Cloud SDK (вони приносять Netty 4.1).
 textsWith:
   gradle:
     details:
@@ -56,10 +56,10 @@ textsWith:
         3.1.1-брокер на чистій Java на 127.0.0.1 і вільному порту: CONNECT, SUBSCRIBE з шаблонами + і #, PUBLISH з QoS
         0 і 1, PINGREQ, DISCONNECT; без retained-повідомлень, сталих сесій і TLS) та smoke-процедура, де симульований
         датчик публікує, а тест вимірює payload з межами. Клієнт працює на Netty: збірка імпортує netty-bom
-        4.2.19.Final як platform (лінію опції Azure SDK) і фіксує reactive-streams 1.0.4 та org.jetbrains:annotations
+        4.2.19.Final як platform (лінію варіанта Azure SDK) і фіксує reactive-streams 1.0.4 та org.jetbrains:annotations
         26.1.0. Коли не підходить: справжній брокер є частиною того, що ви тестуєте (замість симулятора використайте
         Testcontainers з Mosquitto чи HiveMQ), потрібні MQTT через WebSockets або клієнтські TLS-сертифікати (клієнт
-        їх підтримує, симулятор — ні), або проєкт використовує опцію AWS чи Google Cloud SDK (вони приносять Netty
+        їх підтримує, симулятор — ні), або проєкт використовує варіант AWS чи Google Cloud SDK (вони приносять Netty
         4.1).
 status: active
 pricing:

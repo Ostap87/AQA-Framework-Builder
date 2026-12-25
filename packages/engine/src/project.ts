@@ -1,4 +1,5 @@
 import type { I18n, Language, ProjectInfo } from './types.ts';
+import { isReservedWindowsName } from './windows-names.ts';
 
 // Ukrainian transliteration: KMU resolution No. 55 (2010-01-27).
 const UK_SIMPLE: Record<string, string> = {
@@ -62,7 +63,7 @@ const JAVA_KEYWORDS = new Set([
 
 export function derivePackage(groupId: string, artifactId: string): string {
   const segments = [...groupId.split('.'), artifactId.replace(/-/g, '')].filter((s) => s !== '');
-  return segments.map((s) => (JAVA_KEYWORDS.has(s) || /^[0-9]/.test(s) ? `_${s}` : s)).join('.');
+  return segments.map((s) => (JAVA_KEYWORDS.has(s) || /^[0-9]/.test(s) || isReservedWindowsName(s) ? `_${s}` : s)).join('.');
 }
 
 const GROUP_ID = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
@@ -116,6 +117,12 @@ export function validateProject(
       'Artifact ID must be 2-64 characters: lowercase letters, digits and dashes, starting with a letter.',
       'Artifact ID має містити 2-64 символи: малі латинські літери, цифри та дефіси, починатися з літери.',
     );
+  } else if (isReservedWindowsName(p.artifactId)) {
+    add(
+      'artifactId',
+      `Artifact ID "${p.artifactId}" is a reserved device name on Windows, so the project folder could not be created there. Choose another one, for example ${p.artifactId}-tests.`,
+      `Artifact ID "${p.artifactId}" — зарезервоване ім’я пристрою у Windows, тож теку проєкту там не вдасться створити. Оберіть інший, наприклад ${p.artifactId}-tests.`,
+    );
   }
   if (!GROUP_ID.test(p.groupId)) {
     add(
@@ -124,7 +131,8 @@ export function validateProject(
       'Group ID має бути іменем з малих літер, розділеним крапками, щонайменше з двох частин, наприклад com.example.',
     );
   }
-  const segments = p.basePackage.split('.');
+  // A file of another language may leave the Java-only fields out (selection-shape.ts).
+  const segments = usesProjectField(language, 'basePackage') ? p.basePackage.split('.') : [];
   const badSegment = segments.find((s) => !JAVA_IDENT.test(s) || JAVA_KEYWORDS.has(s));
   if (badSegment !== undefined) {
     add(
@@ -135,6 +143,14 @@ export function validateProject(
       badSegment === ''
         ? 'Базовий пакет має бути списком коректних Java-ідентифікаторів через крапку.'
         : `Частина базового пакета "${badSegment}" не є коректним Java-ідентифікатором або є зарезервованим словом.`,
+    );
+  }
+  const deviceSegment = badSegment === undefined ? segments.find(isReservedWindowsName) : undefined;
+  if (deviceSegment !== undefined) {
+    add(
+      'basePackage',
+      `Base package segment "${deviceSegment}" is a reserved device name on Windows, so its folder could not be created there.`,
+      `Частина базового пакета "${deviceSegment}" — зарезервоване ім’я пристрою у Windows, тож її теку там не вдасться створити.`,
     );
   }
   if (!SEMVER.test(p.version)) {
@@ -157,6 +173,14 @@ export function validateProject(
         'environments',
         `Environment "${bad}" must use lowercase letters, digits and dashes, starting with a letter.`,
         `Середовище "${bad}" має містити малі літери, цифри та дефіси і починатися з літери.`,
+      );
+    }
+    const device = p.environments.find(isReservedWindowsName);
+    if (device !== undefined) {
+      add(
+        'environments',
+        `Environment "${device}" is a reserved device name on Windows, so its configuration file could not be created there.`,
+        `Середовище "${device}" — зарезервоване ім’я пристрою у Windows, тож його файл конфігурації там не вдасться створити.`,
       );
     }
     const dup = p.environments.find((e, i) => p.environments.indexOf(e) !== i);

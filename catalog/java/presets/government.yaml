@@ -31,9 +31,9 @@ notes:
       library (LGPL-2.1, large). Add them yourself after a licence review; the Bouncy Castle option covers certificates
       and CMS.
     uk: >-
-      Доступні PDF (PDF/UA, ISO 14289) перевіряють veraPDF, який не пропонується як опція (подвійна ліцензія GPL-3.0 /
+      Доступні PDF (PDF/UA, ISO 14289) перевіряють veraPDF, який не пропонується як варіант (подвійна ліцензія GPL-3.0 /
       MPL-2.0); кваліфіковані електронні підписи за eIDAS (XAdES, PAdES, CAdES) перевіряє бібліотека EU DSS (LGPL-2.1,
-      велика). Додайте їх самі після перевірки ліцензії; опція Bouncy Castle покриває сертифікати й CMS.
+      велика). Додайте їх самі після перевірки ліцензії; варіант Bouncy Castle покриває сертифікати й CMS.
   - en: >-
       Data exchange between agencies often goes through X-Road or an enterprise service bus with SOAP services and signed
       messages: test against the provider's test environment, not production registers.
