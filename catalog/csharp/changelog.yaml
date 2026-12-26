@@ -17,8 +17,8 @@ entries:
         uk: "SQL Server, Oracle та образ сервера MongoDB мають умови виробника або ліцензії, не схвалені OSI; їх названо в текстах опцій. Entity Framework Core не можна обрати разом із MySQL чи MariaDB: провайдера з дозволеною ліцензією для EF Core 10 ще немає."
       - en: "The type names of the database code are reserved only in a project with a database option: there an artifact id such as database or migration gets the suffix Framework."
         uk: "Імена типів коду баз даних зарезервовано лише в проєкті з опцією бази даних: там artifact id на зразок database чи migration отримує суфікс Framework."
-      - en: "Existing selections with Docker or cloud tests: AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. Nothing else in the output of existing selections changes."
-        uk: "Наявні вибори з Docker- або хмарними тестами: AGENTS.md і навчальні посібники тепер вказують, що dotnet test не запускає ці категорії, а README з іншою CI, ніж GitHub Actions, — що жоден запуск конвеєра не містить Docker-тестів і як його додати. Решта виводу наявних виборів не змінюється."
+      - en: "Existing selections: with Docker or cloud tests AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. The README of xUnit v3 projects explains the Windows limit of 260 characters for the path of the test program. Nothing else in the output of existing selections changes."
+        uk: "Наявні вибори: з Docker- або хмарними тестами AGENTS.md і навчальні посібники тепер вказують, що dotnet test не запускає ці категорії, а README з іншою CI, ніж GitHub Actions, — що жоден запуск конвеєра не містить Docker-тестів і як його додати. README проєктів з xUnit v3 пояснює обмеження Windows у 260 символів на шлях до тестової програми. Решта виводу наявних виборів не змінюється."
     changes:
       steps:
         added: [ db ]
