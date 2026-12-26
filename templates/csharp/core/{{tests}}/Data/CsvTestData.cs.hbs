@@ -1,0 +1,27 @@
+{{#if has.dataCsv}}
+using CsvHelper;
+
+namespace {{cs.name}}.Data;
+
+/// <summary>
+/// Reads test data from the CSV files of TestData/ (copied next to the test assembly by the project file); the first
+/// row of a file is its header.
+/// </summary>
+public static class CsvTestData
+{
+    /// <summary>
+    /// The records of a file, one per row: <paramref name="map"/> reads the fields of a row, for example
+    /// <c>CsvTestData.Load("users.csv", row =&gt; new User { Username = row.GetString("username") })</c>.
+    /// </summary>
+    public static IReadOnlyList<T> Load<T>(string file, Func<CsvReader, T> map)
+    {
+        using var reader = CsvReader.FromFile(Path.Combine(AppContext.BaseDirectory, "TestData", file));
+        var records = new List<T>();
+        while (reader.Read())
+        {
+            records.Add(map(reader));
+        }
+        return records;
+    }
+}
+{{/if}}

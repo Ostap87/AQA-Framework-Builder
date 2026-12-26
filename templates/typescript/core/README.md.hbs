@@ -500,8 +500,36 @@ Qase: `playwright-qase-reporter` sends the results to a test run of your Qase pr
 (the project code) and `QASE_TESTOPS_API_TOKEN` (an API token; keep it in a secret); the reporter reads these
 variables itself. Link a test to a case with the annotation `{ type: 'QaseID', description: '<case id>' }`{{#if project.includeExamples}}, as in
 `{{pathOf "tests/tms/qase.spec.ts"}}`{{/if}}; a test without it creates a case from its title.{{#if has.githubActions}} The GitHub Actions workflow sets
-`QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, and reads `QASE_TESTOPS_PROJECT` from a repository
-variable.{{/if}}
+`QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, on the nightly and manual runs only (never for a pull
+request), and reads `QASE_TESTOPS_PROJECT` from a repository variable.{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and
+`QASE_TESTOPS_API_TOKEN` (a secret) as environment variables of the project. The results of a pull request are never sent:
+
+{{#if has.jenkins}}
+- Jenkins switches Qase off in the builds of pull requests (`CHANGE_ID` is set).
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD switches Qase off in merge request pipelines.
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines switches Qase off in pull request runs. It gives a secret variable only to a step that names it: add
+  `QASE_TESTOPS_API_TOKEN: $(QASE_TESTOPS_API_TOKEN)` to the `env:` of the step `Run the tests`{{#if (or has.axePlaywright has.playwrightVisual)}}
+  and of `Run the non-functional checks`{{/if}}.
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines switches Qase off in pull request pipelines.
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity (parameters `env.QASE_*`): the `Tests` build of every commit keeps Qase off unless "Run..." chooses
+  `testops`; the nightly build uses the values of the project.
+{{/if}}
+{{#if has.circleci}}
+- CircleCI keeps Qase off for every push; the nightly run and a pipeline triggered with the parameter `qase` = `on` use
+  the variables of the project.
+{{/if}}
+{{/if}}
 {{/if}}
 {{#if has.allureTestops}}
 {{#if has.qase}}
@@ -518,8 +546,13 @@ allurectl watch -- {{@root.pm.test}}
 Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
 `test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
 {{#if has.githubActions}}
-The GitHub Actions workflow installs allurectl, checks its SHA-256 and wraps the test run in `allurectl watch`
-once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+The GitHub Actions workflow installs allurectl, checks its SHA-256 and wraps the nightly and manual test runs (never for a
+pull request) in `allurectl watch` once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run the same command only in the nightly and manual runs, never for a pull request: its
+results are not the branch's. The generated configuration does not run allurectl.
 {{/if}}
 {{/if}}
 {{#if has.xray}}
@@ -532,15 +565,24 @@ test to an Xray test with the annotation `{ type: 'test_key', description: '<iss
 `test_key` becomes a new Xray test. Import the report into Xray Cloud through its REST API:
 
 ```bash
-token=$(curl -fsS -X POST -H 'Content-Type: application/json' https://xray.cloud.getxray.app/api/v2/authenticate \
-  --data '{"client_id": "<client id>", "client_secret": "<client secret>"}' | tr -d '"')
-curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @test-results/junit.xml \
-  "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+(
+  set -euo pipefail
+  # XRAY_CLIENT_ID and XRAY_CLIENT_SECRET: the Xray API key, from your secret store
+  token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+    | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+    | jq -r 'strings')
+  [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
+  printf 'Authorization: Bearer %s\n' "$token" \
+    | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
+      "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+)
 ```
+
+jq reads the variables and curl reads the request and the token header on stdin, so no secret is on a command line.
 {{#if has.githubActions}}
 
 In GitHub Actions add the `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` secrets and the `XRAY_PROJECT_KEY` variable; the
-workflow imports the report after the tests.
+workflow imports the report after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.zephyrScale}}
@@ -554,13 +596,15 @@ titles of the `describe` blocks and of the test joined by ` › `: write the key
 
 ```bash
 zip -j zephyr-results.zip test-results/junit.xml
-curl --fail-with-body -H "Authorization: Bearer <token>" -F "file=@zephyr-results.zip;type=application/zip" \
-  "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
+# ZEPHYR_TOKEN: the API access token, from your secret store
+printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+  | curl --fail-with-body -sS -H @- -F "file=@zephyr-results.zip;type=application/zip" \
+    "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
 ```
 {{#if has.githubActions}}
 
 In GitHub Actions add the `ZEPHYR_TOKEN` secret and the `ZEPHYR_PROJECT_KEY` variable; the workflow sends the report
-after the tests.
+after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.testrail}}
@@ -582,7 +626,7 @@ trcli reads the server, user, project and API key from the `TR_CLI_*` variables,
 {{#if has.githubActions}}
 
 In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
-variables; the workflow sends the results after the tests.
+variables; the workflow sends the results after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.azureTestPlans}}
@@ -1896,7 +1940,8 @@ otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the brow
 `{{@root.pm.run}} format:check`{{/if}}{{#if checks.knip}}, `{{@root.pm.run}} knip`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
 results (`test-results/junit.xml`) go to the CI's test view, and {{#if has.playwrightTest}}`playwright-report/`, {{/if}}`test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
-Chosen CI: {{stepOptions.ci}}.
+Chosen CI: {{stepOptions.ci}}.{{#if has.githubActions}} On GitHub Actions the summary page of a run also shows the passed, failed and
+skipped counts of the JUnit results and the names of the failed tests.{{/if}}
 {{#if has.githubActions}}
 {{#if (or has.docker has.podman dockerTagged)}}
 
@@ -1912,6 +1957,12 @@ because they start their own containers and pull their images; otherwise the job
 them.
 {{/if}}
 {{/if}}
+{{/if}}
+{{#if has.azureRepos}}
+
+Azure Repos keeps reviewers by path in branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a CODEOWNERS file: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) and
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
 {{/if}}

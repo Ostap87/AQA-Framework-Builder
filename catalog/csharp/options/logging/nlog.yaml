@@ -1,0 +1,53 @@
+id: nlog
+step: logging
+name: NLog
+summary:
+  en: >-
+    NLog 6.2.2 writes logs to the console and to logs/tests-<date>.log, behind the ILogger of
+    Microsoft.Extensions.Logging (NLog.Extensions.Logging) with source-generated log messages.
+  uk: >-
+    NLog 6.2.2 пише логи в консоль і в logs/tests-<дата>.log через ILogger з Microsoft.Extensions.Logging
+    (NLog.Extensions.Logging) зі згенерованими під час компіляції повідомленнями.
+details:
+  en: >-
+    Why chosen: a mature logger for .NET with many targets (files, databases, mail, log servers) and a layout language
+    that teams with NLog in their applications already know. What is generated: Support/Logging.cs (the NLog
+    configuration in code with a console target and a daily file target) and Support/LogMessages.cs ([LoggerMessage]
+    methods that the API clients and the steps call), the same ILogger API as with Serilog. The packages are NLog
+    6.2.2 (BSD-3-Clause) and NLog.Extensions.Logging 6.3.0 (BSD-2-Clause). When not: you want structured events with
+    many sinks (Serilog), or NUnit's TestContext output is enough.
+  uk: >-
+    Чому обирають: зрілий логер для .NET з багатьма цілями (файли, бази даних, пошта, сервери логів) і мовою шаблонів,
+    яку вже знають команди з NLog у своїх застосунках. Що генерується: Support/Logging.cs (конфігурація NLog у коді з
+    консольною й щоденною файловою ціллю) і Support/LogMessages.cs (методи [LoggerMessage], які викликають API-клієнти й
+    кроки), той самий API ILogger, що й із Serilog. Пакети — NLog 6.2.2 (BSD-3-Clause) і NLog.Extensions.Logging 6.3.0
+    (BSD-2-Clause). Коли не підходить: потрібні структуровані події з багатьма приймачами (Serilog) або достатньо
+    виводу TestContext у NUnit.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+  note:
+    en: NLog is BSD-3-Clause; NLog.Extensions.Logging is BSD-2-Clause.
+    uk: NLog має ліцензію BSD-3-Clause; NLog.Extensions.Logging — BSD-2-Clause.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 6.2.2
+    artifacts: []
+    nuget:
+      - id: NLog
+        version: 6.2.2
+      - id: NLog.Extensions.Logging
+        version: 6.3.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/NLog/6.2.2
+  - https://www.nuget.org/packages/NLog.Extensions.Logging/6.3.0
+  - https://github.com/NLog/NLog.Extensions.Logging
+docsUrl: https://nlog-project.org/
+githubRepo: NLog/NLog

@@ -1,0 +1,79 @@
+id: reportportal
+step: reports
+name: ReportPortal
+summary:
+  en: >-
+    Sends the test results to ReportPortal while the tests run: the extension ReportPortal.NUnit for NUnit, the logger
+    ReportPortal.VSTest.TestLogger for xUnit v3 and MSTest. It is off in ReportPortal.json, so every test runs without a
+    server; set RP_ENABLED=true, RP_SERVER_URL, RP_SERVER_PROJECT and RP_SERVER_APIKEY to send results to your
+    ReportPortal.
+  uk: >-
+    Надсилає результати тестів у ReportPortal під час їх виконання: розширення ReportPortal.NUnit для NUnit, логер
+    ReportPortal.VSTest.TestLogger для xUnit v3 і MSTest. Його вимкнено в ReportPortal.json, тож тести працюють без
+    сервера; щоб надсилати результати у ваш ReportPortal, задайте RP_ENABLED=true, RP_SERVER_URL, RP_SERVER_PROJECT і
+    RP_SERVER_APIKEY.
+details:
+  en: >-
+    Why chosen: ReportPortal is a self-hosted server that keeps the history of launches, groups failures and shows
+    trends across runs; the package of your runner sends each test result to it while the tests run. What is generated:
+    the package reference (Apache-2.0; ReportPortal.NUnit, or ReportPortal.VSTest.TestLogger for xUnit v3 and MSTest,
+    because ReportPortal.XUnit.v3 does not work with dotnet test on VSTest), ReportPortal.json next to the tests with
+    the agent off ("enabled": false), the launch named after the project and the usage statistics of the client (Google
+    Analytics) off. For xUnit v3 and MSTest .runsettings registers the logger; for NUnit a Directory.Build.targets
+    copies the extension to NUnit.Extension.ReportPortal/tools/ of the test output: NUnit Engine 3.22+
+    (NUnit3TestAdapter 6) ignores the .addins file of the package, so without the copy the extension silently does not
+    load (reportportal/agent-net-nunit#100). Environment variables override the file: RP_ENABLED=true with
+    RP_SERVER_URL, RP_SERVER_PROJECT and RP_SERVER_APIKEY sends the results (RP_LAUNCH_NAME renames the launch); with
+    RP_ENABLED=true and no RP_SERVER_URL the NUnit run fails at start, while the logger prints an error and the tests
+    still run. The key comes from an environment variable, never from a committed file; with GitHub Actions the workflow
+    sets RP_ENABLED=true on the nightly and manual runs (never on a pull request) once the RP_API_KEY secret exists. The
+    server is free (Apache-2.0, self-hosted). When not: you do not run a ReportPortal server; Allure keeps the report as
+    files.
+  uk: >-
+    Чому обирають: ReportPortal — сервер для самостійного розгортання, що зберігає історію запусків, групує падіння й
+    показує тенденції між запусками; пакет вашого runner надсилає йому результат кожного тесту під час виконання. Що
+    генерується: посилання на пакет (Apache-2.0; ReportPortal.NUnit або ReportPortal.VSTest.TestLogger для xUnit v3 і
+    MSTest, бо ReportPortal.XUnit.v3 не працює з dotnet test на VSTest), ReportPortal.json поруч із тестами з вимкненим
+    агентом ("enabled": false), назвою запуску за назвою проєкту й вимкненою статистикою використання клієнта (Google
+    Analytics). Для xUnit v3 і MSTest логер реєструє .runsettings; для NUnit Directory.Build.targets копіює розширення в
+    NUnit.Extension.ReportPortal/tools/ виходу тестів: NUnit Engine 3.22+ (NUnit3TestAdapter 6) ігнорує файл .addins
+    пакета, тож без копії розширення тихо не вантажиться (reportportal/agent-net-nunit#100). Змінні середовища
+    переважають файл: RP_ENABLED=true з RP_SERVER_URL, RP_SERVER_PROJECT і RP_SERVER_APIKEY надсилає результати
+    (RP_LAUNCH_NAME перейменовує запуск); з RP_ENABLED=true без RP_SERVER_URL прогін NUnit падає на старті, а логер
+    друкує помилку, і тести все одно виконуються. Ключ береться зі змінної середовища, ніколи з файлу в репозиторії; з
+    GitHub Actions workflow вмикає RP_ENABLED=true для нічних і ручних запусків (ніколи — для pull request), щойно
+    з'явиться секрет RP_API_KEY. Сервер безкоштовний (Apache-2.0, власне розгортання). Коли не підходить: у вас немає
+    сервера ReportPortal; Allure зберігає звіт у файлах.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 4.9.0
+    artifacts: []
+    nuget:
+      - id: ReportPortal.NUnit
+        version: 4.9.0
+    requiresAnyOf: [nunit]
+  - label: current
+    version: 3.9.0
+    artifacts: []
+    nuget:
+      - id: ReportPortal.VSTest.TestLogger
+        version: 3.9.0
+    requiresAnyOf: [xunit-v3, mstest]
+templates: []
+verifiedAt: "2026-12-25"
+sourceUrls:
+  - https://www.nuget.org/packages/ReportPortal.NUnit/4.9.0
+  - https://github.com/reportportal/agent-net-nunit
+  - https://github.com/reportportal/agent-net-nunit/issues/100
+  - https://www.nuget.org/packages/ReportPortal.VSTest.TestLogger/3.9.0
+  - https://github.com/reportportal/agent-net-vstest
+  - https://github.com/reportportal/agent-net-xunit
+docsUrl: https://github.com/reportportal/agent-net-nunit
+githubRepo: reportportal/agent-net-nunit

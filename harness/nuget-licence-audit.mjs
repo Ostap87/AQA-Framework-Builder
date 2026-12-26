@@ -59,6 +59,12 @@ export const LICENCE_FILES = {
   'oracle.manageddataaccess.core': {
     '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-Free-Distribution-Hosting-Use', // 23.26.401
   },
+  // NUnit.Engine.Api comes with Qase.NUnit.Reporter (plan 10e).
+  'nunit.engine.api': { cdf85295e2d578e0f1cc34ae512706f2b106d55b34ff662bb26b04236abd646f: 'MIT' }, // 3.15.0
+  'qase.apiclient.v1': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
+  'qase.apiclient.v2': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
+  'qase.csharp.commons': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
+  'qase.nunit.reporter': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
   // The native SQLite of EF Core Sqlite 11 on net11.0 (SQLitePCLRaw 3.x): public domain, the one exception (D-17).
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
 };

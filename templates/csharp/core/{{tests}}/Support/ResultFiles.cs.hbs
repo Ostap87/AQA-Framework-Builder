@@ -1,0 +1,27 @@
+{{#if (and has.reportportal cs.mstest has.web)}}
+using ReportPortal.Shared.Configuration;
+
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// Attaches a file to the result of a test. While ReportPortal receives the results on Linux or macOS, the result gets the
+/// path of the file instead: the logger (ReportPortal.VSTest.TestLogger 3.9.0) stops at a file of
+/// TestContext.AddResultFile there and never finishes the launch. Use it in your tests instead of AddResultFile.
+/// </summary>
+public static class ResultFiles
+{
+    // ReportPortal.json and the RP_* variables, read the way the logger reads them.
+    private static readonly Lazy<bool> PathOnly = new(() => !OperatingSystem.IsWindows()
+        && new ConfigurationBuilder().AddDefaults(AppContext.BaseDirectory).Build().GetValue("Enabled", true));
+
+    public static void Add(TestContext context, string file)
+    {
+        if (PathOnly.Value)
+        {
+            context.WriteLine($"File of the test: {file}");
+            return;
+        }
+        context.AddResultFile(file);
+    }
+}
+{{/if}}

@@ -12,6 +12,92 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.39 - 2026-12-25
+
+Generated CI: a run started by a pull request no longer sends results to Qase or Allure TestOps. In GitHub Actions their tokens reach only the nightly and the manual runs, as already with TestRail, Xray and Zephyr Scale. _(plan v5: Qase and Allure TestOps on pull requests)_
+
+- Qase in the other CI systems: GitLab, Bitbucket, Azure Pipelines and Jenkins set `QASE_MODE=off` in a run of a pull request, even when the variables of the project say `testops`. CircleCI and TeamCity build every push, so Qase stays off there except in the nightly run and in a run started by hand that asks for it (`qase` = `on`, `env.QASE_MODE` = `testops`).
+- Allure TestOps outside GitHub Actions: the generated configuration does not run allurectl; the README asks to run it only in nightly and manual runs.
+- No versions change.
+
+### Changed
+
+- **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
+- **Qase** (`qase`): generated output changed (see the notes).
+
+## 2026.12.38 - 2026-12-25
+
+Generated CI: a pull request run no longer uploads results to TestRail, Xray or Zephyr Scale, the Xray and Zephyr Scale secrets are no longer process arguments, and GitLab keeps artifacts 7 days. _(plan h2: test management uploads and GitLab artifacts)_
+
+- Test management uploads (GitHub Actions): the results go to TestRail, Xray and Zephyr Scale only from the nightly and the manual runs, never from a pull request, whose results are not the branch's.
+- The secrets of Xray and Zephyr Scale and the Xray token reach jq and curl through environment variables and stdin, not as process arguments, which the process list of the machine shows; the README commands do the same. A failed login or an empty token stops the step.
+- GitLab CI/CD keeps the artifacts (reports, logs) 7 days instead of 14; change `expire_in` to keep them longer.
+- No versions change.
+
+### Changed
+
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **TestRail** (`testrail`): generated output changed (see the notes).
+- **Xray** (`xray`): generated output changed (see the notes).
+- **Zephyr Scale** (`zephyr-scale`): generated output changed (see the notes).
+
+## 2026.12.37 - 2026-12-25
+
+Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: a hardened `AuthClient`, container ports on 127.0.0.1 only, `.env.<ENV>` in the tests container, and presets that recommend the accessibility, security and load tools they describe. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z)_
+
+- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the non-functional job gets 60 minutes and all other jobs 30.
+- Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly.
+- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.
+- CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files. The configuration file that CODEOWNERS names is the one of the chosen runner (Playwright Test, Vitest or Jest).
+- Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged.
+- Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver.
+- Starter `web-infrastructure` (plan Y3): it now also selects Chrome and Firefox (the Chromium and Firefox projects of Playwright) and the Playwright API client (`playwright-request`), and its description says what the smoke run and the Docker run check. A project generated from the same choices is unchanged.
+- TestRail (from plan z1a): the GitHub Actions step passes the server, user, project and API key to trcli through the `TR_CLI_*` variables, so the key is no longer on the trcli command line, and the README shows the same call. The project name reaches CI script lines only as the `PROJECT_NAME` variable or in a comment, where a backslash becomes a slash.
+- Security (plan Y1): the GitHub Actions workflow checks the downloaded allurectl against its pinned SHA-256 and gives each secret (Sonar, test-management and reporting tokens) only to the step that uses it, and the Jenkinsfile skips the Sonar stage on pull request builds, so code from a fork never gets the token.
+- Behaviour change (plan Y1): AuthClient accepts only https, except localhost or with AUTH_ALLOW_HTTP=true, follows no redirects and requires https for endpoints discovered from an https issuer, even on localhost. A provider that announces http addresses behind a local TLS terminator needs AUTH_TOKEN_URL. The object returned by `discovery()` is frozen.
+- Errors no longer show secrets: AuthClient shows a URL only up to its path, `authSettings()` prints without the client secret and the password, and the errors of `authorizedRequest` and `toBeOK()` no longer show the bearer token. Traces, HTML and blob reports still contain it; the README says how to avoid that.
+- Docker: `compose.yaml` and, with a local Docker engine, Testcontainers publish ports on 127.0.0.1 only (new helper `src/docker/localContainer.ts`; with a remote engine the ports stay on every interface). The tests container reads `.env.<ENV>` again: a value from the shell or CI wins, the new `compose.env` lists the names it may take, and the README names Docker Compose 2.35 as the minimum. The container uses the first environment of the project and gets DEMO_SUT and DEMO_SUT_PORT.
+- Industry presets (plan Y2): government, media, edtech and medical name the accessibility laws that apply, with their dates, and say what Playwright can and cannot check of DRM; the text reaches README.md of a project made from the preset. Eleven of the fourteen presets now recommend axe, ZAP, the dependency audit, k6, visual comparison or Vault where their descriptions named such checks; Vault is not preselected.
+- Apart from the starter and the presets, only generated files change; no versions change. In projects with ADRs the version control record has the new GitLab text and the code quality record a new date when Sonar is chosen.
+
+### Changed
+
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
+- **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **AWS SDK for JavaScript v3 (Amazon S3)** (`aws-sdk-s3`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Azure DevOps Repos** (`azure-repos`): generated output changed (see the notes).
+- **Azure Blob Storage** (`azure-storage-blob`): generated output changed (see the notes).
+- **Bitbucket Cloud** (`bitbucket`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **GitHub** (`github`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab** (`gitlab`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **Gitleaks** (`gitleaks`): generated output changed (see the notes).
+- **Google Cloud Storage** (`google-cloud-storage`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **Apache Kafka (Confluent client)** (`kafka`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Mailpit** (`mailpit`): generated output changed (see the notes).
+- **MinIO client** (`minio`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **RabbitMQ (amqplib)** (`rabbitmq`): generated output changed (see the notes).
+- **SonarQube Server / SonarQube Cloud** (`sonar`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+- **Testcontainers** (`testcontainers`): generated output changed (see the notes).
+- **TestRail** (`testrail`): generated output changed (see the notes).
+- **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+
 ## 2026.12.36 - 2026-12-25
 
 The test:docker script no longer passes silently without Docker, the test image runs as an unprivileged user, and PW_CHANNEL no longer breaks tests that use a Playwright server. _(Containers and Docker tests (w4))_

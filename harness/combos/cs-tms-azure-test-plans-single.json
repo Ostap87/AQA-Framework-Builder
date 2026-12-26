@@ -1,0 +1,62 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Tms Azure Test Plans Single",
+    "artifactId": "cs-tms-azure-test-plans-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cstmsazuretestplanssingle",
+    "version": "0.1.0",
+    "description": "Azure Test Plans (TRX through PublishTestResults@2, README only), no browser, API client or CI",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [],
+    "reports": [],
+    "tms": [
+      "azure-test-plans"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 3,
+    "fullTestsMax": 3,
+    "fullRunExceedsSmoke": true
+  }
+}

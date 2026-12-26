@@ -1,0 +1,70 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reportportal Mstest Single",
+    "artifactId": "cs-reportportal-mstest-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreportportalmstestsingle",
+    "version": "0.1.0",
+    "description": "ReportPortal.VSTest.TestLogger with MSTest, Playwright and TestRail",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "httpclient"
+    ],
+    "assertions": [],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [],
+    "reports": [
+      "reportportal"
+    ],
+    "tms": [
+      "testrail"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -271,8 +271,8 @@ pipeline; open "Pipelines" of the repository to see the runs and download the re
 to see the runs, the tests and the reports.
 {{/if}}
 {{#if has.jenkins}}
-`Jenkinsfile` runs the smoke tests on every branch and pull request build and everything nightly; open the job in Jenkins
-to see the runs and the test results.
+`Jenkinsfile` runs the smoke tests on every branch and pull request build and everything nightly on main; open the job
+in Jenkins to see the runs and the test results.
 {{/if}}
 {{#if has.teamcity}}
 `.teamcity/settings.kts` runs the smoke tests on every commit and everything nightly; open the project in TeamCity to see

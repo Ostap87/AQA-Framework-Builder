@@ -90,6 +90,11 @@ object Tests : BuildType({
 
     params {
         select("env.SUITE", "smoke", label = "Test suite: smoke ({{@root.pm.run}} test:smoke) or full ({{@root.pm.test}})", options = listOf("smoke", "full"))
+{{#if has.qase}}
+        // Every commit starts this build, pull requests included: it sends nothing to Qase unless "Run..." says testops. The
+        // value hides the env.QASE_MODE of the project, which the nightly build uses.
+        select("env.QASE_MODE", "off", label = "Qase mode", options = listOf("off", "testops"))
+{{/if}}
         select(
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -252,6 +257,11 @@ object SecretScan : BuildType({
     triggers {
         vcs {
         }
+    }
+
+    // A hung scan stops here instead of running on.
+    failureConditions {
+        executionTimeoutMin = 10
     }
 })
 {{/if}}

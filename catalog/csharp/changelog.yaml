@@ -4,6 +4,195 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.6
+    date: 2026-12-25
+    source: plan 10e
+    summary:
+      en: Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, snapshots (Snapshooter), Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (plan 10e).
+      uk: Тестові дані з файлів CSV, YAML і Excel, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, знімки (Snapshooter), Allure Report 3, ReportPortal і крок керування тестами (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (план 10e).
+    notes:
+      - en: "Every option works with NUnit; with xUnit v3 and MSTest too, except those without a working stable package: Allure Report 3, Allure TestOps and Qase need NUnit, and snapshots do not work with MSTest. The wizard shows the reason."
+        uk: "Кожна опція працює з NUnit; з xUnit v3 і MSTest — теж, крім тих, для яких немає робочого стабільного пакета: Allure Report 3, Allure TestOps і Qase потребують NUnit, а знімки не працюють з MSTest. Майстер показує причину."
+      - en: "ReportPortal is off until RP_ENABLED=true, and no test management option sends anything without its secrets: the GitHub Actions workflow uses them only on nightly and manual runs, never for a pull request."
+        uk: "ReportPortal вимкнено, доки не задано RP_ENABLED=true, і жодна опція керування тестами нічого не надсилає без своїх секретів: workflow GitHub Actions використовує їх лише для нічних і ручних запусків, ніколи — для pull request."
+      - en: "Existing selections: .gitattributes keeps *.snap files (Snapshooter) with LF line ends instead of *.verified.* files, every CI file runs the tests with --blame-hang-dump-type none, so a hung test leaves its name but no memory dump with secrets in the artifacts, and the decision records list the new alternatives; nothing else in their output changes."
+        uk: "Наявні вибори: .gitattributes зберігає файли *.snap (Snapshooter) з кінцями рядків LF замість *.verified.*, файли всіх CI запускають тести з --blame-hang-dump-type none, тож від завислого тесту в артефактах лишається назва, а не дамп пам'яті із секретами, а записи рішень перелічують нові альтернативи; решта їхнього виводу не змінюється."
+    changes:
+      steps:
+        added: [ tms ]
+      options:
+        added:
+          - id: allure-testops
+            name: Allure TestOps
+            step: tms
+            status: active
+            versions: [ 2.24.4 ]
+          - id: allure3
+            name: Allure Report 3
+            step: reports
+            status: active
+            versions: [ 3.34.1 ]
+          - id: autofixture
+            name: AutoFixture
+            step: data
+            status: active
+            versions: [ 4.18.1 ]
+          - id: azure-test-plans
+            name: Azure Test Plans
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: data-csv
+            name: CSV test data files (CsvHelper)
+            step: data
+            status: active
+            versions: [ 34.1.0 ]
+          - id: data-excel
+            name: Excel test data files (MiniExcel)
+            step: data
+            status: active
+            versions: [ 2.0.1 ]
+          - id: data-yaml
+            name: YAML test data files (YamlDotNet)
+            step: data
+            status: active
+            versions: [ 18.1.2 ]
+          - id: ms-di
+            name: Microsoft.Extensions.DependencyInjection
+            step: config
+            status: active
+            versions: [ 11.0.1 ]
+          - id: nlog
+            name: NLog
+            step: logging
+            status: active
+            versions: [ 6.2.2 ]
+          - id: qase
+            name: Qase (Qase.NUnit.Reporter)
+            step: tms
+            status: active
+            versions: [ 2.5.1 ]
+          - id: reportportal
+            name: ReportPortal
+            step: reports
+            status: active
+            versions: [ 4.9.0, 3.9.0 ]
+          - id: shouldly
+            name: Shouldly
+            step: assertions
+            status: active
+            versions: [ 4.3.0 ]
+          - id: snapshot
+            name: Snapshot testing (Snapshooter)
+            step: assertions
+            status: active
+            versions: [ 1.3.1 ]
+          - id: testrail
+            name: TestRail
+            step: tms
+            status: active
+            versions: [ 1.16.1 ]
+          - id: xray
+            name: Xray
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: zephyr-scale
+            name: Zephyr Scale
+            step: tms
+            status: active
+            versions: [ n/a ]
+        changed:
+          - id: azure-pipelines
+            name: Azure Pipelines
+            output: true
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            output: true
+          - id: circleci
+            name: CircleCI
+            output: true
+          - id: github-actions
+            name: GitHub Actions
+            output: true
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            output: true
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            output: true
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            output: true
+  - catalogVersion: 2026.12.5
+    date: 2026-12-25
+    source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04 (C-4, C-5, C-6, C-9, R-6)"
+    summary:
+      en: "Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`."
+      uk: "Згенеровані CI: завдання gitleaks `secrets` має ліміт часу 10 хвилин у кожній CI-системі, а кожне завдання GitHub Actions тепер має ліміт часу. Нічний запуск Jenkins збирає лише `main`. Завдання тестів GitHub Actions пише в підсумок запуску кількості JUnit і до 30 впалих тестів. GitHub Actions і Azure Pipelines працюють на `ubuntu-24.04` замість `ubuntu-latest`. Файли CODEOWNERS для GitHub, GitLab і Bitbucket охоплюють також кореневі файли CI і `.gitleaks.toml`."
+    notes:
+      - en: "Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions all other jobs get 30 minutes."
+        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions решта завдань має по 30 хвилин."
+      - en: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly."
+        uk: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. Multibranch Pipeline більше не запускає нічний набір на кожній гілці й pull request; таймер `main` він реєструє після першої збірки `main`, а Pipeline from SCM (без BRANCH_NAME) і далі збирає щоночі."
+      - en: 'The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.'
+        uk: "Крок підсумку — скрипт Python раннера (без сторонньої дії), виконується, якщо запуск не скасовано, і ніколи не валить завдання: звіт, який не вдалося прочитати, дає попередження й рядок у підсумку, тека під glob пропускається, а без жодного файлу звіту він пише «No JUnit report found». Назви тестів екрануються для Markdown і HTML."
+      - en: "CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files."
+        uk: "CODEOWNERS перелічує `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` і `/.circleci/` лише для обраного CI. Заголовок GitHub пояснює, що для приватного репозиторію власникам коду потрібен GitHub Pro, Team чи Enterprise; заголовок і текст опції GitLab — що Code Owners є функцією GitLab Premium/Ultimate і на GitLab Free не діє. Azure Repos не має CODEOWNERS: README радить політику гілки з автоматично доданими рецензентами для файлів CI."
+      - en: "Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged."
+        uk: "Microsoft Edge: образи Ubuntu GitHub Actions і Azure Pipelines його вже мають, тож завдання ставлять його через Playwright лише тоді, коли `microsoft-edge-stable` немає; інші браузери ставляться, як і раніше. Якщо Edge — єдиний браузер завдання, вони також завантажують ffmpeg Playwright, яким записуються відео. CI-системи на контейнерах не змінено."
+      - en: "The project name in the first comment line of the CI files can no longer add a line to the Jenkinsfile: a backslash in it becomes a slash."
+        uk: "Назва проєкту в першому рядку-коментарі файлів CI більше не може додати рядок до Jenkinsfile: зворотна скісна риска в ній стає прямою."
+      - en: Only generated files change; no versions change.
+        uk: Змінюються лише згенеровані файли; версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            output: true
+          - id: azure-pipelines
+            name: Azure Pipelines
+            output: true
+          - id: azure-repos
+            name: Azure DevOps Repos
+            output: true
+          - id: bitbucket
+            name: Bitbucket Cloud
+            output: true
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            output: true
+          - id: circleci
+            name: CircleCI
+            output: true
+          - id: github
+            name: GitHub
+            output: true
+          - id: github-actions
+            name: GitHub Actions
+            output: true
+          - id: gitlab
+            name: GitLab
+            output: true
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            output: true
+          - id: gitleaks
+            name: gitleaks
+            output: true
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            output: true
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            output: true
+          - id: tutorial-en
+            name: Tutorial in English
+            output: true
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            output: true
   - catalogVersion: 2026.12.4
     date: 2026-12-24
     source: plan 10c
