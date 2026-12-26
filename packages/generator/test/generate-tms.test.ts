@@ -169,7 +169,8 @@ describe('Xray', () => {
     const workflow = text(tree, WORKFLOW);
     expect(workflow).not.toContain('xray-maven-plugin');
     expect(workflow).toContain('https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY');
-    expect(workflow).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true'");
+    expect(workflow).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY == 'true'");
+    expect(workflow).toContain("HAS_XRAY: ${{ secrets.XRAY_CLIENT_ID != '' && secrets.XRAY_CLIENT_SECRET != '' }}");
     expect(() => parseYaml(workflow)).not.toThrow();
   });
 });

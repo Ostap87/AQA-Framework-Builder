@@ -144,10 +144,10 @@ describe("what's new in the catalog (plan 5b)", () => {
     await user.click(summary);
     expect(details.open).toBe(true);
     expect(details.textContent).toContain(latest.summary.en);
-    // The newest release (Docker checks in the other CI systems) added no option and changed the output of the CI options.
+    // The newest release (leftovers of plan v5) added no option and changed the output of Xray.
     expect(within(details).queryByText('New options')).toBeNull();
     const output = within(details).getByText('Generated output changed (see the notes)').nextElementSibling?.textContent;
-    expect(output).toContain('Jenkins');
+    expect(output).toContain('Xray');
     expect(details.textContent).not.toContain('No options, steps, presets or domains changed in this release.');
   });
 

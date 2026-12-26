@@ -12,6 +12,16 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.40 - 2026-12-26
+
+Java: .env.example names every variable that Docker Compose passes to the tests, log4j2 writes the lines logged outside a test to target/logs/outside-tests.log, and the Xray upload runs only with both secrets. _(plan v5: leftovers)_
+
+### Changed
+
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **SLF4J + Log4j 2** (`log4j2`): generated output changed (see the notes).
+- **Xray** (`xray`): generated output changed (see the notes).
+
 ## 2026.12.39 - 2026-12-26
 
 Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. ReportPortal is off for pull requests in these systems. The Selenium texts name the images that also run on arm64. _(plan v5: Docker checks in the other CI systems, results of pull requests)_

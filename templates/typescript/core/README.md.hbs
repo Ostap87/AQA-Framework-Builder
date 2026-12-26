@@ -680,7 +680,11 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
 {{/if}}
 {{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.testAdapter has.webdriverio has.seleniumWebdriver has.stagehand)}}
 ## Framework modules
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi)}}
 
+### API clients
+
+{{/if}}
 {{#if has.axios}}
 - **Axios** (`{{pathOf "src/api/axios/axiosClient.ts"}}`): `createApiClient()` returns an Axios instance whose base URL is the API base
   URL of the selected environment; it returns every status instead of throwing, so tests check the status themselves.
@@ -713,6 +717,11 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
   it: paths, parameters, bodies and responses are checked by the compiler, and a 4xx/5xx fills `error` instead of `data`.
   Replace `users.yaml` with your API's description and run `{{@root.pm.run}} api:types`.{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-openapi.spec.ts"}}`.{{/if}}
 {{/if}}
+{{#if (or has.zod has.ajv)}}
+
+### Response schemas
+
+{{/if}}
 {{#if has.zod}}
 - **Zod** (`{{pathOf "src/schemas/user.ts"}}`): one schema per response, the TypeScript type derived from it, and
   `parseWith(schema, body)`, which returns the body typed or fails the test with every field that does not match.
@@ -720,6 +729,11 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
 {{#if has.ajv}}
 - **Ajv** (`{{pathOf "src/schemas/jsonSchema.ts"}}`): `expectJsonSchema('user.schema.json', body)` validates a body against a JSON
   Schema file of `{{pathOf "src/schemas/"}}` and fails the test with Ajv's list of errors. Put schema files from the API team there.
+{{/if}}
+{{#if (or has.faker has.fishery has.dataJson has.dataYaml has.dataCsv has.dataExcel)}}
+
+### Test data
+
 {{/if}}
 {{#if has.faker}}
 - **Faker** (`{{pathOf "src/data/users.ts"}}`): `newUser()` creates a user with realistic random data; every id starts with the run
@@ -744,6 +758,11 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
   `writeWorkbook(path, rows)` (`{{pathOf "src/data/workbook.ts"}}`) writes a one-sheet .xlsx of text cells, for example the input
   file of an upload test.{{/if}}{{#if project.includeExamples}} Example: `{{pathOf "tests/data/users-data.spec.ts"}}`.{{/if}}
 {{/if}}
+{{#if (or has.pino has.logging)}}
+
+### Logging
+
+{{/if}}
 {{#if has.pino}}
 - **pino** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
   sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
@@ -754,6 +773,11 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
   level (default `info`, `debug` adds every API call). `logger.ts` wraps winston in a small `Logger` interface:
   `log.info('message')` or `log.debug({ fields }, 'message')`, and `child({ fields })`. Page objects and API clients log
   through `componentLogger`; {{#if has.testAdapter}}`{{pathOf "src/fixtures.ts"}}` logs the start and the end of every test with its title{{else}}the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result{{/if}}.
+{{/if}}
+{{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.playwrightWebsocket has.soap has.fhirKitClient has.streamingManifests has.kafka has.rabbitmq)}}
+
+### Protocols
+
 {{/if}}
 {{#if has.graphqlRequest}}
 - **GraphQL** (`{{pathOf "src/protocols/graphql/graphqlClient.ts"}}`): `createGraphqlClient(endpoint)` returns a graphql-request client;
@@ -822,6 +846,17 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
   sends a JSON body with text headers and `nextEvents(queue, count)` acknowledges the next messages or fails after the
   timeout.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/rabbitmq.spec.ts"}}`: the mapping in smoke, and a broker
   (`rabbitmq:4.4.1-management-alpine`) in a container in the `@docker` tests.{{/if}}
+{{/if}}
+{{#if project.includeExamples}}
+{{#if (or has.graphqlRequest has.soap has.fhirKitClient)}}
+- The HTTP stubs of the examples share `{{pathOf "src/protocols/httpStub.ts"}}`: an in-process server on a free port of
+  127.0.0.1, so the protocol specs need no network and run in parallel.
+{{/if}}
+{{/if}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm has.prisma has.mongodb has.ioredis has.nodeRedis has.testcontainers)}}
+
+### Databases
+
 {{/if}}
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}
 - **SQL** (`{{pathOf "src/db/database.ts"}}`): `openDatabase(env.dbUrl)` opens a connection whose driver the URL scheme selects
@@ -908,11 +943,10 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
   scripts leave them out, and without Docker it fails and says why. The first run pulls the images{{#if (or has.mssql has.oracle)}}
   (SQL Server and Oracle about 1 GB each){{/if}}.
 {{/if}}
-{{#if project.includeExamples}}
-{{#if (or has.graphqlRequest has.soap has.fhirKitClient)}}
-- The HTTP stubs of the examples share `{{pathOf "src/protocols/httpStub.ts"}}`: an in-process server on a free port of
-  127.0.0.1, so the protocol specs need no network and run in parallel.
-{{/if}}
+{{#if has.testAdapter}}
+
+### Test runner
+
 {{/if}}
 {{#if has.testAdapter}}
 - **{{runnerName}}** (`{{runnerConfigFile}}`, `{{pathOf "src/fixtures.ts"}}`): every spec imports `test` and `expect` from
@@ -925,6 +959,11 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
   (`jest.strip-types.mjs`): `enum`, `namespace`, parameter properties and decorators are not supported.{{/if}} Tests a tag
   filter leaves out are reported as {{#if has.jest}}pending{{else}}skipped{{/if}}; they never run.{{#if project.includeExamples}} The global setup
   (`{{pathOf "src/support/demoSut.ts"}}`) starts the demo app once before the tests.{{/if}}
+{{/if}}
+{{#if (or has.webdriverio has.seleniumWebdriver has.stagehand)}}
+
+### Web engines
+
 {{/if}}
 {{#if has.webdriverio}}
 {{#if project.includeExamples}}
