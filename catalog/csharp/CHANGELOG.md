@@ -16,6 +16,8 @@ edit this file by hand.
 
 Allure report for BDD: Allure.Reqnroll 2.15.0 reports every Reqnroll scenario on NUnit, xUnit v3 and MSTest, with the secrets hidden before the results reach CI or Allure TestOps (plan v3). _(plan v3)_
 
+- Existing selections: only the ADRs change. They name Allure.Reqnroll as an alternative, and the Reqnroll and Allure Report 3 texts say where Allure works.
+
 ### Added
 
 - **Allure Report (Allure.Reqnroll)** (`allure-reqnroll`), step `reports`: 2.15.0.

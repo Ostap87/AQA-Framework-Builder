@@ -108,7 +108,7 @@ public sealed class AllureResultsTests
         ("quotes.txt", "{'password': 'x1', 'pin_token': 12}", "{'password': '***', 'pin_token': '***'}"),
         ("pair.txt", """{"name":"Authorization","value":"Basic x1"},{"name":"a","value":"b"}""", """{"name":"Authorization","value":"***"},{"name":"a","value":"b"}"""),
         ("page.html", """<input name="password" type="text" value="x1"><input name="user" value="ada">""", """<input name="password" type="text" value="***"><input name="user" value="ada">"""),
-        ("line.txt", "user: ada\npassword: x1", "user: ada\npassword: ***"),
+        ("line.txt", "user: ada\npassword: x1\n- token: x2", "user: ada\npassword: ***\n- token: ***"),
         ("message.txt", "Invalid password: must be longer", "Invalid password: must be longer"),
         ("exception.txt", "SecurityTokenExpiredException: IDX10223", "SecurityTokenExpiredException: IDX10223"),
         (

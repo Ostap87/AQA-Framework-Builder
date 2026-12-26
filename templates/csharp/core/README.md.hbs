@@ -670,7 +670,8 @@ their TRX and JUnit XML results. Tags set the labels: `@critical`, `@allure.labe
 The adapter writes to `allure-raw/` (`allureConfig.json`), and at the end of the run `Hooks/AllureResults.cs` moves the
 results to `allure-results/` with `***` for the secrets. A name gives a secret away: password, pwd, secret, token, credential,
 authorization, cookie, API key, private key, connection string and the like, as an environment variable, an example or
-table column, the first cell of a two-column row, or a field in JSON, XML, form data, a connection string or a header.
+table column, the first cell of a two-column row, or a field in JSON, XML, form data, a connection string or a header
+(`password: value` in a log only at the start of a line).
 Passwords in URLs, bearer tokens and JSON web tokens are hidden too. Every other secret needs `AllureResults.Hide(value)`
 once the test has it: one from a settings file or a secret store, or one written in the text of a step. A value shorter than four
 characters in a table column stays, and so do nested JSON values (`{"tokens": ["..."]}`) and the content of images, videos,

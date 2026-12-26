@@ -19,8 +19,8 @@ details:
     failed browser scenario attaches its screenshot and Playwright trace or page source; with ALLURE_TOKEN (Allure
     TestOps) the trace is left out unless SEND_PLAYWRIGHT_TRACES=true. Tags such as @allure.label.owner:qa set the
     labels. The report shows the scenarios only: the test classes next to them are in the TRX and JUnit XML results. The
-    HTML report is built by the Allure command-line tool, installed separately. Apache-2.0. When not: classic tests (use
-    Allure.NUnit), or Reqnroll's own HTML report is enough.
+    HTML report is built by the Allure command-line tool, installed separately. Apache-2.0. When not: the tests are classic
+    (Allure.NUnit reports those), or Reqnroll's own HTML report is enough.
   uk: >-
     Чому обирають: звіт Allure проєкту BDD показує сценарії крок за кроком, як їх написано, поруч з їхньою історією. Що
     генерується: пакет (плагін Reqnroll, тож прив'язкам не потрібен атрибут), allureConfig.json і
@@ -31,8 +31,8 @@ details:
     браузерний сценарій додає знімок екрана й трасу Playwright або код сторінки; з ALLURE_TOKEN (Allure TestOps) траса не
     додається, якщо не задано SEND_PLAYWRIGHT_TRACES=true. Теги на зразок @allure.label.owner:qa задають мітки. Звіт
     показує лише сценарії: тестові класи поруч із ними є в результатах TRX і JUnit XML. HTML-звіт будує інструмент
-    командного рядка Allure, який встановлюється окремо. Apache-2.0. Коли не підходить: класичні тести (для них —
-    Allure.NUnit) або вистачає власного HTML-звіту Reqnroll.
+    командного рядка Allure, який встановлюється окремо. Apache-2.0. Коли не підходить: тести класичні (про них
+    звітує Allure.NUnit) або вистачає власного HTML-звіту Reqnroll.
 status: active
 pricing:
   model: free

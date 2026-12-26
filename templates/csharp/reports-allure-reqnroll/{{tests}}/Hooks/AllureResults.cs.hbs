@@ -480,7 +480,7 @@ public sealed partial class AllureResults
     private static partial Regex Assignment();
 
     /// <summary>"X-Api-Key: value" anywhere and "password: value" at the start of a line; not the "Invalid password: must be" of a message.</summary>
-    [GeneratedRegex(@"((?:(?<=^|\n)[ \t]*[\w.-]{0,80}|(?<![\w.-])[\w.]{0,80}-[\w.-]{0,80})" + Names + @"[\w.-]{0,80}(?<!Exception)[ \t]*:(?![:/]|line \d)[ \t]*)[^;\s""'<]+", Options, PatternTimeout)]
+    [GeneratedRegex(@"((?:(?<=^|\n)[ \t]*(?:- )?[\w.-]{0,80}|(?<![\w.-])[\w.]{0,80}-[\w.-]{0,80})" + Names + @"[\w.-]{0,80}(?<!Exception)[ \t]*:(?![:/]|line \d)[ \t]*)[^;\s""'<]+", Options, PatternTimeout)]
     private static partial Regex Field();
 
     [GeneratedRegex(@"(://[^/\s:@]*:)[^/\s@]+@", Options, PatternTimeout)]
