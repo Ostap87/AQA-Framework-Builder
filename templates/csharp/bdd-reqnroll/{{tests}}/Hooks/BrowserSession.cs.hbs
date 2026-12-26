@@ -97,7 +97,7 @@ public sealed class BrowserSession
             {
                 await context.CloseAsync();
             }
-            catch (PlaywrightException) when (failedTestName is not null)
+            catch (Exception e) when (e is PlaywrightException or TimeoutException && failedTestName is not null)
             {
                 // The browser went down with the scenario: the scenario's own error is the one to report.
             }
@@ -132,7 +132,7 @@ public sealed class BrowserSession
         }
     }
 
-    /// <summary>Runs one capture; a closed or crashed page or a file error costs this file only, with a short note.</summary>
+    /// <summary>Runs one capture; a closed, crashed or hanging page or a file error costs this file only, with a short note.</summary>
     private static async Task<bool> TryCaptureAsync(string what, Func<Task> capture)
     {
         try
@@ -140,7 +140,7 @@ public sealed class BrowserSession
             await capture();
             return true;
         }
-        catch (Exception e) when (e is PlaywrightException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is PlaywrightException or TimeoutException or IOException or UnauthorizedAccessException)
         {
             NotKept(what, e);
             return false;

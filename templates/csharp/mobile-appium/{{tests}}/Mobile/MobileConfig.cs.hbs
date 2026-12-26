@@ -1,4 +1,7 @@
 using System.Text;
+{{#if cs.mobileCloud}}
+using System.Text.Json;
+{{/if}}
 using System.Text.RegularExpressions;
 
 namespace {{cs.name}}.Mobile;
@@ -76,21 +79,25 @@ public sealed partial record MobileConfig(
         masked = AnyUrl().Replace(masked, "[URL hidden]");
         if (Uri.TryCreate(AppiumUrl, UriKind.Absolute, out var server) && server.Host.Length > 0)
         {
-            masked = masked.Replace($"{server.Host}:{server.Port}", "[server hidden]", StringComparison.OrdinalIgnoreCase);
+            // A connection error names an international host in its ASCII form (IdnHost).
+            masked = masked.Replace($"{server.Host}:{server.Port}", "[server hidden]", StringComparison.OrdinalIgnoreCase)
+                .Replace($"{server.IdnHost}:{server.Port}", "[server hidden]", StringComparison.OrdinalIgnoreCase);
         }
 {{#if cs.mobileCloud}}
-        foreach (var secret in new[] { CloudAccessKey, CloudUser })
+        // As set, percent-encoded or JSON-escaped; the longest first, so that no form leaves a part of another.
+        var forms = new[] { CloudAccessKey, CloudUser }
+            .Where(secret => secret.Length > 0)
+            .SelectMany(secret => new[] { secret, Uri.EscapeDataString(secret), JsonEncodedText.Encode(secret).ToString() })
+            .OrderByDescending(form => form.Length);
+        foreach (var form in forms)
         {
-            if (secret.Length > 0)
-            {
-                masked = masked.Replace(secret, "***", StringComparison.Ordinal);
-            }
+            masked = masked.Replace(form, "***", StringComparison.OrdinalIgnoreCase);
         }
 {{/if}}
         return masked;
     }
 
-    [GeneratedRegex(@"\b[A-Za-z][A-Za-z0-9+.\-]*://[^\s""'<>]*")]
+    [GeneratedRegex(@"\b[A-Za-z][A-Za-z0-9+.\-]*:\\?/\\?/[^\s""'<>]*")]
     private static partial Regex AnyUrl();
 
     /// <summary>Keeps the hub URL's secrets and the device cloud credentials out of ToString, logs and test output.</summary>

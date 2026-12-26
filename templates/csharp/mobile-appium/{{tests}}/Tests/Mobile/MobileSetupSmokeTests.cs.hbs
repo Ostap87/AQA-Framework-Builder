@@ -158,6 +158,10 @@ public sealed class MobileSetupSmokeTests
         var withCredentials = Config(DefaultPlatform, $"https://demo-user:{secret}@hub.example.com/wd/hub?key={secret}", "");
         var notAUrl = Config(DefaultPlatform, $"{secret} is not a URL", "");
         var appWithToken = Config(DefaultPlatform, "", $"https://demo-user:{secret}@files.example.com/app.apk?token={secret}");
+        var international = Config(DefaultPlatform, "http://b\u00fccher.invalid:4723", "");
+{{#if cs.mobileCloud}}
+        var withSymbols = new MobileConfig(DefaultPlatform, "", "", "", "", "none", "first+last@example.com", "demo/secret-key");
+{{/if}}
         string[] errors =
         [
             ErrorOf<ArgumentException>(() => MobileDriverFactory.ServerUrl(withCredentials)),
@@ -170,6 +174,9 @@ public sealed class MobileSetupSmokeTests
             notAUrl.ToString(),
             appWithToken.ToString(),
 {{#if cs.mobileCloud}}
+            withSymbols.Masked("user first%2Blast%40example.com, key demo%2Fsecret-key, user first\\u002Blast@example.com at https:\\/\\/demo-user@hub"),
+{{/if}}
+{{#if cs.mobileCloud}}
             new MobileConfig(DefaultPlatform, "", "", "", "", "none", "demo-user", secret).ToString(),
 {{/if}}
         ];
@@ -177,6 +184,11 @@ public sealed class MobileSetupSmokeTests
         AssertAllContain(errors, "APPIUM_URL");
         AssertNoneContains(texts, secret);
         AssertNoneContains(texts, "demo-user");
+{{#if cs.mobileCloud}}
+        AssertNoneContains(texts, "last");
+        AssertNoneContains(texts, "secret-key");
+{{/if}}
+        AssertNoneContains([international.Masked("No such host is known. (xn--bcher-kva.invalid:4723)")], "invalid");
     }
 
     {{{cs.attrs.test}}}
@@ -223,9 +235,13 @@ public sealed class MobileSetupSmokeTests
         using var logs = new SeleniumLogCapture();
 
         var error = ErrorOf<WebDriverException>(() => StartSession(HubConfig(closed), closed));
+        // The transport masks its own errors too: those of a command after the start do not pass the factory.
+        using var executor = Executor(HubConfig(closed), closed);
+        var ofACommand = ErrorOf<WebDriverException>(() => executor.Execute(new Command(DriverCommand.Status, "{}")));
 
         AssertAllContain([error], "was not started");
         AssertHidden(error, closed);
+        AssertHidden(ofACommand, closed);
         AssertNoneContains(logs.Messages, "automationName");
 {{#if cs.mobileCloud}}
         AssertNoneContains(logs.Messages, "demo-secret-key");
@@ -254,6 +270,46 @@ public sealed class MobileSetupSmokeTests
         AssertNoneContains(logs.Messages, "demo-secret-key");
 {{/if}}
     }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void EndsTheSessionAndMasksTheErrorWhenItsSetUpFails()
+    {
+        const string started = "{\"value\":{\"sessionId\":\"s\",\"capabilities\":{}}}";
+        const string gone = "{\"value\":{\"error\":\"unknown error\",\"message\":\"gone: https://someone:hunter2@hub.example.com/wd/hub"
+            + "{{#if cs.mobileCloud}} (user demo-user, key demo-secret-key){{/if}}\",\"stacktrace\":\"\"}}";
+        using var hub = new FakeHub(request => request.Contains("/timeouts", StringComparison.Ordinal)
+            ? FakeHub.Json(500, gone)
+            : FakeHub.Json(200, started));
+
+        var error = ErrorOf<WebDriverException>(() => StartSession(HubConfig(hub.Url), hub.Url));
+
+        AssertAllContain([error], "was not set up");
+        AssertNoneContains([error], "hunter2");
+        AssertHidden(error, hub.Url);
+        AssertAllContain([string.Join(" ", hub.Requests)], "DELETE ");
+    }
+{{#if cs.mobileCloud}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void KeepsAPlainTextAnswerOutOfTheLogs()
+    {
+        using var hub = new FakeHub(_ => FakeHub.Answer(500, "text/plain", "bad key demo-secret-key"));
+        using var logs = new SeleniumLogCapture();
+
+        var error = ErrorOf<WebDriverException>(() => StartSession(HubConfig(hub.Url), hub.Url));
+
+        AssertHidden(error, hub.Url);
+        AssertNoneContains(logs.Messages, "demo-secret-key");
+    }
+{{/if}}
 {{#if has.browserstack}}
 
     {{{cs.attrs.test}}}
@@ -454,8 +510,12 @@ public sealed class MobileSetupSmokeTests
     /// <summary>Starts a session at a fake hub through the guarded transport (the factory checks no hub URL here).</summary>
     private static void StartSession(MobileConfig config, Uri hub)
     {
-        using var driver = MobileDriverFactory.Create(config, new MobileCommandExecutor(hub, TimeSpan.FromSeconds(20), config));
+        using var driver = MobileDriverFactory.Create(config, Executor(config, hub));
     }
+
+    /// <summary>The guarded transport without a proxy: HTTP_PROXY of this machine must not take the loopback requests.</summary>
+    private static MobileCommandExecutor Executor(MobileConfig config, Uri hub) =>
+        new(hub, TimeSpan.FromSeconds(20), config) { Proxy = new WebProxy() };
 
     private static MobileConfig HubConfig(Uri hub) =>
 {{#if cs.mobileCloud}}
@@ -554,8 +614,10 @@ public sealed class MobileSetupSmokeTests
         public static string Redirect(Uri location) =>
             $"HTTP/1.1 307 Temporary Redirect\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 
-        public static string Json(int status, string body) =>
-            $"HTTP/1.1 {status} Fake\r\nContent-Type: application/json; charset=utf-8\r\n"
+        public static string Json(int status, string body) => Answer(status, "application/json", body);
+
+        public static string Answer(int status, string type, string body) =>
+            $"HTTP/1.1 {status} Fake\r\nContent-Type: {type}; charset=utf-8\r\n"
             + $"Content-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\n\r\n{body}";
 
         public void Dispose() => listener.Stop();

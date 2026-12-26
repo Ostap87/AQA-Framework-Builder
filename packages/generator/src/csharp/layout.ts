@@ -103,6 +103,9 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'LogEventLevel', 'Messages', 'MobileCommandExecutor', 'MobileSetupSmokeTests', 'NetworkStream', 'NoRedirects',
   'Requests', 'Response', 'SeleniumLogCapture', 'SocketException', 'SocketsHttpHandler', 'Success', 'TcpClient',
   'UseCookies',
+  // Plan 10g, fix round 3: names in `or` patterns, `foreach` declarations and casts.
+  'DictionaryEntry', 'DriverCommand', 'Executor', 'IPEndPoint', 'JsonEncodedText', 'ObjectDisposedException',
+  'OperationCanceledException', 'UnauthorizedAccessException', 'WebProxy',
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */

@@ -61,7 +61,7 @@ function csTemplateSources(dir: string, prefix = ''): [string, string][] {
 /**
  * Where C# code names a type or a namespace by its simple name: a qualifier (`Path.Combine`), `new`, an attribute, a
  * declaration (`Task RunAsync(`, `ILocator root;`), a base type, a type argument, `typeof`/`nameof`/`is`/`as`/`cref`
- * and the root of a `using`.
+ * the root of a `using`, an `or` pattern, a `foreach` declaration and a cast (also inside an interpolated string).
  */
 const SIMPLE_NAME_USES: RegExp[] = [
   /(?<![.\w])([A-Z]\w*)\.(?=[A-Za-z])/g,
@@ -73,7 +73,12 @@ const SIMPLE_NAME_USES: RegExp[] = [
   /\b(?:typeof|nameof|is|as|cref=")\s*\(?([A-Z]\w*)/g,
   /\busing\s+(?:static\s+)?([A-Z]\w*)/g,
   /\b([A-Z]\w*)\s*\?\s+[A-Za-z_]/g,
+  /\bor\s+([A-Z]\w*)/g,
+  /\bforeach\s*\(\s*([A-Z]\w*)/g,
 ];
+
+/** A cast before a name or a bracket: `((IPEndPoint)endpoint).Port`; read before the strings are dropped. */
+const CASTS = /\(\(([A-Z]\w*)\)(?=[A-Za-z(])/g;
 
 describe('generateCsharp (plan 10a)', () => {
   it('writes every text file of every C# combo as UTF-8 without a BOM and with LF line ends only', () => {
@@ -137,6 +142,7 @@ describe('generateCsharp (plan 10a)', () => {
   it('reserves every simple name the C# templates use as a type, a qualifier or a namespace root', () => {
     const used = new Set<string>();
     for (const [path, source] of csTemplateSources(join(ROOT, 'templates', 'csharp'))) {
+      for (const m of source.matchAll(CASTS)) used.add(`${m[1]!} (${path})`);
       const code = source
         .replace(/\{\{[^}]*\}\}/g, ' ')
         .replace(/@?\$?"(?:[^"\\]|\\.)*"/g, '""')

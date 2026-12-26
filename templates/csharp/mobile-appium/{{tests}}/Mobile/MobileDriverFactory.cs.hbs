@@ -74,9 +74,16 @@ public static class MobileDriverFactory
         {
             driver.Manage().Timeouts().ImplicitWait = ElementTimeout;
         }
+        catch (Exception e) when (e is WebDriverException or InvalidOperationException or HttpRequestException
+            or OperationCanceledException or JsonException)
+        {
+            // The session is open already (on a device cloud it is billed): end it, then report the original error, whose
+            // text comes from the server as above.
+            QuietlyQuit(driver);
+            throw new WebDriverException($"The Appium session was not set up ({e.GetType().Name}): {config.Masked(e.Message)}");
+        }
         catch
         {
-            // The session is open already (on a device cloud it is billed): end it, then report the original error.
             QuietlyQuit(driver);
             throw;
         }

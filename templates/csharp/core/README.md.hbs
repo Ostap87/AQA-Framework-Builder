@@ -372,8 +372,8 @@ guarantees this much:
 - The session goes through `Mobile/MobileCommandExecutor.cs`. It does not follow redirects (a 3xx answer fails the
   command, so the capabilities with the key go to that hub only), it does not log request or response bodies, and it
   silences Selenium's Debug log of the commands and responses.
-- The errors of the transport and of the session start (a refused connection included) are masked: every URL, the
-  hub's host:port and both credentials are replaced. Any other text that the server writes into its error is shown as it is.
+- The errors of the transport, the session start and its set-up (a refused connection included) are masked: every URL,
+  the hub's host:port and both credentials are replaced. Any other text that the server writes into its error is shown as it is.
 
 Not covered: Appium's direct connect (a session URL proposed by the server) and its `X-Idempotency-Key` header are not
 used, and what your own code logs or reports (see `MobileCloudStatus` below) is up to you. Hubs (no credentials in the
@@ -382,10 +382,10 @@ URL):
 | Device cloud | `APPIUM_URL` | `MOBILE_APP` |
 | --- | --- | --- |
 {{#if has.browserstack}}
-| BrowserStack App Automate | `https://hub-cloud.browserstack.com/wd/hub` or `https://hub.browserstack.com/wd/hub` | `bs://<app-id>`, the `app_url` that the upload returns: `curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@app.apk"` |
+| BrowserStack App Automate | `https://hub-cloud.browserstack.com/wd/hub` or `https://hub.browserstack.com/wd/hub` | `bs://<app-id>`, the `app_url` that the upload returns: `curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@{{#if has.appiumAndroid}}app.apk{{else}}app.ipa{{/if}}"` |
 {{/if}}
 {{#if has.sauceLabs}}
-| Sauce Labs | the data centre of the account: `https://ondemand.us-west-1.saucelabs.com/wd/hub`, `https://ondemand.eu-central-1.saucelabs.com/wd/hub`, `https://ondemand.us-east-4.saucelabs.com/wd/hub` or `https://ondemand.asia-south-2.saucelabs.com/wd/hub` (no virtual devices in the last two) | an app of Sauce Storage: `storage:filename=app.apk` or `storage:<file-id>` |
+| Sauce Labs | the data centre of the account: `https://ondemand.us-west-1.saucelabs.com/wd/hub`, `https://ondemand.eu-central-1.saucelabs.com/wd/hub`, `https://ondemand.us-east-4.saucelabs.com/wd/hub` or `https://ondemand.asia-south-2.saucelabs.com/wd/hub` (no virtual devices in the last two) | an app of Sauce Storage: `storage:filename={{#if has.appiumAndroid}}app.apk{{else}}app.ipa{{/if}}` or `storage:<file-id>` |
 {{/if}}
 
 {{#unless cs.reqnroll}}
