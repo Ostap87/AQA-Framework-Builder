@@ -402,6 +402,20 @@ jobs:
           path: ${{ runner.temp }}/cs-ms-playwright
           key: ${{ steps.cs-browsers-cache.outputs.cache-primary-key }}
 
+      # W5: always, because a FLAKY combo (failed, then passed on its retry) leaves the job green: the result of every combo,
+      # the log of each failed first attempt, and the processes and thread dumps of every command that was stopped.
+      - name: Upload the harness results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: harness-results-${{ matrix.os }}-${{ matrix.shard-id }}
+          path: |
+            harness/.out/results.json
+            harness/.out/*.attempt-1.log
+            harness/.out/*.threads.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+
       - name: Upload the harness Maven logs
         # Also when the job is cancelled (R-P671), e.g. at its time limit.
         if: failure() || cancelled()

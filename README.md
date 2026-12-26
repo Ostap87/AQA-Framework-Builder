@@ -790,6 +790,31 @@ has a limit of its own: after 5 minutes it is killed, with any process it starte
 ran out of time starts no further check. The check's command line and its output so far go to the combo log.
 The harness exits at the latest 30 s after its summary, even if a process it started survived the kill.
 
+Every command of a combo has a limit too, `HARNESS_COMMAND_TIMEOUT_MINUTES` (default: half of the combo limit, so 10 in
+CI; `0` or `off` turns it off). At the limit the harness writes the command's processes, a thread dump of every JVM among
+them and the stacks of its Python and Node.js processes to `<combo>.threads.log`, kills them and marks the combo FAIL. It stops only what it started: the process tree
+of the command, the Gradle daemons of its own registry (`.gradle-daemons` in the output folder) and, on Linux, processes
+that outlived their parent. On Windows such an orphan, other than a Gradle daemon, keeps running: the file only lists
+the processes started since the combo began whose parent has ended or that are browsers, drivers or runtimes (their command
+lines only on CI, because on a workstation they may be yours).
+
+The combo log has a line with the time at the start and at the end of every command, so it shows which command hung. The
+stacks come from two small hooks (`harness/hang-hooks/`), loaded through `PYTHONPATH` and `NODE_OPTIONS`: they write
+once, up to 20 s before the limit, and change nothing in the generated project. Python shows every thread, also one that
+waits for a lock, a socket or a process, but nothing while a native call holds the interpreter lock. Node.js shows its
+active handles, but nothing while a synchronous call blocks it or one of its workers. The hooks add a `sitecustomize`
+module, which hides another one of that name, and a `--require`, which `node --permission` rejects, and on
+Linux Python 3.12 and newer warn about `os.fork()`, because the hook is a second thread.
+With both time limits off no hook is loaded. No memory is dumped, and passwords, tokens and keys in command lines and stacks
+are masked.
+
+A combo that FAILs runs once more (`HARNESS_RETRIES=0` turns this off; at most 5 combos per run). If it passes then, its
+result is `FLAKY`: not a pass, though the run stays green. The summary shows it with the reason of the failure, GitHub
+also as a warning, and the log of the first attempt stays in `<combo>.attempt-1.log`. A combo that fails twice FAILs. One
+that a time limit stopped is never retried: a green retry would hide why it hung.
+`results.json` in the output folder has the result, note and duration of every attempt and the totals; CI uploads it for
+every shard that has combos as `harness-results-<os>-<shard>`.
+
 `HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, without
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
 with no combo (more shards than combos) prints `Nothing to run` and exits 0, but with `HARNESS_REQUIRE_ALL=1` (as in
@@ -799,8 +824,8 @@ windows-2025, as the jobs `harness (ubuntu-26.04, 1/3)` to `harness (windows-202
 combos the job `plan` selects (`harness/plan-combos.mjs`, passed in `HARNESS_COMBOS`) in one to three shards, or none.
 Each job has a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
 The harness step stops 15 minutes before that, so a hung job still fails and uploads its logs.
-An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness before it runs anything, with a
-one-line error and exit code 2 (a failed combo gives exit code 1).
+An invalid `HARNESS_COMBO_TIMEOUT_MINUTES`, `HARNESS_COMMAND_TIMEOUT_MINUTES`, `HARNESS_RETRIES` or `HARNESS_SHARD` stops
+the harness before it runs anything, with a one-line error and exit code 2 (a failed combo gives exit code 1).
 
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
 generates projects with older commits of this repository (Maven single- and multi-module, Gradle, npm, uv and Poetry), edits them as a user

@@ -11,6 +11,7 @@
 // deferred (docker rm -f of its container, docker image rm -f) still runs after a time-out.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawnSync } from 'node:child_process';
+import { commandLine as maskedCommandLine, redact } from './hang-evidence.mjs';
 
 export const DEFAULT_COMBO_TIMEOUT_MINUTES = 30;
 export const PROBE_TIMEOUT_MS = 5 * 60_000;
@@ -119,7 +120,8 @@ export function probeSync(
   { timeoutMs = PROBE_TIMEOUT_MS, spawn = spawnSync, killLeftovers = killProbeLeftovers } = {},
 ) {
   const guard = currentGuard();
-  const commandLine = [command, ...args].join(' ');
+  // Secrets masked (W5): the messages reach the log, the note of the combo and results.json.
+  const commandLine = maskedCommandLine(command, args, options.env);
   if (guard?.expired) {
     guard.record(`probe not started, the combo ran out of time: ${commandLine}\n`);
     throw new Error(`${command} not started: the combo ran out of time`);
@@ -134,8 +136,9 @@ export function probeSync(
   });
   if (result.error?.code === 'ETIMEDOUT') {
     killLeftovers(result.pid, since);
+    if (guard) guard.probeHung = true;
     const message = `${commandLine} did not finish in ${timeoutMs / 1000} s and was killed`;
-    guard?.record(`probe timed out: ${message}\n${outputTail('stdout', result.stdout)}${outputTail('stderr', result.stderr)}`);
+    guard?.record(`probe timed out: ${message}\n${redact(outputTail('stdout', result.stdout), options.env)}${redact(outputTail('stderr', result.stderr), options.env)}`);
     throw new Error(message);
   }
   return result;
@@ -150,6 +153,12 @@ export function createComboGuard() {
   const notes = [];
   let expired = false;
   return {
+    /** Messages of the commands that ran into the time limit per command (W5, command-limit.mjs). */
+    commandTimeouts: [],
+    /** Whether a probe hung (W5): such a combo gets no retry. */
+    probeHung: false,
+    /** When the combo runs out of time (ms); undefined without a limit (W5). */
+    deadline: undefined,
     get expired() {
       return expired;
     },
@@ -224,11 +233,12 @@ export async function withTimeLimit(run, { ms, guard, kill = killTree, graceMs =
 }
 
 async function limited(run, { ms, guard, kill, graceMs }) {
+  if (ms) guard.deadline = Date.now() + ms;
   const work = run();
   if (!ms) return { timedOut: false, outcome: await work };
   let timer;
   const limit = new Promise((resolve) => {
-    timer = setTimeout(() => resolve(TIMED_OUT), ms);
+    timer = setTimeout(() => resolve(TIMED_OUT), Math.min(ms, 2 ** 31 - 1));
   });
   try {
     const first = await Promise.race([work.then((outcome) => ({ outcome })), limit]);
