@@ -7,6 +7,10 @@ export interface ComboGuard {
   readonly expired: boolean;
   /** Messages of the commands that ran into the time limit per command (W5). */
   readonly commandTimeouts: string[];
+  /** Whether a probe hung (W5). */
+  probeHung: boolean;
+  /** When the combo runs out of time (ms); undefined without a limit (W5). */
+  deadline: number | undefined;
   /** Notes for the combo log: probes that timed out or were refused (R-P672). */
   readonly notes: string[];
   record(note: string): void;

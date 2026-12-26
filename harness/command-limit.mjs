@@ -1,7 +1,8 @@
 // W5: a time limit per harness command (a Maven, Gradle, npm, uv or dotnet call), next to the limit per combo
 // (time-limit.mjs). A hung command used to cost the whole combo limit and left nothing to look at. Now a command that runs
 // longer than HARNESS_COMMAND_TIMEOUT_MINUTES (default: half of the combo limit; 0 or off: none) is stopped: the harness
-// lists its processes, takes a thread dump of every JVM among them, kills them all, and the combo FAILs.
+// lists its processes, takes a thread dump of every JVM among them, adds the stacks its Python and Node.js processes wrote
+// (hang-evidence.mjs), kills them all, and the combo FAILs. Everything written has its secrets masked.
 //
 // Only processes the harness started are touched:
 // - the command and its descendants by parent id. A child must be younger than its parent: Windows keeps the id of a
@@ -9,15 +10,17 @@
 // - Gradle daemons, which outlive the command that started them. The harness gives Gradle a daemon registry of its own
 //   (`gradleEnvironment`), so every daemon found there is one of its own;
 // - on Linux also orphans, whose parent is gone: every command runs with HARNESS_PROCESS_MARK in its environment.
-//   On Windows an orphan cannot be told from a stranger, so it is left running.
+//   On Windows an orphan cannot be told from a stranger, so it is listed and left running.
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { collectStacks, otherProcesses, redact } from './hang-evidence.mjs';
 
 const LIST_TIMEOUT_MS = 30_000;
 const DUMP_TIMEOUT_MS = 15_000;
 const MAX_DUMPS = 8;
+const MAX_OTHERS = 60;
 const UNWIND_MS = 30_000;
 /** The clocks of a process list have a resolution of up to a second. */
 const CLOCK_TOLERANCE_MS = 2_000;
@@ -159,24 +162,37 @@ function killAll(processes, platform = process.platform) {
   }
 }
 
+/** The list of `others`. Their command lines only on CI: on a workstation they may be programs of the user. */
+function othersText(others, since, env) {
+  if (others.length === 0) return '';
+  const lines = others.slice(0, MAX_OTHERS).map((p) => {
+    const line = `${p.pid} (parent ${p.ppid}${p.orphan ? ', ended' : ''}) ${p.name}, started ${((p.created - since) / 1000).toFixed(0)} s after the combo`;
+    return env.CI ? `${line}: ${redact(p.command, env).slice(0, 300)}` : line;
+  });
+  if (others.length > MAX_OTHERS) lines.push(`${others.length - MAX_OTHERS} more`);
+  return `\n--- other processes started since the combo began, not proven to be its own, left running:\n${lines.join('\n')}\n`;
+}
+
 /**
- * Stops the command whose process is `pid`: writes `reason`, its processes and a thread dump of every JVM among them to
- * `dumpPath`, then kills them. Processes that appeared meanwhile (a JVM forks while it is being dumped) are killed too.
- * Returns the processes that were found.
+ * Stops the command whose process is `pid`: writes `reason`, its processes, a thread dump of every JVM among them and
+ * the stacks its Python and Node.js processes left in `stacks` to `dumpPath`, then kills them. Processes that appeared
+ * meanwhile (a JVM forks while it is being dumped) are killed too. With `since` (ms, the start of the combo) it also
+ * lists the processes started since then that may belong to the combo; those keep running. Returns the processes found.
  */
-export function stopCommand(pid, { reason, dumpPath, registry, mark = RUN_MARK }) {
-  const find = () => {
-    const processes = listProcesses();
-    return processTree([pid, ...gradleDaemons(registry, processes), ...markedProcesses(processes, mark)], processes);
-  };
-  const tree = find();
+export function stopCommand(pid, { reason, dumpPath, registry, mark = RUN_MARK, stacks, since, env = process.env }) {
+  const find = (processes = listProcesses()) =>
+    processTree([pid, ...gradleDaemons(registry, processes), ...markedProcesses(processes, mark)], processes);
+  const all = listProcesses();
+  const tree = find(all);
   const write = (text) => {
-    if (dumpPath) appendFileSync(dumpPath, text);
+    if (dumpPath) appendFileSync(dumpPath, redact(text, env));
   };
-  write(`=== ${reason}\n${tree.map((p) => `${p.pid} (parent ${p.ppid}) ${p.name}: ${p.command.slice(0, 300)}`).join('\n') || 'no process found'}\n`);
+  write(`=== ${reason}\n${tree.map((p) => `${p.pid} (parent ${p.ppid}) ${p.name}: ${redact(p.command, env).slice(0, 300)}`).join('\n') || 'no process found'}\n`);
+  if (since !== undefined) write(othersText(otherProcesses(all, tree, since), since, env));
   const jvms = tree.filter(isJvm);
   for (const jvm of jvms.slice(0, MAX_DUMPS)) write(`\n--- thread dump of process ${jvm.pid}\n${threadDump(jvm)}\n`);
   if (jvms.length > MAX_DUMPS) write(`\n${jvms.length - MAX_DUMPS} more JVMs not dumped\n`);
+  write(collectStacks(stacks, tree, env));
   killAll(tree);
   const left = find();
   // The process list may be unavailable: the command itself is killed in any case.

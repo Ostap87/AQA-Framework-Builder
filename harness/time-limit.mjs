@@ -134,6 +134,7 @@ export function probeSync(
   });
   if (result.error?.code === 'ETIMEDOUT') {
     killLeftovers(result.pid, since);
+    if (guard) guard.probeHung = true;
     const message = `${commandLine} did not finish in ${timeoutMs / 1000} s and was killed`;
     guard?.record(`probe timed out: ${message}\n${outputTail('stdout', result.stdout)}${outputTail('stderr', result.stderr)}`);
     throw new Error(message);
@@ -152,6 +153,10 @@ export function createComboGuard() {
   return {
     /** Messages of the commands that ran into the time limit per command (W5, command-limit.mjs). */
     commandTimeouts: [],
+    /** Whether a probe hung (W5): such a combo gets no retry. */
+    probeHung: false,
+    /** When the combo runs out of time (ms); undefined without a limit (W5). */
+    deadline: undefined,
     get expired() {
       return expired;
     },
@@ -226,6 +231,7 @@ export async function withTimeLimit(run, { ms, guard, kill = killTree, graceMs =
 }
 
 async function limited(run, { ms, guard, kill, graceMs }) {
+  if (ms) guard.deadline = Date.now() + ms;
   const work = run();
   if (!ms) return { timedOut: false, outcome: await work };
   let timer;

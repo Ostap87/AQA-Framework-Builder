@@ -21,12 +21,13 @@
 //   interrupted, so each has a limit of its own (5 min, then killed: the combo FAILs) and none starts once the combo is
 //   out of time (R-P667).
 // - Time limit per command (W5, harness/command-limit.mjs): HARNESS_COMMAND_TIMEOUT_MINUTES (default: half of the combo
-//   limit; 0 or off: none). A command still running then is stopped and the combo FAILs. Its processes and a thread dump
-//   of every JVM among them are in <out>/<combo>.threads.log; so are those of a combo that ran out of time. Gradle
-//   daemons register in <out>/.gradle-daemons, so the harness finds its own and never touches the user's.
+//   limit; 0 or off: none). A command still running then is stopped and the combo FAILs. Its processes, a thread dump of
+//   every JVM among them and the stacks of its Python and Node.js processes (harness/hang-evidence.mjs) are in
+//   <out>/<combo>.threads.log; so are those of a combo that ran out of time. The start and end of every command are in
+//   the combo log. Gradle daemons register in <out>/.gradle-daemons, so the harness finds its own and never touches the user's.
 // - Retry (W5, harness/attempts.mjs): a combo that FAILs runs once more (HARNESS_RETRIES=0: never; at most 5 combos per
 //   run). Passed then: FLAKY, which is no PASS and does not fail the run; failed again: FAIL. The log of the first attempt
-//   is <out>/<combo>.attempt-1.log.
+//   is <out>/<combo>.attempt-1.log. A combo that a time limit stopped is not retried.
 // - Writes <out>/results.json after every combo: the result, note and seconds of each attempt, and the totals.
 // - Shard (plan 9i, R-P642): HARNESS_SHARD=k/n (1 <= k <= n) runs only shard k of n: the combo list (the names given,
 //   duplicates dropped, or every combo) is sorted and combo i goes to shard (i mod n) + 1. A full CI run splits the Ubuntu
@@ -231,6 +232,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { comboRetries, combineAttempts, countResults, reportToGitHub, retryBudget, withCommandTimeouts, writeResults } from './attempts.mjs';
 import { readCombo } from './combo.mjs';
+import { commandLine, endLine, installHooks, stackEnvironment, stackTime, startLine, writeLogLine } from './hang-evidence.mjs';
 import { commandTimeoutMinutes, gradleEnvironment, markedEnvironment, stopCommand, waitForCommand } from './command-limit.mjs';
 import {
   csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpFullFilter, csharpGatedCategories, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
@@ -266,6 +268,10 @@ const COMBOS_DIR = join(HARNESS_DIR, 'combos');
 const OUT_DIR = process.env.HARNESS_OUT_DIR ? resolvePath(process.env.HARNESS_OUT_DIR) : join(HARNESS_DIR, '.out');
 // The Gradle daemons this harness starts register here (W5).
 const GRADLE_DAEMONS = join(OUT_DIR, '.gradle-daemons');
+// The hooks that write the stacks of Python and Node.js processes, and one folder of stacks per running command (W5).
+const STACK_HOOKS = join(OUT_DIR, '.stack-hooks');
+const STACKS_DIR = join(OUT_DIR, '.stacks');
+let stackFolders = 0;
 const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 const IS_WINDOWS = process.platform === 'win32';
 const MAVEN_GOALS = ['-B', '-q', 'test', '-Psmoke', '-Denv=dev'];
@@ -327,34 +333,61 @@ function javaEnvFor(needed) {
 
 // The time limit per command; `main` sets it (W5).
 let commandLimitMs = 0;
+// When the running combo began (W5).
+let comboStartedAt;
 
 /**
  * Runs a command with stdout and stderr appended to `logPath`; resolves to the exit code. The guard of the calling
  * combo (R-P642) tracks it, and refuses it once the combo is out of time; a `cleanup` command (R-P660) runs even then,
- * untracked and with a time limit of its own. Any other command has the time limit per command (W5).
+ * untracked and with a time limit of its own. Any other command has the time limit per command, and its start and end are
+ * in the log (W5).
  */
-function runLogged(command, args, options, logPath, { cleanup = false } = {}) {
+async function runLogged(command, args, options, logPath, { cleanup = false } = {}) {
   const guard = currentGuard();
-  if (guard?.expired && !cleanup) return Promise.resolve({ code: 1, error: new Error('the combo ran out of time') });
+  if (guard?.expired && !cleanup) return { code: 1, error: new Error('the combo ran out of time') };
   const fd = openSync(logPath, 'a');
-  const env = markedEnvironment(options.env);
+  const startedAt = Date.now();
+  const line = commandLine(command, args, options.env);
+  writeLogLine(logPath, startLine(line, startedAt));
+  const at = cleanup ? undefined : stackTime(startedAt, commandLimitMs, guard?.deadline);
+  const stacks = at === undefined ? undefined : { hooks: STACK_HOOKS, dir: join(STACKS_DIR, String((stackFolders += 1))), at };
+  if (stacks) mkdirSync(stacks.dir, { recursive: true });
+  const env = stackEnvironment(markedEnvironment(options.env), stacks);
   const child = spawn(command, args, { ...options, env, stdio: ['ignore', fd, fd], ...(cleanup ? { timeout: CLEANUP_TIMEOUT_MS, killSignal: 'SIGKILL' } : {}) });
   if (!cleanup) guard?.track(child);
+  if (stacks) stackFolderOf.set(child.pid, stacks.dir);
   // The child holds its own copy of the descriptor.
   closeSync(fd);
-  return waitForCommand(child, {
+  const outcome = await waitForCommand(child, {
     ms: cleanup ? 0 : commandLimitMs,
-    label: [command, ...args].join(' ').slice(0, 200),
+    label: line.slice(0, 200),
     stop: (reason) => stopProcesses(child.pid, reason, logPath),
     onTimeout: (message) => guard?.commandTimeouts.push(message),
   });
+  writeLogLine(logPath, endLine(line, outcome, startedAt, Date.now(), options.env));
+  if (stacks) {
+    stackFolderOf.delete(child.pid);
+    removeStacks(stacks.dir);
+  }
+  return outcome;
 }
 
-/** Kills the processes of a hung command after writing them and their thread dumps next to `logPath` (W5). */
+/** The folder with the stacks of each running command, by its process id. */
+const stackFolderOf = new Map();
+
+function removeStacks(dir) {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // Windows: a process that outlived the command still has its file open.
+  }
+}
+
+/** Kills the processes of a hung command after writing them, their thread dumps and stacks next to `logPath` (W5). */
 function stopProcesses(pid, reason, logPath) {
   const dumpPath = logPath.replace(/\.log$/, '.threads.log');
-  stopCommand(pid, { reason, dumpPath, registry: GRADLE_DAEMONS });
-  appendLog(logPath, `--- ${reason}; processes and thread dumps: ${dumpPath}`);
+  stopCommand(pid, { reason, dumpPath, registry: GRADLE_DAEMONS, stacks: stackFolderOf.get(pid), since: comboStartedAt });
+  writeLogLine(logPath, `--- ${reason}; processes and thread dumps: ${dumpPath}`);
 }
 
 /**
@@ -1756,7 +1789,9 @@ async function attemptCombo(name, timeoutMinutes, retry = false) {
   console.log(`> ${name} ...${retry ? ' (retry)' : ''}`);
   const started = performance.now();
   const startedAt = Date.now();
+  comboStartedAt = startedAt;
   const guard = createComboGuard();
+  let hung = false;
   let outcome;
   try {
     const language = comboLanguage(name);
@@ -1766,6 +1801,7 @@ async function attemptCombo(name, timeoutMinutes, retry = false) {
       guard,
       kill: (pid) => stopProcesses(pid, `${name} did not finish in ${timeoutMinutes} min (HARNESS_COMBO_TIMEOUT_MINUTES)`, join(OUT_DIR, `${name}.log`)),
     });
+    hung = limited.timedOut;
     if (limited.timedOut) {
       outcome = {
         result: 'FAIL',
@@ -1777,6 +1813,7 @@ async function attemptCombo(name, timeoutMinutes, retry = false) {
   } catch (error) {
     outcome = { result: 'FAIL', note: error instanceof Error ? error.message : String(error) };
   }
+  hung ||= guard.probeHung || guard.commandTimeouts.length > 0;
   if (outcome.result === 'FAIL' && !outcome.logPath) {
     const logPath = writeProbeNotes(name, guard.notes, startedAt);
     if (logPath) outcome = { ...outcome, logPath };
@@ -1786,7 +1823,7 @@ async function attemptCombo(name, timeoutMinutes, retry = false) {
   if (outcome.result === 'FAIL' && outcome.logPath) {
     console.log(`--- last ${LOG_TAIL_LINES} lines of ${outcome.logPath} ---\n${logTail(outcome.logPath)}\n---`);
   }
-  return { ...outcome, seconds };
+  return { ...outcome, seconds, hung };
 }
 
 async function main() {
@@ -1843,6 +1880,9 @@ async function main() {
   );
   commandLimitMs = commandMinutes * 60_000;
   console.log(`Time limit per command: ${commandMinutes > 0 ? `${commandMinutes} min` : 'off'} (HARNESS_COMMAND_TIMEOUT_MINUTES); retries per failed combo: ${retries} (HARNESS_RETRIES)`);
+
+  removeStacks(STACKS_DIR);
+  installHooks(STACK_HOOKS);
 
   const rows = [];
   const budget = retryBudget(retries);

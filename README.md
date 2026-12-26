@@ -778,14 +778,23 @@ ran out of time starts no further check. The check's command line and its output
 The harness exits at the latest 30 s after its summary, even if a process it started survived the kill.
 
 Every command of a combo has a limit too, `HARNESS_COMMAND_TIMEOUT_MINUTES` (default: half of the combo limit, so 10 in
-CI; `0` or `off` turns it off). At the limit the harness writes the command's processes and a thread dump of every JVM
-among them to `<combo>.threads.log`, kills them and marks the combo FAIL. It stops only what it started: the process tree
+CI; `0` or `off` turns it off). At the limit the harness writes the command's processes, a thread dump of every JVM among
+them and the stacks of its Python and Node.js processes to `<combo>.threads.log`, kills them and marks the combo FAIL. It stops only what it started: the process tree
 of the command, the Gradle daemons of its own registry (`.gradle-daemons` in the output folder) and, on Linux, processes
-that outlived their parent. On Windows such an orphan, other than a Gradle daemon, keeps running.
+that outlived their parent. On Windows such an orphan, other than a Gradle daemon, keeps running: the file only lists
+the processes started since the combo began whose parent has ended or that are browsers, drivers or runtimes (their command
+lines only on CI, because on a workstation they may be yours).
+
+The combo log has a line with the time at the start and at the end of every command, so it shows which command hung. The
+stacks come from two small hooks (`harness/hang-hooks/`), loaded through `PYTHONPATH` and `NODE_OPTIONS`: they write
+once, up to 20 s before the limit, and change nothing in the generated project. Python shows every thread, also a blocked
+one, unless a failed test cancelled the timer (pytest does that). Node.js shows its active handles, but nothing while a
+synchronous call blocks it. No memory is dumped, and passwords, tokens and keys in command lines and stacks are masked.
 
 A combo that FAILs runs once more (`HARNESS_RETRIES=0` turns this off; at most 5 combos per run). If it passes then, its
 result is `FLAKY`: not a pass, though the run stays green. The summary shows it with the reason of the failure, GitHub
-also as a warning, and the log of the first attempt stays in `<combo>.attempt-1.log`. A combo that fails twice FAILs.
+also as a warning, and the log of the first attempt stays in `<combo>.attempt-1.log`. A combo that fails twice FAILs. One
+that a time limit stopped is never retried: a green retry would hide why it hung.
 `results.json` in the output folder has the result, note and duration of every attempt and the totals; CI uploads it for
 every shard as `harness-results-<os>-<shard>`.
 

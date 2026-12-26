@@ -1,6 +1,7 @@
 // W5: one automatic retry of a failed combo. A combo that fails and then passes is FLAKY: not a pass and not a failure of
 // the change, but a result of its own in the output, the summary and results.json, with the reason of the failure and
-// its log (<combo>.attempt-1.log). A combo that fails twice FAILs, so a deterministic failure is never hidden.
+// its log (<combo>.attempt-1.log). A combo that fails twice FAILs, so a deterministic failure is never hidden. A combo that
+// hung (a time limit stopped it) gets no retry: a green retry would hide the cause.
 // HARNESS_RETRIES=0 turns the retry off. At most MAX_RETRIED_COMBOS combos of a run get one: when more fail, the change or
 // the machine is broken, and retrying everything would only double the time until the run says so.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -40,12 +41,12 @@ export function combineAttempts(attempts) {
   return { ...last, result: 'FAIL', note: `failed twice; first attempt: ${first.note ?? 'no note'}; retry: ${last.note ?? last.result}`, seconds, attempts };
 }
 
-/** Decides whether a failed combo gets a retry, `limit` times per run. */
+/** Decides whether a failed combo gets a retry, `limit` times per run; one that hung never does. */
 export function retryBudget(retries, limit = MAX_RETRIED_COMBOS) {
   let left = retries > 0 ? limit : 0;
   return {
     take(attempt) {
-      if (attempt.result !== 'FAIL' || left === 0) return false;
+      if (attempt.result !== 'FAIL' || attempt.hung || left === 0) return false;
       left -= 1;
       return true;
     },
@@ -68,7 +69,7 @@ export function resultsDocument(rows, { planned, shard, complete }) {
     totals: countResults(rows),
     combos: rows.map(({ name, result, note, seconds, attempts }) => ({
       name, result, note: note ?? '', seconds: Number(seconds),
-      attempts: attempts.map((a) => ({ result: a.result, note: a.note ?? '', seconds: Number(a.seconds) })),
+      attempts: attempts.map((a) => ({ result: a.result, note: a.note ?? '', seconds: Number(a.seconds), hung: a.hung === true })),
     })),
   };
 }

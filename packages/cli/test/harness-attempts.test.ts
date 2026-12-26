@@ -26,6 +26,14 @@ describe('the retry of a failed combo (W5)', () => {
     expect(retryBudget(0).take(fail)).toBe(false);
   });
 
+  it('never retries a combo that hung: a retry would hide the cause', () => {
+    const budget = retryBudget(1, 1);
+    expect(budget.take({ ...fail, hung: true })).toBe(false);
+    // It does not use up the budget either.
+    expect(budget.take(fail)).toBe(true);
+    expect(resultsDocument([row('a', { ...fail, hung: true }), row('b', fail)], { planned: 2, complete: true }).combos.map((c) => c.attempts[0]!.hung)).toEqual([true, false]);
+  });
+
   it('calls a combo that fails and then passes FLAKY, with the reason of the failure', () => {
     const flaky = row('a', { ...fail }, { ...pass });
     expect(flaky.result).toBe('FLAKY');
