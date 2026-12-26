@@ -28,6 +28,10 @@ services:
     # does not set it; add the name to compose.env instead.
     environment:
       - ENV=${ENV:-{{defaultEnv}}{{!}}}
+{{#if has.allureTestops}}
+      # true when your shell has ALLURE_TOKEN: the results go to Allure TestOps. The token itself is not needed here.
+      - ALLURE_TESTOPS=${ALLURE_TOKEN:+true}
+{{/if}}
 {{#unless browsers.edge}}
       # The image has Playwright's own browsers only: a PW_CHANNEL of .env.<ENV> (e.g. msedge) is cleared.
       - PW_CHANNEL=

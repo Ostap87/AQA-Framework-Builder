@@ -53,6 +53,8 @@ services:
       - PLAYWRIGHT_VIDEO
 {{#if has.allureTestops}}
       - SEND_PLAYWRIGHT_TRACES
+      # true when your shell has ALLURE_TOKEN: the results go to Allure TestOps. The token itself is not needed here.
+      - ALLURE_TESTOPS=${ALLURE_TOKEN:+true}
 {{/if}}
 {{/if}}
 {{#if has.hardware}}

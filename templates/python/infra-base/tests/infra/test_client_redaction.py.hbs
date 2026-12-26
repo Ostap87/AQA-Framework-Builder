@@ -19,11 +19,7 @@ import pytest
 from qase.commons.models.result import Result
 {{/if}}
 
-{{#if has.qase}}
 {{pyImport py.packages.core ".infra" "SECRET_VARIABLES, client_redaction"}}
-{{else}}
-{{pyImport py.packages.core ".infra" "SECRET_VARIABLES"}}
-{{/if}}
 {{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
 
 pytest_plugins = ("pytester",)  # the `pytester` fixture: a pytest run of its own
@@ -115,6 +111,41 @@ def _assert_masked(text: str, *shown: str) -> None:
         assert expected in text
     for shape in SHAPES:
         assert shape not in text.lower(), shape
+
+
+class _User:
+    """Its str() is harmless; its repr(), which a list or a dict shows, is not."""
+
+    def __str__(self) -> str:
+        return "user"
+
+    def __repr__(self) -> str:
+        return f"User({FAKE_KEY})"
+
+
+class _Label(str):
+    __slots__ = ()
+
+    def __str__(self) -> str:
+        return "label"
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "value",
+    [[_User()], {"user": (_User(),)}, _Label(FAKE_KEY), [_Label(FAKE_KEY)], b"\xff" + FAKE_KEY.encode()],
+    ids=["list", "dict", "str-subclass", "str-subclass-in-list", "binary"],
+)
+def test_a_secret_is_masked_in_every_shape_of_a_value(value: object) -> None:
+    masked = client_redaction.masked(value, [FAKE_KEY])
+    _assert_masked(f"{masked} {masked!r} {''.join(masked) if isinstance(masked, str) else ''}")
+
+
+@pytest.mark.smoke
+def test_a_value_that_holds_itself_is_masked_too() -> None:
+    value: list[object] = [FAKE_KEY]
+    value += [value, value]
+    _assert_masked(str(client_redaction.masked(value, [FAKE_KEY])), "***")
 {{#if has.qase}}
 
 

@@ -37,7 +37,7 @@ from reportportal_client import BatchedRPClient, RPClient, ThreadedRPClient  # t
 {{/if}}
 
 {{pyImport py.packages.core ".infra" "SECRET_VARIABLES"}}
-{{pyImport py.packages.core ".infra.redact" "environ_secrets, redact"}}
+{{pyImport py.packages.core ".infra.redact" "MASK, environ_secrets, redact"}}
 
 NOT_SHOWN: Final = "Not shown: the text could not be masked."
 {{#if has.reportportal}}
@@ -46,30 +46,31 @@ RP_CALLS: Final = ("start_launch", "start_test_item", "update_test_item", "finis
 {{/if}}
 
 
-def masked(value: Any, secrets: list[str]) -> Any:
+def masked(value: Any, secrets: list[str], within: frozenset[int] = frozenset()) -> Any:
     """The value with every secret replaced in its texts: str, UTF-8 bytes, and the items of lists, tuples and dicts.
 
-    Any other object, which the client sends as text, is never changed: when its text holds a secret, the masked text
-    takes its place.
+    Any other object, which the client sends as text, is never changed: when its str() or repr() holds a secret, the
+    masked text takes its place. `within`: the ids of the containers around the value, for one that holds itself.
     """
     __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
     if value is None or isinstance(value, (bool, int, float{{#if has.qase}}, BaseModel{{/if}})):
         return value
     if isinstance(value, bytes):
-        try:
-            return redact(value.decode("utf-8"), secrets).encode("utf-8")
-        except UnicodeDecodeError:
-            return value
-    if type(value) is dict:
-        return {masked(key, secrets): masked(item, secrets) for key, item in value.items()}
-    if type(value) in (list, tuple):
-        return type(value)(masked(item, secrets) for item in value)
+        for secret in secrets:
+            value = value.replace(secret.encode("utf-8", "surrogateescape"), MASK.encode())
+        return value
+    if type(value) in (dict, list, tuple) and id(value) not in within:
+        within |= {id(value)}
+        if isinstance(value, dict):
+            return {masked(key, secrets, within): masked(item, secrets, within) for key, item in value.items()}
+        return type(value)(masked(item, secrets, within) for item in value)
     try:
-        text = str(value)
+        # A subclass of str can print another text than the one it holds, and a list shows the repr() of its items.
+        text = str.__str__(value) if isinstance(value, str) else str(value)
+        texts = (text, str(value), repr(value))
     except Exception:  # fail closed: a text that cannot be read cannot be checked
         return NOT_SHOWN
-    shown = redact(text, secrets)
-    return value if shown == text else shown
+    return value if all(redact(shown, secrets) == shown for shown in texts) else redact(text, secrets)
 {{#if has.qase}}
 
 
@@ -142,6 +143,14 @@ def _masking_result(add_result: Callable[..., Any]) -> Callable[..., Any]:
 {{#if has.reportportal}}
 
 
+def _masked_argument(value: Any, secrets: list[str]) -> Any:
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    try:
+        return masked(value, secrets)
+    except Exception:  # fail closed, and never stop the run
+        return NOT_SHOWN
+
+
 def _masking_call(call: Callable[..., Any]) -> Callable[..., Any]:
     """A call of the ReportPortal client that masks its arguments first."""
 
@@ -149,7 +158,11 @@ def _masking_call(call: Callable[..., Any]) -> Callable[..., Any]:
     def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
         __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
         secrets = environ_secrets(SECRET_VARIABLES)
-        return call(self, *masked(args, secrets), **masked(kwargs, secrets))
+        return call(
+            self,
+            *(_masked_argument(value, secrets) for value in args),
+            **{name: _masked_argument(value, secrets) for name, value in kwargs.items()},
+        )
 
     return wrapper
 {{/if}}

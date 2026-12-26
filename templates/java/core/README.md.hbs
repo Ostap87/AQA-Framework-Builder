@@ -2136,8 +2136,8 @@ allurectl watch -- ./mvnw test -Psmoke -Denv={{defaultEnv}}
 **Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text (passwords),
 so when `ALLURE_TOKEN` is set the trace of a failed {{#if has.cucumber}}scenario{{else}}test{{/if}} stays in `target/traces/` and is not attached to the results.
 `SEND_PLAYWRIGHT_TRACES=true` attaches it again: use it only when everybody who can open the TestOps project may see those
-values. Without `ALLURE_TOKEN` the trace is in the results: before you upload the `target/allure-results` of such a run,
-for example of a run in a container, run the tests with `PLAYWRIGHT_TRACE=off`. Screenshots, page sources and videos are sent: they
+values. Without `ALLURE_TOKEN` in the environment (a local run, or a token that allurectl gets another way) the trace is in
+the results: before such results go to TestOps, delete `target/allure-results` and run the tests with `PLAYWRIGHT_TRACE=off`. Screenshots, page sources and videos are sent: they
 show what was on the page.
 {{/if}}
 {{#if has.github-actions}}

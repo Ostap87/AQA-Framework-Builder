@@ -55,7 +55,8 @@ describe.each(['single', 'multi'] as const)('Playwright traces and the test mana
     const files = filesOf('java', { ...JAVA_TESTOPS, runner: [runner] }, structure);
     expect(files.text('/PlaywrightTest.java')).toContain('if (!video && !Config.attachPlaywrightTrace()) {');
     expect(files.text('/Config.java')).toContain('ConfigLoader.getBoolean("send.playwright.traces", false)');
-    expect(files.text('/PlaywrightTraceSendingTest.java')).toContain('allure.token');
+    expect(files.text('/Config.java')).toContain('ConfigLoader.find("allure.token").isPresent()');
+    expect(files.text('/PlaywrightTraceSendingTest.java')).toContain('Config.attachPlaywrightTrace(true, false)');
   });
 
   it('Java, Cucumber: the same rule in the hooks', () => {
@@ -78,6 +79,17 @@ describe.each(['single', 'multi'] as const)('Playwright traces and the test mana
     expect(files.text('conftest.py')).toContain('qase.config.framework.playwright.set_trace("off")');
     expect(files.text('pyproject.toml')).toContain('--tracing=retain-on-failure');
   });
+});
+
+it.each([
+  ['java', JAVA_TESTOPS],
+  ['typescript', TS_TESTOPS],
+] as const)('%s: a run in the container knows that its results go to Allure TestOps, without the token', (language, choices) => {
+  const files = filesOf(language, { ...choices, infrastructure: ['docker'] });
+  const compose = files.paths.filter((path) => /compose/.test(path)).map((path) => files.text(path)).join('\n');
+  expect(compose).toContain('      - ALLURE_TESTOPS=${ALLURE_TOKEN:+true}\n');
+  expect(compose).not.toMatch(/^\s*(- )?ALLURE_TOKEN/m);
+  expect(files.text(language === 'java' ? '/Config.java' : 'env.ts')).toMatch(/allure\.testops|ALLURE_TESTOPS/);
 });
 
 it.each([

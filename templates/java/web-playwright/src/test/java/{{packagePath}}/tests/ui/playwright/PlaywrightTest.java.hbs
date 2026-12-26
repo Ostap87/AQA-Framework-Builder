@@ -31,7 +31,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Base of the Playwright tests: a fresh browser context and page per test, and a screenshot, the page source, a trace and
- * a video when a test fails{{#if has.allure}} (the trace and the video are attached to the Allure report too){{/if}}.
+ * a video when a test fails{{#if has.allure}} (the trace and the video are attached to the Allure report too{{#if has.allureTestops}},
+ * the trace not when the results go to Allure TestOps{{/if}}){{/if}}.
  */
 {{#if has.testng}}
 @Listeners(ScreenshotOnFailure.class)

@@ -68,7 +68,8 @@ import org.openqa.selenium.WebDriver;
  * they are saved as {@code target/screenshots/<scenario>.png} and {@code target/page-sources/<scenario>.html} ({@code -2}, {@code -3}
  * for a repeated scenario) and attached to the scenario, so they appear in the Cucumber HTML report{{#if has.allure}} and, through the Allure Cucumber adapter, in the Allure report{{/if}}.
 {{#if (or here.playwright has.multiWeb)}}
- * A failed Playwright scenario also keeps its trace and video ({@code target/traces}, {@code target/videos}) and attaches them to the scenario.
+ * A failed Playwright scenario also keeps its trace and video ({@code target/traces}, {@code target/videos}) and attaches them to the scenario{{#if (and has.allureTestops has.playwright)}}
+ * (the trace not when the results go to Allure TestOps){{/if}}.
 {{/if}}
 {{/if}}
  */

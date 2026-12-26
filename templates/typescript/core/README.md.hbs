@@ -568,8 +568,8 @@ allurectl watch -- {{@root.pm.test}}
 
 **Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text (passwords), so
 `{{pathOf "src/reporting/allureReporter.ts"}}` leaves them out when `ALLURE_TOKEN` is set; they stay in `test-results/` and in the
-HTML report. Without `ALLURE_TOKEN` the results hold them: before you upload the `allure-results/` of such a run, for
-example of a run in a container, run the tests with `--trace off`.
+HTML report. Without `ALLURE_TOKEN` in the environment (a local run, or a token that allurectl gets another way) the
+results hold them: before such results go to TestOps, delete `allure-results/` and run the tests with `--trace off`.
 `SEND_PLAYWRIGHT_TRACES=true` sends them too: use it only when everybody who can open the TestOps project may see those
 values. Screenshots and the page snapshot of a failed test (`error-context`) are sent: they show what was on the page,
 the typed text included.
