@@ -295,6 +295,17 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         }
       });
       (v.artifacts ?? []).forEach((a, ai) => {
+        for (const field of ['ifSelected', 'unlessSelected'] as const) {
+          if (a[field] === undefined) continue;
+          a[field].forEach((id, k) => unknownOption(option, `versions[].artifacts[].${field}`, id, jsonPointer('versions', vi, 'artifacts', ai, field, k)));
+          if (a.managedOnly !== true && a.scope !== 'import') {
+            issues.push({
+              optionId: option.id,
+              message: `${a.groupId}:${a.artifactId} has ${field}; only a version pin (managedOnly) or a BOM import can depend on other options`,
+              ...optionAt('versions', vi, 'artifacts', ai, field),
+            });
+          }
+        }
         (a.exclusions ?? []).forEach((x, xi) => {
           (x.ifSelected ?? []).forEach((id, k) =>
             unknownOption(
@@ -399,13 +410,16 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
   // coordinate in different versions, so a drift between two catalog files must fail here and not at a user's generation.
   // A pin (managedOnly) is compared in every variant, other artifacts in the current variant only (the variants of one
   // option are alternatives and may differ). Artifacts of one option are never compared with each other, except pins.
+  // Two requests that `unlessSelected` keeps apart (R-J670) never meet in a project and are not compared.
   interface Request {
     optionId: string;
     version: string | undefined;
     scope: string;
     pin: boolean;
+    unlessSelected: readonly string[];
     pointer: string;
   }
+  const meet = (a: Request, b: Request): boolean => !a.unlessSelected.includes(b.optionId) && !b.unlessSelected.includes(a.optionId);
   const requests = new Map<string, Request[]>();
   for (const option of catalog.options) {
     (option.versions ?? []).forEach((variant, vi) => {
@@ -414,15 +428,15 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         if (a.bomManaged === true || (!pin && variant.label !== 'current')) return;
         const key = `${a.groupId}:${a.artifactId}:${a.type ?? 'jar'}`;
         const list = requests.get(key) ?? [];
-        list.push({ optionId: option.id, version: a.version, scope: a.scope ?? 'compile', pin, pointer: jsonPointer('versions', vi, 'artifacts', ai) });
+        list.push({ optionId: option.id, version: a.version, scope: a.scope ?? 'compile', pin, unlessSelected: a.unlessSelected ?? [], pointer: jsonPointer('versions', vi, 'artifacts', ai) });
         requests.set(key, list);
       });
     });
   }
   for (const [key, list] of requests) {
-    const first = list[0];
-    if (first === undefined) continue;
-    for (const other of list.slice(1)) {
+    for (const [i, other] of list.entries()) {
+      const first = list.slice(0, i).find((earlier) => meet(earlier, other));
+      if (first === undefined) continue;
       // Two requests of the same option are only compared when both are pins (the pin of every variant must agree).
       if (other.optionId === first.optionId && !(first.pin && other.pin)) continue;
       if (first.version !== undefined && other.version !== undefined && first.version !== other.version) {
@@ -548,6 +562,37 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
               ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, field)),
             });
           }
+        });
+      });
+    }
+  }
+
+  // 3b4d. A transitive pin (R-T793) is a TypeScript field too, and it never puts a second version next to a package the
+  // catalog adds itself, nor two versions of one dependency of one package.
+  {
+    const own = new Map(catalog.options.flatMap((o) => (o.versions ?? []).filter((v) => v.label === 'current').flatMap((v) => (v.packages ?? []).map((p) => [p.name, p.version] as const))));
+    const pinned = new Map<string, string>();
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        if (variant.transitivePins === undefined) return;
+        if (catalog.language !== 'typescript') {
+          issues.push({
+            optionId: option.id,
+            message: `option ${option.id} has transitivePins; only the TypeScript generator uses transitivePins`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'transitivePins')),
+          });
+          return;
+        }
+        variant.transitivePins.forEach((pin, pi) => {
+          const key = `${pin.dependencyOf}>${pin.name}`;
+          const expected = own.get(pin.name) ?? pinned.get(key) ?? pin.version;
+          pinned.set(key, expected);
+          if (pin.version === expected) return;
+          issues.push({
+            optionId: option.id,
+            message: `npm package ${pin.name} is pinned to ${pin.version} for ${pin.dependencyOf}, but the catalog has version ${expected}; every option must use one version`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'transitivePins', pi, 'version')),
+          });
         });
       });
     }

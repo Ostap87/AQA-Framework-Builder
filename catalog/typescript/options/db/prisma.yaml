@@ -85,6 +85,15 @@ versions:
       - name: prisma
         version: 7.10.1
         dev: true
+    # Prisma 7.10.1 pins effect 3.20.0 (GHSA-7589-6fvf-x4pw) and mysql2 3.24.4 (GHSA-f763-mv98-7rv9), both high: the fixed
+    # releases of the same major versions (R-T793). mysql2 is the version of the MySQL options: one copy in the project.
+    transitivePins:
+      - name: effect
+        version: 3.22.6
+        dependencyOf: "@prisma/config"
+      - name: mysql2
+        version: 3.26.6
+        dependencyOf: prisma
     # prisma checks the Node.js version; @prisma/engines downloads the schema engine of the migrate commands.
     allowedScripts: ["@prisma/engines", prisma]
     scripts:

@@ -46,6 +46,12 @@ versions:
       - groupId: io.github.bonigarcia
         artifactId: selenium-jupiter
         scope: test
+      # Selenium-Jupiter brings, through ExtentReports, FreeMarker with CVE-2026-84939 (critical); 2.3.35 closes it (R-J670).
+      - groupId: org.freemarker
+        artifactId: freemarker
+        version: 2.3.35
+        scope: compile
+        managedOnly: true
 verifiedAt: "2026-12-04"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/github/bonigarcia/selenium-jupiter/maven-metadata.xml

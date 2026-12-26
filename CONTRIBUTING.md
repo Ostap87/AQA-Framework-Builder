@@ -83,7 +83,8 @@ so no visible option of the step may have `default: true`. The generator does no
 
 - `versions`: exactly one variant labelled `current`; `previous` and `newer` are optional alternatives. Each variant
   lists the Maven `artifacts` (`groupId`, `artifactId`, `version`, `scope`; `bomManaged` when an imported BOM sets the
-  version).
+  version; `managedOnly` only pins the version of a transitive library; a pin or a BOM import can depend on other options
+  through `ifSelected` and `unlessSelected`, R-J670).
 - Take versions from Maven Central's `maven-metadata.xml` of each artifact, the newest stable release (no alpha, beta,
   RC or milestone), and check that it works with the other catalog versions it meets.
 - `sourceUrls`: the https URLs you read the versions and facts from (normally those `maven-metadata.xml` files).
@@ -112,7 +113,7 @@ project): npm gets `overrides` in `package.json`, pnpm `overrides` `'<package>><
 (written for a single pnpm project too), and Yarn, which has no such setting, only warns, so the option adds a
 `warnWith` constraint for `yarn`. A package whose own dependency range would install a version that breaks (an older
 native module) lists that dependency in `pinDependencies` (plan 7d4; it must be a package of the project): npm and pnpm
-get `overrides`, Yarn `resolutions` `'<package>/<dependency>'`, all with the project's version. A package the project loads by its name rather than through an import (a reporter in a string list, a database driver a library requires) sets `loadedByName: true` (plan 7f1d2), so Knip does not report it as unused. A dependency whose install script must never run goes into the variant's
+get `overrides`, Yarn `resolutions` `'<package>/<dependency>'`, all with the project's version. A vulnerable package that arrives only through another package goes into the variant's `transitivePins` (R-T793: `name`, `version`, `dependencyOf`) and is written to the same places with its own version. A package the project loads by its name rather than through an import (a reporter in a string list, a database driver a library requires) sets `loadedByName: true` (plan 7f1d2), so Knip does not report it as unused. A dependency whose install script must never run goes into the variant's
 `blockedScripts` (npm `allowScripts`, pnpm `allowBuilds`, both `false`). A script that names a project file writes it
 as `{{path:src/api/openapi/users.yaml}}`, the single-module path, which the generator replaces with the placed path
 (`catalog:validate` rejects any other `{{…}}`).

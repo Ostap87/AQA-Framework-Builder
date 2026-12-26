@@ -93,6 +93,13 @@ versions:
       - groupId: io.qameta.allure
         artifactId: allure-jupiter
         scope: test
+      # allure-rest-assured (added with REST Assured) brings FreeMarker with CVE-2026-84939 (critical); 2.3.35 closes it (R-J670).
+      - groupId: org.freemarker
+        artifactId: freemarker
+        version: 2.3.35
+        scope: compile
+        managedOnly: true
+        ifSelected: [rest-assured]
   - label: current
     version: 3.1.1
     requiresAnyOf: [testng]

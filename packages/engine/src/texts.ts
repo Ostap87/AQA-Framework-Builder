@@ -1,5 +1,6 @@
 import type { ResolvedProject } from './resolve.ts';
 import type { Catalog, I18n, Option, OptionId, Step, VersionVariant } from './types.ts';
+import { activeVariant } from './versions.ts';
 
 /** `{gradlePlugin:<id>}`: the version of the variant's Gradle plugin `<id>` (plan 6c). */
 export const GRADLE_PLUGIN_TOKEN = /\{gradlePlugin:([a-z][a-z0-9.-]*)\}/g;
@@ -116,12 +117,16 @@ export function displayProject(resolved: ResolvedProject): ResolvedProject {
   const catalog = applyTexts(resolved.catalog, new Set(chosen.keys()), (option) => chosen.get(option.id));
   if (catalog === resolved.catalog) return resolved;
   const byId = new Map(catalog.options.map((o) => [o.id, o]));
+  // A variant without its inactive artifacts (`activeVariant`) is a copy, so it is found by what identifies it.
+  const same = (a: VersionVariant, b: VersionVariant): boolean =>
+    a === b || (a.label === b.label && a.version === b.version && a.requiresAnyOf === b.requiresAnyOf);
   return {
     ...resolved,
     catalog,
     options: resolved.options.map(({ option, variant, auto }) => {
       const shown = byId.get(option.id) ?? option;
-      return { option: shown, variant: shown.versions[option.versions.indexOf(variant)] ?? variant, auto };
+      const display = shown.versions[option.versions.findIndex((v) => same(v, variant))];
+      return { option: shown, variant: display === undefined ? variant : activeVariant(display, new Set(chosen.keys())), auto };
     }),
   };
 }

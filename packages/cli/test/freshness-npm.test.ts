@@ -63,6 +63,18 @@ describe('npm targets (plan 7i2)', () => {
     ]);
   });
 
+  it('a transitive pin (R-T793) moves with the same package in another option', () => {
+    const { targets } = collectTargets([
+      option('mysql', `  - label: current\n    version: 3.26.6\n    artifacts: []\n    packages:\n      - { name: mysql2, version: 3.26.6 }\n`),
+      option('prisma', `  - label: current\n    version: 7.10.1\n    artifacts: []\n    packages:\n      - { name: prisma, version: 7.10.1 }\n    transitivePins:\n      - { name: mysql2, version: 3.26.6, dependencyOf: prisma }\n`),
+    ]);
+    const { groups } = groupTargets(targets);
+    expect(groups.map((g) => [g.coordinates, g.targets.map((t) => t.path.join('.'))])).toEqual([
+      [['mysql2'], ['versions.0.version', 'versions.0.packages.0.version', 'versions.0.transitivePins.0.version']],
+      [['prisma'], ['versions.0.version', 'versions.0.packages.0.version']],
+    ]);
+  });
+
   it('reads the Node.js majors from the build options with packages', () => {
     expect(catalogNodeMajors([...NODE, option('java-21', `  - label: current\n    version: "21"\n    artifacts: []\n`)])).toEqual([22, 24, 26]);
   });

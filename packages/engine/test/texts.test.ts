@@ -118,6 +118,20 @@ describe('applyTexts (plan 6c)', () => {
     expect(shown.groups!.map((g) => g.title.en)).toEqual(['Build checks (gradlew check)', 'Other']);
   });
 
+  it('finds the display variant of one whose conditional artifacts were left out (R-J670)', () => {
+    const [current, previous] = scanner.versions;
+    const pin = { groupId: 'g', artifactId: 'pin', version: '1', managedOnly: true, ifSelected: ['absent'] };
+    const option = { ...scanner, versions: [{ ...current!, artifacts: [...current!.artifacts, pin] }, previous!] };
+    const options = [
+      { option: gradle, variant: gradle.versions[0]!, auto: false },
+      { option, variant: { ...option.versions[0]!, artifacts: current!.artifacts }, auto: false },
+    ];
+    const resolved = { catalog: { ...catalog, options: [gradle, option] }, options } as unknown as ResolvedProject;
+    const { variant } = displayProject(resolved).options[1]!;
+    expect(variant.version).toBe('7.6.0');
+    expect(variant.artifacts.map((a) => a.artifactId)).toEqual(['scan-maven-plugin', 'own']);
+  });
+
   it('maps a resolved project onto the display catalog, variant by variant', () => {
     const resolved = {
       catalog,

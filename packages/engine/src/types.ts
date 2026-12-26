@@ -30,6 +30,16 @@ export interface MavenArtifact {
    */
   managedOnly?: boolean;
   /**
+   * A version pin (`managedOnly`) or a BOM import that applies only when any of these options is selected (R-J670), e.g. a
+   * library that arrives with a module another option brings. The resolved variant has no such artifact otherwise.
+   */
+  ifSelected?: OptionId[];
+  /**
+   * A version pin (`managedOnly`) or a BOM import that is left out when any of these options is selected (R-J670), e.g. a
+   * BOM of one version line next to an option that imports the BOM of another line.
+   */
+  unlessSelected?: OptionId[];
+  /**
    * An annotation processor: written, with an explicit version, to `<annotationProcessorPaths>` of the root
    * `maven-compiler-plugin` (JDK 23+ javac no longer runs processors found on the classpath). It is also a
    * `<dependency>` unless `managedOnly` is set, so a library that is both an API and a processor (Lombok) has the flag
@@ -91,6 +101,17 @@ export interface NpmPackage {
   loadedByName?: boolean;
 }
 
+/**
+ * A fixed version of a package that arrives only through another package (R-T793), e.g. the release that closes a
+ * vulnerability of a dependency the other package pins exactly.
+ */
+export interface TransitivePin {
+  name: string;
+  version: string;
+  /** The package whose dependency is pinned; it may be transitive itself. */
+  dependencyOf: string;
+}
+
 /** A NuGet package a version variant adds to the generated C# test project (plan 10a); exact version, no prerelease. */
 export interface NuGetPackage {
   id: string;
@@ -134,6 +155,12 @@ export interface VersionVariant {
   artifacts: MavenArtifact[];
   /** npm packages (TypeScript catalog, plan 7a); absent for Java options. */
   packages?: NpmPackage[];
+  /**
+   * Versions of transitive npm packages (TypeScript catalog, R-T793). npm: `overrides` in `package.json`
+   * (`<dependencyOf>: { <name>: <version> }`); pnpm: `overrides` `<dependencyOf>><name>` in `pnpm-workspace.yaml`; Yarn:
+   * `resolutions` `<dependencyOf>/<name>` in `package.json`. A package the catalog also adds itself keeps that version.
+   */
+  transitivePins?: TransitivePin[];
   /**
    * NuGet packages (C# catalog, plan 10a): `<PackageReference>` entries of the test project, with their exact versions
    * in `Directory.Packages.props` (central package management). Absent for the options of other languages.

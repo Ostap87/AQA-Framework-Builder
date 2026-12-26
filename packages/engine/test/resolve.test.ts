@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Catalog, Option, ProjectInfo, Selection } from '../src/types.ts';
 import { defaultSelection, evaluate, validateSelection } from '../src/evaluate.ts';
-import { pickVariant } from '../src/versions.ts';
+import { activeVariant, pickVariant } from '../src/versions.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 
@@ -28,6 +28,24 @@ function sel(runner: string, extra: Record<string, string[]> = {}, structure: 's
 }
 
 const find = (r: ReturnType<typeof resolve>, id: string) => r.options.find((o) => o.option.id === id);
+
+describe('activeVariant (R-J670)', () => {
+  const artifact = (over: object) => ({ groupId: 'g', artifactId: 'a', version: '1', managedOnly: true, ...over });
+  const variant = (...artifacts: ReturnType<typeof artifact>[]) => ({ label: 'current' as const, version: '1', artifacts });
+  const kept = (over: object, ...ids: string[]) => activeVariant(variant(artifact(over)), new Set(ids)).artifacts.length;
+
+  it('keeps an artifact whose conditions hold', () => {
+    expect(kept({ ifSelected: ['x', 'y'] }, 'y')).toBe(1);
+    expect(kept({ ifSelected: ['x', 'y'] }, 'z')).toBe(0);
+    expect(kept({ unlessSelected: ['x', 'y'] }, 'z')).toBe(1);
+    expect(kept({ unlessSelected: ['x', 'y'] }, 'y')).toBe(0);
+  });
+
+  it('returns the same object when nothing is left out', () => {
+    const v = variant(artifact({}));
+    expect(activeVariant(v, new Set())).toBe(v);
+  });
+});
 
 describe('resolve', () => {
   it('allure with testng picks the allure-testng variant', () => {
@@ -426,6 +444,7 @@ describe('resolve', () => {
         'serenity-cucumber',
         'cucumber-junit-platform-engine',
         'junit-platform-suite',
+        'jsoup',
       ]);
     });
 

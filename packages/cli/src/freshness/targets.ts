@@ -150,6 +150,19 @@ export function collectTargets(files: CatalogFile[], registry: PackageRegistry =
           path: ['versions', vi, 'packages', pi, 'version'],
         });
       });
+      (variant.transitivePins ?? []).forEach((p, pi) => {
+        packageTargets.push({
+          ...base,
+          id: `${variantId}.transitive${pi}`,
+          kind: 'package',
+          registry,
+          version: p.version,
+          coordinates: [p.name],
+          pin: true,
+          bomGroupIds: [],
+          path: ['versions', vi, 'transitivePins', pi, 'version'],
+        });
+      });
       const manager = variant.packageManager === undefined ? null : /^([a-z]+)@(.+)$/.exec(variant.packageManager);
       const managerPackage = manager === null ? undefined : (registry === 'pypi' ? PYPI_PACKAGE_MANAGER_PACKAGES : PACKAGE_MANAGER_PACKAGES)[manager[1]!];
       if (manager !== null && managerPackage !== undefined) {
