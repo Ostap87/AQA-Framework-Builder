@@ -373,7 +373,8 @@ export class AuthClient {
     if (response.status !== 200) {
       // The provider's error code and text only, the secret and the password masked: never the request or the endpoint.
       const error = typeof body['error'] === 'string' ? `: ${this.#shown(body['error'])}` : '';
-      const description = typeof body['error_description'] === 'string' ? ` (${this.#shown(body['error_description'])})` : '';
+      const description =
+        typeof body['error_description'] === 'string' ? ` (${this.#shown(body['error_description'])})` : '';
       throw new Error(
         `AuthClient: the token endpoint answered ${response.status}${redirectNote(response.status)}${error}${description}.`,
       );

@@ -23,7 +23,11 @@ test.describe('Remote browser settings', () => {
   });
 
   test('a URL with a user name or a password is refused and not shown', { tag: '@smoke' }, () => {
-    for (const url of ['ws://pw:fake-password@localhost:3000/', 'http://localhost:3000/fake-password', 'ws://pw:fake-password@']) {
+    for (const url of [
+      'ws://pw:fake-password@localhost:3000/',
+      'http://localhost:3000/fake-password',
+      'ws://pw:fake-password@',
+    ]) {
       let message = '';
       try {
         remoteConnectOptions(url);
