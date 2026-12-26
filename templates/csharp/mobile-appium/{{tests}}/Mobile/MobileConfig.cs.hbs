@@ -54,6 +54,12 @@ public sealed partial record MobileConfig(
             ? parsed.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped)
             : url.Length == 0 ? "" : "(not an http(s) URL)";
 
+    /// <summary>A download URL of the app may carry a token too; a cloud app id (bs://...) stays as it is.</summary>
+    private static string RedactedApp(string app) =>
+        app.StartsWith("http:", StringComparison.OrdinalIgnoreCase) || app.StartsWith("https:", StringComparison.OrdinalIgnoreCase)
+            ? Redacted(app)
+            : app;
+
     /// <summary>
     /// <paramref name="text"/> (an error message) with APPIUM_URL and every other URL replaced by a placeholder, the host:port
     /// of APPIUM_URL (which a connection error names) by another{{#if cs.mobileCloud}} and the device cloud user and access key by ***{{/if}}: the
@@ -92,7 +98,7 @@ public sealed partial record MobileConfig(
     {
         builder.Append("Platform = ").Append(Platform)
             .Append(", AppiumUrl = ").Append(Redacted(AppiumUrl))
-            .Append(", App = ").Append(App)
+            .Append(", App = ").Append(RedactedApp(App))
             .Append(", DeviceName = ").Append(DeviceName)
             .Append(", PlatformVersion = ").Append(PlatformVersion);
 {{#if cs.mobileCloud}}

@@ -167,6 +167,7 @@ public sealed class MobileSetupSmokeTests
             .. errors,
             withCredentials.ToString(),
             notAUrl.ToString(),
+            Config(DefaultPlatform, "", $"https://demo-user:{secret}@files.example.com/app.apk?token={secret}").ToString(),
 {{#if cs.mobileCloud}}
             new MobileConfig(DefaultPlatform, "", "", "", "", "none", "demo-user", secret).ToString(),
 {{/if}}
