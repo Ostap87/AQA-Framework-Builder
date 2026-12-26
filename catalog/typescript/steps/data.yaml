@@ -17,3 +17,4 @@ learn:
     окремий тест для кожного рядка.
 select: multi
 required: false
+simple: true

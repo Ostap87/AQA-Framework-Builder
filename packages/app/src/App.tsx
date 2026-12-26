@@ -9,6 +9,7 @@ import {
   hasStoredState,
   loadLanguageState,
   loadLearning,
+  loadSimple,
   loadState,
   loadUndo,
   openRecord,
@@ -16,6 +17,7 @@ import {
   restoreStored,
   save,
   saveLearning,
+  saveSimple,
   saveUndo,
   storedLanguage,
   storedLanguageEntry,
@@ -49,6 +51,8 @@ import { LanguageConfirm, LanguagePicker, languageTitle } from './components/Lan
 import { Layout } from './components/Layout.tsx';
 import { LangSwitch } from './components/LangSwitch.tsx';
 import { LearningToggle } from './components/LearningToggle.tsx';
+import { SimpleModeToggle } from './components/SimpleModeToggle.tsx';
+import { hasSimpleMode, listedSteps } from './model/simple-mode.ts';
 import { Notice } from './components/Notice.tsx';
 import { ProjectStep } from './components/ProjectStep.tsx';
 import { applyStarterWithDomain, StartersPanel } from './components/StartersPanel.tsx';
@@ -308,6 +312,12 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
   const setLearning = (on: boolean) => {
     setLearningState(on);
     saveLearning(on);
+  };
+  // Simple mode (plan v5, R-U290): a UI preference like learning mode; off until the user switches it on.
+  const [simple, setSimpleState] = useState(() => loadSimple());
+  const setSimple = (on: boolean) => {
+    setSimpleState(on);
+    saveSimple(on);
   };
   /** Shows `next`; `restorable` is what its restore button brings back (any other notice drops it). */
   const setNotice = (next: NoticeData | null, restorable: UndoRecord | null = null) => {
@@ -758,6 +768,9 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
     })),
     { id: PROJECT_STEP, title: t('step.project') },
   ];
+  const listed = listedSteps(shown.steps, simple, stepIndex, navIssues);
+  // The open step is always listed, so its neighbours are too: Project is the last one.
+  const position = listed.indexOf(stepIndex);
 
   return (
     <LangContext.Provider value={lang}>
@@ -778,7 +791,17 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
               <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
             </>
           }
-          nav={<StepNav items={navItems} current={stepIndex} visited={state.visited} issues={navIssues} onGo={goTo} />}
+          nav={
+            <StepNav
+              before={hasSimpleMode(shown.steps) && <SimpleModeToggle on={simple} onChange={setSimple} />}
+              items={listed.map((index) => navItems[index]!)}
+              current={position}
+              visited={state.visited}
+              issues={navIssues}
+              onGo={(at) => goTo(listed[at]!)}
+              hidden={{ count: navItems.length - listed.length, onShowAll: () => setSimple(false) }}
+            />
+          }
         >
           {pendingInfo !== undefined && (
             <LanguageConfirm
@@ -906,18 +929,18 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
             />
           )}
           <div className="step-actions">
-            <button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)}>
+            <button type="button" disabled={stepIndex === 0} onClick={() => goTo(listed[position - 1]!)}>
               {t('nav.back')}
             </button>
             {stepIndex < projectIndex && (
               <div className="step-actions-forward">
                 {/* From the last catalog step, Next leads to the summary. */}
-                {stepIndex < projectIndex - 1 && (
+                {listed[position + 1] !== projectIndex && (
                   <button type="button" onClick={() => goTo(projectIndex)}>
                     {t('nav.summary')}
                   </button>
                 )}
-                <button type="button" className="primary" onClick={() => goTo(stepIndex + 1)}>
+                <button type="button" className="primary" onClick={() => goTo(listed[position + 1]!)}>
                   {t('nav.next')}
                 </button>
               </div>

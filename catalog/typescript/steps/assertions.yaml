@@ -12,6 +12,7 @@ learn:
     бібліотека схем додає одну перевірку всієї структури JSON-відповіді замість окремого твердження для кожного поля.
 select: multi
 required: false
+simple: true
 defaults:
   - id: playwright-expect
     title:

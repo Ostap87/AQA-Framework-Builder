@@ -366,6 +366,10 @@ What the app offers:
   when you already have saved progress. A link copied in learning mode opens it in a browser without a choice of its own
   (`&learning=on` at the end of the link); your own choice always wins. The preference is separate from the selection, so
   exports and ZIPs do not carry it.
+- **Simple mode** (above the step list, off at first): the step list, Back and Next keep to the key steps (ten with Project; not in the C# wizard
+  yet). The first step, the open one and any step with a problem are always listed; the choices of the other steps stay.
+- Steps with eight or more options have a search and the conditions "Free only" and "Without deprecated". Where options do the
+  same job, a badge marks the one with the most npm / PyPI downloads or GitHub stars, with the number and its date.
 
 What the generated project can use:
 
