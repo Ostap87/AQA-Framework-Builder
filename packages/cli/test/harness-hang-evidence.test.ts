@@ -45,18 +45,51 @@ describe('secrets in what the harness writes about processes (W5)', () => {
     `git clone https://${SECRET}@example.test/r.git`,
     `sqlcmd "Server=db;User Id=sa;Password=${SECRET};Encrypt=true"`,
     `gh --with ${GITHUB_TOKEN}`,
+    `{"password":"${SECRET}","user":"a"}`,
+    `{'token': '${SECRET}'}`,
+    `curl -d {\\"password\\":\\"${SECRET}\\"}`,
+    `curl -H X-Api-Key:${SECRET}`,
+    `curl -H "Authorization: token ${SECRET}"`,
+    `curl -H "Cookie: theme=dark; sid=${SECRET}"`,
+    `curl "https://x.test/?a=1&sig=${SECRET}"`,
+    `DB_PASS=${SECRET} run`,
+    `mvnw -Ddb.pass=${SECRET}`,
+    `mvnw "-Dtest.password=a ${SECRET}" x`,
+    `tool --password=a,${SECRET}`,
+    `tool --password=a&${SECRET}`,
+    `tool --password -${SECRET}`,
+    `tool /password:${SECRET}`,
+    `tool --password "a\\"${SECRET}" x`,
+    `Server=db;Password=a ${SECRET};Encrypt=true`,
+    `git clone https://user:a/${SECRET}@example.test/r.git`,
+    `docker login -u me -p ${SECRET} registry`,
+    `mysql -uroot -p${SECRET} db`,
+    `sqlcmd -S db -U sa -P ${SECRET}`,
+    `dotnet nuget push x.nupkg -k ${SECRET}`,
+    `-----BEGIN PRIVATE KEY-----\n${SECRET}\n-----END PRIVATE KEY-----`,
+    `x AKIA${'QWERTYUI'.repeat(2)}`,
+    `x ey${'J'}${'a1b2'.repeat(4)}.${'c3d4'.repeat(4)}.sig`,
   ])('are masked: %s', (text) => {
     const shown = redact(text, {});
     expect(shown).not.toContain(SECRET);
     expect(shown).not.toContain('with spaces');
     expect(shown).not.toContain(GITHUB_TOKEN);
+    expect(shown).not.toMatch(/QWERTYUI|a1b2a1b2/);
     expect(shown).toContain('***');
+  });
+
+  it('are masked in arguments with white space, which are shown in quotes', () => {
+    expect(commandLine('tool', ['--password', `open ${SECRET} now`, 'x'], {})).toBe('tool --password *** x');
+    expect(commandLine('tool', [`--password=a ${SECRET}`, 'x'], {})).toBe('tool "--password=***" x');
   });
 
   it('are masked by value when an environment variable with a secret name holds them', () => {
     expect(redact(`java -jar x.jar ${SECRET}`, { DB_PASSWORD: SECRET })).toBe('java -jar x.jar ***');
     // A short value would mask half of the text; the name says nothing about other variables.
     expect(redact('run 1 of dev', { MY_TOKEN: '1', NAME: 'run 1' })).toBe('run 1 of dev');
+    // One value may contain another, and PWD is the working directory.
+    expect(redact(`x ${SECRET}-long`, { A_TOKEN: SECRET, DB_PASS: `${SECRET}-long` })).toBe('x ***');
+    expect(redact('node /work/repo/x.mjs', { PWD: '/work/repo', OLDPWD: '/work' })).toBe('node /work/repo/x.mjs');
   });
 
   it('are the only thing that is masked', () => {
@@ -66,7 +99,22 @@ describe('secrets in what the harness writes about processes (W5)', () => {
       'File "tests/auth/token.py", line 12 in get_token',
       'msedge.exe --type=renderer --user-data-dir=C:\\Temp\\playwright_chromiumdev_profile-a',
       'docker compose -f http://localhost:8080/x config -q',
+      'http://localhost:8080/@vite/client',
+      'docker run -u 1000:1000 x',
+      'at getToken (file:///C:/x/node_modules/@playwright/test/lib/token.js:12:5)',
+      'at org.x.TokenTest.login(TokenTest.java:33)',
+      'basic authentication failed',
     ]) expect(redact(text, {})).toBe(text);
+  });
+});
+
+describe('masking a long text (W5)', () => {
+  it.each(['a', 'password', 'token.', '--password ', 'password="', ' -u  ', 'a://', 'bearer '])('takes no quadratic time: %s', (part) => {
+    const text = part.repeat(200_000 / part.length);
+    const begin = performance.now();
+    redact(text, {});
+    // Linear time is below 0.1 s; quadratic time was minutes.
+    expect(performance.now() - begin).toBeLessThan(5_000);
   });
 });
 
@@ -74,9 +122,9 @@ describe('the start and the end of every command in the combo log (W5)', () => {
   it('name the command, the time, the exit code and the duration, without secrets and on lines of their own', () => {
     const at = Date.UTC(2026, 11, 26, 10, 0, 0);
     const line = commandLine('mvnw', ['-q', `-Dpassword=${SECRET}`, 'a\n  b'], {});
-    expect(line).toBe('mvnw -q -Dpassword=*** a b');
-    expect(startLine(line, at)).toBe('--- [2026-12-26T10:00:00.000Z] start: mvnw -q -Dpassword=*** a b');
-    expect(endLine(line, { code: 3 }, at, at + 12_340)).toBe('--- [2026-12-26T10:00:12.340Z] end (exit code 3, 12.3 s): mvnw -q -Dpassword=*** a b');
+    expect(line).toBe('mvnw -q -Dpassword=*** "a b"');
+    expect(startLine(line, at)).toBe('--- [2026-12-26T10:00:00.000Z] start: mvnw -q -Dpassword=*** "a b"');
+    expect(endLine(line, { code: 3 }, at, at + 12_340)).toBe('--- [2026-12-26T10:00:12.340Z] end (exit code 3, 12.3 s): mvnw -q -Dpassword=*** "a b"');
     expect(endLine(line, { code: 1, error: new Error(`spawn --token ${SECRET}`) }, at, at)).toContain('end (spawn --token ***, 0.0 s)');
     const log = join(tmp, 'lines.log');
     writeLogLine(log, 'first');
@@ -87,6 +135,8 @@ describe('the start and the end of every command in the combo log (W5)', () => {
 
   it('keep a very long command line short', () => {
     expect(commandLine('node', ['-e', 'x'.repeat(5000)], {}).length).toBeLessThanOrEqual(300);
+    // Masked before it is cut: half a token has no known shape.
+    expect(commandLine('node', ['x'.repeat(280), GITHUB_TOKEN], {})).not.toContain('gh' + 'p_');
   });
 });
 
@@ -130,6 +180,16 @@ describe('the stacks of hung Python and Node.js processes (W5)', () => {
     expect(text).not.toContain('must-not-appear');
   }, 30_000);
 
+  it('Node.js: only the main thread writes, also when a worker is there', async () => {
+    const { dir, env } = armed('node-worker', 1_500);
+    const code = 'new (require("node:worker_threads").Worker)("setInterval(()=>{},1000)",{eval:true})';
+    const child = spawn(process.execPath, ['-e', code], { env, stdio: 'ignore' });
+    started.push(child);
+    await until(() => collectStacks(dir, [], {}).includes('end of report'));
+    expect(collectStacks(dir, [], {})).toContain('JavaScript stack of worker 1');
+    expect(collectStacks(dir, [], {}).match(/active resources/g)).toHaveLength(1);
+  }, 30_000);
+
   it('Node.js: a program that ends in time is not kept waiting and leaves nothing', () => {
     const { dir, env } = armed('node-short', 60_000);
     const before = Date.now();
@@ -151,7 +211,18 @@ describe('the stacks of hung Python and Node.js processes (W5)', () => {
     const text = collectStacks(dir, [], {});
     expect(text).toMatch(/--- stacks of process \d+ \(python\)/);
     expect(text).toContain('wait_in_teardown');
+    expect(child.exitCode).toBeNull();
   }, 30_000);
+
+  // The timer of faulthandler crashed more than half of the busy Python 3.12 and 3.13 processes on Windows.
+  it.skipIf(python === undefined && !process.env['CI'])('Python: a busy program survives the dump', async () => {
+    const { dir, env } = armed('python-busy', 1_500);
+    const script = join(tmp, 'busy.py');
+    writeFileSync(script, 'import json, time\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\nend = time.time() + 3\nwhile time.time() < end:\n    fib(12)\n    exec(compile("def f(x):\\n  return [y for y in range(x)]\\nf(9)", "g", "exec"))\n    json.loads(json.dumps({"a": [1] * 20}))\n');
+    const codes = await Promise.all(Array.from({ length: 8 }, () => new Promise((resolve) => spawn(python!, [script], { env, stdio: 'ignore' }).on('close', resolve))));
+    expect(codes).toEqual(Array(8).fill(0));
+    expect(collectStacks(dir, [], {}).match(/--- stacks of process/g)).toHaveLength(8);
+  }, 60_000);
 
   it.skipIf(python === undefined && !process.env['CI'])('Python: a program that ends in time is unchanged and leaves no text', () => {
     const { dir, env } = armed('python-short', 60_000);
@@ -171,6 +242,9 @@ describe('the stacks of hung Python and Node.js processes (W5)', () => {
     expect(text).toMatch(/no stacks of process 7 \(node\.exe\)/);
     expect(text).toMatch(/no stacks of process 8 \(python3\.15\)/);
     expect(text).not.toContain('process 9');
+    // Armed, but without a stack: another reason than a missing hook.
+    writeFileSync(join(dir, 'python-8.txt'), '');
+    expect(collectStacks(dir, [p(8, 'python3.15')], {})).toMatch(/process 8 .*stopped before the time/);
     expect(collectStacks(undefined, [p(7, 'node.exe')], {})).toBe('');
     // On Windows the python.exe of a virtual environment only starts the real one, which wrote its stacks.
     writeFileSync(join(dir, 'python-31.txt'), 'File "x.py", line 1 in main\n');
@@ -190,12 +264,14 @@ describe('processes beside the command that may belong to the combo (W5)', () =>
     p(21, 999, 102_000, 'helper.exe'), // Any name counts when the parent has ended.
     p(22, 1, 102_000, 'chrome.exe'),
     p(23, 1, 102_000, 'notepad.exe'),
+    p(process.pid, 999, 102_000, 'node.exe'), // The harness itself.
+    p(27, 1, 102_000, 'chrome-headless-shell.exe'),
     p(24, 999, 5_000, 'msedge.exe'), // Older than the combo.
     p(25, 26, 102_000, 'thing.exe'), p(26, 1, 150_000, 'reused.exe'), // Its parent's id was taken by a younger process.
   ];
 
   it('are the ones started since the combo began whose parent has ended, or with a name a test run uses', () => {
-    expect(otherProcesses(processes, tree, since).map((q) => [q.pid, q.orphan])).toEqual([[20, true], [21, true], [22, false], [25, true]]);
+    expect(otherProcesses(processes, tree, since).map((q) => [q.pid, q.orphan])).toEqual([[20, true], [21, true], [22, false], [27, false], [25, true]]);
   });
 
   it('are listed but left running, and their command lines appear only on CI, masked', async () => {
@@ -208,12 +284,16 @@ describe('processes beside the command that may belong to the combo (W5)', () =>
       for (const [name, env, shown] of [['ci', { CI: 'true' }, true], ['local', {}, false]] as const) {
         const dumpPath = join(tmp, `others-${name}.log`);
         // Only the first call finds the command; the second still lists the others.
-        stopCommand(command.pid!, { reason: `x --token ${SECRET}`, dumpPath, mark: 'no-such-mark', since: begin, env });
+        const stacks = join(tmp, `stacks-${name}`);
+        mkdirSync(stacks);
+        writeFileSync(join(stacks, 'python-1.txt'), 'in wait_for_browser');
+        stopCommand(command.pid!, { reason: `x --token ${SECRET}`, dumpPath, mark: 'no-such-mark', since: begin, env, stacks });
         const text = readFileSync(dumpPath, 'utf8');
         const line = text.split('\n').find((l) => l.startsWith(`${pid} `));
         expect(line).toBeDefined();
         expect(line!.includes('setInterval')).toBe(shown);
         expect(text).toContain('left running');
+        expect(text).toContain('in wait_for_browser');
         expect(text).not.toContain(SECRET);
       }
       expect(() => process.kill(pid, 0)).not.toThrow();

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
-  commandTimeoutMinutes, gradleDaemons, gradleEnvironment, listProcesses, MARK_VARIABLE, markedEnvironment, processTree, stopCommand, waitForCommand,
+  commandTimeoutMinutes, gradleDaemons, gradleEnvironment, listProcesses, MARK_VARIABLE, markedEnvironment, processTree, startedSince, stopCommand, waitForCommand,
 } from '../../../harness/command-limit.mjs';
 import type { ProcessInfo } from '../../../harness/command-limit.mjs';
 
@@ -129,6 +129,40 @@ describe('the processes of a harness command (W5)', () => {
     await until(() => !alive(parent.pid!) && !alive(grandchild));
     expect(alive(stranger.pid!)).toBe(true);
     expect(readFileSync(dumpPath, 'utf8')).toContain(`${grandchild} (parent ${parent.pid})`);
+  }, 60_000);
+
+  it('include what they started while they were being stopped, but no children of a stranger with a reused id', () => {
+    const known = [info(10, 1, 100_000), info(11, 10, 101_000)];
+    const processes = [
+      info(1, 0, 0), info(20, 10, 103_000), info(21, 20, 104_000), info(22, 10, 5_000),
+      // Another process has the id 11 now.
+      info(11, 1, 105_000), info(30, 11, 106_000),
+    ];
+    expect(startedSince(known, processes).map((p) => p.pid)).toEqual([20, 21]);
+  });
+
+  it('are killed too when they start during the stop', async () => {
+    const spawning = `const {spawn}=require('node:child_process');setInterval(()=>spawn(process.execPath,['-e','${IDLE}','--','${tmp.replaceAll('\\', '/')}'],{stdio:'ignore',detached:true}).unref(),200);console.log(1)`;
+    const parent = spawn(process.execPath, ['-e', spawning], { stdio: ['ignore', 'pipe', 'ignore'] });
+    started.push(parent);
+    await firstNumber(parent);
+    stopCommand(parent.pid!, { reason: 'test', mark: 'no-such-mark' });
+    const own = (p: ProcessInfo) => p.command.includes(tmp.replaceAll('\\', '/'));
+    const left = listProcesses().filter(own);
+    for (const p of left) process.kill(p.pid, 'SIGKILL');
+    // On Linux an orphan loses the id of its parent; there the mark finds it (the next test).
+    if (process.platform === 'win32') expect(left).toEqual([]);
+  }, 90_000);
+
+  it('are killed as a tree by the system when the process list is not available', async () => {
+    const tree = `const c=require('node:child_process').spawn(process.execPath,['-e','${IDLE}'],{stdio:'ignore'});console.log(c.pid);${IDLE}`;
+    const parent = spawn(process.execPath, ['-e', tree], { stdio: ['ignore', 'pipe', 'ignore'] });
+    started.push(parent);
+    const child = await firstNumber(parent);
+    const dumpPath = join(tmp, 'no-list.log');
+    stopCommand(parent.pid!, { reason: 'test', dumpPath, mark: 'no-such-mark', list: () => [] });
+    await until(() => !alive(parent.pid!) && !alive(child));
+    expect(readFileSync(dumpPath, 'utf8')).toContain('the process list is not available');
   }, 60_000);
 
   it.runIf(process.platform === 'linux')('include orphans on Linux, found by the mark in their environment', async () => {

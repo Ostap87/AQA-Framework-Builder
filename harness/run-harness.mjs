@@ -232,7 +232,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath 
 import { availableParallelism } from 'node:os';
 import { comboRetries, combineAttempts, countResults, reportToGitHub, retryBudget, withCommandTimeouts, writeResults } from './attempts.mjs';
 import { readCombo } from './combo.mjs';
-import { commandLine, endLine, installHooks, stackEnvironment, stackTime, startLine, writeLogLine } from './hang-evidence.mjs';
+import { commandLine, endLine, installHooks, redact, stackEnvironment, stackTime, startLine, writeLogLine } from './hang-evidence.mjs';
 import { commandTimeoutMinutes, gradleEnvironment, markedEnvironment, stopCommand, waitForCommand } from './command-limit.mjs';
 import {
   csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpFullFilter, csharpGatedCategories, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
@@ -1818,6 +1818,7 @@ async function attemptCombo(name, timeoutMinutes, retry = false) {
     const logPath = writeProbeNotes(name, guard.notes, startedAt);
     if (logPath) outcome = { ...outcome, logPath };
   }
+  if (outcome.note) outcome = { ...outcome, note: redact(outcome.note) };
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   console.log(`  ${outcome.result}${outcome.note ? ` (${outcome.note})` : ''} in ${seconds}s`);
   if (outcome.result === 'FAIL' && outcome.logPath) {
@@ -1890,7 +1891,7 @@ async function main() {
   writeResults(results, rows, { planned: names.length, shard, complete: false });
   for (const name of names) {
     // Files of an earlier run: those of this one are written only after a failure.
-    for (const suffix of ['threads.log', 'attempt-1.log', 'attempt-1.threads.log']) rmSync(join(OUT_DIR, `${name}.${suffix}`), { force: true });
+    for (const suffix of ['log', 'threads.log', 'attempt-1.log', 'attempt-1.threads.log']) rmSync(join(OUT_DIR, `${name}.${suffix}`), { force: true });
     const attempts = [await attemptCombo(name, timeoutMinutes)];
     if (budget.take(attempts[0])) {
       for (const suffix of ['log', 'threads.log']) {

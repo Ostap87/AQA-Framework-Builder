@@ -15,13 +15,17 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { collectStacks, otherProcesses, redact } from './hang-evidence.mjs';
+import { collectStacks, otherProcesses, redact, shortCommand } from './hang-evidence.mjs';
+import { killTree } from './time-limit.mjs';
 
 const LIST_TIMEOUT_MS = 30_000;
 const DUMP_TIMEOUT_MS = 15_000;
 const MAX_DUMPS = 8;
 const MAX_OTHERS = 60;
+const MAX_KILL_ROUNDS = 5;
 const UNWIND_MS = 30_000;
+/** A longer timer would fire at once. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
 /** The clocks of a process list have a resolution of up to a second. */
 const CLOCK_TOLERANCE_MS = 2_000;
 export const MARK_VARIABLE = 'HARNESS_PROCESS_MARK';
@@ -94,6 +98,22 @@ export function processTree(roots, processes) {
 }
 
 /**
+ * The processes that `known` ones, killed meanwhile, started after they were listed, with their descendants. They still
+ * name the dead parent. A process that now has the id of a known one but started later is a stranger, and so are its children.
+ */
+export function startedSince(known, processes) {
+  const byPid = new Map(processes.map((p) => [p.pid, p]));
+  const roots = processes.filter((p) =>
+    known.some((parent) => {
+      if (p.ppid !== parent.pid || p.pid === parent.pid || p.created < parent.created - CLOCK_TOLERANCE_MS) return false;
+      const holder = byPid.get(parent.pid);
+      return holder === undefined || holder.created <= parent.created + CLOCK_TOLERANCE_MS;
+    }),
+  );
+  return processTree(roots.map((p) => p.pid), processes);
+}
+
+/**
  * The live Gradle daemons of `registry` (<registry>/<Gradle version>/daemon-<pid>.out.log). The log of a daemon that has
  * ended stays there and its id may be reused, so the process must be a Gradle daemon that is not younger than its log.
  */
@@ -150,7 +170,11 @@ function killAll(processes, platform = process.platform) {
   if (processes.length === 0) return;
   if (platform === 'win32') {
     // By id, without /T: the tree was computed above.
-    spawnSync('taskkill', ['/F', ...processes.flatMap((p) => ['/PID', String(p.pid)])], { stdio: 'ignore', timeout: LIST_TIMEOUT_MS });
+    const result = spawnSync('taskkill', ['/F', ...processes.flatMap((p) => ['/PID', String(p.pid)])], { stdio: 'ignore', timeout: LIST_TIMEOUT_MS });
+    // 128: one of them had already ended.
+    if (result.status !== 0 && result.status !== 128) {
+      console.warn(`  warning: taskkill of ${processes.length} processes failed (${result.error?.message ?? `exit code ${result.status}`})`);
+    }
     return;
   }
   for (const { pid } of processes) {
@@ -167,7 +191,7 @@ function othersText(others, since, env) {
   if (others.length === 0) return '';
   const lines = others.slice(0, MAX_OTHERS).map((p) => {
     const line = `${p.pid} (parent ${p.ppid}${p.orphan ? ', ended' : ''}) ${p.name}, started ${((p.created - since) / 1000).toFixed(0)} s after the combo`;
-    return env.CI ? `${line}: ${redact(p.command, env).slice(0, 300)}` : line;
+    return env.CI ? `${line}: ${shortCommand(p.command, env)}` : line;
   });
   if (others.length > MAX_OTHERS) lines.push(`${others.length - MAX_OTHERS} more`);
   return `\n--- other processes started since the combo began, not proven to be its own, left running:\n${lines.join('\n')}\n`;
@@ -179,24 +203,30 @@ function othersText(others, since, env) {
  * meanwhile (a JVM forks while it is being dumped) are killed too. With `since` (ms, the start of the combo) it also
  * lists the processes started since then that may belong to the combo; those keep running. Returns the processes found.
  */
-export function stopCommand(pid, { reason, dumpPath, registry, mark = RUN_MARK, stacks, since, env = process.env }) {
-  const find = (processes = listProcesses()) =>
-    processTree([pid, ...gradleDaemons(registry, processes), ...markedProcesses(processes, mark)], processes);
-  const all = listProcesses();
+export function stopCommand(pid, { reason, dumpPath, registry, mark = RUN_MARK, stacks, since, env = process.env, list = listProcesses }) {
+  const find = (processes) => processTree([pid, ...gradleDaemons(registry, processes), ...markedProcesses(processes, mark)], processes);
+  const all = list();
   const tree = find(all);
   const write = (text) => {
     if (dumpPath) appendFileSync(dumpPath, redact(text, env));
   };
-  write(`=== ${reason}\n${tree.map((p) => `${p.pid} (parent ${p.ppid}) ${p.name}: ${redact(p.command, env).slice(0, 300)}`).join('\n') || 'no process found'}\n`);
+  write(`=== ${reason}\n${tree.map((p) => `${p.pid} (parent ${p.ppid}) ${p.name}: ${shortCommand(p.command, env)}`).join('\n') || (all.length === 0 ? 'the process list is not available' : 'no process found')}\n`);
   if (since !== undefined) write(othersText(otherProcesses(all, tree, since), since, env));
   const jvms = tree.filter(isJvm);
   for (const jvm of jvms.slice(0, MAX_DUMPS)) write(`\n--- thread dump of process ${jvm.pid}\n${threadDump(jvm)}\n`);
   if (jvms.length > MAX_DUMPS) write(`\n${jvms.length - MAX_DUMPS} more JVMs not dumped\n`);
   write(collectStacks(stacks, tree, env));
   killAll(tree);
-  const left = find();
-  // The process list may be unavailable: the command itself is killed in any case.
-  killAll(left.length > 0 ? left : tree.length === 0 ? [{ pid }] : []);
+  // Without a process list the tree is unknown here; `killTree` lets the system find it.
+  if (all.length === 0) killTree(pid);
+  const known = [...tree];
+  for (let round = 0; round < MAX_KILL_ROUNDS; round += 1) {
+    const processes = list();
+    const left = [...new Map([...find(processes), ...startedSince(known, processes)].map((p) => [p.pid, p])).values()];
+    if (left.length === 0) break;
+    killAll(left);
+    known.push(...left);
+  }
   return tree;
 }
 
@@ -223,6 +253,6 @@ export function waitForCommand(child, { ms, label, stop, onTimeout = () => {}, u
       stop(reason);
       // A process that survives its kill must not hold up the harness.
       timer = setTimeout(() => settle({ code: 1, error }), unwindMs);
-    }, ms);
+    }, Math.min(ms, MAX_TIMER_MS));
   });
 }

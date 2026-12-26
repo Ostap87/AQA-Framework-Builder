@@ -787,16 +787,19 @@ lines only on CI, because on a workstation they may be yours).
 
 The combo log has a line with the time at the start and at the end of every command, so it shows which command hung. The
 stacks come from two small hooks (`harness/hang-hooks/`), loaded through `PYTHONPATH` and `NODE_OPTIONS`: they write
-once, up to 20 s before the limit, and change nothing in the generated project. Python shows every thread, also a blocked
-one, unless a failed test cancelled the timer (pytest does that). Node.js shows its active handles, but nothing while a
-synchronous call blocks it. No memory is dumped, and passwords, tokens and keys in command lines and stacks are masked.
+once, up to 20 s before the limit, and change nothing in the generated project. Python shows every thread, also one that
+waits for a lock, a socket or a process, but nothing while a native call holds the interpreter lock. Node.js shows its
+active handles, but nothing while a synchronous call blocks it or one of its workers. The hooks add a `sitecustomize`
+module, which hides another one of that name, and a `--require`, which `node --permission` rejects.
+With both time limits off no hook is loaded. No memory is dumped, and passwords, tokens and keys in command lines and stacks
+are masked.
 
 A combo that FAILs runs once more (`HARNESS_RETRIES=0` turns this off; at most 5 combos per run). If it passes then, its
 result is `FLAKY`: not a pass, though the run stays green. The summary shows it with the reason of the failure, GitHub
 also as a warning, and the log of the first attempt stays in `<combo>.attempt-1.log`. A combo that fails twice FAILs. One
 that a time limit stopped is never retried: a green retry would hide why it hung.
 `results.json` in the output folder has the result, note and duration of every attempt and the totals; CI uploads it for
-every shard as `harness-results-<os>-<shard>`.
+every shard that has combos as `harness-results-<os>-<shard>`.
 
 `HARNESS_SHARD=k/n` (1 <= k <= n) runs only shard k of n: the harness sorts the combo list (the names given, without
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left

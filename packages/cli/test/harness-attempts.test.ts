@@ -24,6 +24,8 @@ describe('the retry of a failed combo (W5)', () => {
     expect(budget.take({ result: 'SKIP' })).toBe(false);
     expect([budget.take(fail), budget.take(fail), budget.take(fail)]).toEqual([true, true, false]);
     expect(retryBudget(0).take(fail)).toBe(false);
+    const standard = retryBudget(1);
+    expect([1, 2, 3, 4, 5, 6].map(() => standard.take(fail))).toEqual([true, true, true, true, true, false]);
   });
 
   it('never retries a combo that hung: a retry would hide the cause', () => {

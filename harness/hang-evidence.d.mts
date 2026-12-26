@@ -10,6 +10,7 @@ export interface Stacks {
 
 export function redact(text: string, env?: Env): string;
 export function commandLine(command: string, args: readonly string[], env?: Env): string;
+export function shortCommand(text: string, env?: Env): string;
 export function startLine(line: string, at: number): string;
 export function endLine(line: string, outcome: { code: number; error?: Error }, startedAt: number, at: number, env?: Env): string;
 export function writeLogLine(logPath: string, line: string): void;

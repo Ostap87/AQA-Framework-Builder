@@ -178,6 +178,28 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(Date.now() - started).toBeLessThan(10_000);
   });
 
+  it('masks secrets in what it says about a hung probe, and tells the combo when its time ends (W5)', async () => {
+    const guard = createComboGuard();
+    const secret = ['s3cr', 'et-Value9'].join('');
+    const spawn = (() => ({ error: { code: 'ETIMEDOUT' }, stdout: `password=${secret}`, stderr: '' })) as unknown as typeof spawnSync;
+    let error: unknown;
+    await withTimeLimit(
+      async () => {
+        expect(guard.deadline).toBeGreaterThan(Date.now() + 50_000);
+        try {
+          probeSync('tool', ['--token', secret], { encoding: 'utf8' }, { spawn, killLeftovers: () => {} });
+        } catch (thrown) {
+          error = thrown;
+        }
+      },
+      { ms: 60_000, guard },
+    );
+    expect(String(error)).toContain('tool --token *** did not finish');
+    expect(guard.notes.join()).toContain('password=***');
+    expect(guard.notes.join()).not.toContain(secret);
+    expect(guard.probeHung).toBe(true);
+  });
+
   it('starts no probe for a combo that ran out of time (R-P667)', async () => {
     const guard = createComboGuard();
     const started: string[] = [];
@@ -227,6 +249,8 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(String(error)).toMatch(/did not finish in 4 s and was killed/);
     const [note] = guard.notes;
     expect(note).toMatch(/^probe timed out: .+ did not finish in 4 s and was killed\nstdout \(last 1 lines\):\ngrandchild \d+\n$/);
+    // W5: such a combo hung, so it gets no retry.
+    expect(guard.probeHung).toBe(true);
     const grandchild = Number(/grandchild (\d+)/.exec(note!)![1]);
     await waitFor(() => !processAlive(grandchild));
   });
