@@ -14,17 +14,25 @@ export interface IssueListProps {
   problem: ResolveProblem | null;
   stepTitle: (stepId: StepId) => string;
   onGoToStep: (stepId: StepId) => void;
+  /** Deselects a selected option that is unavailable (R-C189); absent: no "Remove" action. */
+  onRemove?: ((stepId: StepId, optionId: string) => void) | undefined;
 }
 
 const focusById = (id: string) => document.getElementById(id)?.focus();
 
 /** Every problem that blocks Build, in the active language, each with a control that leads to its fix. */
-export function IssueList({ catalog, issues, problem, stepTitle, onGoToStep }: IssueListProps) {
+export function IssueList({ catalog, issues, problem, stepTitle, onGoToStep, onRemove }: IssueListProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const count = issues.length + (problem !== null ? 1 : 0);
   if (count === 0) return null;
   const optionName = (id: string | undefined) => catalog.options.find((o) => o.id === id)?.name ?? id ?? '';
+  // A selected option that became unavailable can be removed, unless its step needs exactly one choice.
+  const removable = (issue: SelectionIssue) => {
+    if (onRemove === undefined || issue.code !== 'SELECTED_DISABLED' || issue.optionId === undefined) return false;
+    const step = catalog.steps.find((s) => s.id === issue.stepId);
+    return step !== undefined && !(step.select === 'single' && step.required);
+  };
 
   const item = (issue: SelectionIssue) => {
     if (issue.code === 'PROJECT_INVALID' && issue.field !== undefined) {
@@ -49,6 +57,14 @@ export function IssueList({ catalog, issues, problem, stepTitle, onGoToStep }: I
         <button type="button" className="link-button" onClick={() => onGoToStep(issue.fixStep ?? issue.stepId)}>
           {t('option.goToStep', { title: stepTitle(issue.fixStep ?? issue.stepId) })}
         </button>
+        {removable(issue) && (
+          <>
+            {' '}
+            <button type="button" className="link-button" onClick={() => onRemove?.(issue.stepId, issue.optionId!)}>
+              {t('option.remove', { option })}
+            </button>
+          </>
+        )}
       </>
     );
   };

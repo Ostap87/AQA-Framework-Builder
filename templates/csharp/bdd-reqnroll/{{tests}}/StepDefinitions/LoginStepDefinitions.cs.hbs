@@ -1,0 +1,158 @@
+{{#if (and has.web project.includeExamples)}}
+{{#if cs.atata}}
+using Atata;
+{{/if}}
+using {{cs.name}}.Data;
+using {{cs.name}}.Hooks;
+using {{cs.name}}.Pages;
+using {{cs.name}}.Steps;
+using Reqnroll;
+{{#if cs.playwrightWeb}}
+using static Microsoft.Playwright.Assertions;
+{{/if}}
+
+namespace {{cs.name}}.StepDefinitions;
+
+/// <summary>
+/// The steps of Features/Login.feature over the pages and the login steps facade; the browser of the scenario comes from
+/// BrowserSession (Hooks/BrowserHooks.cs starts it before every @Web scenario).
+/// </summary>
+[Binding]
+{{#if cs.reqnrollDi}}
+public sealed class LoginStepDefinitions(BrowserSession browser, LoginSteps steps)
+{{else}}
+public sealed class LoginStepDefinitions(BrowserSession browser)
+{{/if}}
+{
+    private User? user;
+    private LoginPage? login;
+
+    private LoginPage Login => login ?? throw new InvalidOperationException("The login page is not open yet.");
+{{#unless cs.reqnrollDi}}
+
+{{#if cs.playwrightWeb}}
+    private LoginSteps Steps => new(browser.Page);
+{{else if cs.atata}}
+    private LoginSteps Steps => new(browser.Session);
+{{else}}
+    private LoginSteps Steps => new(browser.Driver);
+{{/if}}
+{{/unless}}
+
+{{#if cs.playwrightWeb}}
+    [When("the user opens the login page from the home page")]
+    public async Task WhenTheUserOpensTheLoginPageFromTheHomePage()
+    {
+        var home = new HomePage(browser.Page);
+        await home.OpenAsync();
+        login = await home.OpenLoginAsync();
+    }
+
+    [Then("the login form is shown")]
+    public async Task ThenTheLoginFormIsShown()
+    {
+        await Expect(browser.Page).ToHaveURLAsync($"{TestRun.BaseUrl}/login.html");
+        await Expect(Login.Form.Submit).ToBeVisibleAsync();
+    }
+
+    [When("a new user logs in")]
+    public async Task WhenANewUserLogsIn()
+    {
+        user = new UserBuilder().Build();
+        login = await {{#if cs.reqnrollDi}}steps{{else}}Steps{{/if}}.LogInAsync(user);
+    }
+
+    [When("a new user logs in with an empty password")]
+    public async Task WhenANewUserLogsInWithAnEmptyPassword()
+    {
+        user = new UserBuilder().WithPassword("").Build();
+        login = await {{#if cs.reqnrollDi}}steps{{else}}Steps{{/if}}.LogInAsync(user);
+    }
+
+    [Then("the user is welcomed by name")]
+    public async Task ThenTheUserIsWelcomedByName()
+    {
+        var name = user?.Username ?? throw new InvalidOperationException("No user logged in yet.");
+        await Expect(Login.Message).ToHaveTextAsync($"Welcome, {name}!");
+    }
+
+    [Then("the message is {string}")]
+    public async Task ThenTheMessageIs(string message) => await Expect(Login.Message).ToHaveTextAsync(message);
+{{else}}
+    [When("the user opens the login page from the home page")]
+    public void WhenTheUserOpensTheLoginPageFromTheHomePage()
+    {
+{{#if cs.atata}}
+        login = browser.Session.Go.To<HomePage>().LoginLink.ClickAndGo();
+{{else}}
+        var home = new HomePage(browser.Driver);
+        home.Open();
+        login = home.OpenLogin();
+{{/if}}
+    }
+
+    [Then("the login form is shown")]
+    public void ThenTheLoginFormIsShown()
+    {
+{{#if cs.atata}}
+        var shown = Login.LogIn.IsVisible.Value;
+{{else}}
+        var shown = Login.Form.SubmitButton.Displayed;
+{{/if}}
+{{#if has.awesomeAssertions}}
+        browser.Driver.Url.Should().Be($"{TestRun.BaseUrl}/login.html");
+        shown.Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.Equal($"{TestRun.BaseUrl}/login.html", browser.Driver.Url);
+        Assert.True(shown);
+{{else if cs.mstest}}
+        Assert.AreEqual($"{TestRun.BaseUrl}/login.html", browser.Driver.Url);
+        Assert.IsTrue(shown);
+{{else}}
+        Assert.That(browser.Driver.Url, Is.EqualTo($"{TestRun.BaseUrl}/login.html"));
+        Assert.That(shown, Is.True);
+{{/if}}
+    }
+
+    [When("a new user logs in")]
+    public void WhenANewUserLogsIn()
+    {
+        user = new UserBuilder().Build();
+        login = {{#if cs.reqnrollDi}}steps{{else}}Steps{{/if}}.LogIn(user);
+    }
+
+    [When("a new user logs in with an empty password")]
+    public void WhenANewUserLogsInWithAnEmptyPassword()
+    {
+        user = new UserBuilder().WithPassword("").Build();
+        login = {{#if cs.reqnrollDi}}steps{{else}}Steps{{/if}}.LogIn(user);
+    }
+
+    [Then("the user is welcomed by name")]
+    public void ThenTheUserIsWelcomedByName()
+    {
+        var name = user?.Username ?? throw new InvalidOperationException("No user logged in yet.");
+        ThenTheMessageIs($"Welcome, {name}!");
+    }
+
+    [Then("the message is {string}")]
+    public void ThenTheMessageIs(string message)
+    {
+{{#if cs.atata}}
+        var shown = Login.Message.Value;
+{{else}}
+        var shown = Login.Message;
+{{/if}}
+{{#if has.awesomeAssertions}}
+        shown.Should().Be(message);
+{{else if cs.xunit}}
+        Assert.Equal(message, shown);
+{{else if cs.mstest}}
+        Assert.AreEqual(message, shown);
+{{else}}
+        Assert.That(shown, Is.EqualTo(message));
+{{/if}}
+    }
+{{/if}}
+}
+{{/if}}

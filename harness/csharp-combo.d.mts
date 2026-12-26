@@ -50,9 +50,54 @@ export function dockerSystemSeconds(text: string | undefined): number | undefine
 export function testcontainersCreatedArgs(since: number, until: number): string[];
 /** The Playwright browsers (firefox, webkit) the combo's browsers step asks the harness to install and run. */
 export function csharpBrowserRuns(choices: Record<string, string[]> | undefined): string[];
+/** The web tests drive the browser through Selenium WebDriver: Selenium itself or Atata on it (plan 10g). */
+export function usesSelenium(choices: Record<string, string[]> | undefined): boolean;
+/** BDD with Reqnroll (plan 10g): its Playwright hooks read the browser from BROWSER, not from the run settings. */
+export function usesReqnroll(choices: Record<string, string[]> | undefined): boolean;
 /** Whether the harness may download Playwright browsers (CI=true or HARNESS_PLAYWRIGHT_INSTALL=1). */
 export function playwrightDownloadsAllowed(env: Record<string, string | undefined>): boolean;
 /** HARNESS_PLAYWRIGHT_BROWSERS when set, else `fallback`: where the Firefox and WebKit runs find their browsers. */
 export function downloadedBrowsersPath(env: Record<string, string | undefined>, fallback: string): string;
 /** The `pwsh` arguments that install `browsers` with the project's playwright.ps1. */
 export function playwrightInstallArgs(script: string, browsers: string[]): string[];
+/** Whether the smoke tests also run with BROWSER=chrome (Selenium or Atata, Chrome chosen, main runs on another browser). */
+export function seleniumChromeRun(choices: Record<string, string[]> | undefined, mainBrowser: string | undefined): boolean;
+/** Whether Google Chrome is installed where Selenium Manager looks for it first (`exists`: a file check). */
+export function chromeInstalled(
+  platform: string,
+  env: Record<string, string | undefined>,
+  exists: (path: string) => boolean,
+): boolean;
+/** The failure-evidence check of a Reqnroll web combo (plan 10g review item 4), or undefined. */
+export function reqnrollEvidenceCheck(
+  choices: Record<string, string[]> | undefined,
+  tfm: string,
+): { filter: string; folder: string; extensions: string[]; rows: number } | undefined;
+/** The feature of the evidence check: one Scenario Outline whose rows fail on purpose. */
+export const EVIDENCE_CHECK_FEATURE: string;
+/** Why the evidence check failed, or undefined. */
+export function evidenceCheckProblem(
+  check: { extensions: string[]; rows: number },
+  result: { files: string[]; failed: number; attached: string[][] },
+): string | undefined;
+/** The secret check of a combo with Allure.Reqnroll (plan v3), or undefined. */
+export function allureSecretCheck(
+  choices: Record<string, string[]> | undefined,
+  tfm: string,
+): { filter: string; published: string; raw: string; variable: string; secrets: string[] } | undefined;
+/** The feature of the secret check and its step definitions. */
+export const SECRET_CHECK_FEATURE: string;
+export const SECRET_CHECK_STEPS: string;
+/** Why the secret check failed, or undefined. */
+export function allureSecretProblem(
+  check: { secrets: string[] },
+  result: { files: Record<string, string>; raw: string[] },
+): string | undefined;
+/** The executed Reqnroll scenarios in JUnit reports (their texts). */
+export function reqnrollScenarios(reports: string[]): number;
+/** Why the evidence run with ALLURE_TOKEN set left the wrong files in the Allure results, or undefined. */
+export function allureEvidenceProblem(check: { extensions: string[]; rows: number }, files: string[]): string | undefined;
+/** The result files (`<ResultFile path=...>`) of each failed result of TRX reports (their texts). */
+export function trxFailedResultFiles(trx: string[]): string[][];
+/** The failed tests (failures plus errors) of JUnit reports (their texts). */
+export function junitFailedTests(reports: string[]): number;

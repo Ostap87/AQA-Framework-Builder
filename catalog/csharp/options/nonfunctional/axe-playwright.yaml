@@ -64,6 +64,6 @@ verifiedAt: "2026-12-22"
 sourceUrls:
   - https://www.nuget.org/packages/Deque.AxeCore.Playwright/4.14.0
   - https://github.com/dequelabs/axe-core-nuget
-  - https://playwright.dev/dotnet/docs/accessibility-testing
-docsUrl: https://playwright.dev/dotnet/docs/accessibility-testing
+  - https://github.com/dequelabs/axe-core-nuget/blob/develop/packages/playwright/README.md
+docsUrl: https://github.com/dequelabs/axe-core-nuget/blob/develop/packages/playwright/README.md
 githubRepo: dequelabs/axe-core-nuget

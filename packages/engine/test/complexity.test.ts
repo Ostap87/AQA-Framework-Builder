@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Catalog, ProjectInfo, Selection } from '../src/types.ts';
 import { defaultSelection } from '../src/evaluate.ts';
 import { resolve } from '../src/resolve.ts';
+import { applyPreset } from '../src/preset.ts';
 import { COMPLEXITY_LIMITS, COMPLEXITY_LIMITS_BY_LANGUAGE, complexity } from '../src/complexity.ts';
 import { STALE_AFTER_DAYS, staleness, verifiedRange } from '../src/staleness.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
@@ -104,6 +105,7 @@ describe('complexity of npm and PyPI selections (audit P1-3)', () => {
     ['java', 'preset-', ''],
     ['typescript', 'ts-preset-', '-single'],
     ['python', 'py-preset-', '-single'],
+    ['csharp', 'cs-preset-', '-single'],
   ])('%s: the defaults keep a fifth of headroom and the domain presets split around the moderate limit', async (language, prefix, suffix) => {
     const c = await load(language);
     const limits = COMPLEXITY_LIMITS_BY_LANGUAGE[c.language];
@@ -118,24 +120,29 @@ describe('complexity of npm and PyPI selections (audit P1-3)', () => {
     expect(moderate / presets.length).toBeLessThanOrEqual(0.6);
   });
 });
-describe('complexity of C# selections (plan 10a, R-T621)', () => {
-  it('lean is half the defaults, moderate the defaults plus a quarter until the catalog has domain presets', async () => {
+describe('complexity of C# selections (plan 10a, R-T621; plan v4, R-C418)', () => {
+  it('lean is half the defaults, moderate the median of the domain presets', async () => {
     const c = await loadCatalogFromDir(join(import.meta.dirname, '../../../catalog/csharp'));
     const limits = COMPLEXITY_LIMITS_BY_LANGUAGE.csharp;
     const base = defaultSelection(c, project);
     const score = (choices: Record<string, string[]>) => complexity(resolve(c, { ...base, language: 'csharp', choices }));
     const defaults = score(base.choices);
-    expect(c.presets ?? []).toEqual([]);
     expect(limits.lean).toBe(Math.floor(defaults.score / 2));
-    expect(limits.moderate).toBe(Math.floor(defaults.score * 1.25));
+    const presets = c.presets!.map((p) => complexity(resolve(c, { ...applyPreset(c, base, p.id).selection, language: 'csharp' })).score).sort((a, b) => a - b);
+    expect(presets).toHaveLength(14);
+    expect(limits.moderate).toBe(Math.floor((presets[6]! + presets[7]!) / 2));
     expect(defaults.level).toBe('moderate');
     expect(score(c.starters!.find((s) => s.id === 'minimal')!.choices).level).toBe('lean');
-    // Every option the single-choice steps and the 10b incompatibilities allow, one tutorial language: heavy, and so is
+    // Every option the single-choice steps and the 10b and 10g incompatibilities allow, one tutorial language: heavy, and so is
     // the same without the options of plan 10c (several CI systems, retries); the web-api starter stays moderate.
     const all: Record<string, string[]> = {};
     for (const o of c.options) (all[o.step] ??= []).push(o.id);
-    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], vcs: ['github'], logging: ['serilog'], tms: ['xray'], learning: ['tutorial-en'] });
-    all['web'] = all['web']!.filter((id) => id !== 'selenium');
+    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], approach: ['classic'], vcs: ['github'], logging: ['serilog'], tms: ['xray'], learning: ['tutorial-en'] });
+    all['web'] = all['web']!.filter((id) => id !== 'selenium' && id !== 'atata');
+    all['config'] = all['config']!.filter((id) => id !== 'reqnroll-di');
+    all['mobile'] = all['mobile']!.filter((id) => id !== 'sauce-labs');
+    // Plan v3: Allure.Reqnroll needs Reqnroll, like reqnroll-di.
+    all['reports'] = all['reports']!.filter((id) => id !== 'allure-reqnroll');
     all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
     // 10h: Podman conflicts with Docker, Selenium Grid needs Selenium.
     all['infrastructure'] = all['infrastructure']!.filter((id) => id !== 'podman' && id !== 'selenium-grid');

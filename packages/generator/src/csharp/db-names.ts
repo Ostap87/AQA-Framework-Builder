@@ -2,7 +2,7 @@
  * The simple names the database code of a C# project uses (plan 10d): its own types, the types of the drivers,
  * Dapper, EF Core, the migration tools and Testcontainers, and the qualifiers. They are reserved for the root namespace
  * (next to CS_RESERVED_NAMES in layout.ts, which these names do not repeat) only when the project chooses a db option (QA 10d L-6), so a project named
- * `Database`, `Session` or `Create` without a database keeps its name.
+ * `Database`, `Migration` or `Create` without a database keeps its name.
  */
 export const CS_DB_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'AdoUserRepository', 'ConnectionMultiplexer', 'Create', 'CreateIndexModel', 'CreateIndexOptions',
@@ -18,7 +18,7 @@ export const CS_DB_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'OracleBuilder', 'OracleClientFactory', 'OracleContainer', 'OracleServer', 'PostgreSqlBuilder', 'PostgreSqlContainer',
   'PostgreSqlServer', 'PropertyNames', 'RedisBuilder', 'RedisContainer', 'RedisServer',
   'SchemaGate', 'ServerErrorCategory',
-  'Session', 'SqlClientFactory', 'SqlDatabase', 'SqliteFactory', 'StackExchange', 'Started', 'Targets', 'TContext',
+  'SqlClientFactory', 'SqlDatabase', 'SqliteFactory', 'StackExchange', 'Started', 'Targets', 'TContext',
   'TestFixtureData', 'TestFixtureSource', 'ToJson', 'UpgradeEngineBuilder', 'UserRow',
   'UsersDbContext', 'UsersSchema',
   // The xUnit v3 and MSTest database tests and the cancellable helpers (R-C250..R-C255).

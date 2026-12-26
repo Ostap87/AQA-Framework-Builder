@@ -12,6 +12,76 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.11 - 2026-12-26
+
+Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i). _(plan v4)_
+
+- Starters and presets select free options only: a paid or restrictive one is a recommendation.
+- Existing selections: only one item of the README changes. It names the IDE versions that can target the .NET version of the project: Visual Studio 2026 18.0 or later (.NET 11: 18.12), Rider 2025.3 or later, or VS Code. Visual Studio 2022 cannot target .NET 10.
+- Complexity in the wizard: Moderate ends at 46 instead of 47, the median of the domain presets, so a selection that scores exactly 47 is now Heavy.
+- Documentation links: AngleSharp, AutoFixture, axe-core for Playwright, StackExchange.Redis, StyleCop.Analyzers and four Testcontainers modules point to working pages again; the ADRs name them.
+
+### Added
+
+- Starter `api-db`.
+- Starter `api-only`.
+- Starter `bdd-reqnroll`.
+- Starter `extended`.
+- Starter `hardware-qat`.
+- Starter `mobile-api`.
+- Starter `protocols`.
+- Starter `web-infrastructure`.
+- Starter `web-nonfunctional`.
+- Domain preset `automotive`.
+- Domain preset `ecommerce`.
+- Domain preset `edtech`.
+- Domain preset `finance`.
+- Domain preset `gaming`.
+- Domain preset `government`.
+- Domain preset `health-fitness`.
+- Domain preset `insurance`.
+- Domain preset `logistics`.
+- Domain preset `media`.
+- Domain preset `medical`.
+- Domain preset `sport-betting`.
+- Domain preset `telecom`.
+- Domain preset `travel`.
+
+## 2026.12.10 - 2026-12-26
+
+Allure report for BDD: Allure.Reqnroll 2.15.0 reports every Reqnroll scenario on NUnit, xUnit v3 and MSTest, with the secrets hidden before the results reach CI or Allure TestOps (plan v3). _(plan v3)_
+
+- Existing selections: only the ADRs change, and with Allure Report 3 one sentence of the README. They name Allure.Reqnroll as an alternative, and the Reqnroll and Allure Report 3 texts say where Allure works.
+
+### Added
+
+- **Allure Report (Allure.Reqnroll)** (`allure-reqnroll`), step `reports`: 2.15.0.
+
+## 2026.12.9 - 2026-12-26
+
+Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and mobile tests with Appium on Android and iOS, on your own Appium server or on BrowserStack and Sauce Labs devices (plan 10g). _(plan 10g)_
+
+- With Reqnroll the scenarios replace the web tests, the configuration tests and the users tests of RestSharp and of the Playwright request API; the other test classes (databases, protocols, infrastructure, utilities, test data) stay next to them. The scenarios open the browser in the cloud of CLOUD_BROWSER or on the Playwright server, like the classic tests. Retries, Allure and the Playwright WebSocket example cannot be chosen with Reqnroll; the option texts say why.
+- A cloud provider has one account for its browsers and its devices: the same BROWSERSTACK_* or SAUCE_* variables. MOBILE_CLOUD chooses the devices, CLOUD_BROWSER the browsers. The device tests were checked without a real cloud session.
+- More type names are reserved in every C# project: an artifact id such as login, session, button, link, command or binding now gets the suffix Framework.
+- Existing selections: the README gives the browser commands for PowerShell too, and the ADRs name Reqnroll, Reqnroll with dependency injection and Atata as alternatives. The remote browser tests name Microsoft.Playwright.Assertions in full: with Snapshooter or Shouldly they did not compile. Without examples the README no longer describes the Docker and cloud tests of remote browsers.
+- SCPI over TCP: closing ScpiInstrument no longer throws after a timeout or while a command is being sent. Before, an ObjectDisposedException could hide the TimeoutException of the query, and an InvalidOperationException came when a command was still on its way. In a project you already generated, replace Hardware/ScpiInstrument.cs with the new version.
+
+### Added
+
+- Wizard step `mobile`.
+- **Appium — Android (UiAutomator2)** (`appium-android`), step `mobile`: 9.1.0.
+- **Appium — iOS (XCUITest)** (`appium-ios`), step `mobile`: 9.1.0.
+- **Atata** (`atata`), step `web`: 4.1.0.
+- **BrowserStack App Automate** (`browserstack`), step `mobile`: n/a.
+- **Reqnroll (BDD)** (`reqnroll`), step `approach`: 3.3.4.
+- **Reqnroll with Microsoft.Extensions.DependencyInjection** (`reqnroll-di`), step `config`: 3.3.4.
+- **Sauce Labs Real Device Cloud** (`sauce-labs`), step `mobile`: n/a.
+
+### Changed
+
+- **SCPI over TCP (generated)** (`scpi-socket`): generated output changed (see the notes).
+
 ## 2026.12.8 - 2026-12-26
 
 Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis (Valkey), migrations with DbUp or FluentMigrator, and throwaway servers with Testcontainers, for every runner and both layouts (plan 10d). _(plan 10d)_

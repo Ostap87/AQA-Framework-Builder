@@ -1,0 +1,1667 @@
+{
+  "collectedAt": "2026-12-26",
+  "source": "https://docs.github.com/en/rest/repos/repos#get-a-repository",
+  "repositories": {
+    "AngleSharp/AngleSharp": {
+      "url": "https://github.com/AngleSharp/AngleSharp",
+      "stars": 5553,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "v1.11.4",
+        "publishedAt": "2026-12-25"
+      }
+    },
+    "App-vNext/Polly": {
+      "url": "https://github.com/App-vNext/Polly",
+      "stars": 14262,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "8.9.1",
+        "publishedAt": "2026-11-07"
+      }
+    },
+    "AutoFixture/AutoFixture": {
+      "url": "https://github.com/AutoFixture/AutoFixture",
+      "stars": 3536,
+      "archived": false,
+      "pushedAt": "2026-09-06",
+      "latestRelease": {
+        "tag": "v4.18.1",
+        "publishedAt": "2023-11-28"
+      }
+    },
+    "AwesomeAssertions/AwesomeAssertions": {
+      "url": "https://github.com/AwesomeAssertions/AwesomeAssertions",
+      "stars": 1178,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "9.6.0",
+        "publishedAt": "2026-08-20"
+      }
+    },
+    "Azure/azure-sdk-for-net": {
+      "url": "https://github.com/Azure/azure-sdk-for-net",
+      "stars": 6079,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "Azure.ResourceManager.Resources.Deployments_1.1.0",
+        "publishedAt": "2026-12-25"
+      }
+    },
+    "AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet": {
+      "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet",
+      "stars": 1161,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "8.25.0",
+        "publishedAt": "2026-12-02"
+      }
+    },
+    "AzureAD/microsoft-authentication-library-for-dotnet": {
+      "url": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet",
+      "stars": 1508,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "4.94.0",
+        "publishedAt": "2026-12-16"
+      }
+    },
+    "DapperLib/Dapper": {
+      "url": "https://github.com/DapperLib/Dapper",
+      "stars": 18421,
+      "archived": false,
+      "pushedAt": "2026-12-23",
+      "latestRelease": {
+        "tag": "2.1.100",
+        "publishedAt": "2026-11-20"
+      }
+    },
+    "DbUp/DbUp": {
+      "url": "https://github.com/DbUp/DbUp",
+      "stars": 2636,
+      "archived": false,
+      "pushedAt": "2026-02-23",
+      "latestRelease": {
+        "tag": "6.1.1",
+        "publishedAt": "2026-02-23"
+      }
+    },
+    "DbUp/dbup-mysql": {
+      "url": "https://github.com/DbUp/dbup-mysql",
+      "stars": 4,
+      "archived": false,
+      "pushedAt": "2026-11-03",
+      "latestRelease": {
+        "tag": "6.1.0",
+        "publishedAt": "2025-11-06"
+      }
+    },
+    "DbUp/dbup-oracle": {
+      "url": "https://github.com/DbUp/dbup-oracle",
+      "stars": 4,
+      "archived": false,
+      "pushedAt": "2026-02-23",
+      "latestRelease": {
+        "tag": "6.2.0",
+        "publishedAt": "2026-02-23"
+      }
+    },
+    "DbUp/dbup-postgresql": {
+      "url": "https://github.com/DbUp/dbup-postgresql",
+      "stars": 23,
+      "archived": false,
+      "pushedAt": "2026-02-23",
+      "latestRelease": {
+        "tag": "7.0.1",
+        "publishedAt": "2026-02-23"
+      }
+    },
+    "DbUp/dbup-sqlite": {
+      "url": "https://github.com/DbUp/dbup-sqlite",
+      "stars": 0,
+      "archived": false,
+      "pushedAt": "2025-11-06",
+      "latestRelease": {
+        "tag": "6.0.4",
+        "publishedAt": "2025-11-06"
+      }
+    },
+    "DbUp/dbup-sqlserver": {
+      "url": "https://github.com/DbUp/dbup-sqlserver",
+      "stars": 13,
+      "archived": false,
+      "pushedAt": "2026-02-24",
+      "latestRelease": {
+        "tag": "7.2.0",
+        "publishedAt": "2026-02-24"
+      }
+    },
+    "DotNetAnalyzers/StyleCopAnalyzers": {
+      "url": "https://github.com/DotNetAnalyzers/StyleCopAnalyzers",
+      "stars": 2877,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "1.3.180",
+        "publishedAt": "2026-11-10"
+      }
+    },
+    "DuendeSoftware/foss": {
+      "url": "https://github.com/DuendeSoftware/foss",
+      "stars": 174,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "intro-7.0.3",
+        "publishedAt": "2026-11-16"
+      }
+    },
+    "FirelyTeam/firely-net-sdk": {
+      "url": "https://github.com/FirelyTeam/firely-net-sdk",
+      "stars": 942,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "v6.10.0",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "JamesNK/Newtonsoft.Json": {
+      "url": "https://github.com/JamesNK/Newtonsoft.Json",
+      "stars": 11327,
+      "archived": false,
+      "pushedAt": "2026-11-10",
+      "latestRelease": {
+        "tag": "13.0.4",
+        "publishedAt": "2025-09-17"
+      }
+    },
+    "JoshClose/CsvHelper": {
+      "url": "https://github.com/JoshClose/CsvHelper",
+      "stars": 5226,
+      "archived": false,
+      "pushedAt": "2026-12-22",
+      "latestRelease": null
+    },
+    "JoshKeegan/xRetry": {
+      "url": "https://github.com/JoshKeegan/xRetry",
+      "stars": 79,
+      "archived": false,
+      "pushedAt": "2026-10-13",
+      "latestRelease": {
+        "tag": "xRetry.v3.Reqnroll_v1.0.0",
+        "publishedAt": "2026-08-24"
+      }
+    },
+    "LambdaTest/playwright-sample": {
+      "url": "https://github.com/LambdaTest/playwright-sample",
+      "stars": 98,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": null
+    },
+    "MapsterMapper/Mapster": {
+      "url": "https://github.com/MapsterMapper/Mapster",
+      "stars": 5194,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "v10.0.16",
+        "publishedAt": "2026-12-22"
+      }
+    },
+    "NLog/NLog": {
+      "url": "https://github.com/NLog/NLog",
+      "stars": 6546,
+      "archived": false,
+      "pushedAt": "2026-12-23",
+      "latestRelease": {
+        "tag": "v6.2.2",
+        "publishedAt": "2026-10-15"
+      }
+    },
+    "NLog/NLog.Extensions.Logging": {
+      "url": "https://github.com/NLog/NLog.Extensions.Logging",
+      "stars": 407,
+      "archived": false,
+      "pushedAt": "2026-11-14",
+      "latestRelease": {
+        "tag": "v6.3.0",
+        "publishedAt": "2026-11-10"
+      }
+    },
+    "NModbus/NModbus": {
+      "url": "https://github.com/NModbus/NModbus",
+      "stars": 1111,
+      "archived": false,
+      "pushedAt": "2026-06-30",
+      "latestRelease": null
+    },
+    "OPCFoundation/UA-.NETStandard": {
+      "url": "https://github.com/OPCFoundation/UA-.NETStandard",
+      "stars": 2462,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "2.0.4",
+        "publishedAt": "2026-12-14"
+      }
+    },
+    "RicoSuter/NJsonSchema": {
+      "url": "https://github.com/RicoSuter/NJsonSchema",
+      "stars": 1592,
+      "archived": false,
+      "pushedAt": "2026-11-11",
+      "latestRelease": {
+        "tag": "v11.6.2",
+        "publishedAt": "2026-11-11"
+      }
+    },
+    "SeleniumHQ/docker-selenium": {
+      "url": "https://github.com/SeleniumHQ/docker-selenium",
+      "stars": 8663,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "4.55.0-20261212",
+        "publishedAt": "2026-12-12"
+      }
+    },
+    "SeleniumHQ/selenium": {
+      "url": "https://github.com/SeleniumHQ/selenium",
+      "stars": 34679,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "selenium-4.55.0",
+        "publishedAt": "2026-12-10"
+      }
+    },
+    "Shopify/toxiproxy": {
+      "url": "https://github.com/Shopify/toxiproxy",
+      "stars": 12628,
+      "archived": false,
+      "pushedAt": "2026-12-22",
+      "latestRelease": {
+        "tag": "v2.13.0",
+        "publishedAt": "2026-10-14"
+      }
+    },
+    "SonarSource/sonar-scanner-msbuild": {
+      "url": "https://github.com/SonarSource/sonar-scanner-msbuild",
+      "stars": 394,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "12.2.0.13188",
+        "publishedAt": "2026-12-16"
+      }
+    },
+    "StackExchange/StackExchange.Redis": {
+      "url": "https://github.com/seredis/StackExchange.Redis",
+      "stars": 6206,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "3.6.0",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "SwissLife-OSS/snapshooter": {
+      "url": "https://github.com/SwissLife-OSS/snapshooter",
+      "stars": 337,
+      "archived": false,
+      "pushedAt": "2026-02-24",
+      "latestRelease": {
+        "tag": "1.3.1",
+        "publishedAt": "2026-02-24"
+      }
+    },
+    "UglyToad/PdfPig": {
+      "url": "https://github.com/UglyToad/PdfPig",
+      "stars": 2663,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "v0.1.16",
+        "publishedAt": "2026-08-22"
+      }
+    },
+    "aaubry/YamlDotNet": {
+      "url": "https://github.com/YamlDotNet/YamlDotNet",
+      "stars": 2878,
+      "archived": false,
+      "pushedAt": "2026-12-20",
+      "latestRelease": {
+        "tag": "v18.1.2",
+        "publishedAt": "2026-12-20"
+      }
+    },
+    "adr/madr": {
+      "url": "https://github.com/adr/madr",
+      "stars": 2762,
+      "archived": false,
+      "pushedAt": "2026-12-11",
+      "latestRelease": {
+        "tag": "4.0.0",
+        "publishedAt": "2024-09-17"
+      }
+    },
+    "allure-framework/allure-csharp": {
+      "url": "https://github.com/allure-framework/allure-csharp",
+      "stars": 127,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "2.15.0",
+        "publishedAt": "2026-04-28"
+      }
+    },
+    "allure-framework/allure3": {
+      "url": "https://github.com/allure-framework/allure3",
+      "stars": 488,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v3.34.1",
+        "publishedAt": "2026-12-09"
+      }
+    },
+    "allure-framework/allurectl": {
+      "url": "https://github.com/allure-framework/allurectl",
+      "stars": 35,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "2.24.4",
+        "publishedAt": "2026-12-14"
+      }
+    },
+    "apache/avro": {
+      "url": "https://github.com/apache/avro",
+      "stars": 3320,
+      "archived": false,
+      "pushedAt": "2026-12-21",
+      "latestRelease": {
+        "tag": "release-1.12.2",
+        "publishedAt": "2026-08-23"
+      }
+    },
+    "appium/dotnet-client": {
+      "url": "https://github.com/appium/dotnet-client",
+      "stars": 397,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "v9.1.0",
+        "publishedAt": "2026-12-01"
+      }
+    },
+    "atata-framework/atata": {
+      "url": "https://github.com/atata-framework/atata",
+      "stars": 502,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": {
+        "tag": "v4.1.0",
+        "publishedAt": "2026-12-06"
+      }
+    },
+    "auth0/auth0.net": {
+      "url": "https://github.com/auth0/auth0.net",
+      "stars": 364,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "7.51.0",
+        "publishedAt": "2026-12-21"
+      }
+    },
+    "aws/aws-sdk-net": {
+      "url": "https://github.com/aws/aws-sdk-net",
+      "stars": 162,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "4.1.30.0",
+        "publishedAt": "2026-12-23"
+      }
+    },
+    "axllent/mailpit": {
+      "url": "https://github.com/axllent/mailpit",
+      "stars": 11287,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v1.35.1",
+        "publishedAt": "2026-12-13"
+      }
+    },
+    "bcgit/bc-csharp": {
+      "url": "https://github.com/bcgit/bc-csharp",
+      "stars": 1939,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": null
+    },
+    "bchavez/Bogus": {
+      "url": "https://github.com/bchavez/Bogus",
+      "stars": 9756,
+      "archived": false,
+      "pushedAt": "2025-12-22",
+      "latestRelease": {
+        "tag": "v35.6.5",
+        "publishedAt": "2025-10-26"
+      }
+    },
+    "browserstack/csharp-playwright-browserstack": {
+      "url": "https://github.com/browserstack/csharp-playwright-browserstack",
+      "stars": 1,
+      "archived": false,
+      "pushedAt": "2026-06-19",
+      "latestRelease": null
+    },
+    "confluentinc/confluent-kafka-dotnet": {
+      "url": "https://github.com/confluentinc/confluent-kafka-dotnet",
+      "stars": 281,
+      "archived": false,
+      "pushedAt": "2026-12-22",
+      "latestRelease": {
+        "tag": "v2.16.0",
+        "publishedAt": "2026-10-07"
+      }
+    },
+    "containers/podman": {
+      "url": "https://github.com/podman-container-tools/podman",
+      "stars": 33610,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "v6.2.1",
+        "publishedAt": "2026-11-24"
+      }
+    },
+    "dependabot/dependabot-core": {
+      "url": "https://github.com/dependabot/dependabot-core",
+      "stars": 5925,
+      "archived": false,
+      "pushedAt": "2026-12-23",
+      "latestRelease": {
+        "tag": "v0.409.0",
+        "publishedAt": "2026-12-14"
+      }
+    },
+    "dequelabs/axe-core-nuget": {
+      "url": "https://github.com/dequelabs/axe-core-nuget",
+      "stars": 21,
+      "archived": false,
+      "pushedAt": "2026-11-19",
+      "latestRelease": {
+        "tag": "v4.14.0",
+        "publishedAt": "2026-10-15"
+      }
+    },
+    "dlemstra/Magick.NET": {
+      "url": "https://github.com/dlemstra/Magick.NET",
+      "stars": 4004,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "15.1.2",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "dotnet/MQTTnet": {
+      "url": "https://github.com/dotnet/MQTTnet",
+      "stars": 5088,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "v5.2.0",
+        "publishedAt": "2026-07-01"
+      }
+    },
+    "dotnet/SqlClient": {
+      "url": "https://github.com/dotnet/SqlClient",
+      "stars": 1014,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "v8.0.0",
+        "publishedAt": "2026-11-26"
+      }
+    },
+    "dotnet/dotnet": {
+      "url": "https://github.com/dotnet/dotnet",
+      "stars": 1353,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v10.0.405",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "dotnet/efcore": {
+      "url": "https://github.com/dotnet/efcore",
+      "stars": 14830,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "v10.0.16",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "dotnet/extensions": {
+      "url": "https://github.com/dotnet/extensions",
+      "stars": 3291,
+      "archived": false,
+      "pushedAt": "2026-12-23",
+      "latestRelease": {
+        "tag": "v11.1.0",
+        "publishedAt": "2026-12-09"
+      }
+    },
+    "dotnet/roslynator": {
+      "url": "https://github.com/dotnet/roslynator",
+      "stars": 3502,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v5.1.0",
+        "publishedAt": "2026-12-13"
+      }
+    },
+    "dotnet/runtime": {
+      "url": "https://github.com/dotnet/runtime",
+      "stars": 18568,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v10.0.16",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "dotnet/sdk": {
+      "url": "https://github.com/dotnet/sdk",
+      "stars": 3267,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v10.0.405",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "fluentmigrator/fluentmigrator": {
+      "url": "https://github.com/fluentmigrator/fluentmigrator",
+      "stars": 3524,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "v8.0.1",
+        "publishedAt": "2026-01-20"
+      }
+    },
+    "gitleaks/gitleaks": {
+      "url": "https://github.com/gitleaks/gitleaks",
+      "stars": 32152,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "v8.30.1",
+        "publishedAt": "2026-03-21"
+      }
+    },
+    "googleapis/google-cloud-dotnet": {
+      "url": "https://github.com/googleapis/google-cloud-dotnet",
+      "stars": 1098,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "Google.Cloud.AuditManager.V1-1.6.0",
+        "publishedAt": "2026-12-17"
+      }
+    },
+    "grafana/k6": {
+      "url": "https://github.com/grafana/k6",
+      "stars": 32623,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "v2.4.0",
+        "publishedAt": "2026-11-12"
+      }
+    },
+    "graphql/graphql-spec": {
+      "url": "https://github.com/graphql/graphql-spec",
+      "stars": 14592,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "September2026",
+        "publishedAt": "2026-11-12"
+      }
+    },
+    "grpc/grpc": {
+      "url": "https://github.com/grpc/grpc",
+      "stars": 45552,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "v1.86.1",
+        "publishedAt": "2026-12-14"
+      }
+    },
+    "grpc/grpc-dotnet": {
+      "url": "https://github.com/grpc/grpc-dotnet",
+      "stars": 4482,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "v2.85.0",
+        "publishedAt": "2026-10-29"
+      }
+    },
+    "hashicorp/vault": {
+      "url": "https://github.com/hashicorp/vault",
+      "stars": 36719,
+      "archived": false,
+      "pushedAt": "2026-12-21",
+      "latestRelease": {
+        "tag": "v2.2.3",
+        "publishedAt": "2026-12-21"
+      }
+    },
+    "jstedfast/MailKit": {
+      "url": "https://github.com/jstedfast/MailKit",
+      "stars": 6888,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": null
+    },
+    "keycloak/keycloak": {
+      "url": "https://github.com/keycloak/keycloak",
+      "stars": 38753,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "26.8.4",
+        "publishedAt": "2026-12-21"
+      }
+    },
+    "lextudio/sharpsnmplib": {
+      "url": "https://github.com/lextudio/sharpsnmplib",
+      "stars": 405,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "13.0.0",
+        "publishedAt": "2026-12-25"
+      }
+    },
+    "microsoft/playwright": {
+      "url": "https://github.com/microsoft/playwright",
+      "stars": 103477,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v1.66.1",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "microsoft/playwright-dotnet": {
+      "url": "https://github.com/microsoft/playwright-dotnet",
+      "stars": 3045,
+      "archived": false,
+      "pushedAt": "2026-12-23",
+      "latestRelease": {
+        "tag": "v1.66.1",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "microsoft/testfx": {
+      "url": "https://github.com/microsoft/testfx",
+      "stars": 1066,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v4.5.3",
+        "publishedAt": "2026-11-11"
+      }
+    },
+    "microsoft/vstest": {
+      "url": "https://github.com/microsoft/vstest",
+      "stars": 976,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "v18.13.0",
+        "publishedAt": "2026-12-08"
+      }
+    },
+    "mini-software/MiniExcel": {
+      "url": "https://github.com/mini-software/MiniExcel",
+      "stars": 833,
+      "archived": true,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "0.9.0",
+        "publishedAt": "2024-12-13"
+      }
+    },
+    "minio/minio-dotnet": {
+      "url": "https://github.com/minio/minio-dotnet",
+      "stars": 684,
+      "archived": false,
+      "pushedAt": "2026-05-04",
+      "latestRelease": {
+        "tag": "7.0.0",
+        "publishedAt": "2025-11-05"
+      }
+    },
+    "moby/moby": {
+      "url": "https://github.com/moby/moby",
+      "stars": 72504,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "docker-v29.10.2",
+        "publishedAt": "2026-12-10"
+      }
+    },
+    "mongodb/mongo-csharp-driver": {
+      "url": "https://github.com/mongodb/mongo-csharp-driver",
+      "stars": 3247,
+      "archived": false,
+      "pushedAt": "2026-12-17",
+      "latestRelease": {
+        "tag": "v3.14.2",
+        "publishedAt": "2026-12-17"
+      }
+    },
+    "moodmosaic/Fare": {
+      "url": "https://github.com/moodmosaic/Fare",
+      "stars": 193,
+      "archived": false,
+      "pushedAt": "2026-04-13",
+      "latestRelease": {
+        "tag": "v2.2.2",
+        "publishedAt": "2026-04-13"
+      }
+    },
+    "mysql-net/MySqlConnector": {
+      "url": "https://github.com/mysql-net/MySqlConnector",
+      "stars": 1508,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "3.1.0",
+        "publishedAt": "2026-12-25"
+      }
+    },
+    "npgsql/efcore.pg": {
+      "url": "https://github.com/npgsql/efcore.pg",
+      "stars": 1867,
+      "archived": false,
+      "pushedAt": "2026-12-08",
+      "latestRelease": {
+        "tag": "v11.0.0",
+        "publishedAt": "2026-11-20"
+      }
+    },
+    "npgsql/npgsql": {
+      "url": "https://github.com/npgsql/npgsql",
+      "stars": 3779,
+      "archived": false,
+      "pushedAt": "2026-12-22",
+      "latestRelease": {
+        "tag": "v11.0.0",
+        "publishedAt": "2026-11-20"
+      }
+    },
+    "nsubstitute/NSubstitute": {
+      "url": "https://github.com/nsubstitute/NSubstitute",
+      "stars": 2980,
+      "archived": false,
+      "pushedAt": "2026-12-21",
+      "latestRelease": {
+        "tag": "v6.2.0",
+        "publishedAt": "2026-08-11"
+      }
+    },
+    "nunit/nunit": {
+      "url": "https://github.com/nunit/nunit",
+      "stars": 2634,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v5.0.0",
+        "publishedAt": "2026-09-27"
+      }
+    },
+    "nunit/nunit.analyzers": {
+      "url": "https://github.com/nunit/nunit.analyzers",
+      "stars": 108,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "4.16.0",
+        "publishedAt": "2026-12-15"
+      }
+    },
+    "nunit/nunit3-vs-adapter": {
+      "url": "https://github.com/nunit/nunit3-vs-adapter",
+      "stars": 216,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "V6.4.0",
+        "publishedAt": "2026-12-01"
+      }
+    },
+    "pact-foundation/pact-net": {
+      "url": "https://github.com/pact-foundation/pact-net",
+      "stars": 933,
+      "archived": false,
+      "pushedAt": "2026-12-02",
+      "latestRelease": {
+        "tag": "5.1.0",
+        "publishedAt": "2026-12-02"
+      }
+    },
+    "protocolbuffers/protobuf": {
+      "url": "https://github.com/protocolbuffers/protobuf",
+      "stars": 72263,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "v37.1",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "qase-tms/qase-csharp": {
+      "url": "https://github.com/qase-tms/qase-csharp",
+      "stars": 7,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "qase-csharp-v2.5.1",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "rabbitmq/rabbitmq-dotnet-client": {
+      "url": "https://github.com/rabbitmq/rabbitmq-dotnet-client",
+      "stars": 2283,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v7.3.1",
+        "publishedAt": "2026-12-15"
+      }
+    },
+    "rajanadar/VaultSharp": {
+      "url": "https://github.com/rajanadar/VaultSharp",
+      "stars": 552,
+      "archived": false,
+      "pushedAt": "2026-08-17",
+      "latestRelease": {
+        "tag": "v2.0.4.1-beta1",
+        "publishedAt": "2026-08-16"
+      }
+    },
+    "reactiveui/refit": {
+      "url": "https://github.com/reactiveui/refit",
+      "stars": 9586,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "v18.2.1",
+        "publishedAt": "2026-12-11"
+      }
+    },
+    "renovatebot/renovate": {
+      "url": "https://github.com/renovatebot/renovate",
+      "stars": 23651,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "45.54.4",
+        "publishedAt": "2026-12-26"
+      }
+    },
+    "reportportal/agent-net-nunit": {
+      "url": "https://github.com/reportportal/agent-net-nunit",
+      "stars": 22,
+      "archived": false,
+      "pushedAt": "2026-02-03",
+      "latestRelease": {
+        "tag": "4.9.0",
+        "publishedAt": "2026-02-03"
+      }
+    },
+    "reportportal/agent-net-vstest": {
+      "url": "https://github.com/reportportal/agent-net-vstest",
+      "stars": 9,
+      "archived": false,
+      "pushedAt": "2026-02-03",
+      "latestRelease": {
+        "tag": "3.9.0",
+        "publishedAt": "2026-02-03"
+      }
+    },
+    "reqnroll/Reqnroll": {
+      "url": "https://github.com/reqnroll/Reqnroll",
+      "stars": 804,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "v3.3.4",
+        "publishedAt": "2026-03-23"
+      }
+    },
+    "restsharp/RestSharp": {
+      "url": "https://github.com/restsharp/RestSharp",
+      "stars": 9799,
+      "archived": false,
+      "pushedAt": "2026-11-26",
+      "latestRelease": {
+        "tag": "114.1.0",
+        "publishedAt": "2026-10-21"
+      }
+    },
+    "saucelabs/saucectl": {
+      "url": "https://github.com/saucelabs/saucectl",
+      "stars": 46,
+      "archived": false,
+      "pushedAt": "2026-12-18",
+      "latestRelease": {
+        "tag": "v0.217.0",
+        "publishedAt": "2026-11-05"
+      }
+    },
+    "sembi-oss/trcli": {
+      "url": "https://github.com/sembi-oss/trcli",
+      "stars": 1,
+      "archived": false,
+      "pushedAt": "2026-11-12",
+      "latestRelease": {
+        "tag": "v1.16.0",
+        "publishedAt": "2026-11-12"
+      }
+    },
+    "seredis/StackExchange.Redis": {
+      "url": "https://github.com/seredis/StackExchange.Redis",
+      "stars": 6206,
+      "archived": false,
+      "pushedAt": "2026-12-25",
+      "latestRelease": {
+        "tag": "3.6.0",
+        "publishedAt": "2026-12-18"
+      }
+    },
+    "serilog/serilog": {
+      "url": "https://github.com/serilog/serilog",
+      "stars": 8070,
+      "archived": false,
+      "pushedAt": "2026-12-16",
+      "latestRelease": {
+        "tag": "Serilog.Settings.AppSettings/v3.1.0",
+        "publishedAt": "2026-12-10"
+      }
+    },
+    "shouldly/shouldly": {
+      "url": "https://github.com/shouldly/shouldly",
+      "stars": 3428,
+      "archived": false,
+      "pushedAt": "2026-12-23",
+      "latestRelease": {
+        "tag": "4.3.0",
+        "publishedAt": "2025-01-23"
+      }
+    },
+    "spekt/testlogger": {
+      "url": "https://github.com/spekt/testlogger",
+      "stars": 48,
+      "archived": false,
+      "pushedAt": "2026-12-01",
+      "latestRelease": {
+        "tag": "v8.1.0",
+        "publishedAt": "2026-10-24"
+      }
+    },
+    "sshnet/SSH.NET": {
+      "url": "https://github.com/sshnet/SSH.NET",
+      "stars": 4398,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "2026.0.1",
+        "publishedAt": "2026-11-14"
+      }
+    },
+    "testcontainers/testcontainers-dotnet": {
+      "url": "https://github.com/testcontainers/testcontainers-dotnet",
+      "stars": 4389,
+      "archived": false,
+      "pushedAt": "2026-12-24",
+      "latestRelease": {
+        "tag": "4.17.0",
+        "publishedAt": "2026-11-16"
+      }
+    },
+    "tonerdo/dotnet-env": {
+      "url": "https://github.com/tonerdo/dotnet-env",
+      "stars": 566,
+      "archived": false,
+      "pushedAt": "2026-04-26",
+      "latestRelease": {
+        "tag": "v3.2.0",
+        "publishedAt": "2026-04-26"
+      }
+    },
+    "wiremock/WireMock.Net": {
+      "url": "https://github.com/wiremock/WireMock.Net",
+      "stars": 1686,
+      "archived": false,
+      "pushedAt": "2026-12-26",
+      "latestRelease": {
+        "tag": "2.38.0",
+        "publishedAt": "2026-12-22"
+      }
+    },
+    "xunit/visualstudio.xunit": {
+      "url": "https://github.com/xunit/visualstudio.xunit",
+      "stars": 165,
+      "archived": false,
+      "pushedAt": "2026-12-19",
+      "latestRelease": {
+        "tag": "4.0.2",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "xunit/xunit": {
+      "url": "https://github.com/xunit/xunit",
+      "stars": 4616,
+      "archived": false,
+      "pushedAt": "2026-12-23",
+      "latestRelease": {
+        "tag": "v3-4.0.4",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "zaproxy/zaproxy": {
+      "url": "https://github.com/zaproxy/zaproxy",
+      "stars": 16576,
+      "archived": false,
+      "pushedAt": "2026-12-23",
+      "latestRelease": {
+        "tag": "v2.17.1",
+        "publishedAt": "2026-11-29"
+      }
+    }
+  },
+  "downloadsSource": "https://azuresearch-usnc.nuget.org/query",
+  "packages": {
+    "AWSSDK.S3": {
+      "totalDownloads": 765705948,
+      "repository": "aws/aws-sdk-net"
+    },
+    "AWSSDK.SecretsManager": {
+      "totalDownloads": 297173971,
+      "repository": "aws/aws-sdk-net"
+    },
+    "Allure.NUnit": {
+      "totalDownloads": 4663766,
+      "repository": "allure-framework/allure-csharp"
+    },
+    "Allure.Reqnroll": {
+      "totalDownloads": 2362819,
+      "repository": "allure-framework/allure-csharp"
+    },
+    "AngleSharp": {
+      "totalDownloads": 420770837,
+      "repository": "AngleSharp/AngleSharp"
+    },
+    "Apache.Avro": {
+      "totalDownloads": 79846366,
+      "repository": "apache/avro"
+    },
+    "Appium.WebDriver": {
+      "totalDownloads": 31727325,
+      "repository": "appium/dotnet-client"
+    },
+    "Atata": {
+      "totalDownloads": 1277999,
+      "repository": "atata-framework/atata"
+    },
+    "Auth0.AuthenticationApi": {
+      "totalDownloads": 40874970,
+      "repository": "auth0/auth0.net"
+    },
+    "AutoFixture": {
+      "totalDownloads": 362002538,
+      "repository": "AutoFixture/AutoFixture"
+    },
+    "AwesomeAssertions": {
+      "totalDownloads": 36483397,
+      "repository": "AwesomeAssertions/AwesomeAssertions"
+    },
+    "Azure.Identity": {
+      "totalDownloads": 2410348051,
+      "repository": "Azure/azure-sdk-for-net"
+    },
+    "Azure.Security.KeyVault.Secrets": {
+      "totalDownloads": 868377025,
+      "repository": "Azure/azure-sdk-for-net"
+    },
+    "Azure.Storage.Blobs": {
+      "totalDownloads": 959571359,
+      "repository": "Azure/azure-sdk-for-net"
+    },
+    "Bogus": {
+      "totalDownloads": 307355262,
+      "repository": "bchavez/Bogus"
+    },
+    "BouncyCastle.Cryptography": {
+      "totalDownloads": 621554242,
+      "repository": "bcgit/bc-csharp"
+    },
+    "Confluent.Kafka": {
+      "totalDownloads": 311320808,
+      "repository": "confluentinc/confluent-kafka-dotnet"
+    },
+    "CsvHelper": {
+      "totalDownloads": 773109555,
+      "repository": "JoshClose/CsvHelper"
+    },
+    "Dapper": {
+      "totalDownloads": 884529217,
+      "repository": "DapperLib/Dapper"
+    },
+    "Deque.AxeCore.Playwright": {
+      "totalDownloads": 2313451,
+      "repository": "dequelabs/axe-core-nuget"
+    },
+    "Deque.AxeCore.Selenium": {
+      "totalDownloads": 1884703,
+      "repository": "dequelabs/axe-core-nuget"
+    },
+    "DotNetEnv": {
+      "totalDownloads": 36666930,
+      "repository": "tonerdo/dotnet-env"
+    },
+    "Duende.IdentityModel": {
+      "totalDownloads": 65878636,
+      "repository": "DuendeSoftware/foss"
+    },
+    "Fare": {
+      "totalDownloads": 387242291,
+      "repository": "moodmosaic/Fare"
+    },
+    "FluentMigrator": {
+      "totalDownloads": 59692274,
+      "repository": "fluentmigrator/fluentmigrator"
+    },
+    "FluentMigrator.Runner.Core": {
+      "totalDownloads": 49893220,
+      "repository": "fluentmigrator/fluentmigrator"
+    },
+    "FluentMigrator.Runner.MySql": {
+      "totalDownloads": 43197518,
+      "repository": "fluentmigrator/fluentmigrator"
+    },
+    "FluentMigrator.Runner.Oracle": {
+      "totalDownloads": 43157125,
+      "repository": "fluentmigrator/fluentmigrator"
+    },
+    "FluentMigrator.Runner.Postgres": {
+      "totalDownloads": 45996024,
+      "repository": "fluentmigrator/fluentmigrator"
+    },
+    "FluentMigrator.Runner.SQLite": {
+      "totalDownloads": 43375638,
+      "repository": "fluentmigrator/fluentmigrator"
+    },
+    "FluentMigrator.Runner.SqlServer": {
+      "totalDownloads": 45625071,
+      "repository": "fluentmigrator/fluentmigrator"
+    },
+    "Google.Cloud.Storage.V1": {
+      "totalDownloads": 139798370,
+      "repository": "googleapis/google-cloud-dotnet"
+    },
+    "Google.Protobuf": {
+      "totalDownloads": 1733080009,
+      "repository": "protocolbuffers/protobuf"
+    },
+    "Grpc.AspNetCore.Server": {
+      "totalDownloads": 346482517,
+      "repository": "grpc/grpc-dotnet"
+    },
+    "Grpc.Net.Client": {
+      "totalDownloads": 1073153727,
+      "repository": "grpc/grpc-dotnet"
+    },
+    "Grpc.Tools": {
+      "totalDownloads": 450603616,
+      "repository": "grpc/grpc"
+    },
+    "Hl7.Fhir.R4": {
+      "totalDownloads": 19392841,
+      "repository": "FirelyTeam/firely-net-sdk"
+    },
+    "JunitXml.TestLogger": {
+      "totalDownloads": 128063468,
+      "repository": "spekt/testlogger"
+    },
+    "Lextm.SharpSnmpLib": {
+      "totalDownloads": 6565645,
+      "repository": "lextudio/sharpsnmplib"
+    },
+    "MQTTnet": {
+      "totalDownloads": 42536006,
+      "repository": "dotnet/MQTTnet"
+    },
+    "MQTTnet.Server": {
+      "totalDownloads": 2036177,
+      "repository": "dotnet/MQTTnet"
+    },
+    "MSTest.Analyzers": {
+      "totalDownloads": 99425439,
+      "repository": "microsoft/testfx"
+    },
+    "MSTest.TestAdapter": {
+      "totalDownloads": 511985712,
+      "repository": "microsoft/testfx"
+    },
+    "MSTest.TestFramework": {
+      "totalDownloads": 538572359,
+      "repository": "microsoft/testfx"
+    },
+    "Magick.NET-Q8-AnyCPU": {
+      "totalDownloads": 37036167,
+      "repository": "dlemstra/Magick.NET"
+    },
+    "MailKit": {
+      "totalDownloads": 318390826,
+      "repository": "jstedfast/MailKit"
+    },
+    "Mapster": {
+      "totalDownloads": 97924827,
+      "repository": "MapsterMapper/Mapster"
+    },
+    "Microsoft.Bcl.Cryptography": {
+      "totalDownloads": 545253860,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.CodeAnalysis.NetAnalyzers": {
+      "totalDownloads": 103627333,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Data.SqlClient": {
+      "totalDownloads": 1891776911,
+      "repository": "dotnet/SqlClient"
+    },
+    "Microsoft.Data.Sqlite": {
+      "totalDownloads": 161469393,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.EntityFrameworkCore": {
+      "totalDownloads": 2932269213,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.EntityFrameworkCore.SqlServer": {
+      "totalDownloads": 1159429660,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.EntityFrameworkCore.Sqlite": {
+      "totalDownloads": 339891936,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.Configuration": {
+      "totalDownloads": 7959014203,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.Configuration.Binder": {
+      "totalDownloads": 7759929709,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.Configuration.EnvironmentVariables": {
+      "totalDownloads": 3149471881,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.Configuration.Json": {
+      "totalDownloads": 3564524082,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.Configuration.UserSecrets": {
+      "totalDownloads": 1888421358,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.DependencyInjection": {
+      "totalDownloads": 9011304652,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.Http": {
+      "totalDownloads": 3073924707,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.Http.Resilience": {
+      "totalDownloads": 240310702,
+      "repository": "dotnet/extensions"
+    },
+    "Microsoft.Extensions.Options.ConfigurationExtensions": {
+      "totalDownloads": 4337991071,
+      "repository": "dotnet/dotnet"
+    },
+    "Microsoft.Extensions.TimeProvider.Testing": {
+      "totalDownloads": 84299264,
+      "repository": "dotnet/extensions"
+    },
+    "Microsoft.Identity.Client": {
+      "totalDownloads": 3354394422,
+      "repository": "AzureAD/microsoft-authentication-library-for-dotnet"
+    },
+    "Microsoft.IdentityModel.JsonWebTokens": {
+      "totalDownloads": 4575211609,
+      "repository": "AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet"
+    },
+    "Microsoft.NET.Test.Sdk": {
+      "totalDownloads": 2183763628,
+      "repository": "microsoft/vstest"
+    },
+    "Microsoft.Playwright.MSTest.v4": {
+      "totalDownloads": 753899,
+      "repository": "microsoft/playwright-dotnet"
+    },
+    "Microsoft.Playwright.NUnit": {
+      "totalDownloads": 27920045,
+      "repository": "microsoft/playwright-dotnet"
+    },
+    "Microsoft.Playwright.Xunit.v3": {
+      "totalDownloads": 961838,
+      "repository": "microsoft/playwright-dotnet"
+    },
+    "MiniExcel": {
+      "totalDownloads": 16009130,
+      "repository": "mini-software/MiniExcel"
+    },
+    "Minio": {
+      "totalDownloads": 37330366,
+      "repository": "minio/minio-dotnet"
+    },
+    "MongoDB.Driver": {
+      "totalDownloads": 476869409,
+      "repository": "mongodb/mongo-csharp-driver"
+    },
+    "MySqlConnector": {
+      "totalDownloads": 291875036,
+      "repository": "mysql-net/MySqlConnector"
+    },
+    "NJsonSchema": {
+      "totalDownloads": 456457285,
+      "repository": "RicoSuter/NJsonSchema"
+    },
+    "NLog": {
+      "totalDownloads": 693444016,
+      "repository": "NLog/NLog"
+    },
+    "NLog.Extensions.Logging": {
+      "totalDownloads": 277811341,
+      "repository": "NLog/NLog.Extensions.Logging"
+    },
+    "NModbus": {
+      "totalDownloads": 3181894,
+      "repository": "NModbus/NModbus"
+    },
+    "NSubstitute": {
+      "totalDownloads": 365404768,
+      "repository": "nsubstitute/NSubstitute"
+    },
+    "NUnit": {
+      "totalDownloads": 776512862,
+      "repository": "nunit/nunit"
+    },
+    "NUnit.Analyzers": {
+      "totalDownloads": 200001723,
+      "repository": "nunit/nunit.analyzers"
+    },
+    "NUnit3TestAdapter": {
+      "totalDownloads": 632126633,
+      "repository": "nunit/nunit3-vs-adapter"
+    },
+    "Newtonsoft.Json": {
+      "totalDownloads": 10333378105,
+      "repository": "JamesNK/Newtonsoft.Json"
+    },
+    "Npgsql": {
+      "totalDownloads": 1230473233,
+      "repository": "npgsql/npgsql"
+    },
+    "Npgsql.EntityFrameworkCore.PostgreSQL": {
+      "totalDownloads": 620591451,
+      "repository": "npgsql/efcore.pg"
+    },
+    "OPCFoundation.NetStandard.Opc.Ua.Client": {
+      "totalDownloads": 7593749,
+      "repository": "OPCFoundation/UA-.NETStandard"
+    },
+    "Oracle.EntityFrameworkCore": {
+      "totalDownloads": 43690653,
+      "repository": null
+    },
+    "Oracle.ManagedDataAccess.Core": {
+      "totalDownloads": 152490023,
+      "repository": null
+    },
+    "PactNet": {
+      "totalDownloads": 22859245,
+      "repository": "pact-foundation/pact-net"
+    },
+    "PdfPig": {
+      "totalDownloads": 61098173,
+      "repository": "UglyToad/PdfPig"
+    },
+    "Polly": {
+      "totalDownloads": 1913368413,
+      "repository": "App-vNext/Polly"
+    },
+    "Qase.NUnit.Reporter": {
+      "totalDownloads": 7598,
+      "repository": "qase-tms/qase-csharp"
+    },
+    "RabbitMQ.Client": {
+      "totalDownloads": 589177380,
+      "repository": "rabbitmq/rabbitmq-dotnet-client"
+    },
+    "Refit": {
+      "totalDownloads": 220869216,
+      "repository": "reactiveui/refit"
+    },
+    "Refit.HttpClientFactory": {
+      "totalDownloads": 140397216,
+      "repository": "reactiveui/refit"
+    },
+    "ReportPortal.NUnit": {
+      "totalDownloads": 2744097,
+      "repository": "reportportal/agent-net-nunit"
+    },
+    "ReportPortal.VSTest.TestLogger": {
+      "totalDownloads": 1773762,
+      "repository": "reportportal/agent-net-vstest"
+    },
+    "Reqnroll.MSTest": {
+      "totalDownloads": 4213586,
+      "repository": "reqnroll/Reqnroll"
+    },
+    "Reqnroll.Microsoft.Extensions.DependencyInjection": {
+      "totalDownloads": 3471681,
+      "repository": "reqnroll/Reqnroll"
+    },
+    "Reqnroll.NUnit": {
+      "totalDownloads": 13525967,
+      "repository": "reqnroll/Reqnroll"
+    },
+    "Reqnroll.xunit.v3": {
+      "totalDownloads": 1731248,
+      "repository": "reqnroll/Reqnroll"
+    },
+    "RestSharp": {
+      "totalDownloads": 648118493,
+      "repository": "restsharp/RestSharp"
+    },
+    "Roslynator.Analyzers": {
+      "totalDownloads": 74208636,
+      "repository": "dotnet/roslynator"
+    },
+    "SSH.NET": {
+      "totalDownloads": 432292530,
+      "repository": "sshnet/SSH.NET"
+    },
+    "Selenium.Support": {
+      "totalDownloads": 135024469,
+      "repository": "SeleniumHQ/selenium"
+    },
+    "Selenium.WebDriver": {
+      "totalDownloads": 198351739,
+      "repository": "SeleniumHQ/selenium"
+    },
+    "Serilog": {
+      "totalDownloads": 3884457129,
+      "repository": "serilog/serilog"
+    },
+    "Serilog.Extensions.Logging": {
+      "totalDownloads": 1295805926,
+      "repository": "serilog/serilog"
+    },
+    "Serilog.Sinks.Console": {
+      "totalDownloads": 1387546049,
+      "repository": "serilog/serilog"
+    },
+    "Serilog.Sinks.File": {
+      "totalDownloads": 1400934001,
+      "repository": "serilog/serilog"
+    },
+    "Shouldly": {
+      "totalDownloads": 154084937,
+      "repository": "shouldly/shouldly"
+    },
+    "Snapshooter.NUnit": {
+      "totalDownloads": 1967985,
+      "repository": "SwissLife-OSS/snapshooter"
+    },
+    "Snapshooter.Xunit3": {
+      "totalDownloads": 1018550,
+      "repository": "SwissLife-OSS/snapshooter"
+    },
+    "StackExchange.Redis": {
+      "totalDownloads": 1443524784,
+      "repository": "seredis/StackExchange.Redis"
+    },
+    "StyleCop.Analyzers": {
+      "totalDownloads": 304175765,
+      "repository": "DotNetAnalyzers/StyleCopAnalyzers"
+    },
+    "System.IO.Ports": {
+      "totalDownloads": 137813788,
+      "repository": "dotnet/dotnet"
+    },
+    "System.Security.Cryptography.ProtectedData": {
+      "totalDownloads": 6013094350,
+      "repository": "dotnet/dotnet"
+    },
+    "Testcontainers": {
+      "totalDownloads": 182738717,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.Azurite": {
+      "totalDownloads": 17580830,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.Keycloak": {
+      "totalDownloads": 1696179,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.MariaDb": {
+      "totalDownloads": 1173231,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.MongoDb": {
+      "totalDownloads": 12076543,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.MsSql": {
+      "totalDownloads": 54856119,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.MySql": {
+      "totalDownloads": 6127350,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.Oracle": {
+      "totalDownloads": 1951654,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.PostgreSql": {
+      "totalDownloads": 77139180,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "Testcontainers.Redis": {
+      "totalDownloads": 25826888,
+      "repository": "testcontainers/testcontainers-dotnet"
+    },
+    "VaultSharp": {
+      "totalDownloads": 51229524,
+      "repository": "rajanadar/VaultSharp"
+    },
+    "WireMock.Net.Minimal": {
+      "totalDownloads": 23215357,
+      "repository": "wiremock/WireMock.Net"
+    },
+    "YamlDotNet": {
+      "totalDownloads": 685645669,
+      "repository": "aaubry/YamlDotNet"
+    },
+    "dbup-core": {
+      "totalDownloads": 89366121,
+      "repository": "DbUp/DbUp"
+    },
+    "dbup-mysql": {
+      "totalDownloads": 5630729,
+      "repository": "DbUp/dbup-mysql"
+    },
+    "dbup-oracle": {
+      "totalDownloads": 473391,
+      "repository": "DbUp/dbup-oracle"
+    },
+    "dbup-postgresql": {
+      "totalDownloads": 29806769,
+      "repository": "DbUp/dbup-postgresql"
+    },
+    "dbup-sqlite": {
+      "totalDownloads": 1021366,
+      "repository": "DbUp/dbup-sqlite"
+    },
+    "dbup-sqlserver": {
+      "totalDownloads": 56480366,
+      "repository": "DbUp/dbup-sqlserver"
+    },
+    "xRetry.v3": {
+      "totalDownloads": 1465107,
+      "repository": "JoshKeegan/xRetry"
+    },
+    "xunit.runner.visualstudio": {
+      "totalDownloads": 1294221819,
+      "repository": "xunit/visualstudio.xunit"
+    },
+    "xunit.v3.mtp-off": {
+      "totalDownloads": 4726551,
+      "repository": "xunit/xunit"
+    }
+  }
+}

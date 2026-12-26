@@ -36,6 +36,18 @@ license:
   note:
     en: Part of the chosen runner (xUnit v3 through xRetry.v3, MIT); no package is added.
     uk: Частина обраного раннера (xUnit v3 — через xRetry.v3, MIT); пакет не додається.
+constraints:
+  - type: conflictsWith
+    options: [reqnroll]
+    reason:
+      en: >-
+        Reqnroll generates the test methods from the features at build time, so the retry attribute of the runner
+        cannot be put on them; choose the classic approach.
+      uk: >-
+        Reqnroll генерує тестові методи з фіч під час збирання, тож атрибут повтору раннера на них не поставити; оберіть
+        класичний підхід.
+    fixStep: approach
+    alternatives: [classic]
 default: false
 depth: wired
 module: root

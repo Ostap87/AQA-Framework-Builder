@@ -1,0 +1,79 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Starter Hardware Qat Multi",
+    "artifactId": "cs-starter-hardware-qat-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstarterhardwareqatmulti",
+    "version": "0.1.0",
+    "description": "The Hardware QAT starter",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [
+      "modbus",
+      "mqtt",
+      "opcua",
+      "snmp",
+      "serial",
+      "scpi-socket"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 17,
+    "fullTestsMax": 17,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

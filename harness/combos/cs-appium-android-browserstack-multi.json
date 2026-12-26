@@ -1,0 +1,65 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Appium Android Browserstack Multi",
+    "artifactId": "cs-appium-android-browserstack-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csappiumandroidbrowserstackmulti",
+    "version": "0.1.0",
+    "description": "Appium for Android and iOS with the BrowserStack preset next to Playwright on xUnit v3, in a framework library and test projects, with all analyzers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
+    "infrastructure": [],
+    "learning": [],
+    "mobile": [
+      "appium-android",
+      "appium-ios",
+      "browserstack"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 18,
+    "smokeTestsMax": 18,
+    "fullTestsMin": 21,
+    "fullTestsMax": 21,
+    "fullRunExceedsSmoke": true
+  }
+}

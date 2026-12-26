@@ -1,0 +1,89 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Preset Medical Single",
+    "artifactId": "cs-preset-medical-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cspresetmedicalsingle",
+    "version": "0.1.0",
+    "description": "The Medical / Healthcare domain preset applied to the default C# selection in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "preset": "medical",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [
+      "fhir"
+    ],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "dotnetenv",
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "zap",
+      "nuget-audit"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dependabot",
+      "dotnet-format",
+      "gitleaks"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 28,
+    "fullTestsMax": 28,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

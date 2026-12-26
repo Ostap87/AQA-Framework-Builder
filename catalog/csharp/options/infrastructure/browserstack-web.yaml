@@ -16,7 +16,8 @@ details:
     Why chosen: many desktop browser and OS versions without a browser lab, through the plain WebDriver protocol or
     Playwright's connect, so the generated code only adds the vendor's endpoint and capabilities. What is generated:
     Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER picks the farm; CLOUD_BUILD names the build, default the artifact id;
-    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs, with Selenium DriverFactory.Create),
+    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs or, with
+    Reqnroll, Hooks/PlaywrightHost.cs, with Selenium DriverFactory.Create),
     Infra/Browsers/BrowserStack.cs (wss://cdp.browserstack.com/playwright with the caps, or bstack:options with
     BROWSERSTACK_OS, BROWSERSTACK_OS_VERSION and BROWSERSTACK_LOCAL for BrowserStack Local),
     Tests/Infra/BrowserStackTests.cs (unit tests with fake keys, no network) and Tests/Infra/CloudBrowserTests.cs (the
@@ -24,11 +25,13 @@ details:
     purpose). The pages must be reachable from the farm: a public base URL or the vendor's tunnel. The BrowserStack SDK
     (browserstack.yml) is not generated. Commercial service with a free trial. When not: you run the browsers yourself
     (a Playwright server or a Selenium Grid), or your company uses another farm.
+    Mobile devices are another option, BrowserStack App Automate in the Mobile step, with the same account variables.
   uk: >-
     Чому обирають: багато версій настільних браузерів і ОС без власної лабораторії через звичайний протокол WebDriver
     або connect від Playwright, тож згенерований код лише додає endpoint і capabilities постачальника. Що генерується:
     Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER обирає ферму; CLOUD_BUILD називає збірку, за замовчуванням — artifact
-    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs, із Selenium — DriverFactory.Create),
+    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs або, з Reqnroll,
+    Hooks/PlaywrightHost.cs, із Selenium — DriverFactory.Create),
     Infra/Browsers/BrowserStack.cs (wss://cdp.browserstack.com/playwright із caps або bstack:options з BROWSERSTACK_OS,
     BROWSERSTACK_OS_VERSION і BROWSERSTACK_LOCAL для BrowserStack Local), Tests/Infra/BrowserStackTests.cs (модульні
     тести з фіктивними ключами, без мережі) і Tests/Infra/CloudBrowserTests.cs (категорія Cloud: справжня сесія, що
@@ -36,6 +39,7 @@ details:
     публічна базова адреса або тунель постачальника. BrowserStack SDK (browserstack.yml) не генерується. Комерційний
     сервіс із пробним періодом. Коли не підходить: ви запускаєте браузери самі (сервер Playwright або Selenium Grid),
     або компанія користується іншою фермою.
+    Мобільні пристрої — окрема опція BrowserStack App Automate на кроці «Мобільні застосунки», з тими самими змінними облікового запису.
 status: active
 pricing:
   model: paid
@@ -68,4 +72,4 @@ sourceUrls:
   - https://www.browserstack.com/docs/automate/selenium/select-browsers-and-devices
   - https://www.browserstack.com/pricing
 docsUrl: https://www.browserstack.com/docs/automate
-githubRepo: browserstack/browserstack-examples-playwright
+githubRepo: browserstack/csharp-playwright-browserstack

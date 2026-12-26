@@ -5,6 +5,10 @@
 # The tag names the Ubuntu release, so the image does not move to a new OS before Playwright's install script knows it.
 FROM {{cs.sdkImage}}
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+{{#if (and cs.reqnroll cs.playwrightWeb)}}
+# The browser of the scenarios: the one this image installs below (Hooks/PlaywrightHost.cs reads BROWSER).
+ENV BROWSER={{cs.browsers.first.browserName}}
+{{/if}}
 WORKDIR /tests
 # The restore layer changes only with the SDK, the package versions or the project file{{#if cs.multi}}s{{/if}}.
 COPY global.json Directory.Build.props Directory.Packages.props {{cs.solution}} ./

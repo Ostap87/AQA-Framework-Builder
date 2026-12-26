@@ -1,0 +1,189 @@
+using System.Text.Json;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Appium;
+{{#if has.appiumAndroid}}
+using OpenQA.Selenium.Appium.Android;
+{{/if}}
+{{#if has.appiumIos}}
+using OpenQA.Selenium.Appium.iOS;
+{{/if}}
+
+namespace {{cs.name}}.Mobile;
+
+/// <summary>
+/// Starts an Appium session. It needs a running Appium server (or a device cloud hub) at APPIUM_URL with the
+/// {{#if has.appiumAndroid}}UiAutomator2 (Android){{#if has.appiumIos}} or {{/if}}{{/if}}{{#if has.appiumIos}}XCUITest (iOS){{/if}} driver installed; see the README, section "Mobile tests". Disposing the driver ends the session.
+/// </summary>
+public static class MobileDriverFactory
+{
+    /// <summary>How long a command to the Appium server may take (installing the app on a device is slow).</summary>
+    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(180);
+
+    /// <summary>How long the screen objects wait for an element to appear.</summary>
+    private static readonly TimeSpan ElementTimeout = TimeSpan.FromSeconds(10);
+
+    public static AppiumDriver Create() => Create(MobileConfig.FromEnvironment());
+
+    /// <summary>
+    /// Starts the session at APPIUM_URL (<see cref="ServerUrl"/>) through <see cref="MobileCommandExecutor"/>: no redirect
+    /// is followed and no error shows the URL{{#if cs.mobileCloud}} or the cloud credentials{{/if}}.
+    /// </summary>
+    public static AppiumDriver Create(MobileConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        return Create(config, new MobileCommandExecutor(ServerUrl(config), CommandTimeout, config));
+    }
+
+    /// <summary>
+    /// Starts the session through <paramref name="executor"/>, which the driver then owns (also when the start fails).
+    /// The URL of the executor is used as it is: <see cref="Create(MobileConfig)"/> is the one that checks APPIUM_URL.
+    /// </summary>
+    public static AppiumDriver Create(MobileConfig config, MobileCommandExecutor executor)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(executor);
+        AppiumDriver driver;
+        try
+        {
+            var options = MobileCapabilities.Build(config);
+            driver = config.Platform switch
+            {
+{{#if has.appiumAndroid}}
+                "android" => new AndroidDriver(executor, options),
+{{/if}}
+{{#if has.appiumIos}}
+                "ios" => new IOSDriver(executor, options),
+{{/if}}
+                _ => throw new ArgumentException($"Unsupported mobile platform \"{config.Platform}\"", nameof(config)),
+            };
+        }
+        catch (Exception e) when (e is WebDriverException or InvalidOperationException or HttpRequestException
+            or OperationCanceledException or JsonException)
+        {
+            executor.Dispose();
+            // The server's own message may echo the session request (capabilities{{#if cs.mobileCloud}} with the credentials{{/if}}) or its URL;
+            // Selenium raises some of its errors (session not created) as InvalidOperationException.
+            throw new WebDriverException($"The Appium session was not started ({e.GetType().Name}): {config.Masked(e.Message)}");
+        }
+        catch
+        {
+            executor.Dispose();
+            throw;
+        }
+        try
+        {
+            driver.Manage().Timeouts().ImplicitWait = ElementTimeout;
+        }
+        catch (Exception e) when (e is WebDriverException or InvalidOperationException or HttpRequestException
+            or OperationCanceledException or JsonException)
+        {
+            // The session is open already (on a device cloud it is billed): end it, then report the original error, whose
+            // text comes from the server as above.
+            QuietlyQuit(driver);
+            throw new WebDriverException($"The Appium session was not set up ({e.GetType().Name}): {config.Masked(e.Message)}");
+        }
+        catch
+        {
+            QuietlyQuit(driver);
+            throw;
+        }
+        return driver;
+    }
+
+    /// <summary>
+    /// The Appium server URL. It fails with a message naming APPIUM_URL, never showing the URL itself, when the URL is
+    /// missing, not an absolute http(s) URL or carries credentials (user:key@host): those belong in environment variables.
+{{#if cs.mobileCloud}}
+    /// With a device cloud (MOBILE_CLOUD), the credentials go to that hub only: it must be an https URL, on the default port
+    /// and without query or fragment, of one of the vendor's documented hubs ({{#if has.browserstack}}hub-cloud.browserstack.com or
+    /// hub.browserstack.com for BrowserStack{{#if has.sauceLabs}}; {{/if}}{{/if}}{{#if has.sauceLabs}}ondemand.&lt;region&gt;.saucelabs.com for Sauce Labs, regions
+    /// us-west-1, us-east-4, eu-central-1 and asia-south-2{{/if}}).
+{{/if}}
+    /// </summary>
+    public static Uri ServerUrl(MobileConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        if (!config.HasAppiumServer)
+        {
+            throw new InvalidOperationException(
+                "APPIUM_URL is not set: start an Appium server (for example http://127.0.0.1:4723) or use a device cloud hub, "
+                + "and set the environment variable APPIUM_URL.");
+        }
+        if (!Uri.TryCreate(config.AppiumUrl, UriKind.Absolute, out var server) || server.Scheme is not ("http" or "https"))
+        {
+            throw new ArgumentException("APPIUM_URL is not an absolute http(s) URL (its value is not shown).", nameof(config));
+        }
+        if (server.UserInfo.Length > 0)
+        {
+            throw new ArgumentException(
+                "APPIUM_URL must not contain credentials (user:key@host; the URL is not shown): "
+                + "set them in the environment variables instead, see the README, section \"Mobile tests\".", nameof(config));
+        }
+{{#if cs.mobileCloud}}
+        CheckCloudHost(config.Cloud, server);
+{{/if}}
+        return server;
+    }
+{{#if cs.mobileCloud}}
+
+    /// <summary>The documented hubs of each device cloud: the only hosts its credentials are sent to.</summary>
+    private static readonly Dictionary<string, string[]> CloudHubs = new(StringComparer.Ordinal)
+    {
+{{#if has.browserstack}}
+        ["browserstack"] = ["hub-cloud.browserstack.com", "hub.browserstack.com"],
+{{/if}}
+{{#if has.sauceLabs}}
+        ["sauce-labs"] =
+        [
+            "ondemand.us-west-1.saucelabs.com",
+            "ondemand.us-east-4.saucelabs.com",
+            "ondemand.eu-central-1.saucelabs.com",
+            "ondemand.asia-south-2.saucelabs.com",
+        ],
+{{/if}}
+    };
+
+    /// <summary>Sends the device cloud credentials only over https and only to one of the vendor's documented hubs.</summary>
+    private static void CheckCloudHost(string cloud, Uri server)
+    {
+        if (cloud == "none")
+        {
+            return;
+        }
+        if (!CloudHubs.TryGetValue(cloud, out var hubs))
+        {
+            throw new ArgumentException(
+                $"Unsupported device cloud \"{cloud}\" (MOBILE_CLOUD): use none{{#if has.browserstack}} or browserstack{{/if}}{{#if has.sauceLabs}} or sauce-labs{{/if}}", nameof(cloud));
+        }
+        var allowed = server.Scheme == Uri.UriSchemeHttps
+            && server.IsDefaultPort
+            && server.Query.Length == 0
+            && server.Fragment.Length == 0
+            && hubs.Contains(server.IdnHost, StringComparer.OrdinalIgnoreCase);
+        if (!allowed)
+        {
+            throw new ArgumentException(
+                $"APPIUM_URL must be an https URL of the {cloud} hub ({string.Join(" or ", hubs)}, default port, no query or "
+                + "fragment; the URL is not shown): the device cloud credentials are sent to that hub only. See the README, "
+                + "section \"Mobile tests\", for the hub URLs.", nameof(server));
+        }
+    }
+{{/if}}
+
+    /// <summary>
+    /// Ends a session whose set-up failed. Clean-up must never replace the error that made it fail, so the errors a gone
+    /// session or a broken answer can raise here (WebDriver, HTTP, timeout, JSON, disposed) are dropped.
+    /// </summary>
+    private static void QuietlyQuit(AppiumDriver driver)
+    {
+        try
+        {
+            driver.Dispose();
+        }
+        catch (Exception e) when (e is WebDriverException or HttpRequestException or InvalidOperationException
+            or OperationCanceledException or JsonException)
+        {
+            // The session may be gone already; the set-up error is the one to report.
+        }
+    }
+}

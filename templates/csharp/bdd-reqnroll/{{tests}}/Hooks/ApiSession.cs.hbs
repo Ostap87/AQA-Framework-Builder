@@ -1,0 +1,39 @@
+{{#if has.playwrightApi}}
+{{#unless has.restsharp}}
+using Microsoft.Playwright;
+using Reqnroll;
+
+namespace {{cs.name}}.Hooks;
+
+/// <summary>
+/// The request context of one API scenario (the Playwright request API, no browser) with the base URL of the run.
+/// Reqnroll creates one per scenario and gives it to every binding class that asks for it in its constructor; the hooks
+/// below start it before every scenario tagged @Api and dispose it afterwards.
+/// </summary>
+[Binding]
+public sealed class ApiSession
+{
+    private IAPIRequestContext? request;
+
+    public IAPIRequestContext Request =>
+        request ?? throw new InvalidOperationException("The request context exists only in a scenario tagged @Api.");
+
+    [BeforeScenario("Api")]
+    public async Task StartAsync()
+    {
+        var playwright = await PlaywrightHost.PlaywrightAsync();
+        request = await playwright.APIRequest.NewContextAsync(new() { BaseURL = $"{TestRun.BaseUrl}/" });
+    }
+
+    [AfterScenario("Api")]
+    public async Task StopAsync()
+    {
+        if (request is not null)
+        {
+            await request.DisposeAsync();
+            request = null;
+        }
+    }
+}
+{{/unless}}
+{{/if}}

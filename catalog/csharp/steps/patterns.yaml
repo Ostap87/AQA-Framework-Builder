@@ -20,6 +20,9 @@ required: false
 # the API clients, nunit the runner (so the Builder needs only the example tests). Without it the item always applies.
 # Plan 10b: selenium has its own items (the -selenium ids); the Builder and the steps apply with every runner, the
 # Template Method and the Observer are written per runner and library.
+# Plan 10g: Atata shares the Selenium items of the driver, the isolation, the Template Method and the Observer (its
+# base test starts the WebDriver of DriverFactory) and has its own Page Object; Reqnroll replaces the base test with hooks
+# (its own Template Method, Observer and isolation items; the Playwright browser factory is Hooks/PlaywrightHost.cs).
 defaults:
   - id: page-object
     title:
@@ -79,21 +82,42 @@ defaults:
     summary:
       en: "A reusable part of a page (Pages/Components/LoginForm.cs) with its own locators, searched inside its root IWebElement."
       uk: "Повторно використовувана частина сторінки (Pages/Components/LoginForm.cs) з власними локаторами, які шукаються всередині її кореневого IWebElement."
+  - id: page-object-atata
+    title:
+      en: Page Object
+      uk: Page Object
+    appliesWhen:
+      anyOf: [atata]
+      examples: true
+    summary:
+      en: "With Atata, one class per page (Pages/LoginPage.cs, an Atata Page<_>) declares its controls as properties found by attributes such as [FindById]; Atata waits for them, and tests never touch the IWebDriver directly."
+      uk: "З Atata один клас на сторінку (Pages/LoginPage.cs, Page<_> з Atata) оголошує її елементи керування як властивості, які знаходять атрибути на кшталт [FindById]; Atata чекає на них, і тести не звертаються до IWebDriver напряму."
   - id: driver-factory
     title:
       en: Browser factory
       uk: Фабрика браузера
     appliesWhen:
       anyOf: [playwright]
+      noneOf: [reqnroll]
     summary:
       en: "Support/BaseTest.cs derives from Playwright's PageTest and overrides ContextOptions() from the settings (base URL, viewport, locale); the browser comes from the run settings."
       uk: "Support/BaseTest.cs успадковує PageTest від Playwright і перевизначає ContextOptions() з налаштувань (базова URL-адреса, viewport, локаль); браузер задають параметри запуску."
+  - id: driver-factory-reqnroll
+    title:
+      en: Browser factory (per scenario)
+      uk: Фабрика браузера (на сценарій)
+    appliesWhen:
+      anyOf: [playwright, reqnroll]
+      min: 2
+    summary:
+      en: "Hooks/PlaywrightHost.cs launches one browser per run (the BROWSER variable: chromium, edge, firefox or webkit; PW_CHANNEL and HEADED as with Playwright); Hooks/BrowserSession.cs opens a context of it per scenario with the base URL, viewport and locale of the settings."
+      uk: "Hooks/PlaywrightHost.cs запускає один браузер на запуск (змінна BROWSER: chromium, edge, firefox чи webkit; PW_CHANNEL і HEADED — як у Playwright); Hooks/BrowserSession.cs відкриває в ньому контекст на кожен сценарій з базовою URL-адресою, viewport і локаллю з налаштувань."
   - id: driver-factory-selenium
     title:
       en: DriverFactory
       uk: DriverFactory
     appliesWhen:
-      anyOf: [selenium]
+      anyOf: [selenium, atata]
     summary:
       en: "Support/DriverFactory.cs creates the IWebDriver of the BROWSER variable (chrome, edge or firefox; headless with HEADLESS unset or true, the configured window size); Selenium Manager finds or downloads its driver."
       uk: "Support/DriverFactory.cs створює IWebDriver зі змінної BROWSER (chrome, edge чи firefox; без вікна, якщо HEADLESS не задано або true, з налаштованим розміром вікна); Selenium Manager знаходить або завантажує його драйвер."
@@ -103,6 +127,7 @@ defaults:
       uk: Ізоляція на тест
     appliesWhen:
       anyOf: [playwright]
+      noneOf: [reqnroll]
     summary:
       en: "Every test gets a new browser context (and API request context), so test classes run in parallel without shared state."
       uk: "Кожен тест отримує новий контекст браузера (і контекст API-запитів), тож тестові класи йдуть паралельно без спільного стану."
@@ -111,10 +136,20 @@ defaults:
       en: Isolation per test
       uk: Ізоляція на тест
     appliesWhen:
-      anyOf: [selenium]
+      anyOf: [selenium, atata]
+      noneOf: [reqnroll]
     summary:
       en: "Every test gets a new WebDriver session with a fresh browser profile, so test classes run in parallel without shared state."
       uk: "Кожен тест отримує нову сесію WebDriver зі свіжим профілем браузера, тож тестові класи йдуть паралельно без спільного стану."
+  - id: test-isolation-reqnroll
+    title:
+      en: Isolation per scenario
+      uk: Ізоляція на сценарій
+    appliesWhen:
+      anyOf: [reqnroll]
+    summary:
+      en: "Reqnroll creates the step classes and the objects they ask for anew for every scenario (with web steps a new browser context or WebDriver session), so the features run in parallel without shared state."
+      uk: "Reqnroll створює класи кроків і об'єкти, які вони запитують, заново для кожного сценарію (з вебкроками — новий контекст браузера чи сесію WebDriver), тож функціональності йдуть паралельно без спільного стану."
   - id: singleton-config
     title:
       en: Singleton (configuration only)
@@ -147,7 +182,7 @@ defaults:
       en: Facade (steps layer)
       uk: Facade (шар кроків)
     appliesWhen:
-      anyOf: [playwright, selenium]
+      anyOf: [playwright, selenium, atata]
       examples: true
     summary:
       en: "Steps/LoginSteps.cs combines page actions into one business step that the tests call."
@@ -168,7 +203,7 @@ defaults:
       uk: Template Method
     appliesWhen:
       anyOf: [nunit]
-      noneOf: [selenium]
+      noneOf: [selenium, atata, reqnroll]
     summary:
       en: "NUnit runs every test as one template: [SetUp], the test, [TearDown]. With browser tests the base class BaseTest (on Playwright's PageTest) prepares and cleans up the browser context around every test, so the tests only add their steps."
       uk: "NUnit виконує кожен тест за одним шаблоном: [SetUp], тест, [TearDown]. З браузерними тестами базовий клас BaseTest (на PageTest з Playwright) готує й прибирає контекст браузера довкола кожного тесту, тож тести додають лише свої кроки."
@@ -178,7 +213,7 @@ defaults:
       uk: Template Method
     appliesWhen:
       anyOf: [xunit-v3]
-      noneOf: [selenium]
+      noneOf: [selenium, atata, reqnroll]
     summary:
       en: "xUnit v3 runs every test as one template: a new instance of the test class, InitializeAsync, the test, DisposeAsync. With browser tests the base class BaseTest (on Playwright's PageTest) prepares and cleans up the browser context around every test, so the tests only add their steps."
       uk: "xUnit v3 виконує кожен тест за одним шаблоном: новий екземпляр тестового класу, InitializeAsync, тест, DisposeAsync. З браузерними тестами базовий клас BaseTest (на PageTest з Playwright) готує й прибирає контекст браузера довкола кожного тесту, тож тести додають лише свої кроки."
@@ -188,7 +223,7 @@ defaults:
       uk: Template Method
     appliesWhen:
       anyOf: [mstest]
-      noneOf: [selenium]
+      noneOf: [selenium, atata, reqnroll]
     summary:
       en: "MSTest runs every test as one template: [TestInitialize], the test, [TestCleanup]. With browser tests the base class BaseTest (on Playwright's PageTest) prepares and cleans up the browser context around every test, so the tests only add their steps."
       uk: "MSTest виконує кожен тест за одним шаблоном: [TestInitialize], тест, [TestCleanup]. З браузерними тестами базовий клас BaseTest (на PageTest з Playwright) готує й прибирає контекст браузера довкола кожного тесту, тож тести додають лише свої кроки."
@@ -197,17 +232,27 @@ defaults:
       en: Template Method
       uk: Template Method
     appliesWhen:
-      anyOf: [selenium]
+      anyOf: [selenium, atata]
+      noneOf: [reqnroll]
     summary:
       en: "The runner runs every test as one template: set-up, the test, tear-down ([SetUp] and [TearDown] with NUnit, the constructor and DisposeAsync with xUnit, [TestInitialize] and [TestCleanup] with MSTest). The base class BaseTest starts a new WebDriver before every test and quits it after, so the tests only add their steps."
       uk: "Раннер виконує кожен тест за одним шаблоном: підготовка, тест, прибирання ([SetUp] і [TearDown] з NUnit, конструктор і DisposeAsync з xUnit, [TestInitialize] і [TestCleanup] з MSTest). Базовий клас BaseTest запускає новий WebDriver перед кожним тестом і закриває його після, тож тести додають лише свої кроки."
+  - id: template-method-reqnroll
+    title:
+      en: Template Method (scenario hooks)
+      uk: Template Method (хуки сценарію)
+    appliesWhen:
+      anyOf: [reqnroll]
+    summary:
+      en: "Reqnroll runs every scenario as one template: the [BeforeScenario] hooks, the Given/When/Then steps, the [AfterScenario] hooks. A run that needs a start or an end has it in [BeforeTestRun] and [AfterTestRun] hooks; with web scenarios the hooks of the browser open it before a scenario tagged @Web and close it after, so the steps only add their actions."
+      uk: "Reqnroll виконує кожен сценарій за одним шаблоном: хуки [BeforeScenario], кроки Given/When/Then, хуки [AfterScenario]. Якщо запуск треба підготувати чи завершити, це роблять хуки [BeforeTestRun] і [AfterTestRun]; з вебсценаріями хуки браузера відкривають його перед сценарієм із тегом @Web і закривають після, тож кроки додають лише свої дії."
   - id: reporters
     title:
       en: Observer (test loggers; trace and screenshot on failure)
       uk: Observer (логери тестів; трейс і знімок екрана при падінні)
     appliesWhen:
       anyOf: [nunit, xunit-v3, mstest]
-      noneOf: [selenium]
+      noneOf: [selenium, atata, reqnroll]
     summary:
       en: "The test loggers of .runsettings (TRX and JUnit XML) receive every test event. With browser tests the base test records a Playwright trace and keeps it, with a screenshot, only when a test fails, attached to the test results (and to Allure with Allure)."
       uk: "Логери тестів із .runsettings (TRX і JUnit XML) отримують кожну подію тестів. З браузерними тестами базовий тест записує трейс Playwright і зберігає його разом зі знімком екрана лише тоді, коли тест падає, як вкладення до результатів (і до Allure з Allure)."
@@ -216,7 +261,27 @@ defaults:
       en: Observer (test loggers; screenshot and page source on failure)
       uk: Observer (логери тестів; знімок екрана й код сторінки при падінні)
     appliesWhen:
-      anyOf: [selenium]
+      anyOf: [selenium, atata]
+      noneOf: [reqnroll]
     summary:
       en: "The test loggers of .runsettings (TRX and JUnit XML) receive every test event. With browser tests the base test saves a screenshot and the page source only when a test fails, attached to the test results (and to Allure with Allure)."
       uk: "Логери тестів із .runsettings (TRX і JUnit XML) отримують кожну подію тестів. З браузерними тестами базовий тест зберігає знімок екрана й код сторінки лише тоді, коли тест падає, як вкладення до результатів (і до Allure з Allure)."
+  - id: reporters-reqnroll
+    title:
+      en: Observer (test loggers; evidence of a failed scenario)
+      uk: Observer (логери тестів; докази впалого сценарію)
+    appliesWhen:
+      anyOf: [reqnroll]
+    summary:
+      en: "The test loggers of .runsettings (TRX and JUnit XML) receive every scenario as a test. With web scenarios the hooks of the browser keep a screenshot and a Playwright trace (with Selenium WebDriver or Atata the page source) only when a scenario fails, attached to the test results."
+      uk: "Логери тестів із .runsettings (TRX і JUnit XML) отримують кожен сценарій як тест. З вебсценаріями хуки браузера зберігають знімок екрана й трейс Playwright (із Selenium WebDriver чи Atata — код сторінки) лише тоді, коли сценарій падає, як вкладення до результатів."
+  - id: screen-object
+    title:
+      en: Screen Object
+      uk: Screen Object
+    appliesWhen:
+      anyOf: [appium-android, appium-ios]
+      examples: true
+    summary:
+      en: "With Appium, one class per app screen (Mobile/Screens/LoginScreen.cs on BaseScreen) finds its elements by accessibility id, which Android and iOS both support; tests never touch the AppiumDriver directly."
+      uk: "З Appium один клас на екран застосунку (Mobile/Screens/LoginScreen.cs на BaseScreen) знаходить елементи за accessibility id, який підтримують і Android, і iOS; тести не звертаються до AppiumDriver напряму."

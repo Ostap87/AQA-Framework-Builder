@@ -3,22 +3,27 @@ import { join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { validateCatalog } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
+import { sdkImageOf } from '@fb/generator';
 import { addEntry, CHANGELOG_MD, CHANGELOG_YAML, writeChangelogFiles } from '../changelog/files.ts';
 import type { EntryInput } from '../changelog/files.ts';
 import { loadCatalogFromDir, loadOptionFiles, loadSchemas } from '../fs-catalog.ts';
-import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
+import { catalogLanguageOf } from '../language-support.ts';
 import { httpGithubClient } from '../metrics/github.ts';
 import type { GithubClient } from '../metrics/github.ts';
 import { UsageError } from '../usage-error.ts';
 import { applyReport, nextCatalogVersion, plannedEdits, reviewNotes, setCatalogVersion, templateNotes } from './apply.ts';
 import type { TemplateFile } from './apply.ts';
-import { catalogPythonMinors, checkFreshness } from './check.ts';
+import { catalogDotnetMajors, catalogPythonMinors, checkFreshness } from './check.ts';
 import type { FreshnessReport } from './check.ts';
+import { checkDotnetCi, DOTNET_PIN_FILES, DOTNET_PIN_SOURCES, httpImageTagsClient } from './dotnet-ci.ts';
+import type { ImageTagsClient } from './dotnet-ci.ts';
 import { generatorPins } from './generator-pins.ts';
 import { httpMavenClient } from './maven.ts';
 import type { MavenClient } from './maven.ts';
 import { httpNpmClient } from './npm.ts';
 import type { NpmClient } from './npm.ts';
+import { httpNugetClient } from './nuget.ts';
+import type { NugetClient } from './nuget.ts';
 import { httpPypiClient } from './pypi.ts';
 import type { PypiClient } from './pypi.ts';
 import { checkPythonCi, httpEndoflifeClient, pinSourceFiles } from './python-ci.ts';
@@ -34,7 +39,10 @@ export const FRESHNESS_USAGE = `Usage: fb freshness [--apply] [--catalog <dir>] 
   (packages, packageManager; plan 7i2) are checked against the npm registry, with engines.node kept for the catalog's
   Node.js majors. A Python catalog (plan 9i) checks its packages and package managers against PyPI instead, with
   Requires-Python kept for the catalog's Python minors, and reports (never applies) the setup-uv and setup-python pins
-  against GitHub and the catalog's Python minors against endoflife.date. Set GITHUB_TOKEN or GH_TOKEN for the GitHub API.
+  against GitHub and the catalog's Python minors against endoflife.date. A C# catalog (plan 10i) checks its packages
+  against nuget.org: listed, not deprecated releases that keep the catalog's target frameworks and whose licence the
+  rules of the harness audit allow (a package whose licence is not allowed is reported, never bumped); it reports the
+  setup-dotnet pins, the Microsoft images and the .NET versions the same way. Set GITHUB_TOKEN or GH_TOKEN for the GitHub API.
   --apply         write the bumps into the catalog (option YAML versions, verifiedAt, catalogVersion, changelog entry)
   --catalog       catalog directory (default: catalog/java in the repository)
   --today         the run date (default: today, UTC)
@@ -49,6 +57,10 @@ export function freshnessEntry(checked: FreshnessReport, today: string): EntryIn
   const from =
     registries === undefined
       ? { en: 'Maven Central', uk: 'Maven Central' }
+      : registries.includes('nuget')
+        ? registries.includes('maven')
+          ? { en: 'Maven Central and nuget.org', uk: 'Maven Central і nuget.org' }
+          : { en: 'nuget.org', uk: 'nuget.org' }
       : registries.includes('pypi')
         ? registries.includes('maven')
           ? { en: 'Maven Central and PyPI', uk: 'Maven Central і PyPI' }
@@ -80,11 +92,15 @@ export interface FreshnessDeps {
   npm?: NpmClient;
   /** PyPI (plan 9i, N3) for a Python catalog; default: pypi.org. */
   pypi?: PypiClient;
+  /** nuget.org (plan 10i) for a C# catalog; default: api.nuget.org. */
+  nuget?: NugetClient;
+  /** The Microsoft container registry (the images in a C# catalog's report); default: mcr.microsoft.com. */
+  imageTags?: ImageTagsClient;
   /** GitHub (the setup-uv / setup-python pins of a Python catalog's report); default: api.github.com with `env`'s token. */
   github?: GithubClient;
-  /** endoflife.date (the Python minors of a Python catalog's report); default: endoflife.date. */
+  /** endoflife.date (the Python minors or .NET versions of a Python or C# catalog's report); default: endoflife.date. */
   endoflife?: EndoflifeClient;
-  /** The repository whose generator and workflows pin the Python CI actions; absent: no action is checked. */
+  /** The repository whose generator, templates and workflows pin the Python and .NET CI actions; absent: no action is checked. */
   repoRoot?: string;
   /** The environment the GitHub token is read from (default: `process.env`). */
   env?: Record<string, string | undefined>;
@@ -123,7 +139,6 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
   const language = await catalogLanguageOf(dir);
-  rejectUnsupportedLanguage('freshness', language, 'catalogs', `update the NuGet versions of ${dir} by hand.`);
   const registry = packageRegistryOf(language);
   const files = await loadOptionFiles(dir);
   const catalogJsonPath = join(dir, 'catalog.json');
@@ -137,7 +152,7 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     minAgeDays,
     generatorPins: hasArtifacts ? generatorPins() : [],
     packageRegistry: registry,
-    ...(registry === 'pypi' ? { pypi: deps.pypi ?? httpPypiClient() } : { npm: deps.npm ?? httpNpmClient() }),
+    ...(registry === 'nuget' ? { nuget: deps.nuget ?? httpNugetClient() } : registry === 'pypi' ? { pypi: deps.pypi ?? httpPypiClient() } : { npm: deps.npm ?? httpNpmClient() }),
   });
   const changedOptions = [...plannedEdits(checked).keys()].sort();
   const catalog = await loadCatalogFromDir(dir);
@@ -151,6 +166,20 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     changedFiles: changedOptions.length === 0 ? [] : ['catalog.json', ...changedOptions, ...changelogFiles],
     reviewNotes: checked.registries === undefined ? reviewNotes(files, checked) : [...reviewNotes(files, checked), ...templateNotes(templates, checked)],
   };
+  if (registry === 'nuget') {
+    const env = deps.env ?? process.env;
+    const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'] || undefined;
+    const majors = catalogDotnetMajors(files);
+    report.dotnetCi = await checkDotnetCi({
+      github: deps.github ?? httpGithubClient(token === undefined ? {} : { token }),
+      endoflife: deps.endoflife ?? httpEndoflifeClient(),
+      imageTags: deps.imageTags ?? httpImageTagsClient(),
+      files: deps.repoRoot === undefined ? [] : await pinSourceFiles(deps.repoRoot, DOTNET_PIN_SOURCES, DOTNET_PIN_FILES),
+      sdkImages: sdkImages(majors),
+      catalogMajors: majors,
+      today,
+    });
+  }
   if (registry === 'pypi') {
     const env = deps.env ?? process.env;
     const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'] || undefined;
@@ -187,10 +216,21 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     const counts = summaryCounts(report);
     deps.stdout(
       `freshness ${today}: ${counts.bump} bump(s)${report.applied ? ' applied' : ''}, ${counts.pin} pin(s), ${counts.held} held, ` +
-        `${counts.heldBack} held back, ${report.registries === undefined ? '' : report.registries.includes('pypi') ? `${counts.requiresPython} held for requires-python, ` : `${counts.engines} held for engines, `}${counts.error} error(s), ${counts.newLine} new line(s)\n`,
+        `${counts.heldBack} held back, ${report.registries === undefined ? '' : report.registries.includes('nuget') ? `${counts.targetFrameworks} held for the target frameworks, ${counts.licence} with a licence not allowed, ` : report.registries.includes('pypi') ? `${counts.requiresPython} held for requires-python, ` : `${counts.engines} held for engines, `}${counts.error} error(s), ${counts.newLine} new line(s)\n`,
     );
   }
   return 0;
+}
+
+/** The SDK image the generator writes for each catalog version; a version it has no image for is left out. */
+function sdkImages(majors: number[]): { image: string; file: string }[] {
+  return majors.flatMap((major) => {
+    try {
+      return [{ image: sdkImageOf(major), file: 'packages/generator/src/csharp/generate-cs.ts' }];
+    } catch {
+      return [];
+    }
+  });
 }
 
 /** Every text file below `<root>/<language>` (plan 7i2), with its path relative to the parent of `root`; none when missing. */

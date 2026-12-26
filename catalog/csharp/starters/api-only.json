@@ -1,0 +1,63 @@
+{
+  "id": "api-only",
+  "order": 2,
+  "title": {
+    "en": "API only",
+    "uk": "Лише API"
+  },
+  "summary": {
+    "en": "RestSharp on NUnit and .NET 10 without a browser, with AwesomeAssertions, Serilog, Allure and GitHub Actions.",
+    "uk": "RestSharp на NUnit і .NET 10 без браузера, з AwesomeAssertions, Serilog, Allure і GitHub Actions."
+  },
+  "harnessCombo": "cs-starter-api-only-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

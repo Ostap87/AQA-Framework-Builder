@@ -1,6 +1,6 @@
 // Turns the harness timings into the wizard's approximate build time (plan 3f2 R-P4).
 //
-// Usage: node harness/build-times.mjs [--timings <file>]... [--date YYYY-MM-DD] [--language java|typescript|python] [--allow-unpaired]
+// Usage: node harness/build-times.mjs [--timings <file>]... [--date YYYY-MM-DD] [--language java|typescript|python|csharp] [--allow-unpaired]
 // - Reads <timings> (default: <HARNESS_OUT_DIR or harness/.out>/timings.json, written by run-harness.mjs): the duration of
 //   the first smoke run of every passed combo.
 // - Classifies every combo by the complexity level of its selection (the engine's `complexity`, as the wizard does).
@@ -16,12 +16,16 @@
 //   It fails unless every package manager a buildtool option pins (poetry, pip) has a run paired with uv on the same combo;
 //   --allow-unpaired writes the file anyway, and the wizard then shows the uv time for the unpaired ones (the basis says so).
 //   The pure part is `pythonBuildTime` in python-build-time.mjs.
+// - Plan 10i: with --language csharp, reads the `csharp` entries of every --timings file (restore, build and first smoke
+//   run) and writes catalog/csharp/build-time.json with `levels`; repeated runs count as their median. The pure part is
+//   `csharpBuildTime` in csharp-build-time.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
 import { applyRequiredDefaults, complexity, resolve, selectionLanguage, summarizeBuildTimes } from '../packages/engine/src/index.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
 import { readCombo } from './combo.mjs';
+import { csharpBuildTime } from './csharp-build-time.mjs';
 import { pythonBuildTime } from './python-build-time.mjs';
 
 const HARNESS_DIR = import.meta.dirname;
@@ -36,12 +40,12 @@ const { values } = parseArgs({
     'allow-unpaired': { type: 'boolean', default: false },
   },
 });
-// Java and TypeScript read one file (the first); Python reads every one (plan 9i: one file per harness run).
+// Java and TypeScript read one file (the first); Python and C# read every one (plans 9i, 10i: one file per harness run).
 const timingsPaths = values.timings ?? [join(OUT_DIR, 'timings.json')];
 const timingsPath = timingsPaths[0];
 const measuredAt = values.date ?? new Date().toISOString().slice(0, 10);
 const timings = JSON.parse(readFileSync(timingsPath, 'utf8'));
-if (!['java', 'typescript', 'python'].includes(values.language)) throw new Error(`--language must be java, typescript or python, got ${values.language}`);
+if (!['java', 'typescript', 'python', 'csharp'].includes(values.language)) throw new Error(`--language must be java, typescript, python or csharp, got ${values.language}`);
 const catalogDir = join(REPO_ROOT, 'catalog', values.language);
 const catalog = await loadCatalogFromDir(catalogDir);
 if (values.language === 'typescript') {
@@ -50,6 +54,10 @@ if (values.language === 'typescript') {
 }
 if (values.language === 'python') {
   writePython();
+  process.exit(0);
+}
+if (values.language === 'csharp') {
+  writeCsharp();
   process.exit(0);
 }
 
@@ -128,4 +136,17 @@ function writePython() {
   const target = join(catalogDir, 'build-time.json');
   writeFileSync(target, `${JSON.stringify(buildTime, null, 2)}\n`);
   console.log(`${target}: ${JSON.stringify(buildTime.levels)} ${JSON.stringify(estimates)}`);
+}
+
+/** Plan 10i: catalog/csharp/build-time.json from the `csharp` entries of every timings file (`csharpBuildTime`). */
+function writeCsharp() {
+  const buildTime = csharpBuildTime({
+    catalog,
+    files: timingsPaths.map((path) => JSON.parse(readFileSync(path, 'utf8'))),
+    selectionOf: (name) => readCombo(join(HARNESS_DIR, 'combos', `${name}.json`)).selection,
+    measuredAt,
+  });
+  const target = join(catalogDir, 'build-time.json');
+  writeFileSync(target, `${JSON.stringify(buildTime, null, 2)}\n`);
+  console.log(`${target}: ${JSON.stringify(buildTime.levels)}`);
 }

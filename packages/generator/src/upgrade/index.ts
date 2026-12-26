@@ -3,7 +3,7 @@ export type { Hunk as LineHunk, MergeLabels, MergeResult } from './diff3.ts';
 export { decodeText, equivalent as equivalentContent, normalizeText } from './text.ts';
 export type { Content as FileContent } from './text.ts';
 export { assertSafeTreePath } from './paths.ts';
-export { upgradeLockfileNotes } from './lockfile.ts';
+export { lockFilesOf, upgradeLockfileNotes } from './lockfile.ts';
 export type { LockfileNoteOptions } from './lockfile.ts';
 export { ATTENTION_STATUSES, isUpgradeStatus, JOURNAL_PATH, needsAttention, planUpgrade, SIDE_FILE_SUFFIX, STAMP_PATH, stampWrite, unresolvedConflicts } from './plan.ts';
 export type { UpgradeAction, UpgradeEntry, UpgradeInput, UpgradePlan, UpgradeStatus, UpgradeWrite } from './plan.ts';

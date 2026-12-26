@@ -1,0 +1,80 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Starter Protocols Multi",
+    "artifactId": "cs-starter-protocols-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstarterprotocolsmulti",
+    "version": "0.1.0",
+    "description": "The API and protocols starter",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [
+      "graphql",
+      "soap",
+      "grpc",
+      "protobuf",
+      "websocket",
+      "kafka"
+    ],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 31,
+    "fullTestsMax": 31,
+    "fullRunExceedsSmoke": true
+  }
+}

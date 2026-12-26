@@ -1,0 +1,268 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Security;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using {{cs.name}}.Hooks;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>Checks that no secret reaches allure-results/ (Hooks/AllureResults.cs), on files as Allure.Reqnroll writes them.</summary>
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class AllureResultsTests
+{
+    private const string Variable = "ALLURE_RESULTS_TESTS_PASSWORD";
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.smoke}}}
+    public void PublishesTheResultsWithoutTheSecrets()
+    {
+        const string fromVariable = "Fake/Var+1=\"q";
+        const string fromColumn = "fake-column-2";
+        const string fromRow = "fake-row-3";
+        const string fromExamples = "fake-example-4";
+        const string fromCode = "fake-code-5";
+        const string inUrl = "fake-url-6";
+        const string inConnectionString = "fake-connection-7";
+        const string shortExample = "z9";
+        var root = Directory.CreateTempSubdirectory("allure-results-tests-").FullName;
+        var raw = Directory.CreateDirectory(Path.Combine(root, "raw")).FullName;
+        var published = Path.Combine(root, "published");
+        Environment.SetEnvironmentVariable(Variable, fromVariable);
+        AllureResults.Hide(fromCode);
+        try
+        {
+            var result = new
+            {
+                uuid = "4f2a",
+                name = "A login",
+                status = "failed",
+                statusDetails = new
+                {
+                    message = $"Expected {fromVariable} but was {fromCode} at https://user:{inUrl}@example.com/?p={Uri.EscapeDataString(fromVariable)}",
+                    trace = $"Host=db;Password={inConnectionString};Database=app {fromExamples}",
+                },
+                parameters = new[]
+                {
+                    // Allure.Reqnroll writes the arguments of a Scenario Outline as JSON: in quotes.
+                    new { name = "password", value = $"\"{fromExamples}\"" },
+                    new { name = "api key", value = $"\"{shortExample}\"" },
+                    new { name = "user", value = "\"ada\"" },
+                },
+                labels = new[] { new { name = "feature", value = "Login" }, new { name = "owner", value = fromCode } },
+                steps = new[] { new { name = $"When the user logs in with {fromColumn}", attachments = new[] { new { source = "table-attachment.csv" } } } },
+            };
+            File.WriteAllText(Path.Combine(raw, "1-result.json"), JsonSerializer.Serialize(result));
+            File.WriteAllText(Path.Combine(raw, "table-attachment.csv"), $"user,password,note\nada,{fromColumn},kept\n");
+            File.WriteAllText(Path.Combine(raw, "rows-attachment.csv"), $"field,value\nuser,ada\naccess token,{fromRow}\n");
+            File.WriteAllText(Path.Combine(raw, "note-attachment.txt"), $"{fromRow} and {fromColumn}");
+            byte[] image = [0x89, 0x50, 0x4E, 0x47, 0xFF, .. Encoding.ASCII.GetBytes("password=x1")];
+            File.WriteAllBytes(Path.Combine(raw, "shot-attachment.png"), image);
+
+            AllureResults.Publish(raw, published);
+
+            Holds(Directory.GetFiles(raw).Length == 0, "nothing stays in the raw folder");
+            Holds(Directory.GetFiles(published).Length == 5, "every file is published");
+            Holds(File.ReadAllBytes(Path.Combine(published, "shot-attachment.png")).SequenceEqual(image), "a screenshot stays as it is");
+            var json = File.ReadAllText(Path.Combine(published, "1-result.json"));
+            var text = string.Join('\n', json, File.ReadAllText(Path.Combine(published, "table-attachment.csv")),
+                File.ReadAllText(Path.Combine(published, "rows-attachment.csv")), File.ReadAllText(Path.Combine(published, "note-attachment.txt")));
+            string[] secrets =
+            [
+                fromVariable, Uri.EscapeDataString(fromVariable), JsonSerializer.Serialize(fromVariable).Trim('"'), "Fake/Var",
+                fromColumn, fromRow, fromExamples, fromCode, inUrl, inConnectionString, shortExample,
+            ];
+            foreach (var secret in secrets)
+            {
+                Holds(!text.Contains(secret, StringComparison.Ordinal), $"{secret} is hidden");
+            }
+            var parsed = JsonDocument.Parse(json).RootElement;
+            Holds(parsed.GetProperty("status").GetString() == "failed", "the status stays");
+            Holds(parsed.GetProperty("labels")[0].GetProperty("name").GetString() == "feature", "the label names stay");
+            Holds(parsed.GetProperty("parameters")[2].GetProperty("value").GetString() == "\"ada\"", "the other parameters stay");
+            Holds(text.Contains("ada,***,kept", StringComparison.Ordinal), "the other columns stay");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Variable, null);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>What Allure.Reqnroll may attach or quote, and what allure-results/ holds of it.</summary>
+    private static readonly (string File, string Raw, string Published)[] Texts =
+    [
+        ("body.txt", """{"user":"ada","password":"a\"b","access_token": "x1"}""", """{"user":"ada","password":"***","access_token": "***"}"""),
+        ("nested.txt", """{\"password\":\"x1\",\"id\":7}""", """{\"password\":\"***\",\"id\":7}"""),
+        ("soap.xml", "<user>ada</user><ns:Password>x1</ns:Password>", "<user>ada</user><ns:Password>***</ns:Password>"),
+        ("form.txt", "user=ada&password=x1&page=2", "user=ada&password=***&page=2"),
+        ("quoted.txt", "Host=db;Password=\"a;b\";Port=1", "Host=db;Password=***;Port=1"),
+        ("spaced.txt", "Host=db;Pwd=a b c;Port=1", "Host=db;Pwd=***;Port=1"),
+        ("headers.txt", "Accept: */*\nAuthorization: Token x1\nX-Api-Key: x2\nCookie: a=1; b=2\nAge: 5", "Accept: */*\nAuthorization: ***\nX-Api-Key: ***\nCookie: ***\nAge: 5"),
+        ("url.txt", "https://ada:x1@example.com/a", "https://ada:***@example.com/a"),
+        ("bearer.txt", "sent Bearer abcdef123456 twice", "sent Bearer *** twice"),
+        ("jwt.txt", "got eyJhbGciOiJub25l.eyJzdWIiOiIxIn0.c2ln back", "got *** back"),
+        ("quotes.txt", "{'password': 'x1', 'pin_token': 12}", "{'password': '***', 'pin_token': '***'}"),
+        ("pair.txt", """{"name":"Authorization","value":"Basic x1"},{"name":"a","value":"b"}""", """{"name":"Authorization","value":"***"},{"name":"a","value":"b"}"""),
+        ("page.html", """<input name="password" type="text" value="x1"><input name="user" value="ada">""", """<input name="password" type="text" value="***"><input name="user" value="ada">"""),
+        ("line.txt", "user: ada\npassword: x1\n- token: x2", "user: ada\npassword: ***\n- token: ***"),
+        ("message.txt", "Invalid password: must be longer", "Invalid password: must be longer"),
+        ("exception.txt", "SecurityTokenExpiredException: IDX10223", "SecurityTokenExpiredException: IDX10223"),
+        (
+            "trace.txt",
+            "at App.Client.<GetTokenAsync>d__3.MoveNext() in Token.cs:line 5\nat App.Steps.<LogIn>b__0()",
+            "at App.Client.<GetTokenAsync>d__3.MoveNext() in Token.cs:line 5\nat App.Steps.<LogIn>b__0()"
+        ),
+        ("header.csv", "password,username\nx1,ada\n", "password,***\nx1,ada\n"),
+        ("row.csv", "password,x1\nfeature,payments\n", "password,***\nfeature,payments\n"),
+        ("fields.csv", "password,secret123\nhost,localhost\n", "password,***\nhost,localhost\n"),
+        ("last.txt", "Server=db;Password=a b c", "Server=db;Password=***"),
+        ("braces.txt", "Pwd={a}}b;c};Port=1", "Pwd=***;Port=1"),
+        ("doubled.txt", "Password=\"a\"\"b;c\";Port=1", "Password=***;Port=1"),
+        ("request.csv", "name,value\nAuthorization,Bearer x1\nAccept,json\n", "name,value\nAuthorization,***\nAccept,json\n"),
+    ];
+
+    {{{cs.attrs.test}}}
+    public void HidesTheValuesOfSecretNamesAndNothingElse()
+    {
+        InFolders((raw, published) =>
+        {
+            foreach (var (file, text, _) in Texts)
+            {
+                File.WriteAllText(Path.Combine(raw, file), text);
+            }
+
+            AllureResults.Publish(raw, published);
+
+            foreach (var (file, _, expected) in Texts)
+            {
+                var text = File.ReadAllText(Path.Combine(published, file));
+                Holds(text == expected, $"{file}: {text}");
+            }
+        });
+    }
+
+    {{{cs.attrs.test}}}
+    public void HidesASecretInEveryFormAndEncoding()
+    {
+        const string secret = "Fake pass!&<ї'\"9";
+        AllureResults.Hide(secret);
+        AllureResults.Hide("fake-line-one\r\nfake-line-two");
+        AllureResults.Hide("FAKEABCD");
+        AllureResults.Hide("ABCDFAKE");
+        string[] forms =
+        [
+            secret, Uri.EscapeDataString(secret), Uri.EscapeDataString(secret).ToLowerInvariant().Replace("fake", "Fake", StringComparison.Ordinal),
+            Uri.EscapeDataString(secret).Replace("%20", "+", StringComparison.Ordinal),
+            WebUtility.UrlEncode(secret), WebUtility.UrlEncode(secret).ToLowerInvariant().Replace("fake", "Fake", StringComparison.Ordinal),
+            JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(secret),
+            WebUtility.HtmlEncode(secret), HtmlEncoder.Default.Encode(secret), SecurityElement.Escape(secret), JsonSerializer.Serialize(secret).Trim('"'),
+            secret.Replace("\"", "\"\"", StringComparison.Ordinal), "FAKEABCDFAKE",
+        ];
+        Encoding[] encodings = [new UTF8Encoding(false), Encoding.UTF8, Encoding.Unicode];
+        InFolders((raw, published) =>
+        {
+            foreach (var encoding in encodings)
+            {
+                var name = $"{encoding.WebName}{encoding.Preamble.Length}.log";
+                File.WriteAllText(Path.Combine(raw, name), string.Join('|', forms) + "|fake-line-one\nfake-line-two", encoding);
+            }
+            File.WriteAllBytes(Path.Combine(raw, "latin1.log"), Encoding.Latin1.GetBytes("caf\u00E9 fake-line-one"));
+
+            AllureResults.Publish(raw, published);
+
+            foreach (var file in Directory.GetFiles(published, "utf*.log"))
+            {
+                var text = File.ReadAllText(file);
+                Holds(text == string.Join('|', forms.Select(_ => "***")) + "|***\n***", $"{Path.GetFileName(file)}: {text}");
+            }
+            Holds(File.ReadAllText(Path.Combine(published, "latin1.log"), Encoding.Latin1) == "caf\u00E9 ***", "a text that is not UTF-8 is masked");
+        });
+    }
+
+    {{{cs.attrs.test}}}
+    public void KeepsAFileItCannotMaskOutOfThePublishedFolder()
+    {
+        InFolders((raw, published) =>
+        {
+            File.WriteAllText(Path.Combine(raw, "1-result.json"), "{ broken");
+
+            AllureResults.Publish(raw, published);
+
+            Holds(Directory.GetFiles(published).Length == 0, "a broken result is not published");
+            Holds(Directory.GetFiles(raw).Length == 1, "it stays in the raw folder");
+            File.WriteAllText(Path.Combine(raw, "2-container.json"), """{"uuid":"2","afters":[{"name":"Stop","status":"passed","statusDetails":{"message":"password=x1"}}]}""");
+            // However the settings of the user write the folder.
+            AllureResults.Publish(raw + Path.DirectorySeparatorChar, raw);
+            Holds(Directory.GetFiles(raw).Select(Path.GetFileName).SequenceEqual(["2-container.json"]), "with one folder for both only the broken file is removed");
+            var container = JsonDocument.Parse(File.ReadAllText(Path.Combine(raw, "2-container.json"))).RootElement.GetProperty("afters")[0];
+            Holds(container.GetProperty("statusDetails").GetProperty("message").GetString() == "password=***", "the hooks are masked");
+            Holds(container.GetProperty("status").GetString() == "passed", "their status stays");
+        });
+    }
+
+    {{{cs.attrs.test}}}
+    public void KnowsTheNamesOfSecrets()
+    {
+        string[] secret =
+        [
+            "Password", "passwd", "user_passphrase", "pwd", "DB_PASS", "clientSecret", "CSRF-Token", "credentials", "Authorization", "Cookie",
+            "api key", "accessKey", "ACCOUNT_KEY", "client.key", "encryption-key", "master_key", "privateKey", "signing key", "SSH_KEY",
+            "Connection String", "Пароль", "секрет", "токен",
+        ];
+        string[] ordinary = ["key", "user name", "passed", "compass", "keyboard", "cookies accepted"];
+        InFolders((raw, published) =>
+        {
+            File.WriteAllText(Path.Combine(raw, "names.csv"), "name,value\n" + string.Join('\n', secret.Select((name, i) => $"{name},v{i}")));
+            File.WriteAllText(Path.Combine(raw, "ordinary.csv"), "name,value\n" + string.Join('\n', ordinary.Select((name, i) => $"{name},v{i}")));
+
+            AllureResults.Publish(raw, published);
+
+            var hidden = File.ReadAllLines(Path.Combine(published, "names.csv"));
+            for (var i = 0; i < secret.Length; i++)
+            {
+                Holds(hidden[i + 1] == $"{secret[i]},***", hidden[i + 1]);
+            }
+            var kept = File.ReadAllText(Path.Combine(published, "ordinary.csv"));
+            Holds(!kept.Contains("***", StringComparison.Ordinal), kept);
+        });
+    }
+
+    private static void InFolders(Action<string, string> check)
+    {
+        var root = Directory.CreateTempSubdirectory("allure-results-tests-").FullName;
+        try
+        {
+            check(Directory.CreateDirectory(Path.Combine(root, "raw")).FullName, Path.Combine(root, "published"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+{{#if cs.playwrightWeb}}
+
+    {{{cs.attrs.test}}}
+    public void KeepsThePlaywrightTraceFromAllureTestOpsUnlessAllowed()
+    {
+        Holds(AllureResults.AttachesTraces(_ => null), "a local report has the trace");
+        Holds(!AllureResults.AttachesTraces(name => name == "ALLURE_TOKEN" ? "fake" : null), "Allure TestOps gets no trace");
+        Holds(AllureResults.AttachesTraces(name => name == "ALLURE_TOKEN" ? "fake" : "true"), "SEND_PLAYWRIGHT_TRACES=true allows it");
+    }
+{{/if}}
+
+    private static void Holds(bool condition, string what)
+    {
+{{#if cs.xunit}}
+        Assert.True(condition, what);
+{{else if cs.mstest}}
+        Assert.IsTrue(condition, what);
+{{else}}
+        Assert.That(condition, Is.True, what);
+{{/if}}
+    }
+}
+{{/if}}

@@ -1,0 +1,23 @@
+id: mobile
+order: 7
+title:
+  en: Mobile
+  uk: Мобільні застосунки
+learn:
+  en: >-
+    Mobile tests drive an app on an Android or iOS device through Appium, which works like WebDriver for phones. They
+    need a real device, an emulator or a cloud device farm.
+  uk: >-
+    Мобільні тести керують застосунком на пристрої Android чи iOS через Appium, який працює як WebDriver для
+    телефонів. Їм потрібен справжній пристрій, емулятор або хмарна ферма пристроїв.
+select: multi
+required: false
+groups:
+  - id: platform
+    title:
+      en: "Platforms (Appium)"
+      uk: "Платформи (Appium)"
+  - id: cloud
+    title:
+      en: "Device clouds (capability presets)"
+      uk: "Хмари пристроїв (набори capabilities)"

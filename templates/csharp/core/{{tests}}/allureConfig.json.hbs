@@ -1,7 +1,7 @@
-{{#if has.allure}}
+{{#if (or has.allure has.allureReqnroll)}}
 {
   "allure": {
-    "directory": "allure-results"
+    "directory": "{{#if has.allureReqnroll}}allure-raw{{else}}allure-results{{/if}}"
   }
 }
 {{/if}}

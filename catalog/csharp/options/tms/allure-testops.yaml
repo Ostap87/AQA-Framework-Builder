@@ -13,16 +13,18 @@ summary:
 details:
   en: >-
     Why chosen: Allure TestOps keeps the test cases and the history of the Allure results of every run, and links a
-    result to its case by the Allure id ([AllureId(123)] of Allure.NUnit) or creates the case. allurectl watch runs the
-    tests and uploads the allure-results folder of the tests project while they run. The README shows the command, and
+    result to its case by the Allure id ([AllureId(123)] of Allure.NUnit, the tag @allure.label.ALLURE_ID:123 of Allure.Reqnroll) or creates the case. allurectl watch runs the
+    tests and uploads the allure-results folder of the tests project while they run (with Allure.Reqnroll at the end of
+    the run, when the secrets are hidden). The README shows the command, and
     the GitHub Actions workflow downloads allurectl (checked by its SHA-256) and runs the tests under it on the nightly
     and manual runs (never for a pull request) once the ALLURE_TOKEN secret exists; the server and project are
     repository variables. Pricing: Allure TestOps is paid per user (cloud or on-premises); allurectl is free. When not:
     you do not use Allure Report, or keep your test cases in Jira or TestRail.
   uk: >-
     Чому обирають: Allure TestOps зберігає тест-кейси та історію результатів Allure кожного запуску й пов'язує результат
-    із кейсом за Allure id ([AllureId(123)] з Allure.NUnit) або створює кейс. allurectl watch запускає тести й під час
-    виконання завантажує теку allure-results тестового проєкту. README показує команду, а workflow GitHub Actions
+    із кейсом за Allure id ([AllureId(123)] з Allure.NUnit, тег @allure.label.ALLURE_ID:123 з Allure.Reqnroll) або створює кейс. allurectl watch запускає тести й під час
+    виконання завантажує теку allure-results тестового проєкту (з Allure.Reqnroll — наприкінці запуску, коли секрети
+    приховано). README показує команду, а workflow GitHub Actions
     завантажує allurectl (перевіряючи його SHA-256) і запускає під ним тести нічних і ручних запусків (ніколи — для
     pull request), щойно з'явиться секрет ALLURE_TOKEN; сервер і проєкт — змінні репозиторію. Ціна: Allure TestOps
     платний за користувача (хмара або власне розгортання); allurectl безкоштовний. Коли не підходить: ви не
@@ -39,21 +41,17 @@ license:
     en: Hosted or on-premises Allure TestOps by Qameta Software; the project only runs the allurectl client.
     uk: Allure TestOps від Qameta Software, хмарний або власного розгортання; проєкт лише запускає клієнт allurectl.
 constraints:
-  - type: conflictsWith
-    options: [xunit-v3, mstest]
+  - type: requiresAnyOf
+    options: [allure, allure-reqnroll]
     reason:
       en: >-
-        Allure TestOps needs the results of Allure.NUnit, which works with NUnit only (Allure has no stable release for
-        xUnit v3, only previews, and no MSTest integration); choose NUnit.
+        Allure TestOps reads Allure results; on the Reports step select Allure Report (Allure.NUnit) for classic tests on
+        NUnit, or Allure Report (Allure.Reqnroll) for Reqnroll on any runner. Classic tests on xUnit v3 and MSTest have no
+        stable Allure adapter.
       uk: >-
-        Allure TestOps потребує результатів Allure.NUnit, який працює лише з NUnit (для xUnit v3 в Allure немає
-        стабільного релізу, лише preview, а інтеграції з MSTest немає); оберіть NUnit.
-    fixStep: runner
-  - type: requiresAnyOf
-    options: [allure]
-    reason:
-      en: Allure TestOps reads Allure results; select Allure Report (Allure.NUnit) on the Reports step.
-      uk: Allure TestOps читає результати Allure; оберіть Allure Report (Allure.NUnit) на кроці «Звіти».
+        Allure TestOps читає результати Allure; на кроці «Звіти» оберіть Allure Report (Allure.NUnit) для класичних тестів
+        на NUnit або Allure Report (Allure.Reqnroll) для Reqnroll на будь-якому раннері. Для класичних тестів на xUnit v3 і
+        MSTest стабільного адаптера Allure немає.
     fixStep: reports
 depth: wired
 module: root

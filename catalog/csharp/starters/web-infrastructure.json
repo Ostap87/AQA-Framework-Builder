@@ -1,0 +1,72 @@
+{
+  "id": "web-infrastructure",
+  "order": 10,
+  "title": {
+    "en": "Web with containers and infrastructure",
+    "uk": "Веб із контейнерами та інфраструктурою"
+  },
+  "summary": {
+    "en": "Playwright and RestSharp on NUnit with Allure: web tests in Chromium and Firefox and an API client, plus a Dockerfile and compose.yaml, a Playwright server in Docker and a Keycloak token client. The smoke run needs no Docker; the tests of the Docker category start the Playwright server and Keycloak in containers and check each: a remote browser opens a page, Keycloak issues tokens. A secret store is one more choice in the Infrastructure step.",
+    "uk": "Playwright і RestSharp на NUnit з Allure: веб-тести в Chromium і Firefox та API-клієнт, а також Dockerfile і compose.yaml, сервер Playwright у Docker і клієнт токенів Keycloak. Smoke-прогін не потребує Docker; тести категорії Docker запускають у контейнерах сервер Playwright і Keycloak та перевіряють кожен: віддалений браузер відкриває сторінку, Keycloak видає токени. Сховище секретів можна додати на кроці «Інфраструктура»."
+  },
+  "harnessCombo": "cs-starter-web-infrastructure-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "keycloak"
+    ],
+    "learning": []
+  }
+}

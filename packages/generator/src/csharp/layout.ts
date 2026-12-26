@@ -8,20 +8,26 @@
  * - `single`: one test project `tests/<Name>.Tests/` holds everything.
  * - `multi`: the framework code (settings, pages, steps, API clients, data, the demo application, logging) is the class
  *   library `src/<Name>.Framework/` (with the protocol clients and the `.proto` files of plan 10c and the database code
- *   of plan 10d); the tests are split into `tests/<Name>.Web.Tests/` (browser and end-to-end tests, with web tests) and
+ *   of plan 10d); the tests are split into `tests/<Name>.Web.Tests/` (browser and end-to-end tests, with web tests),
  *   `tests/<Name>.Api.Tests/` (API tests, with an API client, the service-level protocol tests, with a protocol that is
- *   not a browser one, and the database tests, with a database: R-C251), or one `tests/<Name>.Tests/` without any of
- *   them. Each test project references the framework. The templates still write every file under `{{tests}}`;
- *   {@link csRouteOf} moves it to its project.
+ *   not a browser one, and the database tests, with a database: R-C251) and `tests/<Name>.Mobile.Tests/` (the mobile
+ *   tests, with the mobile step; plan 10g), or one `tests/<Name>.Tests/` without any of them. With Reqnroll the features,
+ *   step definitions, hooks and the remaining test classes are one `tests/<Name>.Tests/` (plan 10g). Each test project references the framework. The
+ *   templates still write every file under `{{tests}}`; {@link csRouteOf} moves it to its project.
  */
 import type { ResolvedProject } from '@fb/engine';
 import { CS_DB_RESERVED_NAMES } from './db-names.ts';
 import { CS_RESERVED_NAMES_10F } from './reserved-names-10f.ts';
+import { CS_RESERVED_NAMES_10G } from './reserved-names-10g.ts';
+import { CS_RESERVED_NAMES_V3 } from './reserved-names-v3.ts';
 
 /** A project of the solution: the framework library or a test project. */
 export interface CsProject {
-  /** `framework`; `web` and `api` (multi); `tests` (the one test project of single, or multi without web and API). */
-  role: 'framework' | 'tests' | 'web' | 'api';
+  /**
+   * `framework`; `web`, `api` and `mobile` (multi without Reqnroll); `tests` (the one test project of single, of multi
+   * with Reqnroll, or of multi without web, API and mobile tests).
+   */
+  role: 'framework' | 'tests' | 'web' | 'api' | 'mobile';
   name: string;
   dir: string;
   csproj: string;
@@ -155,6 +161,8 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'WebUtility', 'WireMock', 'WireMockServer', 'Workers', 'XAttribute', 'XDocument', 'XElement', 'XmlConvert',
   'XNamespace', 'Xunit', 'Xunit3', 'YamlDotNet', 'YamlTestData',
   ...CS_RESERVED_NAMES_10F,
+  ...CS_RESERVED_NAMES_10G,
+  ...CS_RESERVED_NAMES_V3,
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */
@@ -193,12 +201,17 @@ const serviceProtocolChosen = (resolved: ResolvedProject): boolean =>
 export function csLayoutOf(resolved: ResolvedProject): CsLayout {
   const name = csNameOf(resolved.project.artifactId, stepChosen(resolved, 'db') ? CS_DB_RESERVED_NAMES : undefined);
   const multi = resolved.structure === 'multi';
+  // Reqnroll keeps every feature and its step definitions in one test project (the bindings of one assembly).
+  const reqnroll = resolved.options.some(({ option }) => option.id === 'reqnroll');
   const projects: CsProject[] = [];
   if (multi) {
     projects.push(project('framework', `${name}.Framework`, 'src'));
-    if (stepChosen(resolved, 'web')) projects.push(project('web', `${name}.Web.Tests`, 'tests'));
-    if (stepChosen(resolved, 'api') || serviceProtocolChosen(resolved) || stepChosen(resolved, 'db')) {
-      projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+    if (!reqnroll) {
+      if (stepChosen(resolved, 'web')) projects.push(project('web', `${name}.Web.Tests`, 'tests'));
+      if (stepChosen(resolved, 'api') || serviceProtocolChosen(resolved) || stepChosen(resolved, 'db')) {
+        projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+      }
+      if (stepChosen(resolved, 'mobile')) projects.push(project('mobile', `${name}.Mobile.Tests`, 'tests'));
     }
   }
   if (projects.length <= 1) projects.push(project('tests', `${name}.Tests`, 'tests'));
@@ -227,8 +240,9 @@ const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'ReportPo
 /**
  * The project folders a file of the test project templates (`rel`: its path under `{{tests}}`) goes to: always the test
  * project with `single`; with `multi` the web tests get the browser and end-to-end tests and their base test, the API
- * tests the API, protocol and database tests and the API base test, the main test project the other tests, every test project its own run
- * settings and hooks, and the framework library everything else.
+ * tests the API, protocol and database tests and the API base test, the mobile tests the mobile tests, the main test
+ * project the other tests and the Reqnroll features, bindings and settings, every test project its own run settings and
+ * hooks, and the framework library everything else.
  */
 export function csRouteOf(layout: CsLayout, rel: string): string[] {
   if (!layout.multi) return [layout.testsDir];
@@ -237,6 +251,22 @@ export function csRouteOf(layout: CsLayout, rel: string): string[] {
   if (PER_TEST_PROJECT.has(rel)) return tests.map((p) => p.dir);
   if (/^Tests\/(Web|E2e)\//.test(rel) || rel === 'Support/BaseTest.cs' || rel === 'Support/ResultFiles.cs') return [dirOf('web')];
   if (/^Tests\/(Api|Protocols|Db)\//.test(rel) || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
-  if (rel.startsWith('Tests/')) return [layout.testsDir];
+  if (rel.startsWith('Tests/Mobile/')) return [dirOf('mobile')];
+  if (rel.startsWith('Tests/') || REQNROLL_TESTS.test(rel)) return [layout.testsDir];
   return [layout.frameworkDir];
 }
+
+/** The files of Reqnroll that belong to its test project: the features, their bindings and its configuration. */
+const REQNROLL_TESTS = /^(Features|StepDefinitions|Hooks)\/|^reqnroll\.json$/;
+
+/**
+ * The files of the test project templates that Reqnroll replaces (plan 10g, R-C209): the hooks around the run (its
+ * `[BeforeTestRun]` hooks instead), the base classes of the browser and Playwright API tests (its scenario hooks instead)
+ * with every test class that derives from them, the classes whose checks its features make (the settings and the users
+ * API) and the mobile tests. The other test classes (databases, protocols, infrastructure, utilities, ...) stay: the
+ * runner runs them next to the scenarios.
+ */
+const REQNROLL_REPLACES =
+  /^(Tests\/(Web|E2e|Mobile)\/.+|Tests\/ConfigTests\.cs|Tests\/Api\/(Playwright)?UsersApiTests\.cs|Tests\/Nonfunctional\/(Accessibility|Visual)Tests\.cs|Support\/(BaseTest|ApiBaseTest|TestRunHooks)\.cs)$/;
+
+export const csReqnrollReplaces = (rel: string): boolean => REQNROLL_REPLACES.test(rel);

@@ -13,6 +13,8 @@ import { changelogCommand } from './changelog/command.ts';
 import { freshnessCommand } from './freshness/command.ts';
 import type { MavenClient, PomClient } from './freshness/maven.ts';
 import type { NpmClient, NpmDownloadsClient, NpmManifestClient } from './freshness/npm.ts';
+import type { ImageTagsClient } from './freshness/dotnet-ci.ts';
+import type { NugetClient, NugetDownloadsClient } from './freshness/nuget.ts';
 import type { PypiClient, PypiDownloadsClient, PypiStatusClient } from './freshness/pypi.ts';
 import type { EndoflifeClient } from './freshness/python-ci.ts';
 import { metricsCommand } from './metrics/command.ts';
@@ -167,7 +169,7 @@ async function generateCommand(argv: string[], io: Io, root: string): Promise<nu
   return EXIT_OK;
 }
 
-/** Test seams: fake registries (Maven Central, npm, PyPI), a fake GitHub and a fixed clock for `fb freshness`, `fb metrics` and `fb status`. */
+/** Test seams: fake registries (Maven Central, npm, PyPI, NuGet), a fake GitHub and a fixed clock for `fb freshness`, `fb metrics` and `fb status`. */
 export interface RunDeps {
   mavenClient?: MavenClient;
   pomClient?: PomClient;
@@ -176,7 +178,11 @@ export interface RunDeps {
   npmClient?: NpmClient & NpmManifestClient & NpmDownloadsClient;
   /** PyPI and pypistats.org (plan 9i, N3; tests). */
   pypiClient?: PypiClient & PypiStatusClient & PypiDownloadsClient;
-  /** endoflife.date (the Python minors in `fb freshness` of a Python catalog; tests). */
+  /** nuget.org (plan 10i; tests). */
+  nugetClient?: NugetClient & NugetDownloadsClient;
+  /** The Microsoft container registry (the images in `fb freshness` of a C# catalog; tests). */
+  imageTagsClient?: ImageTagsClient;
+  /** endoflife.date (the Python minors or .NET versions in `fb freshness` of a Python or C# catalog; tests). */
   endoflifeClient?: EndoflifeClient;
   env?: Record<string, string | undefined>;
   now?: () => Date;
@@ -211,6 +217,8 @@ export async function run(
         ...(deps.mavenClient === undefined ? {} : { client: deps.mavenClient }),
         ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
         ...(deps.pypiClient === undefined ? {} : { pypi: deps.pypiClient }),
+        ...(deps.nugetClient === undefined ? {} : { nuget: deps.nugetClient }),
+        ...(deps.imageTagsClient === undefined ? {} : { imageTags: deps.imageTagsClient }),
         ...(deps.githubClient === undefined ? {} : { github: deps.githubClient }),
         ...(deps.endoflifeClient === undefined ? {} : { endoflife: deps.endoflifeClient }),
         ...(deps.env === undefined ? {} : { env: deps.env }),
@@ -224,6 +232,7 @@ export async function run(
       return await metricsCommand(rest, {
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
         ...(deps.githubClient === undefined ? {} : { client: deps.githubClient }),
+        ...(deps.nugetClient === undefined ? {} : { nuget: deps.nugetClient }),
         ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
         ...(deps.pypiClient === undefined ? {} : { pypi: deps.pypiClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),
@@ -237,6 +246,7 @@ export async function run(
         ...(deps.githubClient === undefined ? {} : { github: deps.githubClient }),
         ...(deps.mavenClient === undefined ? {} : { maven: deps.mavenClient }),
         ...(deps.pomClient === undefined ? {} : { pom: deps.pomClient }),
+        ...(deps.nugetClient === undefined ? {} : { nuget: deps.nugetClient }),
         ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
         ...(deps.pypiClient === undefined ? {} : { pypi: deps.pypiClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),

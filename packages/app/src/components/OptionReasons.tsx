@@ -24,13 +24,15 @@ export interface OptionReasonsProps {
   /** The option's name, for the replacement button. */
   name?: string;
   stepFix?: StepFix | undefined;
+  /** Set for a chosen option the user can deselect: the "Remove" action (R-C189). */
+  onRemove?: (() => void) | undefined;
 }
 
 /**
  * Why an option is not available: each reason with a button to the step that fixes it and the alternatives. Reasons of
  * the shown step get one replacement button, or buttons that lead to the options in question.
  */
-export function OptionReasons({ id, reasons, onGoToStep, stepTitle, optionName, name = '', stepFix }: OptionReasonsProps) {
+export function OptionReasons({ id, reasons, onGoToStep, stepTitle, optionName, name = '', stepFix, onRemove }: OptionReasonsProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const fixedHere = stepFix !== undefined && (stepFix.replace !== null || stepFix.show.length > 0);
@@ -68,6 +70,11 @@ export function OptionReasons({ id, reasons, onGoToStep, stepTitle, optionName, 
             ))
           )}
         </div>
+      )}
+      {onRemove !== undefined && (
+        <button type="button" className="link-button" onClick={onRemove}>
+          {t('option.remove', { option: name })}
+        </button>
       )}
     </div>
   );

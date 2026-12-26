@@ -2,7 +2,7 @@ import { DENIED_NUGET_DB_PACKAGES } from './nuget-db.ts';
 
 /**
  * The NuGet packages a C# catalog never offers (plan 10a, licence policy §2.2), by exact id (NuGet ids are
- * case-insensitive), with the reason. `harness/nuget-licence-audit.mjs` denies the same ids in the resolved graph.
+ * case-insensitive), with the reason. `packages/cli/src/nuget-licence.ts` (the harness audit, `fb freshness`) denies the same ids in the resolved graph.
  */
 export const DENIED_NUGET_PACKAGES: Readonly<Record<string, string>> = {
   'FluentAssertions': 'Xceed Community License, non-commercial use only (use AwesomeAssertions or Shouldly)',

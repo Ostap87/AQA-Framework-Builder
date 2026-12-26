@@ -69,7 +69,9 @@ jobs:
           - browser: {{id}}
 {{#if @root.cs.playwrightWeb}}
             install: {{install}}
+{{#unless @root.cs.reqnroll}}
             settings: '{{runSettings}}'
+{{/unless}}
 {{/if}}
 {{/each}}
 {{/if}}
@@ -81,6 +83,9 @@ jobs:
       TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
 {{#if cs.selenium}}
       # The browser of DriverFactory: the runner image has it and its driver, Selenium Manager finds both.
+      BROWSER: {{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.id}}{{/if}}
+{{else if cs.browserEnv}}
+      # The browser of the Reqnroll hooks (Hooks/PlaywrightHost.cs).
       BROWSER: {{#if cs.browsers.matrix}}$\{{ matrix.browser }}{{else}}{{cs.browsers.first.id}}{{/if}}
 {{/if}}
 {{#if has.playwright}}
@@ -233,11 +238,11 @@ jobs:
           if [ "$SUITE" = full ]; then set --{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}}; else set -- --filter {{cs.attrs.smokeFilter}}; fi
           # A test that hangs for 5 minutes fails with its name (and no dump, which could hold secrets) instead of blocking the job.
 {{#if has.allureTestops}}
-          set -- dotnet test --no-build --blame-hang-timeout 5m --blame-hang-dump-type none "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}} -- $\{{ matrix.settings }}{{/if}}{{/if}}
+          set -- dotnet test --no-build --blame-hang-timeout 5m --blame-hang-dump-type none "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}}{{#unless cs.reqnroll}} -- $\{{ matrix.settings }}{{/unless}}{{/if}}{{/if}}
           # With the token, allurectl watch runs the tests and streams the Allure results to Allure TestOps.
           if [ -n "$ALLURE_TOKEN" ]; then allurectl watch {{#each cs.allureDirs}}--results {{this}} {{/each}}-- "$@"; else "$@"; fi
 {{else}}
-          dotnet test --no-build --blame-hang-timeout 5m --blame-hang-dump-type none "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}} -- $\{{ matrix.settings }}{{/if}}{{/if}}
+          dotnet test --no-build --blame-hang-timeout 5m --blame-hang-dump-type none "$@"{{#if cs.browsers.matrix}}{{#if cs.playwrightWeb}}{{#unless cs.reqnroll}} -- $\{{ matrix.settings }}{{/unless}}{{/if}}{{/if}}
 {{/if}}
 
       # The counts of the JUnit reports and the names of up to 30 failed tests go to the summary page of the run (a

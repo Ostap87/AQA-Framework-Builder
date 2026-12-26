@@ -6,12 +6,12 @@
 
 ## 1. Що у вас є
 
-Фреймворк автоматизації тестування на .NET {{runtimeVersion}} з {{cs.runnerTitle}}{{#if cs.playwrightWeb}} і Playwright для .NET{{/if}}{{#if cs.selenium}} і Selenium WebDriver{{/if}}: одне рішення (`{{cs.solution}}`) з
+Фреймворк автоматизації тестування на .NET {{runtimeVersion}} з {{cs.runnerTitle}}{{#if cs.playwrightWeb}} і Playwright для .NET{{/if}}{{#if cs.atata}} і Atata (на основі Selenium WebDriver){{else if cs.selenium}} і Selenium WebDriver{{/if}}{{#if cs.mobile}} і Appium{{/if}}{{#if cs.reqnroll}}; сценарії написані мовою Gherkin і їх виконує Reqnroll{{/if}}: одне рішення (`{{cs.solution}}`) з
 {{#if cs.multi}}
 бібліотекою фреймворку (`{{cs.frameworkDir}}`, код, спільний для всіх тестів) і тестовими проєктами {{#each cs.testProjects}}`{{dir}}`{{#unless @last}}, {{/unless}}{{/each}},
-які її використовують. {{cs.runnerTitle}} знаходить тестові класи й запускає їх; `dotnet test` запускає всі тестові проєкти.
+які її використовують. {{#if cs.reqnroll}}Reqnroll перетворює кожен сценарій на тест {{cs.runnerTitle}}{{else}}{{cs.runnerTitle}} знаходить тестові класи й запускає їх{{/if}}; `dotnet test` запускає всі тестові проєкти.
 {{else}}
-одним тестовим проєктом (`{{cs.testsDir}}`). {{cs.runnerTitle}} знаходить тестові класи й запускає їх; потрібна лише команда `dotnet test`.
+одним тестовим проєктом (`{{cs.testsDir}}`). {{#if cs.reqnroll}}Reqnroll перетворює кожен сценарій на тест {{cs.runnerTitle}}{{else}}{{cs.runnerTitle}} знаходить тестові класи й запускає їх{{/if}}; потрібна лише команда `dotnet test`.
 {{/if}}
 {{#if project.includeExamples}}
 {{#if cs.demoSut}}
@@ -48,19 +48,32 @@
   `Config/TestSettings.cs`.
 {{#if cs.testRun}}
 {{#if cs.multi}}
-- `{{cs.frameworkDir}}/Support/`: спільне для всіх тестів (базова URL-адреса{{#if cs.selenium}}, драйвер браузера{{/if}}); `Support/` кожного
-  тестового проєкту містить його хуки прогону{{#if has.web}} і базовий клас його тестів{{/if}}.
+- `{{cs.frameworkDir}}/Support/`: спільне для всіх тестів (базова URL-адреса{{#if cs.selenium}}, драйвер браузера{{/if}}){{#unless cs.reqnroll}}; `Support/` кожного
+  тестового проєкту містить його хуки прогону{{#if has.web}} і базовий клас його тестів{{/if}}{{/unless}}.
 {{else}}
-- `{{cs.testsDir}}/Support/`: спільне для всіх тестів (базова URL-адреса{{#if has.web}}, базовий клас браузерних тестів{{/if}}{{#if cs.selenium}}, драйвер браузера{{/if}}).
+- `{{cs.testsDir}}/Support/`: спільне для всіх тестів (базова URL-адреса{{#unless cs.reqnroll}}{{#if has.web}}, базовий клас браузерних тестів{{/if}}{{/unless}}{{#if cs.selenium}}, драйвер браузера{{/if}}).
 {{/if}}
 {{/if}}
 {{#if has.web}}
+{{#if cs.atata}}
+- `{{cs.frameworkDir}}/Pages/`: page objects, один клас на сторінку з її контролами, які Atata знаходить і чекає.
+{{else}}
 - `{{cs.frameworkDir}}/Pages/`: page objects, один клас на сторінку з її локаторами й діями.
+{{/if}}
 {{/if}}
 {{#if has.api}}
 - `{{cs.frameworkDir}}/Api/`: API-клієнти, один метод на ендпоінт.
 {{/if}}
-{{#if cs.multi}}
+{{#if cs.mobile}}
+- `{{cs.frameworkDir}}/Mobile/`: драйвер Appium для мобільних тестів і екрани застосунку (screen objects).
+{{/if}}
+{{#if cs.reqnroll}}
+- `{{cs.testsDir}}/Features/`: сценарії мовою Gherkin (файли `.feature`); `StepDefinitions/`: методи C# за їхніми
+  кроками; `Hooks/`: те, що виконується навколо прогону й кожного сценарію (браузер, API-клієнт).
+{{#if project.includeExamples}}
+- `{{cs.testsDir}}/Tests/`: тестові класи {{cs.runnerTitle}} для частин без сценаріїв (тестові дані, помічники).
+{{/if}}
+{{else if cs.multi}}
 - `Tests/` кожного тестового проєкту: тестові класи.
 {{else}}
 - `{{cs.testsDir}}/Tests/`: тестові класи.
@@ -86,6 +99,59 @@
 
 Спершу спробуйте виконати кожну вправу самостійно; розв'язок — у згорнутому блоці під нею. Перший рядок кожного
 розв'язку — коментар із файлом, який треба створити.
+{{#if cs.reqnroll}}
+
+### Вправа: перший сценарій
+
+Сценарій описує поведінку звичайною мовою (Gherkin); кожен його рядок — крок, який виконує метод класу з `[Binding]`.
+Напишіть feature з одним сценарієм, який читає назву середовища з налаштувань і перевіряє, що вона не порожня, і
+визначення двох його кроків.
+
+<details>
+<summary>Розв'язок</summary>
+
+```gherkin
+# File: {{cs.testsDir}}/Features/MyFirst.feature
+Feature: My first feature
+  The settings of the run have an environment name.
+
+  Scenario: The environment has a name
+    When I read the environment name
+    Then the environment name is not empty
+```
+
+```csharp
+// File: {{cs.testsDir}}/StepDefinitions/MyFirstStepDefinitions.cs
+using {{cs.name}}.Config;
+using Reqnroll;
+
+namespace {{cs.name}}.StepDefinitions;
+
+[Binding]
+public sealed class MyFirstStepDefinitions
+{
+    private string? environmentName;
+
+    [When("I read the environment name")]
+    public void WhenIReadTheEnvironmentName() => environmentName = TestSettings.Current.EnvironmentName;
+
+    [Then("the environment name is not empty")]
+    public void ThenTheEnvironmentNameIsNotEmpty() =>
+{{#if cs.xunit}}
+        Assert.False(string.IsNullOrEmpty(environmentName));
+{{else if cs.mstest}}
+        Assert.IsFalse(string.IsNullOrEmpty(environmentName));
+{{else}}
+        Assert.That(environmentName, Is.Not.Empty);
+{{/if}}
+}
+```
+
+Під час збирання Reqnroll генерує з feature тестовий клас {{cs.runnerTitle}}; запустіть лише його:
+`dotnet test --filter "FullyQualifiedName~MyFirstFeature"`.
+
+</details>
+{{else}}
 
 ### Вправа: перший тест
 
@@ -132,7 +198,19 @@ public sealed class MyFirstTests
 
 ```csharp
 // File: {{cs.frameworkDir}}/Pages/StartPage.cs
-{{#if cs.selenium}}
+{{#if cs.atata}}
+using Atata;
+using _ = {{cs.name}}.Pages.StartPage;
+
+namespace {{cs.name}}.Pages;
+
+[Url("/")]
+public sealed class StartPage : Page<_>
+{
+    [FindFirst]
+    public H1<_> Heading { get; private set; } = null!;
+}
+{{else if cs.selenium}}
 using OpenQA.Selenium;
 
 namespace {{cs.name}}.Pages;
@@ -170,7 +248,19 @@ namespace {{cs.name}}.Tests.Web;
 public sealed class MyFirstWebTests : BaseTest
 {
     {{{cs.attrs.test}}}
-{{#if cs.selenium}}
+{{#if cs.atata}}
+    public void StartPageHasAHeading()
+    {
+        var start = Session.Go.To<StartPage>();
+{{#if cs.xunit}}
+        Assert.Equal("Demo SUT", start.Heading.Value);
+{{else if cs.mstest}}
+        Assert.AreEqual("Demo SUT", start.Heading.Value);
+{{else}}
+        Assert.That(start.Heading.Value, Is.EqualTo("Demo SUT"));
+{{/if}}
+    }
+{{else if cs.selenium}}
     public void StartPageHasAHeading()
     {
         var start = new StartPage(Driver);
@@ -240,10 +330,11 @@ public sealed class HealthTests
 
 </details>
 {{/if}}
+{{/if}}
 
 ## 6. Звіти
 
-`dotnet test` записує звіти TRX і JUnit XML у `{{cs.testsDir}}/TestResults/`{{#if cs.multi}} (і в `TestResults/` кожного іншого тестового проєкту){{/if}}; їх читають IDE і CI.{{#if has.allure}} Результати Allure
+`dotnet test` записує звіти TRX і JUnit XML у `{{cs.testsDir}}/TestResults/`{{#if cs.multi}} (і в `TestResults/` кожного іншого тестового проєкту){{/if}}; їх читають IDE і CI.{{#if (or has.allure has.allureReqnroll)}} Результати Allure
 лягають у `allure-results/` поруч зі збіркою тестів; `allure serve` показує їх як сайт.{{/if}}{{#if cs.playwrightWeb}} Браузерний тест, що впав, зберігає
 трейс Playwright: відкрийте його командою `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip` і перегляньте кожен крок.{{/if}}{{#if cs.selenium}} Браузерний тест, що впав,
 зберігає знімок екрана і код сторінки в `screenshots/` вихідної теки тестів, щоб було видно, що показував браузер.{{/if}}
@@ -288,3 +379,6 @@ Pipelines» проєкту, щоб побачити прогони й заван
 - {{#if cs.demoSut}}Замініть демозастосунок своїм{{else}}Спрямуйте тести на свій застосунок{{/if}}: задайте `BaseUrl` в `appsettings.<ENV>.json` (або `TEST_BASEURL`).
 {{/if}}
 - Пишіть один тест на одну історію користувача; {{#if has.web}}локатори тримайте в page objects, а перевірки — в тестах{{else}}підготовку тримайте в допоміжних класах, а перевірки — в тестах{{/if}}.
+{{#if cs.mobile}}
+- {{#if cs.reqnroll}}Напишіть мобільні сценарії з драйвером і екранами `Mobile/` і запустіть їх{{else}}Запустіть мобільні тести{{/if}} на емуляторі, пристрої{{#if cs.mobileCloud}} або в хмарі пристроїв{{/if}}: змінні перелічено в розділі «Mobile tests» `README.md`.
+{{/if}}

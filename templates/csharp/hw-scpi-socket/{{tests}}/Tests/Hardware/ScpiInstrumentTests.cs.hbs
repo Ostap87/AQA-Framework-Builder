@@ -101,5 +101,39 @@ public sealed class ScpiInstrumentTests
         await Assert.ThatAsync(Query, Throws.InstanceOf<TimeoutException>());
 {{/if}}
     }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task DisposeInterruptsACommand()
+    {
+        // It accepts the connections and never reads.
+        using var stuck = new TcpListener(IPAddress.Loopback, 0);
+        stuck.Start();
+        var port = ((IPEndPoint)stuck.LocalEndpoint).Port;
+
+        // Repeated, because it is a race: the command may be sent before the instrument is closed.
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var instrument = await ScpiInstrument.ConnectAsync("127.0.0.1", port, TimeSpan.FromSeconds(5));
+            var sending = instrument.WriteAsync(new string('A', 20_000_000));
+
+            // The second call does nothing.
+{{#if has.awesomeAssertions}}
+            FluentActions.Invoking(instrument.Dispose).Should().NotThrow();
+            FluentActions.Invoking(instrument.Dispose).Should().NotThrow();
+{{else if (or cs.xunit cs.mstest)}}
+            instrument.Dispose();
+            instrument.Dispose();
+{{else}}
+            Assert.That(instrument.Dispose, Throws.Nothing);
+            Assert.That(instrument.Dispose, Throws.Nothing);
+{{/if}}
+
+            // The command itself may fail: the connection is gone.
+            await sending.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
 }
 {{/if}}

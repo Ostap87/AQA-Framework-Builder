@@ -92,6 +92,7 @@ export function StepView(props: StepViewProps) {
         recommendation={recommendation?.(option.id)}
         popularity={popular.get(option.id)}
         stepFix={state.state === 'disabled' && state.reasons.some((r) => r.fixStep === step.id) ? stepFix?.(option.id) : undefined}
+        onRemove={single && step.required ? undefined : () => onToggle(option.id)}
       />
     );
   };
