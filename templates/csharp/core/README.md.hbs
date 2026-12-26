@@ -677,8 +677,8 @@ once the test has it: one from a settings file or a secret store, or one written
 characters in a table column stays, and so do the words after the first of an unquoted `password=two words` outside a
 connection string, and nested JSON values (`{"tokens": ["..."]}`) and the content of images, videos,
 archives and PDF files. Give a two-column table of names and values a header row
-(`field | value`): without one, a password on top that has only letters, spaces, `_` and `-` looks like a column name and is
-hidden in that table only. Keep `allure-raw` as the folder of the adapter: a run that is killed
+(`field | value`): without one, a password on top that has only letters, spaces, `_` and `-` looks like a column name: it is
+hidden in that table only, and the cells below it become `***` in the whole report. Keep `allure-raw` as the folder of the adapter: a run that is killed
 leaves it unmasked in the build output and publishes nothing, so do not share it, and Allure TestOps gets no result of that run.{{#if has.web}} A failed browser scenario attaches its screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}}; no text rule masks {{#if cs.selenium}}the
 screenshot{{else}}them. With `ALLURE_TOKEN` set (the results go to Allure TestOps) the trace, which records the values typed into the page, is left out unless
 `SEND_PLAYWRIGHT_TRACES=true`; a separate `allurectl upload` after a run without the token sends it{{/if}}.{{/if}}
