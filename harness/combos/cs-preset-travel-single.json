@@ -1,0 +1,89 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Preset Travel Single",
+    "artifactId": "cs-preset-travel-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cspresettravelsingle",
+    "version": "0.1.0",
+    "description": "The Travel / Hospitality domain preset applied to the default C# selection in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "preset": "travel",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp",
+      "pact"
+    ],
+    "protocols": [
+      "soap"
+    ],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "dotnetenv",
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "mailpit",
+      "pdfpig",
+      "polly"
+    ],
+    "tms": [],
+    "nonfunctional": [
+      "k6",
+      "axe-playwright"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dependabot",
+      "dotnet-format",
+      "gitleaks"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

@@ -12,7 +12,7 @@ interface BadgeSpec {
   note?: string;
 }
 
-const POPULAR: Record<Popularity['measure'], UiKey> = { npm: 'badge.popularNpm', pypi: 'badge.popularPypi', stars: 'badge.popularStars' };
+const POPULAR: Record<Popularity['measure'], UiKey> = { npm: 'badge.popularNpm', pypi: 'badge.popularPypi', nuget: 'badge.popularNuget', stars: 'badge.popularStars' };
 
 const DEFAULT_BADGE: BadgeSpec = { kind: 'default', icon: '⭐', key: 'badge.default' };
 
@@ -49,7 +49,7 @@ export function Badges({
       kind: 'popular',
       icon: '📈',
       key: POPULAR[popularity.measure],
-      note: t(popularity.measure === 'stars' ? 'badge.popularStarsNote' : 'badge.popularDownloadsNote', {
+      note: t(popularity.measure === 'stars' ? 'badge.popularStarsNote' : popularity.measure === 'nuget' ? 'badge.popularTotalDownloadsNote' : 'badge.popularDownloadsNote', {
         count: popularity.count.toLocaleString(lang),
         compared: popularity.compared,
         date: popularity.collectedAt,

@@ -2,6 +2,7 @@ name: Catalog PR check
 
 # Plan 5c (C3): validates the catalog of a pull request with file and line annotations, compares it with the target
 # branch (freshness of new and re-versioned options) and writes a summary for the reviewer. No secrets: forks work.
+# Plan 10i (R-C23): audits the licences of the C# packages the pull request adds or re-versions.
 on:
   pull_request:
     paths:
@@ -9,6 +10,8 @@ on:
       - harness/combos/**
       - packages/engine/**
       - packages/cli/**
+      - harness/nuget-catalog-audit.mjs
+      - harness/nuget-licence-audit.mjs
       - .github/workflows/catalog-pr.yml
 
 permissions:
@@ -47,7 +50,26 @@ jobs:
             git archive "origin/$BASE_REF" catalog | tar -x -C "$RUNNER_TEMP/base"
           fi
 
+      # Plan 10i (R-C23): the resolved graph of every new C# package passes the licence rules of the harness. Only a
+      # `dotnet restore` of empty projects runs, from nuget.org, so no code of a package runs. Without a new package both
+      # .NET steps are skipped.
+      - name: Find the new C# packages
+        id: nuget
+        run: node harness/nuget-catalog-audit.mjs --base "$RUNNER_TEMP/base/catalog/csharp" --count
+      - name: Set up the .NET SDK
+        if: steps.nuget.outputs.packages != '0'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Audit the licences of the new C# packages
+        if: steps.nuget.outputs.packages != '0'
+        run: node harness/nuget-catalog-audit.mjs --base "$RUNNER_TEMP/base/catalog/csharp" --out "$RUNNER_TEMP/nuget-audit"
+
+      # Also after a failed audit: the reviewer gets both verdicts.
       - name: Validate every catalog
+        if: ${{ !cancelled() }}
         run: |
           status=0
           for json in catalog/*/catalog.json; do

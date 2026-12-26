@@ -14,6 +14,7 @@ learn:
     докладніший звіт.
 select: multi
 required: false
+simple: true
 defaults:
   - id: trx-junit
     title:

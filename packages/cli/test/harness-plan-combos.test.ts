@@ -118,6 +118,7 @@ describe('plan-combos: the class of a changed path (Z3-10)', () => {
     expect(outside).toEqual(
       expect.arrayContaining([
         'packages/cli/src/fs-catalog.ts',
+        'packages/cli/src/nuget-licence.ts',
         'packages/engine/src/nuget.ts',
         'packages/engine/src/versions.ts',
         'packages/generator/src/commands.ts',

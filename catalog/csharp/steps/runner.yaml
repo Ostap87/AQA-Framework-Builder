@@ -38,3 +38,4 @@ textsWith:
         TRX і JUnit XML.
 select: single
 required: true
+simple: true

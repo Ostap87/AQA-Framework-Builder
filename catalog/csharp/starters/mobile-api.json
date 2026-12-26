@@ -1,0 +1,63 @@
+{
+  "id": "mobile-api",
+  "order": 6,
+  "title": {
+    "en": "Mobile + API",
+    "uk": "Мобільні + API"
+  },
+  "summary": {
+    "en": "Appium (Android, UiAutomator2) with RestSharp on NUnit. The smoke tests need no device; the device test runs with RUN_MOBILE=1 against your Appium server.",
+    "uk": "Appium (Android, UiAutomator2) із RestSharp на NUnit. Smoke-тестам пристрій не потрібен; тест на пристрої запускається з RUN_MOBILE=1 на вашому сервері Appium."
+  },
+  "harnessCombo": "cs-starter-mobile-api-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [
+      "appium-android"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

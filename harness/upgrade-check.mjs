@@ -25,6 +25,14 @@
 // poetry env use + poetry sync; pip venv + pip install --group dev) and runs `pytest -m smoke` with ENV=dev, PW_CHANNEL
 // and an empty PLAYWRIGHT_BROWSERS_PATH. py-conflict also writes the lockfile first and asserts that the dry run and the
 // real run leave it as it was. Needs uv (HARNESS_UV or PATH) and a uv-managed Python of the build option.
+// Plan 10i: the cs-* cases do the same for C# projects (C# catalog 2026.12.2 of 0cc2b156 -> the current one). The team of
+// the case has NuGet lock files (`dotnet restore --use-lock-file` right after the generation; the generator writes none)
+// and a package of its own in Directory.Packages.props and a test project, used by its own C# file; the changed config
+// value is EnvironmentName of appsettings.json (appsettings.dev.json overrides it), the deleted generated file is the pull request template. fb upgrade must
+// keep the package, leave every packages.lock.json as it was and, when the report has a lockfile note (always with
+// --add), name them and the refresh command there; with --add a restore in locked mode must fail before that command and
+// pass after it. Then `dotnet build -warnaserror` and the smoke tests as run-harness.mjs (PW_CHANNEL, an empty
+// PLAYWRIGHT_BROWSERS_PATH). Needs a .NET SDK 10.0.x (HARNESS_DOTNET or PATH).
 // Usage: node harness/upgrade-check.mjs [case ...]
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
@@ -33,6 +41,10 @@ import { gradleArgs } from '../packages/generator/src/commands.ts';
 import { generateAtCommit } from '../packages/cli/src/upgrade/git-source.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
 import { pickVariant } from '../packages/engine/src/versions.ts';
+import {
+  csharpExecutedTests, csharpSmokeFilter, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  junitReportsIn,
+} from './csharp-combo.mjs';
 import { defaultBrowserChannel, nodeHomeVar, nodeMajorOf } from './node-combo.mjs';
 import {
   catalogPackageManager, packageManagerEnvironment, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonVersionOf,
@@ -51,6 +63,10 @@ const OWN_CONFIG = ['timeout.seconds=10', 'timeout.seconds=15'];
 // Plan 7i2: the TypeScript counterpart of OWN_CONFIG, a value of .env.dev.
 const OWN_ENV = ['BASE_URL=https://dev.example.com', 'BASE_URL=https://dev.team.example.com'];
 const TS_DELETED = '.github/pull_request_template.md';
+// Plan 10i: a value of appsettings.json, which every combo has, and the package of the team (test data: any version that exists will do).
+const OWN_SETTING = ['"EnvironmentName": ""', '"EnvironmentName": "team"'];
+const OWN_PACKAGE = { id: 'Humanizer.Core', version: '2.14.1' };
+const NUGET_REFRESH = 'dotnet restore --force-evaluate';
 
 /**
  * - from: the commit whose generator makes the project (undefined: the current code).
@@ -77,6 +93,12 @@ const CASES = {
   'py-multi': { from: 'cb73d89', combo: 'py-poetry-gitlab-renames-multi' },
   'py-add-option': { combo: 'py-poetry-gitlab-renames-multi', args: ['--add', 'faker'] },
   'py-conflict': { from: 'cb73d89', combo: 'py-defaults-single', conflict: true },
+  // Plan 10i: C# projects. 0cc2b156 (#83, a first-parent commit of main) carries C# catalog 2026.12.2.
+  // The first two name it (a branch with C# stages of its own has other commits of that version); cs-conflict searches.
+  'cs-single': { from: '0cc2b156', combo: 'cs-defaults-single', args: ['--base-ref', '0cc2b156'] },
+  'cs-multi': { from: '0cc2b156', combo: 'cs-starter-web-api-multi', args: ['--base-ref', '0cc2b156'] },
+  'cs-add-option': { combo: 'cs-xunit-api-multi', args: ['--add', 'njsonschema'] },
+  'cs-conflict': { from: '0cc2b156', combo: 'cs-defaults-single', conflict: true },
 };
 
 function javaMajor(javaBin) {
@@ -266,10 +288,89 @@ async function pythonSmoke(dir, selection, logPath) {
   }
 }
 
+/** Plan 10i: the user edits of a C# project (see the header). */
+function csUserEdits(dir, selection) {
+  const all = files(dir).filter((p) => !/(^|\/)(bin|obj)\//.test(p));
+  const project = all.find((p) => /^tests\/[^/]+\/[^/]+\.csproj$/.test(p));
+  if (!project) throw new Error('no generated test project found');
+  const addFirst = (path, element, line) => {
+    const text = read(dir, path);
+    const at = text.search(new RegExp(`^ *<${element} `, 'm'));
+    if (at < 0) throw new Error(`no ${element} in ${path}`);
+    write(dir, path, `${text.slice(0, at)}    ${line}\n${text.slice(at)}`);
+    return { path, line };
+  };
+  const ownLines = [
+    addFirst('Directory.Packages.props', 'PackageVersion', `<PackageVersion Include="${OWN_PACKAGE.id}" Version="${OWN_PACKAGE.version}" />`),
+    addFirst(project, 'PackageReference', `<PackageReference Include="${OWN_PACKAGE.id}" />`),
+  ];
+  const ownTest = `${dirname(project)}/UpgradeCheckOwn.cs`;
+  const ownTestText = 'using Humanizer;\n\nnamespace UpgradeCheck;\n\n/// <summary>Written by the user, never generated.</summary>\npublic static class UpgradeCheckOwn\n{\n    /// <summary>The owner.</summary>\n    public static string Owner() => "the_team".Humanize();\n}\n';
+  write(dir, ownTest, ownTestText);
+
+  const config = all.find((p) => p.endsWith('/appsettings.json'));
+  if (!config || !read(dir, config).includes(OWN_SETTING[0])) throw new Error(`no ${OWN_SETTING[0]} in appsettings.json`);
+  write(dir, config, read(dir, config).replace(OWN_SETTING[0], OWN_SETTING[1]));
+
+  const readme = read(dir, 'README.md');
+  const firstBreak = readme.indexOf('\n\n');
+  write(dir, 'README.md', `${readme.slice(0, firstBreak)}\n\n${OWN_PARAGRAPH}${readme.slice(firstBreak)}`);
+
+  const deleted = [TS_DELETED, '.gitlab/merge_request_templates/Default.md'].find((p) => all.includes(p));
+  if (!deleted) throw new Error('no pull or merge request template to delete');
+  rmSync(join(dir, ...deleted.split('/')));
+  return { ownTest, ownTestText, config, configValue: OWN_SETTING[1], deleted, selection, ownLines };
+}
+
+/** Plan 10i: runs dotnet in the project; returns why it failed, or undefined. */
+async function dotnet(dir, args, logPath, extraEnv = {}) {
+  const env = { ...dotnetEnvironment(process.env), ...extraEnv };
+  return dotnetExitProblem(await runLogged(dotnetExecutable(env), args, { cwd: dir, env }, logPath), `dotnet ${args.join(' ')}`);
+}
+
+async function mustDotnet(dir, args, logPath, extraEnv) {
+  const problem = await dotnet(dir, args, logPath, extraEnv);
+  if (problem) throw new Error(`${problem}, see ${logPath}`);
+}
+
+const lockFiles = (dir) => files(dir).filter((p) => p.endsWith('/packages.lock.json') && !/(^|\/)(bin|obj)\//.test(p));
+
+/** Plan 10i: writes the lock files of a team that locks its packages; returns path -> text. */
+async function nugetLocksBefore(dir, logPath) {
+  await mustDotnet(dir, ['restore', '--use-lock-file', '--disable-build-servers'], logPath);
+  const locks = new Map(lockFiles(dir).map((p) => [p, read(dir, p)]));
+  if (locks.size === 0) throw new Error('dotnet restore --use-lock-file wrote no packages.lock.json');
+  return locks;
+}
+
+/** Plan 10i: the refresh of the UPGRADE.md note, a locked restore, the build and the smoke tests of a C# project. */
+async function csharpSmoke(dir, selection, logPath, { stale }) {
+  const locked = ['restore', '--locked-mode', '--disable-build-servers'];
+  if (stale) check((await dotnet(dir, locked, logPath)) !== undefined, 'dotnet restore --locked-mode passed with lock files the note calls out of date');
+  await mustDotnet(dir, NUGET_REFRESH.split(' ').slice(1), logPath);
+  await mustDotnet(dir, locked, logPath);
+  await mustDotnet(dir, dotnetBuildArgs(), logPath);
+  const name = relative(OUT_DIR, dir);
+  const browsersDir = join(OUT_DIR, `${name}.browsers`);
+  const resultsDir = join(OUT_DIR, `${name}.smoke`);
+  for (const path of [browsersDir, resultsDir]) rmSync(path, { recursive: true, force: true });
+  mkdirSync(browsersDir, { recursive: true });
+  const env = { ENV: 'dev', PW_CHANNEL: process.env.PW_CHANNEL || defaultBrowserChannel(process.platform), PLAYWRIGHT_BROWSERS_PATH: browsersDir };
+  const settings = (selection.choices.web ?? []).includes('playwright') ? ['Playwright.BrowserName=chromium'] : [];
+  try {
+    await mustDotnet(dir, dotnetTestArgs({ filter: csharpSmokeFilter(selection.choices), resultsDir, settings }), logPath, env);
+    const executed = csharpExecutedTests(junitReportsIn(resultsDir).map((path) => readFileSync(path, 'utf8')));
+    check(executed > 0, 'the smoke run executed no test');
+  } finally {
+    rmSync(browsersDir, { recursive: true, force: true });
+  }
+}
+
 /** Applies the scripted user edits and returns what to check afterwards. */
 function userEdits(dir, selection) {
   if (selection.language === 'typescript') return tsUserEdits(dir, selection);
   if (selection.language === 'python') return pyUserEdits(dir, selection);
+  if (selection.language === 'csharp') return csUserEdits(dir, selection);
   const all = files(dir);
   const testsRoot = all.find((p) => /(^|\/)src\/test\/java\/.+\/tests\/[^/]+\.java$/.test(p));
   if (!testsRoot) throw new Error('no generated test class found');
@@ -397,12 +498,16 @@ async function runCase(name, spec) {
   const python = selection.language === 'python';
   const lockBefore = python ? await pythonLockBefore(dir, selection, logPath) : undefined;
   const edits = userEdits(dir, selection);
+  // After the edits: the lock files know the package of the team, only the upgrade can make them stale.
+  const csharp = selection.language === 'csharp';
+  const nugetLocks = csharp ? await nugetLocksBefore(dir, logPath) : new Map();
   const result = upgrade(dir, spec.args ?? [], logPath);
   check(result.status === 0, `fb upgrade exit ${result.status}: ${result.stderr || result.stdout}`);
   check(read(dir, edits.ownTest) === edits.ownTestText, `${edits.ownTest} changed`);
   check(read(dir, edits.config).includes(edits.configValue), `${edits.config} lost the user's value`);
   check(read(dir, 'README.md').includes(OWN_PARAGRAPH), 'README.md lost the user paragraph');
   check(!existsSync(join(dir, ...edits.deleted.split('/'))), `${edits.deleted} came back`);
+  for (const { path, line } of edits.ownLines ?? []) check(read(dir, path).split('\n').filter((l) => l.trim() === line).length === 1, `${path} lost ${line}`);
   noMarkers(dir);
   const stamp = JSON.parse(read(dir, 'framework-builder.json'));
   check(stamp.catalogVersion === CURRENT_VERSION, `stamp catalogVersion ${stamp.catalogVersion}, expected ${CURRENT_VERSION}`);
@@ -423,8 +528,18 @@ async function runCase(name, spec) {
     check(note === undefined || note.includes(`\`${lockBefore.run}\``), `the lockfile note does not name \`${lockBefore.run}\`: ${note}`);
     lockNote = note ? `, note: ${lockBefore.run}` : ', no lockfile note';
   }
+  let stale = false;
+  if (csharp) {
+    for (const [path, text] of nugetLocks) check(read(dir, path) === text, `fb upgrade changed ${path}`);
+    const note = /^- Lockfile: .+$/m.exec(report)?.[0];
+    stale = (spec.args ?? []).includes('--add');
+    check(!stale || note !== undefined, 'UPGRADE.md has no lockfile note');
+    check(note === undefined || [NUGET_REFRESH, ...nugetLocks.keys()].every((part) => note.includes(`\`${part}\``)), `the lockfile note does not name \`${NUGET_REFRESH}\` and every lock file: ${note}`);
+    lockNote = note ? `, note: ${NUGET_REFRESH}` : ', no lockfile note';
+  }
   if (stamp.selection.language === 'typescript') await nodeSmoke(dir, stamp.selection, logPath, 4391 + Object.keys(CASES).indexOf(name));
   else if (python) await pythonSmoke(dir, stamp.selection, logPath);
+  else if (csharp) await csharpSmoke(dir, stamp.selection, logPath, { stale });
   else await smoke(dir, stamp.selection, logPath);
   const summary = /^- Files: (.+)$/m.exec(report)?.[1] ?? '';
   return `${fromVersion} -> ${CURRENT_VERSION}, base ${base.split(' (')[0]}; ${summary}${lockNote}; smoke passed`;

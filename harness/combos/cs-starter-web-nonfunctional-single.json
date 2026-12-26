@@ -1,0 +1,76 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Starter Web Nonfunctional Single",
+    "artifactId": "cs-starter-web-nonfunctional-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstarterwebnonfunctionalsingle",
+    "version": "0.1.0",
+    "description": "The Web with non-functional checks starter",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "visual-comparator",
+      "k6"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

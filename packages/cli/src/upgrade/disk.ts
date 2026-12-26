@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { access, chmod, lstat, mkdir, readFile, realpath, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { access, chmod, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve as resolvePath } from 'node:path';
 import { assertSafeTreePath, JOURNAL_PATH } from '@fb/generator';
 import type { FileContent, UpgradeAction, UpgradeWrite } from '@fb/generator';
@@ -52,6 +52,24 @@ export async function readProjectFile(root: string, path: string): Promise<FileC
     if (code === 'ENOENT' || code === 'EISDIR' || code === 'ENOTDIR') return undefined;
     throw error;
   }
+}
+
+/** Folders no project file is looked for in: hidden ones, build output and installed packages. */
+const SKIPPED = /^(\..*|bin|obj|node_modules)$/i;
+
+/** The files of the project whose name matches `name` (paths with `/`, sorted); links are not followed. */
+export async function findProjectFiles(root: string, name: RegExp): Promise<string[]> {
+  const found: string[] = [];
+  const walk = async (folder: string): Promise<void> => {
+    for (const entry of await readdir(resolvePath(root, folder), { withFileTypes: true })) {
+      const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIPPED.test(entry.name)) await walk(path);
+      } else if (entry.isFile() && name.test(entry.name)) found.push(path);
+    }
+  };
+  await walk('');
+  return found.sort();
 }
 
 /** A write or delete that failed after the changes had begun: some files may be changed, the stamp is not. */

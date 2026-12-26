@@ -1553,8 +1553,10 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     licenceCounts.push(testDirs.length > 1 ? `${basename(dir)} ${audit.packages.length}` : `${audit.packages.length}`);
   }
   counts.push(`licences: ${licenceCounts.join(', ')} packages allowed`);
+  const buildStarted = performance.now();
   const built = await exec(dotnetBuildArgs(), 'dotnet build -warnaserror');
   if (built) return built;
+  const buildSeconds = Number(((performance.now() - buildStarted) / 1000).toFixed(1));
   const formatted = await exec(['format', '--verify-no-changes', '--no-restore'], 'dotnet format --verify-no-changes');
   if (formatted) return formatted;
   counts.push('build -warnaserror, format clean');
@@ -1754,7 +1756,7 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       counts.push('container check skipped');
     }
   }
-  return { result: 'PASS', note: `${webDriver ? `BROWSER=${webDriver}` : channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, smokeSeconds } };
+  return { result: 'PASS', note: `${webDriver ? `BROWSER=${webDriver}` : channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, buildSeconds, smokeSeconds } };
 }
 
 /**
@@ -1964,7 +1966,7 @@ function writeTimings(rows) {
   // Plan 9i (N4): Python combos likewise under `python`.
   const py = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.pythonTiming !== undefined).map((r) => [r.name, r.pythonTiming]));
   const python = Object.keys(py).length === 0 ? {} : { python: py };
-  // Plan 10a: C# combos likewise under `csharp` (restore and first smoke-run seconds).
+  // Plans 10a, 10i: C# combos likewise under `csharp` (restore, build and first smoke-run seconds; build-times.mjs --language csharp).
   const cs = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.csharpTiming !== undefined).map((r) => [r.name, r.csharpTiming]));
   const csharp = Object.keys(cs).length === 0 ? {} : { csharp: cs };
   mkdirSync(OUT_DIR, { recursive: true });

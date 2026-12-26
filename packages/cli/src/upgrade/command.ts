@@ -28,13 +28,13 @@ import {
   stampWrite,
   summarizeUpgrade,
   decodeText,
+  lockFilesOf,
   upgradeLockfileNotes,
 } from '@fb/generator';
 import type { FileContent, FileTree, UpgradeEntry } from '@fb/generator';
 import { formatIssue } from '../format-issue.ts';
 import { loadCatalogFromDir } from '../fs-catalog.ts';
 import { fsTemplateSource } from '../fs-templates.ts';
-import { rejectUnsupportedLanguage } from '../language-support.ts';
 import { checkSelectionShape, readSelectionFile } from '../selection-input.ts';
 import { UsageError } from '../usage-error.ts';
 import {
@@ -49,7 +49,7 @@ import {
   workingTreeGenerationKey,
 } from './base.ts';
 import type { BaseCandidate, BaseResult } from './base.ts';
-import { applyActions, ApplyError, gitState, readProjectFile, removeJournal, removeTemporaries } from './disk.ts';
+import { applyActions, ApplyError, findProjectFiles, gitState, readProjectFile, removeJournal, removeTemporaries } from './disk.ts';
 import { git } from './git-source.ts';
 import {
   contentHash,
@@ -236,12 +236,6 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
   checkSelectionShape(stamp.selection, `${STAMP_PATH} of "${dir}"`);
   const stampSelection = (raw as { selection: Record<string, unknown> }).selection;
   const language = typeof stampSelection.language === 'string' ? stampSelection.language : 'java';
-  rejectUnsupportedLanguage(
-    'upgrade',
-    language,
-    'projects',
-    `generate the project again (fb generate --selection ${join(dir, STAMP_PATH)}) and carry your changes over by hand.`,
-  );
   const fromVersion = stamp.catalogVersion;
 
   const catalogDir = values.catalog ?? join(deps.repoRoot, 'catalog', language);
@@ -381,11 +375,13 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     const now = await stillUnresolved(entry, ours);
     if (now !== undefined) carried.push(now);
   }
-  // Python: the lockfile is not generated, so the upgrade leaves it alone and says how to refresh it.
+  // Python, C#: the lock files are not generated, so the upgrade leaves them alone and says how to refresh them.
   const previous = resolvedOrUndefined(catalog, stamp.selection);
+  const lockFiles = lockFilesOf(resolved.language);
   const lockfileNotes = upgradeLockfileNotes(resolved, plan, {
     ...(previous === undefined ? {} : { before: previous }),
     hasFile: (path) => existsSync(join(dir, path)),
+    ...(lockFiles === undefined ? {} : { lockFiles: (await findProjectFiles(dir, lockFiles)).map(escaped) }),
   });
   notes.push(...lockfileNotes);
   // Their paths come from the journal: escaped in the report, as they are in the journal of this run.

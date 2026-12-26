@@ -14,3 +14,4 @@ learn:
     System.Text.Json, частина .NET, перетворює JSON-тіла на C#-записи (record).
 select: multi
 required: false
+simple: true

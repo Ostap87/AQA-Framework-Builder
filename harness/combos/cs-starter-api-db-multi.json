@@ -1,0 +1,72 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Starter Api Db Multi",
+    "artifactId": "cs-starter-api-db-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstarterapidbmulti",
+    "version": "0.1.0",
+    "description": "The API + database starter",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp",
+      "njsonschema"
+    ],
+    "protocols": [],
+    "db": [
+      "dapper",
+      "postgresql",
+      "testcontainers"
+    ],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "dockerTests": 4
+  }
+}

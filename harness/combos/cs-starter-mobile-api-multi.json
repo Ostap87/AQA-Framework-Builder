@@ -1,0 +1,69 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Starter Mobile Api Multi",
+    "artifactId": "cs-starter-mobile-api-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstartermobileapimulti",
+    "version": "0.1.0",
+    "description": "The Mobile + API starter",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [
+      "appium-android"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "fullRunExceedsSmoke": true
+  }
+}

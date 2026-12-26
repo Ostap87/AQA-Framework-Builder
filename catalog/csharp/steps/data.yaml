@@ -14,3 +14,4 @@ learn:
     змінив хтось інший; файли даних тримають сталі значення поза кодом.
 select: multi
 required: false
+simple: true

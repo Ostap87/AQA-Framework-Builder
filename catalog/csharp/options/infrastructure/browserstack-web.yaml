@@ -72,4 +72,4 @@ sourceUrls:
   - https://www.browserstack.com/docs/automate/selenium/select-browsers-and-devices
   - https://www.browserstack.com/pricing
 docsUrl: https://www.browserstack.com/docs/automate
-githubRepo: browserstack/browserstack-examples-playwright
+githubRepo: browserstack/csharp-playwright-browserstack

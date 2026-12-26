@@ -4,6 +4,20 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.11
+    date: 2026-12-26
+    source: plan v4
+    summary:
+      en: Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i).
+      uk: Дев'ять нових стартерів, чотирнадцять галузевих пресетів і простий режим для C#; завантаження NuGet у таблиці порівняння (план v4, етап 10i).
+    notes:
+      - en: "Starters and presets select free options only: a paid or restrictive one is a recommendation. Existing selections generate the same files."
+        uk: "Стартери й пресети вмикають лише безплатні варіанти: платні та з обмежувальною ліцензією лишаються рекомендацією. Наявні вибори генерують ті самі файли."
+    changes:
+      starters:
+        added: [ api-db, api-only, bdd-reqnroll, extended, hardware-qat, mobile-api, protocols, web-infrastructure, web-nonfunctional ]
+      presets:
+        added: [ automotive, ecommerce, edtech, finance, gaming, government, health-fitness, insurance, logistics, media, medical, sport-betting, telecom, travel ]
   - catalogVersion: 2026.12.10
     date: 2026-12-26
     source: plan v3

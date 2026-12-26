@@ -40,7 +40,7 @@ export interface ActionCheck extends ActionPin {
   error?: string;
 }
 
-/** One minor of endoflife.date's Python product. */
+/** One minor of endoflife.date's Python product (or one major of its .NET product, plan 10i). */
 export interface PythonCycle {
   name: string;
   releaseDate?: string;
@@ -71,6 +71,8 @@ export interface PythonCiReport {
 export interface EndoflifeClient {
   /** The minors of Python (`GET /api/v1/products/python`). */
   pythonCycles(): Promise<PythonCycle[]>;
+  /** The majors of .NET (`GET /api/v1/products/dotnet`, plan 10i). Optional: without it they are not checked. */
+  dotnetCycles?(): Promise<PythonCycle[]>;
 }
 
 export const ENDOFLIFE_API = 'https://endoflife.date/api/v1';
@@ -114,35 +116,35 @@ export function httpEndoflifeClient(options: HttpEndoflifeClientOptions = {}): E
     }
   }
 
-  return {
-    async pythonCycles() {
-      const url = `${base}/products/python`;
-      const body = JSON.parse(await get(url)) as { result?: { releases?: Record<string, unknown>[] } };
-      const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
-      return (body.result?.releases ?? []).map((r): PythonCycle => {
-        const latest = r['latest'];
-        const out: PythonCycle = { name: String(r['name']) };
-        const releaseDate = str(r['releaseDate']);
-        const eolFrom = str(r['eolFrom']);
-        const latestName = typeof latest === 'object' && latest !== null ? str((latest as Record<string, unknown>)['name']) : undefined;
-        if (releaseDate !== undefined) out.releaseDate = releaseDate;
-        if (eolFrom !== undefined) out.eolFrom = eolFrom;
-        if (typeof r['isEol'] === 'boolean') out.isEol = r['isEol'];
-        if (latestName !== undefined) out.latest = latestName;
-        return out;
-      });
-    },
-  };
+  async function cycles(product: string): Promise<PythonCycle[]> {
+    const url = `${base}/products/${product}`;
+    const body = JSON.parse(await get(url)) as { result?: { releases?: Record<string, unknown>[] } };
+    const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
+    return (body.result?.releases ?? []).map((r): PythonCycle => {
+      const latest = r['latest'];
+      const out: PythonCycle = { name: String(r['name']) };
+      const releaseDate = str(r['releaseDate']);
+      const eolFrom = str(r['eolFrom']);
+      const latestName = typeof latest === 'object' && latest !== null ? str((latest as Record<string, unknown>)['name']) : undefined;
+      if (releaseDate !== undefined) out.releaseDate = releaseDate;
+      if (eolFrom !== undefined) out.eolFrom = eolFrom;
+      if (typeof r['isEol'] === 'boolean') out.isEol = r['isEol'];
+      if (latestName !== undefined) out.latest = latestName;
+      return out;
+    });
+  }
+
+  return { pythonCycles: () => cycles('python'), dotnetCycles: () => cycles('dotnet') };
 }
 
-/** The pins of the watched actions in `files` (path relative to the repository → text), merged by action and ref. */
-export function actionPins(files: { path: string; text: string }[]): ActionPin[] {
+/** The pins of the `watched` actions in `files` (path relative to the repository → text), merged by action and ref. */
+export function actionPins(files: { path: string; text: string }[], watched: readonly string[] = WATCHED_ACTIONS): ActionPin[] {
   const pins = new Map<string, ActionPin>();
   const pattern = /uses:\s*([\w.-]+\/[\w.-]+)@([\w.-]+)(?:\s*#\s*(v?\d[\w.-]*))?/g;
   for (const file of files) {
     for (const m of file.text.matchAll(pattern)) {
       const [action, ref, tag] = [m[1]!, m[2]!, m[3]];
-      if (!WATCHED_ACTIONS.includes(action)) continue;
+      if (!watched.includes(action)) continue;
       const key = `${action}@${ref}`;
       const pin = pins.get(key) ?? { action, ref, ...(tag === undefined ? {} : { tag }), files: [] };
       if (!pin.files.includes(file.path)) pin.files.push(file.path);
@@ -152,10 +154,10 @@ export function actionPins(files: { path: string; text: string }[]): ActionPin[]
   return [...pins.values()].map((p) => ({ ...p, files: p.files.sort() })).sort((a, b) => (`${a.action}@${a.ref}` < `${b.action}@${b.ref}` ? -1 : 1));
 }
 
-/** The text files below `PIN_SOURCES` of the repository at `root`. */
-export async function pinSourceFiles(root: string): Promise<{ path: string; text: string }[]> {
+/** The text files below `sources` (`PIN_SOURCES`) of the repository at `root` whose name matches `pattern`. */
+export async function pinSourceFiles(root: string, sources: readonly string[] = PIN_SOURCES, pattern = /\.(ts|ya?ml)$/): Promise<{ path: string; text: string }[]> {
   const files: { path: string; text: string }[] = [];
-  for (const source of PIN_SOURCES) {
+  for (const source of sources) {
     let entries;
     try {
       entries = await readdir(join(root, ...source.split('/')), { recursive: true, withFileTypes: true });
@@ -163,7 +165,7 @@ export async function pinSourceFiles(root: string): Promise<{ path: string; text
       continue;
     }
     for (const entry of entries) {
-      if (!entry.isFile() || !/\.(ts|ya?ml)$/.test(entry.name)) continue;
+      if (!entry.isFile() || !pattern.test(entry.name)) continue;
       const full = join(entry.parentPath, entry.name);
       files.push({ path: relative(root, full).split(sep).join('/'), text: await readFile(full, 'utf8') });
     }
@@ -176,7 +178,8 @@ const isSha = (ref: string): boolean => /^[0-9a-f]{40}$/.test(ref);
 /** A tag without its `v`, for comparing `v7.1.0` with `7.1.0`. */
 const bare = (tag: string): string => tag.replace(/^v/, '');
 
-async function checkAction(pin: ActionPin, github: GithubClient | undefined): Promise<ActionCheck> {
+/** One pin against the latest release of its action and the commits of its tags. */
+export async function checkAction(pin: ActionPin, github: GithubClient | undefined): Promise<ActionCheck> {
   if (github === undefined) return { ...pin, status: 'not-checked' };
   try {
     const latest = await github.latestRelease(pin.action);
@@ -254,7 +257,7 @@ export async function checkPythonCi(deps: PythonCiDeps): Promise<PythonCiReport>
   return { actions, pythonMinors, errors };
 }
 
-const ACTION_STATUS: Record<ActionCheck['status'], string> = {
+export const ACTION_STATUS: Record<ActionCheck['status'], string> = {
   'up-to-date': 'up to date',
   update: 'newer release',
   'sha-mismatch': 'pinned commit is not the commit of its tag',

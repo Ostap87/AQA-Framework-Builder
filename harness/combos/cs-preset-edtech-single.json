@@ -1,0 +1,85 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Preset Edtech Single",
+    "artifactId": "cs-preset-edtech-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cspresetedtechsingle",
+    "version": "0.1.0",
+    "description": "The EdTech domain preset applied to the default C# selection in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "preset": "edtech",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "dotnetenv",
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "jwt"
+    ],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "k6",
+      "visual-comparator"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dependabot",
+      "dotnet-format",
+      "gitleaks"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

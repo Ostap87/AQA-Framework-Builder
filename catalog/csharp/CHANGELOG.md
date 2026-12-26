@@ -12,6 +12,38 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.11 - 2026-12-26
+
+Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i). _(plan v4)_
+
+- Starters and presets select free options only: a paid or restrictive one is a recommendation. Existing selections generate the same files.
+
+### Added
+
+- Starter `api-db`.
+- Starter `api-only`.
+- Starter `bdd-reqnroll`.
+- Starter `extended`.
+- Starter `hardware-qat`.
+- Starter `mobile-api`.
+- Starter `protocols`.
+- Starter `web-infrastructure`.
+- Starter `web-nonfunctional`.
+- Domain preset `automotive`.
+- Domain preset `ecommerce`.
+- Domain preset `edtech`.
+- Domain preset `finance`.
+- Domain preset `gaming`.
+- Domain preset `government`.
+- Domain preset `health-fitness`.
+- Domain preset `insurance`.
+- Domain preset `logistics`.
+- Domain preset `media`.
+- Domain preset `medical`.
+- Domain preset `sport-betting`.
+- Domain preset `telecom`.
+- Domain preset `travel`.
+
 ## 2026.12.10 - 2026-12-26
 
 Allure report for BDD: Allure.Reqnroll 2.15.0 reports every Reqnroll scenario on NUnit, xUnit v3 and MSTest, with the secrets hidden before the results reach CI or Allure TestOps (plan v3). _(plan v3)_

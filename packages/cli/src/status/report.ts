@@ -25,13 +25,14 @@ export function statusCounts(report: StatusReport): Record<RepoFindingKind | Art
   };
 }
 
-/** Counts of the npm (plan 7i2) or PyPI (plan 9i) findings. */
+/** Counts of the npm (plan 7i2), PyPI (plan 9i) or NuGet (plan 10i) findings. */
 export function packageCounts(report: StatusReport): Record<PackageFindingKind, number> {
   const count = (k: PackageFindingKind): number => (report.packages?.findings ?? []).filter((f) => f.kind === k).length;
   return {
     deprecated: count('deprecated'),
     'deprecated-latest': count('deprecated-latest'),
     yanked: count('yanked'),
+    unlisted: count('unlisted'),
     'project-archived': count('project-archived'),
     'project-deprecated': count('project-deprecated'),
     'project-quarantined': count('project-quarantined'),
@@ -52,6 +53,9 @@ export function statusSummary(report: StatusReport): string {
     `${c['pom-not-found']} POM not found, ${c.artifactError} error(s))` +
     (report.packages === undefined
       ? ''
+      : report.packages.registry === 'nuget'
+        ? `; ${report.packages.checked} NuGet package versions (${p.deprecated} deprecated, ${p['deprecated-latest']} with a deprecated newest release, ` +
+          `${p.unlisted} unlisted, ${p['package-not-found']} package not found, ${p['version-not-found']} version not found, ${p.error} error(s))`
       : report.packages.registry === 'pypi'
         ? `; ${report.packages.checked} PyPI project versions (${p.yanked} yanked, ${p['project-archived']} archived, ${p['project-deprecated']} deprecated, ` +
           `${p['project-quarantined']} quarantined, ${p['package-not-found']} project not found, ${p['version-not-found']} version not found, ${p.error} error(s))`
@@ -74,6 +78,9 @@ export function renderStatusMarkdown(report: StatusReport): string {
     '',
     (report.packages === undefined
       ? "Upstream status of every catalog library (plan 4b): the GitHub repository of each option's `githubRepo` and the Maven Central POM of each catalog artifact version. "
+      : report.packages.registry === 'nuget'
+        ? "Upstream status of every catalog library (plans 4b and 10i): the GitHub repository of each option's `githubRepo` and of each NuGet package " +
+          "(the nuspec's `repository` or project URL, the option's `sourceUrls`) and the nuget.org metadata of each catalog package version (deprecated, unlisted, missing). "
       : report.packages.registry === 'pypi'
         ? "Upstream status of every catalog library (plans 4b and 9i): the GitHub repository of each option's `githubRepo` and of each PyPI project " +
           "(the project's source URL, the option's `sourceUrls`) and the PyPI metadata of each catalog package version (yanked releases, PEP 792 project status). "
@@ -86,6 +93,10 @@ export function renderStatusMarkdown(report: StatusReport): string {
     `- Maven artifacts: ${report.artifacts.checked} versions of ${report.artifacts.coordinates} artifacts checked; relocated: ${c.relocated}; relocated in a newer release: ${c['relocated-later']}; POM not found: ${c['pom-not-found']}; errors: ${c.artifactError}`,
     ...(report.packages === undefined
       ? []
+      : report.packages.registry === 'nuget'
+        ? [
+            `- NuGet packages: ${report.packages.checked} versions of ${report.packages.names} packages checked; deprecated: ${p.deprecated}; deprecated newest release: ${p['deprecated-latest']}; unlisted: ${p.unlisted}; package not found: ${p['package-not-found']}; version not found: ${p['version-not-found']}; errors: ${p.error}`,
+          ]
       : report.packages.registry === 'pypi'
         ? [
             `- PyPI projects: ${report.packages.checked} versions of ${report.packages.names} projects checked; yanked: ${p.yanked}; archived: ${p['project-archived']}; deprecated: ${p['project-deprecated']}; quarantined: ${p['project-quarantined']}; project not found: ${p['package-not-found']}; version not found: ${p['version-not-found']}; errors: ${p.error}`,
@@ -124,7 +135,7 @@ export function renderStatusMarkdown(report: StatusReport): string {
     `## Inactive repositories (no push for ${report.inactiveDays} days or more; information only)`,
     '',
     ...table(['Repository', 'Last push', 'Days', 'Options'], repos('inactive').map((f) => [link(f.repo), f.pushedAt!, String(f.ageDays!), options(f)])),
-    ...(report.packages === undefined ? [] : report.packages.registry === 'pypi' ? pypiSections(report) : npmSections(report)),
+    ...(report.packages === undefined ? [] : report.packages.registry === 'nuget' ? nugetSections(report) : report.packages.registry === 'pypi' ? pypiSections(report) : npmSections(report)),
     '## Errors (not checked this run)',
     '',
     ...table(
@@ -156,6 +167,28 @@ function npmSections(report: StatusReport): string[] {
     '',
     ...table(
       ['Package', 'Catalog', 'Latest', 'Message', 'Options'],
+      packages('deprecated-latest').map((f) => [`\`${f.name}\``, f.version, f.release ?? '', f.message ?? '', options(f)]),
+    ),
+  ];
+}
+
+/** The NuGet sections (plan 10i), only for a C# catalog with packages. */
+function nugetSections(report: StatusReport): string[] {
+  const packages = (kind: PackageFindingKind): PackageFinding[] => (report.packages?.findings ?? []).filter((f) => f.kind === kind);
+  return [
+    '## NuGet packages or versions not found or unlisted',
+    '',
+    ...table(
+      ['Package', 'Version', 'Status', 'Options'],
+      [...packages('package-not-found'), ...packages('version-not-found'), ...packages('unlisted')].map((f) => [`\`${f.name}\``, f.version, f.kind, options(f)]),
+    ),
+    '## Deprecated NuGet versions (the catalog version)',
+    '',
+    ...table(['Package', 'Version', 'Reason', 'Options'], packages('deprecated').map((f) => [`\`${f.name}\``, f.version, f.message ?? '', options(f)])),
+    '## NuGet packages whose newest release is deprecated',
+    '',
+    ...table(
+      ['Package', 'Catalog', 'Newest', 'Reason', 'Options'],
       packages('deprecated-latest').map((f) => [`\`${f.name}\``, f.version, f.release ?? '', f.message ?? '', options(f)]),
     ),
   ];

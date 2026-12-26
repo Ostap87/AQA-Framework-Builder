@@ -84,7 +84,7 @@ describe('simple mode', () => {
     expect(hasSimpleMode(fixtureCatalog.steps)).toBe(false);
   });
 
-  it.each(['java', 'typescript', 'python'])('%s: ten steps with Project, among them every required one without its own default', (language) => {
+  it.each(['java', 'typescript', 'python', 'csharp'])('%s: ten steps with Project, among them every required one without its own default', (language) => {
     const { steps, options } = catalogOf(language);
     const listed = listedSteps(steps, true, 0, []);
     expect(listed).toHaveLength(10);

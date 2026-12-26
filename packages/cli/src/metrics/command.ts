@@ -5,6 +5,9 @@ import { staleness, validateCatalog } from '@fb/engine';
 import type { Catalog, CatalogMetrics, PackageMetrics, RepoMetrics } from '@fb/engine';
 import { httpNpmClient, NPM_DOWNLOADS_API, PACKAGE_MANAGER_PACKAGES } from '../freshness/npm.ts';
 import type { NpmDownloadsClient, NpmManifestClient } from '../freshness/npm.ts';
+import { compareNugetVersions } from '../freshness/nuget-version.ts';
+import { httpNugetClient, NUGET_DOWNLOADS_SOURCE, nugetKey, nuspecGithubRepo } from '../freshness/nuget.ts';
+import type { NugetClient, NugetDownloadsClient } from '../freshness/nuget.ts';
 import { comparePep440 } from '../freshness/pep440.ts';
 import { httpPypiClient, PYPI_PACKAGE_MANAGER_PACKAGES, PYPISTATS_API } from '../freshness/pypi.ts';
 import type { PypiClient, PypiDownloadsClient } from '../freshness/pypi.ts';
@@ -12,7 +15,7 @@ import { compareNpmVersions } from '../freshness/semver.ts';
 import { packageRegistryOf } from '../freshness/targets.ts';
 import type { PackageRegistry } from '../freshness/targets.ts';
 import { loadCatalogFromDir, loadSchemas } from '../fs-catalog.ts';
-import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
+import { catalogLanguageOf } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { GithubNotFoundError, httpGithubClient } from './github.ts';
 import type { GithubClient } from './github.ts';
@@ -24,7 +27,9 @@ export const METRICS_USAGE = `Usage: fb metrics [--write] [--older-than-days <n>
   GitHub metrics of the repository each package names. A Python catalog's PyPI projects (plan 9i) get their weekly
   downloads from pypistats.org; a project without a pypistats.org count (none, or one failing request) keeps its stale
   weekly downloads from the existing metrics.json or is left out. When pypistats.org is down (3 failures in a row or
-  more than half failed) every project falls back that way and collectedAt keeps that file's date.
+  more than half failed) every project falls back that way and collectedAt keeps that file's date. A C# catalog's NuGet
+  packages (plan 10i) get their total downloads, of all versions since the package was published, from nuget.org's
+  search service, which gives no weekly number.
   Set GITHUB_TOKEN or GH_TOKEN to raise the API rate limit (unauthenticated: 60 requests per hour).
   --write            write <catalog>/metrics.json (default: print a summary only)
   --older-than-days  with --write: keep metrics.json without any request while it is younger than <n> days
@@ -46,6 +51,8 @@ export interface MetricsDeps {
   npm?: NpmManifestClient & NpmDownloadsClient;
   /** PyPI and pypistats.org (plan 9i, N3) for a Python catalog; default: pypi.org and pypistats.org. */
   pypi?: PypiClient & PypiDownloadsClient;
+  /** nuget.org (plan 10i) for a C# catalog; default: api.nuget.org and its search service. */
+  nuget?: NugetClient & NugetDownloadsClient;
   /** The clock, read only when `--today` is missing. */
   now?: () => Date;
   /** The environment the token is read from (default: `process.env`). */
@@ -63,18 +70,26 @@ export function renderMetrics(metrics: CatalogMetrics): string {
 
 /**
  * The npm packages of a catalog (plan 7i2), or its PyPI projects (plan 9i), with their highest catalog version:
- * `packages` and `packageManager`.
+ * `packages` and `packageManager`; or its NuGet packages (plan 10i), `nuget`, under the first spelling of each id.
  */
 export function catalogPackages(catalog: Catalog, registry: PackageRegistry = 'npm'): Map<string, string> {
-  const compare = registry === 'pypi' ? comparePep440 : compareNpmVersions;
+  const compare = registry === 'nuget' ? compareNugetVersions : registry === 'pypi' ? comparePep440 : compareNpmVersions;
   const managers = registry === 'pypi' ? PYPI_PACKAGE_MANAGER_PACKAGES : PACKAGE_MANAGER_PACKAGES;
   const versions = new Map<string, string>();
   const note = (name: string, version: string): void => {
     const known = versions.get(name);
     if (known === undefined || compare(version, known) > 0) versions.set(name, version);
   };
+  const ids = new Map<string, string>();
   for (const option of catalog.options) {
     for (const variant of option.versions ?? []) {
+      if (registry === 'nuget') {
+        for (const p of variant.nuget ?? []) {
+          if (!ids.has(nugetKey(p.id))) ids.set(nugetKey(p.id), p.id);
+          note(ids.get(nugetKey(p.id))!, p.version);
+        }
+        continue;
+      }
       for (const p of variant.packages ?? []) note(p.name, p.version);
       const manager = variant.packageManager === undefined ? null : /^([a-z]+)@(.+)$/.exec(variant.packageManager);
       const name = manager === null ? undefined : managers[manager[1]!];
@@ -111,7 +126,6 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
   const language = await catalogLanguageOf(dir);
-  rejectUnsupportedLanguage('metrics', language, 'catalogs', `the wizard shows no GitHub metrics for ${dir}.`);
   const registry = packageRegistryOf(language);
   const catalog = await loadCatalogFromDir(dir);
   const optionRepos = [...new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])))].sort();
@@ -124,7 +138,8 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
       optionRepos.every((r) => current.repositories[r] !== undefined) &&
       // PyPI: a project pypistats.org has no count for stays out of metrics.json, so only a file without any downloads
       // (pypistats.org was unavailable) is refreshed early; a new project waits for the next refresh.
-      ((registry === 'pypi' && current.packages !== undefined) || [...packageVersions.keys()].every((p) => current.packages?.[p] !== undefined))
+      // NuGet: the same for a package the search service does not list.
+      ((registry !== 'npm' && current.packages !== undefined) || [...packageVersions.keys()].every((p) => current.packages?.[p] !== undefined))
     ) {
       deps.stdout(`metrics ${today}: kept metrics.json collected ${current.collectedAt} (${ageDays} days old, refreshed from ${olderThan} days)\n`);
       return 0;
@@ -146,9 +161,19 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   // pypistats.org again.
   const npm = registry !== 'npm' || packageVersions.size === 0 ? undefined : (deps.npm ?? httpNpmClient());
   const pypi = registry !== 'pypi' || packageVersions.size === 0 ? undefined : (deps.pypi ?? httpPypiClient());
+  const nuget = registry !== 'nuget' || packageVersions.size === 0 ? undefined : (deps.nuget ?? httpNugetClient());
   let downloadCounts = new Map<string, number>();
   let downloadsFallback: string | undefined;
-  const previous = registry === 'pypi' ? catalog.metrics : undefined;
+  const previous = registry === 'npm' ? undefined : catalog.metrics;
+  // NuGet (plan 10i): total downloads; a failing nuget.org fails the run like npm, and a package its search service does
+  // not list keeps the number of the existing metrics.json or is left out.
+  if (nuget !== undefined) {
+    try {
+      downloadCounts = await nuget.totalDownloads([...packageVersions.keys()]);
+    } catch (error) {
+      failures.push(`NuGet downloads: ${(error as Error).message}`);
+    }
+  }
   if (npm !== undefined) {
     try {
       downloadCounts = await npm.weeklyDownloads([...packageVersions.keys()]);
@@ -165,9 +190,20 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   }
   const stale: string[] = [];
   const dropped: string[] = [];
+  // GitHub names are case-insensitive: keep the spelling an option's githubRepo already uses.
+  const spelled = (repo: string | undefined): string | null =>
+    repo === undefined ? null : (optionRepos.find((r) => r.toLowerCase() === repo.toLowerCase()) ?? repo);
   const packageEntries = await Promise.all(
     [...packageVersions].map(async ([name, version]): Promise<[string, PackageMetrics] | undefined> => {
       try {
+        if (nuget !== undefined) {
+          const totalDownloads = downloadCounts.get(name) ?? previous?.packages?.[name]?.totalDownloads;
+          if (!downloadCounts.has(name) && failures.length === 0) (totalDownloads === undefined ? dropped : stale).push(name);
+          if (totalDownloads === undefined) return undefined;
+          const nuspec = await nuget.nuspec(name, version);
+          if (nuspec === undefined) throw new Error(`${name} ${version} is not on nuget.org`);
+          return [name, { totalDownloads, repository: spelled(nuspecGithubRepo(nuspec)) }];
+        }
         let weeklyDownloads = downloadCounts.get(name);
         if (weeklyDownloads === undefined && pypi !== undefined) {
           weeklyDownloads = previous?.packages?.[name]?.weeklyDownloads;
@@ -181,9 +217,7 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
           if (manifest === undefined) throw new Error(`${name}@${version} is not on the npm registry`);
           repo = manifest.githubRepo;
         }
-        // GitHub names are case-insensitive: keep the spelling an option's githubRepo already uses.
-        const repository = repo === undefined ? null : (optionRepos.find((r) => r.toLowerCase() === repo.toLowerCase()) ?? repo);
-        return [name, { weeklyDownloads, repository }];
+        return [name, { weeklyDownloads, repository: spelled(repo) }];
       } catch (error) {
         failures.push(`${name}: ${(error as Error).message}`);
         return undefined;
@@ -191,7 +225,7 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
     }),
   );
   if (failures.length > 0) {
-    throw new Error(`${registry === 'pypi' ? 'PyPI' : 'npm'} metrics failed; nothing was written:\n${failures.sort().map((f) => `  ${f}`).join('\n')}`);
+    throw new Error(`${registry === 'nuget' ? 'NuGet' : registry === 'pypi' ? 'PyPI' : 'npm'} metrics failed; nothing was written:\n${failures.sort().map((f) => `  ${f}`).join('\n')}`);
   }
   const packageRepos = packageEntries.flatMap((e) => (e === undefined || e[1].repository === null ? [] : [e[1].repository]));
   // Every option's githubRepo as written; a package's repository only when no option names it (in any letter case).
@@ -230,10 +264,10 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
     repositories: Object.fromEntries(entries.filter((e) => e !== undefined)),
     ...(packageVersions.size === 0 || packages.length === 0
       ? {}
-      : { downloadsSource: registry === 'pypi' ? PYPI_DOWNLOADS_SOURCE : DOWNLOADS_SOURCE, packages: Object.fromEntries(packages) }),
+      : { downloadsSource: registry === 'nuget' ? NUGET_DOWNLOADS_SOURCE : registry === 'pypi' ? PYPI_DOWNLOADS_SOURCE : DOWNLOADS_SOURCE, packages: Object.fromEntries(packages) }),
   };
   const archived = repos.filter((name) => metrics.repositories[name]?.archived === true);
-  const lines = [`metrics ${today}: ${repos.length - missing.length} repositories${packageVersions.size === 0 ? '' : `, ${packageVersions.size} ${registry === 'pypi' ? 'PyPI projects' : 'npm packages'}`}`];
+  const lines = [`metrics ${today}: ${repos.length - missing.length} repositories${packageVersions.size === 0 ? '' : `, ${packageVersions.size} ${registry === 'nuget' ? 'NuGet packages' : registry === 'pypi' ? 'PyPI projects' : 'npm packages'}`}`];
   if (downloadsFallback !== undefined && stale.length === 0) {
     lines.push(`  pypistats.org unavailable, GitHub metrics only (no weekly downloads): ${downloadsFallback}`);
   } else if (downloadsFallback !== undefined) {
@@ -241,6 +275,9 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
       `  pypistats.org unavailable, kept the stale weekly downloads of ${stale.length} PyPI projects from metrics.json collected ${previous!.collectedAt} (collectedAt stays ${previous!.collectedAt}): ${downloadsFallback}`,
     );
     if (dropped.length > 0) lines.push(`  no previous weekly downloads, left out: ${dropped.join(', ')}`);
+  } else if (nuget !== undefined) {
+    if (stale.length > 0) lines.push(`  not in the nuget.org search, kept the stale total downloads from metrics.json collected ${previous!.collectedAt}: ${stale.join(', ')}`);
+    if (dropped.length > 0) lines.push(`  not in the nuget.org search and no previous total downloads, left out: ${dropped.join(', ')}`);
   } else {
     if (stale.length > 0) lines.push(`  no pypistats.org count, kept the stale weekly downloads from metrics.json collected ${previous!.collectedAt}: ${stale.join(', ')}`);
     if (dropped.length > 0) lines.push(`  no pypistats.org count and no previous weekly downloads, left out: ${dropped.join(', ')}`);
