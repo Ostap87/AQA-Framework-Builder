@@ -650,8 +650,8 @@ describe('together with the remote browsers and the reporting plugins (plan 9h i
       for (const name of names) expect(infra, `${id} ${name}`).toContain(`    "${name}",\n`);
       expect(infra, id).not.toMatch(/playwright|urllib|def connect/);
       const conftest = text(tree, 'tests/conftest.py');
-      expect(conftest, id).toContain(`from ${PKG}.infra import SECRET_VARIABLES\nfrom ${PKG}.infra.redact import redaction_hooks\n`);
-      expect(conftest, id).toContain('pytest_runtest_makereport = redaction_hooks(SECRET_VARIABLES)[0]\n');
+      expect(conftest, id).toContain(`from ${PKG}.infra import SECRET_VARIABLES\nfrom ${PKG}.infra.redact import final_redaction, redaction_hooks\n`);
+      expect(conftest, id).toContain('pytest_runtest_makereport = redaction_hooks(SECRET_VARIABLES)[0]\npytest_runtest_logreport, pytest_collectreport = final_redaction(SECRET_VARIABLES)\n');
       expect(conftest.match(/pytest_assertrepr_compare/g), id).toBeNull();
       expect(text(tree, 'tests/infra/test_redact.py'), id).not.toMatch(/playwright|connect/);
     }
@@ -672,7 +672,7 @@ describe('together with the remote browsers and the reporting plugins (plan 9h i
       expect(redact, id).toContain('    @allure_commons.hookimpl(trylast=True)\n    def report_attached_data(self, file_name: str) -> None:\n');
       expect(redact, id).toContain('        allure_commons.plugin_manager.register(plugin)\n');
       const conftest = text(tree, 'tests/conftest.py');
-      expect(conftest, id).toContain('import allure_redaction, redaction_hooks\n');
+      expect(conftest, id).toContain('import allure_redaction, final_redaction, redaction_hooks\n');
       expect(conftest, id).toContain('\npytest_sessionstart = allure_redaction(SECRET_VARIABLES)\n');
       expect(text(tree, 'tests/infra/test_redact.py'), id).toContain('def test_the_allure_results_hold_no_secret(');
       expect(text(tree, 'README.md'), id).toContain('binary attachments');
@@ -682,7 +682,8 @@ describe('together with the remote browsers and the reporting plugins (plan 9h i
     expect(text(plain, 'tests/conftest.py')).not.toContain('pytest_sessionstart');
     expect(text(plain, 'tests/infra/test_redact.py')).not.toContain('allure');
     const rp = text(gen({ reports: ['reportportal'], infrastructure: ['keycloak'] }), 'README.md');
-    expect(rp).toContain('the log records the ReportPortal agent sends while a test runs');
+    expect(rp).toContain('and in what goes to ReportPortal (messages, parameters,');
+    expect(rp).not.toContain('the log records the ReportPortal agent sends while a test runs');
   });
 
   it('AWS_SECRETS_ENDPOINT: https, http to localhost, or AWS_SECRETS_ALLOW_HTTP=1; moto opts in (review 9h RV9-5)', () => {
@@ -698,7 +699,7 @@ describe('together with the remote browsers and the reporting plugins (plan 9h i
 
   it('the token fixtures join the one pytest_plugins list of the reporting plugins', () => {
     const conftest = text(gen({ infrastructure: ['keycloak'], reports: ['reportportal'] }), 'tests/conftest.py');
-    expect(conftest).toContain(`pytest_plugins = [\n    "${PKG}.reporting.report_portal",\n    "${PKG}.auth.fixtures",\n]\n`);
+    expect(conftest).toContain(`pytest_plugins = [\n    "${PKG}.reporting.report_portal",\n    "${PKG}.auth.fixtures",\n    "${PKG}.infra.client_redaction",\n]\n`);
     expect(conftest.match(/^pytest_plugins = /gm)).toHaveLength(1);
   });
 });

@@ -106,6 +106,7 @@ export interface PyLayoutFacts {
     apiTest: string;
     requestsTest: string;
     assertpyTest: string;
+    softChecksTest: string;
     hamcrestTest: string;
     dirtyEqualsTest: string;
     seleniumTest: string;
@@ -232,6 +233,7 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
       apiTest: layout.place('tests/api/test_users.py'),
       requestsTest: layout.place('tests/api/test_users_requests.py'),
       assertpyTest: layout.place('tests/test_assertpy.py'),
+      softChecksTest: layout.place('tests/test_soft_checks.py'),
       hamcrestTest: layout.place('tests/test_hamcrest.py'),
       dirtyEqualsTest: layout.place('tests/test_dirty_equals.py'),
       seleniumTest: layout.place('tests/web/test_login_selenium.py'),

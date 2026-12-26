@@ -337,7 +337,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
     expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(22);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(23);
     for (const name of [
       'the errors of the request context leave out the bearer token',
       'a Playwright whose requests cannot be masked is refused, without the token',
@@ -396,7 +396,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
     expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(22);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(23);
     const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
     expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");

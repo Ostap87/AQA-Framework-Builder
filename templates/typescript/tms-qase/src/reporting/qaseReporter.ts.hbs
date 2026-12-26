@@ -1,0 +1,11 @@
+import type { TestCase, TestResult } from '@playwright/test/reporter';
+import { PlaywrightQaseReporter } from 'playwright-qase-reporter/reporter';
+import { env } from '{{importOf "src/config/env.ts"}}';
+import { withoutTraces } from '{{importOf "src/reporting/withoutTraces.ts"}}';
+
+/** The Qase reporter; it gets the Playwright traces only with SEND_PLAYWRIGHT_TRACES=true. */
+export default class QaseReporter extends PlaywrightQaseReporter {
+  override async onTestEnd(test: TestCase, result: TestResult): Promise<void> {
+    await super.onTestEnd(test, env.sendPlaywrightTraces ? result : withoutTraces(result));
+  }
+}

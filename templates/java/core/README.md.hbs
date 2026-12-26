@@ -489,6 +489,8 @@ The example smoke tests (package `{{project.basePackage}}.tests.db`{{#if root.ch
 
 `{{project.basePackage}}.db.mongo.MongoClients` opens a `MongoClient` of the MongoDB sync driver from the configuration key `mongo.uri`, which can be overridden by the environment variable `MONGO_URI` (or `-Dmongo.uri=...`). The value is empty in every environment on purpose, because a connection string usually carries credentials: provide it as an environment variable (locally from a git-ignored `.env` based on `.env.example`; in CI from the secret store). The factory throws an `IllegalStateException` that names `MONGO_URI` while it is empty.
 
+⚠ The driver is Apache-2.0, but the MongoDB server (also the `mongo` image) is under the Server Side Public License v1 (SSPL-1.0), which is not OSI-approved: read its terms (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it beyond development and tests.
+
 ```java
 try (MongoClient client = MongoClients.fromConfig()) {
     MongoCollection<Document> users = client.getDatabase("app").getCollection("users");
@@ -870,7 +872,7 @@ The UI tests use the local browser unless `browser.remote.url` (environment vari
 - **Playwright server:** `BROWSER_REMOTE_URL=ws://localhost:3000/ ./mvnw test -Denv={{defaultEnv}}`; `PlaywrightFactory` connects with `BrowserType.connect` instead of launching a browser. The server must run the same Playwright version as the tests ({{lookup versions "playwright.version"}}). {{#if project.includeExamples}}{{#unless has.bdd}}`PlaywrightServerContainerTest` (tag `docker`) starts the server in Docker and opens the demo page through it. {{/unless}}{{/if}}
 {{/if}}
 {{#if has.browserCloud}}
-- **{{#if has.browserstackWeb}}BrowserStack Automate{{/if}}{{#if has.sauceLabsWeb}}Sauce Labs{{/if}}{{#if has.testmuAiWeb}}TestMu AI (formerly LambdaTest){{/if}}:** set `{{#if has.browserstackWeb}}BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY{{/if}}{{#if has.sauceLabsWeb}}SAUCE_USERNAME` and `SAUCE_ACCESS_KEY{{/if}}{{#if has.testmuAiWeb}}LT_USERNAME` and `LT_ACCESS_KEY{{/if}}` (environment variables only, never a file in the repository) and run with `BROWSER_CLOUD={{#if has.browserstackWeb}}browserstack{{/if}}{{#if has.sauceLabsWeb}}sauce-labs{{/if}}{{#if has.testmuAiWeb}}testmu-ai{{/if}}`; the hub is `{{#if has.browserstackWeb}}https://hub.browserstack.com/wd/hub{{/if}}{{#if has.sauceLabsWeb}}https://ondemand.us-west-1.saucelabs.com/wd/hub{{/if}}{{#if has.testmuAiWeb}}https://hub.lambdatest.com/wd/hub{{/if}}` unless `BROWSER_REMOTE_URL` names another one{{#if has.sauceLabsWeb}} (for example another data center){{/if}}. The farm is a paid service with a free trial. {{#if project.includeExamples}}{{#unless has.bdd}}`BrowserFarmCloudTest` (tag `cloud`) opens a page on the farm and is skipped without the credentials. {{/unless}}{{/if}}The farm cannot reach `localhost`: point `base.url` at a public test environment, or use the vendor's tunnel.
+- **{{#if has.browserstackWeb}}BrowserStack Automate{{/if}}{{#if has.sauceLabsWeb}}Sauce Labs{{/if}}{{#if has.testmuAiWeb}}TestMu AI (formerly LambdaTest){{/if}}:** set `{{#if has.browserstackWeb}}BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY{{/if}}{{#if has.sauceLabsWeb}}SAUCE_USERNAME` and `SAUCE_ACCESS_KEY{{/if}}{{#if has.testmuAiWeb}}LT_USERNAME` and `LT_ACCESS_KEY{{/if}}` (environment variables only, never a file in the repository) and run with `BROWSER_CLOUD={{#if has.browserstackWeb}}browserstack{{/if}}{{#if has.sauceLabsWeb}}sauce-labs{{/if}}{{#if has.testmuAiWeb}}testmu-ai{{/if}}`; the hub is `{{#if has.browserstackWeb}}https://hub.browserstack.com/wd/hub{{/if}}{{#if has.sauceLabsWeb}}https://ondemand.us-west-1.saucelabs.com/wd/hub{{/if}}{{#if has.testmuAiWeb}}https://hub.lambdatest.com/wd/hub{{/if}}` unless `BROWSER_REMOTE_URL` names another one{{#if has.sauceLabsWeb}} (for example another data center){{/if}}. The farm is a paid service with a free trial. {{#if project.includeExamples}}{{#unless has.bdd}}`BrowserFarmCloudTest` (tag `cloud`) opens a page on the farm and is skipped without the credentials. {{/unless}}{{/if}}{{#if has.selenide}}When the farm refuses a session, Selenide's error text lists the capabilities with the access key: before you share the report of such a run, check it, and replace the key if it was published. {{/if}}The farm cannot reach `localhost`: point `base.url` at a public test environment, or use the vendor's tunnel.
 {{/if}}
 
 {{/if}}
@@ -1276,7 +1278,7 @@ Every Playwright browser context records a trace (screenshots and DOM snapshots)
 
 - `traces/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.zip`: the Playwright trace;
 - `videos/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.webm`: the video of the page{{#if has.allure}};
-- the same two files as attachments ("Playwright trace" and "Video") of the {{#if has.cucumber}}scenario{{else}}test{{/if}} in the Allure report{{/if}}.
+- the same two files as attachments ("Playwright trace" and "Video") of the {{#if has.cucumber}}scenario{{else}}test{{/if}} in the Allure report{{#if has.allureTestops}} (not the trace when the results go to Allure TestOps, see below){{/if}}{{/if}}.
 
 A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the files of every attempt (suffix `-2`, `-3` and so on).
 Open a trace with the Playwright trace viewer; it needs Node.js, and the version should match the Playwright Java library
@@ -1301,13 +1303,13 @@ The ReportPortal agent ({{#if has.testng}}`agent-java-testng`, registered with `
 **reporting is off**: `src/test/resources/reportportal.properties` sets `rp.enable=false`, so the tests run without a ReportPortal server and make no network call.
 `tests.reporting.ReportPortalConfigTest` (tagged `smoke`) fails if the file switches reporting on or holds an API key.
 
-To report to your ReportPortal, set these environment variables (or the same values as system properties, for example `-Drp.enable=true`):
+To report to your ReportPortal, set these environment variables (or, except the key, the same values as system properties, for example `-Drp.enable=true`):
 
 | Environment variable | System property | Meaning |
 |---|---|---|
 | `RP_ENABLE` | `-Drp.enable=true` | switches reporting on (the file says `false`) |
 | `RP_ENDPOINT` | `-Drp.endpoint=...` | the address of your ReportPortal server |
-| `RP_API_KEY` | `-Drp.api.key=...` | your API key; never write it into the file |
+| `RP_API_KEY` | none: test reports list the system properties | your API key; never write it into the file |
 | `RP_PROJECT` | `-Drp.project=...` | the ReportPortal project that receives the launch |
 
 A system property wins over an environment variable, and an environment variable wins over the file. `rp.launch` (the launch name) is `{{project.artifactId}}`.
@@ -2131,6 +2133,15 @@ run:
 export ALLURE_ENDPOINT=https://<your>.testops.cloud ALLURE_TOKEN=<token> ALLURE_PROJECT_ID=<id> ALLURE_RESULTS=target/allure-results
 allurectl watch -- ./mvnw test -Psmoke -Denv={{defaultEnv}}
 ```
+{{#if has.playwright}}
+
+**Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text (passwords),
+so when `ALLURE_TOKEN` is set the trace of a failed {{#if has.cucumber}}scenario{{else}}test{{/if}} stays in `target/traces/` and is not attached to the results.
+`SEND_PLAYWRIGHT_TRACES=true` attaches it again: use it only when everybody who can open the TestOps project may see those
+values. Without `ALLURE_TOKEN` in the environment (a local run, or a token that allurectl gets another way) the trace is in
+the results: before such results go to TestOps, delete `target/allure-results` and run the tests with `PLAYWRIGHT_TRACE=off`. Screenshots, page sources and videos are sent: they
+show what was on the page.
+{{/if}}
 {{#if has.github-actions}}
 
 In GitHub Actions add the `ALLURE_TOKEN` secret and the `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` variables; the

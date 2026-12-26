@@ -492,6 +492,14 @@ describe('Infrastructure step (plan 3k)', () => {
     }
   });
 
+  it('no generated text of a Java project advises a secret as a system property: the XML reports list them', () => {
+    const files = [...treeOf('single', { web: ['selenium'], infrastructure: ['docker', 'browserstack-web'], quality: ['sonar'], reports: ['reportportal'], db: ['jdbc','postgresql','testcontainers'] })];
+    const advice = files.flatMap(([path, file]) =>
+      (typeof file.content === 'string' ? file.content : '').split('\n').filter((line) => /-D[\w.]*(token|password|api\.key|access\.key|secret)\b/.test(line)).map((line) => `${path}: ${line.trim()}`),
+    );
+    expect(advice.filter((line) => !line.includes('no -D'))).toEqual([]);
+  });
+
   it('RemoteBrowser hides the login of a broken URL and says so to PMD, so the project passes its own verify (R-J712)', () => {
     const tree = treeOf('single', { web: ['selenium'], infrastructure: ['docker', 'selenium-grid'], quality: ['pmd'] });
     const source = text(tree, [...tree.keys()].find((path) => path.endsWith('/RemoteBrowser.java'))!);

@@ -80,7 +80,7 @@
   },
   "preset": "logistics",
   "expect": {
-    "smokeTestsMin": 224,
+    "smokeTestsMin": 226,
     "docker": true,
     "mobile": true,
     "protocolTests": 2,

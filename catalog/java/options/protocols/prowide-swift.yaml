@@ -66,7 +66,7 @@ verifiedAt: "2026-12-10"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/prowidesoftware/pw-swift-core/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/prowidesoftware/pw-swift-core/SRU2025-10.3.20/pw-swift-core-SRU2025-10.3.20.pom
-  - https://github.com/prowide/prowide-core/blob/main/LICENSE
-  - https://dev.prowidesoftware.com/SRU2025/open-source/core/
-docsUrl: https://dev.prowidesoftware.com/SRU2025/open-source/core/
+  - https://github.com/prowide/prowide-core/blob/main/LICENSE.txt
+  - https://dev.prowidesoftware.com/latest/open-source/core/
+docsUrl: https://dev.prowidesoftware.com/latest/open-source/core/
 githubRepo: prowide/prowide-core

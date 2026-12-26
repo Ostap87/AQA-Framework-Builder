@@ -167,6 +167,24 @@ public final class Config {
         return recordingMode("playwright.video");
     }
 
+{{#if has.allureTestops}}
+    /**
+     * Whether the Playwright trace is attached to the Allure results. A trace holds the headers of every request (tokens)
+     * and the typed text (passwords), so with {@code ALLURE_TOKEN} set, when allurectl sends the results to Allure TestOps,
+     * it stays in {@code target/traces}, unless {@code send.playwright.traces} ({@code SEND_PLAYWRIGHT_TRACES}) is true.
+     * docker-compose.yml passes {@code ALLURE_TESTOPS=true} instead of the token.
+     */
+    public static boolean attachPlaywrightTrace() {
+        boolean sent = ConfigLoader.find("allure.token").isPresent() || ConfigLoader.getBoolean("allure.testops", false);
+        return attachPlaywrightTrace(sent, ConfigLoader.getBoolean("send.playwright.traces", false));
+    }
+
+    /** The rule of {@link #attachPlaywrightTrace()}: a trace is kept out of results that are sent, unless that is allowed. */
+    public static boolean attachPlaywrightTrace(boolean resultsAreSent, boolean allowed) {
+        return !resultsAreSent || allowed;
+    }
+
+{{/if}}
     private static String recordingMode(String key) {
         String value = ConfigLoader.get(key, "retain-on-failure").trim();
         if (!value.equals("off") && !value.equals("on") && !value.equals("retain-on-failure")) {

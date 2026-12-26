@@ -1,0 +1,52 @@
+{{#if project.includeExamples}}
+"""Examples of soft assertions (pytest-check) on an inline user record."""
+
+from typing import TypedDict
+
+import pytest
+from pytest_check import check
+
+pytest_plugins = ("pytester",)  # the `pytester` fixture: a pytest run of its own, to show a failed test
+
+# Fails when the plugin is not loaded: without it, failed checks would be recorded but no test would fail.
+pytestmark = pytest.mark.usefixtures("check")
+
+
+class User(TypedDict):
+    id: int
+    username: str
+    email: str
+    roles: list[str]
+
+
+USER: User = {"id": 7, "username": "ada", "email": "ada@example.test", "roles": ["admin", "tester"]}
+
+
+@pytest.mark.smoke
+def test_every_field_of_a_record_is_checked() -> None:
+    with check:
+        assert USER["email"].endswith("@example.test")
+    with check:
+        assert "password" not in USER
+    check.equal(USER["username"], "ada")
+    check.is_in("tester", USER["roles"])
+
+
+FAILED_CHECKS = """
+from pytest_check import check
+
+
+def test_user():
+    check.equal("ada", "grace", "username")
+    with check:
+        assert "viewer" in ["admin", "tester"]
+    print("the test goes on")
+"""
+
+
+def test_a_failed_test_reports_every_failed_check(pytester: pytest.Pytester) -> None:
+    pytester.makepyfile(test_user=FAILED_CHECKS)
+    result = pytester.runpytest_subprocess("-p", "no:cacheprovider")
+    result.assert_outcomes(failed=1)
+    result.stdout.fnmatch_lines(["*ada == grace*", "*'viewer' in *", "*Failed Checks: 2*", "*the test goes on*"])
+{{/if}}

@@ -63,6 +63,6 @@ sourceUrls:
   - https://pypi.org/project/axe-playwright-python/
   - https://github.com/pamelafox/axe-playwright-python
   - https://github.com/dequelabs/axe-core
-  - https://playwright.dev/python/docs/accessibility-testing
-docsUrl: https://playwright.dev/python/docs/accessibility-testing
+  - https://pamelafox.github.io/axe-playwright-python/
+docsUrl: https://pamelafox.github.io/axe-playwright-python/
 githubRepo: pamelafox/axe-playwright-python

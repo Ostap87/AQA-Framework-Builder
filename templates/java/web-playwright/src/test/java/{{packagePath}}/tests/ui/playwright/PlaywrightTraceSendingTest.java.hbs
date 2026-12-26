@@ -1,0 +1,44 @@
+{{#if has.allureTestops}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.ui.playwright;
+
+import {{project.basePackage}}.core.config.Config;
+{{#if has.testng}}
+import org.testng.Assert;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** A Playwright trace holds tokens and typed passwords: it goes to Allure TestOps only when that is allowed. */
+{{#if has.testng}}
+public class PlaywrightTraceSendingTest {
+
+    @Test(groups = "smoke", description = "the trace is attached to sent results only when allowed, to local ones always")
+    public void traceIsAttachedToSentResultsOnlyWhenAllowed() {
+        Assert.assertFalse(Config.attachPlaywrightTrace(true, false), "sent, not allowed");
+        Assert.assertTrue(Config.attachPlaywrightTrace(true, true), "sent, allowed");
+        Assert.assertTrue(Config.attachPlaywrightTrace(false, false), "local results");
+    }
+}
+{{else}}
+@Tag("smoke")
+@DisplayName("Playwright traces and Allure TestOps")
+class PlaywrightTraceSendingTest {
+
+    @Test
+    @DisplayName("the trace is attached to sent results only when allowed, to local ones always")
+    void traceIsAttachedToSentResultsOnlyWhenAllowed() {
+        Assertions.assertFalse(Config.attachPlaywrightTrace(true, false), "sent, not allowed");
+        Assertions.assertTrue(Config.attachPlaywrightTrace(true, true), "sent, allowed");
+        Assertions.assertTrue(Config.attachPlaywrightTrace(false, false), "local results");
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}
+{{/if}}

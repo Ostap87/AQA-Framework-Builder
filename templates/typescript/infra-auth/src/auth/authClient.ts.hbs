@@ -331,6 +331,17 @@ export class AuthClient {
     });
   }
 
+  /** `text` of the provider with the client secret and the password masked, also URL-encoded. */
+  #shown(text: string): string {
+    let shown = text;
+    for (const secret of [this.#settings.clientSecret, this.#settings.password]) {
+      if (secret.trim() === '') continue;
+      const formEncoded = new URLSearchParams([['', secret]]).toString().slice(1);
+      for (const form of [secret, encodeURIComponent(secret), formEncoded]) shown = shown.replaceAll(form, '***');
+    }
+    return shown;
+  }
+
   async #requestToken(): Promise<CachedToken> {
     const { clientId, clientSecret, scope, audience, username, password } = this.#settings;
     refusePlaceholder(clientId, 'AUTH_CLIENT_ID');
@@ -360,9 +371,10 @@ export class AuthClient {
     const response = await this.#send(endpoint, { method: 'POST', headers, body: form });
     const body = jsonObject(response.text) ?? {};
     if (response.status !== 200) {
-      // The provider's error code and text only: never the secret, the request or the endpoint.
-      const error = typeof body['error'] === 'string' ? `: ${body['error']}` : '';
-      const description = typeof body['error_description'] === 'string' ? ` (${body['error_description']})` : '';
+      // The provider's error code and text only, the secret and the password masked: never the request or the endpoint.
+      const error = typeof body['error'] === 'string' ? `: ${this.#shown(body['error'])}` : '';
+      const description =
+        typeof body['error_description'] === 'string' ? ` (${this.#shown(body['error_description'])})` : '';
       throw new Error(
         `AuthClient: the token endpoint answered ${response.status}${redirectNote(response.status)}${error}${description}.`,
       );

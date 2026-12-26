@@ -51,6 +51,11 @@ services:
 {{#if has.playwright}}
       - PLAYWRIGHT_TRACE
       - PLAYWRIGHT_VIDEO
+{{#if has.allureTestops}}
+      - SEND_PLAYWRIGHT_TRACES
+      # true when your shell has ALLURE_TOKEN: the results go to Allure TestOps. The token itself is not needed here.
+      - ALLURE_TESTOPS=${ALLURE_TOKEN:+true}
+{{/if}}
 {{/if}}
 {{#if has.hardware}}
       - QAT_STATION
@@ -240,7 +245,7 @@ services:
 {{#if has.sonar}}
 
   # SonarQube Community Build: docker compose --profile sonar up -d, then http://localhost:9000 (first login admin/admin,
-  # you are asked to change it) and ./mvnw verify sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=...
+  # you are asked to change it) and SONAR_TOKEN=... ./mvnw verify sonar:sonar -Dsonar.host.url=http://localhost:9000
   sonarqube:
     image: sonarqube:26.12.0.136340-community
     profiles: [sonar]

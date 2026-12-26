@@ -984,7 +984,7 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
     expect(pkg(withChoices({ tms: ['qase'] }))['devDependencies']).toHaveProperty('playwright-qase-reporter', '2.10.0');
     const files = tree({ tms: ['qase'] });
     expect(text(files, 'playwright.config.ts')).toContain(
-      "...(env.qaseMode === 'off' ? [] : [['playwright-qase-reporter', {}] as const]),",
+      "...(env.qaseMode === 'off' ? [] : [['./src/reporting/qaseReporter.ts', {}] as const]),",
     );
     expect(text(files, 'src/config/env.ts')).toContain("qaseMode: process.env['QASE_MODE']?.trim() || 'off',");
     expect(text(files, 'tests/tms/qase.spec.ts')).toContain("annotation: { type: 'QaseID', description: '1' }");

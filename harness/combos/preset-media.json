@@ -84,7 +84,7 @@
   },
   "preset": "media",
   "expect": {
-    "smokeTestsMin": 205,
+    "smokeTestsMin": 207,
     "a11y": true,
     "visual": true,
     "perf": true,

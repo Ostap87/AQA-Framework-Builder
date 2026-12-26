@@ -21,6 +21,23 @@ test.describe('Remote browser settings', () => {
     expect(remoteConnectOptions('')).toBeUndefined();
     expect(() => remoteConnectOptions('http://localhost:3000/')).toThrow('must be a ws:// or wss:// URL');
   });
+
+  test('a URL with a user name or a password is refused and not shown', { tag: '@smoke' }, () => {
+    for (const url of [
+      'ws://pw:fake-password@localhost:3000/',
+      'http://localhost:3000/fake-password',
+      'ws://pw:fake-password@',
+    ]) {
+      let message = '';
+      try {
+        remoteConnectOptions(url);
+      } catch (error) {
+        message = String(error);
+      }
+      expect(message).toContain('PW_TEST_CONNECT_WS_ENDPOINT must be');
+      expect(message).not.toContain('fake-password');
+    }
+  });
 });
 
 // The browser runs in the official Playwright image, started by Testcontainers the way compose.yaml starts it, and

@@ -2,7 +2,8 @@
 #
 # Never put the API key in this file. To report to your ReportPortal, set the environment variables
 #   RP_ENABLE=true  RP_ENDPOINT=<server address>  RP_API_KEY=<your key>  RP_PROJECT=<project name>
-# or pass the same values as system properties:  -Drp.enable=true -Drp.endpoint=... -Drp.api.key=... -Drp.project=...
+# or pass the values but the key as system properties:  -Drp.enable=true -Drp.endpoint=... -Drp.project=...
+# (test reports list the system properties, so the key belongs in RP_API_KEY only).
 # A system property wins over an environment variable, and an environment variable wins over this file.
 rp.enable=false
 rp.launch={{project.artifactId}}

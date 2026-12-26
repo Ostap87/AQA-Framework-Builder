@@ -28,9 +28,9 @@ from playwright.sync_api import Playwright
 
 {{/if}}
 {{#if has.allurePytest}}
-{{pyImport py.packages.core ".infra.redact" "MASK, AllureRedaction, environ_secrets, redact, redaction_hooks"}}
+{{pyImport py.packages.core ".infra.redact" "MASK, AllureRedaction, environ_secrets, final_redaction, redact, redaction_hooks"}}
 {{else}}
-{{pyImport py.packages.core ".infra.redact" "MASK, environ_secrets, redact, redaction_hooks"}}
+{{pyImport py.packages.core ".infra.redact" "MASK, environ_secrets, final_redaction, redact, redaction_hooks"}}
 {{/if}}
 
 FAKE_KEY = "fake key+value/1"
@@ -93,6 +93,21 @@ def test_the_escaped_forms_of_a_value_and_their_url_forms_become_masks() -> None
     for text in shown:
         assert "fake" not in redact(text, secrets), text
     assert len(secrets) == len(set(secrets))
+
+
+@pytest.mark.smoke
+def test_the_final_hooks_mask_the_reason_of_an_xfail_and_a_collection_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FAKE_ACCESS_KEY", FAKE_KEY)
+    logreport, collectreport = final_redaction(("FAKE_ACCESS_KEY",))
+    report = pytest.TestReport("test_x", ("test_x.py", 0, "test_x"), {}, "skipped", None, "call")
+    report.wasxfail = f"reason: {FAKE_KEY}"
+    report.user_properties = [("url", f"https://example.com/?key={FAKE_KEY}"), (f"of {FAKE_KEY}", 1)]
+    logreport(report)
+    assert report.wasxfail == f"reason: {MASK}"
+    assert report.user_properties == [("url", f"https://example.com/?key={MASK}"), (f"of {MASK}", 1)]
+    collected = pytest.CollectReport("test_x.py", "failed", f"RuntimeError: {FAKE_KEY}", None)
+    collectreport(collected)
+    assert collected.longreprtext == f"RuntimeError: {MASK}"
 
 
 @pytest.mark.smoke

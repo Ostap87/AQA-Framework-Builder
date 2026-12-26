@@ -263,7 +263,7 @@ Debugging with the plugins:
   hence `--timeout 0` in the `PWDEBUG=1` command above.
 {{/if}}
 {{#if has.pytestXdist}}
-- `{{py.pm.run}}pytest -s -p no:xdist -o addopts=""{{#if has.pytestTimeout}} --timeout 0{{/if}} --playwright-debug=cli -k <test>`
+- `{{py.pm.run}}pytest -s -p no:xdist{{#if (and has.pytestCheck (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)))}} -p no:check{{/if}} -o addopts=""{{#if has.pytestTimeout}} --timeout 0{{/if}} --playwright-debug=cli -k <test>`
   pauses the test for `playwright cli attach`: pytest-playwright refuses `--playwright-debug=cli` with `-n 0`,
   `-n 1` hides the attach command, and `-p no:xdist` alone fails on `--numprocesses=auto`, so `-o addopts=""`
   drops the options of `pyproject.toml` (reports, traces{{#if has.pytestRerunfailures}}, reruns{{/if}}) for that run.
@@ -700,6 +700,19 @@ record for each new decision and list it in `docs/adr/README.md`.
   `is_length`, ...); inside `with soft_assertions():` a failed check does not stop the block, which then fails once
   with every failed check.
 {{/if}}
+{{#if has.pytestCheck}}
+- **pytest-check**{{#if project.includeExamples}} (`{{py.paths.softChecksTest}}`){{/if}}: a failed check inside `with check:`, or of a helper such as
+  `check.equal(actual, expected)`, does not stop the test, which fails at its end with every failed check. Use a plain
+  `assert` when the next steps make no sense after a failure.
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))}}
+  The helpers print their operands as they are: compare a token, a stored secret or a URL with a password only with an
+  `assert` inside `with check:`, which hides them as in any other test.
+{{/if}}
+{{#if has.pytestTimeout}}
+  Outside Windows a test that reaches its pytest-timeout limit inside `with check:` goes on without a limit: keep long
+  waits outside the block.
+{{/if}}
+{{/if}}
 {{#if has.pyhamcrest}}
 - **PyHamcrest**{{#if project.includeExamples}} (`{{py.paths.hamcrestTest}}`){{/if}}: `assert_that(value, matcher)` with composable matchers (`has_entries`,
   `contains_inanyorder`, `is_not`, ...); a failure names the part of the value that does not match.
@@ -836,6 +849,14 @@ record for each new decision and list it in `docs/adr/README.md`.
   that project while the tests run.{{#if has.githubActions}} The GitHub Actions workflow sets `QASE_MODE=testops` once the
   QASE_TESTOPS_API_TOKEN secret exists, on the nightly and manual runs only (never for a pull request; the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}{{#if has.mypy}} qase-pytest has no
   type hints, so under mypy strict the `@qase.id(...)` line carries `# type: ignore[untyped-decorator]`.{{/if}}
+{{#if has.playwrightWeb}}
+
+  **Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text
+  (passwords), so `conftest.py` keeps it out of Qase; it stays in `test-results/playwright/`.
+  `SEND_PLAYWRIGHT_TRACES=true` sends it too: use it only when everybody who can open the Qase project may see those
+  values. Screenshots that a test attaches itself (`qase.attach`) and, with `--video`, videos are sent: they show what
+  was on the page.
+{{/if}}
 {{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 
   In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and `QASE_TESTOPS_API_TOKEN` as
@@ -1013,6 +1034,9 @@ that sets what the URL itself gives (`?password=?`, `?database=?`, the user, the
   (`client.get_default_database()` is the database of the URI); `to_document` and `from_document` map the tests' `id` to
   MongoDB's `_id` and back.{{#if project.includeExamples}} Example: `tests/db/test_mongodb.py`: the mapping in smoke{{#if has.testcontainers}}, and `mongo:8.0` in a container (a unique
   index, a find, a rejected duplicate) in the docker tests{{/if}}.{{/if}}
+  ⚠ The driver is Apache-2.0, but the MongoDB server (also the `mongo` image) is under the
+  Server Side Public License v1 (SSPL-1.0), which is not OSI-approved: read its terms
+  (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it beyond development and tests.
 {{/if}}
 {{#if has.redis}}
 - **Redis** (`src/{{py.package}}/db/key_value_store.py`): `open_redis(settings.redis_url)` returns a `KeyValueStore` with
@@ -1412,14 +1436,15 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
 - **Report masking** (`{{py.packages.core}}.infra.redact`, a hook of `{{py.conftest}}`): the values of {{#if has.authClient}}`AUTH_CLIENT_SECRET`,
   `AUTH_PASSWORD`{{#if (or has.hashicorpVault has.awsSecretsManager)}}, {{/if}}{{/if}}{{#if has.hashicorpVault}}`VAULT_TOKEN`{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}`AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`{{/if}}{{#if has.seleniumGrid}}, `BROWSER_REMOTE_URL`{{/if}} (`SECRET_VARIABLES` of
   `{{py.packages.core}}.infra`), also escaped and URL-encoded, become `***` in the failure text and the captured output of the
-  test reports (terminal, junit.xml, HTML){{#if has.allurePytest}} and in `allure-results` (the results, steps, parameters and containers before
+  test reports (terminal, junit.xml, HTML){{#if (or has.qase has.reportportal)}} and in what goes to {{#if has.qase}}Qase{{#if has.reportportal}} and {{/if}}{{/if}}{{#if has.reportportal}}ReportPortal{{/if}} (messages, parameters,
+  steps, logs and text attachments){{/if}}{{#if has.allurePytest}} and in `allure-results` (the results, steps, parameters and containers before
   allure-pytest writes them, a text attachment right after it is written; masking never fails a run: a text attachment
   it cannot mask is deleted with a warning that names only the file){{/if}}. Only whole values are masked: values shorter than 6 characters, a part of a
   value (pytest shortens a long value in an assertion message; the password of a URL taken apart with `urlsplit`), the
-  warnings summary, the test ids (a parametrize value in a test name), output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
-  binary attachments (screenshots, traces, videos){{/if}}{{#if has.reportportal}}, the log records the ReportPortal agent sends while a test runs (the
-  failure text it sends is masked){{/if}}{{#if has.playwrightWeb}}, Playwright traces{{/if}} and values obtained during the run (issued tokens, the values read from a
-  secret store) are not masked by it: the checks above keep those out of the reports{{#if (and has.authClient has.playwrightRequest)}}, not out of a Playwright trace{{/if}}.
+  warnings summary, the test ids (a parametrize value in a test name), the message and values of a `subtests.test(...)` in the terminal, output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
+  binary attachments (screenshots, traces, videos){{/if}}{{#if has.playwrightWeb}}, Playwright traces{{/if}} and values obtained during the run (issued tokens, the values read from a
+  secret store) are not masked by it: the checks above keep those out of the reports{{#if has.pytestCheck}}, except from the helpers of pytest-check (`check.equal`)
+  that print their operands{{/if}}{{#if (and has.authClient has.playwrightRequest)}}, not out of a Playwright trace{{/if}}.
 
 {{/if}}
 {{#if (or has.ruff has.mypy has.quality)}}
@@ -1713,10 +1738,11 @@ keys come from the environment (`.env.<env>` or the CI secrets; see `.env.exampl
 The connect options and every failure to connect name the endpoint without its query, never a key, and the conftest.py
 hooks mask the values of `SECRET_VARIABLES` (`{{py.packages.core}}.infra`: {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}the cloud keys and user names{{#if has.playwrightServer}}, {{/if}}{{/if}}{{#if has.playwrightServer}}the whole
 `PW_TEST_CONNECT_WS_ENDPOINT`, which can hold a token{{/if}}), also escaped and URL-encoded, with `***` in the failure text and captured output of
-the test reports (terminal, junit.xml, HTML{{#if has.allurePytest}}, `allure-results` with its text attachments{{/if}}).
+the test reports (terminal, junit.xml, HTML{{#if has.allurePytest}}, `allure-results` with its text attachments{{/if}}){{#if (or has.qase has.reportportal)}} and in what goes to {{#if has.qase}}Qase{{#if has.reportportal}} and {{/if}}{{/if}}{{#if has.reportportal}}ReportPortal{{/if}} (messages, parameters,
+steps, logs and text attachments){{/if}}.
 Only whole values are masked: values shorter than 6 characters, a part of a value (pytest shortens a long value in an
-assertion message; the password of a URL taken apart with `urlsplit`), the warnings summary, the test ids, output pytest
-does not capture (`-s`, `log_cli`){{#if has.allurePytest}}, binary attachments{{/if}}{{#if has.reportportal}}, the log records the ReportPortal agent sends while a test runs{{/if}} and the Playwright traces (a
+assertion message; the password of a URL taken apart with `urlsplit`), the warnings summary, the test ids, the message and values of a `subtests.test(...)` in the terminal, output pytest
+does not capture (`-s`, `log_cli`){{#if has.allurePytest}}, binary attachments{{/if}} and the Playwright traces (a
 trace records the headers of the connection) are not masked. `pytest --full-trace` turns off the hiding of the frames
 that hold the keys: do not use it with real keys.
 {{#if (or has.selenium has.stagehand has.browserUse)}}

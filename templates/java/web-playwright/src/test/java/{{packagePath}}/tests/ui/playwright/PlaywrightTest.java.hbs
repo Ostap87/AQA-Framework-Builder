@@ -1,5 +1,8 @@
 package {{project.basePackage}}.tests.ui.playwright;
 
+{{#if has.allureTestops}}
+import {{project.basePackage}}.core.config.Config;
+{{/if}}
 import {{project.basePackage}}.tests.BaseTest;
 import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
 import com.microsoft.playwright.Page;
@@ -28,7 +31,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Base of the Playwright tests: a fresh browser context and page per test, and a screenshot, the page source, a trace and
- * a video when a test fails{{#if has.allure}} (the trace and the video are attached to the Allure report too){{/if}}.
+ * a video when a test fails{{#if has.allure}} (the trace and the video are attached to the Allure report too{{#if has.allureTestops}},
+ * the trace not when the results go to Allure TestOps{{/if}}){{/if}}.
  */
 {{#if has.testng}}
 @Listeners(ScreenshotOnFailure.class)
@@ -64,6 +68,11 @@ public abstract class PlaywrightTest extends BaseTest {
     private void attachRecordings(List<Path> files) {
         for (Path file : files) {
             boolean video = file.getFileName().toString().endsWith(".webm");
+{{#if has.allureTestops}}
+            if (!video && !Config.attachPlaywrightTrace()) {
+                continue;
+            }
+{{/if}}
             String name = video ? "Video" : "Playwright trace";
             String type = video ? "video/webm" : "application/zip";
             String extension = video ? "webm" : "zip";
@@ -118,6 +127,11 @@ public abstract class PlaywrightTest extends BaseTest {
     private void attachRecordings(List<Path> files) {
         for (Path file : files) {
             boolean video = file.getFileName().toString().endsWith(".webm");
+{{#if has.allureTestops}}
+            if (!video && !Config.attachPlaywrightTrace()) {
+                continue;
+            }
+{{/if}}
             String name = video ? "Video" : "Playwright trace";
             String type = video ? "video/webm" : "application/zip";
             String extension = video ? "webm" : "zip";

@@ -27,6 +27,8 @@ export function reportPortalReporter(settings: ReportPortalSettings, environment
         project: settings.project,
         launch: settings.launch,
         attributes: [{ key: 'env', value: environment }],
+        // A trace holds the headers of every request (tokens) and the text typed into the forms (passwords).
+        uploadTrace: false,
       },
     ],
   ];

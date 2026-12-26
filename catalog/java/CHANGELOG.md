@@ -12,6 +12,28 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.41 - 2026-12-26
+
+Java: a session that the browser farm, the Selenium Grid or Appium refuses no longer prints the capabilities with the access key; the Playwright server address with a password is refused; no text advises a secret as a -D property. With ALLURE_TOKEN set, the Playwright trace is no longer attached to the results that go to Allure TestOps. _(plan v5: secrets in the reports)_
+
+- Existing projects: take over ui.remote.RemoteBrowser and mobile.MobileDriverFactory, and pass secrets as environment variables: Surefire writes the -D properties into its XML reports. Selenide starts the browser itself, so its error still lists the capabilities; the README says so. Allure TestOps: a trace holds the request headers (tokens) and the typed passwords, so it stays in target/traces; take over Config.attachPlaywrightTrace and its use in PlaywrightTest or Hooks, or set SEND_PLAYWRIGHT_TRACES=true to send it as before. Delete earlier traces from TestOps if they hold real secrets, and replace those secrets.
+- MongoDB is now marked as an option with a restrictive licence: the driver is Apache-2.0, but the MongoDB server and the mongo:8.0 image are under SSPL-1.0, which is not OSI-approved. The generated code is the same. The documentation links of Prowide Core and OkHttp lead to pages that exist again.
+
+### Changed
+
+- **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
+- **Appium — Android (UiAutomator2)** (`appium-android`): generated output changed (see the notes).
+- **Appium — iOS (XCUITest)** (`appium-ios`): generated output changed (see the notes).
+- **BrowserStack Automate** (`browserstack-web`): generated output changed (see the notes).
+- **MongoDB** (`mongodb`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **ReportPortal** (`reportportal`): generated output changed (see the notes).
+- **Sauce Labs** (`sauce-labs-web`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **SonarQube Server / SonarQube Cloud** (`sonar`): generated output changed (see the notes).
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`): generated output changed (see the notes).
+- **Typesafe Config** (`typesafe-config`): generated output changed (see the notes).
+
 ## 2026.12.40 - 2026-12-26
 
 Java: .env.example names every variable that Docker Compose passes to the tests, log4j2 writes the lines logged outside a test to target/logs/outside-tests.log, and the Xray upload runs only with both secrets. _(plan v5: leftovers)_

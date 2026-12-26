@@ -1,0 +1,25 @@
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))}}
+"""Registers pytest-check so that the secrets in its failed checks are masked too. The root conftest.py loads this
+plugin (`pytest_plugins`).
+
+pytest-check writes the failed checks into the test report. The redaction of conftest.py (infra.redact) has to run
+after that, so pytest-check must be registered after conftest.py: `-p no:check` in the addopts of pyproject.toml turns
+its automatic registration off, and this module registers it.
+
+The redaction knows only the values of environment variables. The helpers (`check.equal(...)`) print their operands as
+they are, so compare a token issued during the run, a stored secret or a URL with a password inside `with check:` with a
+plain `assert`.
+"""
+
+import pytest
+
+
+def pytest_addoption(pluginmanager: pytest.PytestPluginManager) -> None:
+    if pluginmanager.has_plugin("check") or pluginmanager.has_plugin("pytest_check.plugin"):
+        raise pytest.UsageError(
+            "pytest-check was registered before conftest.py, so secrets in failed checks would not be masked:"
+            " add `-p no:check` (the addopts of pyproject.toml have it, `-o addopts=...` drops it)"
+            " and do not load pytest_check.plugin with `-p` or PYTEST_PLUGINS"
+        )
+    pluginmanager.import_plugin("pytest_check.plugin")
+{{/if}}
