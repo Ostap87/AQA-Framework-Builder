@@ -112,7 +112,7 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 {{#if has.web}}
 
 A command with a variable is given for bash (first line) and PowerShell (second line). In PowerShell the variable stays
-set until the window is closed; `Remove-Item Env:BROWSER` removes it.
+set until the window is closed; `Remove-Item Env:{{#if cs.browserEnv}}BROWSER{{else}}PW_CHANNEL{{/if}}` removes it.
 {{/if}}
 
 The test settings of the run are in `{{cs.testsDir}}/.runsettings` ({{#if cs.multi}}one per test project: {{/if}}{{#if cs.nunit}}NUnit workers{{/if}}{{#if cs.xunit}}xUnit's `MaxParallelThreads`{{/if}}{{#if cs.mstest}}the loggers{{/if}}{{#if cs.playwrightSettings}}, the browser, headless and the
@@ -284,8 +284,10 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{/if}}
 {{#if @root.cs.reqnroll}}
   reqnroll.json                 the Reqnroll settings (the language of the features)
+{{#if @root.project.includeExamples}}
   Features/                     the Gherkin scenarios (.feature)
   StepDefinitions/              the [Binding] classes of the steps
+{{/if}}
 {{#if (or @root.cs.testRun (and @root.cs.mstest @root.has.testcontainers) @root.has.web @root.cs.reqnrollDi)}}
   Hooks/                        {{listOf (or @root.cs.testRun (and @root.cs.mstest @root.has.testcontainers)) "TestRunHooks (start and end of the run)" @root.has.web "the browser of a scenario" @root.cs.reqnrollDi "Dependencies (the services of the steps)"}}
 {{/if}}
@@ -367,8 +369,10 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{/if}}
 {{#if cs.reqnroll}}
   reqnroll.json                 the Reqnroll settings (the language of the features)
+{{#if project.includeExamples}}
   Features/                     the Gherkin scenarios (.feature)
   StepDefinitions/              the [Binding] classes of the steps
+{{/if}}
 {{#if (or cs.testRun (and cs.mstest has.testcontainers) has.web cs.reqnrollDi)}}
   Hooks/                        {{listOf (or cs.testRun (and cs.mstest has.testcontainers)) "TestRunHooks (start and end of the run)" has.web "the browser of a scenario" cs.reqnrollDi "Dependencies (the services of the steps)"}}
 {{/if}}
@@ -688,7 +692,7 @@ them with the other reports{{/if}}.
 
 {{#if cs.reqnroll}}
 The links below belong to test classes. The project sets up no link for the Gherkin scenarios: their results carry no test
-key, so keep the checks you want linked in the test classes of `Tests/`.
+key, so write the checks you want linked as test classes under `Tests/`.
 
 {{/if}}
 {{#if (and cs.multi (or has.xray has.zephyrScale has.testrail))}}

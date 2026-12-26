@@ -1206,6 +1206,17 @@ describe('Atata, Reqnroll and Appium (plan 10g)', () => {
     }
   });
 
+  it('names the Assertions of Playwright in full in the remote browser tests: Tests.Assertions is a namespace with snapshots', () => {
+    const base = combo('cs-reqnroll-remote-nunit-single');
+    const tree = gen({ ...base, choices: { ...base.choices, assertions: ['snapshot'] } });
+    expect([...tree.keys()].some((p) => p.includes('/Tests/Assertions/'))).toBe(true);
+    for (const file of ['CloudBrowserTests', 'PlaywrightServerTests']) {
+      const content = text(tree, `tests/CsReqnrollRemoteNunitSingle.Tests/Tests/Infra/${file}.cs`);
+      expect(content, file).toContain('await Microsoft.Playwright.Assertions.Expect(');
+      expect(content, file).not.toMatch(/(?<!Playwright\.)\bAssertions\.Expect\(/);
+    }
+  });
+
   it('passes the cancellation token of xUnit v3 to the users client in the end-to-end test of Atata', () => {
     const flow = (name: string): string => textFiles(gen(combo(name))).find(([p]) => p.endsWith('/Tests/E2e/NewUserTests.cs'))![1];
     expect(flow('cs-atata-xunit-multi')).toContain('CreateUserAsync(user, cancellationToken: TestContext.Current.CancellationToken)');

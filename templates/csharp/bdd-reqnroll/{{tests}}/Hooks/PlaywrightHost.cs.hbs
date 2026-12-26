@@ -59,13 +59,24 @@ public sealed class PlaywrightHost
     [AfterTestRun]
     public static async Task CloseAsync()
     {
-        if (browser is not null)
+        try
         {
-            await browser.CloseAsync();
-            browser = null;
+            if (browser is not null)
+            {
+                await browser.CloseAsync();
+            }
         }
-        playwright?.Dispose();
-        playwright = null;
+        catch (PlaywrightException error)
+        {
+            // A remote browser may be gone already: its error must not keep Reqnroll from the other [AfterTestRun] hooks.
+            Console.Error.WriteLine($"The browser did not close: {error.GetType().Name}");
+        }
+        finally
+        {
+            browser = null;
+            playwright?.Dispose();
+            playwright = null;
+        }
     }
 
     private static async Task<IBrowser> StartAsync(IPlaywright driver)

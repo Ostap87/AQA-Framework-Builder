@@ -17,6 +17,8 @@ entries:
         uk: "Хмарний постачальник має один обліковий запис для браузерів і пристроїв: ті самі змінні BROWSERSTACK_* або SAUCE_*. MOBILE_CLOUD обирає пристрої, CLOUD_BROWSER — браузери. Тести на пристроях перевірено без реального сеансу в хмарі."
       - en: "More type names are reserved in every C# project: an artifact id such as login, session, button, link, command or binding now gets the suffix Framework."
         uk: "У кожному C#-проєкті зарезервовано більше імен типів: artifact id на зразок login, session, button, link, command чи binding тепер отримує суфікс Framework."
+      - en: "Existing selections: the README gives the browser commands for PowerShell too, and the ADRs name Reqnroll, Reqnroll with dependency injection and Atata as alternatives. The remote browser tests name Microsoft.Playwright.Assertions in full: with Snapshooter or Shouldly they did not compile. Without examples the README no longer describes the Docker and cloud tests of remote browsers."
+        uk: "Наявні вибори: README наводить команди браузерів також для PowerShell, а ADR називають альтернативами Reqnroll, Reqnroll із впровадженням залежностей і Atata. Тести віддалених браузерів звертаються до Microsoft.Playwright.Assertions за повним іменем: зі Snapshooter або Shouldly вони не компілювалися. Без прикладів README більше не описує Docker- і хмарних тестів віддалених браузерів."
     changes:
       steps:
         added: [ mobile ]
