@@ -223,6 +223,22 @@ describe('the upgrade merge of NuGet package lines', () => {
     expect(text).toBe(ours.replace(version('Bogus', '35.0.0'), `${version('Bogus', '35.0.0')}\n<<<<<<< yours\n=======\n${line}\n>>>>>>> generated`));
   });
 
+  it('is a conflict when a package you wrote in another form is no longer generated', () => {
+    const forms = [
+      ['    <PackageVersion', '        Include="NUnit" Version="4.6.0" />'],
+      ['    <PackageVersion Include="NUnit" Version="4.6.0" /> <!-- mine -->'],
+      ['    <PackageVersion Include="NUnit" Version="4.6.0">', '    </PackageVersion>'],
+    ];
+    const theirs = props(version('Bogus', '35.0.0'), version('RestSharp', '113.0.0'));
+    for (const own of forms) {
+      for (const ours of [base.replace(version('NUnit', '4.6.0'), own.join('\n')), props(version('Bogus', '35.0.0'), version('RestSharp', '113.0.0'), ...own)]) {
+        const { entry, text } = merge(PROPS, base, ours, theirs);
+        expect(entry.status, ours).toBe('conflict');
+        expect(text, ours).toContain(`<<<<<<< yours\n${own.join('\n')}\n=======\n`);
+      }
+    }
+  });
+
   it('leaves versions of yours per .NET version alone', () => {
     const group = (tfm: string, v: string) => `  <ItemGroup Condition="'$(TargetFramework)' == '${tfm}'">\n${version('Humanizer', v)}\n  </ItemGroup>`;
     const ours = base.replace('</Project>', `${group('net10.0', '2.14.1')}\n${group('net11.0', '3.0.1')}\n</Project>`);

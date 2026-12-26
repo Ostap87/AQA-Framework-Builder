@@ -108,7 +108,8 @@ function parse(lines: readonly string[]): Parsed {
   const nodes: Node[] = [];
   const unread = new Set<string>();
   const seen = new Set<string>();
-  const contexts = new Map(packageElements(lines).map((e) => [e.from, e.context]));
+  const elements = packageElements(lines);
+  const contexts = new Map(elements.map((e) => [e.from, e.context]));
   let inComment = false;
   /** The number of nodes since the start of the comment that ends directly above the current line; 0: none. */
   let above = 0;
@@ -129,6 +130,8 @@ function parse(lines: readonly string[]): Parsed {
     const comment = wasInComment || /^\s*<!--/.test(line);
     above = comment && (inComment || /-->\s*$/.test(line)) ? above + 1 : 0;
   }
+  // An element whose `Include` is on a line below its start.
+  for (const id of elements.flatMap((e) => e.ids)) if (!seen.has(id)) unread.add(id);
   return { nodes, unread };
 }
 
@@ -269,7 +272,8 @@ export function mergePackageLines(base: readonly string[], ours: readonly string
 
 /**
  * The merge with a conflict for every package that is new in `theirs` and that the merge has only under other conditions than
- * the generation (its own line, or one you had there), or that it lists next to yours. The elements are compared in every form (several lines, `a;b`, a trailing
+ * the generation (its own line, or one you had there), or that it lists next to yours; and for every package the generation
+ * removed and the merge still has. The elements are compared in every form (several lines, `a;b`, a trailing
  * comment, GlobalPackageReference), which the merge by package does not read.
  */
 function checked(base: readonly string[], ours: readonly string[], theirs: readonly string[], merged: MergeResult): MergeResult {
@@ -289,6 +293,8 @@ function checked(base: readonly string[], ours: readonly string[], theirs: reado
   /** The first line to mark as generated and its last one; the lines to add after a line. */
   const wrong = new Map<number, number>();
   const missing = new Map<number, string[]>();
+  /** The first line of a package that is no longer generated and its last one. */
+  const kept = new Map<number, number>();
   for (const kind of ['version', 'reference'] as const) {
     for (const id of new Set(generated.filter((e) => e.kinds.includes(kind)).flatMap((e) => e.ids))) {
       const result = of(after, id, kind);
@@ -311,11 +317,22 @@ function checked(base: readonly string[], ours: readonly string[], theirs: reado
       if (line !== undefined) wrong.set(line.from, line.to);
     }
   }
-  if (wrong.size + missing.size === 0) return merged;
+  for (const kind of ['version', 'reference'] as const) {
+    for (const id of new Set(before.filter((e) => e.kinds.includes(kind)).flatMap((e) => e.ids))) {
+      const result = of(after, id, kind);
+      if (of(generated, id, kind).length > 0 || result.some((e) => inConflict.has(e.from))) continue;
+      for (const e of result) kept.set(e.from, e.to);
+    }
+  }
+  if (wrong.size + missing.size + kept.size === 0) return merged;
   const lines: string[] = [];
   for (let i = 0; i < merged.lines.length; i++) {
     const to = wrong.get(i);
-    if (to === undefined) lines.push(merged.lines[i]!);
+    const keptTo = kept.get(i);
+    if (keptTo !== undefined) {
+      lines.push(markers.open, ...merged.lines.slice(i, keptTo + 1), markers.separator, markers.close);
+      i = keptTo;
+    } else if (to === undefined) lines.push(merged.lines[i]!);
     else {
       lines.push(markers.open, markers.separator, ...merged.lines.slice(i, to + 1), markers.close);
       i = to;
@@ -323,7 +340,7 @@ function checked(base: readonly string[], ours: readonly string[], theirs: reado
     const added = missing.get(i);
     if (added !== undefined) lines.push(markers.open, markers.separator, ...added, markers.close);
   }
-  return { lines, conflicts: merged.conflicts + wrong.size + missing.size };
+  return { lines, conflicts: merged.conflicts + wrong.size + missing.size + kept.size };
 }
 
 /** The merge by package, or null when the files are not laid out as the generator writes them. */

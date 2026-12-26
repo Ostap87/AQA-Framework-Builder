@@ -45,7 +45,13 @@ describe('C# domain presets in the generated project (plan 10i)', () => {
       expect(text, preset.id).toContain(`## Domain notes: ${preset.title.en}`);
       const section = text.slice(text.indexOf('## Domain notes'), text.indexOf('Recommended for this domain:'));
       expect(section.match(/^- /gm)?.length ?? 0, preset.id).toBe(preset.notes?.length ?? 0);
+      // Markdown drops an unknown element.
+      expect(section.replace(/`[^`]*`/g, ''), preset.id).not.toMatch(/<\/?[A-Za-z]/);
     }
+  });
+
+  it('shows the .runsettings element of the media notes as text', () => {
+    expect(readme(applyPreset(catalog, base(), 'media').selection)).toContain("add &lt;IgnoreDefaultArgs>['--disable-component-update']&lt;/IgnoreDefaultArgs> to LaunchOptions");
   });
 
   it('places the section after the project layout without examples too', () => {
