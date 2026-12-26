@@ -26,24 +26,24 @@ parameters:
   # project, like the nightly run.
   qase:
     type: enum
-    enum: ["off", "on"]
-    default: "off"
+    enum: ['off', 'on']
+    default: 'off'
 {{/if}}
 {{#if has.reportportal}}
   # A push, with or without a pull request, sends nothing to ReportPortal. "on" lets this run follow the RP_* variables of the
   # project, like the nightly run.
   reportportal:
     type: enum
-    enum: ["off", "on"]
-    default: "off"
+    enum: ['off', 'on']
+    default: 'off'
 {{/if}}
 {{#if has.azureTestPlans}}
   # A push, with or without a pull request, sends nothing to Azure Test Plans. "on" lets this run follow the AZURE_* variables of the
   # project, like the nightly run.
   test_plans:
     type: enum
-    enum: ["off", "on"]
-    default: "off"
+    enum: ['off', 'on']
+    default: 'off'
 {{/if}}
 
 executors:
@@ -344,13 +344,13 @@ workflows:
           suite: full
           env: {{defaultEnv}}
 {{#if has.qase}}
-          qase: "on"
+          qase: 'on'
 {{/if}}
 {{#if has.reportportal}}
-          reportportal: "on"
+          reportportal: 'on'
 {{/if}}
 {{#if has.azureTestPlans}}
-          test_plans: "on"
+          test_plans: 'on'
 {{/if}}
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
       - nonfunctional

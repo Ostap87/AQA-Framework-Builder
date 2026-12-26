@@ -231,14 +231,14 @@ docker-tests:
   services:
     - name: docker:29.10.2-dind
       alias: docker
-      command: ["--tls=false"]
+      command: ['--tls=false']
   timeout: 30 minutes
   rules:
     - if: ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web") && $RUN_DOCKER_TESTS =~ /^\s*(true|1|yes)\s*$/i
   variables:
     # The engine is reachable only inside this job, so it needs no TLS.
     DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    DOCKER_TLS_CERTDIR: ''
   script:
     # Waits for the engine and fails without one.
     - curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://docker:2375/_ping

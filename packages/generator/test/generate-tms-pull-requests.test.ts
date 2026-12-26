@@ -236,3 +236,12 @@ it.each([['none', ''], ['NONE', ''], ['', '42'], ['7', '7']])('TypeScript: AZURE
     expect(run({ env: { AZURE_TEST_PLAN_ID: value } }, (key) => (key === 'azureTestPlanId' ? '42' : '')), config).toBe(expected);
   }
 });
+
+it('TypeScript: the CI files keep the single quotes Prettier wants, so format:check of a new project passes', () => {
+  for (const [ci, file] of [['gitlab-ci', '.gitlab-ci.yml'], ['circleci', '.circleci/config.yml']] as const) {
+    const source = text(treeOf('typescript', ci, { tms: ['qase'], reports: ['reportportal'], db: ['postgresql'], infrastructure: ['docker'] }), file);
+    // A double-quoted scalar without a quote or an escape inside; block scalars (shell lines) are not scalars of their own.
+    const lines = source.split('\n').filter((line) => /^\s*(- )?[\w-]+: ("[^"'\\]*"|\[.*"[^"'\\]*".*\])$/.test(line));
+    expect(lines, file).toEqual([]);
+  }
+});
