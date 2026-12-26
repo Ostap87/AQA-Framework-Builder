@@ -1,0 +1,62 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Streaming Fhir Single",
+    "artifactId": "cs-streaming-fhir-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstreamingfhirsingle",
+    "version": "0.1.0",
+    "description": "HLS and MPEG-DASH manifest checks and FHIR R4 resources with the Firely SDK, AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "protocols": [
+      "streaming-manifests",
+      "fhir"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "utilities": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 17,
+    "fullTestsMax": 17,
+    "fullRunExceedsSmoke": true
+  }
+}

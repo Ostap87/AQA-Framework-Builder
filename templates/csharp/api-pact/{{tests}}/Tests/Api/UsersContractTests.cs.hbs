@@ -1,0 +1,105 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.Http.Json;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Api;
+using {{cs.name}}.Data;
+using PactNet;
+using PactNet.Verifier;
+
+namespace {{cs.name}}.Tests.Api;
+
+/// <summary>
+/// Consumer-driven contract tests of the users API with Pact: the consumer side runs against Pact's mock server and
+/// writes the pact file; the provider side replays the pact against the application under test.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class UsersContractTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public async Task TheConsumerSideWritesThePact()
+    {
+        var pactDir = Path.Combine(AppContext.BaseDirectory, "pacts");
+
+        await UsersContract.Define(pactDir).VerifyAsync(ConsumeAsync);
+
+{{#if has.awesomeAssertions}}
+        File.Exists(UsersContract.FileIn(pactDir)).Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.True(File.Exists(UsersContract.FileIn(pactDir)), "the pact file is written");
+{{else if cs.mstest}}
+        Assert.IsTrue(File.Exists(UsersContract.FileIn(pactDir)), "the pact file is written");
+{{else}}
+        Assert.That(UsersContract.FileIn(pactDir), Does.Exist);
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task TheProviderHonoursThePact()
+    {
+        var pactDir = Directory.CreateTempSubdirectory("pacts-").FullName;
+        try
+        {
+            await UsersContract.Define(pactDir).VerifyAsync(ConsumeAsync);
+
+            using var verifier = new PactVerifier(UsersContract.Provider, new PactVerifierConfig());
+            verifier.WithHttpEndpoint(new Uri(TestRun.BaseUrl))
+                .WithFileSource(new FileInfo(UsersContract.FileIn(pactDir)))
+                .Verify();
+        }
+        finally
+        {
+            Directory.Delete(pactDir, recursive: true);
+        }
+    }
+
+    /// <summary>What the tests do with the users API, run against the mock server of the contract.</summary>
+    private static async Task ConsumeAsync(IConsumerContext context)
+    {
+        using var http = new HttpClient { BaseAddress = context.MockServerUri };
+
+        var user = await http.GetFromJsonAsync<User>(new Uri("api/users/1", UriKind.Relative));
+        using var unknown = await http.GetAsync(new Uri("api/users/404", UriKind.Relative));
+
+{{#if has.awesomeAssertions}}
+        user.Should().NotBeNull();
+        user!.Id.Should().Be(1);
+        user.Username.Should().NotBeEmpty();
+        unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.Equal(1, user?.Id),
+            () => Assert.False(string.IsNullOrEmpty(user?.Username)),
+            () => Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode));
+{{else if cs.mstest}}
+        Assert.AreEqual(1, user?.Id);
+        Assert.IsFalse(string.IsNullOrEmpty(user?.Username));
+        Assert.AreEqual(HttpStatusCode.NotFound, unknown.StatusCode);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(user?.Id, Is.EqualTo(1));
+            Assert.That(user?.Username, Is.Not.Empty);
+            Assert.That(unknown.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        }
+{{/if}}
+    }
+}
+{{/if}}

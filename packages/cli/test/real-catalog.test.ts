@@ -302,7 +302,7 @@ describe('real java catalog slice', () => {
       ['infrastructure', 'multi', false],
       ['learning', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.33');
+    expect(catalog.catalogVersion).toBe('2026.12.38');
     expect(catalog.language).toBe('java');
   });
 
@@ -369,10 +369,9 @@ describe('real java catalog slice', () => {
     const versionOf = (id: string) => catalog.options.find((o) => o.id === id)?.versions[0]?.version;
     expect(versionOf('screenplay')).toBe(versionOf('serenity'));
   });
-  it('only the build tool, patterns and infrastructure steps list defaults: Maven (plan 6a, R-G1), the 13 patterns of spec step 16 (plan 3d4, R-P4) plus the driver factory (patterns parity), the local infrastructure (plan 3k)', async () => {
+  it('only the patterns and infrastructure steps list defaults: the 13 patterns of spec step 16 (plan 3d4, R-P4) plus the driver factory (patterns parity), the local infrastructure (plan 3k)', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
-    expect(catalog.steps.filter((s) => s.defaults !== undefined).map((s) => s.id)).toEqual(['buildtool', 'patterns', 'infrastructure']);
-    expect(catalog.steps.find((s) => s.id === 'buildtool')?.defaults?.map((d) => d.id)).toEqual(['maven']);
+    expect(catalog.steps.filter((s) => s.defaults !== undefined).map((s) => s.id)).toEqual(['patterns', 'infrastructure']);
     expect(catalog.steps.find((s) => s.id === 'infrastructure')?.defaults?.map((d) => d.id)).toEqual(['local-browsers', 'local-appium', 'wiremock']);
     const defaults = catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [];
     expect(defaults.map((d) => d.id)).toEqual([

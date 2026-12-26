@@ -1,0 +1,151 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if cs.playwrightWeb}}
+using System.Net;
+using System.Text.Json;
+{{/if}}
+using {{cs.name}}.Infra.Browsers;
+{{#if cs.selenium}}
+using OpenQA.Selenium.Edge;
+{{/if}}
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>The Sauce Labs session settings{{#if cs.playwrightWeb}} and its Session API against a stub{{/if}}, with fake keys and no network.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class SauceLabsTests
+{
+    private const string Origin = "https://ondemand.eu-central-1.saucelabs.com";
+
+    private static readonly Dictionary<string, string> Fake = new()
+    {
+        ["CLOUD_BROWSER"] = "sauce-labs",
+        ["SAUCE_USERNAME"] = "fake-user",
+        ["SAUCE_ACCESS_KEY"] = "fake-key",
+        ["SAUCE_REGION"] = "eu-central",
+        ["CLOUD_BUILD"] = "smoke",
+    };
+{{#if cs.playwrightWeb}}
+
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
+{{/if}}
+
+    private static string? Read(string name) => Fake.GetValueOrDefault(name);
+
+    {{{cs.attrs.test}}}
+    public void TheRegionTakesTheShortNamesAndAnUnknownOneIsAnError()
+    {
+        Check.Equal("us-west-1", SauceLabs.Region(" "));
+        Check.Equal("us-east-4", SauceLabs.Region("US_EAST"));
+        Check.Equal(Origin + "/", SauceLabs.Origin(Read).AbsoluteUri);
+        var error = Check.Throws<ArgumentException>(() => SauceLabs.Region("mars"));
+        Check.Equal("Unknown SAUCE_REGION \"mars\"; expected one of: us-west-1, us-east-4, eu-central-1.", error.Message);
+    }
+{{#if cs.playwrightWeb}}
+
+    {{{cs.attrs.test}}}
+    public async Task TheSessionApiIsAskedUntilABrowserIsReady()
+    {
+        using var stub = new StubHttpHandler(request => request.Method == HttpMethod.Post
+            ? SeeOther("/playwright/session/fake-job")
+            : StubHttpHandler.Json("""{"value":{"wsEndpoint":"wss://fake.example/ws?token=fake-token"}}"""));
+
+        var (endpoint, options) = await SauceLabs.ConnectOptionsAsync(Read, "chromium", stub, cancellationToken: Ct);
+
+        Check.Equal("wss://fake.example/ws?token=fake-token", endpoint);
+        Check.Equal<float?>(180_000, options.Timeout);
+        Check.Equal(2, stub.Requests.Count);
+        var (first, second) = (stub.Requests[0], stub.Requests[1]);
+        Check.Equal(HttpMethod.Post, first.Method);
+        Check.Equal($"{Origin}/playwright/session", first.Uri!.AbsoluteUri);
+        Check.True(first.Authorization?.StartsWith("Basic ", StringComparison.Ordinal) == true, "basic authentication");
+        using var body = JsonDocument.Parse(first.Body);
+        Check.Equal("chromium", body.RootElement.GetProperty("browserName").GetString());
+        Check.Equal("Linux", body.RootElement.GetProperty("platformName").GetString());
+        Check.Equal("{{minorVersion cs.playwrightVersion}}", body.RootElement.GetProperty("playwrightVersion").GetString());
+        Check.Equal("""{"name":"smoke chromium","build":"smoke"}""", body.RootElement.GetProperty("sauce:options").GetRawText());
+        Check.Equal(HttpMethod.Get, second.Method);
+        Check.Equal($"{Origin}/playwright/session/fake-job", second.Uri!.AbsoluteUri);
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task ARefusalAForeignRedirectAndMissingKeysAreClearErrors()
+    {
+        using var refused = new StubHttpHandler(_ => StubHttpHandler.Json("""{"value":{"message":"Unsupported Playwright version"}}""", HttpStatusCode.BadRequest));
+        using var elsewhere = new StubHttpHandler(_ => SeeOther("https://fake.example/steal"));
+
+        var refusal = await Check.ThrowsAsync<InvalidOperationException>(() => SauceLabs.ConnectOptionsAsync(Read, "chromium", refused, cancellationToken: Ct));
+        Check.True(refusal.Message.Contains("Unsupported Playwright version (HTTP 400", StringComparison.Ordinal), refusal.Message);
+        // A refusal that repeats the key comes back masked.
+        using var echoed = new StubHttpHandler(_ => StubHttpHandler.Json("""{"value":{"message":"Bad key fake-key"}}""", HttpStatusCode.Unauthorized));
+        var masked = await Check.ThrowsAsync<InvalidOperationException>(() => SauceLabs.ConnectOptionsAsync(Read, "chromium", echoed, cancellationToken: Ct));
+        Check.Equal($"Sauce Labs gave no browser: Bad key *** (HTTP 401 from {Origin}/playwright/session)", masked.Message);
+        var foreign = await Check.ThrowsAsync<InvalidOperationException>(() => SauceLabs.ConnectOptionsAsync(Read, "chromium", elsewhere, cancellationToken: Ct));
+        Check.True(foreign.Message.Contains("Location outside", StringComparison.Ordinal), foreign.Message);
+        Check.Equal(1, elsewhere.Requests.Count);
+        var missing = await Check.ThrowsAsync<ArgumentException>(() => SauceLabs.ConnectOptionsAsync(name => name == "SAUCE_USERNAME" ? "fake-user" : null, "chromium", refused, cancellationToken: Ct));
+        Check.Equal("Sauce Labs needs SAUCE_USERNAME and SAUCE_ACCESS_KEY.", missing.Message);
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task ASessionApiThatAnswers303ForeverEndsAfterTheTimeout()
+    {
+        var time = new SteppingTime();
+        var asked = new List<double>();
+        using var forever = new StubHttpHandler(_ =>
+        {
+            asked.Add(time.Seconds);
+            time.Seconds += 60;
+            return SeeOther("/playwright/session/fake-job");
+        });
+
+        var error = await Check.ThrowsAsync<InvalidOperationException>(() => SauceLabs.ConnectOptionsAsync(Read, "chromium", forever, time, Ct));
+
+        Check.Equal($"Sauce Labs gave no browser within {SauceLabs.TimeoutSeconds} s (it kept answering 303).", error.Message);
+        Check.Equal("0 60 120", string.Join(' ', asked));
+    }
+
+    private static HttpResponseMessage SeeOther(string location) =>
+        new(HttpStatusCode.SeeOther) { Headers = { Location = new Uri(location, UriKind.RelativeOrAbsolute) } };
+
+    /// <summary>A clock the test moves.</summary>
+    private sealed class SteppingTime : TimeProvider
+    {
+        public double Seconds { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddSeconds(Seconds);
+    }
+{{/if}}
+{{#if cs.selenium}}
+
+    {{{cs.attrs.test}}}
+    public void TheKeysGoInTheSauceOptionsOfTheSessionInTheRegion()
+    {
+        var (hub, options) = CloudBrowser.Capabilities(new EdgeOptions(), name => name == "SAUCE_TUNNEL_NAME" ? "fake-tunnel" : Read(name))!.Value;
+
+        Check.Equal($"{Origin}/wd/hub", hub.AbsoluteUri);
+        var capabilities = options.ToCapabilities();
+        Check.Equal<object?>("Windows 11", capabilities.GetCapability("platformName"));
+        var block = Check.As<IDictionary<string, object>>(capabilities.GetCapability("sauce:options"));
+        Check.Equal<object?>("fake-user", block["username"]);
+        Check.Equal<object?>("fake-key", block["accessKey"]);
+        Check.Equal<object?>("smoke", block["build"]);
+        Check.Equal<object?>("fake-tunnel", block["tunnelName"]);
+        var error = Check.Throws<ArgumentException>(() => SauceLabs.Capabilities(new EdgeOptions(), name => name == "SAUCE_USERNAME" ? "fake-user" : null));
+        Check.Equal("Sauce Labs needs SAUCE_USERNAME and SAUCE_ACCESS_KEY.", error.Message);
+    }
+{{/if}}
+}
+{{/if}}

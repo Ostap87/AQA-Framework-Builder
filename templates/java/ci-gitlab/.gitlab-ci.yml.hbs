@@ -1,5 +1,5 @@
 {{#cmd}}
-# GitLab CI/CD pipeline for {{project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image as its non-root user.
+# GitLab CI/CD pipeline for {{commentText project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image as its non-root user.
 # - merge requests: smoke suite
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): regression suite
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (TEST_ENV)
@@ -71,10 +71,15 @@ tests:
     # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
     - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
+{{#if has.qase}}
+    # A merge request sends nothing to Qase, even with QASE_MODE=testops in the CI/CD variables.
+    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export QASE_MODE=off; fi
+{{/if}}
     - ./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"
   artifacts:
     when: always
-    expire_in: 14 days
+    # The reports, logs and traces can hold the values the tests typed (passwords) and tokens: keep them a week.
+    expire_in: 7 days
     reports:
       junit:
         - "**/target/surefire-reports/TEST-*.xml"
@@ -129,6 +134,8 @@ sonar:
 # Git is told to trust it first.
 secrets:
   stage: test
+  # A hung scan stops here instead of after the project's job timeout.
+  timeout: 10 minutes
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
   variables:
@@ -174,7 +181,8 @@ nonfunctional:
       exit $status
   artifacts:
     when: always
-    expire_in: 14 days
+    # The reports, logs and traces can hold the values the tests typed (passwords) and tokens: keep them a week.
+    expire_in: 7 days
     paths:
       - "**/target/a11y/"
       - "**/target/visual/"

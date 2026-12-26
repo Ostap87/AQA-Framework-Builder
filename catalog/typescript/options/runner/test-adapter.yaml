@@ -14,14 +14,14 @@ details:
   en: >-
     Why chosen: the example specs of every option are written once, with the test API of Playwright Test, and run under
     each runner; only their import line changes. The adapter covers what the specs use, not the whole Playwright API: no
-    fixtures (page, request), no test.step. A @docker suite skips its tests when Docker is not running under Vitest;
-    Jest cannot skip at run time, so there they fail with "Docker is not available". No package of its own.
+    fixtures (page, request), no test.step. Without Docker, test:docker fails with the reason; started without that
+    script, a @docker suite skips its tests under Vitest and fails under Jest, which cannot skip at run time. No package of its own.
   uk: >-
-    Чому обирають: приклади спеків кожної опції написано один раз, з тестовим API Playwright Test, і вони працюють під
-    кожним раннером; змінюється лише рядок імпорту. Адаптер покриває те, що використовують спеки, а не весь API
-    Playwright: без фікстур (page, request) і без test.step. Набір @docker під Vitest пропускає свої тести, коли Docker
-    не запущено; Jest не вміє пропускати тест під час виконання, тож там вони падають із повідомленням «Docker is not
-    available». Власного пакета немає.
+    Чому обирають: приклади спеків кожного варіанта написано один раз, з тестовим API Playwright Test, і вони працюють
+    під кожним раннером; змінюється лише рядок імпорту. Адаптер покриває те, що використовують спеки, а не весь API
+    Playwright: без фікстур (page, request) і без test.step. Без Docker скрипт test:docker падає з поясненням; без цього
+    скрипта набір @docker під Vitest пропускає свої тести, а під Jest падає, бо Jest не вміє пропускати тест під час
+    виконання. Власного пакета немає.
 status: hidden
 pricing:
   model: free

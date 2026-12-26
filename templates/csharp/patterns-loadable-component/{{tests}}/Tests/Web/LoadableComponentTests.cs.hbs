@@ -1,0 +1,51 @@
+{{#if project.includeExamples}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Pages;
+using {{cs.name}}.Support;
+using OpenQA.Selenium;
+
+namespace {{cs.name}}.Tests.Web;
+
+/// <summary>The login page as a Loadable Component: opened when it is not open yet, kept when it is.</summary>
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class LoadableComponentTests : BaseTest
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void LoadOpensThePageOnce()
+    {
+        var script = (IJavaScriptExecutor)Driver;
+
+        var login = new LoginPageLoadable(Driver).Load();
+        // A mark on the document: a second navigation would lose it.
+        script.ExecuteScript("document.body.dataset.kept = 'yes';");
+        login.Load();
+
+        var submitShown = login.Page.Form.SubmitButton.Displayed;
+        var kept = script.ExecuteScript("return document.body.dataset.kept;") as string;
+{{#if has.awesomeAssertions}}
+        submitShown.Should().BeTrue();
+        kept.Should().Be("yes", "Load() must not open a page again that is already open");
+{{else if cs.xunit}}
+        Assert.True(submitShown);
+        Assert.Equal("yes", kept);
+{{else if cs.mstest}}
+        Assert.IsTrue(submitShown);
+        Assert.AreEqual("yes", kept);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(submitShown, Is.True);
+            Assert.That(kept, Is.EqualTo("yes"), "Load() must not open a page again that is already open");
+        }
+{{/if}}
+    }
+}
+{{/if}}

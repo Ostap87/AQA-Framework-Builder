@@ -1,5 +1,5 @@
 {{#cmd}}
-# Bitbucket Pipelines for {{project.name}}; the steps run the Maven Wrapper in the cimg/openjdk image as its non-root user.
+# Bitbucket Pipelines for {{commentText project.name}}; the steps run the Maven Wrapper in the cimg/openjdk image as its non-root user.
 # - pull requests: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}}{{#if has.gitleaks}},{{else}} and{{/if}} Sonar{{/if}}{{#if has.gitleaks}} and the secret scan{{/if}} as parallel steps
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (TEST_ENV)
 # - custom pipeline "nightly-regression": the regression suite; schedule it in Pipelines > Schedules (for example daily)
@@ -22,6 +22,10 @@ definitions:
 {{#if has.playwrightEdge}}
           # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
           - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
+{{/if}}
+{{#if has.qase}}
+          # A pull request sends nothing to Qase, even with QASE_MODE=testops in the repository variables.
+          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export QASE_MODE=off; fi
 {{/if}}
           # SUITE and TEST_ENV come from the custom pipeline run-tests; pull requests use the defaults.
 {{#if has.browserMatrix}}
@@ -85,6 +89,8 @@ definitions:
     # .gitleaks.toml holds the rules). The image user does not own the clone, so Git is told to trust it first.
     - step: &secrets
         name: Secret scan
+        # A hung scan stops here instead of after Bitbucket's 120 minutes.
+        max-time: 10
         clone:
           depth: full
         script:
@@ -150,6 +156,9 @@ pipelines:
 {{/if}}
 {{#if @root.has.playwrightEdge}}
                 - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup @root.versions "playwright.version")}} install msedge
+{{/if}}
+{{#if @root.has.qase}}
+                - export QASE_MODE=off
 {{/if}}
                 - BROWSER_NAME={{this}} ./mvnw -B test -Psmoke -Denv={{@root.defaultEnv}}
 {{/each}}

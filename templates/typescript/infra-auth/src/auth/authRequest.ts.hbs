@@ -1,12 +1,88 @@
+import { createRequire } from 'node:module';
 import { request } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
 import type { AuthClient } from './authClient.ts';
 
+type Call = (...args: unknown[]) => Promise<unknown>;
+
 /**
  * A Playwright request context that sends the client's bearer token with every request (extraHTTPHeaders), for API
- * tests of a protected service. Dispose it after the test. A token outlives a test run rarely; for a longer run create
- * a new context, which gets a fresh token from the client's cache.
+ * tests of a protected service. Dispose it after the test. The token is read once, here: a context that lives longer than
+ * the token needs a new one, so create it in the test, not in beforeAll, when the provider's tokens are short-lived.
+ *
+ * Playwright puts the headers of a failed request, the token included, into the call log of its error (and of a failed
+ * `expect(response).toBeOK()`), which the reporters print: here that text shows `authorization: ***`. Not masked: a token
+ * the server repeats in a response body, which toBeOK() prints too, and the Playwright trace (trace.zip, and an HTML or
+ * blob report with it), which keeps the headers of every request. Keep the traces private or turn them off (README);
+ * `context.tracing.stop()` is no way out: Playwright Test stops the same recording later and fails the test.
  */
 export async function authorizedRequest(client: AuthClient, baseURL: string): Promise<APIRequestContext> {
-  return request.newContext({ baseURL, extraHTTPHeaders: { authorization: await client.authorization() } });
+  const authorization = await client.authorization();
+  const context = await request.newContext({ baseURL, extraHTTPHeaders: { authorization } });
+  try {
+    maskContext(context, authorization);
+  } catch (error) {
+    await context.dispose();
+    throw error;
+  }
+  return context;
+}
+
+/**
+ * Masks `authorization` in the errors and the call log of `context`; fails when this version of Playwright cannot be
+ * masked, so that the token never reaches a report unnoticed.
+ */
+export function maskContext(context: APIRequestContext, authorization: string): void {
+  const mask = (text: string): string => maskAuthorization(text, authorization);
+  // An internal of Playwright: every request, and the call log toBeOK() prints, goes through this channel. A catch around
+  // get() is too late: the reporters have the error of the step by then.
+  const internal = context as unknown as { _channel?: Record<string, unknown> };
+  const original = internal._channel;
+  if (typeof original?.['fetch'] !== 'function' || typeof original['fetchLog'] !== 'function') {
+    const { version } = createRequire(import.meta.url)('@playwright/test/package.json') as { version: string };
+    throw new Error(
+      `authorizedRequest cannot mask the bearer token with Playwright ${version}: its internal request channel is not the ` +
+        'one of Playwright {{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}}, for which authRequest.ts was written. Use that version or update maskContext().',
+    );
+  }
+  internal._channel = new Proxy(original, {
+    get(channel, name) {
+      const member: unknown = Reflect.get(channel, name);
+      if (name !== 'fetch' && name !== 'fetchLog') return member;
+      return async (...args: unknown[]) => {
+        try {
+          const result = await (member as Call)(...args);
+          return name === 'fetchLog' ? maskLog(result as { log: string[] }, mask) : result;
+        } catch (error) {
+          throw maskError(error, mask);
+        }
+      };
+    },
+  });
+}
+
+/** `text` without the token of `authorization`, wherever it is, and without the value of any authorization header line. */
+function maskAuthorization(text: string, authorization: string): string {
+  const token = authorization.replace(/^Bearer /, '');
+  // Up to the end of the line or the colour code that ends it.
+  return text.replaceAll(token, '***').replace(/\b(authorization:)[ -~]+/gi, '$1 ***');
+}
+
+function maskLog(result: { log: string[] }, mask: (text: string) => string): { log: string[] } {
+  return { ...result, log: result.log.map(mask) };
+}
+
+/** The same error (its class, name and other text stay) with every text of it, its cause and its nested errors masked. */
+function maskError(error: unknown, mask: (text: string) => string, seen = new Set<unknown>()): unknown {
+  if (typeof error === 'string') return mask(error);
+  if (!(error instanceof Error || Array.isArray(error)) || seen.has(error)) return error;
+  seen.add(error);
+  const values = error as unknown as Record<string, unknown>;
+  // The own properties, not only the enumerable ones: message, stack, cause and the errors of an AggregateError.
+  for (const key of Object.getOwnPropertyNames(error)) {
+    const value = values[key];
+    const masked = maskError(value, mask, seen);
+    if (masked !== value) values[key] = masked;
+  }
+  return error;
 }

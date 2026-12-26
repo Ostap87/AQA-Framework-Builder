@@ -1,0 +1,48 @@
+id: ado-net
+step: db
+name: ADO.NET
+summary:
+  en: >-
+    Plain ADO.NET of .NET (System.Data.Common), no package: Db/SqlDatabase.cs opens a connection of the chosen driver by
+    provider name, and Db/AdoUserRepository.cs reads and writes the users table with SQL and named parameters. Without a
+    server driver, SQLite is added for the tests in memory.
+  uk: >-
+    Чистий ADO.NET із .NET (System.Data.Common), без пакета: Db/SqlDatabase.cs відкриває з'єднання обраного драйвера за
+    назвою провайдера, а Db/AdoUserRepository.cs читає й пише таблицю users через SQL з іменованими параметрами. Без
+    серверного драйвера додається SQLite для тестів у пам'яті.
+details:
+  en: >-
+    Why chosen: no extra library and full control over the SQL; every driver implements the same base classes
+    (DbConnection, DbCommand, DbDataReader), so the code works with each database. What is generated: the provider
+    switch with the DbProvider and DbConnectionString settings, IUserRepository with its ADO.NET implementation and
+    Tests/Db/UserRepositoryTests.cs, which runs the same checks (find a user, miss an unknown one, reject a duplicate
+    user name) on SQLite in memory and on each server database. When not: you would rather not map rows by hand (Dapper)
+    or you want LINQ and change tracking (Entity Framework Core).
+  uk: >-
+    Чому обирають: жодної додаткової бібліотеки й повний контроль над SQL; кожен драйвер реалізує ті самі базові класи
+    (DbConnection, DbCommand, DbDataReader), тож код працює з будь-якою БД. Що генерується: вибір провайдера з
+    налаштуваннями DbProvider і DbConnectionString, IUserRepository з реалізацією на ADO.NET і
+    Tests/Db/UserRepositoryTests.cs, який виконує ті самі перевірки (знайти користувача, не знайти невідомого, відхилити
+    дубль імені) на SQLite у пам'яті й на кожній серверній БД. Коли не підходить: не хочете відображати рядки вручну
+    (Dapper) або потрібні LINQ і відстеження змін (Entity Framework Core).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: root
+autoInclude:
+  - option: sqlite
+    unlessSelected: [postgresql, mysql, mariadb, mssql, oracle]
+versions:
+  - label: current
+    version: .NET
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://learn.microsoft.com/dotnet/api/system.data.common
+  - https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
+docsUrl: https://learn.microsoft.com/dotnet/framework/data/adonet/ado-net-overview
+githubRepo: dotnet/runtime

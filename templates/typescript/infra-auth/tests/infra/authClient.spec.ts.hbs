@@ -1,47 +1,73 @@
 {{#if project.includeExamples}}
 import { createServer } from 'node:http';
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { inspect } from 'node:util';
+import { errors as playwrightErrors, request } from '@playwright/test';
 {{#if has.logging}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';
 {{/if}}
-import { AuthClient } from '{{importOf "src/auth/authClient.ts"}}';
+{{fitImport "AuthClient, MAX_LIFETIME_SECONDS, REFRESH_MARGIN_MS, describeAuthSettings, redactedAuthSettings" "src/auth/authClient.ts"}}
 import type { AuthSettings } from '{{importOf "src/auth/authClient.ts"}}';
-import { authorizedRequest } from '{{importOf "src/auth/authRequest.ts"}}';
+{{fitImport "authorizedRequest, maskContext" "src/auth/authRequest.ts"}}
 
 // The AuthClient against an in-process OpenID Connect stub: discovery, the token endpoint and an API that wants the
 // bearer token. No identity provider and no network are needed.
 const CLIENT_ID = 'stub-client';
 const CLIENT_SECRET = 'stub-only-secret';
+// Stands for a password in the URLs the client must refuse without showing them.
+const FAKE = 'fake-password';
 
 let server: Server;
 let issuer = '';
 let tokenRequests: URLSearchParams[] = [];
+// The expires_in of the stub as a JSON value.
+let expiresIn = '300';
+// The token_type of the stub as a JSON value; undefined: left out.
+let tokenType: string | undefined = '"Bearer"';
+// More paths of the stub, per test.
+let routes = new Map<string, (res: ServerResponse) => void>();
+
+function json(res: ServerResponse, status: number, body: string): void {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(body);
+}
+
+function redirect(res: ServerResponse, location: string): void {
+  res.writeHead(302, { location });
+  res.end();
+}
+
+function tokenEndpoint(req: IncomingMessage, res: ServerResponse): void {
+  let body = '';
+  req.on('data', (chunk: Buffer) => (body += chunk.toString()));
+  req.on('end', () => {
+    const form = new URLSearchParams(body);
+    tokenRequests.push(form);
+    const basic = `Basic ${Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')}`;
+    if (req.headers.authorization !== basic) return json(res, 401, JSON.stringify({ error: 'invalid_client' }));
+    const type = tokenType === undefined ? '' : `"token_type":${tokenType},`;
+    json(res, 200, `{"access_token":"stub-token-${tokenRequests.length}",${type}"expires_in":${expiresIn}}`);
+  });
+}
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
-    const json = (status: number, body: unknown): void => {
-      res.writeHead(status, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(body));
-    };
-    if (req.url === '/.well-known/openid-configuration') {
-      json(200, { issuer, token_endpoint: `${issuer}/token` });
-    } else if (req.url === '/token' && req.method === 'POST') {
-      let body = '';
-      req.on('data', (chunk: Buffer) => (body += chunk.toString()));
-      req.on('end', () => {
-        const form = new URLSearchParams(body);
-        tokenRequests.push(form);
-        const basic = `Basic ${Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')}`;
-        if (req.headers.authorization !== basic) return json(401, { error: 'invalid_client' });
-        json(200, { access_token: `token-${tokenRequests.length}`, token_type: 'Bearer', expires_in: 300 });
-      });
-    } else if (req.url === '/api/me') {
-      if (req.headers.authorization?.startsWith('Bearer token-')) json(200, { subject: CLIENT_ID });
-      else json(401, { error: 'unauthorized' });
+    const path = new URL(req.url ?? '/', 'http://stub').pathname;
+    const route = routes.get(path);
+    if (route !== undefined) {
+      route(res);
+    } else if (path === '/.well-known/openid-configuration') {
+      json(res, 200, JSON.stringify({ issuer, token_endpoint: `${issuer}/token` }));
+    } else if (path === '/token' && req.method === 'POST') {
+      tokenEndpoint(req, res);
+    } else if (path === '/api/me') {
+      if (req.headers.authorization?.startsWith('Bearer stub-token-'))
+        json(res, 200, JSON.stringify({ subject: CLIENT_ID }));
+      else json(res, 401, JSON.stringify({ error: 'unauthorized' }));
     } else {
-      json(404, {});
+      json(res, 404, '{}');
     }
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -52,6 +78,9 @@ test.beforeAll(async () => {
 
 test.beforeEach(() => {
   tokenRequests = [];
+  expiresIn = '300';
+  tokenType = '"Bearer"';
+  routes = new Map();
 });
 
 test.afterAll(async () => {
@@ -70,13 +99,58 @@ const settings = (overrides: Partial<AuthSettings> = {}): AuthSettings => ({
   ...overrides,
 });
 
+/** The message of the error the client fails with. */
+async function failure(client: AuthClient): Promise<string> {
+  const error = await client.accessToken().then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  if (!(error instanceof Error)) throw new Error('The client did not fail.');
+  return error.message;
+}
+
+/** The error `action` fails with, or undefined. */
+async function errorOf(action: () => Promise<unknown>): Promise<unknown> {
+  return action().then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+}
+
+/** A local port that nothing listens on: a server is started on it, then closed. */
+async function closedPort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const address = probe.address();
+  await new Promise<void>((resolve) => probe.close(() => resolve()));
+  if (address === null || typeof address === 'string') throw new Error('The probe has no port.');
+  return address.port;
+}
+
+/** Runs `action` with a fetch that takes every request to the stub, as if the host of the URL were the stub. */
+async function viaStub<T>(action: () => Promise<T>): Promise<T> {
+  const realFetch = globalThis.fetch;
+  const stub = new URL(issuer);
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const target = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    target.protocol = stub.protocol;
+    target.host = stub.host;
+    return realFetch(target, init);
+  };
+  try {
+    return await action();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
 test.describe('AuthClient (OIDC stub)', () => {
   test('client credentials: finds the token endpoint and caches the token', { tag: '@smoke' }, async () => {
     const client = new AuthClient(settings({ scope: 'api.read', audience: 'https://api.example.com' }));
 
     expect(await client.tokenEndpoint()).toBe(`${issuer}/token`);
-    expect(await client.accessToken()).toBe('token-1');
-    expect(await client.accessToken()).toBe('token-1');
+    expect(await client.accessToken()).toBe('stub-token-1');
+    expect(await client.accessToken()).toBe('stub-token-1');
     expect(tokenRequests).toHaveLength(1);
     expect(Object.fromEntries(tokenRequests[0]!)).toEqual({
       grant_type: 'client_credentials',
@@ -89,11 +163,82 @@ test.describe('AuthClient (OIDC stub)', () => {
     let now = 1_000_000;
     const client = new AuthClient(settings(), () => now);
 
-    expect(await client.accessToken()).toBe('token-1');
+    expect(await client.accessToken()).toBe('stub-token-1');
     now += 269_000;
-    expect(await client.accessToken()).toBe('token-1');
+    expect(await client.accessToken()).toBe('stub-token-1');
     now += 2_000;
-    expect(await client.accessToken()).toBe('token-2');
+    expect(await client.accessToken()).toBe('stub-token-2');
+  });
+
+  test('a short-lived token is cached for half its lifetime', { tag: '@smoke' }, async () => {
+    expiresIn = '20';
+    let now = 1_000_000;
+    const client = new AuthClient(settings(), () => now);
+
+    expect(await client.accessToken()).toBe('stub-token-1');
+    now += 9_000;
+    expect(await client.accessToken()).toBe('stub-token-1');
+    now += 2_000;
+    expect(await client.accessToken()).toBe('stub-token-2');
+    expect(tokenRequests).toHaveLength(2);
+  });
+
+  test('parallel callers share one token request, also at a renewal', { tag: '@smoke' }, async () => {
+    expiresIn = '20';
+    let now = 1_000_000;
+    const client = new AuthClient(settings(), () => now);
+    const callers = () => Promise.all(Array.from({ length: 10 }, () => client.accessToken()));
+
+    expect(new Set(await callers())).toEqual(new Set(['stub-token-1']));
+    now += 11_000;
+    expect(new Set(await callers())).toEqual(new Set(['stub-token-2']));
+    expect(tokenRequests).toHaveLength(2);
+  });
+
+  test('a token that is not a Bearer token is refused', { tag: '@smoke' }, async () => {
+    // The type is case-insensitive (RFC 6749, section 5.1).
+    tokenType = '"bearer"';
+    expect(await new AuthClient(settings()).accessToken()).toBe('stub-token-1');
+    for (const other of ['"DPoP"', '"N_A"', '""', 'null', '1', undefined]) {
+      tokenType = other;
+      const message = await failure(new AuthClient(settings()));
+
+      expect(message, other).toContain('Bearer tokens only');
+      expect(message, other).not.toContain('stub-token');
+    }
+  });
+
+  test('a placeholder left in the settings is named before any request', { tag: '@smoke' }, async () => {
+    const placeholder = '<value-of-the-provider>';
+    const cases: [Partial<AuthSettings>, string][] = [
+      [{ issuer: 'https://<tenant>.example.test/' }, 'AUTH_ISSUER'],
+      [{ issuer: `${issuer}/%3Ctenant%3E` }, 'AUTH_ISSUER'],
+      [{ issuer: '', tokenUrl: 'https://idp.example.test/<tenant>/token' }, 'AUTH_TOKEN_URL'],
+      [{ clientId: placeholder }, 'AUTH_CLIENT_ID'],
+      [{ scope: 'api://<api-id>/.default' }, 'AUTH_SCOPE'],
+      [{ audience: 'https://<api-identifier>' }, 'AUTH_AUDIENCE'],
+      [{ clientSecret: placeholder }, 'AUTH_CLIENT_SECRET'],
+      [{ username: placeholder, password: FAKE }, 'AUTH_USERNAME'],
+      [{ username: '<user>@example.com', password: FAKE }, 'AUTH_USERNAME'],
+      [{ username: 'tester', password: placeholder }, 'AUTH_PASSWORD'],
+    ];
+    for (const [overrides, name] of cases) {
+      const message = await failure(new AuthClient(settings(overrides)));
+
+      expect(message, name).toContain(`replace the placeholder in ${name}`);
+      // Only the name of the variable: no value, so no secret either.
+      expect(message, name).not.toContain('value-of-the-provider');
+      expect(message, name).not.toContain(CLIENT_SECRET);
+      expect(message, name).not.toContain(FAKE);
+    }
+    expect(tokenRequests).toHaveLength(0);
+  });
+
+  test('a secret with < or > in it is not a placeholder', { tag: '@smoke' }, async () => {
+    for (const clientSecret of ['a<b>c', '<<x', 'x>y<']) {
+      // The stub knows another secret: its answer shows that the request was sent.
+      expect(await failure(new AuthClient(settings({ clientSecret })))).toContain('answered 401: invalid_client');
+    }
   });
 
   test('password grant for a test user', { tag: '@smoke' }, async () => {
@@ -109,14 +254,38 @@ test.describe('AuthClient (OIDC stub)', () => {
   });
 
   test('a rejected client gets the provider error, never the secret', { tag: '@smoke' }, async () => {
-    const client = new AuthClient(settings({ clientSecret: 'wrong-stub-secret' }));
+    const message = await failure(new AuthClient(settings({ clientSecret: 'wrong-stub-secret' })));
 
-    const error = await client.accessToken().then(
-      () => undefined,
-      (e: unknown) => e,
+    expect(message).toContain('answered 401: invalid_client');
+    expect(message).not.toContain('wrong-stub-secret');
+  });
+
+  test('the settings print without the secret and the password', { tag: '@smoke' }, () => {
+    const redacted = redactedAuthSettings(
+      settings({ tokenUrl: `${issuer}/token?code=${FAKE}`, username: 'aqa-user', password: 'stub-password' }),
     );
-    expect(String(error)).toContain('HTTP 401 (invalid_client)');
-    expect(String(error)).not.toContain('wrong-stub-secret');
+
+    // console.log prints through util.inspect, a report or a log often through JSON.stringify.
+    const prints = [inspect(redacted), inspect({ settings: redacted }), JSON.stringify({ settings: redacted })];
+    for (const printed of prints) {
+      expect(printed).toContain('aqa-user');
+      expect(printed).not.toContain(CLIENT_SECRET);
+      expect(printed).not.toContain('stub-password');
+      expect(printed).not.toContain(FAKE);
+    }
+    expect(redacted.clientSecret).toBe(CLIENT_SECRET);
+    expect(redacted.password).toBe('stub-password');
+    expect(Object.isFrozen(redacted)).toBe(true);
+  });
+
+  test('a copy of the settings is not redacted: print the settings themselves', { tag: '@smoke' }, () => {
+    const redacted = redactedAuthSettings(settings({ password: 'stub-password' }));
+
+    // Documented (README), not hidden: a spread copy is a plain object with the raw values, as env.auth is.
+    const copy = { ...redacted };
+    expect(Object.isFrozen(copy)).toBe(false);
+    expect(JSON.stringify(copy)).toContain(CLIENT_SECRET);
+    expect(inspect(copy)).toContain('stub-password');
   });
 
   test('the bearer token reaches a protected API through the request context', { tag: '@smoke' }, async () => {
@@ -126,6 +295,288 @@ test.describe('AuthClient (OIDC stub)', () => {
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual({ subject: CLIENT_ID });
     await api.dispose();
+  });
+
+  test('the errors of the request context leave out the bearer token', { tag: '@smoke' }, async () => {
+    // Never answered: the request times out. Port 1 refuses the connection.
+    routes.set('/api/hangs', () => undefined);
+    routes.set('/api/fails', (res) => json(res, 500, '{}'));
+    const api = await authorizedRequest(new AuthClient(settings()), issuer);
+
+    const errors = [
+      await errorOf(() => api.get('/api/hangs', { timeout: 200 })),
+      await errorOf(() => api.post('http://127.0.0.1:1/')),
+      await errorOf(async () => {
+        await expect(await api.get('/api/fails')).toBeOK();
+      }),
+    ];
+    await api.dispose();
+
+    for (const error of errors) {
+      // Every property: the message, the stack, the call log and the cause.
+      for (const name of Object.getOwnPropertyNames(error)) {
+        const value: unknown = Reflect.get(error as object, name);
+        expect(inspect(value, { depth: 10 }), name).not.toContain('stub-token');
+      }
+      expect(String(error)).toContain('authorization: ***');
+    }
+    expect(errors[0]).toBeInstanceOf(playwrightErrors.TimeoutError);
+    expect(String(errors[0])).toContain('Timeout 200ms exceeded');
+    expect(String(errors[0])).toContain(`${issuer}/api/hangs`);
+    expect(String(errors[1])).toContain('ECONNREFUSED 127.0.0.1:1');
+    expect(String(errors[2])).toContain('500');
+  });
+
+  test('a Playwright whose requests cannot be masked is refused, without the token', { tag: '@smoke' }, async () => {
+    const authorization = 'Bearer ' + FAKE;
+    // The internals maskContext() uses, renamed or removed by an update of Playwright.
+    const changed = [undefined, {}, { fetch: () => undefined }, { fetchLog: () => undefined }];
+    for (const channel of changed) {
+      const context = await request.newContext({ extraHTTPHeaders: { authorization } });
+      const original: unknown = Reflect.get(context, '_channel');
+      Reflect.set(context, '_channel', channel);
+      let message = '';
+      try {
+        maskContext(context, authorization);
+      } catch (error) {
+        message = inspect(error);
+      }
+      Reflect.set(context, '_channel', original);
+      await context.dispose();
+
+      expect(message).toMatch(/cannot mask the bearer token with Playwright \d+\.\d+\.\d+/);
+      expect(message).not.toContain(FAKE);
+    }
+  });
+
+  test('a URL that can hide a password is refused without showing it', { tag: '@smoke' }, async () => {
+    const urls = [
+      'https://aqa:' + FAKE + '@idp.example.test/realms/x',
+      'https://idp.example.test/realms/x@' + FAKE,
+      'https://idp.example.test/realms/x#' + FAKE + '@x',
+      'https://idp.example.test\\@' + FAKE + '/realms/x',
+      'https://idp.example.test/realms/x ' + FAKE,
+      // A password that looks like a port, then a ?: https://svc:12?<password>@idp reads as the host svc.
+      'https://svc:12?' + FAKE + '@idp.example.test/realms/x',
+      'http://user:12/realms?' + FAKE + '@127.0.0.1',
+    ];
+    for (const url of urls) {
+      // As the issuer, and as the token URL without an issuer.
+      for (const refused of [settings({ issuer: url }), settings({ issuer: '', tokenUrl: url })]) {
+        const message = await failure(new AuthClient(refused));
+
+        expect(message, url).toContain('plain URL');
+        expect(message, url).toContain('percent-encode a literal @ as %40');
+        expect(message, url).not.toContain(FAKE);
+        expect(describeAuthSettings(refused), url).not.toContain(FAKE);
+        expect(describeAuthSettings(refused), url).not.toContain(CLIENT_SECRET);
+      }
+    }
+    expect(tokenRequests).toHaveLength(0);
+  });
+
+  test('http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set', { tag: '@smoke' }, async () => {
+    const port = new URL(issuer).port;
+    // An IPv4-mapped IPv6 address of the stub is not one of the loopback names the client trusts with http.
+    // A key in the query of the token URL (?code=...) is not shown.
+    const withKey = 'http://idp.example.test/token?code=' + FAKE;
+    for (const tokenUrl of [`http://[::ffff:127.0.0.1]:${port}/token`, withKey]) {
+      const message = await failure(new AuthClient(settings({ issuer: '', tokenUrl })));
+
+      expect(message, tokenUrl).toContain('must be an https URL');
+      expect(message, tokenUrl).not.toContain(FAKE);
+    }
+    expect(await failure(new AuthClient(settings({ issuer: '', tokenUrl: withKey })))).toContain(
+      '(http://idp.example.test/token?***)',
+    );
+    const token = await viaStub(() =>
+      new AuthClient(
+        settings({ issuer: '', tokenUrl: 'http://idp.example.test/token', allowHttp: true }),
+      ).accessToken(),
+    );
+
+    expect(token).toBe('stub-token-1');
+    expect(tokenRequests).toHaveLength(1);
+  });
+
+  test('the discovery document must name the configured issuer', { tag: '@smoke' }, async () => {
+    routes.set('/other/.well-known/openid-configuration', (res) =>
+      json(res, 200, JSON.stringify({ issuer: 'https://idp.example.test/other', token_endpoint: `${issuer}/token` })),
+    );
+
+    const message = await failure(new AuthClient(settings({ issuer: `${issuer}/other` })));
+    // One trailing slash aside, as Auth0 writes its issuer.
+    const token = await new AuthClient(settings({ issuer: `${issuer}/` })).accessToken();
+
+    expect(message).toContain('https://idp.example.test/other');
+    expect(message).toContain(`${issuer}/other`);
+    expect(token).toBe('stub-token-1');
+  });
+
+  test('an issuer with a query or fragment is refused; a token URL may have a query', { tag: '@smoke' }, async () => {
+    // A password that looks like a port, then a ? or #, reads as a query or a fragment: https://svc:12#<password>.
+    for (const url of [
+      issuer + '?' + FAKE,
+      issuer + '#' + FAKE,
+      'https://svc:12?' + FAKE + '-idp.example.test/realms/x',
+      'https://svc:12#' + FAKE + '-idp.example.test/realms/x',
+    ]) {
+      const refused = settings({ issuer: url });
+      const message = await failure(new AuthClient(refused));
+
+      expect(message, url).toContain('without a query (?) or fragment (#)');
+      expect(message, url).not.toContain(FAKE);
+      expect(describeAuthSettings(refused), url).not.toContain(FAKE);
+    }
+    // No URL has a fragment (RFC 6749, section 3.2): the token URL is refused with one too.
+    for (const url of [`${issuer}/token#x`, 'https://svc:12#' + FAKE + '-idp.example.test/token']) {
+      const refused = settings({ issuer: '', tokenUrl: url });
+      const message = await failure(new AuthClient(refused));
+
+      expect(message, url).toContain('without a fragment (#)');
+      expect(message, url).not.toContain(FAKE);
+      expect(message, url).not.toContain('#x');
+      expect(describeAuthSettings(refused), url).not.toContain(FAKE);
+      expect(describeAuthSettings(refused), url).not.toContain('#x');
+    }
+    expect(tokenRequests).toHaveLength(0);
+    const withQuery = settings({ issuer: '', tokenUrl: `${issuer}/token?tenant=a` });
+    const client = new AuthClient(withQuery);
+
+    expect(await client.accessToken()).toBe('stub-token-1');
+    expect(await client.tokenEndpoint()).toBe(`${issuer}/token?tenant=a`);
+    // The query is masked: it can carry a key.
+    expect(describeAuthSettings(withQuery)).toContain(`tokenUrl=${issuer}/token?***`);
+    expect(describeAuthSettings(withQuery)).not.toContain('tenant=a');
+  });
+
+  test('a discovered token_endpoint with user info, http or a fragment is refused', { tag: '@smoke' }, async () => {
+    const endpoints = [
+      'https://aqa:' + FAKE + '@idp.example.test/token',
+      'https://svc:12/' + FAKE + '@idp.example.test/token',
+      'http://idp.example.test/token',
+      issuer + '/token#' + FAKE,
+    ];
+    const messages: string[] = [];
+    for (const [i, endpoint] of endpoints.entries()) {
+      routes.set(`/endpoint${i}/.well-known/openid-configuration`, (res) =>
+        json(res, 200, JSON.stringify({ issuer: `${issuer}/endpoint${i}`, token_endpoint: endpoint })),
+      );
+      messages.push(await failure(new AuthClient(settings({ issuer: `${issuer}/endpoint${i}` }))));
+    }
+
+    for (const message of messages) {
+      expect(message).toContain('token_endpoint');
+      expect(message).not.toContain(FAKE);
+    }
+    expect(messages[2]).toContain('must be an https URL');
+    // The userinfo_endpoint, which a test calls with the bearer token, is checked the same way.
+    const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];
+    for (const [i, userinfo] of userinfos.entries()) {
+      const document = {
+        issuer: `${issuer}/userinfo${i}`,
+        token_endpoint: `${issuer}/token`,
+        userinfo_endpoint: userinfo,
+      };
+      routes.set(`/userinfo${i}/.well-known/openid-configuration`, (res) => json(res, 200, JSON.stringify(document)));
+      const message = await failure(new AuthClient(settings({ issuer: `${issuer}/userinfo${i}` })));
+
+      expect(message, userinfo).toContain('userinfo_endpoint');
+      expect(message, userinfo).toContain(i === 0 ? 'plain URL' : 'must be an https URL');
+      expect(message, userinfo).not.toContain(FAKE);
+    }
+    const valid = {
+      issuer: `${issuer}/userinfo2`,
+      token_endpoint: `${issuer}/token`,
+      userinfo_endpoint: `${issuer}/me`,
+    };
+    routes.set('/userinfo2/.well-known/openid-configuration', (res) => json(res, 200, JSON.stringify(valid)));
+    const client = new AuthClient(settings({ issuer: `${issuer}/userinfo2` }));
+    const discovery = await client.discovery();
+
+    expect(discovery.userinfo_endpoint).toBe(`${issuer}/me`);
+    // Frozen: a caller cannot replace a checked endpoint of the client.
+    expect(() => Object.assign(discovery, { token_endpoint: 'http://idp.example.test/token' })).toThrow(TypeError);
+    expect(await client.tokenEndpoint()).toBe(`${issuer}/token`);
+    expect(tokenRequests).toHaveLength(0);
+
+    // An https issuer does not send the credentials to http: not to another host with allowHttp (AUTH_ALLOW_HTTP), not
+    // to a loopback host either.
+    const tls = 'https://idp.example.test/tls';
+    let tokenEndpoint = 'http://idp.example.test/token';
+    routes.set('/tls/.well-known/openid-configuration', (res) =>
+      json(res, 200, JSON.stringify({ issuer: tls, token_endpoint: tokenEndpoint })),
+    );
+    expect(await viaStub(() => failure(new AuthClient(settings({ issuer: tls, allowHttp: true }))))).toContain(
+      'must be an https URL, as the issuer is',
+    );
+    tokenEndpoint = `${issuer}/token`;
+    expect(await viaStub(() => failure(new AuthClient(settings({ issuer: tls }))))).toContain(
+      'must be an https URL, as the issuer is',
+    );
+    expect(tokenRequests).toHaveLength(0);
+    tokenEndpoint = 'https://idp.example.test/token';
+    expect(await viaStub(() => new AuthClient(settings({ issuer: tls, allowHttp: true })).accessToken())).toBe(
+      'stub-token-1',
+    );
+  });
+
+  test('a provider that is not reachable fails with the cause, without the URL', { tag: '@smoke' }, async () => {
+    const port = await closedPort();
+
+    const error = await new AuthClient(settings({ issuer: '', tokenUrl: `http://127.0.0.1:${port}/token` }))
+      .accessToken()
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+
+    expect(error).toBeInstanceOf(Error);
+    const { message, cause } = error as Error;
+    expect(message).toContain('not reachable: ');
+    expect(message).toContain('ECONNREFUSED');
+    expect(message).not.toContain('undefined');
+    expect(message).not.toContain(String(port));
+    // Not chained: the cause can repeat the URL.
+    expect(cause).toBeUndefined();
+  });
+
+  test('a redirect of the discovery or the token endpoint is not followed', { tag: '@smoke' }, async () => {
+    routes.set('/moved', (res) => redirect(res, `${issuer}/token`));
+    routes.set('/hop/.well-known/openid-configuration', (res) =>
+      redirect(res, `${issuer}/.well-known/openid-configuration`),
+    );
+
+    const token = await failure(new AuthClient(settings({ issuer: '', tokenUrl: `${issuer}/moved` })));
+    const discovery = await failure(new AuthClient(settings({ issuer: `${issuer}/hop` })));
+
+    expect(token).toContain('302 (a redirect');
+    expect(discovery).toContain('302 (a redirect');
+    expect(tokenRequests).toHaveLength(0);
+  });
+
+  test('expires_in: a number only, cached for a day at most, not when not positive', { tag: '@smoke' }, async () => {
+    for (const huge of ['1e308', '123456789012345678901234567890', '"999999999999"']) {
+      expiresIn = huge;
+      let now = 1_000_000;
+      const client = new AuthClient(settings(), () => now);
+      const first = await client.accessToken();
+      now += MAX_LIFETIME_SECONDS * 1000 - REFRESH_MARGIN_MS - 1000;
+      const beforeDay = await client.accessToken();
+      now += 2000;
+
+      expect(beforeDay, huge).toBe(first);
+      expect(await client.accessToken(), huge).not.toBe(first);
+    }
+    expiresIn = '-5';
+    const notCached = new AuthClient(settings());
+    // A token that expired is not cached.
+    expect(await notCached.accessToken()).not.toBe(await notCached.accessToken());
+    for (const invalid of ['true', '1e400', '"soon"', '{}']) {
+      expiresIn = invalid;
+
+      expect(await failure(new AuthClient(settings())), invalid).toContain('expires_in');
+    }
   });
 });
 {{/if}}

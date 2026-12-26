@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Catalog, Option } from '@fb/engine';
-import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalog } from '../bundled-catalogs.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
 import { openStep, renderWizard, setupCleanWizard } from './helpers.tsx';
 
@@ -41,7 +41,8 @@ describe('texts that depend on the selection (plan 6c)', () => {
 
   it('shows the catalog texts until the key option is selected, then its override', async () => {
     const { user } = renderWizard({ catalog });
-    await user.click(screen.getByRole('button', { name: /Learning mode/ }));
+    // A first visit has learning mode on (plan y4a), so the step explanation shows.
+    expect(screen.getByRole('button', { name: /Learning mode/ }).getAttribute('aria-pressed')).toBe('true');
     await openStep(user, /Assertions/);
     expect(screen.getByText('Hamcrest summary (en)')).toBeTruthy();
     expect(screen.getByText(learn.en)).toBeTruthy();

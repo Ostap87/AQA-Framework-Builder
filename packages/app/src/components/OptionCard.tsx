@@ -4,6 +4,8 @@ import type { I18n, Option, OptionState, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { TodayContext } from '../model/today.ts';
 import { Badges } from './Badges.tsx';
+import { OptionReasons } from './OptionReasons.tsx';
+import type { StepFix } from './OptionReasons.tsx';
 
 export interface OptionCardProps {
   option: Option;
@@ -18,14 +20,14 @@ export interface OptionCardProps {
   optionName: (optionId: string) => string;
   /** Set when the chosen domain preset recommends this option (plan 3l): the domain title and the reason. */
   recommendation?: { domain: string; reason: I18n } | undefined;
-  /** Learning mode (plan 5d): the "Why choose it" details start open. */
-  detailsOpen?: boolean;
+  /** How to make an unavailable option available when the cause is in the option's own step (plan w1, R-U206). */
+  stepFix?: StepFix | undefined;
   /** Set while the option is selected but unavailable and can be deselected: the "Remove" action (R-C189). */
   onRemove?: (() => void) | undefined;
 }
 
 /** Catalog links are rendered only when they are plain https URLs. */
-const isSafeUrl = (url: string | undefined): url is string => url !== undefined && /^https:\/\/[^\s]+$/.test(url);
+export const isSafeUrl = (url: string | undefined): url is string => url !== undefined && /^https:\/\/[^\s]+$/.test(url);
 
 /**
  * One option. The label covers the whole card (a stretched overlay, see `.card-label::after`) while
@@ -33,7 +35,7 @@ const isSafeUrl = (url: string | undefined): url is string => url !== undefined 
  * valid: interactive content is not allowed inside a `<label>`.
  */
 export function OptionCard(props: OptionCardProps) {
-  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, detailsOpen = false, onRemove } = props;
+  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, stepFix, onRemove } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const today = useContext(TodayContext);
@@ -82,32 +84,18 @@ export function OptionCard(props: OptionCardProps) {
         </p>
       )}
       {state.state === 'disabled' && (
-        <div className="card-reasons" id={reasonsId}>
-          <p className="card-reasons-title">{t('option.unavailable')}</p>
-          <ul>
-            {state.reasons.map((r, i) => (
-              <li key={i}>
-                <span>{r.reason[lang]}</span>{' '}
-                <button type="button" className="link-button" onClick={() => onGoToStep(r.fixStep)}>
-                  {t('option.goToStep', { title: stepTitle(r.fixStep) })}
-                </button>
-                {r.alternatives.length > 0 && (
-                  <span className="card-alternatives">
-                    {t('option.alternatives', { names: r.alternatives.map(optionName).join(', ') })}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {selected && onRemove !== undefined && (
-            <button type="button" className="link-button" onClick={onRemove}>
-              {t('option.remove', { option: option.name })}
-            </button>
-          )}
-        </div>
+        <OptionReasons
+          id={reasonsId}
+          reasons={state.reasons}
+          onGoToStep={onGoToStep}
+          stepTitle={stepTitle}
+          optionName={optionName}
+          name={option.name}
+          stepFix={stepFix}
+          onRemove={selected ? onRemove : undefined}
+        />
       )}
-      {/* Keyed by the mode, so switching it re-applies the default even after the user toggled the disclosure. */}
-      <details className="card-details" open={detailsOpen} key={detailsOpen ? 'learning' : 'default'}>
+      <details className="card-details">
         <summary>{t('option.why')}</summary>
         {notes.map((n, i) => (
           <p key={i} className="card-note">

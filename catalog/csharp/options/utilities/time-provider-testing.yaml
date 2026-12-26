@@ -1,0 +1,46 @@
+id: time-provider-testing
+step: utilities
+group: mocks
+name: FakeTimeProvider
+summary:
+  en: >-
+    FakeTimeProvider (Microsoft.Extensions.TimeProvider.Testing) is a clock the test moves by hand, so code that reads
+    the time or waits through TimeProvider is tested without sleeping.
+  uk: >-
+    FakeTimeProvider (Microsoft.Extensions.TimeProvider.Testing) — годинник, який тест переводить вручну, тож код, що
+    читає час або чекає через TimeProvider, тестують без очікування.
+details:
+  en: >-
+    Why chosen: TimeProvider is the clock abstraction of .NET itself (System.TimeProvider), and this is its official
+    fake from Microsoft, under MIT: Advance moves the time and fires the due timers. What is generated: with the
+    examples, Utilities/SessionTimeout.cs (a session that expires after an idle time, reading the clock through
+    TimeProvider) and a test that moves the fake clock past the timeout. MIT. When not: the code under test reads
+    DateTime.Now directly; change it to take a TimeProvider first.
+  uk: >-
+    Чому обирають: TimeProvider — абстракція годинника самого .NET (System.TimeProvider), а це її офіційна підробка від
+    Microsoft під MIT: Advance переводить час і запускає таймери, що настали. Що генерується: з прикладами
+    Utilities/SessionTimeout.cs (сесія, що спливає після часу бездіяльності і читає годинник через TimeProvider) і тест,
+    що переводить підроблений годинник за межу тайм-ауту. MIT. Коли не підходить: код, що тестується, читає DateTime.Now
+    напряму; спершу змініть його, щоб він приймав TimeProvider.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 11.1.0
+    artifacts: []
+    nuget:
+      - id: Microsoft.Extensions.TimeProvider.Testing
+        version: 11.1.0
+templates: [util-time-provider-testing]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.Extensions.TimeProvider.Testing/11.1.0
+  - https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview
+docsUrl: https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview
+githubRepo: dotnet/extensions

@@ -100,7 +100,7 @@ describe('option cards', () => {
     await user.click(allure);
     expect(allure.checked).toBe(false);
     expect(allure.disabled).toBe(true);
-    expect(reports().textContent).toContain('Complete');
+    expect(reports().textContent).toContain('Current step');
   });
 
   it('shows a warnWith caveat as an accessible warning badge, in the active language, and keeps the option usable', async () => {

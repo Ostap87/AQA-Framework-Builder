@@ -1,0 +1,78 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Hardware;
+using {{cs.name}}.Infra;
+
+namespace {{cs.name}}.Tests.Hardware;
+
+/// <summary>
+/// Reads the time and a simulated value of OPC PLC, the OPC UA server simulator of Microsoft in Docker. Docker category:
+/// dotnet test skips it, dotnet test --filter {{cs.attrs.category}}=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+{{{cs.attrs.docker}}}
+public sealed class OpcUaDeviceDockerTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    private const string Image = "mcr.microsoft.com/iotedge/opc-plc:2.16.3";
+    private const int OpcUaPort = 50000;
+    private const string StepUp = "nsu=http://microsoft.com/Opc/OpcPlc/;s=StepUp";
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ReadsTheTimeAndASimulatedValue()
+    {
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        await using var server = DockerRuntime.Build(
+            () => new ContainerBuilder(Image)
+                .WithCommand($"--pn={OpcUaPort}", "--autoaccept", "--ut")
+                .WithPortBinding(OpcUaPort, assignRandomHostPort: true)
+                .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("PLC simulation started"))
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await server.StartAsync(deadline.Token);
+        await using var device = await OpcUaDevice.ConnectAsync(
+            new Uri($"opc.tcp://{server.Hostname}:{server.GetMappedPublicPort(OpcUaPort)}"), TimeSpan.FromSeconds(30), deadline.Token);
+
+        var time = await device.ServerTimeAsync(deadline.Token);
+        var first = await device.ReadAsync<uint>(StepUp, deadline.Token);
+        await Task.Delay(TimeSpan.FromSeconds(1.5), deadline.Token);
+        var second = await device.ReadAsync<uint>(StepUp, deadline.Token);
+
+{{#if has.awesomeAssertions}}
+        time.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(5));
+        second.Should().BeGreaterThan(first);
+{{else if cs.xunit}}
+        Assert.InRange(time, DateTime.UtcNow - TimeSpan.FromMinutes(5), DateTime.UtcNow + TimeSpan.FromMinutes(5));
+        Assert.True(second > first, $"{second} is not greater than {first}.");
+{{else if cs.mstest}}
+        Assert.IsInRange(DateTime.UtcNow - TimeSpan.FromMinutes(5), DateTime.UtcNow + TimeSpan.FromMinutes(5), time);
+        Assert.IsGreaterThan(first, second);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(time, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(5)));
+            Assert.That(second, Is.GreaterThan(first));
+        }
+{{/if}}
+    }
+}
+{{/if}}

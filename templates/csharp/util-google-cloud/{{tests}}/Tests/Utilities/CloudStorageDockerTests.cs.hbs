@@ -1,0 +1,79 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Net.Sockets;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>
+/// Writes and reads an object on fake-gcs-server, a Cloud Storage emulator, in Docker. Docker category: dotnet test
+/// skips it, dotnet test --filter {{cs.attrs.category}}=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+{{{cs.attrs.docker}}}
+public sealed class CloudStorageDockerTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    private const string Image = "fsouza/fake-gcs-server:1.56.1";
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task WritesAndReadsAnObject()
+    {
+        // The emulator returns its own address for an upload, so it listens on the same port inside and outside Docker.
+        var port = FreePort();
+        var url = new Uri($"http://localhost:{port}/");
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        await using var emulator = DockerRuntime.Build(
+            () => new ContainerBuilder(Image)
+                .WithCommand("-scheme", "http", "-port", $"{port}", "-external-url", url.ToString().TrimEnd('/'))
+                .WithPortBinding(port, port)
+                .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort((ushort)port).ForPath("/storage/v1/b")))
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await emulator.StartAsync(deadline.Token);
+        var storage = CloudStorage.ForEmulator(url);
+
+        await storage.CreateBucketAsync("test-project", "reports", cancellationToken: deadline.Token);
+        await CloudStorage.UploadTextAsync(storage, "reports", "daily/summary.txt", "42 passed", deadline.Token);
+        var text = await CloudStorage.DownloadTextAsync(storage, "reports", "daily/summary.txt", deadline.Token);
+
+{{#if has.awesomeAssertions}}
+        text.Should().Be("42 passed");
+{{else if cs.xunit}}
+        Assert.Equal("42 passed", text);
+{{else if cs.mstest}}
+        Assert.AreEqual("42 passed", text);
+{{else}}
+        Assert.That(text, Is.EqualTo("42 passed"));
+{{/if}}
+    }
+
+    private static int FreePort()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        return ((IPEndPoint)probe.LocalEndpoint).Port;
+    }
+}
+{{/if}}

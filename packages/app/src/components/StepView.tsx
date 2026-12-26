@@ -4,7 +4,18 @@ import { defaultApplies } from '@fb/engine';
 import type { Catalog, I18n, Option, OptionId, OptionState, Step, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { CompareTable } from './CompareTable.tsx';
+import { ImplicitDefaultCard } from './ImplicitDefaultCard.tsx';
 import { OptionCard } from './OptionCard.tsx';
+import type { StepFix } from './OptionReasons.tsx';
+
+/** The options of `step` the user can see, each with its state: not hidden by the catalog or by the selection. */
+export function visibleOptions(catalog: Catalog, step: Step, states: Record<OptionId, OptionState>) {
+  return catalog.options.flatMap((option) => {
+    const state = states[option.id];
+    if (option.step !== step.id || option.status === 'hidden' || state === undefined || state.state === 'hidden') return [];
+    return [{ option, state }];
+  });
+}
 
 export interface StepViewProps {
   catalog: Catalog;
@@ -17,33 +28,34 @@ export interface StepViewProps {
   stepTitle: (stepId: StepId) => string;
   /** The 💡 recommendation of the chosen domain preset for an option, if any (plan 3l). */
   recommendation?: (optionId: OptionId) => { domain: string; reason: I18n } | undefined;
-  /** Learning mode (plan 5d): show the step's `learn` text and open the details of every option. */
+  /** Learning mode (plan 5d): show the step's `learn` text. */
   learning?: boolean;
+  /** How to make an unavailable option of this step available without leaving the step (plan w1, R-U206). */
+  stepFix?: (optionId: OptionId) => StepFix;
   /** The options chosen on every step: an always-included item with `appliesWhen` is listed only while it applies. */
   selected?: OptionId[];
   /** Whether the project includes example tests; some always-included items exist only in the examples. */
   includeExamples?: boolean;
+  /** A sentence after the selection hint (plan y4a: the tutorial is the same choice as on the first step). */
+  note?: string | undefined;
 }
 
-/** An "Always included" list this long starts collapsed (outside learning mode), so the options stay near the top. */
+/** An "Always included" list this long starts collapsed, so the options stay near the top. */
 const COLLAPSE_DEFAULTS_FROM = 4;
 
 /** A catalog step: heading, selection hint, what every project already includes, the comparison disclosure, then one card per visible option. */
 export function StepView(props: StepViewProps) {
-  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false, selected, includeExamples = true } = props;
+  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false, selected, includeExamples = true, note, stepFix } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
   const headingId = `${id}-title`;
   const hintId = `${id}-hint`;
   const single = step.select === 'single';
-  const hint = !single ? t('hint.multi') : step.required ? t('hint.single') : t('hint.singleOptional');
+  const hint = !single ? t('hint.multi') : step.required || step.implicitDefault !== undefined ? t('hint.single') : t('hint.singleOptional');
   const optionName = (optionId: string) => catalog.options.find((o) => o.id === optionId)?.name ?? optionId;
 
-  const visible = catalog.options.filter((option) => {
-    const state = states[option.id];
-    return option.step === step.id && option.status !== 'hidden' && state !== undefined && state.state !== 'hidden';
-  });
+  const visible = visibleOptions(catalog, step, states).map(({ option }) => option);
   const card = (option: Option) => {
     const state = states[option.id];
     if (state === undefined || state.state === 'hidden') return null;
@@ -60,7 +72,7 @@ export function StepView(props: StepViewProps) {
         stepTitle={stepTitle}
         optionName={optionName}
         recommendation={recommendation?.(option.id)}
-        detailsOpen={learning}
+        stepFix={state.state === 'disabled' && state.reasons.some((r) => r.fixStep === step.id) ? stepFix?.(option.id) : undefined}
         onRemove={single && step.required ? undefined : () => onToggle(option.id)}
       />
     );
@@ -83,7 +95,11 @@ export function StepView(props: StepViewProps) {
   const cards = visible.map(card);
 
   const current = chosen[0];
-  const none = single && !step.required && (
+  const clear = () => {
+    if (current !== undefined) onToggle(current); // toggling the chosen option clears an optional step
+  };
+  const { implicitDefault } = step;
+  const none = single && !step.required && implicitDefault === undefined && (
     <div className={chosen.length === 0 ? 'card is-selected' : 'card'}>
       <label className="card-label">
         <input
@@ -91,9 +107,7 @@ export function StepView(props: StepViewProps) {
           name={step.id}
           value=""
           checked={chosen.length === 0}
-          onChange={() => {
-            if (current !== undefined) onToggle(current); // toggling the chosen option clears an optional step
-          }}
+          onChange={clear}
           aria-describedby={`${id}-none`}
         />
         <span className="card-name">{t('option.none')}</span>
@@ -116,11 +130,11 @@ export function StepView(props: StepViewProps) {
         </p>
       )}
       <p className="step-hint" id={hintId}>
-        {hint}
+        {note === undefined ? hint : `${hint}. ${note}`}
       </p>
       {defaults.length > 0 && (
         <section className="step-defaults" aria-labelledby={`${id}-defaults`}>
-          <details key={step.id} open={learning || defaults.length < COLLAPSE_DEFAULTS_FROM}>
+          <details key={step.id} open={defaults.length < COLLAPSE_DEFAULTS_FROM}>
             <summary>
               <span id={`${id}-defaults`}>
                 {t('step.defaults')} ({defaults.length})
@@ -137,7 +151,7 @@ export function StepView(props: StepViewProps) {
           </details>
         </section>
       )}
-      <CompareTable stepTitle={step.title[lang]} options={visible} optionName={optionName} language={catalog.language} criteria={step.criteria} metrics={catalog.metrics} />
+      <CompareTable stepTitle={step.title[lang]} options={visible} implicitDefault={step.implicitDefault} optionName={optionName} language={catalog.language} criteria={step.criteria} metrics={catalog.metrics} />
       <div
         className={groups.length > 0 ? 'card-groups' : 'cards'}
         role={single ? 'radiogroup' : 'group'}
@@ -145,6 +159,9 @@ export function StepView(props: StepViewProps) {
         aria-describedby={hintId}
         aria-required={single && step.required ? true : undefined}
       >
+        {implicitDefault !== undefined && (
+          <ImplicitDefaultCard item={implicitDefault} group={step.id} selected={chosen.length === 0} onSelect={clear} />
+        )}
         {groups.length > 0 ? (
           <>
             {sections}

@@ -16,6 +16,8 @@ RUN uv python install {{py.version}}
 WORKDIR /tests
 COPY --chown=pwuser:pwuser . .
 RUN {{py.pm.docker.install}}
+# Any user can write the reports: with a folder of a Linux host mounted, run the container as yourself (README).
+RUN chmod a+rwx /tests
 {{#if py.browsers.edge}}
 # Microsoft Edge is not part of the Playwright image; its installer needs root.
 USER root

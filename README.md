@@ -14,7 +14,7 @@ The builder generates frameworks in four programming languages. Each language ha
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
 | TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
 | Python | `catalog/python` | uv, Poetry or pip; Python 3.12, 3.13, 3.14 or 3.15 | pytest (pytest-playwright) | single, multi-module |
-| C# | `catalog/csharp` | .NET 10 SDK, `.slnx` with Central Package Management | NUnit 4 (Playwright for .NET) | single |
+| C# | `catalog/csharp` | .NET 10 or 11 SDK, `.slnx` with Central Package Management | NUnit 4 (default), xUnit v3 or MSTest 4 | single, multi-project |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -82,7 +82,7 @@ the import name of a dependency). Options add requests, pydantic, jsonschema, fa
 Allure reports, ruff and mypy (strict), code-host files and one of seven CI configurations, plus an English or
 Ukrainian `TUTORIAL.md`. After `uv sync`, `uv run pytest -m smoke` passes offline and `uv run pytest` runs everything;
 `uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy` check the code when chosen. The build step picks
-Python 3.12, 3.13 or 3.14 (default). Browsers: set `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser,
+Python 3.12, 3.13, 3.14 (default) or 3.15. Browsers: set `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser,
 otherwise run `uv run playwright install chromium` once.
 
 **Python plan 9b.** The build step also offers Python 3.15 (3.14 stays the default). The buildtool step replaces uv
@@ -176,7 +176,7 @@ the ai run only in a throwaway container or VM against trusted pages; `ai` tests
 timeouts, and the API keys stay out of the settings' repr. Stagehand's LLM requests leave from its browser extension,
 not from Python, so Python proxy or base-URL settings do not apply to them.
 
-**Python plan 9h (M1).** The Python generator gains the `infrastructure` step (order 22, as in Java): `docker` or
+**Python plan 9h (M1).** The Python generator gains the `infrastructure` step (order 22; 24 in Java): `docker` or
 `podman` (a Dockerfile on `mcr.microsoft.com/playwright/python:v<playwright>-noble` and a compose file; uv installs the
 project's Python for every package manager, the tests run as the unprivileged `pwuser` with 2 GB of shared memory, and
 the image ships Playwright's bundled browsers only, so compose clears `PW_CHANNEL`), `playwright-server` (tests connect
@@ -264,15 +264,21 @@ JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, 
 Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; 10b adds .NET 11, xUnit.net v3,
 MSTest, Selenium WebDriver, retries of failed tests, Dependabot and gitleaks (both on by default), GitLab, Bitbucket and
 Azure DevOps Repos, and GitLab CI/CD, Azure Pipelines, Bitbucket Pipelines, CircleCI, Jenkins and TeamCity, with the
-starters `minimal` and `web-api`; only
-packages that pass the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
+starters `minimal` and `web-api`; 10d adds databases (ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL,
+MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis, migrations with DbUp or FluentMigrator, and throwaway servers with
+Testcontainers); 10e adds CSV, YAML and Excel test data, AutoFixture, dependency injection, NLog, Shouldly,
+Snapshooter, Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps and
+Azure Test Plans); 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML, JWT, mapping, test doubles), hardware
+clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison, NuGet audit),
+StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; only packages that pass
+the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
 are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
 and `fb upgrade` do not support C# yet (plan 10i adds NuGet).
 
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and
-download the generated Maven or Gradle project as a ZIP file.
+download the generated project as a ZIP file.
 
 Requirements: Node.js `^22.18.0` or `>=24.3.0`.
 
@@ -286,7 +292,19 @@ npm run app:preview   # serves the production build locally
 What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
-  explains why and links to the step that fixes it.
+  explains why and links to the step that fixes it. When the cause is in the same step, one button replaces the
+  conflicting option, for example "Replace Gson with Jackson 3".
+- **Go to summary.** You need not walk through every step: the notice of an applied preset or domain and every step offer
+  "Go to summary", the last step with the project details and the download.
+- **Programming language.** The header switches between Java, TypeScript, Python and C# and says how many options each
+  has. With the keyboard, Tab moves between the languages and Enter chooses one; the arrow keys change nothing. The first
+  switch to a language keeps the tutorial you chose.
+- **Step statuses.** The step list says in words, with an icon, where you are: "Current step", "Visited", "Skipped"
+  (an optional step you left or passed without choosing anything) and "Not visited" (also for a step whose defaults
+  you have not looked at yet). "Skipped" is about your choice: the project may still include the built-in tools such a
+  step lists under "Always included". A step with a built-in default, such as Maven on the Build tool step, or with an
+  option your other choices added automatically is never "Skipped". A problem comes first: "Required, not chosen" or
+  "Needs attention". The statuses are kept in this browser only; links, exports and ZIPs do not carry them.
 - **Domain.** The first step also asks for the domain of the system under test: Generic (default, changes
   nothing) or one of fourteen domain presets (Medical / Healthcare, Health & Fitness, Finance / Banking / FinTech,
   Insurance, Automotive, Sport / Betting, E-commerce / Retail, Telecom, Logistics, EdTech, Government / Public sector,
@@ -299,8 +317,9 @@ What the app offers:
   domain withdraws what the previous one added and you have not touched; a starter keeps the domain. The CLI applies a
   preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain. TypeScript has the
   same fourteen domains (plan 7i1b), recommending its own options (for example FHIR through fhir-kit-client, Faker,
-  Kafka, gRPC, SOAP) with notes rewritten for Node.js. Python has them too (plan 9i), recommending its own options (for
-  example FHIR through fhir.resources, Faker, Kafka, gRPC, SNMP, Locust); mobile and SWIFT stay notes only.
+  Kafka, gRPC, SOAP, axe-core, ZAP, k6) with notes rewritten for Node.js. Python has them too (plan 9i),
+  recommending its own options (for example FHIR through fhir.resources, Faker, Kafka, gRPC, SNMP, Locust); mobile and
+  SWIFT stay notes only.
 - **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
@@ -309,7 +328,9 @@ What the app offers:
   Web with non-functional checks and Web with containers and infrastructure (TS starters parity, catalog 2026.12.28).
   Python has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API;
   Web with containers and infrastructure uses Playwright.
-- **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
+- **Tutorial on the first screen.** Above the domain and the starters you can add the optional `TUTORIAL.md` (English or Ukrainian).
+  It is the same choice as on the Tutorial step. A starter keeps it, and it does not affect "Matches your selection".
+- **Compare options.** Each step with something to compare, the tool used by default included, has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,
   report server, output), each with its source link and check date. A GitHub column shows stars, the latest
@@ -323,18 +344,31 @@ What the app offers:
   excluded); for TypeScript and Python, install plus the first smoke run of the selected package manager
   (Python's Poetry and pip times are estimated from uv measurements).
   None of this blocks the build.
-- **Build.** The button stays disabled while the selection has problems; each problem is listed with a
+- **Download project (.zip).** The button on the Project step stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
-  (`npm run fb -- generate --selection <file> --out <dir> --zip`).
+  (`npm run fb -- generate --selection <file> --out <dir> --zip`). `npm run fb -- --help` lists the commands and
+  `npm run fb -- <command> --help` their options. The page confirms the download, or shows the reason why
+  the project could not be built. If a part of the app itself did not load, for example after a site update, it asks you
+  to reload the page: the selection is not the cause.
 - **Saved progress.** Your progress is kept in the browser's local storage.
+- **Start over.** "Start over" in the header puts back the default selection and project details of the current language
+  and opens the first step. The replaced selection joins the list of "Bring back a replaced selection" below.
 - **Export, import and share.** Export the selection as JSON, import it again later, or copy a link
   that contains the selection. The exported file can be passed to the CLI as is (`--selection`). Both
   the app and the CLI also read a bare selection and a generated project's `framework-builder.json`.
+- **Bring back a replaced selection.** A share link or an import replaces your current selection. The replaced one stays in
+  the browser's local storage, together with your saved selection of another language if the link or file overwrote it. A
+  bar above the steps lists the replaced selections with their project name and language, also after a reload; "Bring back"
+  opens any of them, and what you changed since then joins the list. Only the last five replaced selections are kept: a
+  sixth one pushes out the oldest. If the browser storage is full or blocked, the wizard says so: some or all of them
+  then last only until you reload the page, and one may not be brought back until there is room again.
 - **Interface languages.** English and Ukrainian; the generated project is always in English (only the optional `TUTORIAL.md`
   follows the language you pick for it).
-- **Learning mode.** The "Learning mode" button in the header (kept in the browser, separate from the selection, so
-  share links and exports do not carry it) explains for beginners what each step is for and opens the details of every
-  option.
+- **Learning mode.** Explains for beginners what each step is for. It is on when you open the wizard for the first time;
+  the "Learning mode" button in the header switches it off and on, and the browser remembers your choice. It stays off
+  when you already have saved progress. A link copied in learning mode opens it in a browser without a choice of its own
+  (`&learning=on` at the end of the link); your own choice always wins. The preference is separate from the selection, so
+  exports and ZIPs do not carry it.
 
 What the generated project can use:
 
@@ -401,7 +435,8 @@ What the generated project can use:
 - **Database** (step "Database", multi-select, optional; nothing is preselected). Access: JDBC, Spring JDBC 7.1.0
   (without Spring Boot), Jdbi 3.55.0, MyBatis 3.6.0, Hibernate (7.4.17.Final or 6.6.59.Final; 6.6 is LGPL) and a hidden
   HikariCP 7.1.0 pool that the access options bring. Drivers: PostgreSQL, MySQL (GPL-2.0 with the Universal FOSS Exception,
-  marked restrictive), MariaDB, Oracle (`ojdbc17`, Oracle FUTC, marked restrictive), SQL Server, SQLite and H2. Migrations:
+  marked restrictive), MariaDB, Oracle (`ojdbc17`, Oracle Free Distribution, Hosting, and Use Terms and Conditions,
+  marked restrictive), SQL Server, SQLite and H2. Migrations:
   Flyway 13.13.0 (or 12.11.0) or Liquibase 5.0.4 (FSL-1.1-ALv2, marked restrictive; 4.33.0 is Apache-2.0); one tool per
   project. Containers: Testcontainers 2.0.5 (or 1.21.4). NoSQL: MongoDB, Jedis (8.1.0 with `RedisClient`, 7.5.3 with
   `JedisPooled`) and Lettuce; one Redis client per project. A database project keeps the DB code in the one module (single-module) or gets the modules
@@ -476,13 +511,15 @@ What the generated project can use:
   (Lombok, MapStruct, Manifold, Mockito). Java 25 combinations run only in CI.
 - **Test management** (step 18, single choice, optional; none by default). Qase (reporter 4.1.67 for JUnit 5/6 and TestNG;
   off unless `QASE_MODE=testops`, settings only from `QASE_*` environment variables; not with Cucumber or Serenity), Xray
-  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported with `xray-maven-plugin` 0.11.3, run by
-  its coordinates), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
+  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported through the Xray Cloud
+  REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
-  example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
-  secret is set. ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
-  the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
-  runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
+  example tests, a README section with the upload command and, with GitHub Actions, an upload that runs only when its
+  secret is set and never for a pull request. In the other CI systems Qase is switched off for pull requests too
+  (CircleCI and TeamCity: for every push). ⚠ The uploads were not run against live services. Azure DevOps Test Plans
+  (only with Azure Pipelines): the pipeline always publishes the JUnit results (`PublishTestResults@2`) for
+  association with test cases, and the runtime parameter `testPlan` runs a plan's automated tests with
+  `AzureTestPlan@0`. Zephyr Essential is not offered.
 - **Non-functional testing** (step 19, multi-select, optional; nothing is preselected). Accessibility with axe-core
   4.14.1 (Deque) for Selenium / Selenide or Playwright: `AccessibilityChecker` and a text report in `target/a11y/` (and
   Allure); a smoke check that the login page has no critical or serious violation, a WCAG 2.2 AA scan of every demo page
@@ -504,9 +541,10 @@ What the generated project can use:
   on `TestDataFactory`, with a smoke test) and `AGENTS.md` for coding agents (default; plus a `CLAUDE.md` that imports it
   with `@AGENTS.md`), built from the selection: commands, module layout, packages, conventions, no versions, under 8 KiB.
   Screenplay (Serenity BDD with Selenium only): the login scenario's steps become an actor with a `LogIn` task and a
-  `TheStatusMessage` question (`serenity-screenplay`, `serenity-screenplay-webdriver`). Every project with examples also
-  gets the default patterns, listed read-only on the step and in the README: Page Object with a Page Component
-  (`LoginForm`), Fluent pages, a test-data Builder (`UserBuilder`), factories, ThreadLocal drivers, Strategy for several
+  `TheStatusMessage` question (`serenity-screenplay`, `serenity-screenplay-webdriver`). Loadable Component (Selenium
+  only, not with Serenity): `LoginPageLoadable` knows how to open itself and check that it is loaded, with a smoke test (not with Cucumber). Every project with examples also
+  gets the default patterns, listed read-only on the step and in the README: Page Object with a Base Page and a Page
+  Component (`LoginForm`), Fluent pages, a test-data Builder (`UserBuilder`), factories, ThreadLocal drivers, Strategy for several
   engines, Service Object, a steps Facade (`LoginSteps`, classic tests), Template Method base tests, a Singleton
   configuration and listeners as Decorators.
   Nothing else is added to the build.
@@ -581,7 +619,8 @@ installed browser channel instead, for example Microsoft Edge: set `PW_CHANNEL=m
 ### Harness
 
 The harness generates a project for every `harness/combos/*.json` and runs its smoke suite with the Maven
-Wrapper, or with the Gradle Wrapper for the `gradle-*` combos (`npm run harness`, or `npm run harness -- <combo>`). A smoke run that executes no tests fails. A combo can
+Wrapper, or with the Gradle Wrapper for the `gradle-*` combos; the combos of the other languages (`ts-*`, `py-*`,
+`cs-*`) run with their own tools (`npm run harness`, or `npm run harness -- <combo>`). A smoke run that executes no tests fails. A combo can
 carry an `expect` block that the harness removes before generating:
 
 ```json
@@ -737,19 +776,21 @@ The harness exits at the latest 30 s after its summary, even if a process it sta
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
 with no combo (more shards than combos) prints `Nothing to run` and exits 0, but with `HARNESS_REQUIRE_ALL=1` (as in
 CI) it fails with exit code 1, because there it means a wrong matrix. An empty combo list always fails with exit code 1.
-CI runs the harness in two shards (`1/2`, `2/2`) on both ubuntu-latest and windows-latest, as the jobs
-`harness (ubuntu-latest, 1/2)`, `harness (ubuntu-latest, 2/2)`, `harness (windows-latest, 1/2)` and
-`harness (windows-latest, 2/2)`, each with a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
+A full CI run (every push to `main`, a manual run) has three shards (`1/3` to `3/3`) on both ubuntu-latest and
+windows-latest, as the jobs `harness (ubuntu-latest, 1/3)` to `harness (windows-latest, 3/3)`; a pull request runs the
+combos the job `plan` selects (`harness/plan-combos.mjs`, passed in `HARNESS_COMBOS`) in one to three shards, or none.
+Each job has a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
 The harness step stops 15 minutes before that, so a hung job still fails and uploads its logs.
 An invalid `HARNESS_COMBO_TIMEOUT_MINUTES` or `HARNESS_SHARD` stops the harness before it runs anything, with a
 one-line error and exit code 2 (a failed combo gives exit code 1).
 
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
-generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
+generates projects with older commits of this repository (Maven single- and multi-module, Gradle, npm, uv and Poetry), edits them as a user
 would (a new test class, a changed property, a README paragraph, a deleted example test), upgrades them with the current
-code and runs their smoke suite; two more cases add an option (`--add datafaker`) and provoke a conflict. It needs the
+code and runs their smoke suite; two more cases per language add an option (`--add datafaker` in Java) and provoke a conflict. It needs the
 git history (`fetch-depth: 0` in CI) and accepts case names (`maven-single`, `maven-multi`, `gradle`, `add-option`,
-`conflict`).
+`conflict`; `ts-single`, `ts-multi`, `ts-add-option`, `ts-conflict`; `py-single`, `py-multi`, `py-add-option`,
+`py-conflict`).
 
 ### Upgrading a generated project
 
@@ -773,7 +814,35 @@ templates, new selection) and the file on disk.
   `<file>.fb-new`.
 - Files you added and generated files you deleted stay as they are. Line endings (CRLF or LF) and the executable bit
   of `mvnw`/`gradlew` are kept.
-- `framework-builder.json` gets the new selection and catalog version.
+- `framework-builder.json` gets the new selection and catalog version. It is written last.
+- If the upgrade is interrupted or fails half-way (exit code 1), `.fb-upgrade.json` stays in the project and records
+  what was done. It can hold the text of your files and the absolute paths of your options, so do not commit it. Fix
+  the cause and run the same command again (with `--force` in a git work tree, which now has uncommitted changes): it
+  goes on from there and deletes the file at the end. A command that asks for another result, a `--base-ref` that is
+  neither the one of the interrupted run nor its original generation, or a journal that does not match the files the
+  upgrade writes is refused until then; to give up instead, restore the project and delete `.fb-upgrade.json`. If the
+  journal names a commit that `fb upgrade` would not find itself, pass it as `--base-ref`: the generator of that commit
+  is run. A file you change after the interruption is not merged again: it stays as it is and the new version goes to
+  `<file>.fb-new`. A file that the interrupted run added, or a `.fb-new` file it wrote, is written again if you delete
+  it before the upgrade is finished: deleted files stay deleted only after a finished upgrade. After a change of the
+  builder itself (generator, catalog or templates) the upgrade goes on only with the version that was interrupted.
+- If only the deletion of `.fb-upgrade.json` failed, the file is marked as finished. The same command then deletes it,
+  keeps `UPGRADE.md` and exits with 3 while one of the files has a marker line or a `.fb-new` file that differs from it,
+  else 0; a different `--base-ref` is refused. Any other command runs as usual, lists what that upgrade left unresolved
+  and deletes the file at the end; if it is refused, the file stays. If the upgrade was killed just before it set the
+  mark, this holds only while you have not touched its results; after that the same command runs once more and writes a
+  new `UPGRADE.md`, and if `framework-builder.json` had not changed, the upgrade counts as interrupted until then.
+- While it runs, the upgrade writes `<file>.fb-upgrade-<random id>.tmp` next to a file and then renames it. After an
+  interruption the next run removes only the files with the id in `.fb-upgrade.json`. The one fixed name is
+  `.fb-upgrade.json.fb-upgrade-tmp`: it is reserved for `fb upgrade`, and every run replaces it. If another temporary
+  name is taken, or a file to change or delete is read-only, the upgrade stops before the first change.
+- Unresolved files stay reported with exit code 3, and `fb upgrade` leaves them alone: a file that differs from the new
+  generation while its `.fb-new` file exists, and a file that still has a `<<<<<<< yours` or `>>>>>>> generated` line.
+  A `.fb-new` file is the generator's and is written again by every run, so edit your own file, not the `.fb-new` file.
+  Delete the `.fb-new` file when you are done with it, also when you keep your own version. A `.fb-new` file that is no
+  longer needed is only listed for you to delete. A file that has such a marker line on purpose is reported too, until
+  you change the line. Exception: a file with markers that is no longer generated is reported only by the run that
+  dropped it (and by the next one while `.fb-upgrade.json` is still there).
 - `UPGRADE.md` lists every file by status, the option changes and the catalog changelog since your version.
 - Python: `fb upgrade` never runs or edits `uv.lock` / `poetry.lock`. When a `pyproject.toml` changes, `UPGRADE.md`
   names the command that refreshes the lockfile (`uv lock` or `poetry lock`, then `uv sync` / `poetry install`): run
@@ -790,8 +859,9 @@ from a clone with history; `--base-ref <commit>` names the commit). It is used o
 as `<file>.fb-new`, and nothing is deleted.
 
 Commit your project first: `fb upgrade` refuses a git work tree with uncommitted changes (`--force` overrides), so
-`git diff` shows the upgrade. Exit codes: 0 done, 3 done but conflicts or `.fb-new` files need you, 2 invalid selection,
-1 error. `--preset <id>` adds a domain preset's options. The web app cannot upgrade a project yet.
+`git diff` shows the upgrade. Exit codes: 0 done, 3 done but conflicts or `.fb-new` files (also from an earlier
+upgrade) need you, 2 invalid selection, 1 error. `--preset <id>` adds a domain preset's options. The web app cannot
+upgrade a project yet.
 
 ### Catalog freshness
 
@@ -814,10 +884,11 @@ younger than `--min-age-days` (G11). Options that use one artifact move together
 validates the catalog before writing and lists prose that still names an old version as review notes.
 
 `.github/workflows/catalog-freshness.yml` runs it every Monday (and by hand) with `--apply`. When the catalog
-changes, it runs typecheck, unit tests and the full harness on Linux, then opens or updates one pull request
-from `bot/catalog-freshness`. A failed check makes the pull request a draft. The checks, bumps and gates run in a
-read-only job without stored credentials; it uploads the catalog changes as a patch and seals the patch and the
-reports with their hashes before the gates. A second job checks the hashes, and that the patch touches only
+changes, it runs typecheck, unit tests and the harness on Linux, in up to three shards (every combo after a Java bump,
+otherwise the combos of the languages that changed), then opens or updates one pull request from `bot/catalog-freshness`.
+A failed check makes the pull request a draft. The checks, bumps and gates run in read-only jobs without stored
+credentials; the first uploads the catalog changes as a patch and seals the patch and the
+reports with their hashes before the gates. Another job checks the hashes, and that the patch touches only
 `.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, then opens the pull
 request. It runs no repository script or package (plan 9i, security review RN3-1). The bot covers the "current
 versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
@@ -828,9 +899,9 @@ requests" in the repository settings.
 every option against the npm registry (`packageManager` `yarn@…` as the package `@yarnpkg/cli-dist`). It proposes the
 newest release on the line that is not deprecated and not above the `latest` dist-tag; a pinned pre-release moves
 only to a later stage of the same release (`1.0.0-rc.6` → `rc.7` or `1.0.0`). A release whose `engines.node` drops a
-Node.js major of the catalog's `build` options is reported under "Held", not applied. The weekly bot checks both
-catalogs and opens one pull request; when only the TypeScript catalog changed, its harness gate runs the `ts-*`
-combos only.
+Node.js major of the catalog's `build` options is reported under "Held", not applied. The weekly bot checks the
+Java, TypeScript and Python catalogs and opens one pull request; without a Java bump its harness gate runs only the
+`ts-*` and `py-*` combos of the catalogs that changed.
 
 ### Catalog validation
 
@@ -935,6 +1006,17 @@ run.
 
 ### Publishing to GitHub Pages
 
-The `pages` workflow builds the app and deploys it to GitHub Pages on every push to `main` (it can also
-be started by hand). One-time step for the repository owner: **Settings → Pages → Source: GitHub
-Actions**. Until then the workflow cannot publish the site; the other workflows are not affected.
+The `pages` job of the `ci` workflow publishes the app to GitHub Pages after every push to `main`, once the typecheck,
+the unit tests and the E2E run of that commit have passed; it does not wait for the harness. It publishes the build the
+E2E run tested, and only while the commit is still the newest one of `main`. To publish again, run `ci` by hand on `main`.
+One-time step for the repository owner: **Settings → Pages → Source: GitHub Actions**. Until then the job fails; the
+other jobs are not affected.
+
+## License
+
+AQA Framework Builder is licensed under the [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE).
+
+Generated projects are yours. As an additional permission, the output of the builder, including the template content
+copied into a generated project, may be used, modified and distributed for any purpose without restriction and without
+attribution. Third-party files that a generated project contains keep their own licences: the options that add such a
+file say so in the generated project (for example axe-core under the Mozilla Public License 2.0).

@@ -12,6 +12,263 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.8 - 2026-12-26
+
+Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis (Valkey), migrations with DbUp or FluentMigrator, and throwaway servers with Testcontainers, for every runner and both layouts (plan 10d). _(plan 10d)_
+
+- The tests that start a database container carry the Docker category, like the other Docker tests: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. The containers publish their ports on 127.0.0.1; TESTCONTAINERS_BIND_ADDRESS changes the address.
+- SQL Server, Oracle and the MongoDB server image come under vendor terms or licences that are not OSI-approved; the option texts name them. Entity Framework Core cannot be chosen with MySQL or MariaDB: no provider with an allowed licence supports EF Core 10 yet.
+- The type names of the database code are reserved only in a project with a database option: there an artifact id such as database or migration gets the suffix Framework.
+- Existing selections with Docker or cloud tests: AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. Nothing else in the output of existing selections changes.
+
+### Added
+
+- Wizard step `db`.
+- **ADO.NET** (`ado-net`), step `db`: .NET.
+- **Dapper** (`dapper`), step `db`: 2.1.100.
+- **DbUp** (`dbup`), step `db`: 6.1.1.
+- **DbUp MySQL and MariaDB support** (`dbup-mysql`), step `db`: 6.1.0 (hidden companion option).
+- **DbUp Oracle Database support** (`dbup-oracle`), step `db`: 6.2.0 (hidden companion option).
+- **DbUp PostgreSQL support** (`dbup-postgresql`), step `db`: 7.0.1 (hidden companion option).
+- **DbUp SQLite support** (`dbup-sqlite`), step `db`: 6.0.4 (hidden companion option).
+- **DbUp SQL Server support** (`dbup-sqlserver`), step `db`: 7.2.0 (hidden companion option).
+- **Entity Framework Core** (`ef-core`), step `db`: 10.0.16.
+- **EF Core Oracle provider** (`ef-core-oracle`), step `db`: 10.23.26400 (hidden companion option).
+- **EF Core PostgreSQL provider (Npgsql)** (`ef-core-postgresql`), step `db`: 10.0.4 (hidden companion option).
+- **EF Core SQLite provider** (`ef-core-sqlite`), step `db`: 10.0.16 (hidden companion option).
+- **EF Core SQL Server provider** (`ef-core-sqlserver`), step `db`: 10.0.16 (hidden companion option).
+- **FluentMigrator** (`fluentmigrator`), step `db`: 8.0.1.
+- **FluentMigrator MySQL and MariaDB runner** (`fluentmigrator-mysql`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator Oracle Database runner** (`fluentmigrator-oracle`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator PostgreSQL runner** (`fluentmigrator-postgresql`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator SQLite runner** (`fluentmigrator-sqlite`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator SQL Server runner** (`fluentmigrator-sqlserver`), step `db`: 8.0.1 (hidden companion option).
+- **MariaDB (MySqlConnector)** (`mariadb`), step `db`: 3.0.0.
+- **MongoDB (MongoDB.Driver)** (`mongodb`), step `db`: 3.14.2.
+- **SQL Server (Microsoft.Data.SqlClient)** (`mssql`), step `db`: 8.0.0.
+- **MySQL (MySqlConnector)** (`mysql`), step `db`: 3.0.0.
+- **Oracle Database (ODP.NET)** (`oracle`), step `db`: 23.26.401.
+- **PostgreSQL (Npgsql)** (`postgresql`), step `db`: 11.0.0.
+- **Redis (StackExchange.Redis)** (`redis`), step `db`: 3.6.0.
+- **SQLite (Microsoft.Data.Sqlite)** (`sqlite`), step `db`: 10.0.16.
+- **Testcontainers** (`testcontainers`), step `db`: 4.17.0.
+- **Testcontainers MariaDB module** (`testcontainers-mariadb`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers MongoDB module** (`testcontainers-mongodb`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers SQL Server module** (`testcontainers-mssql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers MySQL module** (`testcontainers-mysql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers Oracle Database module** (`testcontainers-oracle`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers PostgreSQL module** (`testcontainers-postgresql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers Redis module** (`testcontainers-redis`), step `db`: 4.17.0 (hidden companion option).
+
+### Changed
+
+- **AGENTS.md (instructions for AI coding agents)** (`agents-md`): generated output changed (see the notes).
+- **Tutorial in English** (`tutorial-en`): generated output changed (see the notes).
+- **Tutorial in Ukrainian** (`tutorial-uk`): generated output changed (see the notes).
+
+## 2026.12.7 - 2026-12-26
+
+Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), hardware clients (Modbus, MQTT, OPC UA, SCPI, serial, SNMP), non-functional checks (axe-core for Playwright and Selenium, visual comparison, k6, ZAP, Toxiproxy, NuGet audit), analyzers, SonarQube, Renovate, Object Mother and Loadable Component, for every runner and both layouts (plan 10f). _(plan 10f)_
+
+- The tests that need a server or a tool start it in Docker and carry the Docker category: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them, and in GitHub Actions the docker job does with the variable RUN_DOCKER_TESTS.
+- The type names of the new options are reserved: a project whose artifact id equals one of them, such as users, messenger or load-tests, now gets the suffix Framework in its namespace, solution and folders (UsersFramework). Projects you already generated do not change; choose another id to avoid the suffix in a new one.
+- With StyleCop and Roslynator, .editorconfig switches off the rules that disagree with the code style of the generated project; the reasons stand next to them. Renovate cannot be chosen together with Dependabot, which is on by default.
+- README of projects with infrastructure options: the project structure lists the folder Infra/, and the Docker section names the registries of the images that do not come from Docker Hub.
+
+### Added
+
+- Wizard step `hardware`.
+- Wizard step `nonfunctional`.
+- **AngleSharp** (`anglesharp`), step `utilities`: 1.11.4.
+- **AWS SDK for .NET (S3)** (`aws-sdk`), step `utilities`: 4.1.100.2.
+- **axe-core for Playwright** (`axe-playwright`), step `nonfunctional`: 4.14.0.
+- **axe-core for Selenium** (`axe-selenium`), step `nonfunctional`: 4.14.0.
+- **Azure SDK for .NET (Blob Storage)** (`azure-sdk`), step `utilities`: 12.30.2.
+- **Bouncy Castle** (`bouncy-castle`), step `utilities`: 2.7.0.
+- **Google Cloud Storage** (`google-cloud`), step `utilities`: 5.1.0.
+- **JSON Web Tokens** (`jwt`), step `utilities`: 8.26.0.
+- **Grafana k6** (`k6`), step `nonfunctional`: 2.4.0.
+- **Loadable Component** (`loadable-component`), step `patterns`: n/a.
+- **MailKit** (`mailkit`), step `utilities`: 5.2.0.
+- **Mailpit** (`mailpit`), step `utilities`: 1.35.1.
+- **Mapster** (`mapster`), step `utilities`: 10.0.16.
+- **MinIO client** (`minio`), step `utilities`: 7.0.0.
+- **NModbus** (`modbus`), step `hardware`: 3.0.83.
+- **MQTTnet** (`mqtt`), step `hardware`: 5.2.0.1603.
+- **.NET analyzers (NuGet)** (`net-analyzers`), step `quality`: 11.0.101.
+- **NSubstitute** (`nsubstitute`), step `utilities`: 6.2.0.
+- **NuGetAudit** (`nuget-audit`), step `nonfunctional`: n/a.
+- **Object Mother** (`object-mother`), step `patterns`: n/a.
+- **OPC UA .NET Standard** (`opcua`), step `hardware`: 2.0.4.
+- **PdfPig** (`pdfpig`), step `utilities`: 0.1.16.
+- **Renovate** (`renovate`), step `quality`: n/a.
+- **Roslynator** (`roslynator`), step `quality`: 5.1.0.
+- **SCPI over TCP (generated)** (`scpi-socket`), step `hardware`: n/a.
+- **System.IO.Ports** (`serial`), step `hardware`: 11.0.1.
+- **#SNMP (SharpSnmpLib)** (`snmp`), step `hardware`: 12.5.11.
+- **SonarQube (Cloud or Server)** (`sonar`), step `quality`: 12.2.0.
+- **SSH.NET** (`ssh-net`), step `utilities`: 2026.0.1.
+- **StyleCop.Analyzers** (`stylecop`), step `quality`: 1.3.180.
+- **FakeTimeProvider** (`time-provider-testing`), step `utilities`: 11.1.0.
+- **Toxiproxy** (`toxiproxy`), step `nonfunctional`: 2.13.0.
+- **Visual comparison (Magick.NET)** (`visual-comparator`), step `nonfunctional`: 15.1.2.
+- **ZAP baseline scan** (`zap`), step `nonfunctional`: 2.17.1.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Azure Key Vault** (`azure-key-vault`): generated output changed (see the notes).
+- **BrowserStack Automate** (`browserstack-web`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Sauce Labs** (`sauce-labs-web`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`): generated output changed (see the notes).
+
+## 2026.12.6 - 2026-12-25
+
+Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, snapshots (Snapshooter), Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (plan 10e). _(plan 10e)_
+
+- Every option works with NUnit; with xUnit v3 and MSTest too, except those without a working stable package: Allure Report 3, Allure TestOps and Qase need NUnit, and snapshots do not work with MSTest. The wizard shows the reason.
+- ReportPortal is off until RP_ENABLED=true, and no test management option sends anything without its secrets: the GitHub Actions workflow uses them only on nightly and manual runs, never for a pull request.
+- Existing selections: .gitattributes keeps *.snap files (Snapshooter) with LF line ends instead of *.verified.* files, every CI file runs the tests with --blame-hang-dump-type none, so a hung test leaves its name but no memory dump with secrets in the artifacts, and the decision records list the new alternatives; nothing else in their output changes.
+
+### Added
+
+- Wizard step `tms`.
+- **Allure TestOps** (`allure-testops`), step `tms`: 2.24.4.
+- **Allure Report 3** (`allure3`), step `reports`: 3.34.1.
+- **AutoFixture** (`autofixture`), step `data`: 4.18.1.
+- **Azure Test Plans** (`azure-test-plans`), step `tms`: n/a.
+- **CSV test data files (CsvHelper)** (`data-csv`), step `data`: 34.1.0.
+- **Excel test data files (MiniExcel)** (`data-excel`), step `data`: 2.0.1.
+- **YAML test data files (YamlDotNet)** (`data-yaml`), step `data`: 18.1.2.
+- **Microsoft.Extensions.DependencyInjection** (`ms-di`), step `config`: 11.0.1.
+- **NLog** (`nlog`), step `logging`: 6.2.2.
+- **Qase (Qase.NUnit.Reporter)** (`qase`), step `tms`: 2.5.1.
+- **ReportPortal** (`reportportal`), step `reports`: 4.9.0, 3.9.0.
+- **Shouldly** (`shouldly`), step `assertions`: 4.3.0.
+- **Snapshot testing (Snapshooter)** (`snapshot`), step `assertions`: 1.3.1.
+- **TestRail** (`testrail`), step `tms`: 1.16.1.
+- **Xray** (`xray`), step `tms`: n/a.
+- **Zephyr Scale** (`zephyr-scale`), step `tms`: n/a.
+
+### Changed
+
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+
+## 2026.12.5 - 2026-12-25
+
+Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04 (C-4, C-5, C-6, C-9, R-6))_
+
+- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions all other jobs get 30 minutes.
+- Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly.
+- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.
+- CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files.
+- Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged.
+- The project name in the first comment line of the CI files can no longer add a line to the Jenkinsfile: a backslash in it becomes a slash.
+- Only generated files change; no versions change.
+
+### Changed
+
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Azure DevOps Repos** (`azure-repos`): generated output changed (see the notes).
+- **Bitbucket Cloud** (`bitbucket`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **GitHub** (`github`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab** (`gitlab`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **gitleaks** (`gitleaks`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+- **Tutorial in English** (`tutorial-en`): generated output changed (see the notes).
+- **Tutorial in Ukrainian** (`tutorial-uk`): generated output changed (see the notes).
+
+## 2026.12.4 - 2026-12-24
+
+API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly and eleven protocols (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, HLS/DASH manifests, FHIR) for every runner and both layouts (plan 10c). _(plan 10c)_
+
+- With the multi layout the clients, protocol helpers, schemas and .proto files live in the framework library (Grpc.Tools only as a build tool there); the protocol tests go to the API test project, which is created for any protocol other than Playwright WebSocket.
+- Playwright WebSocket adds the Playwright package of the chosen runner (NUnit, xUnit v3 or MSTest). The complexity limits for C# stay Lean up to 19 points and Moderate up to 47.
+- The demo application and the protocol stub server run on Kestrel, which binds a free loopback port itself (no port race), and a failing stub handler fails the test; every example call gets the test's cancellation token with all three runners; the HttpClient clients keep no cookies between tests; the Kafka broker test creates and deletes a topic of its own; the gRPC server package and server stubs are only in the project that hosts the example server.
+- Every project that hosts the demo application or the protocol stub server, and with multi every test project that uses it from the framework library, references the ASP.NET Core shared framework (Microsoft.AspNetCore.App); on .NET 11 the Microsoft.Extensions.Configuration packages it already contains are no longer referenced separately.
+- The usage statistics of Pact are off (.runsettings sets PACT_DO_NOT_TRACK). KAFKA_BOOTSTRAP_SERVERS and RABBITMQ_URI are read from .env too and listed in .env.example; an unencrypted amqp:// address of another host is refused unless RABBITMQ_ALLOW_PLAINTEXT=1.
+
+### Added
+
+- Wizard step `protocols`.
+- Wizard step `utilities`.
+- **Apache Avro** (`avro`), step `protocols`: 1.12.2.
+- **HL7 FHIR (Firely .NET SDK)** (`fhir`), step `protocols`: 6.10.0.
+- **GraphQL (HttpClient)** (`graphql`), step `protocols`: n/a.
+- **gRPC (Grpc.Net.Client)** (`grpc`), step `protocols`: 2.85.0.
+- **HttpClient (IHttpClientFactory)** (`httpclient`), step `api`: 11.0.1.
+- **Apache Kafka (Confluent.Kafka)** (`kafka`), step `protocols`: 2.16.0.
+- **Newtonsoft.Json (Json.NET)** (`newtonsoft-json`), step `api`: 13.0.4.
+- **NJsonSchema** (`njsonschema`), step `api`: 11.6.2.
+- **Pact (PactNet)** (`pact`), step `api`: 5.1.0.
+- **Playwright WebSocket** (`playwright-websocket`), step `protocols`: 1.66.1.
+- **Polly** (`polly`), step `utilities`: 8.9.1.
+- **Protocol Buffers (Google.Protobuf)** (`protobuf`), step `protocols`: 3.37.1.
+- **RabbitMQ (RabbitMQ.Client)** (`rabbitmq`), step `protocols`: 7.3.1.
+- **Refit** (`refit`), step `api`: 18.2.1.
+- **SOAP (HttpClient and XDocument)** (`soap`), step `protocols`: n/a.
+- **Streaming manifests (HLS and DASH)** (`streaming-manifests`), step `protocols`: n/a.
+- **WebSocket (ClientWebSocket)** (`websocket`), step `protocols`: n/a.
+- **WireMock.Net** (`wiremock`), step `api`: 2.38.0.
+
+### Changed
+
+- **AGENTS.md (instructions for AI coding agents)** (`agents-md`): generated output changed (see the notes).
+- **DotNetEnv (.env files)** (`dotnetenv`): generated output changed (see the notes).
+- **Microsoft.Extensions.Configuration** (`ms-configuration`): generated output changed (see the notes).
+- **MSTest** (`mstest`): generated output changed (see the notes).
+- **NUnit** (`nunit`): generated output changed (see the notes).
+- **Playwright for .NET** (`playwright`): generated output changed (see the notes).
+- **Playwright API (APIRequestContext)** (`playwright-api`): generated output changed (see the notes).
+- **RestSharp** (`restsharp`): generated output changed (see the notes).
+- **Selenium WebDriver** (`selenium`): generated output changed (see the notes).
+- **Serilog** (`serilog`): generated output changed (see the notes).
+- **xUnit.net v3** (`xunit-v3`): generated output changed (see the notes).
+
+## 2026.12.3 - 2026-12-24
+
+Infrastructure step: Testcontainers Docker tests (Docker or Podman), Selenium Grid 4, a Playwright server, the cloud browsers of BrowserStack, Sauce Labs and TestMu AI, secrets from HashiCorp Vault (tested on OpenBao), AWS Secrets Manager and Azure Key Vault, and access tokens from Keycloak, Auth0, Okta, Microsoft Entra ID or any OpenID Connect provider (plan 10h). _(C# 10h: infrastructure (Testcontainers/Docker, Selenium Grid, Playwright server, cloud browsers, Vault/AWS/Azure secrets, Keycloak/OIDC))_
+
+- The tests that need Docker or a paid account carry the categories Docker and Cloud: a plain dotnet test leaves them out, and dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. Without an engine a Docker test is skipped locally and fails on a CI agent or with REQUIRE_DOCKER=1; GitHub Actions gets an optional nightly docker job (repository variable RUN_DOCKER_TESTS).
+- Container ports are published on 127.0.0.1 only and test servers get random passwords; keys come from the environment or .env (a generated .env.example lists them) and are masked in the errors of the cloud browsers. The paid services are never defaults; HashiCorp Vault is BUSL-1.1, so its Docker test runs OpenBao (MPL-2.0) unless VAULT_TEST_SERVER=hashicorp.
+
+### Added
+
+- **Auth0** (`auth0`), step `infrastructure`: 7.51.0.
+- **AWS Secrets Manager** (`aws-secrets-manager`), step `infrastructure`: 4.1.100.1.
+- **Azure Key Vault** (`azure-key-vault`), step `infrastructure`: 4.12.0.
+- **BrowserStack Automate** (`browserstack-web`), step `infrastructure`: n/a.
+- **Microsoft Entra ID** (`entra-id`), step `infrastructure`: 4.94.0.
+- **Generic OIDC provider** (`generic-oidc`), step `infrastructure`: 8.1.0.
+- **HashiCorp Vault** (`hashicorp-vault`), step `infrastructure`: 2.2.2.
+- **Keycloak** (`keycloak`), step `infrastructure`: 26.8.2.
+- **Okta** (`okta`), step `infrastructure`: 8.1.0.
+- **Playwright server (Docker)** (`playwright-server`), step `infrastructure`: 1.66.1.
+- **Podman** (`podman`), step `infrastructure`: n/a.
+- **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
+- **Selenium Grid 4** (`selenium-grid`), step `infrastructure`: 4.55.0.
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
+
 ## 2026.12.2 - 2026-12-23
 
 Two more runners (xUnit.net v3, MSTest), Selenium WebDriver, .NET 11, the multi layout (framework library plus web and API test projects), six more CI systems with their VCS hosts, Dependabot, gitleaks, retries of failed tests and the web-api starter (plan 10b). _(plan 10b)_

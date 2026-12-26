@@ -1,0 +1,66 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Mstest Sqlite Postgresql Mssql Ef Fluentmigrator Tc Single",
+    "artifactId": "cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbmstestsqlitepostgresqlmssqleffluentmigratortcsingle",
+    "version": "0.1.0",
+    "description": "MSTest: ADO.NET and EF Core on SQLite, PostgreSQL and SQL Server with FluentMigrator, MongoDB and Redis in containers, retries",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "ef-core",
+      "sqlite",
+      "postgresql",
+      "mssql",
+      "mongodb",
+      "redis",
+      "fluentmigrator",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "retries"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 23,
+    "fullTestsMax": 23,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "dockerTests": 15
+  }
+}

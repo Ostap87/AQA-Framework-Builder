@@ -3,13 +3,15 @@ step: tms
 name: TestRail
 summary:
   en: >-
-    Adds a TestRail test run with the JUnit XML report of every run, through the TestRail CLI (trcli 1.16.1). The
+    Adds a TestRail test run with the JUnit XML report of a run, through the TestRail CLI (trcli 1.16.1). The
     annotation test_id links a test to its TestRail case (for example C123); the project gets no extra dependency, and
-    with GitHub Actions the workflow sends the results once the TESTRAIL_API_KEY secret exists.
+    with GitHub Actions the workflow sends the results of the nightly and manual runs (never of a pull request) once
+    the TESTRAIL_API_KEY secret exists.
   uk: >-
-    Додає тестовий прогін TestRail зі звітом JUnit XML кожного запуску через TestRail CLI (trcli 1.16.1). Анотація
+    Додає тестовий прогін TestRail зі звітом JUnit XML запуску через TestRail CLI (trcli 1.16.1). Анотація
     test_id пов'язує тест із кейсом TestRail (наприклад, C123); проєкт не отримує додаткових залежностей, а з GitHub
-    Actions workflow надсилає результати, щойно з'явиться секрет TESTRAIL_API_KEY.
+    Actions workflow надсилає результати нічних і ручних запусків (ніколи — pull request), щойно з'явиться секрет
+    TESTRAIL_API_KEY.
 details:
   en: >-
     Why chosen: TestRail is a widely used test management system, cloud or on-premises, and its official CLI trcli

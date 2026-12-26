@@ -1,0 +1,58 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Xunit Dotnet11 Ef Configured Single",
+    "artifactId": "cs-db-xunit-dotnet11-ef-configured-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbxunitdotnet11efconfiguredsingle",
+    "version": "0.1.0",
+    "description": "xUnit v3 on .NET 11: EF Core 10.0.16 on SQLite and a configured PostgreSQL, MongoDB and Redis (no containers)",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-11"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ef-core",
+      "sqlite",
+      "postgresql",
+      "mongodb",
+      "redis"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 15,
+    "fullTestsMax": 15,
+    "fullRunExceedsSmoke": true
+  }
+}

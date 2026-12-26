@@ -1,0 +1,30 @@
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>
+/// Where the non-functional checks keep their reports: nonfunctional-reports/&lt;tool&gt; in the test output folder,
+/// one folder per tool (the CI keeps the folder as an artifact).
+/// </summary>
+public static class NonfunctionalReports
+{
+    private const UnixFileMode Everyone = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+        | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+        | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+
+    /// <summary>The root folder of the reports.</summary>
+    public static string Root => Path.Combine(AppContext.BaseDirectory, "nonfunctional-reports");
+
+    /// <summary>
+    /// The report folder of <paramref name="tool"/>, created when missing. A folder a Docker container writes to is
+    /// opened to every user on Linux and macOS: the images run as their own user, not as the owner of the folder.
+    /// </summary>
+    public static string FolderFor(string tool, bool writtenByContainer = false)
+    {
+        var folder = Path.Combine(Root, tool);
+        Directory.CreateDirectory(folder);
+        if (writtenByContainer && !OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(folder, Everyone);
+        }
+        return folder;
+    }
+}

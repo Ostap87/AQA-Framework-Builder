@@ -70,7 +70,7 @@ export interface UsersSuiteOptions {
   /** The error this database reports for a duplicate unique key. */
   duplicateError: RegExp;
 {{#if has.testcontainers}}
-  /** The database runs in a container: the tests are tagged @docker and skip themselves without Docker. */
+  /** The database runs in a container: the tests are tagged @docker (see dockerAvailable). */
   docker?: boolean;
 {{/if}}
 {{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm has.prisma)}}

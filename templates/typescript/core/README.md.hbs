@@ -51,7 +51,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.toxiproxy has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
 - **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
-  Testcontainers supports. Without it those tests {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}.
+  Testcontainers supports. Without it `test:docker` fails and says why{{#unless has.jest}}; with `REQUIRE_DOCKER=0` its tests skip themselves{{/unless}}.
 {{/if}}
 {{#if (or has.k6 has.zap)}}
 - **Docker**, for {{#if has.k6}}`{{@root.pm.run}} perf:k6`{{#if has.zap}} and {{/if}}{{/if}}{{#if has.zap}}`{{@root.pm.run}} security:zap`{{/if}} (the tools run in their Docker images).
@@ -138,8 +138,9 @@ commit already pins the dependency tree.
 
 {{#each taggedRuns}}
 Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
-their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), {{#if @root.has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}
-when Docker is not running, and {{#if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
+their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), and fail
+when Docker is not running{{#unless @root.has.jest}} (started without that script, or with `REQUIRE_DOCKER=0`, they skip themselves; `REQUIRE_DOCKER=1` always
+makes them fail){{/unless}}; {{#if (and @root.has.githubActions @root.dockerTagged)}}the GitHub Actions workflow runs them only in its `docker` job, when the repository or
 organisation variable `RUN_DOCKER_TESTS` is true (see "Continuous integration"){{else}}the CI does not run them{{/if}}{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
 (cloud browsers, identity providers, AWS), skip themselves without the credentials of `.env.example`, and the CI does not
 run them{{/if}}{{#if (eq this "ai")}}. An LLM performs their steps
@@ -313,7 +314,20 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 {{/if}}
 {{/if}}
 {{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit has.toxiproxy has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
-- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running
+- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests fail with a clear reason when Docker is not running{{#unless has.jest}} (or skip themselves, see "npm scripts"){{/unless}},
+  and `localContainer(Class, image)`, which creates a Testcontainers container that publishes its ports on 127.0.0.1 only
+  when the Docker engine is on this machine. When the tests themselves run in a container (a dev container, a container
+  job in CI), with a remote engine and with Testcontainers Cloud the ports stay on every interface, as Testcontainers
+  publishes them. Create your own containers with `localContainer` too: with a plain `new`, the ports of Kafka, LocalStack
+  and the Google Cloud emulators stay on every interface. Once a test process has imported `localContainer`, the rule
+  also covers the containers that Testcontainers starts itself: Ryuk, which removes what a killed run leaves behind, and
+  the SSH server of `exposeHostPorts`. A Ryuk that another project has already started is used as it is, with a warning
+  if its port is open{{#if (eq @root.pm.name "yarn")}}.{{/if}}
+{{#if (eq @root.pm.name "yarn")}}
+  With Yarn a container module may bring its own copy of `testcontainers`, and importing `localContainer` alone does not
+  cover that copy: a module container that you create with a plain `new` before the first `localContainer` call for a class
+  of that copy publishes its own ports and the port of Ryuk on every interface
+{{/if}}
 {{/if}}
 {{#if project.includeExamples}}
 {{#if has.webdriverio}}
@@ -339,7 +353,7 @@ Added by the chosen options{{#if (or has.axios has.fetch has.supertest has.pactu
 - `{{pathOf "tests/nonfunctional/"}}`: {{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}the configurations and run scripts of the tools{{#if project.includeExamples}}, with the specs that check them{{/if}}{{else}}the Toxiproxy specs{{/if}}
 {{/if}}
 {{#if (or has.docker has.podman)}}
-- `Dockerfile`, `.dockerignore`, `compose.yaml`: the test image and the services of the project
+- `Dockerfile`, `.dockerignore`, `compose.yaml`, `compose.env`: the test image and the services of the project
 {{/if}}
 {{#if has.authClient}}
 - `{{pathOf "src/auth/"}}`: the OIDC token client and the provider presets
@@ -486,8 +500,36 @@ Qase: `playwright-qase-reporter` sends the results to a test run of your Qase pr
 (the project code) and `QASE_TESTOPS_API_TOKEN` (an API token; keep it in a secret); the reporter reads these
 variables itself. Link a test to a case with the annotation `{ type: 'QaseID', description: '<case id>' }`{{#if project.includeExamples}}, as in
 `{{pathOf "tests/tms/qase.spec.ts"}}`{{/if}}; a test without it creates a case from its title.{{#if has.githubActions}} The GitHub Actions workflow sets
-`QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, and reads `QASE_TESTOPS_PROJECT` from a repository
-variable.{{/if}}
+`QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, on the nightly and manual runs only (never for a pull
+request), and reads `QASE_TESTOPS_PROJECT` from a repository variable.{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and
+`QASE_TESTOPS_API_TOKEN` (a secret) as environment variables of the project. The results of a pull request are never sent:
+
+{{#if has.jenkins}}
+- Jenkins switches Qase off in the builds of pull requests (`CHANGE_ID` is set).
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD switches Qase off in merge request pipelines.
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines switches Qase off in pull request runs. It gives a secret variable only to a step that names it: add
+  `QASE_TESTOPS_API_TOKEN: $(QASE_TESTOPS_API_TOKEN)` to the `env:` of the step `Run the tests`{{#if (or has.axePlaywright has.playwrightVisual)}}
+  and of `Run the non-functional checks`{{/if}}.
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines switches Qase off in pull request pipelines.
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity (parameters `env.QASE_*`): the `Tests` build of every commit keeps Qase off unless "Run..." chooses
+  `testops`; the nightly build uses the values of the project.
+{{/if}}
+{{#if has.circleci}}
+- CircleCI keeps Qase off for every push; the nightly run and a pipeline triggered with the parameter `qase` = `on` use
+  the variables of the project.
+{{/if}}
+{{/if}}
 {{/if}}
 {{#if has.allureTestops}}
 {{#if has.qase}}
@@ -504,8 +546,13 @@ allurectl watch -- {{@root.pm.test}}
 Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
 `test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
 {{#if has.githubActions}}
-The GitHub Actions workflow installs allurectl and wraps the test run in `allurectl watch`
-once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+The GitHub Actions workflow installs allurectl, checks its SHA-256 and wraps the nightly and manual test runs (never for a
+pull request) in `allurectl watch` once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run the same command only in the nightly and manual runs, never for a pull request: its
+results are not the branch's. The generated configuration does not run allurectl.
 {{/if}}
 {{/if}}
 {{#if has.xray}}
@@ -518,15 +565,24 @@ test to an Xray test with the annotation `{ type: 'test_key', description: '<iss
 `test_key` becomes a new Xray test. Import the report into Xray Cloud through its REST API:
 
 ```bash
-token=$(curl -fsS -X POST -H 'Content-Type: application/json' https://xray.cloud.getxray.app/api/v2/authenticate \
-  --data '{"client_id": "<client id>", "client_secret": "<client secret>"}' | tr -d '"')
-curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @test-results/junit.xml \
-  "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+(
+  set -euo pipefail
+  # XRAY_CLIENT_ID and XRAY_CLIENT_SECRET: the Xray API key, from your secret store
+  token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+    | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+    | jq -r 'strings')
+  [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
+  printf 'Authorization: Bearer %s\n' "$token" \
+    | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
+      "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+)
 ```
+
+jq reads the variables and curl reads the request and the token header on stdin, so no secret is on a command line.
 {{#if has.githubActions}}
 
 In GitHub Actions add the `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` secrets and the `XRAY_PROJECT_KEY` variable; the
-workflow imports the report after the tests.
+workflow imports the report after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.zephyrScale}}
@@ -540,13 +596,15 @@ titles of the `describe` blocks and of the test joined by ` › `: write the key
 
 ```bash
 zip -j zephyr-results.zip test-results/junit.xml
-curl --fail-with-body -H "Authorization: Bearer <token>" -F "file=@zephyr-results.zip;type=application/zip" \
-  "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
+# ZEPHYR_TOKEN: the API access token, from your secret store
+printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+  | curl --fail-with-body -sS -H @- -F "file=@zephyr-results.zip;type=application/zip" \
+    "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
 ```
 {{#if has.githubActions}}
 
 In GitHub Actions add the `ZEPHYR_TOKEN` secret and the `ZEPHYR_PROJECT_KEY` variable; the workflow sends the report
-after the tests.
+after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.testrail}}
@@ -559,13 +617,16 @@ project. A result is matched to a case by the annotation `{ type: 'test_id', des
 
 ```bash
 pip install trcli==1.16.1
-trcli -y -h https://<your>.testrail.io --project "<project>" -u <user> -k <api key> \
-  parse_junit -f test-results/junit.xml --case-matcher property --title "Smoke run"
+export TR_CLI_HOST=https://<your>.testrail.io TR_CLI_USERNAME=<user> TR_CLI_PROJECT='<project>'
+# TR_CLI_KEY: the API key, from your secret store
+trcli -y parse_junit -f test-results/junit.xml --case-matcher property --title "Smoke run"
 ```
+
+trcli reads the server, user, project and API key from the `TR_CLI_*` variables, so the key is never on a command line.
 {{#if has.githubActions}}
 
 In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
-variables; the workflow sends the results after the tests.
+variables; the workflow sends the results after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.azureTestPlans}}
@@ -819,7 +880,7 @@ run the tests.
 {{#if has.testcontainers}}
 - **Testcontainers** (`{{pathOf "src/docker/dockerRuntime.ts"}}`): each `@docker` suite starts a throwaway container of its
   database in `beforeAll` and removes it in `afterAll`; `{{@root.pm.run}} test:docker` runs them one at a time, the other
-  scripts leave them out, and without Docker they {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}. The first run pulls the images{{#if (or has.mssql has.oracle)}}
+  scripts leave them out, and without Docker it fails and says why. The first run pulls the images{{#if (or has.mssql has.oracle)}}
   (SQL Server and Oracle about 1 GB each){{/if}}.
 {{/if}}
 {{#if project.includeExamples}}
@@ -973,7 +1034,7 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
 {{#if has.toxiproxy}}
 - **Toxiproxy** (`{{@root.pm.run}} test:docker`{{#if project.includeExamples}}, `{{pathOf "tests/nonfunctional/toxiproxy.spec.ts"}}`{{/if}}): Testcontainers starts
   `ghcr.io/shopify/toxiproxy` and `toxiproxy-node-client` adds latency or cuts the connection between a client and its
-  server, to check timeouts and error handling. Without Docker the tests skip themselves.
+  server, to check timeouts and error handling. Without Docker the script fails and says why.
 {{/if}}
 
 {{/if}}
@@ -996,6 +1057,37 @@ only on request.
 {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{pm.run}} test
 {{#if has.podman}}podman{{else}}docker{{/if}} compose --profile <profile> up -d
 {{#if has.podman}}podman{{else}}docker{{/if}} compose down -v
+```
+
+The `tests` service gets its settings from two places:
+
+1. `.env.<ENV>` (`.env.{{defaultEnv}}` by default), when the file exists: every variable in it reaches the container.
+2. Your shell or the CI: a variable that is set there and named in `compose.env` wins over the file, for example
+   `{{#if project.includeExamples}}DEMO_SUT=false {{/if}}BASE_URL=https://test.example.com {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` (PowerShell: set `$env:BASE_URL`{{#if project.includeExamples}} and `$env:DEMO_SUT`{{/if}} first).
+   `compose.env` holds names only, never a value: it is committed. Add the name of a variable of your own there.
+
+The shell wins with Docker Compose 2.35 or later (`docker compose version`). An older one silently takes the value of
+`.env.<ENV>` when both set a variable; pass it with `run --rm -e BASE_URL=... tests` there. Compose also reads a file
+named `.env` next to `compose.yaml` as if it were your shell, so its values win over `.env.<ENV>` too.
+
+Set `ENV` itself in the shell, not with `run -e ENV=...`: Compose picks the file `.env.<ENV>` by the `ENV` of your shell,
+so `-e` changes the name of the environment in the container but still reads the file of the other one.
+
+A variable set to an empty value in the shell also wins: unset it to use the file. Put a value of `.env.<ENV>` with a `$`
+in single quotes (`APP_PASSWORD='pa$word'`): Compose replaces `$word` with a variable otherwise.
+{{#unless browsers.edge}}
+The image has only Playwright's own browsers, so `compose.yaml` clears `PW_CHANNEL`.
+{{/unless}}
+
+The tests run as the unprivileged `pwuser` of the image (uid 1001). To get the reports on your machine, mount their
+folders. On a Linux host create them first and run the container as yourself, so that it can write there and the files
+belong to you; {{#if has.podman}}`--userns=keep-id` is for rootless Podman, whose container users
+are otherwise not the users of the host (leave it out with rootful Podman):{{else}}Docker Desktop needs no `--user`:{{/if}}
+
+```bash
+mkdir -p test-results playwright-report
+{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --init --ipc=host {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD/test-results:/tests/test-results" -v "$PWD/playwright-report:/tests/playwright-report" {{project.artifactId}}
 ```
 
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis has.kafka has.rabbitmq has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
@@ -1021,6 +1113,9 @@ the host and from the `tests` service:
 - `secrets`: {{#if has.hashicorpVault}}HashiCorp Vault{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack (AWS Secrets Manager){{/if}}
 {{/if}}
 
+The ports are published on 127.0.0.1 only, so other machines on the network cannot reach these services (most of them
+have no login or a local-only one).
+
 {{/if}}
 The `@docker` tests (Testcontainers) run on the host with `{{pm.run}} test:docker`, not in the `tests` container: it has
 no container runtime of its own.
@@ -1038,7 +1133,9 @@ the host, point `DOCKER_HOST` at the Podman socket (`podman machine inspect` sho
 `{{pathOf "src/infra/remoteBrowser.ts"}}` connects the browser tests to a Playwright server when `PW_TEST_CONNECT_WS_ENDPOINT` is
 set (for example `ws://localhost:3000/`); unset, the browsers start on this machine. The server must run the same
 Playwright version as `@playwright/test`; `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright up -d` starts one. The browsers reach the
-demo app and other local servers of this machine through `exposeNetwork: '<loopback>'`.{{#if project.includeExamples}} The `@docker` test
+demo app and other local servers of this machine through `exposeNetwork: '<loopback>'`. The server has Playwright's own
+browsers only, so `PW_CHANNEL` counts for local browsers and is not sent to it{{#if browsers.edge}}; the `edge` project needs a server
+machine with Microsoft Edge installed, so leave it out with `--project` otherwise{{/if}}.{{#if project.includeExamples}} The `@docker` test
 `{{pathOf "tests/infra/playwrightServer.spec.ts"}}` starts the server with Testcontainers and opens the login page through it
 (the first run pulls the Playwright image, about 2 GB).{{/if}}
 
@@ -1121,13 +1218,39 @@ export PLAYWRIGHT_SERVICE_URL='wss://<region>.api.playwright.microsoft.com/playw
 
 `{{pathOf "src/auth/authClient.ts"}}` gets OAuth 2.0 access tokens from an OpenID Connect provider (discovery, then the client
 credentials grant, or the password grant when `AUTH_USERNAME` is set) and keeps a token until 30 seconds before it
-expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token. `{{pathOf "src/auth/authProviders.ts"}}`
+expires, or half its lifetime when that is shorter. It accepts `Bearer` tokens only, and a `<placeholder>` left in a
+setting fails before any request. `authClient()` returns one client per worker: the tests of a worker
+share one token, and each parallel worker gets its own. A test that revokes its token or logs out uses
+`new AuthClient(authSettings())`, or the later tests of the worker get the dead token. `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token and masks it in
+the text of failed requests and of `expect(response).toBeOK()` (`authorization: ***`). It uses an internal of Playwright
+and fails with a clear error if another Playwright version changed it. Not masked: a token that the server repeats in a
+response body, and the Playwright trace. With the default `trace: 'retain-on-failure'` the `trace.zip` of every failed
+test, and an HTML or blob report that contains it, hold the request headers with the token: keep `test-results/`,
+`playwright-report/` and `blob-report/` private, or turn the trace off for these tests with `test.use({ trace: 'off' })`
+at the top of the spec file (`context.tracing.stop()` does not help: Playwright Test then fails the test). `DEBUG=pw:api` prints the token too, in the console and in every report, even with the trace
+off: do not set it for these tests in CI. Never pass a token to `expect()`: a failed assertion prints it, and the
+trace keeps it; compare to a boolean or check its length. `{{pathOf "src/auth/authProviders.ts"}}`
 holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
 `AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
+The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with
+`AUTH_ALLOW_HTTP=true` (for a test provider in a container, never for a real one; the `token_endpoint` and
+`userinfo_endpoint` discovered from an https issuer stay https, even to a loopback host). The issuer is a URL without a query
+(`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document
+must equal `AUTH_ISSUER` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`)
+or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed
+(percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`.
+Errors and the printed settings show a URL up to its path, with the query masked: a key goes in the query of
+`AUTH_TOKEN_URL` or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.
+`authSettings()` prints (`console.log`, `JSON.stringify`) without the client secret, the password and the query of the
+URLs, but only when that object itself is printed or serialised: a spread or other copy, `console.table` and the diff of a
+deep comparison (`assert.deepStrictEqual`, `expect(...).toEqual`) show the raw values, and `env.auth` holds them too.
+Do not copy, tabulate or deep-compare the settings in logs or assertions.
 {{#if has.keycloak}}
 Keycloak: `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile auth up -d` starts it on `http://localhost:8180` with the realm
 `infra/keycloak/aqa-realm.json` (client `aqa-tests`, user `tester`; their passwords are for this local container
-only).{{#if project.includeExamples}} The `@docker` test `{{pathOf "tests/infra/keycloak.spec.ts"}}` starts it with Testcontainers (20 to 60 seconds).{{/if}}
+only).{{#if project.includeExamples}} The `@docker` test `{{pathOf "tests/infra/keycloak.spec.ts"}}` starts it with Testcontainers (20 to 60 seconds).{{/if}}{{#if (or has.docker has.podman)}}
+Tests run in the compose `tests` service reach Keycloak as `http://keycloak:8080`, which is not localhost: set
+`AUTH_ALLOW_HTTP=true` for them (compose passes it through) together with `AUTH_ISSUER=http://keycloak:8080/realms/aqa`.{{/if}}
 {{/if}}
 {{#if (or has.auth0 has.okta has.entraId has.genericOidc)}}
 The hosted providers need a tenant and an application of your own (the `AUTH_*` values of `.env.example`).{{#if project.includeExamples}}
@@ -1167,8 +1290,9 @@ with the header `X-Vault-Token`), so the store works with it unchanged: point `V
 `VAULT_TOKEN` to an OpenBao token. For a dev server use the image `openbao/openbao:2.7.4` and the variables
 `BAO_DEV_ROOT_TOKEN_ID` and `BAO_DEV_LISTEN_ADDRESS` instead of `VAULT_DEV_ROOT_TOKEN_ID` and `VAULT_DEV_LISTEN_ADDRESS`:
 the OpenBao image reads only the `BAO_` names{{#if (or has.docker has.podman)}} (the `vault` service of `compose.yaml`){{/if}}.{{#if project.includeExamples}} In `{{pathOf "tests/infra/vaultSecretStore.spec.ts"}}`,
-start `new VaultContainer('openbao/openbao:2.7.4')` and add `.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next
-to `.withVaultToken(ROOT_TOKEN)`, which sets only the `VAULT_` names.{{/if}}
+start `localContainer(VaultContainer, 'openbao/openbao:2.7.4')` and add
+`.withEnvironment({ BAO_DEV_ROOT_TOKEN_ID: ROOT_TOKEN })` next to `.withVaultToken(ROOT_TOKEN)`, which sets only the
+`VAULT_` names.{{/if}}
 {{#if has.githubActions}}
 
 Vault from a CI job without a long-lived token: the generated workflow passes no Vault settings and does not request
@@ -1675,7 +1799,7 @@ export SONAR_TOKEN=<token>
 The project key and name default to the `name` of `package.json` (`{{@root.pm.exec}} sonar-scanner-npm -Dsonar.projectKey=<key>` overrides the key;
 SonarQube Cloud usually expects `<organization>_<repository>`). Coverage is not measured: the tests check an application,
 not this code. {{#if has.ci}}The `sonar` job of the CI configuration{{#if has.jenkins}} (Jenkins: the `Sonar` stage after the tests, when
-`SONAR_CREDENTIALS_ID` names a "Secret text" credential){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
+`SONAR_CREDENTIALS_ID` names a "Secret text" credential, never on pull request builds){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
 password parameter of the project){{/if}} runs once the `SONAR_TOKEN` secret is set (with `SONAR_HOST_URL`, `SONAR_ORGANIZATION` and
 `SONAR_PROJECT_KEY` as optional variables), and skips the analysis without it. It never runs on the nightly run; otherwise:
 {{#if has.githubActions}}
@@ -1816,7 +1940,8 @@ otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the brow
 `{{@root.pm.run}} format:check`{{/if}}{{#if checks.knip}}, `{{@root.pm.run}} knip`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
 results (`test-results/junit.xml`) go to the CI's test view, and {{#if has.playwrightTest}}`playwright-report/`, {{/if}}`test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
-Chosen CI: {{stepOptions.ci}}.
+Chosen CI: {{stepOptions.ci}}.{{#if has.githubActions}} On GitHub Actions the summary page of a run also shows the passed, failed and
+skipped counts of the JUnit results and the names of the failed tests.{{/if}}
 {{#if has.githubActions}}
 {{#if (or has.docker has.podman dockerTagged)}}
 
@@ -1832,6 +1957,12 @@ because they start their own containers and pull their images; otherwise the job
 them.
 {{/if}}
 {{/if}}
+{{/if}}
+{{#if has.azureRepos}}
+
+Azure Repos keeps reviewers by path in branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a CODEOWNERS file: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) and
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
 {{/if}}

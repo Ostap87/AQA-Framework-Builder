@@ -1,0 +1,45 @@
+id: protocols
+order: 9
+title:
+  en: Other protocols
+  uk: Інші протоколи
+learn:
+  en: >-
+    Besides REST over HTTP, systems talk through other protocols and formats: GraphQL, SOAP, gRPC, WebSocket, message
+    brokers such as Kafka or RabbitMQ, and industry formats. Pick only the ones your system really uses; each one adds a
+    client and an example test.
+  uk: >-
+    Окрім REST поверх HTTP, системи спілкуються іншими протоколами й форматами: GraphQL, SOAP, gRPC, WebSocket, брокери
+    повідомлень на кшталт Kafka чи RabbitMQ, галузеві формати. Обирайте лише ті, якими справді користується ваша
+    система; кожен додає клієнт і приклад тесту.
+select: multi
+required: false
+groups:
+  - id: graphql
+    title:
+      en: "GraphQL"
+      uk: "GraphQL"
+  - id: rpc
+    title:
+      en: "gRPC"
+      uk: "gRPC"
+  - id: formats
+    title:
+      en: "Message formats"
+      uk: "Формати повідомлень"
+  - id: soap
+    title:
+      en: "SOAP"
+      uk: "SOAP"
+  - id: websocket
+    title:
+      en: "WebSocket"
+      uk: "WebSocket"
+  - id: messaging
+    title:
+      en: "Message brokers"
+      uk: "Брокери повідомлень"
+  - id: industry
+    title:
+      en: "Industry standards"
+      uk: "Галузеві стандарти"

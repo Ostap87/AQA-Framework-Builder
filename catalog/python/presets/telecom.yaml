@@ -21,7 +21,7 @@ notes:
       Network elements expose SNMP and, increasingly, gNMI/NETCONF; the SNMP option (pysnmp) includes an in-process
       agent so tests run without equipment.
     uk: >-
-      Мережеві елементи надають SNMP і дедалі частіше gNMI/NETCONF; опція SNMP (pysnmp) містить вбудований агент, тож
+      Мережеві елементи надають SNMP і дедалі частіше gNMI/NETCONF; варіант SNMP (pysnmp) містить вбудований агент, тож
       тести працюють без обладнання.
 recommends:
   - option: grpc

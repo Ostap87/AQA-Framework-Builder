@@ -276,7 +276,11 @@ public abstract class BaseTest
                 var name = $"{TestContext.FullyQualifiedTestClassName}.{TestContext.TestName}";
                 foreach (var (file, _, _) in KeepEvidence(driver, folder, name))
                 {
+{{#if has.reportportal}}
+                    ResultFiles.Add(TestContext, file);
+{{else}}
                     TestContext.AddResultFile(file);
+{{/if}}
                 }
             }
         }

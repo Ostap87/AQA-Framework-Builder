@@ -1,0 +1,16 @@
+id: db
+order: 10
+title:
+  en: Database
+  uk: База даних
+learn:
+  en: >-
+    Tests often prepare data in the database or check what the application saved there. This step adds a way to reach
+    the database from C# (plain ADO.NET, Dapper or Entity Framework Core), the driver of your database, optionally a
+    migration tool for the schema, and optionally a throwaway database in a Docker container.
+  uk: >-
+    Тести часто готують дані в базі або перевіряють, що застосунок туди зберіг. Цей крок додає спосіб звертатися до
+    бази з C# (чистий ADO.NET, Dapper чи Entity Framework Core), драйвер вашої бази, за бажання інструмент міграцій
+    для схеми й тимчасову базу в Docker-контейнері.
+select: multi
+required: false

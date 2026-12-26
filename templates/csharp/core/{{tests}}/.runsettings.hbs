@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The settings of dotnet test (RunSettingsFilePath in the project file); name=value pairs after the double dash of dotnet test override them. -->
 <RunSettings>
+{{#if has.pact}}
+  <RunConfiguration>
+    <!-- The native library of Pact reports usage statistics to Google Analytics unless this variable is set. -->
+    <EnvironmentVariables>
+      <PACT_DO_NOT_TRACK>true</PACT_DO_NOT_TRACK>
+    </EnvironmentVariables>
+  </RunConfiguration>
+{{/if}}
 {{#if cs.nunit}}
   <NUnit>
 {{#if cs.reqnroll}}
@@ -29,6 +37,10 @@
           <LogFileName>{assembly}.junit.xml</LogFileName>
         </Configuration>
       </Logger>
+{{#if (and has.reportportal (or cs.xunit cs.mstest))}}
+      <!-- ReportPortal.VSTest.TestLogger: ReportPortal.json keeps it off until RP_ENABLED=true. -->
+      <Logger friendlyName="ReportPortal" />
+{{/if}}
     </Loggers>
   </LoggerRunSettings>
 {{#if cs.playwrightSettings}}

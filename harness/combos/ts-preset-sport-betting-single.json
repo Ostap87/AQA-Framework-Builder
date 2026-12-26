@@ -56,15 +56,21 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "k6"
     ]
   },
   "preset": "sport-betting",
   "expect": {
-    "smokeTestsMin": 7,
-    "smokeTestsMax": 7,
-    "fullTestsMin": 13,
-    "fullTestsMax": 13,
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
     "fullRunExceedsSmoke": true,
-    "docker": true
+    "docker": true,
+    "scripts": [
+      "perf:k6"
+    ]
   }
 }

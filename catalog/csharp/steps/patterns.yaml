@@ -187,6 +187,16 @@ defaults:
     summary:
       en: "Steps/LoginSteps.cs combines page actions into one business step that the tests call."
       uk: "Steps/LoginSteps.cs поєднує дії сторінок в один бізнес-крок, який викликають тести."
+  - id: repository
+    title:
+      en: Repository
+      uk: Repository
+    appliesWhen:
+      anyOf: [ado-net, dapper, ef-core]
+      examples: true
+    summary:
+      en: "With a database library, Db/IUserRepository.cs hides the SQL (ADO.NET, Dapper) or the DbContext (Entity Framework Core) behind find, add and delete methods, so the tests only call them and assert."
+      uk: "З бібліотекою доступу до БД Db/IUserRepository.cs ховає SQL (ADO.NET, Dapper) чи DbContext (Entity Framework Core) за методами пошуку, додавання й видалення, тож тести лише викликають їх і перевіряють."
   - id: template-method
     title:
       en: Template Method

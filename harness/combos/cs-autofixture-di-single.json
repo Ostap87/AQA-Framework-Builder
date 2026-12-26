@@ -1,0 +1,63 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Autofixture Di Single",
+    "artifactId": "cs-autofixture-di-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csautofixturedisingle",
+    "version": "0.1.0",
+    "description": "AutoFixture, the JSON test data and Microsoft.Extensions.DependencyInjection with AwesomeAssertions and DotNetEnv, no browser or API client",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "autofixture",
+      "data-json"
+    ],
+    "config": [
+      "dotnetenv",
+      "ms-di"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true
+  }
+}

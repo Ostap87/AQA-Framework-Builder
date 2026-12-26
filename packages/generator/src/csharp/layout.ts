@@ -7,13 +7,18 @@
  *
  * - `single`: one test project `tests/<Name>.Tests/` holds everything.
  * - `multi`: the framework code (settings, pages, steps, API clients, data, the demo application, logging) is the class
- *   library `src/<Name>.Framework/`; the tests are split into `tests/<Name>.Web.Tests/` (browser and end-to-end tests,
- *   with web tests) and `tests/<Name>.Api.Tests/` (API tests, with an API client), `tests/<Name>.Mobile.Tests/` (the
- *   mobile tests, with the mobile step; plan 10g), or one `tests/<Name>.Tests/` without any of them. With Reqnroll the
- *   features, step definitions and hooks are one `tests/<Name>.Tests/` (plan 10g). Each test project references the
- *   framework. The templates still write every file under `{{tests}}`; {@link csRouteOf} moves it to its project.
+ *   library `src/<Name>.Framework/` (with the protocol clients and the `.proto` files of plan 10c and the database code
+ *   of plan 10d); the tests are split into `tests/<Name>.Web.Tests/` (browser and end-to-end tests, with web tests),
+ *   `tests/<Name>.Api.Tests/` (API tests, with an API client, the service-level protocol tests, with a protocol that is
+ *   not a browser one, and the database tests, with a database: R-C251) and `tests/<Name>.Mobile.Tests/` (the mobile
+ *   tests, with the mobile step; plan 10g), or one `tests/<Name>.Tests/` without any of them. With Reqnroll the features,
+ *   step definitions and hooks are one `tests/<Name>.Tests/` (plan 10g). Each test project references the framework. The
+ *   templates still write every file under `{{tests}}`; {@link csRouteOf} moves it to its project.
  */
 import type { ResolvedProject } from '@fb/engine';
+import { CS_DB_RESERVED_NAMES } from './db-names.ts';
+import { CS_RESERVED_NAMES_10F } from './reserved-names-10f.ts';
+import { CS_RESERVED_NAMES_10G } from './reserved-names-10g.ts';
 
 /** A project of the solution: the framework library or a test project. */
 export interface CsProject {
@@ -54,58 +59,108 @@ export interface CsLayout {
  * implicit usings and NUnit that the user's own tests are likely to name.
  */
 export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
-  'Action', 'Activator', 'AfterScenario', 'AfterTestRun', 'Allure', 'AllureApi', 'AllureNUnit', 'AndroidDriver',
-  'ApiBaseTest', 'ApiSession', 'AppContext', 'AppiumDriver', 'AppiumOptions', 'AppiumUrl', 'ArgumentException',
-  'ArgumentNullException', 'AriaRole', 'Array', 'AssemblyCleanup', 'AssemblyFixture', 'AssemblyInitialize', 'Assert',
-  'Atata', 'AtataContext', 'AtataContextScope', 'Attribute', 'AutomationName', 'AwesomeAssertions', 'BasePage',
-  'BaseScreen', 'BaseTest', 'BeforeScenario', 'BeforeTestRun', 'Binding', 'Bogus', 'Boolean', 'Browser',
-  'BrowserHooks', 'BrowserNewContextOptions', 'BrowserSession', 'Button', 'By', 'Byte', 'CancellationToken',
-  'CancellationTokenSource', 'Capability', 'Category', 'Channel', 'Char', 'ChromeDriver', 'ChromeOptions',
-  'ChromiumOptions', 'ClassCleanup', 'ClassInitialize', 'CloudAccessKey', 'CloudUser', 'CollectionAssert',
-  'CommandTimeout', 'ConfigurationBuilder', 'Console', 'Contains', 'Context', 'Convert', 'Credentials', 'CultureInfo',
-  'DataRow', 'DateTime', 'DateTimeOffset', 'Decimal', 'DefaultWait', 'DemoServer', 'Dependencies', 'Description',
-  'Dictionary', 'Directory', 'DispatchProxy', 'Does', 'DotNetEnv', 'Double', 'Driver', 'DriverFactory', 'DynamicData',
-  'EdgeDriver', 'EdgeOptions', 'Email', 'Encoding', 'Enumerable', 'Env', 'Environment', 'ErrorOf', 'Exception',
-  'ExecutionScope', 'ExpectedConditions', 'Explicit', 'Fact', 'Factory', 'FakeDevice', 'FakeElement', 'Faker',
-  'FeatureContext', 'File', 'FindById', 'FindFirst', 'FirefoxDriver', 'FirefoxOptions', 'FullPage', 'Func', 'Gate',
-  'GC', 'GeneratedRegex', 'Given', 'Guid', 'H1', 'Has', 'HashSet', 'Height', 'HomePage', 'HttpClient', 'HttpListener',
-  'HttpListenerContext', 'HttpListenerException', 'HttpListenerResponse', 'HttpRequestException', 'HttpStatusCode',
-  'IAPIRequestContext', 'IAPIResponse', 'IAsyncLifetime', 'IBrowser', 'IBrowserContext', 'ICapabilities',
-  'IDictionary', 'IDisposable', 'IEnumerable', 'Ignore', 'IJavaScriptExecutor', 'ILocator', 'ILogger', 'InlineData',
-  'Instance', 'Int32', 'Int64', 'Interlocked', 'InvalidDataException', 'InvalidOperationException', 'IOException',
-  'IOSDriver', 'IPAddress', 'IPage', 'IPlaywright', 'IReadOnlyList', 'IReqnrollOutputHelper', 'Is', 'ISearchContext',
-  'IServiceCollection', 'ITakesScreenshot', 'ITestOutputHelper', 'IWebDriver', 'IWebElement', 'JsonException',
-  'JsonNode', 'JsonNodeOptions', 'JsonObject', 'JsonOptions', 'JsonSerializer', 'JsonSerializerDefaults',
-  'JsonSerializerOptions', 'Justification', 'KeepEvidence', 'Lazy', 'Link', 'List', 'Locale', 'Log',
-  'LoggerConfiguration', 'LoggerMessage', 'Logging', 'Login', 'LoginForm', 'LoginLink', 'LoginPage', 'LoginScreen',
-  'LoginSteps', 'LogLevel', 'Math', 'MaxReasonLength', 'MemberData', 'Message', 'MethodInfo', 'Microsoft', 'MobileBy',
-  'MobileCapabilities', 'MobileCloudStatus', 'MobileConfig', 'MobileDriverFactory', 'NonParallelizable',
-  'NoSuchElementException', 'NotSupportedException', 'Nullable', 'NUnit', 'Object', 'Ok', 'OneTimeSetUp',
-  'OneTimeTearDown', 'OpenQA', 'Order', 'Page', 'Pages', 'PageTest', 'Parallelizable', 'Parallelize', 'ParallelScope',
-  'Password', 'PasswordInput', 'Path', 'Playwright', 'PlaywrightException', 'PlaywrightHost', 'PlaywrightTest',
-  'PlaywrightUsersClient', 'Prefix', 'Random', 'Regex', 'Reqnroll', 'Request', 'RestClient', 'RestClientFactory',
-  'RestClientOptions', 'RestRequest', 'RestResponse', 'RestSharp', 'Retry', 'RetryFact', 'RetryTheory',
-  'RollingInterval', 'ScenarioContext', 'ScenarioDependencies', 'Scope', 'Screenshot', 'ScreenshotImageFormat',
-  'Screenshots', 'Selenium', 'SemaphoreSlim', 'Serilog', 'SerilogLoggerFactory', 'ServiceCollection', 'Session',
-  'SetUp', 'SetUpFixture', 'SHA256', 'SharedClient', 'Snapshots', 'Sources', 'Stream', 'StreamReader', 'StreamWriter',
-  'String', 'StringBuilder', 'StringComparer', 'StringComparison', 'Submit', 'SubmitButton', 'SuppressMessage',
-  'System', 'T', 'Task', 'TcpListener', 'TearDown', 'Test', 'TestCase', 'TestCaseData', 'TestCaseSource',
-  'TestCategory', 'TestClass', 'TestCleanup', 'TestContext', 'TestDataLoader', 'TestFixture', 'TestInitialize',
-  'TestMethod', 'TestName', 'TestOutcome', 'TestResult', 'TestRun', 'TestRunHooks', 'TestSettings', 'TestState',
-  'TestStatus', 'TException', 'Text', 'TextInput', 'Then', 'Theory', 'TheoryData', 'Thread', 'Throws', 'Timeout',
-  'TimeoutException', 'TimeSpan', 'Trait', 'Type', 'UnitTestOutcome', 'UnsafeFileNameChars', 'Uri', 'UriComponents',
-  'UriFormat', 'UriKind', 'Url', 'User', 'UserBuilder', 'Username', 'UsersClient', 'UsersFromJson', 'Values',
-  'ValueTask', 'Variable', 'VendorBlock', 'Version', 'ViewportSize', 'Wait', 'WebDriver', 'WebDriverException',
-  'WebDriverSession', 'WebDriverWait', 'When', 'Workers', 'Xunit',
-  // Plan 10g, fix round 2: the guarded Appium transport and its fake-hub tests.
-  'CloudHubs', 'Collector', 'Command', 'ConcurrentQueue', 'DelegatingHandler', 'FakeHub', 'HttpCommandExecutor',
-  'HttpMessageHandler', 'HttpRequestMessage', 'HttpResponseMessage', 'ILogContext', 'ILogHandler', 'LogEvent',
-  'LogEventLevel', 'Messages', 'MobileCommandExecutor', 'MobileSetupSmokeTests', 'NetworkStream', 'NoRedirects',
-  'Requests', 'Response', 'SeleniumLogCapture', 'SocketException', 'SocketsHttpHandler', 'Success', 'TcpClient',
-  'UseCookies',
-  // Plan 10g, fix round 3: names in `or` patterns, `foreach` declarations and casts.
-  'DictionaryEntry', 'DriverCommand', 'Encoded', 'Executor', 'IPEndPoint', 'JsonEncodedText', 'ObjectDisposedException',
-  'OperationCanceledException', 'UnauthorizedAccessException', 'WebProxy',
+  'A', 'AccessToken', 'AccessTokenResponse', 'Acks', 'Action', 'Activator', 'Active', 'AdminClientBuilder',
+  'AdminClientConfig', 'AggregateException', 'AllowHttp', 'Allure', 'AllureApi', 'AllureNUnit', 'Amazon',
+  'AmazonSecretsManagerClient', 'AmazonSecretsManagerConfig', 'AmazonServiceException', 'ApiBaseTest', 'ApiServices',
+  'AppContext', 'ArgumentException', 'ArgumentNullException', 'AriaRole', 'Array', 'AssemblyCleanup', 'AssemblyFixture',
+  'AssemblyInitialize', 'Assert', 'AssertionException', 'Assertions', 'Attribute', 'Audience', 'Auth0',
+  'Auth0TokenClient', 'AuthenticationApiClient', 'AuthenticationFailedException', 'AuthenticationHeaderValue',
+  'AuthException', 'AuthProviders', 'AuthSettings', 'AutoFixture', 'AutomaticRecoveryEnabled', 'AutoOffsetReset',
+  'Avro', 'AvroCodec', 'AvroException', 'AwesomeAssertions', 'AWSCredentials', 'AwsSecretsSettings', 'AwsSecretStore',
+  'Azure', 'AzureKeyVaultSecretStore', 'BackoffType', 'BasePage', 'BaseTest', 'BasicAWSCredentials', 'BasicProperties',
+  'BearerTokenHandler', 'BinaryDecoder', 'BinaryEncoder', 'BirthDate', 'BlockingCallback', 'Body', 'Bogus', 'Boolean',
+  'Browser', 'BrowserNewContextOptions', 'BrowserStack', 'BrowserType', 'BrowserTypeConnectOptions', 'By', 'Byte',
+  'CamelCaseNamingConvention', 'CamelCasePropertyNamesContractResolver', 'CancellationToken',
+  'CancellationTokenRegistration', 'CancellationTokenSource', 'Category', 'Char', 'Check', 'Checked', 'ChromeDriver',
+  'ChromeOptions', 'ChromiumOptions', 'CiVariables', 'ClassCleanup', 'ClassInitialize', 'Client',
+  'ClientCredentialsTokenRequest', 'ClientId', 'ClientProvidedName', 'ClientSecret', 'ClientWebSocket', 'CloudBrowser',
+  'Clouds', 'CollectionAssert', 'ConcurrentDictionary', 'ConcurrentQueue', 'ConfidentialClientApplicationBuilder',
+  'ConfigurationBuilder', 'Configure', 'ConfigureAwaitOptions', 'Confluent', 'ConnectionFactory', 'Console',
+  'ConsoleTarget', 'ConsumerBuilder', 'ConsumerConfig', 'ConsumeResult', 'ContainerBuilder', 'Contains', 'ContentType',
+  'Context', 'Convert', 'CookieEcho', 'CreateContainerParameters', 'CreateSecretRequest', 'CreateTopicReport',
+  'CreateTopicsException', 'CreateTopicsOptions', 'CsvHelper', 'CsvReader', 'CsvTestData', 'Ct', 'CultureInfo',
+  'DashManifest', 'DashRepresentation', 'DataRow', 'DateTime', 'DateTimeOffset', 'Decimal', 'Default',
+  'DefaultAzureCredential', 'DefaultWait', 'Delay', 'DelayBackoffType', 'DelegatingHandler', 'DeleteTopicsException',
+  'DeleteTopicsOptions', 'DeliveryMode', 'DeliveryModes', 'DemoServer', 'Description', 'DeserializerBuilder',
+  'DevServer', 'Dictionary', 'Directory', 'DirectoryPath', 'DiscoveryDocumentRequest', 'DiscoveryDocumentResponse',
+  'Docker', 'DockerRuntime', 'DockerUnavailableException', 'Does', 'DotNet', 'DotNetEnv', 'Double', 'Driver',
+  'DriverFactory', 'DriverOptions', 'Duende', 'DynamicData', 'EdgeDriver', 'EdgeOptions', 'Email', 'EnableAutoCommit',
+  'EnableIdempotence', 'Encoding', 'Ended', 'Endpoints', 'Entered', 'EntraTokenClient', 'Enumerable', 'Env', 'Envelope',
+  'Environment', 'EnvironmentVariables', 'Error', 'ErrorApiException', 'ErrorCode', 'Eventually', 'ExcelTestData',
+  'Exception', 'ExecutionScope', 'ExpectedConditions', 'Explicit', 'Fact', 'Factory', 'Fake', 'FakeCredential', 'Faker',
+  'FastPoll', 'FhirClient', 'FhirClientSettings', 'FhirJson', 'FhirOperationException', 'File', 'FileInfo', 'FilePath',
+  'FileTarget', 'FirefoxDriver', 'FirefoxOptions', 'FixedHttpClientFactory', 'FixedTokens', 'Fixture', 'FlakyHandler',
+  'FluentActions', 'FormatException', 'FullPage', 'Func', 'GC', 'GeneratedRegex', 'GenericDatumReader',
+  'GenericDatumWriter', 'GenericRecord', 'Get', 'GetSecretValueRequest', 'GetSecretValueResponse', 'GetUserRequest',
+  'Given', 'Google', 'GraphQlClient', 'GraphQlResponse', 'GroupId', 'Grpc', 'GrpcChannel', 'GrpcStubServer', 'Guid',
+  'Has', 'HashSet', 'Height', 'Hl7', 'HlsPlaylist', 'HlsSegment', 'HlsVariant', 'HomePage', 'Http', 'HttpClient',
+  'HttpClientAuthenticationConnection', 'HttpClientFactory', 'HttpClientHandler', 'HttpClientTransport',
+  'HttpCommandExecutor', 'HttpContext', 'HttpListener', 'HttpListenerContext', 'HttpListenerException',
+  'HttpListenerResponse', 'HttpMessageHandler', 'HttpMethod', 'HttpMethods', 'HttpProtocols', 'HttpRequestException',
+  'HttpRequestMessage', 'HttpResponse', 'HttpResponseMessage', 'HttpRetryStrategyOptions',
+  'HttpStandardResilienceOptions', 'HttpStatusCode', 'HttpUsersClient', 'HumanName', 'IAdminClient',
+  'IAmazonSecretsManager', 'IAPIRequestContext', 'IAPIResponse', 'IApiResponse', 'IAsyncDisposable', 'IAsyncLifetime',
+  'IBrowser', 'IBrowserType', 'IClientConfig', 'IConfidentialClientApplication', 'IConsumerContext', 'IDeserializer',
+  'IDictionary', 'IDisposable', 'IEnumerable', 'Ignore', 'IHttpClientBuilder', 'IHttpClientFactory',
+  'IJavaScriptExecutor', 'ILocator', 'ILogger', 'ILoggerFactory', 'IMsalHttpClientFactory', 'Inconclusive', 'Inf',
+  'InlineData', 'Instance', 'Int32', 'Int64', 'Interlocked', 'InvalidDataException', 'InvalidOperationException',
+  'IPactBuilderV4', 'IPAddress', 'IPage', 'IReadOnlyDictionary', 'IReadOnlyList', 'Is', 'ISecretStore', 'ISerializer',
+  'IServiceCollection', 'Issuer', 'IssuerOf', 'ITakesScreenshot', 'ITestOutputHelper', 'ITokenClient', 'IUsersApi',
+  'IVaultClient', 'IWebDriver', 'IWebElement', 'IWebSocketRoute', 'JsonArray', 'JsonContent', 'JsonConvert',
+  'JsonDocument', 'JsonElement', 'JsonEncodedText', 'JsonException', 'JsonFormatter', 'JsonMessageSerializer',
+  'JsonNet', 'JsonNode', 'JsonNodeOptions', 'JsonObject', 'JsonOptions', 'JsonParser', 'JsonSchema', 'JsonSerializable',
+  'JsonSerializationException', 'JsonSerializer', 'JsonSerializerContext', 'JsonSerializerDefaults',
+  'JsonSerializerOptions', 'JsonSerializerSettings', 'JsonSourceGenerationOptions', 'JsonValueKind', 'JToken',
+  'Justification', 'KafkaSettings', 'KafkaTopic', 'KeycloakBuilder', 'KeyVaultSecret', 'Layout', 'Lazy', 'Lines',
+  'List', 'Locale', 'LocalHosts', 'Log', 'LoggerConfiguration', 'LoggerFactory', 'LoggerMessage', 'Logging',
+  'LoggingConfiguration', 'LoginForm', 'LoginLink', 'LoginPage', 'LoginSteps', 'LogLevel', 'Longest', 'ManualClock',
+  'ManualResetEventSlim', 'Master', 'Match', 'Math', 'MaxErrorRetry', 'MaxRetryAttempts', 'Media',
+  'MediaTypeWithQualityHeaderValue', 'MemberData', 'MemoryStream', 'Message', 'MessageComponentType',
+  'MessageTimeoutMs', 'Microsoft', 'MiniExcelLib', 'MiniExcelV2', 'ModelInfo', 'Mount', 'Mpd', 'MsalClientException',
+  'MsalServiceException', 'MyHttpClientProviderFunc', 'Name', 'Namespace', 'NewProperties', 'Newtonsoft', 'NJsonSchema',
+  'NLog', 'NonParallelizable', 'NoSuchElementException', 'NotFound', 'Null', 'Nullable', 'NullValueHandling',
+  'NumPartitions', 'NUnit', 'Object', 'OidcTokenClient', 'OK', 'OneTimeSetUp', 'OneTimeTearDown', 'OpenBao', 'OpenQA',
+  'OperatingSystem', 'OperationCanceledException', 'Options', 'Order', 'OrderLine', 'OtherRoles', 'Pact', 'PactConfig',
+  'PactNet', 'PactVerifier', 'PactVerifierConfig', 'Page', 'Pages', 'PageTest', 'Parallelizable', 'Parallelize',
+  'Parameters', 'Password', 'PasswordTokenRequest', 'Path', 'PathOnly', 'Patient', 'Patient1', 'Playwright',
+  'PlaywrightException', 'PlaywrightServer', 'PlaywrightTest', 'PlaywrightUsersClient', 'Policy', 'Polly', 'Post',
+  'PostProcessHttpClientHandlerAction', 'PredicateBuilder', 'Prefix', 'Presets', 'ProducerBuilder', 'ProducerConfig',
+  'Property', 'Provider', 'ProviderPreset', 'Qase', 'QaseIds', 'QaseIdsAttribute', 'Quantity', 'RabbitMQ',
+  'RabbitMqSettings', 'Random', 'RandomNumberGenerator', 'Read', 'ReadOnlySpan', 'RecordSchema', 'Refit', 'Refusals',
+  'Regex', 'RegexOptions', 'RegionEndpoint', 'Regions', 'Registered', 'RemoteWebDriver', 'Reordered',
+  'ReplicationFactor', 'ReportPortal', 'Request', 'RequestedConnectionTimeout', 'RequestFailedException', 'Requests',
+  'RequestTimeout', 'ResilienceHandler', 'ResiliencePipelineBuilder', 'Resource', 'ResourceFormat',
+  'ResourceOwnerTokenRequest', 'Response', 'ResponseErrorType', 'RestClient', 'RestClientFactory', 'RestClientOptions',
+  'RestRequest', 'RestResponse', 'RestSharp', 'ResultFiles', 'Retry', 'RetryFact', 'RetryStrategyOptions',
+  'RetryTheory', 'RollingInterval', 'RpcException', 'SauceLabs', 'SaveOptions', 'Schema', 'Schemas', 'SchemaValidator',
+  'Scope', 'Screenshot', 'ScreenshotImageFormat', 'Screenshots', 'Secret', 'SecretClient', 'SecretClientOptions',
+  'SecretException', 'SecretString', 'SecretValues', 'Selenium', 'SeleniumGrid', 'SemaphoreSlim',
+  'SerializationContext', 'Serilog', 'SerilogLoggerFactory', 'ServerCallContext', 'ServiceCollection',
+  'ServiceProvider', 'ServiceProviderOptions', 'Services', 'Settings', 'SetUp', 'SetUpFixture', 'SHA256',
+  'SharedClient', 'ShortNames', 'Should', 'Snapshooter', 'Snapshot', 'Snapshots', 'SoapClient', 'SoapFaultException',
+  'SocketError', 'SocketException', 'SocketsHttpHandler', 'Sources', 'Status', 'StatusCode', 'StatusCodes',
+  'SteppingTime', 'Stopwatch', 'Stream', 'StreamInf', 'StreamReader', 'StreamWriter', 'String', 'StringComparer',
+  'StringComparison', 'StringContent', 'StringSplitOptions', 'StubCount', 'StubHttpHandler', 'StubHttpServer',
+  'StubUserService', 'Submit', 'SubmitButton', 'SuppressMessage', 'System', 'T', 'TargetDurationTag', 'Task',
+  'TaskCompletionSource', 'TaskContinuationOptions', 'TaskCreationOptions', 'TaskScheduler', 'TcpClient', 'TcpListener',
+  'TearDown', 'Test', 'TestCase', 'TestCaseData', 'TestCaseSource', 'TestCategory', 'TestClass', 'TestCleanup',
+  'Testcontainers', 'TestcontainersSettings', 'TestContext', 'TestDataLoader', 'TestFixture', 'TestInitialize',
+  'TestMethod', 'TestMuAi', 'TestOutcome', 'TestResult', 'TestRun', 'TestRunHooks', 'TestSettings', 'TestState',
+  'TestStatus', 'TException', 'TextWebSocket', 'Theory', 'TheoryData', 'Thread', 'Throws', 'Timeout',
+  'TimeoutException', 'TimeoutRejectedException', 'TimeProvider', 'TimeSpan', 'Token', 'TokenAuthMethodInfo',
+  'TokenCache', 'TokenCredential', 'TokenRequestContext', 'TokenUrl', 'TopicSpecification', 'Trait', 'TService', 'Type',
+  'TypeNameHandling', 'UnitTestOutcome', 'Unknown', 'UnreachableException', 'UnsafeFileNameChars', 'Uri', 'UriBuilder',
+  'UriComponents', 'UriFormat', 'UriKind', 'UriSchemeWss', 'Url', 'User', 'UserBuilder', 'UserEvent', 'UserName',
+  'Username', 'UserReply', 'UserSchema', 'UsersClient', 'UsersContract', 'UserService', 'UsersFromCsv', 'UsersFromJson',
+  'UsersFromYaml', 'UsersJsonContext', 'ValidateOnBuild', 'ValidationError', 'ValidationErrorKind', 'Value',
+  'ValueContext', 'Values', 'ValueTask', 'ValueWebSocketReceiveResult', 'VaultApiException', 'VaultClient',
+  'VaultClientSettings', 'VaultSecretStore', 'VaultServiceTimeout', 'VaultSettings', 'VaultSharp', 'Version',
+  'ViewportSize', 'Wait', 'WebApplication', 'WebApplicationOptions', 'WebDriver', 'WebDriverException', 'WebDriverWait',
+  'WebSocketCloseStatus', 'WebSocketError', 'WebSocketException', 'WebSocketMessageType', 'WebSocketState',
+  'WebUtility', 'WireMock', 'WireMockServer', 'Workers', 'XAttribute', 'XDocument', 'XElement', 'XmlConvert',
+  'XNamespace', 'Xunit', 'Xunit3', 'YamlDotNet', 'YamlTestData',
+  ...CS_RESERVED_NAMES_10F,
+  ...CS_RESERVED_NAMES_10G,
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */
@@ -114,9 +169,10 @@ export const CS_RESERVED_SUFFIX = 'Framework';
 /**
  * `cs-defaults-single` → `CsDefaultsSingle`; a part that starts with a digit keeps it (`web-2-api` → `Web2Api`); a name
  * in {@link CS_RESERVED_NAMES} gets the suffix `Framework` (`task` → `TaskFramework`, `test-context` →
- * `TestContextFramework`).
+ * `TestContextFramework`), and so does a name in `extraReserved` (the names of the chosen steps, as
+ * CS_DB_RESERVED_NAMES).
  */
-export function csNameOf(artifactId: string): string {
+export function csNameOf(artifactId: string, extraReserved: ReadonlySet<string> = new Set()): string {
   const name = artifactId
     .split(/[^A-Za-z0-9]+/)
     .filter((part) => part !== '')
@@ -124,7 +180,7 @@ export function csNameOf(artifactId: string): string {
     .join('');
   // A namespace cannot start with a digit; the artifact id pattern already forbids it, this keeps the helper total.
   const valid = /^[A-Za-z]/.test(name) ? name : `Project${name}`;
-  return CS_RESERVED_NAMES.has(valid) ? `${valid}${CS_RESERVED_SUFFIX}` : valid;
+  return CS_RESERVED_NAMES.has(valid) || extraReserved.has(valid) ? `${valid}${CS_RESERVED_SUFFIX}` : valid;
 }
 
 const project = (role: CsProject['role'], name: string, folder: 'src' | 'tests'): CsProject => ({
@@ -136,8 +192,12 @@ const project = (role: CsProject['role'], name: string, folder: 'src' | 'tests')
 
 const stepChosen = (resolved: ResolvedProject, step: string): boolean => resolved.options.some(({ option }) => option.step === step);
 
+/** A protocol whose tests talk to a service, not to a browser page (Playwright WebSocket is a web test). */
+const serviceProtocolChosen = (resolved: ResolvedProject): boolean =>
+  resolved.options.some(({ option }) => option.step === 'protocols' && option.module !== 'ui');
+
 export function csLayoutOf(resolved: ResolvedProject): CsLayout {
-  const name = csNameOf(resolved.project.artifactId);
+  const name = csNameOf(resolved.project.artifactId, stepChosen(resolved, 'db') ? CS_DB_RESERVED_NAMES : undefined);
   const multi = resolved.structure === 'multi';
   // Reqnroll keeps every feature and its step definitions in one test project (the bindings of one assembly).
   const reqnroll = resolved.options.some(({ option }) => option.id === 'reqnroll');
@@ -146,7 +206,9 @@ export function csLayoutOf(resolved: ResolvedProject): CsLayout {
     projects.push(project('framework', `${name}.Framework`, 'src'));
     if (!reqnroll) {
       if (stepChosen(resolved, 'web')) projects.push(project('web', `${name}.Web.Tests`, 'tests'));
-      if (stepChosen(resolved, 'api')) projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+      if (stepChosen(resolved, 'api') || serviceProtocolChosen(resolved) || stepChosen(resolved, 'db')) {
+        projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+      }
       if (stepChosen(resolved, 'mobile')) projects.push(project('mobile', `${name}.Mobile.Tests`, 'tests'));
     }
   }
@@ -168,25 +230,25 @@ export function csLayoutOf(resolved: ResolvedProject): CsLayout {
 export const csTestProjects = (layout: CsLayout): CsProject[] => layout.projects.filter((p) => p.role !== 'framework');
 
 /**
- * The files every test project gets its own copy of with `multi`: the run settings, the Allure settings, the MSTest
- * assembly settings and the hooks around the run.
+ * The files every test project gets its own copy of with `multi`: the run settings, the Allure and ReportPortal settings, the
+ * MSTest assembly settings and the hooks around the run.
  */
-const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'MSTestSettings.cs', 'Support/TestRunHooks.cs']);
+const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'ReportPortal.json', 'MSTestSettings.cs', 'Support/TestRunHooks.cs']);
 
 /**
  * The project folders a file of the test project templates (`rel`: its path under `{{tests}}`) goes to: always the test
  * project with `single`; with `multi` the web tests get the browser and end-to-end tests and their base test, the API
- * tests the API tests and their base test, the mobile tests the mobile tests, the main test project the other tests and
- * the Reqnroll features, bindings and settings, every test project its own run settings and hooks, and the framework
- * library everything else.
+ * tests the API, protocol and database tests and the API base test, the mobile tests the mobile tests, the main test
+ * project the other tests and the Reqnroll features, bindings and settings, every test project its own run settings and
+ * hooks, and the framework library everything else.
  */
 export function csRouteOf(layout: CsLayout, rel: string): string[] {
   if (!layout.multi) return [layout.testsDir];
   const tests = csTestProjects(layout);
   const dirOf = (role: CsProject['role']): string => (tests.find((p) => p.role === role) ?? tests[0]!).dir;
   if (PER_TEST_PROJECT.has(rel)) return tests.map((p) => p.dir);
-  if (/^Tests\/(Web|E2e)\//.test(rel) || rel === 'Support/BaseTest.cs') return [dirOf('web')];
-  if (rel.startsWith('Tests/Api/') || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
+  if (/^Tests\/(Web|E2e)\//.test(rel) || rel === 'Support/BaseTest.cs' || rel === 'Support/ResultFiles.cs') return [dirOf('web')];
+  if (/^Tests\/(Api|Protocols|Db)\//.test(rel) || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
   if (rel.startsWith('Tests/Mobile/')) return [dirOf('mobile')];
   if (rel.startsWith('Tests/') || REQNROLL_TESTS.test(rel)) return [layout.testsDir];
   return [layout.frameworkDir];

@@ -170,9 +170,12 @@ describe('Secret scanning (plan 5a, B4)', () => {
       const jenkins = text(withGitleaks('jenkins', extra), 'Jenkinsfile');
       expect(jenkins.indexOf("stage('Secret scan')")).toBeLessThan(jenkins.indexOf("stage('Tests')"));
       expect(jenkins).toContain("not { triggeredBy 'TimerTrigger' }");
+      // N-6: the timeout is inside the steps, so the wait for an agent of the matrix variant does not count.
+      expect(jenkins).toMatch(/steps \{\n {8}timeout\(time: 10, unit: 'MINUTES'\) \{\n {10}sh '''/);
     }
 
     const circle = yamlOf(withGitleaks('circleci'), CI_FILES['circleci']!);
+    expect(circle['jobs']['secrets']['steps'][1]['run']['command']).toContain('timeout 600 "$dir/gitleaks" git');
     expect(circle['jobs']['secrets']['steps'][0]).toBe('checkout');
     expect(circle['workflows']['tests']['jobs']).toContain('secrets');
     expect(circle['workflows']['nightly-regression']['jobs']).not.toContain('secrets');
@@ -199,7 +202,7 @@ describe('Secret scanning (plan 5a, B4)', () => {
         expect(tag, path).toBe(version);
         expect(file, path).toBe(version);
       }
-      for (const [, sum] of content.matchAll(/([0-9a-f]{64}) {2}/g)) sums.add(sum!);
+      for (const [, sum] of content.matchAll(/([0-9a-f]{64}) {2}\S*gitleaks/g)) sums.add(sum!);
     }
     expect(files).toBe(Object.keys(CI_FILES).length);
     expect(urls.size).toBe(1);

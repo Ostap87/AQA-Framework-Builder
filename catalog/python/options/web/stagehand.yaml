@@ -22,7 +22,7 @@ details:
     run; the ai steps cost tokens and can vary between runs. Cannot be combined with browser-use (they need different
     versions of websockets).
   uk: >-
-    Це не Java-опція stagehand (застаріла бібліотека page object від uchagani), а фреймворк AI-автоматизації браузера
+    Це не Java-варіант stagehand (застаріла бібліотека page object від uchagani), а фреймворк AI-автоматизації браузера
     від Browserbase, тут його Python SDK. Чому обирають: крок можна написати звичайною мовою (act, extract, observe)
     поруч зі звичайними локаторами, тож тест переживає зміни верстки. SDK працює на локальній машині: запускає Chrome і
     керує ним через CDP, обліковий запис Browserbase не потрібен. Він завантажує розпаковане розширення, тож браузер має

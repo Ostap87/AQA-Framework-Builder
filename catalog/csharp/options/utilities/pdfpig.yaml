@@ -1,0 +1,45 @@
+id: pdfpig
+step: utilities
+group: documents
+name: PdfPig
+summary:
+  en: >-
+    PdfPig reads the text, the words and the pages of a PDF file in pure .NET, so a test can check an invoice or a report
+    the application under test produces.
+  uk: >-
+    PdfPig читає текст, слова й сторінки PDF-файлу на чистому .NET, тож тест може перевірити рахунок чи звіт, який
+    створює застосунок, що тестується.
+details:
+  en: >-
+    Why chosen: the open-source PDF reader of .NET without native code (a port of PDFBox), under Apache-2.0; it is the
+    PDFBox of the Java catalog. What is generated: Utilities/PdfDocuments.cs (the text of a file or of bytes, page by
+    page, and a one-page PDF built in code for tests) and, with the examples, a test that builds a PDF and reads it back.
+    Apache-2.0. When not: you need to render pages to images or to fill forms; PdfPig reads and writes simple text only.
+  uk: >-
+    Чому обирають: PDF-читач .NET з відкритим кодом без нативного коду (порт PDFBox) під Apache-2.0; це аналог PDFBox з
+    каталогу Java. Що генерується: Utilities/PdfDocuments.cs (текст файлу або байтів сторінка за сторінкою і
+    односторінковий PDF, створений у коді для тестів) і, з прикладами, тест, що створює PDF і читає його назад.
+    Apache-2.0. Коли не підходить: потрібно перетворювати сторінки на зображення чи заповнювати форми; PdfPig лише читає
+    й пише простий текст.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 0.1.16
+    artifacts: []
+    nuget:
+      - id: PdfPig
+        version: 0.1.16
+templates: [util-pdfpig]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/PdfPig/0.1.16
+  - https://github.com/UglyToad/PdfPig/wiki
+docsUrl: https://github.com/UglyToad/PdfPig/wiki
+githubRepo: UglyToad/PdfPig

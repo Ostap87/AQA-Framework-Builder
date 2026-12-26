@@ -1,0 +1,49 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using {{cs.name}}.Infra.Auth;
+
+namespace {{cs.name}}.Tests.Infra;
+
+/// <summary>
+/// A real token from the identity provider of AUTH_PROVIDER (the cloud run: dotnet test --filter {{cs.attrs.category}}=Cloud).
+/// The settings come from {{#if has.dotnetenv}}.env or {{/if}}the environment: AUTH_PROVIDER, the issuer and the client id of the provider
+/// (the presets of AuthProviders are placeholders), and AUTH_CLIENT_SECRET (or AUTH_USERNAME and AUTH_PASSWORD of a test
+/// user). Without them the test fails and says what to set: the cloud run is chosen on purpose, so it never passes
+/// without a token.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class AuthCloudTests
+{
+{{#if cs.mstest}}
+    /// <summary>Set by MSTest for every test; its token is cancelled when the run is cancelled or the test times out.</summary>
+    public TestContext TestContext { get; set; } = null!;
+
+{{/if}}
+    private {{#unless cs.mstest}}static {{/unless}}CancellationToken Ct => {{{cs.attrs.cancellationToken}}};
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.cloud}}}
+    public async Task TheProviderIssuesAnAccessTokenToTheTestClient()
+    {
+        var settings = AuthProviders.Settings();
+        Check.True(
+            settings.ClientSecret.Length > 0 || settings.Username.Length > 0,
+            "The cloud run needs a test client of the identity provider: set AUTH_PROVIDER, AUTH_ISSUER (or AUTH_TOKEN_URL), " +
+            "AUTH_CLIENT_ID and AUTH_CLIENT_SECRET (or AUTH_USERNAME and AUTH_PASSWORD).");
+        using var client = AuthProviders.Client(settings);
+
+        // Numbers and booleans only: a failed assertion prints its values, and the token is a credential.
+        var token = await client.GetAccessTokenAsync(Ct);
+        var reused = await client.GetAccessTokenAsync(Ct) == token;
+
+        Check.True(token.Length > 20, $"The provider issued a token of {token.Length} characters.");
+        Check.True(reused, "The client did not reuse its cached token.");
+    }
+}
+{{/if}}

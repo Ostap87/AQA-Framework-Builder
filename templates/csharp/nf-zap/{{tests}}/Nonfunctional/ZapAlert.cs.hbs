@@ -1,0 +1,9 @@
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>An alert of a ZAP report; <see cref="RiskCode"/> runs from 0 (informational) to 3 (high).</summary>
+public sealed record ZapAlert(string Name, string RiskCode, string RiskDescription, string Count)
+{
+    public bool IsHighRisk => RiskCode == ZapScanner.HighRisk;
+
+    public override string ToString() => $"[{RiskDescription}] {Name} ({Count} URLs)";
+}

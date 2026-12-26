@@ -179,7 +179,9 @@ describe('defaults, multi-module (playwright + rest-assured + allure + github-ac
 
   it('attaches the failure screenshot and HTTP traffic to Allure', () => {
     expect(text(tree, `${UI_TESTS}/${TEST}/tests/ui/playwright/ScreenshotOnFailure.java`)).toContain('Allure.attachment(');
-    expect(text(tree, `${API}/${MAIN}/api/ApiClient.java`)).toContain('new AllureRestAssured()');
+    // The Allure filter of REST Assured is wrapped: HttpRedaction masks the credential headers first (plan z1).
+    expect(text(tree, `${API}/${MAIN}/api/ApiClient.java`)).toContain('spec.addFilter(HttpRedaction.allureFilter());');
+    expect(text(tree, `${API}/${MAIN}/api/HttpRedaction.java`)).toContain('new AllureRestAssured()');
   });
 
   it('attaches the screenshot with the Allure 2.x API (no AttachmentOptions) when JUnit 5 is selected', () => {

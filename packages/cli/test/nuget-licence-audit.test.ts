@@ -1,9 +1,15 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   LICENCE_FILES,
+  LICENCE_URLS,
+  NATIVE_FILES,
+  RESTRICTIVE_LICENCE_OPTIONS,
   auditPackage,
   licenceFilePathProblem,
   licenceTextSha256,
+  nativeFiles,
   normaliseLicenceText,
   nuspecLicence,
   resolvedPackages,
@@ -46,6 +52,14 @@ describe('harness/nuget-licence-audit.mjs', () => {
     expect(auditPackage({ id: 'FluentAssertions.Web', version: '1.0.0' }, web).problem).toBeUndefined();
   });
 
+  it('denies the GPL MySQL packages of Oracle (plan 10d), but not MySqlConnector', () => {
+    const gpl = files({ 'mysql.data.nuspec': nuspec('<license type="expression">GPL-2.0-only WITH Universal-FOSS-exception-1.0</license>') });
+    expect(auditPackage({ id: 'MySql.Data', version: '9.5.0' }, gpl).problem).toMatch(/MySql\.Data is denied: GPL-2\.0-only/);
+    expect(auditPackage({ id: 'mysql.entityframeworkcore', version: '10.0.0' }, () => undefined).problem).toMatch(/is denied: GPL/);
+    const mit = files({ 'mysqlconnector.nuspec': nuspec('<license type="expression">MIT</license>') });
+    expect(auditPackage({ id: 'MySqlConnector', version: '2.5.0' }, mit).problem).toBeUndefined();
+  });
+
   it('allows SPDX expressions of allowed licences: OR needs one allowed side, AND every side', () => {
     expect(spdxExpressionProblem('MIT')).toBeUndefined();
     expect(spdxExpressionProblem('MIT OR GPL-3.0-only')).toBeUndefined();
@@ -67,6 +81,25 @@ describe('harness/nuget-licence-audit.mjs', () => {
     expect(auditPackage(pkg, changed).problem).toMatch(/licence file LICENSE \(SHA-256 [0-9a-f]{64}\) is not in the allow-list/);
     const missing = files({ 'bogus.nuspec': nuspec('<license type="file">LICENSE</license>') });
     expect(auditPackage(pkg, missing).problem).toMatch(/licence file LICENSE is missing/);
+  });
+
+  it('allows a non-OSI licence file only with its restrictive option chosen (QA 10d L-5)', () => {
+    const id = 'microsoft.data.sqlclient.sni.runtime';
+    expect(RESTRICTIVE_LICENCE_OPTIONS[id]).toBe('mssql');
+    const terms = 'MICROSOFT SOFTWARE LICENSE TERMS (test)';
+    const known = LICENCE_FILES[id]! as Record<string, string>;
+    known[licenceTextSha256(terms)] = 'LicenseRef-Microsoft-SNI';
+    try {
+      const sni = files({ [`${id}.nuspec`]: nuspec('<license type="file">LICENSE.txt</license>'), 'LICENSE.txt': terms });
+      const pkg = { id: 'Microsoft.Data.SqlClient.SNI.runtime', version: '8.0.0' };
+      expect(auditPackage(pkg, sni, () => [], new Set(['dapper', 'mssql'])).problem).toBeUndefined();
+      expect(auditPackage(pkg, sni, () => [], new Set(['dapper', 'postgresql'])).problem).toBe(
+        'Microsoft.Data.SqlClient.SNI.runtime 8.0.0: LicenseRef-Microsoft-SNI is allowed only with the restrictive option mssql, which is not chosen',
+      );
+      expect(auditPackage(pkg, sni).problem).toBeUndefined();
+    } finally {
+      delete known[licenceTextSha256(terms)];
+    }
   });
 
   it('reads a licence file only inside the package folder (QA 10a L-5)', () => {
@@ -100,6 +133,77 @@ describe('harness/nuget-licence-audit.mjs', () => {
     const none = files({ 'x.nuspec': nuspec('') });
     expect(auditPackage({ id: 'X', version: '1.0.0' }, none).problem).toMatch(/declares no licence/);
     expect(auditPackage({ id: 'X', version: '1.0.0' }, () => undefined).problem).toMatch(/no nuspec/);
+  });
+
+  it('allows a known licence URL whose package ships the text only with the hash of that text (QA 10c M-3)', () => {
+    const known = LICENCE_URLS['librdkafka.redist']!;
+    expect(known).toMatchObject({ spdx: 'BSD-2-Clause', file: 'LICENSES.txt', sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    const file = 'LICENSES.txt';
+    const pkg = { id: 'librdkafka.redist', version: known.version };
+    const read = (text?: string) =>
+      files({ 'librdkafka.redist.nuspec': nuspec(`<licenseUrl>${known.url}</licenseUrl>`), ...(text === undefined ? {} : { [file]: text }) });
+    expect(auditPackage(pkg, read('changed text')).problem).toMatch(/licence text LICENSES.txt \(SHA-256 [0-9a-f]{64}\) is not the one read/);
+    expect(auditPackage(pkg, read()).problem).toMatch(/licence text LICENSES.txt is missing/);
+  });
+
+  it('allows a licence URL only for the version whose licence was read (expert 10c S2)', () => {
+    const { version, url } = LICENCE_URLS['fare']!;
+    const read = files({ 'fare.nuspec': nuspec(`<licenseUrl>${url}</licenseUrl>`) });
+    expect(auditPackage({ id: 'Fare', version }, read)).toEqual({ id: 'Fare', version, licence: 'MIT (URL)' });
+    expect(auditPackage({ id: 'Fare', version: '9.9.9' }, read).problem).toBe(`Fare 9.9.9: licence URL read for ${version} only (LICENCE_URLS)`);
+  });
+
+  it('fails a package with native binaries unless they are exactly the reviewed ones (expert 10c S3)', () => {
+    const { version, files: reviewed } = NATIVE_FILES['pactnet']!;
+    const pkg = { id: 'PactNet', version };
+    const read = files({ 'pactnet.nuspec': nuspec('<license type="expression">MIT</license>') });
+    expect(auditPackage(pkg, read, () => [...reviewed]).problem).toBeUndefined();
+    expect(auditPackage(pkg, read, () => [...reviewed, 'runtimes/win-x64/native/extra.dll']).problem).toBe(
+      `PactNet ${version}: native files differ from the reviewed ones (new runtimes/win-x64/native/extra.dll)`,
+    );
+    expect(auditPackage(pkg, read, () => reviewed.slice(1)).problem).toMatch(/native files differ .*\(missing runtimes\/linux-arm64/);
+    expect(auditPackage({ id: 'PactNet', version: '9.9.9' }, read, () => [...reviewed]).problem).toBe(
+      `PactNet 9.9.9: native files not reviewed (NATIVE_FILES covers ${version} only)`,
+    );
+    expect(NATIVE_FILES['librdkafka.redist']!.files).toEqual(expect.arrayContaining(['runtimes/win-x64/native/z.dll']));
+  });
+
+  it('lists the runtimes/<rid>/native files of a package folder', () => {
+    const folder = mkdtempSync(join(process.cwd(), '.native-files-'));
+    try {
+      for (const file of ['runtimes/win-x64/native/a.dll', 'runtimes/linux-x64/native/sub/b.so', 'runtimes/win-x64/lib/c.dll', 'lib/d.dll']) {
+        mkdirSync(dirname(join(folder, file)), { recursive: true });
+        writeFileSync(join(folder, file), '');
+      }
+      expect(nativeFiles(folder)).toEqual(['runtimes/linux-x64/native/sub/b.so', 'runtimes/win-x64/native/a.dll']);
+      expect(nativeFiles(join(folder, 'missing'))).toEqual([]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('allows a licence URL only for the version read and with the hash of the text it ships (10h fix F12)', () => {
+    const known = LICENCE_URLS['system.security.cryptography.protecteddata']!;
+    expect(known).toMatchObject({ version: '4.5.0', spdx: 'MIT', file: 'LICENSE.TXT' });
+    const mit = 'The MIT License (MIT)\n\nCopyright (c) .NET Foundation and Contributors';
+    const pkg = (text: string | undefined) =>
+      files({
+        'system.security.cryptography.protecteddata.nuspec': nuspec(`<licenseUrl>${known.url}</licenseUrl>`),
+        ...(text === undefined ? {} : { 'LICENSE.TXT': text }),
+      });
+    const id = 'System.Security.Cryptography.ProtectedData';
+    const shipped = { ...LICENCE_URLS };
+    try {
+      LICENCE_URLS['system.security.cryptography.protecteddata'] = { ...known, sha256: licenceTextSha256(mit) };
+      expect(auditPackage({ id, version: '4.5.0' }, pkg(`${mit}\r\n`))).toEqual({ id, version: '4.5.0', licence: 'MIT (URL, LICENSE.TXT)' });
+      expect(auditPackage({ id, version: '4.5.0' }, pkg('changed text')).problem).toMatch(
+        /licence text LICENSE.TXT \(SHA-256 [0-9a-f]{64}\) is not the one read/,
+      );
+      expect(auditPackage({ id, version: '4.5.0' }, pkg(undefined)).problem).toMatch(/licence text LICENSE.TXT is missing/);
+      expect(auditPackage({ id, version: '4.7.0' }, pkg(mit)).problem).toMatch(/licence URL read for 4.5.0 only/);
+    } finally {
+      Object.assign(LICENCE_URLS, shipped);
+    }
   });
 
   it('prefers <license> to <licenseUrl> and decodes XML entities', () => {

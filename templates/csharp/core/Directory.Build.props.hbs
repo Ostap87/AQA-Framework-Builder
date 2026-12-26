@@ -18,6 +18,35 @@
     <!-- Reqnroll (Gherkin features) writes its generated *.feature.cs under obj/, never next to the features. -->
     <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
   </PropertyGroup>
+{{#if has.nugetAudit}}
+  <!--
+    NuGetAudit: restore checks every package, the transitive ones too, against the GitHub Advisory Database of nuget.org;
+    a known vulnerability of moderate or higher severity fails the restore, also without -warnaserror.
+  -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>moderate</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+  <!--
+    In CI (CI=true, which GitHub Actions and most CI servers set) the restore fails too when the vulnerability data could
+    not be read (NU1900), so an unreachable audit source does not let the packages through unchecked; locally it stays a
+    warning, for an offline build.
+  -->
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <WarningsAsErrors>$(WarningsAsErrors);NU1900</WarningsAsErrors>
+  </PropertyGroup>
+{{/if}}
+{{#if has.sonar}}
+  <!--
+    The test project is the code of this repository: Sonar analyses it with the rules of the main code, not only the test
+    rules it keeps for a project that references a test framework.
+  -->
+  <PropertyGroup>
+    <SonarQubeTestProject>false</SonarQubeTestProject>
+  </PropertyGroup>
+{{/if}}
 {{#if cs.playwrightSettings}}
   <!--
     PW_CHANNEL=msedge (or chrome) runs the tests in the installed Microsoft Edge (or Google Chrome) instead of Playwright's
@@ -25,6 +54,15 @@
   -->
   <PropertyGroup Condition="'$(PW_CHANNEL)' != ''">
     <VSTestCLIRunSettings>$(VSTestCLIRunSettings);Playwright.LaunchOptions.Channel=$(PW_CHANNEL)</VSTestCLIRunSettings>
+  </PropertyGroup>
+{{/if}}
+{{#if cs.gatedFilter}}
+  <!--
+    The {{#if cs.dockerTests}}Docker{{#if cs.cloudTests}} and {{/if}}{{/if}}{{#if cs.cloudTests}}Cloud{{/if}} tests run only when asked for: a dotnet test without filter leaves them out, and
+    the filter {{#if cs.dockerTests}}{{cs.attrs.category}}=Docker{{/if}}{{#if cs.cloudTests}}{{#if cs.dockerTests}} or {{/if}}{{cs.attrs.category}}=Cloud{{/if}} of dotnet test (any filter of the command line) replaces this one.
+  -->
+  <PropertyGroup Condition="'$(VSTestTestCaseFilter)' == ''">
+    <VSTestTestCaseFilter>{{xml cs.gatedFilter}}</VSTestTestCaseFilter>
   </PropertyGroup>
 {{/if}}
 </Project>

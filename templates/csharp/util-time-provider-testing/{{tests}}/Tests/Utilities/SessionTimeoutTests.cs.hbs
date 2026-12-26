@@ -1,0 +1,55 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Microsoft.Extensions.Time.Testing;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Moves a FakeTimeProvider past the idle time of a session instead of waiting for it.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class SessionTimeoutTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ExpiresAfterTheIdleTimeOnly()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero));
+        var session = new SessionTimeout(clock, TimeSpan.FromMinutes(15));
+
+        clock.Advance(TimeSpan.FromMinutes(10));
+        session.Touch();
+        clock.Advance(TimeSpan.FromMinutes(10));
+        var afterTouch = session.Expired;
+        clock.Advance(TimeSpan.FromMinutes(5));
+
+{{#if has.awesomeAssertions}}
+        afterTouch.Should().BeFalse();
+        session.Expired.Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.False(afterTouch);
+        Assert.True(session.Expired);
+{{else if cs.mstest}}
+        Assert.IsFalse(afterTouch);
+        Assert.IsTrue(session.Expired);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(afterTouch, Is.False);
+            Assert.That(session.Expired, Is.True);
+        }
+{{/if}}
+    }
+}
+{{/if}}

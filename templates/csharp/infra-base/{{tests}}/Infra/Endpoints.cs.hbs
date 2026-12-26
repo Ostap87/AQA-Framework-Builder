@@ -1,0 +1,54 @@
+{{#if has.infrastructure}}
+namespace {{cs.name}}.Infra;
+
+/// <summary>
+/// The checks of the URLs of the infrastructure settings, and the URL in a message: only its scheme, host and port,
+/// never a user, password, path or query, which may hold a key.
+/// </summary>
+public static class Endpoints
+{
+    /// <summary>
+    /// The absolute URL of a variable with one of the schemes: no fragment, no blank, control character or backslash,
+    /// and no user info (or one only with <paramref name="userInfo"/>), as URL parsers could read another host in it.
+    /// The error names the variable and shows the scheme, host and port of the value at most.
+    /// </summary>
+    public static Uri Parse(string variable, string value, string[] schemes, bool userInfo = false)
+    {
+        var expected = string.Join(" or ", schemes.Select(s => $"{s}://"));
+        if (value.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == '\\')
+            || !Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            || !schemes.Contains(uri.Scheme, StringComparer.Ordinal)
+            || uri.Host.Length == 0)
+        {
+            throw new ArgumentException($"{variable} must be a {expected} URL, not {Shown(value)}.");
+        }
+        if (uri.Fragment.Length > 0 || value.Count(c => c == '@') > (userInfo ? 1 : 0) || (!userInfo && uri.UserInfo.Length > 0))
+        {
+            throw new ArgumentException(
+                $"{variable} {Shown(uri)} must have no fragment{(userInfo ? " and no @ after its host" : " and no user info")}.");
+        }
+        return uri;
+    }
+
+    /// <summary>
+    /// Refuses http:// (or ws://) to another host than this machine (localhost, 127.0.0.0/8, ::1) unless
+    /// <paramref name="allowHttp"/>: the requests carry a key, a token or a password, unencrypted there.
+    /// </summary>
+    public static void RequireTls(string variable, Uri uri, bool allowHttp, string allowVariable)
+    {
+        if ((uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeWs) && !uri.IsLoopback && !allowHttp)
+        {
+            throw new ArgumentException(
+                $"{variable} {Shown(uri)} needs {(uri.Scheme == Uri.UriSchemeWs ? "wss" : "https")}://: the credentials would go unencrypted; " +
+                $"{allowVariable}=1 allows it for a test server.");
+        }
+    }
+
+    /// <summary>The scheme, host and port of the URL, for a message.</summary>
+    public static string Shown(Uri uri) => uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
+
+    /// <summary>The scheme, host and port of the value when it is a URL, for a message.</summary>
+    public static string Shown(string value) =>
+        Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) && uri.Host.Length > 0 ? Shown(uri) : "a value that is no URL";
+}
+{{/if}}

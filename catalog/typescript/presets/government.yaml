@@ -13,21 +13,25 @@ summary:
 notes:
   - en: >-
       Accessibility is a legal requirement: WCAG 2.1 AA through EN 301 549 for public-sector sites and apps in the EU
-      (Directive 2016/2102; WCAG 2.2 is the current W3C recommendation) and Section 508 in the US (it incorporates WCAG
-      2.0 AA). axe-core finds only part of the failures automatically: plan manual audits with screen readers and
-      keyboard-only checks, and publish the accessibility statement the directive requires.
+      (Directive 2016/2102; WCAG 2.2 is the current W3C recommendation); in the US, WCAG 2.0 AA for federal agencies
+      (Section 508) and WCAG 2.1 AA for state and local governments (ADA Title II rule, from 26 April 2027, or from 26
+      April 2028 for populations under 50,000 and special districts). axe-core finds only part of the failures
+      automatically: plan manual audits with screen readers and keyboard-only checks, and publish the accessibility
+      statement the EU directive requires.
     uk: >-
       Доступність — вимога закону: WCAG 2.1 AA через EN 301 549 для сайтів і застосунків публічного сектору в ЄС
-      (директива 2016/2102; WCAG 2.2 — чинна рекомендація W3C) і Section 508 у США (вона включає WCAG 2.0 AA). axe-core
+      (директива 2016/2102; WCAG 2.2 — чинна рекомендація W3C); у США — WCAG 2.0 AA для федеральних відомств (Section
+      508) і WCAG 2.1 AA для органів влади штатів і місцевого самоврядування (правило ADA Title II, з 26 квітня 2027
+      року, а для громад із населенням менш ніж 50 000 і спеціальних округів — з 26 квітня 2028 року). axe-core
       автоматично знаходить лише частину порушень: плануйте ручні аудити зі зчитувачами екрана й перевірки лише з
-      клавіатури та публікуйте заяву про доступність, якої вимагає директива.
+      клавіатури та публікуйте заяву про доступність, якої вимагає директива ЄС.
   - en: >-
       Accessible PDF (PDF/UA, ISO 14289) is checked with veraPDF, which is not offered as an option (GPL-3.0 / MPL-2.0
       dual licence); qualified electronic signatures under eIDAS (XAdES, PAdES, CAdES) are validated with the EU DSS
       library (Java, LGPL-2.1), usually run as a separate validation service. Add them yourself after a licence review;
       Node.js's built-in crypto module reads X.509 certificates and verifies signatures.
     uk: >-
-      Доступні PDF (PDF/UA, ISO 14289) перевіряють veraPDF, який не пропонується як опція (подвійна ліцензія GPL-3.0 /
+      Доступні PDF (PDF/UA, ISO 14289) перевіряють veraPDF, який не пропонується як варіант (подвійна ліцензія GPL-3.0 /
       MPL-2.0); кваліфіковані електронні підписи за eIDAS (XAdES, PAdES, CAdES) перевіряє бібліотека EU DSS (Java,
       LGPL-2.1), зазвичай як окремий сервіс валідації. Додайте їх самі після перевірки ліцензії; вбудований модуль
       crypto Node.js читає сертифікати X.509 і перевіряє підписи.
@@ -45,6 +49,22 @@ notes:
       громадян із продуктивних реєстрів. Перевіряйте кожну офіційну мову сервісу та формати дат, імен і адрес для
       кожної.
 recommends:
+  - option: axe-playwright
+    reason:
+      en: >-
+        EU public sector: WCAG 2.1 AA (EN 301 549). US: WCAG 2.0 AA for federal agencies (Section 508), WCAG 2.1 AA for
+        state and local governments (ADA Title II, from April 2027).
+      uk: >-
+        Публічний сектор ЄС: WCAG 2.1 AA (EN 301 549). США: WCAG 2.0 AA для федеральних відомств (Section 508), WCAG 2.1
+        AA для органів влади штатів і місцевого самоврядування (ADA Title II, з квітня 2027 року).
+  - option: zap
+    reason:
+      en: Public services are frequent attack targets; scan them for common web vulnerabilities.
+      uk: Публічні сервіси — часта мішень атак; скануйте їх на поширені вебвразливості.
+  - option: dependency-audit
+    reason:
+      en: Procurement and security audits ask for known-vulnerability checks of dependencies.
+      uk: Закупівлі й аудити безпеки вимагають перевірки залежностей на відомі вразливості.
   - option: pdfjs-dist
     reason:
       en: Forms, notices and certificates are issued as PDF; check their text and fields.
@@ -66,7 +86,7 @@ recommends:
       en: Registers and e-services expose HTTP APIs.
       uk: Реєстри й е-сервіси доступні як HTTP API.
 harnessCombo: ts-preset-government-single
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-23"
 sourceUrls:
   - https://www.w3.org/TR/WCAG22/
   - https://eur-lex.europa.eu/eli/dir/2016/2102/oj
@@ -76,3 +96,5 @@ sourceUrls:
   - https://x-road.global/
   - https://verapdf.org/
   - https://github.com/esig/dss
+  - https://www.ada.gov/resources/2024-03-08-web-rule/
+  - https://www.ecfr.gov/current/title-28/chapter-I/part-35/subpart-H/section-35.200

@@ -1,0 +1,81 @@
+id: keycloak
+step: infrastructure
+group: auth
+name: Keycloak
+summary:
+  en: >-
+    An OIDC token client on Duende.IdentityModel 8.1.0 gets access tokens (client credentials or the password grant,
+    cached until shortly before they expire) from Keycloak 26.8.2. The project gets a ready realm and a Docker test that
+    starts Keycloak with the realm through Testcontainers.Keycloak 4.17.0, gets real tokens and calls the protected
+    userinfo endpoint.
+  uk: >-
+    OIDC-клієнт токенів на Duende.IdentityModel 8.1.0 отримує токени доступу (client credentials або password grant,
+    кешуються до моменту незадовго перед закінченням строку) від Keycloak 26.8.2. Проєкт отримує готовий realm і
+    Docker-тест, який запускає Keycloak із цим realm через Testcontainers.Keycloak 4.17.0, отримує справжні токени й
+    викликає захищений endpoint userinfo.
+details:
+  en: >-
+    Why chosen: Keycloak is the most used open-source identity provider and runs locally in one container, so token
+    handling is tested without a cloud tenant; it is the recommended provider of this group and the default of
+    AUTH_PROVIDER. What is generated: Infra/Auth/ (ITokenClient, AuthProviders with the presets of the chosen providers,
+    AuthSettings: AUTH_PROVIDER, AUTH_ISSUER or AUTH_TOKEN_URL, AUTH_CLIENT_ID, AUTH_CLIENT_SECRET, AUTH_SCOPE,
+    AUTH_AUDIENCE, AUTH_USERNAME and AUTH_PASSWORD, https only unless AUTH_ALLOW_HTTP=1; a TokenCache renewed 30
+    seconds, at most half of the lifetime, before expiry; BearerTokenHandler for HttpClient) and
+    Tests/Infra/AuthTests.cs (unit tests against an in-process stub of the token endpoint, no network; a token or secret
+    is never printed), Infra/Auth/OidcTokenClient.cs (OIDC discovery or AUTH_TOKEN_URL, client authentication with HTTP
+    Basic), the preset http://localhost:8180/realms/aqa, Infra/Auth/aqa-realm.json (realm aqa, a confidential client and
+    a test user with local-only fixture secrets) and Tests/Infra/KeycloakTests.cs (the Docker category:
+    quay.io/keycloak/keycloak:26.8.2 in dev mode with the realm imported, bound to 127.0.0.1; both grants and the
+    userinfo endpoint; skipped without Docker locally, failing with REQUIRE_DOCKER=1 or on CI). Apache-2.0. The password
+    grant is deprecated (RFC 9700, section 2.4), removed in OAuth 2.1 and fails for users with MFA or a federated login:
+    prefer client credentials. When not: the system under test uses another identity provider (choose its preset) or no
+    OAuth 2.0.
+  uk: >-
+    Чому обирають: Keycloak — найпоширеніший відкритий постачальник ідентичності, і він працює локально в одному
+    контейнері, тож роботу з токенами перевіряють без хмарного тенанта; це рекомендований постачальник цієї групи і
+    значення AUTH_PROVIDER за замовчуванням. Що генерується: Infra/Auth/ (ITokenClient, AuthProviders із наборами
+    обраних постачальників, AuthSettings: AUTH_PROVIDER, AUTH_ISSUER або AUTH_TOKEN_URL, AUTH_CLIENT_ID,
+    AUTH_CLIENT_SECRET, AUTH_SCOPE, AUTH_AUDIENCE, AUTH_USERNAME і AUTH_PASSWORD, лише https, якщо не задано
+    AUTH_ALLOW_HTTP=1; TokenCache, що оновлюється за 30 секунд, щонайбільше за половину строку дії, до його закінчення;
+    BearerTokenHandler для HttpClient) і Tests/Infra/AuthTests.cs (модульні тести із заглушкою endpoint токенів у тому ж
+    процесі, без мережі; токен чи секрет ніколи не друкується), Infra/Auth/OidcTokenClient.cs (OIDC discovery або
+    AUTH_TOKEN_URL, автентифікація клієнта через HTTP Basic), набір http://localhost:8180/realms/aqa,
+    Infra/Auth/aqa-realm.json (realm aqa, конфіденційний клієнт і тестовий користувач із секретами-фікстурами лише для
+    локального запуску) і Tests/Infra/KeycloakTests.cs (категорія Docker: quay.io/keycloak/keycloak:26.8.2 у dev-режимі
+    з імпортованим realm, прив’язаний до 127.0.0.1; обидва grant і endpoint userinfo; без Docker локально пропускається,
+    з REQUIRE_DOCKER=1 або на CI падає). Apache-2.0. Password grant застарілий (RFC 9700, розділ 2.4), вилучений з OAuth
+    2.1 і не працює для користувачів з MFA або федеративним входом: обирайте client credentials. Коли не підходить:
+    система під тестом використовує іншого постачальника ідентичності (оберіть його набір) або взагалі не використовує
+    OAuth 2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: Keycloak and Duende.IdentityModel are Apache-2.0; Testcontainers.Keycloak is MIT.
+    uk: Keycloak і Duende.IdentityModel мають ліцензію Apache-2.0; Testcontainers.Keycloak — MIT.
+depth: full
+module: root
+versions:
+  - label: current
+    version: 26.8.2
+    artifacts: []
+    nuget:
+      - id: Duende.IdentityModel
+        version: 8.1.0
+      - id: Testcontainers
+        version: 4.17.0
+      - id: Testcontainers.Keycloak
+        version: 4.17.0
+    taggedRuns: [docker]
+templates: [infra-base, infra-docker-tests, infra-auth, infra-auth-oidc, infra-keycloak]
+verifiedAt: "2026-12-24"
+sourceUrls:
+  - https://www.nuget.org/packages/Duende.IdentityModel/8.1.0
+  - https://www.nuget.org/packages/Testcontainers.Keycloak/4.17.0
+  - https://github.com/keycloak/keycloak/releases
+  - https://quay.io/repository/keycloak/keycloak?tab=tags
+  - https://www.keycloak.org/server/importExport
+docsUrl: https://www.keycloak.org/documentation
+githubRepo: keycloak/keycloak

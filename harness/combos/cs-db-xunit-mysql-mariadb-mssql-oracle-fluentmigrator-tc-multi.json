@@ -1,0 +1,65 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Xunit Mysql Mariadb Mssql Oracle Fluentmigrator Tc Multi",
+    "artifactId": "cs-db-xunit-mysql-mariadb-mssql-oracle-fluentmigrator-tc-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbxunitmysqlmariadbmssqloraclefluentmigratortcmulti",
+    "version": "0.1.0",
+    "description": "xUnit v3, multi: ADO.NET and Dapper on MySQL, MariaDB, SQL Server and Oracle with FluentMigrator in containers, next to RestSharp API tests",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "dapper",
+      "mysql",
+      "mariadb",
+      "mssql",
+      "oracle",
+      "fluentmigrator",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 15,
+    "fullTestsMax": 15,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "dockerTests": 25
+  }
+}

@@ -1,0 +1,13 @@
+{{#if project.includeExamples}}
+{
+  "type": "record",
+  "name": "UserCreated",
+  "namespace": "example.events",
+  "doc": "Published when a user signs up.",
+  "fields": [
+    { "name": "id", "type": "int" },
+    { "name": "username", "type": "string" },
+    { "name": "email", "type": "string" }
+  ]
+}
+{{/if}}

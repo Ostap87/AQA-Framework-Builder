@@ -1,0 +1,73 @@
+using System.Text.Json;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
+
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>
+/// The ZAP baseline scan (https://www.zaproxy.org/docs/docker/baseline-scan/) in the pinned zaproxy/zap-stable image:
+/// it spiders the application for at most a minute and reads the responses with the passive rules only (no attack is
+/// sent), so it is safe against a shared environment. The JSON and HTML reports go to nonfunctional-reports/zap.
+/// </summary>
+public static class ZapScanner
+{
+    public const string Image = "zaproxy/zap-stable:{{#each options}}{{#if (eq id "zap")}}{{version}}{{/if}}{{/each}}";
+    public const string JsonReport = "zap-report.json";
+    public const string HtmlReport = "zap-report.html";
+
+    /// <summary>The risk code of a high-risk alert.</summary>
+    public const string HighRisk = "3";
+
+    /// <summary>The ZAP options that let only 127.0.0.1 call the API, which zap-baseline.py opens without a key.</summary>
+    private const string ApiOnLocalhost = "-config api.addrs.addr.name=127.0.0.1 -config api.addrs.addr.regex=false";
+
+    /// <summary>
+    /// Scans <paramref name="baseUrl"/> of this machine. -m 1: spider for at most one minute; -I: a warning does not
+    /// fail the scan (the caller reads the alerts instead); -z: the ZAP API, which zap-baseline.py opens without a key
+    /// on every interface, answers 127.0.0.1 only. On Linux the container shares the host network, so the proxy of ZAP
+    /// still listens on every interface of the machine while the scan runs (see the README).
+    /// </summary>
+    public static async Task<ZapScan> BaselineAsync(string baseUrl, CancellationToken cancellationToken = default)
+    {
+        var reports = NonfunctionalReports.FolderFor("zap", writtenByContainer: true);
+        var report = Path.Combine(reports, JsonReport);
+        File.Delete(report);
+        await using var zap = new ContainerBuilder(Image)
+            .OnHostNetwork()
+            .WithBindMount(reports, "/zap/wrk", AccessMode.ReadWrite)
+            .WithCommand("zap-baseline.py", "-t", DockerTarget.UrlFor(baseUrl), "-m", "1", "-I", "-J", JsonReport, "-r", HtmlReport, "-z", ApiOnLocalhost)
+            .WithWaitStrategy(Wait.ForUnixContainer())
+            .Build();
+        await zap.StartAsync(cancellationToken);
+        var exitCode = await zap.GetExitCodeAsync(cancellationToken);
+        var (stdout, stderr) = await zap.GetLogsAsync(default, default, false, cancellationToken);
+        var alerts = File.Exists(report) ? AlertsOf(await File.ReadAllTextAsync(report, cancellationToken)) : [];
+        return new ZapScan(exitCode, stdout + stderr, File.Exists(report), alerts);
+    }
+
+    /// <summary>The alerts of a ZAP JSON report, the highest risk first.</summary>
+    public static IReadOnlyList<ZapAlert> AlertsOf(string reportJson)
+    {
+        using var report = JsonDocument.Parse(reportJson);
+        var alerts = new List<ZapAlert>();
+        if (report.RootElement.TryGetProperty("site", out var sites))
+        {
+            foreach (var site in sites.EnumerateArray())
+            {
+                if (!site.TryGetProperty("alerts", out var siteAlerts))
+                {
+                    continue;
+                }
+                alerts.AddRange(siteAlerts.EnumerateArray().Select(alert => new ZapAlert(
+                    Text(alert, "name"),
+                    Text(alert, "riskcode"),
+                    Text(alert, "riskdesc"),
+                    Text(alert, "count"))));
+            }
+        }
+        return [.. alerts.OrderByDescending(alert => int.TryParse(alert.RiskCode, out var risk) ? risk : 0)];
+    }
+
+    private static string Text(JsonElement alert, string property) =>
+        alert.TryGetProperty(property, out var value) ? value.ToString() : "";
+}

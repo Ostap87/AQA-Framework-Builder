@@ -2,6 +2,7 @@ import Handlebars from 'handlebars';
 import type { I18n, ModuleNode, OptionId, ProjectInfo, Selection } from '@fb/engine';
 import type { AdrRecord } from './adr.ts';
 import { gradleCommands } from './commands.ts';
+import { junitSummaryScript } from './junit-summary.ts';
 
 export interface TemplateContext {
   project: ProjectInfo;
@@ -193,6 +194,8 @@ hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
 hbs.registerHelper('ghaStepsIf', (steps: unknown, condition: unknown) =>
   String(steps).replace(/^( *)- (?:uses|name): .*$/gm, (line, indent: string) => `${line}\n${indent}  if: ${String(condition)}`),
 );
+// `{{junitSummaryScript 10}}`: the test summary script of the GitHub Actions workflows of every language, indented by 10.
+hbs.registerHelper('junitSummaryScript', (indent: unknown) => junitSummaryScript(Number(indent)));
 // `{{minorVersion "1.65.2"}}` -> `1.65`.
 hbs.registerHelper('minorVersion', (value: unknown) => String(value).split('.').slice(0, 2).join('.'));
 // `{{majorVersion "2.0.5"}}` -> `2`; with `lookup`: `{{#if (eq (majorVersion (lookup versions "testcontainers.version")) "2")}}`.
@@ -209,6 +212,9 @@ hbs.registerHelper('js', (value: unknown) => jsString(String(value)));
 // a quoted expression literal (`${{ '...' }}`, single quotes doubled), so a `${{` in it is never evaluated; JSON quotes
 // make it a YAML double-quoted string.
 hbs.registerHelper('ghaString', (value: unknown) => JSON.stringify(`\${{ '${String(value).replace(/'/g, "''")}' }}`));
+// `{{commentText value}}` (plan z1): free text for a line comment of a generated file. A backslash becomes a slash, so
+// the text cannot hold a Unicode escape: a Groovy or Java lexer reads \u000a as a line feed, also inside a comment.
+hbs.registerHelper('commentText', (value: unknown) => String(value).replace(/\\/g, '/'));
 // `{{#cmd}}./mvnw test -Psmoke{{/cmd}}` (plan 6a): the Maven Wrapper commands inside, translated to Gradle in a Gradle build.
 hbs.registerHelper('cmd', function (this: unknown, options: Handlebars.HelperOptions) {
   const text = options.fn(this);

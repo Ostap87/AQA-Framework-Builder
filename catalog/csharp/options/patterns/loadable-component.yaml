@@ -1,0 +1,55 @@
+id: loadable-component
+step: patterns
+name: Loadable Component
+summary:
+  en: >-
+    Selenium's LoadableComponent: a page knows how to load itself and how to check that it is loaded, and Load() opens
+    it only when it is not open yet. With the examples, adds Pages/LoginPageLoadable.cs and its smoke test.
+  uk: >-
+    LoadableComponent із Selenium: сторінка вміє себе завантажити й перевірити, що завантажена, а Load() відкриває її,
+    лише коли вона ще не відкрита. З прикладами додає Pages/LoginPageLoadable.cs і його smoke-тест.
+details:
+  en: >-
+    Why chosen: a class that derives from LoadableComponent<T> implements ExecuteLoad() (open the page) and
+    EvaluateLoadedStatus() (check the URL and a key element); Load() opens the page only when the check fails and checks
+    again afterwards, so a test never acts on a page that is not there yet and never reloads a page that is. The class
+    is part of Selenium.Support, which comes with the Selenium option, so no package is added. It is the Loadable
+    Component option of the Java catalog. What is generated: with the examples, Pages/LoginPageLoadable.cs, which wraps
+    LoginPage because C# has single inheritance and the page already derives from BasePage, and
+    Tests/Web/LoadableComponentTests.cs. When not: plain page objects with explicit waits (the generated BasePage)
+    already cover most suites. It is Selenium API, so it is not available with Playwright, which waits for elements on
+    every action. Free, no paid plan.
+  uk: >-
+    Чому обирають: клас, що успадковує LoadableComponent<T>, реалізує ExecuteLoad() (відкрити сторінку) та
+    EvaluateLoadedStatus() (перевірити URL і ключовий елемент); Load() відкриває сторінку лише тоді, коли перевірка не
+    проходить, і перевіряє ще раз, тож тест ніколи не діє на сторінці, якої ще немає, і не перезавантажує вже відкриту.
+    Клас входить до Selenium.Support, що постачається з опцією Selenium, тож жоден пакет не додається. Це опція Loadable
+    Component з каталогу Java. Що генерується: з прикладами Pages/LoginPageLoadable.cs, який обгортає LoginPage, бо в C#
+    одиничне успадкування, а сторінка вже успадковує BasePage, і Tests/Web/LoadableComponentTests.cs. Коли не підходить:
+    звичайних сторінкових об'єктів із явними очікуваннями (згенерований BasePage) вистачає більшості наборів тестів. Це
+    API Selenium, тож він недоступний із Playwright, який чекає на елементи під час кожної дії. Безкоштовно, платного
+    плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [selenium]
+    reason:
+      en: LoadableComponent is part of the Selenium API; choose Selenium WebDriver in the Web UI step.
+      uk: LoadableComponent — частина API Selenium; оберіть Selenium WebDriver у кроці Web UI.
+    fixStep: web
+depth: full
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [patterns-loadable-component]
+verifiedAt: "2026-12-25"
+sourceUrls:
+  - https://www.selenium.dev/documentation/test_practices/design_strategies/
+  - https://github.com/SeleniumHQ/selenium/tree/selenium-4.55.0/dotnet/src/support/UI
+docsUrl: https://www.selenium.dev/documentation/test_practices/design_strategies/

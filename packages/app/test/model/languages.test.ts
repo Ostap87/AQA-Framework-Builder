@@ -2,7 +2,7 @@ import { decompressFromEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { validateSelection } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
-import { bundledCatalogFor, bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogFor, bundledCatalogs } from '../bundled-catalogs.ts';
 import { uiMessage } from '../../src/i18n/ui.ts';
 import { catalogForSelection, withCatalogLanguage } from '../../src/model/languages.ts';
 import { LANGUAGES_KEY, loadLanguageState, loadState, save, STORAGE_KEY } from '../../src/model/persist.ts';
@@ -15,6 +15,7 @@ import {
   initialState,
   supportedStructures,
   switchLanguage,
+  TUTORIAL_STEP,
 } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
 import { exportJson, importJson } from '../../src/model/transfer.ts';
@@ -55,7 +56,7 @@ function onlyIdsOf(catalog: Catalog, selection: Selection): void {
 /** A Java state the user has changed: another runner, extra options, a renamed module. */
 function changedJavaState(): AppState {
   const reduce = createReducer(java);
-  let state: AppState = { ...initialState(java), lang: 'en', stepIndex: 5 };
+  let state: AppState = reduce({ ...initialState(java), lang: 'en' }, { type: 'goToStep', index: 5 });
   state = reduce(state, { type: 'toggleOption', stepId: 'logging', optionId: java.options.find((o) => o.step === 'logging')!.id });
   state = reduce(state, { type: 'setProjectField', field: 'name', value: 'Shop Checks' });
   state = reduce(state, { type: 'setStructure', structure: 'multi' });
@@ -106,6 +107,9 @@ describe('switching the language (Review Focus 3: never mixed ids)', () => {
     expect(differsFromDefaults(java, initialState(java).selection)).toBe(false);
     expect(differsFromDefaults(ts, initialState(ts).selection)).toBe(false);
     expect(differsFromDefaults(java, changedJavaState().selection)).toBe(true);
+    // A switch takes the tutorial along (plan w1), so it is not left behind.
+    const { selection } = initialState(java);
+    expect(differsFromDefaults(java, { ...selection, choices: { ...selection.choices, [TUTORIAL_STEP]: ['tutorial-uk'] } })).toBe(false);
     // Project fields alone do not count: a switch keeps them.
     const renamed = createReducer(java)(initialState(java), { type: 'setProjectField', field: 'name', value: 'X' });
     expect(differsFromDefaults(java, renamed.selection)).toBe(false);
@@ -133,6 +137,9 @@ describe('switching the language (Review Focus 3: never mixed ids)', () => {
     expect(back.selection).toEqual(javaState.selection);
     expect('language' in back.selection).toBe(false);
     expect(back.stepIndex).toBe(0);
+    // Plan y4a: every language has its own visited steps.
+    expect(tsState.visited).toEqual([ts.steps[0]!.id]);
+    expect(back.visited).toEqual(javaState.visited);
     onlyIdsOf(java, back.selection);
   });
 
@@ -186,11 +193,13 @@ describe('catalogForSelection', () => {
 
 describe('persistence per language (Review Focus 1)', () => {
   it('state saved before plan 7a (no language, no per-language map) loads as Java with nothing dropped', () => {
-    const old = { ...initialState(java), lang: 'en', stepIndex: 3 };
+    const { visited: _visited, ...fresh } = initialState(java);
+    const old = { ...fresh, lang: 'en', stepIndex: 3 };
     const storage = fakeStorage({ [STORAGE_KEY]: JSON.stringify(old) });
     const loaded = loadState(bundledCatalogs, storage, 'uk');
     expect(loaded?.dropped).toEqual([]);
-    expect(loaded?.state).toEqual(old);
+    // Plan y4a: such a state has no visited steps; the ones up to the saved step count as visited.
+    expect(loaded?.state).toEqual({ ...old, visited: java.steps.slice(0, 4).map((s) => s.id) });
     expect('language' in loaded!.state.selection).toBe(false);
   });
 
@@ -252,6 +261,10 @@ describe('share links and export/import carry the language only for non-Java (R-
     expect(opened.state.stepIndex).toBe(ts.steps.length);
     onlyIdsOf(ts, opened.state.selection);
     expect(opened.previous).toEqual(javaState);
+    // Plan y4a: Java's visited steps do not carry over; TypeScript's own saved list does.
+    expect(opened.state.visited).toEqual(['project']);
+    const saved = openShareLink(bundledCatalogs, javaState, toShareHash(initialState(ts).selection), true, () => ['web', 'gone']);
+    expect(saved.ok && saved.state.visited).toEqual(['web', 'project']);
   });
 
   it('the export envelope carries `language` only for TypeScript; import round-trips both', () => {

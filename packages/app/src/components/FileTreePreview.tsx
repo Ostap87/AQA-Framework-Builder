@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useState } from 'react';
 import type { Catalog, Selection } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
+import { LoadError, loadPart } from '../model/load-part.ts';
 
 export interface DirNode {
   name: string;
@@ -34,7 +35,7 @@ export function toDirTree(paths: Iterable<string>): DirNode {
   return root;
 }
 
-type Preview = { kind: 'tree'; root: DirNode; count: number } | { kind: 'failed' };
+type Preview = { kind: 'tree'; root: DirNode; count: number } | { kind: 'failed' } | { kind: 'failedLoad' };
 
 function Dir({ node }: { node: DirNode }) {
   return (
@@ -76,12 +77,12 @@ export function FileTreePreview({ catalog, selection, unavailable }: FileTreePre
   useEffect(() => {
     if (unavailable) return;
     let current = true;
-    import('../model/preview.ts')
+    loadPart(() => import('../model/preview.ts'))
       .then(({ previewPaths }) => {
         const paths = previewPaths(catalog, deferred);
         return { kind: 'tree', root: toDirTree(paths), count: paths.length } as const;
       })
-      .catch((): Preview => ({ kind: 'failed' }))
+      .catch((error: unknown): Preview => ({ kind: error instanceof LoadError ? 'failedLoad' : 'failed' }))
       .then((result) => {
         if (current) setPreview({ for: deferred, result });
       });
@@ -94,6 +95,7 @@ export function FileTreePreview({ catalog, selection, unavailable }: FileTreePre
   let body = null;
   if (unavailable) body = <p className="field-hint">{t('preview.unavailable')}</p>;
   else if (preview?.result.kind === 'failed') body = <p className="field-hint">{t('preview.failed')}</p>;
+  else if (preview?.result.kind === 'failedLoad') body = <p className="field-hint">{t('preview.failedLoad')}</p>;
   else if (preview?.result.kind === 'tree') {
     body = (
       <div className="file-tree" aria-busy={preview.for !== selection || undefined}>

@@ -134,7 +134,7 @@ describe('Qase', () => {
 
   it('the workflow keeps Qase off without the secret', () => {
     const workflow = text(treeOf({ tms: ['qase'], ...CI }), WORKFLOW);
-    expect(workflow).toContain("QASE_MODE: ${{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}");
+    expect(workflow).toContain("QASE_MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}");
     expect(() => parseYaml(workflow)).not.toThrow();
   });
 });
@@ -158,7 +158,7 @@ describe('Xray', () => {
     expect(reason?.alternatives).toEqual(['zephyr-scale', 'testrail']);
   });
 
-  it('registers the enhanced report listener and imports the reports in CI by plugin coordinates', () => {
+  it('registers the enhanced report listener and imports the reports in CI through the REST API', () => {
     const tree = treeOf({ runner: ['junit6'], tms: ['xray'], ...CI });
     expect(text(tree, 'src/test/resources/META-INF/services/org.junit.platform.launcher.TestExecutionListener').trim()).toBe(
       'app.getxray.xray.junit.customjunitxml.EnhancedLegacyXmlReportGeneratingListener',
@@ -167,8 +167,9 @@ describe('Xray', () => {
     expect(text(tree, `${TESTS}/reporting/XrayLinkedTest.java`)).toContain('@XrayTest(key = "DEMO-1")');
     expect(text(tree, 'pom.xml')).not.toContain('xray-maven-plugin');
     const workflow = text(tree, WORKFLOW);
-    expect(workflow).toContain('app.getxray:xray-maven-plugin:0.11.3:import-results');
-    expect(workflow).toContain("if: always() && env.XRAY_CLIENT_ID != ''");
+    expect(workflow).not.toContain('xray-maven-plugin');
+    expect(workflow).toContain('https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY');
+    expect(workflow).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true'");
     expect(() => parseYaml(workflow)).not.toThrow();
   });
 });
@@ -177,9 +178,9 @@ describe('Upload-only test management systems', () => {
   it('add no artifacts and no templates, only README commands and guarded workflow steps', () => {
     const plain = treeOf(CI);
     for (const [id, guard, marker] of [
-      ['zephyr-scale', "if: always() && env.ZEPHYR_TOKEN != ''", 'api.zephyrscale.smartbear.com/v2/automations/executions/junit'],
-      ['testrail', "if: always() && env.TESTRAIL_API_KEY != ''", 'pip install trcli==1.16.0'],
-      ['allure-testops', "if: env.ALLURE_TOKEN != ''", 'allurectl/releases/download/2.24.3/allurectl_linux_amd64'],
+      ['zephyr-scale', "if: always() && github.event_name != 'pull_request' && env.HAS_ZEPHYR_TOKEN == 'true'", 'api.zephyrscale.smartbear.com/v2/automations/executions/junit'],
+      ['testrail', "if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true'", 'pip install trcli==1.16.0'],
+      ['allure-testops', "if: env.HAS_ALLURE_TOKEN == 'true'", 'allurectl/releases/download/2.24.3/allurectl_linux_amd64'],
     ] as const) {
       const r = resolved({ tms: [id] }).options.find((o) => o.option.id === id);
       expect(r?.variant.artifacts, id).toEqual([]);
@@ -200,7 +201,30 @@ describe('Upload-only test management systems', () => {
     if (state?.state !== 'disabled') throw new Error(`expected disabled, got ${state?.state}`);
     expect(state.reasons.some((r) => r.fixStep === 'reports')).toBe(true);
     const workflow = text(treeOf({ tms: ['allure-testops'], ...CI }), WORKFLOW);
-    expect(workflow).toContain("run: ${{ env.ALLURE_TOKEN != '' && 'allurectl watch -- ' || '' }}./mvnw -B test");
+    expect(workflow).toContain("run: ${{ env.HAS_ALLURE_TOKEN == 'true' && 'allurectl watch -- ' || '' }}./mvnw -B test");
+    // The binary is checked against the pinned SHA-256 before it is made executable (FU-3).
+    expect(workflow).toMatch(
+      /allurectl_linux_amd64\n(?: {10}#.*\n)+ {10}echo "1e357ea587a0c51327eae6a15ba64be5a26eaaebbbae805a9158bf806ff86461 {2}\$RUNNER_TEMP\/allurectl\/allurectl" \| sha256sum -c -\n {10}chmod \+x /,
+    );
+    expect(workflow).toContain('          set -euo pipefail\n          mkdir -p "$RUNNER_TEMP/allurectl"');
+  });
+
+  it('each secret reaches only the steps that use it, not the job (FU-4)', () => {
+    for (const [id, steps] of [
+      ['qase', { QASE_TESTOPS_API_TOKEN: 'Run the ${{ env.SUITE }} suite' }],
+      ['allure-testops', { ALLURE_TOKEN: 'Run the ${{ env.SUITE }} suite' }],
+      ['xray', { XRAY_CLIENT_ID: 'Import the results into Xray', XRAY_CLIENT_SECRET: 'Import the results into Xray' }],
+      ['zephyr-scale', { ZEPHYR_TOKEN: 'Send the results to Zephyr Scale' }],
+      ['testrail', { TESTRAIL_API_KEY: 'Send the results to TestRail' }],
+    ] as const) {
+      type Job = { env?: Record<string, string>; steps: { name?: string; env?: Record<string, string> }[] };
+      const job = (parseYaml(text(treeOf({ runner: ['junit6'], tms: [id], ...CI }), WORKFLOW)) as { jobs: Record<string, Job> }).jobs['tests']!;
+      for (const value of Object.values(job.env ?? {})) expect(value, id).not.toMatch(/secrets\.\w+ }}/);
+      const holders = Object.fromEntries(
+        job.steps.flatMap((s) => Object.values(s.env ?? {}).flatMap((v) => [...v.matchAll(/secrets\.(\w+)/g)].map((m) => [m[1]!, s.name]))),
+      );
+      expect(holders, id).toEqual(steps);
+    }
   });
 
   it('a multi-module project gets the same workflow steps', () => {

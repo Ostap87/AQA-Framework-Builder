@@ -1,4 +1,4 @@
-# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with Node.js {{runtimeVersion}} (.nvmrc).
+# Azure Pipelines for {{commentText project.name}} on a Microsoft-hosted Ubuntu agent with Node.js {{runtimeVersion}} (.nvmrc).
 # - pull requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{@root.pm.test}})
@@ -47,7 +47,7 @@ parameters:
 {{/if}}
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04
 
 variables:
   ENV: $\{{ parameters.env }}
@@ -65,8 +65,24 @@ jobs:
         displayName: Install the dependencies
 
 {{#if has.playwrightTest}}
+{{#if @root.browsers.edge}}
+{{#if @root.browsers.download}}
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+        displayName: Install the browsers ({{@root.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{@root.pm.exec}} playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
       - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
         displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
 
 {{/if}}
       # Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}{{#if checks.knip}}, format check{{else}} and format check{{/if}}{{/if}}{{#if checks.knip}} and Knip{{/if}} run on pull requests and manual runs, not on the nightly run.
@@ -88,6 +104,10 @@ jobs:
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+{{#if has.qase}}
+          # A pull request sends nothing to Qase, even with QASE_MODE=testops in the pipeline variables.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export QASE_MODE=off; fi
+{{/if}}
           if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
         displayName: Run the tests
 {{#if has.azureTestPlans}}
@@ -176,6 +196,8 @@ jobs:
   - job: secrets
     displayName: Secret scan
     condition: ne(variables['Build.Reason'], 'Schedule')
+    # A hung scan stops here instead of after the default 60 minutes.
+    timeoutInMinutes: 10
     steps:
       - checkout: self
         fetchDepth: 0
@@ -211,8 +233,24 @@ jobs:
         displayName: Install the dependencies
 {{#if (or has.axePlaywright has.playwrightVisual)}}
 
+{{#if @root.browsers.edge}}
+{{#if @root.browsers.download}}
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+        displayName: Install the browsers ({{@root.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{@root.pm.exec}} playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
       - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
         displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
 {{/if}}
 
       # Each check runs even when an earlier one failed; the step fails if any did.{{#if has.playwrightVisual}} The screenshot baselines

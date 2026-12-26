@@ -7,7 +7,10 @@
 # The database tags follow a version line ({{#if has.postgresql}}postgres:17-alpine{{else if has.mysql}}mysql:8.4{{else if has.mariadb}}mariadb:11.4{{else if has.mongodb}}mongo:8.0{{else if (or has.ioredis has.nodeRedis)}}redis:7-alpine{{else if has.mssql}}mcr.microsoft.com/mssql/server:2022-latest{{else}}gvenzl/oracle-free:23-slim-faststart{{/if}}, for example).
 {{/if}}
 {{/if}}
-# The tests service reads .env.<ENV> (dev by default) when it exists, and the variables below from your shell.
+# The tests service reads .env.<ENV> ({{defaultEnv}} by default) when it exists; a variable that compose.env names and your shell
+# (or the CI) sets wins over that file.
+# The ports of the services are published on 127.0.0.1 only: they have no authentication (or a local-only login), so
+# other machines on the network must not reach them.
 # The @docker tests (Testcontainers) run on the host with {{pm.run}} test:docker, not in this container: it has no
 # container runtime of its own.
 services:
@@ -16,62 +19,19 @@ services:
     init: true
     ipc: host
     env_file:
-      - path: .env.${ENV:-dev}
+      - path: .env.${ENV:-{{defaultEnv}}{{!}}}
         required: false
+      # Names only: the values come from your shell. It must stay the last file, so that they win (Docker Compose 2.35
+      # or later; an older one takes the value of .env.<ENV> when both set a name).
+      - path: compose.env
+    # Only fixed values here. A name without a value (- BASE_URL) would delete the value of .env.<ENV> whenever your shell
+    # does not set it; add the name to compose.env instead.
     environment:
-      - ENV
-      - BASE_URL
-      - API_BASE_URL
-      # Passed through from your shell when set (see .env.example); never write secrets into this file.
-      - APP_USERNAME
-      - APP_PASSWORD
-{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}
-      - DB_URL
-{{/if}}
-{{#if has.mongodb}}
-      - MONGODB_URI
-{{/if}}
-{{#if (or has.ioredis has.nodeRedis)}}
-      - REDIS_URL
-{{/if}}
-{{#if has.playwrightServer}}
-      - PW_TEST_CONNECT_WS_ENDPOINT
-{{/if}}
-{{#if has.testmuAiWeb}}
-      - CLOUD_BROWSER
-      - LT_USERNAME
-      - LT_ACCESS_KEY
-      - TESTMU_BROWSER
-      - TESTMU_PLATFORM
-      - TESTMU_TUNNEL
-{{/if}}
-{{#if has.authClient}}
-      - AUTH_PROVIDER
-      - AUTH_ISSUER
-      - AUTH_TOKEN_URL
-      - AUTH_CLIENT_ID
-      - AUTH_CLIENT_SECRET
-      - AUTH_SCOPE
-      - AUTH_AUDIENCE
-      - AUTH_USERNAME
-      - AUTH_PASSWORD
-{{/if}}
-{{#if has.hashicorpVault}}
-      - VAULT_ADDR
-      - VAULT_TOKEN
-      - VAULT_MOUNT
-      - VAULT_NAMESPACE
-{{/if}}
-{{#if has.awsSecretsManager}}
-      - AWS_REGION
-      - AWS_SECRETS_ENDPOINT
-      - AWS_SECRET_ID
-      # The AWS credential chain: keys, a session token, or a profile of a mounted ~/.aws.
-      - AWS_ACCESS_KEY_ID
-      - AWS_SECRET_ACCESS_KEY
-      - AWS_SESSION_TOKEN
-      - AWS_PROFILE
-{{/if}}
+      - ENV=${ENV:-{{defaultEnv}}{{!}}}
+{{#unless browsers.edge}}
+      # The image has Playwright's own browsers only: a PW_CHANNEL of .env.<ENV> (e.g. msedge) is cleared.
+      - PW_CHANNEL=
+{{/unless}}
 {{#if has.postgresql}}
 
   # PostgreSQL: {{#if has.podman}}podman{{else}}docker{{/if}} compose --profile db up -d; DB_URL=postgresql://aqa:aqa-local-only@localhost:5432/aqa from the host,
@@ -84,7 +44,7 @@ services:
       - POSTGRES_PASSWORD=aqa-local-only
       - POSTGRES_DB=aqa
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
 {{/if}}
 {{#if has.mysql}}
 
@@ -99,7 +59,7 @@ services:
       - MYSQL_PASSWORD=aqa-local-only
       - MYSQL_DATABASE=aqa
     ports:
-      - '3306:3306'
+      - '127.0.0.1:3306:3306'
 {{/if}}
 {{#if has.mariadb}}
 
@@ -113,7 +73,7 @@ services:
       - MARIADB_PASSWORD=aqa-local-only
       - MARIADB_DATABASE=aqa
     ports:
-      - '{{#if has.mysql}}3307{{else}}3306{{/if}}:3306'
+      - '127.0.0.1:{{#if has.mysql}}3307{{else}}3306{{/if}}:3306'
 {{/if}}
 {{#if has.mssql}}
 
@@ -126,7 +86,7 @@ services:
       - ACCEPT_EULA=Y
       - MSSQL_SA_PASSWORD=Aqa-local-only-1
     ports:
-      - '1433:1433'
+      - '127.0.0.1:1433:1433'
 {{/if}}
 {{#if has.oracle}}
 
@@ -140,7 +100,7 @@ services:
       - APP_USER=aqa
       - APP_USER_PASSWORD=aqa-local-only
     ports:
-      - '1521:1521'
+      - '127.0.0.1:1521:1521'
 {{/if}}
 {{#if has.mongodb}}
 
@@ -149,7 +109,7 @@ services:
     image: mongo:8.0
     profiles: [db]
     ports:
-      - '27017:27017'
+      - '127.0.0.1:27017:27017'
 {{/if}}
 {{#if (or has.ioredis has.nodeRedis)}}
 
@@ -158,7 +118,7 @@ services:
     image: redis:7-alpine
     profiles: [db]
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
 {{/if}}
 {{#if has.kafka}}
 
@@ -179,7 +139,7 @@ services:
       - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
       - CLUSTER_ID=4L6g3nShT-eMCtK--X86sw
     ports:
-      - '9092:9092'
+      - '127.0.0.1:9092:9092'
 {{/if}}
 {{#if has.rabbitmq}}
 
@@ -189,8 +149,8 @@ services:
     image: rabbitmq:4.4.1-management-alpine
     profiles: [rabbitmq]
     ports:
-      - '5672:5672'
-      - '15672:15672'
+      - '127.0.0.1:5672:5672'
+      - '127.0.0.1:15672:15672'
 {{/if}}
 {{#if has.playwrightServer}}
 
@@ -205,13 +165,14 @@ services:
     working_dir: /home/pwuser
     command: ['/bin/sh', '-c', 'npx -y playwright@{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}} run-server --port 3000 --host 0.0.0.0']
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
 {{/if}}
 {{#if has.keycloak}}
 
   # Keycloak with the local test realm (infra/keycloak/aqa-realm.json): --profile auth; AUTH_ISSUER is
   # http://localhost:8180/realms/aqa from the host, http://keycloak:8080/realms/aqa from the tests service (the issuer of
-  # the tokens follows the address used). The admin login below is for this local container only.
+  # the tokens follows the address used; not localhost, so with AUTH_ALLOW_HTTP=true). The admin login below is for this
+  # local container only.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     profiles: [auth]
@@ -220,7 +181,7 @@ services:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin-local-only
     ports:
-      - '8180:8080'
+      - '127.0.0.1:8180:8080'
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
 {{/if}}
@@ -237,7 +198,7 @@ services:
       - VAULT_DEV_ROOT_TOKEN_ID=aqa-local-only-root-token
       - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
     ports:
-      - '8200:8200'
+      - '127.0.0.1:8200:8200'
 {{/if}}
 {{#if has.awsSecretsManager}}
 
@@ -251,5 +212,5 @@ services:
     environment:
       - SERVICES=secretsmanager
     ports:
-      - '4566:4566'
+      - '127.0.0.1:4566:4566'
 {{/if}}

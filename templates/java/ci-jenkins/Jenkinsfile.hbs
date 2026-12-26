@@ -1,7 +1,7 @@
 {{#cmd}}
-// Jenkins declarative pipeline for {{project.name}} (Linux agents; the Maven Wrapper downloads Maven).
+// Jenkins declarative pipeline for {{commentText project.name}} (Linux agents; the Maven Wrapper downloads Maven).
 // - every build of a branch or pull request (Multibranch Pipeline): the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): regression suite
+// - nightly around 02:00 on the main branch (timer trigger): regression suite
 // - "Build with Parameters": chosen suite against the chosen environment
 {{#if has.gitleaks}}
 // - every build except the nightly one first runs the secret scan (gitleaks)
@@ -33,7 +33,9 @@ pipeline {
   }
 
   triggers {
-    cron('H 2 * * *')
+    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer (it registers
+    // the timer of main after the first build of main). A single-branch Pipeline job has no BRANCH_NAME and builds nightly.
+    cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')
   }
 
   parameters {
@@ -49,7 +51,8 @@ pipeline {
 {{/if}}
       // Reads the git history of the checkout (all of it unless the job clones shallow) with gitleaks: the pinned release
       // binary, checksum checked; .gitleaks.toml holds the rules. Skipped on the nightly run; a finding stops the build
-      // before the tests. The agent needs curl, tar and sha256sum.
+      // before the tests. The agent needs curl, tar and sha256sum. A hung scan stops after 10 minutes (the timeout is
+      // inside the steps: a stage timeout would also count the wait for a free agent).
       when {
 {{#if has.browserMatrix}}
         beforeAgent true
@@ -57,15 +60,17 @@ pipeline {
         not { triggeredBy 'TimerTrigger' }
       }
       steps {
-        sh '''
-          set -eu
-          dir="$(mktemp -d)"
-          trap 'rm -rf "$dir"' EXIT
-          curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
-          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
-          "$dir/gitleaks" git --redact --verbose --no-banner .
-        '''
+        timeout(time: 10, unit: 'MINUTES') {
+          sh '''
+            set -eu
+            dir="$(mktemp -d)"
+            trap 'rm -rf "$dir"' EXIT
+            curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+            echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+            tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+            "$dir/gitleaks" git --redact --verbose --no-banner .
+          '''
+        }
       }
 {{#if has.browserMatrix}}
       post {
@@ -96,7 +101,10 @@ pipeline {
                 env.SUITE = nightly ? 'regression' : (params.SUITE ?: 'smoke')
               }
               sh 'chmod +x mvnw'
-              sh './mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+{{#if has.qase}}
+              // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{/if}}
+              sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
             }
             post {
               always {
@@ -122,7 +130,10 @@ pipeline {
           env.TEST_ENV = params.ENV ?: '{{defaultEnv}}'
         }
         sh 'chmod +x mvnw'
-        sh './mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+{{#if has.qase}}
+        // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{/if}}
+        sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
       }
     }
 {{/if}}
@@ -161,14 +172,16 @@ pipeline {
       agent any
 {{/if}}
       // Runs when the SONAR_CREDENTIALS_ID environment variable (Manage Jenkins > System > Global properties) names a
-      // "Secret text" credential with the Sonar token; skipped on the nightly run. SONAR_HOST_URL selects a SonarQube
-      // Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional.
+      // "Secret text" credential with the Sonar token; skipped on the nightly run and on pull request builds (the code of
+      // a pull request, possibly from a fork, never gets the token). SONAR_HOST_URL selects a SonarQube Server (none:
+      // SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional.
       when {
 {{#if has.browserMatrix}}
         beforeAgent true
 {{/if}}
         allOf {
           not { triggeredBy 'TimerTrigger' }
+          not { changeRequest() }
           expression { env.SONAR_CREDENTIALS_ID }
         }
       }
@@ -218,11 +231,12 @@ pipeline {
         sh 'chmod +x mvnw'
 {{/if}}
         script {
-          // Each check runs even when an earlier one failed; the stage fails if any did.
+          // Each check runs even when an earlier one failed; the stage fails if any did.{{#if has.qase}} Every sh step is its own
+          // shell, so each one switches Qase off for a pull request again.{{/if}}
           def runChecks = {
 {{#each nonfunctionalRuns}}
             catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-              sh './mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
+              sh '{{#if @root.has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
             }
 {{/each}}
           }

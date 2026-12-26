@@ -1,11 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { run } from '../src/main.ts';
 import { MAX_GIT_CANDIDATES } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
+import { hasCommit, isolatedRepository } from './history.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const UV_SINGLE = 'py-defaults-single';
@@ -120,8 +120,11 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect([0, 3], result.err).toContain(result.code);
     const report = read(dir, 'UPGRADE.md');
     expect(report).toContain('- 2026.12.10 (');
-    // 2026.12.12 (design patterns parity) changed the output of Playwright browser tests and of the ADRs (a default since 2026.12.13) too.
-    expect(report).toMatch(/Your options changed in these releases:\n\n- Playwright browser tests \(playwright-web\)\n- Architecture decision records \(ADRs\) \(adr\)\n- SNMP \(pysnmp\) \(snmp\)\n/);
+    // 2026.12.12 (design patterns parity) changed the output of Playwright browser tests and of the ADRs (a default since 2026.12.13) too;
+    // 2026.12.16 (CI backlog) changed the output of GitHub and GitHub Actions.
+    expect(report).toMatch(
+      /Your options changed in these releases:\n\n- Playwright browser tests \(playwright-web\)\n- GitHub \(github\)\n- GitHub Actions \(github-actions\)\n- Architecture decision records \(ADRs\) \(adr\)\n- SNMP \(pysnmp\) \(snmp\)\n/,
+    );
   });
 
   it('uv: a new Python version updates .python-version and pyproject.toml', async () => {
@@ -132,6 +135,16 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
     expect(read(dir, '.python-version').trim()).toBe('3.13');
     expect(read(dir, 'pyproject.toml')).toContain('>=3.13');
     expect(read(dir, 'UPGRADE.md')).toContain('run `uv lock`');
+  });
+
+  it('uv: the lockfile note says "changed" only in the run that wrote the conflict markers (plan z2b)', async () => {
+    const dir = project(UV_SINGLE);
+    write(dir, 'pyproject.toml', read(dir, 'pyproject.toml').replace(/^requires-python = .*$/m, 'requires-python = ">=3.14,<3.15" # ours'));
+    for (const [args, what] of [[['--add', 'python-313'], 'changed'], [[], 'has unresolved conflicts']] as const) {
+      expect((await upgrade([dir, ...args])).code).toBe(3);
+      const note = read(dir, 'UPGRADE.md').split('\n').find((line) => line.startsWith('- Lockfile:'));
+      expect(note).toContain(`\`pyproject.toml\` ${what}: resolve the conflicts in \`pyproject.toml\` first, then run \`uv lock\``);
+    }
   });
 
   it('Poetry multi-module: module edits merge, path dependencies stay, poetry.lock is left alone', async () => {
@@ -246,33 +259,14 @@ describe('fb upgrade of a Python project (same catalog version)', { timeout: 120
 describe('fb upgrade of a Python project with BASE rebuilt from git history', () => {
   // cb73d89: main's first commit with a Python catalog version (2026.12.8) that this branch's generator moved past.
   const OLD = 'cb73d89';
-  const hasHistory = (() => {
-    try {
-      execFileSync('git', ['cat-file', '-e', `${OLD}^{commit}`], { cwd: REPO, stdio: 'pipe' });
-      return true;
-    } catch {
-      return false;
-    }
-  })();
+  const hasHistory = hasCommit(REPO, OLD);
 
-  // Old commits are rebuilt in `<repoRoot>/.fb-upgrade`, which upgrade-command.test.ts checks is gone after its own
-  // rebuild. Files run in parallel, so this test rebuilds in an empty git repository of its own that borrows this
-  // repository's objects (alternates) and node_modules (a link): nothing here creates `<this repository>/.fb-upgrade`
-  // (integration QA QI-1).
   let isolated: string;
+  let unlink: (() => void) | undefined;
   beforeAll(() => {
-    if (!hasHistory) return;
-    isolated = join(tmp, 'repo');
-    execFileSync('git', ['init', '-q', isolated], { stdio: 'pipe' });
-    const objects = resolve(REPO, execFileSync('git', ['rev-parse', '--git-path', 'objects'], { cwd: REPO, encoding: 'utf8' }).trim());
-    writeFileSync(join(isolated, '.git', 'objects', 'info', 'alternates'), `${objects}\n`);
-    symlinkSync(join(REPO, 'node_modules'), join(isolated, 'node_modules'), 'junction');
+    if (hasHistory) ({ dir: isolated, unlink } = isolatedRepository(REPO, join(tmp, 'repo')));
   });
-  afterAll(() => {
-    // The link goes first, so removing the temporary folder can never reach this repository's node_modules.
-    const link = isolated === undefined ? undefined : join(isolated, 'node_modules');
-    if (link !== undefined && existsSync(link) && lstatSync(link).isSymbolicLink()) unlinkSync(link);
-  });
+  afterAll(() => unlink?.());
 
   it.skipIf(!hasHistory)('merges with the commit given by --base-ref and keeps the user edits', { timeout: 300_000 }, async () => {
     const { generateAtCommit } = await import('../src/upgrade/git-source.ts');

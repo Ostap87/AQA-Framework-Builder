@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CS_STEP_TITLES, navButton, openApp, PY_STEP_TITLES, STEP_TITLES, stepHeading, TS_STEP_TITLES } from './helpers.ts';
+import { CS_STEP_TITLES, navButton, openApp, PY_STEP_TITLES, STALE_CATALOG_CLOCK, STEP_TITLES, stepHeading, switchTo, TS_STEP_TITLES } from './helpers.ts';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -79,7 +79,7 @@ test('the starters (uk) and an open option comparison have no axe violations', a
 });
 
 test('freshness badges and the stale catalog note have no axe violations', async ({ page }) => {
-  await page.clock.setFixedTime(new Date(Date.now() + 365 * 86_400_000));
+  await page.clock.setFixedTime(STALE_CATALOG_CLOCK);
   await openApp(page);
   await expect(page.getByRole('img', { name: /^Check freshness/ }).first()).toBeVisible();
   expect(await violations(page)).toEqual([]);
@@ -90,8 +90,9 @@ test('freshness badges and the stale catalog note have no axe violations', async
 
 test('learning mode (en and uk): the step explanation and the open option details have no axe violations', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Learning mode' }).click();
+  await expect(page.getByRole('button', { name: 'Learning mode' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.step-learn')).toBeVisible();
+  await page.locator('details.card-details summary').first().click();
   await expect(page.locator('details.card-details').first()).toHaveAttribute('open', '');
   expect(await violations(page)).toEqual([]);
   await page.getByRole('button', { name: /Українська/ }).click();
@@ -100,10 +101,22 @@ test('learning mode (en and uk): the step explanation and the open option detail
   expect(await violations(page)).toEqual([]);
 });
 
+test('the tutorial on the first screen and every step status (en and uk) have no axe violations', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('region', { name: 'Tutorial', exact: true }).getByText('Tutorial in English', { exact: true }).click();
+  await navButton(page, 'Mobile').click();
+  await navButton(page, STEP_TITLES[0]!).click();
+  for (const status of ['current', 'skipped', 'notVisited']) await expect(page.locator(`.step-link.status-${status}`).first()).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: /Українська/ }).click();
+  await expect(page.getByRole('region', { name: 'Навчальний посібник', exact: true })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
 test('the language picker and the switch confirmation (en and uk) have no axe violations', async ({ page }) => {
   await openApp(page);
   const picker = page.getByRole('group', { name: 'Programming language' });
-  await expect(picker.getByRole('radio')).toHaveCount(4);
+  await expect(picker.getByRole('button')).toHaveCount(4);
   expect(await violations(page)).toEqual([]);
   // A changed selection makes the switch ask first: the inline alert dialog is checked too.
   await navButton(page, 'API client').click();
@@ -120,7 +133,7 @@ test('the language picker and the switch confirmation (en and uk) have no axe vi
 for (const [index, title] of [...TS_STEP_TITLES, 'Project'].entries()) {
   test(`TypeScript step ${index + 1} "${title}" (en) has no axe violations`, async ({ page }) => {
     await openApp(page);
-    await page.getByRole('group', { name: 'Programming language' }).getByText('TypeScript', { exact: true }).click();
+    await switchTo(page, 'TypeScript');
     await navButton(page, title).click();
     await expect(stepHeading(page)).toHaveText(title);
     if (title === 'Project') await expect(page.locator('.file-tree')).toBeVisible();
@@ -131,7 +144,7 @@ for (const [index, title] of [...TS_STEP_TITLES, 'Project'].entries()) {
 for (const [index, title] of [...PY_STEP_TITLES, 'Project'].entries()) {
   test(`Python step ${index + 1} "${title}" (en) has no axe violations`, async ({ page }) => {
     await openApp(page);
-    await page.getByRole('group', { name: 'Programming language' }).getByText('Python', { exact: true }).click();
+    await switchTo(page, 'Python');
     await navButton(page, title).click();
     await expect(stepHeading(page)).toHaveText(title);
     if (title === 'Project') await expect(page.locator('.file-tree')).toBeVisible();
@@ -142,7 +155,7 @@ for (const [index, title] of [...PY_STEP_TITLES, 'Project'].entries()) {
 for (const [index, title] of [...CS_STEP_TITLES, 'Project'].entries()) {
   test(`C# step ${index + 1} "${title}" (en) has no axe violations`, async ({ page }) => {
     await openApp(page);
-    await page.getByRole('group', { name: 'Programming language' }).getByText('C#', { exact: true }).click();
+    await switchTo(page, 'C#');
     await navButton(page, title).click();
     await expect(stepHeading(page)).toHaveText(title);
     if (title === 'Project') await expect(page.locator('.file-tree')).toBeVisible();

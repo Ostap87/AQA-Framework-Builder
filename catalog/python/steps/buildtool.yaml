@@ -19,11 +19,28 @@ learn:
     (poetry.lock) і pip (без lock-файла). Тести, налаштування в pyproject.toml і звіти з кожним із них однакові.
 select: single
 required: false
-defaults:
-  - id: uv
-    title:
-      en: uv
-      uk: uv
-    summary:
-      en: Without Poetry or pip the project uses uv, which also installs Python (uv.lock, uv sync, uv run).
-      uk: Без Poetry чи pip проєкт використовує uv, який також встановлює Python (uv.lock, uv sync, uv run).
+# Plan y4b (R-U110): shown as the first card, checked while no option is chosen; checked against the generator by
+# packages/generator/test/generate-implicit-default.test.ts.
+implicitDefault:
+  title:
+    en: uv
+    uk: uv
+  summary:
+    en: >-
+      The project uses uv, installed once per machine. uv sync installs Python when the machine does not have it, puts
+      the packages into .venv and pins the whole dependency tree in uv.lock; uv run starts the tests and tools.
+    uk: >-
+      Проєкт використовує uv, який встановлюють один раз на машині. uv sync встановлює Python, якщо його немає на
+      машині, додає пакети в .venv і фіксує все дерево залежностей в uv.lock; uv run запускає тести й інструменти.
+  details:
+    en: >-
+      Why chosen: one tool installs Python, creates the virtual environment and pins every package, also the
+      dependencies of dependencies, so every machine gets the same tree. When not: nothing beyond Python itself may be
+      installed on the machines (pip), or the team already works with Poetry. MIT or Apache-2.0, free.
+    uk: >-
+      Чому обирають: один інструмент встановлює Python, створює віртуальне середовище й фіксує кожен пакет, зокрема
+      залежності залежностей, тож усі машини отримують однакове дерево. Коли не підходить: на машинах не можна
+      встановлювати нічого, крім самого Python (pip), або команда вже працює з Poetry. MIT або Apache-2.0, безкоштовно.
+  license:
+    spdx: MIT OR Apache-2.0
+  docsUrl: https://docs.astral.sh/uv/

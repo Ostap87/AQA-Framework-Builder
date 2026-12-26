@@ -1,0 +1,47 @@
+id: shouldly
+step: assertions
+name: Shouldly
+summary:
+  en: >-
+    Shouldly 4.3.0: assertions as extension methods (user.Username.ShouldBe("alice")) whose failure message names
+    the checked expression from the source code.
+  uk: >-
+    Shouldly 4.3.0: твердження як методи розширення (user.Username.ShouldBe("alice")), повідомлення про падіння яких
+    називає перевірений вираз із вихідного коду.
+details:
+  en: >-
+    Why chosen: a mature assertion library under the BSD-3-Clause licence with a short API (ShouldBe, ShouldContain,
+    Should.Throw) and readable failures; a free alternative to the paid FluentAssertions 8. The last release is from
+    January 2025, so the project is stable rather than active. What is generated: a global using of Shouldly and an
+    example class Tests/Assertions/ShouldlyExamplesTests.cs (several fields at once, a collection, an exception); the
+    other tests keep their assertions. It can be selected together with AwesomeAssertions. When not: one assertion
+    style for the whole project is enough (AwesomeAssertions or NUnit's Assert.That).
+  uk: >-
+    Чому обирають: зріла бібліотека тверджень під ліцензією BSD-3-Clause з коротким API (ShouldBe, ShouldContain,
+    Should.Throw) і зрозумілими падіннями; безкоштовна альтернатива платному FluentAssertions 8. Останній реліз — січень
+    2025 року, тож проєкт радше стабільний, ніж активний. Що генерується: глобальний using Shouldly і приклад
+    Tests/Assertions/ShouldlyExamplesTests.cs (кілька полів одразу, колекція, виняток); решта тестів лишає свої
+    твердження. Можна обрати разом з AwesomeAssertions. Коли не підходить: вистачає одного стилю тверджень на весь
+    проєкт (AwesomeAssertions або Assert.That з NUnit).
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.3.0
+    artifacts: []
+    nuget:
+      - id: Shouldly
+        version: 4.3.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Shouldly/4.3.0
+  - https://github.com/shouldly/shouldly
+docsUrl: https://docs.shouldly.org/
+githubRepo: shouldly/shouldly

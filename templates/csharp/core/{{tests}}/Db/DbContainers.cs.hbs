@@ -1,0 +1,255 @@
+{{#if has.testcontainers}}
+using System.Security.Cryptography;
+using DotNet.Testcontainers.Containers;
+{{#if has.testcontainersMariadb}}
+using Testcontainers.MariaDb;
+{{/if}}
+{{#if has.testcontainersMongodb}}
+using Testcontainers.MongoDb;
+{{/if}}
+{{#if has.testcontainersMssql}}
+using Testcontainers.MsSql;
+{{/if}}
+{{#if has.testcontainersMysql}}
+using Testcontainers.MySql;
+{{/if}}
+{{#if has.testcontainersOracle}}
+using Testcontainers.Oracle;
+{{/if}}
+{{#if has.testcontainersPostgresql}}
+using Testcontainers.PostgreSql;
+{{/if}}
+{{#if has.testcontainersRedis}}
+using Testcontainers.Redis;
+{{/if}}
+using {{cs.name}}.Infra;
+
+namespace {{cs.name}}.Db;
+
+/// <summary>
+/// Throwaway database servers in Docker (Testcontainers) for the tests of the Docker category: each container starts on
+/// first use, once per test run, and <see cref="DisposeAllAsync"/> removes them all at the end of the run.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The containers publish their ports on the loopback address (127.0.0.1) only, and every server{{#if has.testcontainersRedis}} but
+/// Redis{{/if}} gets a random password of its own each run: nothing else on the network reaches them. With a remote Docker
+/// host (DOCKER_HOST on another machine) the loopback of that host is out of reach: set
+/// <c>TESTCONTAINERS_BIND_ADDRESS</c> to an address of the Docker host the tests reach (0.0.0.0 publishes the ports on
+/// every interface of the Docker host, the databases open to its whole network).
+/// </para>
+/// <para>
+/// While the tests run, the Testcontainers resource reaper (Ryuk) listens on every interface of the Docker host without
+/// authentication and can remove Docker resources: on an untrusted network, firewall the Docker host or use a private
+/// Docker host.
+/// </para>
+/// <para>
+/// A container gets <c>TESTCONTAINERS_START_TIMEOUT_MINUTES</c> (10 by default) to pull its image and start; past it the
+/// start fails with a <see cref="TimeoutException"/> instead of hanging the run. Removing a container gets a minute:
+/// Ryuk removes what is left when the run ends.
+/// </para>
+/// <para>
+/// The images are pinned by the digest of their tag (image@sha256:...), so every run uses the same build. A newer build
+/// of the tag: <c>docker buildx imagetools inspect &lt;tag&gt;</c> prints its digest (Dependabot does not update them).
+/// </para>
+{{#if has.testcontainersMssql}}
+/// <para>
+/// MsSqlBuilder sets ACCEPT_EULA=Y: it accepts the SQL Server Developer Edition license (development and tests only)
+/// for you.
+/// </para>
+{{/if}}
+/// </remarks>
+public static class DbContainers
+{
+    /// <summary>The environment variable with the minutes a container gets to start (10 by default).</summary>
+    public const string StartTimeoutVariable = "TESTCONTAINERS_START_TIMEOUT_MINUTES";
+
+    private static readonly TimeSpan DefaultStartTimeout = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromMinutes(1);
+    private static readonly Lock Gate = new();
+    private static readonly List<IContainer> Started = [];
+{{#if has.testcontainersPostgresql}}
+    private static readonly Lazy<Task<PostgreSqlContainer>> PostgreSqlServer = new(() => StartAsync(() =>
+        new PostgreSqlBuilder("{{{cs.db.imageRef.postgresql}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+            .Build()));
+{{/if}}
+{{#if has.testcontainersMysql}}
+    private static readonly Lazy<Task<MySqlContainer>> MySqlServer = new(() => StartAsync(() =>
+        new MySqlBuilder("{{{cs.db.imageRef.mysql}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+            .Build()));
+{{/if}}
+{{#if has.testcontainersMariadb}}
+    private static readonly Lazy<Task<MariaDbContainer>> MariaDbServer = new(() => StartAsync(() =>
+        new MariaDbBuilder("{{{cs.db.imageRef.mariadb}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+            .Build()));
+{{/if}}
+{{#if has.testcontainersMssql}}
+    private static readonly Lazy<Task<MsSqlContainer>> MsSqlServer = new(() => StartAsync(() =>
+        new MsSqlBuilder("{{{cs.db.imageRef.mssql}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+            .Build()));
+{{/if}}
+{{#if has.testcontainersOracle}}
+    private static readonly Lazy<Task<OracleContainer>> OracleServer = new(() => StartAsync(() =>
+        new OracleBuilder("{{{cs.db.imageRef.oracle}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+            .Build()));
+{{/if}}
+{{#if has.testcontainersMongodb}}
+    private static readonly Lazy<Task<MongoDbContainer>> MongoDbServer = new(() => StartAsync(() =>
+        new MongoDbBuilder("{{{cs.db.imageRef.mongodb}}}")
+            .WithPassword(NewPassword())
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+            .Build()));
+{{/if}}
+{{#if has.testcontainersRedis}}
+    private static readonly Lazy<Task<RedisContainer>> RedisServer = new(() => StartAsync(() =>
+        new RedisBuilder("{{{cs.db.imageRef.redis}}}")
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+            .Build()));
+{{/if}}
+
+    /// <summary>
+    /// The connection string of the container of <paramref name="provider"/>, started on first use. The tests share the
+    /// start: <paramref name="cancellationToken"/> stops this caller's wait, not the start the other tests wait for.
+    /// </summary>
+    public static async Task<string> ConnectionStringAsync(string provider, CancellationToken cancellationToken = default)
+    {
+        return provider switch
+        {
+{{#if has.testcontainersPostgresql}}
+            "postgresql" => (await PostgreSqlServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersMysql}}
+            "mysql" => (await MySqlServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersMariadb}}
+            "mariadb" => (await MariaDbServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersMssql}}
+            "mssql" => (await MsSqlServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersOracle}}
+            "oracle" => (await OracleServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersMongodb}}
+            "mongodb" => (await MongoDbServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
+{{/if}}
+{{#if has.testcontainersRedis}}
+            "redis" => (await RedisServer.Value.WaitAsync(cancellationToken)).GetConnectionString(),
+{{/if}}
+            _ => throw new ArgumentException($"No container for the database provider \"{provider}\".", nameof(provider)),
+        };
+    }
+
+    /// <summary>The container of <paramref name="provider"/>, started on first use (as <see cref="ConnectionStringAsync"/>).</summary>
+    public static async Task<IContainer> ContainerAsync(string provider, CancellationToken cancellationToken = default)
+    {
+        return provider switch
+        {
+{{#if has.testcontainersPostgresql}}
+            "postgresql" => await PostgreSqlServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersMysql}}
+            "mysql" => await MySqlServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersMariadb}}
+            "mariadb" => await MariaDbServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersMssql}}
+            "mssql" => await MsSqlServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersOracle}}
+            "oracle" => await OracleServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersMongodb}}
+            "mongodb" => await MongoDbServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+{{#if has.testcontainersRedis}}
+            "redis" => await RedisServer.Value.WaitAsync(cancellationToken),
+{{/if}}
+            _ => throw new ArgumentException($"No container for the database provider \"{provider}\".", nameof(provider)),
+        };
+    }
+
+    /// <summary>
+    /// Stops and removes the containers this run started: every one of them, even when another fails to stop or takes
+    /// longer than a minute (the failures are thrown together afterwards).
+    /// </summary>
+    public static async Task DisposeAllAsync()
+    {
+        IContainer[] containers;
+        lock (Gate)
+        {
+            containers = [.. Started];
+            Started.Clear();
+        }
+        var errors = new List<Exception>();
+        foreach (var container in containers)
+        {
+            try
+            {
+                await container.DisposeAsync().AsTask().WaitAsync(StopTimeout);
+            }
+            catch (Exception error)
+            {
+                errors.Add(error);
+            }
+        }
+        if (errors.Count > 0)
+        {
+            throw new AggregateException("Some containers did not stop.", errors);
+        }
+    }
+
+    private static async Task<T> StartAsync<T>(Func<T> build)
+        where T : IContainer
+    {
+        var timeout = StartTimeout();
+        var container = build();
+        lock (Gate)
+        {
+            Started.Add(container);
+        }
+        DockerRuntime.EnsureReachable(container.Hostname);
+        using var deadline = new CancellationTokenSource(timeout);
+        try
+        {
+            await container.StartAsync(deadline.Token);
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                $"The container of {container.Image.FullName} did not start in {timeout.TotalMinutes} min ({StartTimeoutVariable}).");
+        }
+        DockerRuntime.EnsureReachable(container.Hostname);
+        return container;
+    }
+
+    private static TimeSpan StartTimeout()
+    {
+        var value = EnvironmentVariables.Get(StartTimeoutVariable);
+        if (value is null)
+        {
+            return DefaultStartTimeout;
+        }
+        if (!int.TryParse(value, out var minutes) || minutes <= 0)
+        {
+            throw new InvalidOperationException($"{StartTimeoutVariable} is not a positive number of minutes: \"{value}\".");
+        }
+        return TimeSpan.FromMinutes(minutes);
+    }
+
+    // 27 letters and digits: SQL Server's complexity rules (upper and lower case letters, digits) and Oracle's 30
+    // character limit both hold.
+    private static string NewPassword() => "Tc0" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
+}
+{{/if}}

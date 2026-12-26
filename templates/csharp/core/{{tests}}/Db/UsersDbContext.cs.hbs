@@ -1,0 +1,29 @@
+{{#if (and has.efCore cs.db.sql project.includeExamples)}}
+using Microsoft.EntityFrameworkCore;
+
+namespace {{cs.name}}.Db;
+
+/// <summary>The Entity Framework Core model of the users table (the schema itself comes from {{#if has.dbup}}the DbUp scripts{{else if has.fluentmigrator}}the FluentMigrator migrations{{else}}UsersSchema{{/if}}).</summary>
+public sealed class UsersDbContext(DbContextOptions<UsersDbContext> options) : DbContext(options)
+{
+    public DbSet<UserRow> Users => Set<UserRow>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+{{#if has.oracle}}
+        // Oracle keeps unquoted names in upper case and EF Core quotes the names it writes, so they follow on Oracle.
+        Func<string, string> name = Database.ProviderName == "Oracle.EntityFrameworkCore"
+            ? text => text.ToUpperInvariant()
+            : text => text;
+{{/if}}
+        modelBuilder.Entity<UserRow>(user =>
+        {
+            user.ToTable({{#if has.oracle}}name("users"){{else}}"users"{{/if}});
+            user.HasKey(row => row.Id);
+            user.Property(row => row.Id).HasColumnName({{#if has.oracle}}name("id"){{else}}"id"{{/if}}).ValueGeneratedNever();
+            user.Property(row => row.Username).HasColumnName({{#if has.oracle}}name("username"){{else}}"username"{{/if}}).HasMaxLength(50);
+            user.Property(row => row.DisplayName).HasColumnName({{#if has.oracle}}name("display_name"){{else}}"display_name"{{/if}}).HasMaxLength(100);
+        });
+    }
+}
+{{/if}}

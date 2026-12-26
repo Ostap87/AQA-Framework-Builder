@@ -4,6 +4,860 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.8
+    date: 2026-12-26
+    source: plan 10d
+    summary:
+      en: "Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis (Valkey), migrations with DbUp or FluentMigrator, and throwaway servers with Testcontainers, for every runner and both layouts (plan 10d)."
+      uk: "Бази даних: ADO.NET, Dapper і Entity Framework Core на SQLite, PostgreSQL, MySQL, MariaDB, SQL Server і Oracle, MongoDB, Redis (Valkey), міграції з DbUp або FluentMigrator і тимчасові сервери в Testcontainers — для кожного раннера й обох розкладок (план 10d)."
+    notes:
+      - en: "The tests that start a database container carry the Docker category, like the other Docker tests: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. The containers publish their ports on 127.0.0.1; TESTCONTAINERS_BIND_ADDRESS changes the address."
+        uk: "Тести, що запускають контейнер бази даних, мають категорію Docker, як і решта Docker-тестів: dotnet test їх пропускає, dotnet test --filter Category=Docker (для MSTest — TestCategory=Docker) їх запускає. Контейнери відкривають порти на 127.0.0.1; адресу змінює TESTCONTAINERS_BIND_ADDRESS."
+      - en: "SQL Server, Oracle and the MongoDB server image come under vendor terms or licences that are not OSI-approved; the option texts name them. Entity Framework Core cannot be chosen with MySQL or MariaDB: no provider with an allowed licence supports EF Core 10 yet."
+        uk: "SQL Server, Oracle та образ сервера MongoDB мають умови виробника або ліцензії, не схвалені OSI; їх названо в текстах опцій. Entity Framework Core не можна обрати разом із MySQL чи MariaDB: провайдера з дозволеною ліцензією для EF Core 10 ще немає."
+      - en: "The type names of the database code are reserved only in a project with a database option: there an artifact id such as database or migration gets the suffix Framework."
+        uk: "Імена типів коду баз даних зарезервовано лише в проєкті з опцією бази даних: там artifact id на зразок database чи migration отримує суфікс Framework."
+      - en: "Existing selections with Docker or cloud tests: AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. Nothing else in the output of existing selections changes."
+        uk: "Наявні вибори з Docker- або хмарними тестами: AGENTS.md і навчальні посібники тепер вказують, що dotnet test не запускає ці категорії, а README з іншою CI, ніж GitHub Actions, — що жоден запуск конвеєра не містить Docker-тестів і як його додати. Решта виводу наявних виборів не змінюється."
+    changes:
+      steps:
+        added: [ db ]
+      options:
+        added:
+          - id: ado-net
+            name: ADO.NET
+            step: db
+            status: active
+            versions: [ .NET ]
+          - id: dapper
+            name: Dapper
+            step: db
+            status: active
+            versions: [ 2.1.100 ]
+          - id: dbup
+            name: DbUp
+            step: db
+            status: active
+            versions: [ 6.1.1 ]
+          - id: dbup-mysql
+            name: DbUp MySQL and MariaDB support
+            step: db
+            status: hidden
+            versions: [ 6.1.0 ]
+          - id: dbup-oracle
+            name: DbUp Oracle Database support
+            step: db
+            status: hidden
+            versions: [ 6.2.0 ]
+          - id: dbup-postgresql
+            name: DbUp PostgreSQL support
+            step: db
+            status: hidden
+            versions: [ 7.0.1 ]
+          - id: dbup-sqlite
+            name: DbUp SQLite support
+            step: db
+            status: hidden
+            versions: [ 6.0.4 ]
+          - id: dbup-sqlserver
+            name: DbUp SQL Server support
+            step: db
+            status: hidden
+            versions: [ 7.2.0 ]
+          - id: ef-core
+            name: Entity Framework Core
+            step: db
+            status: active
+            versions: [ 10.0.16 ]
+          - id: ef-core-oracle
+            name: EF Core Oracle provider
+            step: db
+            status: hidden
+            versions: [ 10.23.26400 ]
+          - id: ef-core-postgresql
+            name: EF Core PostgreSQL provider (Npgsql)
+            step: db
+            status: hidden
+            versions: [ 10.0.4 ]
+          - id: ef-core-sqlite
+            name: EF Core SQLite provider
+            step: db
+            status: hidden
+            versions: [ 10.0.16 ]
+          - id: ef-core-sqlserver
+            name: EF Core SQL Server provider
+            step: db
+            status: hidden
+            versions: [ 10.0.16 ]
+          - id: fluentmigrator
+            name: FluentMigrator
+            step: db
+            status: active
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-mysql
+            name: FluentMigrator MySQL and MariaDB runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-oracle
+            name: FluentMigrator Oracle Database runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-postgresql
+            name: FluentMigrator PostgreSQL runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-sqlite
+            name: FluentMigrator SQLite runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-sqlserver
+            name: FluentMigrator SQL Server runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: mariadb
+            name: MariaDB (MySqlConnector)
+            step: db
+            status: active
+            versions: [ 3.0.0 ]
+          - id: mongodb
+            name: MongoDB (MongoDB.Driver)
+            step: db
+            status: active
+            versions: [ 3.14.2 ]
+          - id: mssql
+            name: SQL Server (Microsoft.Data.SqlClient)
+            step: db
+            status: active
+            versions: [ 8.0.0 ]
+          - id: mysql
+            name: MySQL (MySqlConnector)
+            step: db
+            status: active
+            versions: [ 3.0.0 ]
+          - id: oracle
+            name: Oracle Database (ODP.NET)
+            step: db
+            status: active
+            versions: [ 23.26.401 ]
+          - id: postgresql
+            name: PostgreSQL (Npgsql)
+            step: db
+            status: active
+            versions: [ 11.0.0 ]
+          - id: redis
+            name: Redis (StackExchange.Redis)
+            step: db
+            status: active
+            versions: [ 3.6.0 ]
+          - id: sqlite
+            name: SQLite (Microsoft.Data.Sqlite)
+            step: db
+            status: active
+            versions: [ 10.0.16 ]
+          - id: testcontainers
+            name: Testcontainers
+            step: db
+            status: active
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-redis
+            name: Testcontainers Redis module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+        changed:
+          - id: agents-md
+            name: AGENTS.md (instructions for AI coding agents)
+            output: true
+          - id: tutorial-en
+            name: Tutorial in English
+            output: true
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            output: true
+  - catalogVersion: 2026.12.7
+    date: 2026-12-26
+    source: plan 10f
+    summary:
+      en: Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), hardware clients (Modbus, MQTT, OPC UA, SCPI, serial, SNMP), non-functional checks (axe-core for Playwright and Selenium, visual comparison, k6, ZAP, Toxiproxy, NuGet audit), analyzers, SonarQube, Renovate, Object Mother and Loadable Component, for every runner and both layouts (plan 10f).
+      uk: Утиліти (SDK AWS, Azure і Google Cloud, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), клієнти обладнання (Modbus, MQTT, OPC UA, SCPI, послідовний порт, SNMP), нефункціональні перевірки (axe-core для Playwright і Selenium, візуальне порівняння, k6, ZAP, Toxiproxy, аудит NuGet), аналізатори, SonarQube, Renovate, Object Mother і Loadable Component — для кожного раннера й обох розкладок (план 10f).
+    notes:
+      - en: "The tests that need a server or a tool start it in Docker and carry the Docker category: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them, and in GitHub Actions the docker job does with the variable RUN_DOCKER_TESTS."
+        uk: "Тести, яким потрібен сервер чи інструмент, запускають його в Docker і мають категорію Docker: dotnet test їх пропускає, dotnet test --filter Category=Docker (для MSTest — TestCategory=Docker) їх запускає, а в GitHub Actions — задача docker зі змінною RUN_DOCKER_TESTS."
+      - en: "The type names of the new options are reserved: a project whose artifact id equals one of them, such as users, messenger or load-tests, now gets the suffix Framework in its namespace, solution and folders (UsersFramework). Projects you already generated do not change; choose another id to avoid the suffix in a new one."
+        uk: "Імена типів нових опцій зарезервовано: проєкт, artifact id якого збігається з одним із них, наприклад users, messenger чи load-tests, тепер отримує суфікс Framework у просторі імен, рішенні й теках (UsersFramework). Уже згенеровані проєкти не змінюються; щоб у новому не було суфікса, оберіть інший id."
+      - en: With StyleCop and Roslynator, .editorconfig switches off the rules that disagree with the code style of the generated project; the reasons stand next to them. Renovate cannot be chosen together with Dependabot, which is on by default.
+        uk: Зі StyleCop і Roslynator .editorconfig вимикає правила, які суперечать стилю коду згенерованого проєкту; причини записано поруч. Renovate не можна обрати разом із Dependabot, який увімкнено типово.
+      - en: "README of projects with infrastructure options: the project structure lists the folder Infra/, and the Docker section names the registries of the images that do not come from Docker Hub."
+        uk: "README проєктів з опціями інфраструктури: структура проєкту показує теку Infra/, а розділ про Docker називає реєстри образів, які беруться не з Docker Hub."
+    changes:
+      steps:
+        added: [ hardware, nonfunctional ]
+      options:
+        added:
+          - id: anglesharp
+            name: AngleSharp
+            step: utilities
+            status: active
+            versions: [ 1.11.4 ]
+          - id: aws-sdk
+            name: AWS SDK for .NET (S3)
+            step: utilities
+            status: active
+            versions: [ 4.1.100.2 ]
+          - id: axe-playwright
+            name: axe-core for Playwright
+            step: nonfunctional
+            status: active
+            versions: [ 4.14.0 ]
+          - id: axe-selenium
+            name: axe-core for Selenium
+            step: nonfunctional
+            status: active
+            versions: [ 4.14.0 ]
+          - id: azure-sdk
+            name: Azure SDK for .NET (Blob Storage)
+            step: utilities
+            status: active
+            versions: [ 12.30.2 ]
+          - id: bouncy-castle
+            name: Bouncy Castle
+            step: utilities
+            status: active
+            versions: [ 2.7.0 ]
+          - id: google-cloud
+            name: Google Cloud Storage
+            step: utilities
+            status: active
+            versions: [ 5.1.0 ]
+          - id: jwt
+            name: JSON Web Tokens
+            step: utilities
+            status: active
+            versions: [ 8.26.0 ]
+          - id: k6
+            name: Grafana k6
+            step: nonfunctional
+            status: active
+            versions: [ 2.4.0 ]
+          - id: loadable-component
+            name: Loadable Component
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: mailkit
+            name: MailKit
+            step: utilities
+            status: active
+            versions: [ 5.2.0 ]
+          - id: mailpit
+            name: Mailpit
+            step: utilities
+            status: active
+            versions: [ 1.35.1 ]
+          - id: mapster
+            name: Mapster
+            step: utilities
+            status: active
+            versions: [ 10.0.16 ]
+          - id: minio
+            name: MinIO client
+            step: utilities
+            status: active
+            versions: [ 7.0.0 ]
+          - id: modbus
+            name: NModbus
+            step: hardware
+            status: active
+            versions: [ 3.0.83 ]
+          - id: mqtt
+            name: MQTTnet
+            step: hardware
+            status: active
+            versions: [ 5.2.0.1603 ]
+          - id: net-analyzers
+            name: .NET analyzers (NuGet)
+            step: quality
+            status: active
+            versions: [ 11.0.101 ]
+          - id: nsubstitute
+            name: NSubstitute
+            step: utilities
+            status: active
+            versions: [ 6.2.0 ]
+          - id: nuget-audit
+            name: NuGetAudit
+            step: nonfunctional
+            status: active
+            versions: [ n/a ]
+          - id: object-mother
+            name: Object Mother
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: opcua
+            name: OPC UA .NET Standard
+            step: hardware
+            status: active
+            versions: [ 2.0.4 ]
+          - id: pdfpig
+            name: PdfPig
+            step: utilities
+            status: active
+            versions: [ 0.1.16 ]
+          - id: renovate
+            name: Renovate
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: roslynator
+            name: Roslynator
+            step: quality
+            status: active
+            versions: [ 5.1.0 ]
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            step: hardware
+            status: active
+            versions: [ n/a ]
+          - id: serial
+            name: System.IO.Ports
+            step: hardware
+            status: active
+            versions: [ 11.0.1 ]
+          - id: snmp
+            name: "#SNMP (SharpSnmpLib)"
+            step: hardware
+            status: active
+            versions: [ 12.5.11 ]
+          - id: sonar
+            name: SonarQube (Cloud or Server)
+            step: quality
+            status: active
+            versions: [ 12.2.0 ]
+          - id: ssh-net
+            name: SSH.NET
+            step: utilities
+            status: active
+            versions: [ 2026.0.1 ]
+          - id: stylecop
+            name: StyleCop.Analyzers
+            step: quality
+            status: active
+            versions: [ 1.3.180 ]
+          - id: time-provider-testing
+            name: FakeTimeProvider
+            step: utilities
+            status: active
+            versions: [ 11.1.0 ]
+          - id: toxiproxy
+            name: Toxiproxy
+            step: nonfunctional
+            status: active
+            versions: [ 2.13.0 ]
+          - id: visual-comparator
+            name: Visual comparison (Magick.NET)
+            step: nonfunctional
+            status: active
+            versions: [ 15.1.2 ]
+          - id: zap
+            name: ZAP baseline scan
+            step: nonfunctional
+            status: active
+            versions: [ 2.17.1 ]
+        changed:
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            output: true
+          - id: azure-key-vault
+            name: Azure Key Vault
+            output: true
+          - id: browserstack-web
+            name: BrowserStack Automate
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: okta
+            name: Okta
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: sauce-labs-web
+            name: Sauce Labs
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            output: true
+  - catalogVersion: 2026.12.6
+    date: 2026-12-25
+    source: plan 10e
+    summary:
+      en: Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, snapshots (Snapshooter), Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (plan 10e).
+      uk: Тестові дані з файлів CSV, YAML і Excel, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, знімки (Snapshooter), Allure Report 3, ReportPortal і крок керування тестами (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (план 10e).
+    notes:
+      - en: "Every option works with NUnit; with xUnit v3 and MSTest too, except those without a working stable package: Allure Report 3, Allure TestOps and Qase need NUnit, and snapshots do not work with MSTest. The wizard shows the reason."
+        uk: "Кожна опція працює з NUnit; з xUnit v3 і MSTest — теж, крім тих, для яких немає робочого стабільного пакета: Allure Report 3, Allure TestOps і Qase потребують NUnit, а знімки не працюють з MSTest. Майстер показує причину."
+      - en: "ReportPortal is off until RP_ENABLED=true, and no test management option sends anything without its secrets: the GitHub Actions workflow uses them only on nightly and manual runs, never for a pull request."
+        uk: "ReportPortal вимкнено, доки не задано RP_ENABLED=true, і жодна опція керування тестами нічого не надсилає без своїх секретів: workflow GitHub Actions використовує їх лише для нічних і ручних запусків, ніколи — для pull request."
+      - en: "Existing selections: .gitattributes keeps *.snap files (Snapshooter) with LF line ends instead of *.verified.* files, every CI file runs the tests with --blame-hang-dump-type none, so a hung test leaves its name but no memory dump with secrets in the artifacts, and the decision records list the new alternatives; nothing else in their output changes."
+        uk: "Наявні вибори: .gitattributes зберігає файли *.snap (Snapshooter) з кінцями рядків LF замість *.verified.*, файли всіх CI запускають тести з --blame-hang-dump-type none, тож від завислого тесту в артефактах лишається назва, а не дамп пам'яті із секретами, а записи рішень перелічують нові альтернативи; решта їхнього виводу не змінюється."
+    changes:
+      steps:
+        added: [ tms ]
+      options:
+        added:
+          - id: allure-testops
+            name: Allure TestOps
+            step: tms
+            status: active
+            versions: [ 2.24.4 ]
+          - id: allure3
+            name: Allure Report 3
+            step: reports
+            status: active
+            versions: [ 3.34.1 ]
+          - id: autofixture
+            name: AutoFixture
+            step: data
+            status: active
+            versions: [ 4.18.1 ]
+          - id: azure-test-plans
+            name: Azure Test Plans
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: data-csv
+            name: CSV test data files (CsvHelper)
+            step: data
+            status: active
+            versions: [ 34.1.0 ]
+          - id: data-excel
+            name: Excel test data files (MiniExcel)
+            step: data
+            status: active
+            versions: [ 2.0.1 ]
+          - id: data-yaml
+            name: YAML test data files (YamlDotNet)
+            step: data
+            status: active
+            versions: [ 18.1.2 ]
+          - id: ms-di
+            name: Microsoft.Extensions.DependencyInjection
+            step: config
+            status: active
+            versions: [ 11.0.1 ]
+          - id: nlog
+            name: NLog
+            step: logging
+            status: active
+            versions: [ 6.2.2 ]
+          - id: qase
+            name: Qase (Qase.NUnit.Reporter)
+            step: tms
+            status: active
+            versions: [ 2.5.1 ]
+          - id: reportportal
+            name: ReportPortal
+            step: reports
+            status: active
+            versions: [ 4.9.0, 3.9.0 ]
+          - id: shouldly
+            name: Shouldly
+            step: assertions
+            status: active
+            versions: [ 4.3.0 ]
+          - id: snapshot
+            name: Snapshot testing (Snapshooter)
+            step: assertions
+            status: active
+            versions: [ 1.3.1 ]
+          - id: testrail
+            name: TestRail
+            step: tms
+            status: active
+            versions: [ 1.16.1 ]
+          - id: xray
+            name: Xray
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: zephyr-scale
+            name: Zephyr Scale
+            step: tms
+            status: active
+            versions: [ n/a ]
+        changed:
+          - id: azure-pipelines
+            name: Azure Pipelines
+            output: true
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            output: true
+          - id: circleci
+            name: CircleCI
+            output: true
+          - id: github-actions
+            name: GitHub Actions
+            output: true
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            output: true
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            output: true
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            output: true
+  - catalogVersion: 2026.12.5
+    date: 2026-12-25
+    source: "CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04 (C-4, C-5, C-6, C-9, R-6)"
+    summary:
+      en: "Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`."
+      uk: "Згенеровані CI: завдання gitleaks `secrets` має ліміт часу 10 хвилин у кожній CI-системі, а кожне завдання GitHub Actions тепер має ліміт часу. Нічний запуск Jenkins збирає лише `main`. Завдання тестів GitHub Actions пише в підсумок запуску кількості JUnit і до 30 впалих тестів. GitHub Actions і Azure Pipelines працюють на `ubuntu-24.04` замість `ubuntu-latest`. Файли CODEOWNERS для GitHub, GitLab і Bitbucket охоплюють також кореневі файли CI і `.gitleaks.toml`."
+    notes:
+      - en: "Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions all other jobs get 30 minutes."
+        uk: "Ліміти часу: `secrets` — 10 хвилин (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` навколо gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); у GitHub Actions решта завдань має по 30 хвилин."
+      - en: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly."
+        uk: "Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. Multibranch Pipeline більше не запускає нічний набір на кожній гілці й pull request; таймер `main` він реєструє після першої збірки `main`, а Pipeline from SCM (без BRANCH_NAME) і далі збирає щоночі."
+      - en: 'The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.'
+        uk: "Крок підсумку — скрипт Python раннера (без сторонньої дії), виконується, якщо запуск не скасовано, і ніколи не валить завдання: звіт, який не вдалося прочитати, дає попередження й рядок у підсумку, тека під glob пропускається, а без жодного файлу звіту він пише «No JUnit report found». Назви тестів екрануються для Markdown і HTML."
+      - en: "CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files."
+        uk: "CODEOWNERS перелічує `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` і `/.circleci/` лише для обраного CI. Заголовок GitHub пояснює, що для приватного репозиторію власникам коду потрібен GitHub Pro, Team чи Enterprise; заголовок і текст опції GitLab — що Code Owners є функцією GitLab Premium/Ultimate і на GitLab Free не діє. Azure Repos не має CODEOWNERS: README радить політику гілки з автоматично доданими рецензентами для файлів CI."
+      - en: "Microsoft Edge: the hosted Ubuntu images of GitHub Actions and Azure Pipelines already have it, so the jobs install it with Playwright only when `microsoft-edge-stable` is missing; the other browsers are installed as before. With Edge as the only browser of a job they also download the ffmpeg of Playwright, which records videos. Container-based CI systems are unchanged."
+        uk: "Microsoft Edge: образи Ubuntu GitHub Actions і Azure Pipelines його вже мають, тож завдання ставлять його через Playwright лише тоді, коли `microsoft-edge-stable` немає; інші браузери ставляться, як і раніше. Якщо Edge — єдиний браузер завдання, вони також завантажують ffmpeg Playwright, яким записуються відео. CI-системи на контейнерах не змінено."
+      - en: "The project name in the first comment line of the CI files can no longer add a line to the Jenkinsfile: a backslash in it becomes a slash."
+        uk: "Назва проєкту в першому рядку-коментарі файлів CI більше не може додати рядок до Jenkinsfile: зворотна скісна риска в ній стає прямою."
+      - en: Only generated files change; no versions change.
+        uk: Змінюються лише згенеровані файли; версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            output: true
+          - id: azure-pipelines
+            name: Azure Pipelines
+            output: true
+          - id: azure-repos
+            name: Azure DevOps Repos
+            output: true
+          - id: bitbucket
+            name: Bitbucket Cloud
+            output: true
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            output: true
+          - id: circleci
+            name: CircleCI
+            output: true
+          - id: github
+            name: GitHub
+            output: true
+          - id: github-actions
+            name: GitHub Actions
+            output: true
+          - id: gitlab
+            name: GitLab
+            output: true
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            output: true
+          - id: gitleaks
+            name: gitleaks
+            output: true
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            output: true
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            output: true
+          - id: tutorial-en
+            name: Tutorial in English
+            output: true
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            output: true
+  - catalogVersion: 2026.12.4
+    date: 2026-12-24
+    source: plan 10c
+    summary:
+      en: API clients (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly and eleven protocols (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, HLS/DASH manifests, FHIR) for every runner and both layouts (plan 10c).
+      uk: API-клієнти (HttpClient, Refit, Newtonsoft.Json, NJsonSchema, PactNet, WireMock.Net), Polly та одинадцять протоколів (GraphQL, SOAP, gRPC, Protocol Buffers, Avro, WebSocket, Playwright WebSocket, Kafka, RabbitMQ, маніфести HLS/DASH, FHIR) для кожного раннера й обох розкладок (план 10c).
+    notes:
+      - en: With the multi layout the clients, protocol helpers, schemas and .proto files live in the framework library (Grpc.Tools only as a build tool there); the protocol tests go to the API test project, which is created for any protocol other than Playwright WebSocket.
+        uk: У розкладці multi клієнти, допоміжні класи протоколів, схеми й файли .proto лежать у бібліотеці фреймворку (Grpc.Tools — лише як інструмент збирання там); тести протоколів — у проєкті API-тестів, який створюється для будь-якого протоколу, крім Playwright WebSocket.
+      - en: Playwright WebSocket adds the Playwright package of the chosen runner (NUnit, xUnit v3 or MSTest). The complexity limits for C# stay Lean up to 19 points and Moderate up to 47.
+        uk: "Playwright WebSocket додає пакет Playwright обраного раннера (NUnit, xUnit v3 або MSTest). Межі складності для C# не змінюються: «Легкий» до 19 балів, «Помірний» до 47."
+      - en: The demo application and the protocol stub server run on Kestrel, which binds a free loopback port itself (no port race), and a failing stub handler fails the test; every example call gets the test's cancellation token with all three runners; the HttpClient clients keep no cookies between tests; the Kafka broker test creates and deletes a topic of its own; the gRPC server package and server stubs are only in the project that hosts the example server.
+        uk: Демозастосунок і сервер-заглушка протоколів працюють на Kestrel, який сам займає вільний loopback-порт (без гонки за порт), а збій обробника заглушки валить тест; кожен виклик у прикладах отримує токен скасування тесту з усіма трьома раннерами; клієнти HttpClient не переносять cookies між тестами; тест Kafka з брокером створює й видаляє власний топік; серверний пакет і серверні заглушки gRPC — лише в проєкті, де працює приклад сервера.
+      - en: Every project that hosts the demo application or the protocol stub server, and with multi every test project that uses it from the framework library, references the ASP.NET Core shared framework (Microsoft.AspNetCore.App); on .NET 11 the Microsoft.Extensions.Configuration packages it already contains are no longer referenced separately.
+        uk: Кожен проєкт, де працює демозастосунок або заглушка протоколів, а в розкладці multi і кожен тестовий проєкт, який бере їх із бібліотеки фреймворку, посилається на спільний фреймворк ASP.NET Core (Microsoft.AspNetCore.App); на .NET 11 пакети Microsoft.Extensions.Configuration, які вже є в ньому, більше не підключаються окремо.
+      - en: The usage statistics of Pact are off (.runsettings sets PACT_DO_NOT_TRACK). KAFKA_BOOTSTRAP_SERVERS and RABBITMQ_URI are read from .env too and listed in .env.example; an unencrypted amqp:// address of another host is refused unless RABBITMQ_ALLOW_PLAINTEXT=1.
+        uk: Статистику використання Pact вимкнено (.runsettings задає PACT_DO_NOT_TRACK). KAFKA_BOOTSTRAP_SERVERS і RABBITMQ_URI читаються також із .env і перелічені в .env.example; незашифрована адреса amqp:// іншого хоста відхиляється, якщо не задано RABBITMQ_ALLOW_PLAINTEXT=1.
+    changes:
+      steps:
+        added: [ protocols, utilities ]
+      options:
+        added:
+          - id: avro
+            name: Apache Avro
+            step: protocols
+            status: active
+            versions: [ 1.12.2 ]
+          - id: fhir
+            name: HL7 FHIR (Firely .NET SDK)
+            step: protocols
+            status: active
+            versions: [ 6.10.0 ]
+          - id: graphql
+            name: GraphQL (HttpClient)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: grpc
+            name: gRPC (Grpc.Net.Client)
+            step: protocols
+            status: active
+            versions: [ 2.85.0 ]
+          - id: httpclient
+            name: HttpClient (IHttpClientFactory)
+            step: api
+            status: active
+            versions: [ 11.0.1 ]
+          - id: kafka
+            name: Apache Kafka (Confluent.Kafka)
+            step: protocols
+            status: active
+            versions: [ 2.16.0 ]
+          - id: newtonsoft-json
+            name: Newtonsoft.Json (Json.NET)
+            step: api
+            status: active
+            versions: [ 13.0.4 ]
+          - id: njsonschema
+            name: NJsonSchema
+            step: api
+            status: active
+            versions: [ 11.6.2 ]
+          - id: pact
+            name: Pact (PactNet)
+            step: api
+            status: active
+            versions: [ 5.1.0 ]
+          - id: playwright-websocket
+            name: Playwright WebSocket
+            step: protocols
+            status: active
+            versions: [ 1.66.1 ]
+          - id: polly
+            name: Polly
+            step: utilities
+            status: active
+            versions: [ 8.9.1 ]
+          - id: protobuf
+            name: Protocol Buffers (Google.Protobuf)
+            step: protocols
+            status: active
+            versions: [ 3.37.1 ]
+          - id: rabbitmq
+            name: RabbitMQ (RabbitMQ.Client)
+            step: protocols
+            status: active
+            versions: [ 7.3.1 ]
+          - id: refit
+            name: Refit
+            step: api
+            status: active
+            versions: [ 18.2.1 ]
+          - id: soap
+            name: SOAP (HttpClient and XDocument)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: streaming-manifests
+            name: Streaming manifests (HLS and DASH)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: websocket
+            name: WebSocket (ClientWebSocket)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: wiremock
+            name: WireMock.Net
+            step: api
+            status: active
+            versions: [ 2.38.0 ]
+        changed:
+          - id: agents-md
+            name: AGENTS.md (instructions for AI coding agents)
+            output: true
+          - id: dotnetenv
+            name: DotNetEnv (.env files)
+            output: true
+          - id: ms-configuration
+            name: Microsoft.Extensions.Configuration
+            output: true
+          - id: mstest
+            name: MSTest
+            output: true
+          - id: nunit
+            name: NUnit
+            output: true
+          - id: playwright
+            name: Playwright for .NET
+            output: true
+          - id: playwright-api
+            name: Playwright API (APIRequestContext)
+            output: true
+          - id: restsharp
+            name: RestSharp
+            output: true
+          - id: selenium
+            name: Selenium WebDriver
+            output: true
+          - id: serilog
+            name: Serilog
+            output: true
+          - id: xunit-v3
+            name: xUnit.net v3
+            output: true
+  - catalogVersion: 2026.12.3
+    date: 2026-12-24
+    source: "C# 10h: infrastructure (Testcontainers/Docker, Selenium Grid, Playwright server, cloud browsers, Vault/AWS/Azure secrets, Keycloak/OIDC)"
+    summary:
+      en: "Infrastructure step: Testcontainers Docker tests (Docker or Podman), Selenium Grid 4, a Playwright server, the cloud browsers of BrowserStack, Sauce Labs and TestMu AI, secrets from HashiCorp Vault (tested on OpenBao), AWS Secrets Manager and Azure Key Vault, and access tokens from Keycloak, Auth0, Okta, Microsoft Entra ID or any OpenID Connect provider (plan 10h)."
+      uk: "Крок інфраструктури: Docker-тести на Testcontainers (Docker або Podman), Selenium Grid 4, сервер Playwright, хмарні браузери BrowserStack, Sauce Labs і TestMu AI, секрети з HashiCorp Vault (тестується на OpenBao), AWS Secrets Manager і Azure Key Vault, токени доступу від Keycloak, Auth0, Okta, Microsoft Entra ID чи будь-якого провайдера OpenID Connect (план 10h)."
+    notes:
+      - en: "The tests that need Docker or a paid account carry the categories Docker and Cloud: a plain dotnet test leaves them out, and dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. Without an engine a Docker test is skipped locally and fails on a CI agent or with REQUIRE_DOCKER=1; GitHub Actions gets an optional nightly docker job (repository variable RUN_DOCKER_TESTS)."
+        uk: "Тести, яким потрібен Docker або платний обліковий запис, мають категорії Docker і Cloud: звичайний dotnet test їх не запускає, а dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) запускає. Без рушія Docker-тест локально пропускається, а на CI-агенті чи з REQUIRE_DOCKER=1 падає; GitHub Actions отримує необовʼязковий нічний job docker (змінна репозиторію RUN_DOCKER_TESTS)."
+      - en: Container ports are published on 127.0.0.1 only and test servers get random passwords; keys come from the environment or .env (a generated .env.example lists them) and are masked in the errors of the cloud browsers. The paid services are never defaults; HashiCorp Vault is BUSL-1.1, so its Docker test runs OpenBao (MPL-2.0) unless VAULT_TEST_SERVER=hashicorp.
+        uk: Порти контейнерів публікуються лише на 127.0.0.1, тестові сервери отримують випадкові паролі; ключі беруться з оточення або .env (згенерований .env.example їх перелічує) і маскуються в помилках хмарних браузерів. Платні сервіси ніколи не типові; HashiCorp Vault має ліцензію BUSL-1.1, тому його Docker-тест запускає OpenBao (MPL-2.0), якщо не задано VAULT_TEST_SERVER=hashicorp.
+    changes:
+      options:
+        added:
+          - id: auth0
+            name: Auth0
+            step: infrastructure
+            status: active
+            versions: [ 7.51.0 ]
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            step: infrastructure
+            status: active
+            versions: [ 4.1.100.1 ]
+          - id: azure-key-vault
+            name: Azure Key Vault
+            step: infrastructure
+            status: active
+            versions: [ 4.12.0 ]
+          - id: browserstack-web
+            name: BrowserStack Automate
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: entra-id
+            name: Microsoft Entra ID
+            step: infrastructure
+            status: active
+            versions: [ 4.94.0 ]
+          - id: generic-oidc
+            name: Generic OIDC provider
+            step: infrastructure
+            status: active
+            versions: [ 8.1.0 ]
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            step: infrastructure
+            status: active
+            versions: [ 2.2.2 ]
+          - id: keycloak
+            name: Keycloak
+            step: infrastructure
+            status: active
+            versions: [ 26.8.2 ]
+          - id: okta
+            name: Okta
+            step: infrastructure
+            status: active
+            versions: [ 8.1.0 ]
+          - id: playwright-server
+            name: Playwright server (Docker)
+            step: infrastructure
+            status: active
+            versions: [ 1.66.1 ]
+          - id: podman
+            name: Podman
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: sauce-labs-web
+            name: Sauce Labs
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: selenium-grid
+            name: Selenium Grid 4
+            step: infrastructure
+            status: active
+            versions: [ 4.55.0 ]
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.2
     date: 2026-12-23
     source: plan 10b

@@ -55,14 +55,26 @@
     ],
     "reports": [
       "allure-playwright"
+    ],
+    "nonfunctional": [
+      "axe-playwright",
+      "zap",
+      "dependency-audit"
     ]
   },
   "preset": "medical",
   "expect": {
-    "smokeTestsMin": 5,
-    "smokeTestsMax": 5,
-    "fullTestsMin": 10,
-    "fullTestsMax": 10,
-    "fullRunExceedsSmoke": true
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true,
+    "taggedRuns": {
+      "a11y": 2
+    },
+    "scripts": [
+      "security:zap",
+      "audit"
+    ]
   }
 }

@@ -1,5 +1,5 @@
 {{#cmd}}
-// TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
+// TeamCity settings for {{commentText project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
 // Linux agents with JDK {{javaVersion}} (JAVA_HOME or java on the PATH) run the Maven Wrapper.{{#if has.playwright}} Playwright also needs the
 // Linux libraries of its browser{{#if has.browserMatrix}}s{{/if}}: run `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}` on the agents once.{{#if has.playwrightEdge}} Edge runs through
@@ -96,6 +96,11 @@ object Tests : BuildType({
 
     params {
         select("env.SUITE", "smoke", label = "Test suite (Maven profile)", options = listOf("smoke", "regression"))
+{{#if has.qase}}
+        // Every commit starts this build, pull requests included: it sends nothing to Qase unless "Run..." says testops. The
+        // value hides the env.QASE_MODE of the project, which the nightly build uses.
+        select("env.QASE_MODE", "off", label = "Qase mode", options = listOf("off", "testops"))
+{{/if}}
         select(
             "env.TEST_ENV", "{{defaultEnv}}", label = "Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -268,6 +273,11 @@ object SecretScan : BuildType({
     triggers {
         vcs {
         }
+    }
+
+    // A hung scan stops here instead of running on.
+    failureConditions {
+        executionTimeoutMin = 10
     }
 })
 {{/if}}

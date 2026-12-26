@@ -1,0 +1,47 @@
+id: data-excel
+step: data
+name: Excel test data files (MiniExcel)
+summary:
+  en: >-
+    MiniExcel 2.0.1 reads and writes .xlsx workbooks without Office: Data/ExcelTestData.cs loads the rows of a sheet of
+    TestData/ into records, and a test writes users to a workbook and reads them back.
+  uk: >-
+    MiniExcel 2.0.1 читає й пише книги .xlsx без Office: Data/ExcelTestData.cs завантажує рядки аркуша з TestData/ у
+    записи, а тест записує користувачів у книгу й читає їх назад.
+details:
+  en: >-
+    Why chosen: business teams often keep test cases in Excel; MiniExcel streams the rows instead of loading the whole
+    workbook, needs no COM or Office and is Apache-2.0 (EPPlus 5 and later need a paid licence for commercial use).
+    What is generated: Data/ExcelTestData.cs (Load reads a .xlsx file of TestData/, the first row names the
+    properties; Read and Write work on a stream) and a test that writes records to a workbook in memory and reads them
+    back. Put your .xlsx files into TestData/: the project copies them to the build output. When not: the data is
+    plain text that should be reviewed in pull requests (CSV, JSON or YAML show the changes line by line).
+  uk: >-
+    Чому обирають: бізнес-команди часто ведуть тестові випадки в Excel; MiniExcel читає рядки потоком, а не завантажує
+    всю книгу, не потребує COM чи Office і має ліцензію Apache-2.0 (EPPlus 5 і новіші потребують платної ліцензії для
+    комерційного використання). Що генерується: Data/ExcelTestData.cs (Load читає файл .xlsx з TestData/, перший рядок
+    задає назви властивостей; Read і Write працюють із потоком) і тест, який записує записи в книгу в пам'яті й читає їх
+    назад. Кладіть свої файли .xlsx у TestData/: проєкт копіює їх у вихідну теку збірки. Коли не підходить: дані —
+    звичайний текст, який варто переглядати в pull request (CSV, JSON чи YAML показують зміни рядок за рядком).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.0.1
+    artifacts: []
+    nuget:
+      - id: MiniExcel
+        version: 2.0.1
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/MiniExcel/2.0.1
+  - https://github.com/mini-software/MiniExcel
+docsUrl: https://github.com/mini-software/MiniExcel#readme
+githubRepo: mini-software/MiniExcel

@@ -1,18 +1,19 @@
 """Gets OAuth 2.0 / OpenID Connect access tokens for the tests, with Authlib's client for requests.
 
-The client credentials grant, or the password grant when a username is set: only for a test client of a test realm.
-The password grant is deprecated by the OAuth 2.0 Security Best Current Practice (RFC 9700, section 2.4) and removed in
+The client credentials grant, or the password grant when a username is set: only for a test client of a test realm. The
+password grant is deprecated by the OAuth 2.0 Security Best Current Practice (RFC 9700, section 2.4) and removed in
 OAuth 2.1, and it fails for users with MFA or a federated login: prefer client credentials. The token endpoint comes
 from `token_url` or from the provider's discovery document (`<issuer>/.well-known/openid-configuration`, whose issuer
-must be the configured one); both must use https, except on localhost (or with allow_http, AUTH_ALLOW_HTTP=1), and
-have no user info, backslash or control character (a host another URL parser could read differently); a redirect is
-an error, never followed. An example placeholder (`<tenant>`) left in a URL, the client id, the scope or the audience
-stops the client before any request. The client authenticates with HTTP Basic (client_secret_basic), or sends only
-its id when it has no secret (a public client). A Bearer token is cached until shortly before it expires (30 seconds,
-or half its lifetime when that is shorter), for a day at most; a refresh token is not used: the client gets a new
-token. An error names the endpoint (only its scheme when it has a query), the HTTP status and the provider's error
-code, never a secret, and is raised without the frames of Authlib. The tokens and the Authorization values it returns
-have a masked repr (SecretText, Credential).
+must be the configured one); both, and the userinfo endpoint of the document, must use https, except on localhost (or
+with allow_http, AUTH_ALLOW_HTTP=1; the endpoints of an https issuer always use https), and have no user info, @ after
+the host (a literal @ is percent-encoded as %40), backslash or control character (a host another URL parser could read
+differently); a redirect is an error, never followed. An example placeholder (`<tenant>`) left in a setting stops the
+client before any request. The client authenticates with HTTP Basic
+(client_secret_basic), or sends only its id when it has no secret (a public client). A Bearer token is cached until
+shortly before it expires (30 seconds, or half its lifetime when that is shorter), for a day at most; a refresh token is
+not used: the client gets a new token. An error names the endpoint (its query masked: `?***`), the HTTP status and the
+provider's error code, never a secret, and is raised without the frames of Authlib. The tokens and the Authorization
+values it returns have a masked repr (SecretText, Credential).
 """
 
 import base64
@@ -88,13 +89,15 @@ class AuthSettings:
     # A test user: the password grant instead of client credentials. Empty: client credentials.
     username: str = ""
     password: str = field(default="", repr=False, compare=False)
-    # http to another host than localhost (a test provider in a container, AUTH_ALLOW_HTTP=1); never for a real one.
+    # http to another host than localhost (a test provider in a container: AUTH_ALLOW_HTTP, 1, true or yes); never
+    # for a real one.
     allow_http: bool = False
 
     def __repr__(self) -> str:
-        # The user info of a URL can hold a password: masked like the secrets, which repr() leaves out.
+        # The user info and the query of a URL can hold a password or a key: masked like the secrets, which repr()
+        # leaves out.
         shown = {item.name: getattr(self, item.name) for item in fields(self) if item.repr}
-        shown.update(issuer=_without_user_info(self.issuer, query=False), token_url=_without_user_info(self.token_url))
+        shown.update(issuer=_masked(self.issuer), token_url=_masked(self.token_url))
         return f"{type(self).__name__}({', '.join(f'{name}={value!r}' for name, value in shown.items())})"
 
 
@@ -103,6 +106,7 @@ class Discovery(TypedDict):
 
     issuer: str
     token_endpoint: str
+    # Checked as the token endpoint; call it without following a redirect (allow_redirects=False): it gets the token.
     userinfo_endpoint: NotRequired[str]
 
 
@@ -111,9 +115,22 @@ def _has_placeholder(value: str) -> bool:
     return "<" in value or ">" in value or "%3c" in value.lower() or "%3e" in value.lower()
 
 
-def _check_placeholder(value: str, what: str) -> None:
-    if _has_placeholder(value):
-        raise AuthError(f"AuthClient: replace the placeholder in {what} ({value}).")
+def _is_placeholder(secret: str) -> bool:
+    """Whether `secret` is nothing but a placeholder (`<client-secret>`): a real one may contain < and >."""
+    return re.fullmatch(r"\s*<[^<>]+>\s*", secret) is not None
+
+
+def _unfilled_setting(settings: AuthSettings) -> str:
+    """The name of the first setting (URLs aside: see _url_problem) with a placeholder left in it, or ""."""
+    checks = (
+        (_has_placeholder(settings.client_id), "the client id (AUTH_CLIENT_ID)"),
+        (_has_placeholder(settings.scope), "the scope (AUTH_SCOPE)"),
+        (_has_placeholder(settings.audience), "the audience (AUTH_AUDIENCE)"),
+        (_is_placeholder(settings.client_secret), "the client secret (AUTH_CLIENT_SECRET)"),
+        (_has_placeholder(settings.username), "the username (AUTH_USERNAME)"),
+        (_is_placeholder(settings.password), "the password (AUTH_PASSWORD)"),
+    )
+    return next((what for unfilled, what in checks if unfilled), "")
 
 
 # Named tuples: ruff format would drop the parentheses of a bare tuple for Python 3.14 (PEP 758), not valid in 3.13.
@@ -123,26 +140,25 @@ _NOT_SECONDS = (ValueError, TypeError, OverflowError)
 _NOT_JSON = (ValueError, RecursionError)
 
 
-# The authority of a URL (after //, before the first /, ? or #) up to its last @: the user info, which can hold a
-# password.
-_USER_INFO = re.compile(r"//[^/?#]*@")
-
-
 # A scheme (RFC 3986, section 3.1), and user info without one (`user:password@host`): the user name holds no colon
 # (section 3.2.1), so the match takes linear time also for a long text with many colons (minified JSON).
 _SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*")
 _SCHEMELESS_USER_INFO = re.compile(r"[^\s/@:]+:[^\s@]*@")
 
 
-def _without_user_info(url: str, query: bool = True) -> str:
-    """`url` for repr(): of a plain URL (one host, no @ in the path or the fragment, see _host_of; no #, and no ? at
-    all unless `query`) the user info masked, an @ in the query (`?email=me@corp.com`) kept; of any other value all
-    but the scheme masked, since a password with a / ? or # ends the authority early (`https://svc:12/pw@idp`) or the
-    scheme is missing (`user:password@host`): better too much masked than a password shown."""
-    if not url or (_host_of(url) and not _query_or_fragment(url, query)):
-        return _USER_INFO.sub("//***@", url)
-    scheme, separator, _ = url.partition("://")
-    return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"
+def _masked(url: str) -> str:
+    """`url` for repr() and the errors: a plain URL (one host, no user info, no @ after the host, see _host_of) up to
+    its path, its query or fragment masked (`https://idp/token?***`: a token URL can carry a key in its query,
+    `?code=...`); of any other value all but the scheme masked, since a password with a / ? or # ends the authority
+    early (`https://svc:12?pw@idp`) or the scheme is missing (`user:password@host`): better too much masked than a
+    password shown."""
+    if not url:
+        return url
+    if not _host_of(url):
+        scheme, separator, _ = url.partition("://")
+        return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"
+    end = re.search(r"[?#]", url)
+    return url if end is None else f"{url[: end.start() + 1]}***"
 
 
 def _query_or_fragment(url: str, query: bool) -> str:
@@ -163,8 +179,8 @@ def _may_hold_user_info(text: str) -> bool:
 def _host_of(url: str) -> str | None:
     """The lowercase host of `url`, or None when urllib.parse and urllib3 (which requests sends through) could read
     another host: a backslash, user info, whitespace or a control character (`http://evil.example\\@localhost/`); or
-    when an @ in the path or the fragment may end the user info of a password with a / or # in it
-    (`https://svc:12/pw@idp` reads as host svc, port 12)."""
+    when an @ after the host (in the path, the query or the fragment) may end the user info of a password with a /, ?
+    or # in it (`https://svc:12?pw@idp` reads as host svc, port 12): a literal @ goes percent-encoded, as %40."""
     if "\\" in url or any(ord(char) <= 0x20 or ord(char) == 0x7F for char in url):
         return None
     try:
@@ -172,40 +188,48 @@ def _host_of(url: str) -> str | None:
         sent_to = parse_url(url).host
     except _URL_ERRORS:
         return None
-    if "@" in parts.netloc or "@" in parts.path or "@" in parts.fragment:
+    if "@" in parts.netloc or "@" in parts.path or "@" in parts.query or "@" in parts.fragment:
         return None
     host = (parts.hostname or "").lower()
     return host if host == (sent_to or "").lower().strip("[]") else None
 
 
-def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> str:
+def _url_problem(url: str, what: str, settings: AuthSettings, query: bool, https_only: bool = False) -> str:
     """Why `url` cannot carry a secret, or "": one host for every parser, no #, no ? unless `query`, no placeholder
-    left, https, or http to localhost (or with allow_http)."""
+    left, https, or (unless `https_only`) http to localhost or with allow_http. The message masks the query of the URL
+    (see _masked)."""
     host = _host_of(url)
     if host is None:
         # The URL is not shown: user info can hold a password.
         return (
-            f"AuthClient: {what} must be a plain URL, without user info, an @ in its path or fragment, a backslash, "
-            "whitespace or control characters."
+            f"AuthClient: {what} must be a plain URL, without user info, an @ after its host (percent-encode a literal "
+            "@ as %40), a backslash, whitespace or control characters."
         )
     refused = _query_or_fragment(url, query)
     if refused:
         # Not shown either: a password that looks like a port, then a ? (`https://svc:12?pw@idp`), reads as a query.
         return f"AuthClient: {what} must be a URL without {refused}."
     if _has_placeholder(url):
-        return f"AuthClient: replace the placeholder in {what} ({url})."
+        # Not shown: a secret may be in the wrong variable.
+        return f"AuthClient: replace the placeholder in {what}."
     scheme = urlsplit(url).scheme
-    if host and (scheme == "https" or (scheme == "http" and (host in LOOPBACK_HOSTS or settings.allow_http))):
+    if host and scheme == "https":
         return ""
-    return f"AuthClient: {what} ({url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
+    if https_only:
+        return f"AuthClient: {what} ({_masked(url)}) must be an https URL, as the issuer is."
+    if host and scheme == "http" and (host in LOOPBACK_HOSTS or settings.allow_http):
+        return ""
+    return (
+        f"AuthClient: {what} ({_masked(url)}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
+    )
 
 
-def _check_url(url: str, what: str, settings: AuthSettings, query: bool = True) -> str:
+def _check_url(url: str, what: str, settings: AuthSettings, query: bool = True, https_only: bool = False) -> str:
     """`url` when it can carry a secret (see _url_problem), or an AuthError."""
     # pytest leaves this frame out of a traceback, and `url` (which can hold a password in its user info) is deleted
     # before the raise, so neither --tb=long nor --full-trace prints it with the arguments of the frame.
     __tracebackhide__ = True
-    problem = _url_problem(url, what, settings, query)
+    problem = _url_problem(url, what, settings, query, https_only)
     if problem:
         del url
         raise AuthError(problem)
@@ -216,6 +240,53 @@ def _same_issuer(configured: str, announced: object) -> bool:
     """OpenID Connect Discovery 1.0, section 4.3: the issuer of the document is the configured one (one trailing slash
     aside)."""
     return isinstance(announced, str) and announced.removesuffix("/") == configured.removesuffix("/")
+
+
+def _json_of(response: requests.Response) -> object:
+    """The JSON body of `response`, or None."""
+    try:
+        return response.json()
+    except _NOT_JSON:
+        return None
+
+
+def _discovery_problem(document: object, issuer: str, url: str, settings: AuthSettings) -> str:
+    """Why `document` (fetched from `url`) is not the discovery document of `issuer`, or "": it names the configured
+    issuer, a token endpoint that follows the URL rules (see _url_problem) and, when it has one, a userinfo endpoint
+    that follows the same rules (a test sends the bearer token to it), both https when the issuer is."""
+    if not isinstance(document, dict) or not isinstance(document.get("token_endpoint"), str):
+        return f"AuthClient: {url} has no token_endpoint."
+    announced = document.get("issuer")
+    if not _same_issuer(issuer, announced):
+        shown = repr(_masked(announced)) if isinstance(announced, str) else "(none)"
+        return f"AuthClient: {url} is the document of the issuer {shown}, not of {issuer}."
+    https_only = urlsplit(issuer).scheme == "https"
+    token = _url_problem(
+        document["token_endpoint"], "the token endpoint of the discovery document", settings, True, https_only
+    )
+    if token:
+        return token
+    userinfo = document.get("userinfo_endpoint")
+    if isinstance(userinfo, str) and userinfo:
+        return _url_problem(userinfo, "the userinfo endpoint of the discovery document", settings, True, https_only)
+    return ""
+
+
+def _checked_discovery(document: object, issuer: str, url: str, settings: AuthSettings) -> Discovery:
+    """`document` when it is the discovery document of `issuer` (see _discovery_problem), without a userinfo_endpoint
+    that is no URL, or an AuthError."""
+    # As in _check_url: pytest leaves this frame out of a traceback, and the document (whose URLs can hold a password in
+    # their user info) is deleted before the raise, so neither --showlocals nor --full-trace prints it.
+    __tracebackhide__ = True
+    problem = _discovery_problem(document, issuer, url, settings)
+    if problem:
+        del document
+        raise AuthError(problem)
+    checked = cast(dict[str, object], document)
+    userinfo = checked.get("userinfo_endpoint")
+    if not (isinstance(userinfo, str) and userinfo):
+        checked.pop("userinfo_endpoint", None)
+    return cast(Discovery, checked)
 
 
 def _grant(settings: AuthSettings) -> dict[str, str]:
@@ -241,9 +312,8 @@ def _client_secret_basic(
 
 
 def _shown_endpoint(endpoint: str) -> str:
-    """The token endpoint for an error message: only its scheme when it has a query, which can hold a password that
-    looks like a port, then a ? (`https://u:12?pw@idp`)."""
-    return _without_user_info(endpoint, query=False)
+    """The token endpoint for an error message, its query masked (see _masked)."""
+    return _masked(endpoint)
 
 
 def _check_token_response(endpoint: str) -> Callable[[requests.Response], requests.Response]:
@@ -312,17 +382,25 @@ class AuthClient:
         return self._settings
 
     def discovery(self) -> Discovery:
-        """The provider's discovery document (fetched once; fetched again after a failure)."""
+        """A copy of the provider's discovery document (fetched and checked once; fetched again after a failure): a test
+        that changes it does not change the endpoints of the client."""
         if self._discovery is None:
             self._discovery = self._fetch_discovery()
-        return self._discovery
+        return self._discovery.copy()
 
     def token_endpoint(self) -> str:
-        """The token endpoint: token_url, or the one of the discovery document."""
+        """The token endpoint: token_url, or the one of the discovery document, which is https when the issuer is."""
         if self._settings.token_url:
             return _check_url(self._settings.token_url, "the token URL (AUTH_TOKEN_URL)", self._settings)
+        # AUTH_ALLOW_HTTP and localhost are for an http test provider: the document of an https issuer cannot send the
+        # credentials over http, to another host or to whatever listens on a local port. The endpoint is no local (a
+        # frame would show it, user info and all, under --showlocals), and the issuer is read once discovery() has
+        # checked it.
         return _check_url(
-            self.discovery()["token_endpoint"], "the token endpoint of the discovery document", self._settings
+            self.discovery()["token_endpoint"],
+            "the token endpoint of the discovery document",
+            self._settings,
+            https_only=urlsplit(self._settings.issuer).scheme == "https",
         )
 
     def access_token(self) -> SecretText:
@@ -356,28 +434,17 @@ class AuthClient:
             raise AuthError(f"AuthClient: the discovery document {url} is not reachable ({error}).") from None
         if response.status_code != 200:
             raise AuthError(f"AuthClient: the discovery document {url} answered HTTP {response.status_code}.")
-        try:
-            document = response.json()
-        except _NOT_JSON:
-            document = None
-        if not isinstance(document, dict) or not isinstance(document.get("token_endpoint"), str):
-            raise AuthError(f"AuthClient: {url} has no token_endpoint.")
-        if not _same_issuer(issuer, document.get("issuer")):
-            raise AuthError(
-                f"AuthClient: {url} is the document of the issuer {document.get('issuer')!r}, not of {issuer}."
-            )
-        return cast(Discovery, document)
+        # No local holds the document: its URLs can hold a password in their user info (see _checked_discovery).
+        return _checked_discovery(_json_of(response), issuer, url, self._settings)
 
     def _request_token(self) -> tuple[SecretText, float]:
-        settings = self._settings
-        # Before any request: an example value must not reach the provider.
-        for value, what in (
-            (settings.client_id, "the client id (AUTH_CLIENT_ID)"),
-            (settings.scope, "the scope (AUTH_SCOPE)"),
-            (settings.audience, "the audience (AUTH_AUDIENCE)"),
-        ):
-            _check_placeholder(value, what)
+        # Before any request: an example value must not reach the provider. The settings are not a local yet, for pytest
+        # prints the locals of this frame under --showlocals: a value may be a secret in the wrong variable.
+        unfilled = _unfilled_setting(self._settings)
+        if unfilled:
+            raise AuthError(f"AuthClient: replace the placeholder in {unfilled}.")
         endpoint = self.token_endpoint()
+        settings = self._settings
         session = OAuth2Session(
             client_id=settings.client_id,
             client_secret=settings.client_secret or None,
@@ -409,6 +476,9 @@ class AuthClient:
                 )
         if failure:
             # Raised here, with no cause: the frames of Authlib keep the request form (the password) and the answer.
+            # The endpoint (whose query can hold a key) and the session (its hook holds the endpoint) are deleted
+            # first: pytest prints the locals of this frame under --showlocals.
+            del endpoint, session
             raise AuthError(failure)
         return SecretText(token["access_token"]), requested + lifetime - min(REFRESH_MARGIN_SECONDS, lifetime / 2)
 

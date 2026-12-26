@@ -1,4 +1,4 @@
-# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with {{py.pm.titleVersion}} and Python {{py.version}} ({{py.pm.ci.azurePythonNote}}).
+# Azure Pipelines for {{commentText project.name}} on a Microsoft-hosted Ubuntu agent with {{py.pm.titleVersion}} and Python {{py.version}} ({{py.pm.ci.azurePythonNote}}).
 # - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
@@ -61,7 +61,7 @@ parameters:
 {{/if}}
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04
 
 variables:
   ENV: $\{{ parameters.env }}
@@ -82,12 +82,28 @@ jobs:
         displayName: Install the dependencies
 {{#if has.playwrightWeb}}
 
+{{#if @root.py.browsers.edge}}
+{{#if @root.py.browsers.download}}
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+        displayName: Install the browsers ({{@root.py.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{py.pm.ciRun}}playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
       - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
         displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 {{/if}}
+{{/if}}
 {{#if py.browsers.webDriver}}
 
-      # The WebDriver tests use the Google Chrome of the ubuntu-latest image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
+      # The WebDriver tests use the Google Chrome of the ubuntu-24.04 image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 {{#if (or has.ruff has.mypy extraChecks.length)}}
 
@@ -183,8 +199,24 @@ jobs:
         displayName: Install the dependencies
 {{#if has.playwrightWeb}}
 
+{{#if @root.py.browsers.edge}}
+{{#if @root.py.browsers.download}}
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+        displayName: Install the browsers ({{@root.py.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{py.pm.ciRun}}playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
       - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
         displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
 {{/if}}
 
       - bash: echo "##vso[task.prependpath]$(Build.SourcesDirectory)/.venv/bin"
@@ -215,12 +247,28 @@ jobs:
         displayName: Install the dependencies
 {{#if ciInstallsBrowsers}}
 
+{{#if @root.py.browsers.edge}}
+{{#if @root.py.browsers.download}}
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+        displayName: Install the browsers ({{@root.py.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{py.pm.ciRun}}playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
       - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
         displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 {{/if}}
+{{/if}}
 {{#if ciWebDriverA11y}}
 
-      # The axe-core checks of the WebDriver tests (a11y marker) use the Google Chrome of the ubuntu-latest image.
+      # The axe-core checks of the WebDriver tests (a11y marker) use the Google Chrome of the ubuntu-24.04 image.
 {{/if}}
 
       # Each check runs even when an earlier one failed; the step fails if any did.
@@ -323,6 +371,8 @@ jobs:
   - job: secrets
     displayName: Secret scan
     condition: ne(variables['Build.Reason'], 'Schedule')
+    # A hung scan stops here instead of after the default 60 minutes.
+    timeoutInMinutes: 10
     steps:
       - checkout: self
         fetchDepth: 0

@@ -1,0 +1,49 @@
+id: wiremock
+step: api
+name: WireMock.Net
+summary:
+  en: >-
+    WireMock.Net 2.38.0 (WireMock.Net.Minimal) stubs HTTP services inside the test run: tests start a server on a free
+    loopback port, stub responses and failures, and check which requests arrived.
+  uk: >-
+    WireMock.Net 2.38.0 (WireMock.Net.Minimal) підміняє HTTP-сервіси всередині тестового запуску: тести запускають
+    сервер на вільному loopback-порту, задають відповіді й збої та перевіряють, які запити надійшли.
+details:
+  en: >-
+    Why chosen: the .NET port of WireMock; it runs in the test process (no Java, no container), matches requests by
+    path, method, headers and body, returns stubbed bodies, delays and faults, and keeps a log of the requests, so a
+    test can replace a third-party service its system calls. WireMock.Net.Minimal is the server without the optional
+    GraphQL, gRPC and OpenTelemetry extensions, so it brings fewer packages. What is generated, with the examples: tests
+    under Tests/Api that stub a JSON endpoint and a failure, call them with HttpClient and check the request log.
+    Apache-2.0. When not: the dependency has a real test environment you can reach, or a contract test with Pact is what
+    you need.
+  uk: >-
+    Чому обирають: .NET-порт WireMock; він працює в процесі тестів (без Java і контейнера), зіставляє запити за шляхом,
+    методом, заголовками й тілом, повертає задані тіла, затримки й збої та веде журнал запитів, тож тест може підмінити
+    сторонній сервіс, який викликає система. WireMock.Net.Minimal — це сервер без необов'язкових розширень GraphQL, gRPC
+    і OpenTelemetry, тож він приносить менше пакетів. Що генерується з прикладами: тести в Tests/Api, які задають
+    JSON-ендпойнт і збій, викликають їх через HttpClient і перевіряють журнал запитів. Apache-2.0. Коли не підходить: у
+    залежності є справжнє тестове середовище, до якого можна дістатися, або вам потрібен контрактний тест через Pact.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: false
+depth: full
+module: api
+versions:
+  - label: current
+    version: 2.38.0
+    artifacts: []
+    nuget:
+      - id: WireMock.Net.Minimal
+        version: 2.38.0
+templates:
+  - api-wiremock
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/WireMock.Net.Minimal/2.38.0
+  - https://wiremock.org/dotnet/
+docsUrl: https://wiremock.org/dotnet/
+githubRepo: wiremock/WireMock.Net

@@ -86,13 +86,13 @@ describe('the wizard (R-C189)', () => {
     await user.click(screen.getByRole('radio', { name: /Reqnroll/ }));
     expect(screen.getByText(/Allure Report \(Allure\.NUnit\) was deselected because it was only selected by default/)).toBeTruthy();
     await openStep(user, /Reports/);
-    expect((screen.getByRole('checkbox', { name: /Allure/ }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: /Allure\.NUnit/ }) as HTMLInputElement).checked).toBe(false);
   });
 
   it('offers Remove for an Allure the user chose, on its card and in the issues', async () => {
     const { user } = renderWizard({ catalog: csharp });
     await openStep(user, /Reports/);
-    const allure = () => screen.getByRole('checkbox', { name: /Allure/ }) as HTMLInputElement;
+    const allure = () => screen.getByRole('checkbox', { name: /Allure\.NUnit/ }) as HTMLInputElement;
     await user.click(allure());
     await user.click(allure());
     await openStep(user, /Test approach/);

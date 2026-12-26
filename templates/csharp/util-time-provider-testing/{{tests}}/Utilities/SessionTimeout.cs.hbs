@@ -1,0 +1,18 @@
+{{#if project.includeExamples}}
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// A session that expires after an idle time. It reads the clock only through <see cref="TimeProvider"/>, so a test
+/// passes a FakeTimeProvider and moves the time instead of waiting; the framework passes TimeProvider.System.
+/// </summary>
+public sealed class SessionTimeout(TimeProvider clock, TimeSpan idleTime)
+{
+    private DateTimeOffset lastActivity = clock.GetUtcNow();
+
+    /// <summary>True once the idle time has passed since the last activity.</summary>
+    public bool Expired => clock.GetUtcNow() - lastActivity >= idleTime;
+
+    /// <summary>Records an activity: the idle time starts again.</summary>
+    public void Touch() => lastActivity = clock.GetUtcNow();
+}
+{{/if}}

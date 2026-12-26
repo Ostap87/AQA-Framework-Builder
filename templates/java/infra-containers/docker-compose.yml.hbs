@@ -11,22 +11,115 @@ services:
     shm_size: 2g
     environment:
       - BROWSER_HEADLESS=true
-      # Passed through from your shell when set (see .env.example); never write secrets into this file.
+      # Passed through from your shell, or a .env file next to this one, when set (see .env.example); ConfigLoader
+      # skips an empty value. Never write secrets into this file. A name that is not set also removes an ENV of the
+      # Dockerfile with that name (the generated Dockerfile has none of them).
       - BROWSER_REMOTE_URL
       - BASE_URL
+      - API_BASE_URL
+      - TIMEOUT_SECONDS
+{{#if has.httpApi}}
+      - API_CONNECT_TIMEOUT_SECONDS
+      - API_READ_TIMEOUT_SECONDS
+{{/if}}
+{{#if project.includeExamples}}
+      # false: the example tests use BASE_URL and API_BASE_URL instead of the demo application.
+      - DEMO_SUT_ENABLED
+{{/if}}
+      - APP_USERNAME
+      - APP_PASSWORD
+{{#if has.logging}}
+      - LOG_LEVEL
+{{/if}}
+{{#if has.reportportal}}
+      # Read by the ReportPortal agent, not by ConfigLoader.
+      - RP_ENABLE
+      - RP_ENDPOINT
+      - RP_API_KEY
+      - RP_PROJECT
+      - RP_LAUNCH
+{{/if}}
+{{#if has.qase}}
+      # Read by the Qase reporter, not by ConfigLoader.
+      - QASE_MODE
+      - QASE_TESTOPS_API_TOKEN
+      - QASE_TESTOPS_PROJECT
+{{/if}}
+{{#if has.multiWeb}}
+      - UI_ENGINE
+{{/if}}
+{{#if has.playwright}}
+      - PLAYWRIGHT_TRACE
+      - PLAYWRIGHT_VIDEO
+{{/if}}
+{{#if has.hardware}}
+      - QAT_STATION
+      - QAT_OPERATOR
+{{/if}}
+{{#if has.relationalDb}}
+      - DB_URL
+      - DB_USER
+      - DB_PASSWORD
+{{#if (or has.flyway has.liquibase)}}
+      - DB_MIGRATE
+{{/if}}
+{{/if}}
+{{#if has.mongodb}}
+      - MONGO_URI
+{{/if}}
+{{#if has.redis}}
+      - REDIS_URI
+{{/if}}
+{{#if has.mobile}}
+      - APPIUM_URL
+      - MOBILE_PLATFORM_NAME
+      - MOBILE_APP
+      - MOBILE_DEVICE_NAME
+      - MOBILE_PLATFORM_VERSION
+{{/if}}
+{{#if has.mobileCloud}}
+      - MOBILE_CLOUD
+{{/if}}
 {{#if has.browserCloud}}
       - BROWSER_CLOUD
 {{/if}}
+{{#if (or has.browserstackWeb (and has.mobile has.browserstack))}}
+      - BROWSERSTACK_USERNAME
+      - BROWSERSTACK_ACCESS_KEY
+{{/if}}
+{{#if (or has.sauceLabsWeb (and has.mobile has.sauceLabs))}}
+      - SAUCE_USERNAME
+      - SAUCE_ACCESS_KEY
+{{/if}}
+{{#if has.testmuAiWeb}}
+      - LT_USERNAME
+      - LT_ACCESS_KEY
+{{/if}}
 {{#if has.authClient}}
       - AUTH_ISSUER
+      - AUTH_TOKEN_URL
       - AUTH_CLIENT_ID
       - AUTH_CLIENT_SECRET
+      - AUTH_SCOPE
+      - AUTH_AUDIENCE
+      - AUTH_USERNAME
+      - AUTH_PASSWORD
       # http to a provider that is not localhost, such as http://keycloak:8080 of the auth profile (see .env.example).
       - AUTH_ALLOW_HTTP
 {{/if}}
 {{#if has.hashicorpVault}}
       - VAULT_ADDR
+      - VAULT_MOUNT
+      - VAULT_NAMESPACE
       - VAULT_TOKEN
+{{/if}}
+{{#if has.awsSecretsManager}}
+      - AWS_REGION
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+      - AWS_SECRET_ID
+      - AWS_SECRETS_ENDPOINT
 {{/if}}
 {{#if has.seleniumGrid}}
 

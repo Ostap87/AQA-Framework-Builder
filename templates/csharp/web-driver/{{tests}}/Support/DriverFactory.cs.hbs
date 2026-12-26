@@ -1,4 +1,10 @@
+{{#if (or has.seleniumGrid cs.cloudBrowsers)}}
+using System.Diagnostics;
+{{/if}}
 using {{cs.name}}.Config;
+{{#if (or has.seleniumGrid cs.cloudBrowsers)}}
+using {{cs.name}}.Infra.Browsers;
+{{/if}}
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Chromium;
@@ -22,6 +28,44 @@ public static class DriverFactory
     public static bool Headless =>
         !string.Equals(Environment.GetEnvironmentVariable("HEADLESS"), "false", StringComparison.OrdinalIgnoreCase);
 
+{{#if (or has.seleniumGrid cs.cloudBrowsers)}}
+    /// <summary>
+    /// A new browser{{#if cs.cloudBrowsers}} in the cloud of CLOUD_BROWSER{{#if has.seleniumGrid}}, else{{/if}}{{/if}}{{#if has.seleniumGrid}} on the Selenium Grid of BROWSER_REMOTE_URL{{/if}}, else on this machine; the caller
+    /// quits it ({{#if cs.reqnroll}}Hooks/BrowserHooks.cs after every web scenario{{else}}Support/BaseTest.cs after every test{{/if}}).
+    /// </summary>
+    public static IWebDriver Create()
+    {
+        var options = Options();
+{{#if cs.cloudBrowsers}}
+        if (CloudBrowser.Create(options) is { } cloud)
+        {
+            return cloud;
+        }
+{{/if}}
+{{#if has.seleniumGrid}}
+        if (SeleniumGrid.FromEnvironment() is { } grid)
+        {
+            return grid.Create(options);
+        }
+{{/if}}
+        return options switch
+        {
+            ChromeOptions chrome => new ChromeDriver(chrome),
+            EdgeOptions edge => new EdgeDriver(edge),
+            FirefoxOptions firefox => new FirefoxDriver(firefox),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    /// <summary>The options of the browser of BROWSER, for this machine{{#if has.seleniumGrid}}, a Grid{{/if}}{{#if cs.cloudBrowsers}} or a cloud{{/if}}.</summary>
+    public static DriverOptions Options() => Browser switch
+    {
+        "chrome" => Chromium(new ChromeOptions()),
+        "edge" => Chromium(new EdgeOptions()),
+        "firefox" => Firefox(),
+        _ => throw new InvalidOperationException($"BROWSER must be chrome, edge or firefox, not \"{Browser}\"."),
+    };
+{{else}}
 {{#if cs.reqnroll}}
     /// <summary>A new browser; the caller quits it (Hooks/BrowserHooks.cs after every web scenario).</summary>
 {{else if cs.atata}}
@@ -36,6 +80,7 @@ public static class DriverFactory
         "firefox" => new FirefoxDriver(Firefox()),
         _ => throw new InvalidOperationException($"BROWSER must be chrome, edge or firefox, not \"{Browser}\"."),
     };
+{{/if}}
 
     private static T Chromium<T>(T options)
         where T : ChromiumOptions

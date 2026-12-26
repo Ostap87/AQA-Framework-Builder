@@ -1,0 +1,50 @@
+id: nsubstitute
+step: utilities
+group: mocks
+name: NSubstitute
+summary:
+  en: >-
+    NSubstitute replaces an interface with a substitute whose answers the test sets and whose calls it checks
+    (sub.Find("x").Returns(user), sub.Received().Find("x")), so a helper is tested without the real service.
+  uk: >-
+    NSubstitute замінює інтерфейс підміною, відповіді якої задає тест і виклики якої він перевіряє
+    (sub.Find("x").Returns(user), sub.Received().Find("x")), тож допоміжний клас тестують без справжнього сервісу.
+details:
+  en: >-
+    Why chosen: the mocking library of .NET with the shortest syntax and no setup ceremony, under BSD-3-Clause; Moq is
+    not offered because of its SponsorLink history. It is the Mockito of the Java catalog. What is generated: with the
+    examples, Utilities/IUserDirectory.cs and Utilities/LoginService.cs (a small service with a dependency) and a test
+    that substitutes the dependency. BSD-3-Clause (its Castle.Core dependency: Apache-2.0). When not: the end-to-end
+    tests of a deployed application have nothing to substitute; mocks belong to the tests of the framework's own
+    helpers.
+  uk: >-
+    Чому обирають: бібліотека моків .NET з найкоротшим синтаксисом і без церемоній налаштування, під BSD-3-Clause; Moq не
+    пропонується через історію зі SponsorLink. Це аналог Mockito з каталогу Java. Що генерується: з прикладами
+    Utilities/IUserDirectory.cs і Utilities/LoginService.cs (невеликий сервіс із залежністю) і тест, що підміняє цю
+    залежність. BSD-3-Clause (залежність Castle.Core — Apache-2.0). Коли не підходить: наскрізним тестам розгорнутого
+    застосунку нічого підміняти; моки потрібні для тестів власних допоміжних класів фреймворку.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+  note:
+    en: NSubstitute is BSD-3-Clause; its Castle.Core dependency is Apache-2.0.
+    uk: NSubstitute — BSD-3-Clause; його залежність Castle.Core — Apache-2.0.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 6.2.0
+    artifacts: []
+    nuget:
+      - id: NSubstitute
+        version: 6.2.0
+templates: [util-nsubstitute]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/NSubstitute/6.2.0
+  - https://nsubstitute.github.io/help/getting-started/
+docsUrl: https://nsubstitute.github.io/help/getting-started/
+githubRepo: nsubstitute/NSubstitute

@@ -1,0 +1,88 @@
+using System.Diagnostics.CodeAnalysis;
+{{#if cs.playwrightWeb}}
+using System.Text.Json;
+using Microsoft.Playwright;
+{{/if}}
+{{#if cs.selenium}}
+using OpenQA.Selenium;
+{{/if}}
+
+namespace {{cs.name}}.Infra.Browsers;
+
+/// <summary>
+/// BrowserStack: a {{#if cs.playwrightWeb}}Playwright{{else}}Selenium{{/if}} browser in the BrowserStack cloud (CLOUD_BROWSER=browserstack), with
+/// BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY. BROWSERSTACK_LOCAL=true lets the cloud browser open the addresses
+/// of this machine through BrowserStack Local, which must run already; without it the cloud browser opens public
+/// addresses only. A paid service (a free trial).
+/// </summary>
+[SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "The product name.")]
+public static class BrowserStack
+{
+    /// <summary>The value of CLOUD_BROWSER.</summary>
+    public const string Name = "browserstack";
+{{#if cs.playwrightWeb}}
+
+    /// <summary>The CDP endpoint of the Playwright sessions; the capabilities go JSON- and URL-encoded into its query.</summary>
+    public const string Endpoint = "wss://cdp.browserstack.com/playwright";
+
+    /// <summary>
+    /// The endpoint of a session of the Playwright <paramref name="engine"/>: Chromium takes BROWSERSTACK_BROWSER (chrome,
+    /// edge, playwright-chromium; default chrome), Firefox and WebKit the Playwright builds of BrowserStack.
+    /// </summary>
+    public static (string Endpoint, BrowserTypeConnectOptions Options) ConnectOptions(Func<string, string?> environment, string engine)
+    {
+        var (username, accessKey) = Keys(environment);
+        var browser = engine switch
+        {
+            "firefox" => "playwright-firefox",
+            "webkit" => "playwright-webkit",
+            _ => environment("BROWSERSTACK_BROWSER")?.Trim() is { Length: > 0 } chosen ? chosen : "chrome",
+        };
+        var capabilities = new Dictionary<string, string>
+        {
+            ["browser"] = browser,
+            ["browser_version"] = "latest",
+            ["os"] = "Windows",
+            ["os_version"] = "11",
+            ["build"] = CloudBrowser.Build(environment),
+            ["browserstack.username"] = username,
+            ["browserstack.accessKey"] = accessKey,
+            ["browserstack.local"] = CloudBrowser.IsTrue(environment, "BROWSERSTACK_LOCAL") ? "true" : "false",
+            ["client.playwrightVersion"] = "{{cs.playwrightVersion}}",
+        };
+        return ($"{Endpoint}?caps={Uri.EscapeDataString(JsonSerializer.Serialize(capabilities))}", new BrowserTypeConnectOptions());
+    }
+{{/if}}
+{{#if cs.selenium}}
+
+    /// <summary>The hub of the WebDriver sessions.</summary>
+    public static readonly Uri Hub = new("https://hub.browserstack.com/wd/hub");
+
+    /// <summary><paramref name="options"/> with the bstack:options block: the keys, Windows 11, the project and the build.</summary>
+    public static DriverOptions Capabilities(DriverOptions options, Func<string, string?> environment)
+    {
+        var (username, accessKey) = Keys(environment);
+        options.AddAdditionalOption("bstack:options", new Dictionary<string, object>
+        {
+            ["userName"] = username,
+            ["accessKey"] = accessKey,
+            ["os"] = "Windows",
+            ["osVersion"] = "11",
+            ["projectName"] = {{json project.name}},
+            ["buildName"] = CloudBrowser.Build(environment),
+            ["local"] = CloudBrowser.IsTrue(environment, "BROWSERSTACK_LOCAL"),
+        });
+        return options;
+    }
+{{/if}}
+
+    private static (string Username, string AccessKey) Keys(Func<string, string?> environment)
+    {
+        var keys = CloudBrowser.Required(
+            environment,
+            "BrowserStack needs BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY.",
+            "BROWSERSTACK_USERNAME",
+            "BROWSERSTACK_ACCESS_KEY");
+        return (keys[0], keys[1]);
+    }
+}

@@ -1,7 +1,7 @@
-# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with the .NET {{runtimeVersion}} SDK of global.json.
+# Azure Pipelines for {{commentText project.name}} on a Microsoft-hosted Ubuntu agent with the .NET {{runtimeVersion}} SDK of global.json.
 # - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}}) (GitHub and
 #   Bitbucket Cloud: the pr trigger below; Azure Repos: a build validation branch policy on the main branch)
-# - nightly at 02:00 UTC on main: the full suite (dotnet test)
+# - nightly at 02:00 UTC on main: the full suite (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}})
 # - "Run pipeline": the chosen suite against the chosen environment
 {{#if has.gitleaks}}
 # - pull requests and "Run pipeline": the secret scan of the git history with gitleaks (the secrets job)
@@ -12,7 +12,7 @@
 {{/if}}
 {{/if}}
 {{#if cs.selenium}}
-# The WebDriver tests use the browsers of the ubuntu-latest image ({{cs.browsers.title}}); Selenium Manager downloads the drivers.
+# The WebDriver tests use the browsers of the ubuntu-24.04 image ({{cs.browsers.title}}); Selenium Manager downloads the drivers.
 {{/if}}
 trigger: none
 
@@ -39,7 +39,7 @@ parameters:
       - '{{this}}'
 {{/each}}
   - name: suite
-    displayName: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test); the nightly run always runs full'
+    displayName: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}}); the nightly run always runs full'
     type: string
     default: smoke
     values:
@@ -47,7 +47,7 @@ parameters:
       - full
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04
 
 variables:
   ENV: $\{{ parameters.env }}
@@ -79,14 +79,26 @@ jobs:
         displayName: Check the formatting and the code style
         condition: ne(variables['Build.Reason'], 'Schedule')
 {{/if}}
-{{#if cs.ci.install}}
+{{#if cs.ci.hostedInstall}}
 
-      - bash: {{cs.ci.install}}
-        displayName: Install {{#if cs.browsers.chosen}}the browsers ({{cs.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+      - bash: {{cs.ci.hostedInstall}}
+        displayName: Install {{#if cs.browsers.chosen}}the browsers ({{#if cs.browsers.edge}}{{cs.browsers.downloadTitle}}{{else}}{{cs.browsers.title}}{{/if}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+{{#if cs.ci.hostedFfmpeg}}
+
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{cs.ci.hostedFfmpeg}}
+        displayName: Install the ffmpeg of Playwright
+{{/if}}
+{{#if cs.ci.hostedEdge}}
+
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: {{cs.ci.hostedEdge}}
+        displayName: Install Microsoft Edge
 {{/if}}
 
-      # The nightly (scheduled) run always runs the full suite. A test that hangs for 5 minutes fails with its name (and a
-      # dump in TestResults/) instead of blocking the job.
+      # The nightly (scheduled) run always runs the full suite. A test that hangs for 5 minutes fails with its name (and no
+      # dump, which could hold secrets) instead of blocking the job.
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
@@ -126,6 +138,8 @@ jobs:
   - job: secrets
     displayName: Secret scan
     condition: ne(variables['Build.Reason'], 'Schedule')
+    # A hung scan stops here instead of after the default 60 minutes.
+    timeoutInMinutes: 10
     steps:
       - checkout: self
         fetchDepth: 0

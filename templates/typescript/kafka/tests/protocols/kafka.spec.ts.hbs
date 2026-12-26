@@ -8,6 +8,7 @@ import type { KafkaJS } from '@confluentinc/kafka-javascript';
 import { KafkaContainer } from '@testcontainers/kafka';
 import type { StartedKafkaContainer } from '@testcontainers/kafka';
 import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "localContainer" "src/docker/localContainer.ts"}}
 {{fitImport "consumeEvents, createTopic, fromKafkaMessage, kafkaClient, produce, toKafkaMessage" "src/protocols/kafka/kafkaClient.ts"}}
 
 // A Confluent Platform image: KafkaContainer expects one, and from 8.0 it runs in KRaft mode (no ZooKeeper).
@@ -56,7 +57,7 @@ test.describe('Kafka broker (container)', { tag: '@docker' }, () => {
     test.skip(!(await dockerAvailable()), 'Docker is not available');
     // The first run pulls the image.
     test.setTimeout(300_000);
-    broker = await new KafkaContainer(KAFKA_IMAGE).start();
+    broker = await localContainer(KafkaContainer, KAFKA_IMAGE).start();
     kafka = kafkaClient([`${broker.getHost()}:${broker.getMappedPort(9093)}`]);
   });
 

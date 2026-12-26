@@ -1,6 +1,6 @@
-# CircleCI configuration for {{project.name}}; the jobs run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
+# CircleCI configuration for {{commentText project.name}}; the jobs run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
 # - every push: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}}{{#if has.sonar}}, Sonar{{/if}}{{#if has.gitleaks}}, the secret scan{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke){{#if (or has.sonar has.gitleaks)}} as parallel jobs{{/if}}
-# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if has.qase}}, env and qase (on: send the results){{else}} and env{{/if}}
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
 #   (the nightly workflow also runs the non-functional checks, job nonfunctional{{#if has.dependencyAudit}}, and osv-scanner{{/if}})
@@ -18,6 +18,14 @@ parameters:
   nightly:
     type: boolean
     default: false
+{{#if has.qase}}
+  # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
+  # project, like the nightly run.
+  qase:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
 
 executors:
   node:
@@ -64,6 +72,10 @@ jobs:
         type: string
       env:
         type: string
+{{#if has.qase}}
+      qase:
+        type: string
+{{/if}}
     environment:
       ENV: << parameters.env >>
     steps:
@@ -76,7 +88,13 @@ jobs:
 {{/if}}
       - run:
           name: Run the << parameters.suite >> suite
+{{#if has.qase}}
+          command: |
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+            if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
+{{else}}
           command: if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
+{{/if}}
       - store_test_results:
           path: test-results/junit.xml
 {{#if has.playwrightTest}}
@@ -134,7 +152,8 @@ jobs:
             curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
             echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
             tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
-            "$dir/gitleaks" git --redact --verbose --no-banner .
+            # A hung scan stops after 10 minutes (exit code 124): CircleCI itself limits only the time without output.
+            timeout 600 "$dir/gitleaks" git --redact --verbose --no-banner .
 {{/if}}
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
 
@@ -205,6 +224,9 @@ workflows:
       - tests:
           suite: << pipeline.parameters.suite >>
           env: << pipeline.parameters.env >>
+{{#if has.qase}}
+          qase: << pipeline.parameters.qase >>
+{{/if}}
 {{#if has.sonar}}
       - sonar
 {{/if}}
@@ -217,6 +239,9 @@ workflows:
       - tests:
           suite: full
           env: {{defaultEnv}}
+{{#if has.qase}}
+          qase: "on"
+{{/if}}
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
       - nonfunctional
 {{/if}}

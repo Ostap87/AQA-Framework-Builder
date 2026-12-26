@@ -1,0 +1,67 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Infra Docker Cloud Xunit Single",
+    "artifactId": "cs-db-infra-docker-cloud-xunit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbinfradockercloudxunitsingle",
+    "version": "0.1.0",
+    "description": "xUnit v3: PostgreSQL in a container next to Vault and the AWS Secrets Manager check, one Docker category and one Cloud category",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "db": [
+      "ado-net",
+      "postgresql",
+      "testcontainers"
+    ],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [
+      "hashicorp-vault",
+      "aws-secrets-manager"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 18,
+    "fullTestsMax": 18,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "dockerTests": 6
+  }
+}

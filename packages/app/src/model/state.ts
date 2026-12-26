@@ -1,6 +1,7 @@
-import { applyPreset, defaultSelection, deriveArtifactId, derivePackage } from '@fb/engine';
-import type { Catalog, I18n, Lang, OptionId, PresetApplication, ProjectInfo, Selection } from '@fb/engine';
+import { applyPreset, defaultSelection, deriveArtifactId, derivePackage, validateSelection } from '@fb/engine';
+import type { Catalog, I18n, Lang, OptionId, PresetApplication, ProjectInfo, Selection, Step, StepId } from '@fb/engine';
 import { withCatalogLanguage } from './languages.ts';
+import { withReplaced } from './replace.ts';
 
 /**
  * `stepIndex` covers every catalog step (0..steps.length-1) plus a final `'project'` step at
@@ -21,6 +22,23 @@ export interface AppState {
    * which a conflict marked `autoDeselectDefault` deselects instead of blocking. Absent: none.
    */
   userToggled?: OptionId[];
+  /**
+   * The steps the user has opened (catalog step ids and `project`), for the step statuses (plan y4a). Saved with the
+   * state in this browser; not part of the selection, so links, exports and ZIPs never carry it.
+   */
+  visited: StepId[];
+}
+
+/** The id of the final step, which is not a catalog step. */
+export const PROJECT_STEP: StepId = 'project';
+
+/**
+ * `visited` (possibly from storage or another catalog) as a valid list for `catalog`: known steps only, each once, in
+ * the wizard's order, always with the step at `stepIndex`.
+ */
+export function visitedSteps(catalog: Catalog, visited: readonly unknown[], stepIndex: number): StepId[] {
+  const opened = new Set(visited);
+  return [...catalog.steps.map((s) => s.id), PROJECT_STEP].filter((id, index) => index === stepIndex || opened.has(id));
 }
 
 export const DEFAULT_PROJECT: ProjectInfo = {
@@ -44,6 +62,16 @@ export function cloneDefaultProject(): ProjectInfo {
 /** Both a web UI tool and an API tool are chosen: the case where a multi-module layout is recommended. */
 export function hasWebAndApi(selection: Pick<Selection, 'choices'>): boolean {
   return (selection.choices['web'] ?? []).length > 0 && (selection.choices['api'] ?? []).length > 0;
+}
+
+/** The step whose choice adds a tutorial to the project; the first screen offers it next to the starters (plan y4a). */
+export const TUTORIAL_STEP: StepId = 'learning';
+
+/** The tutorial step the first screen can offer: an optional single choice that is not itself the first step. */
+export function tutorialStep(catalog: Catalog): Step | undefined {
+  const index = catalog.steps.findIndex((s) => s.id === TUTORIAL_STEP);
+  const step = catalog.steps[index];
+  return index > 0 && step !== undefined && step.select === 'single' && !step.required ? step : undefined;
 }
 
 /** The project structures `catalog` supports (plan 7a `catalog.json` `structures`; absent: both). */
@@ -70,6 +98,7 @@ export function initialState(catalog: Catalog): AppState {
     stepIndex: 0,
     touched: { artifactId: false, basePackage: false },
     presetAdded: [],
+    visited: visitedSteps(catalog, [], 0),
   };
 }
 
@@ -84,12 +113,12 @@ export function canonicalJson(value: unknown): string {
 
 /**
  * Whether `selection` differs from `catalog`'s defaults in what a language switch would leave behind: structure,
- * choices, module renames and domain preset. Project fields do not count (a switch keeps them).
+ * choices, module renames and domain preset. Project fields and the tutorial do not count (a switch keeps them).
  */
 export function differsFromDefaults(catalog: Catalog, selection: Selection): boolean {
   const pick = (s: Selection) => ({
     structure: s.structure,
-    choices: Object.fromEntries(Object.entries(s.choices).filter(([, ids]) => ids.length > 0)),
+    choices: Object.fromEntries(Object.entries(s.choices).filter(([step, ids]) => step !== TUTORIAL_STEP && ids.length > 0)),
     moduleRenames: s.moduleRenames ?? {},
     preset: s.preset ?? null,
   });
@@ -97,16 +126,29 @@ export function differsFromDefaults(catalog: Catalog, selection: Selection): boo
 }
 
 /**
+ * `fresh`, the defaults of `target`, with the tutorial chosen in another language when `target` has it too (plan w1,
+ * R-U207): the tutorial's language is about the reader, not about the programming language.
+ */
+function withTutorialOf(target: Catalog, fresh: Selection, from: Selection): Selection {
+  const known = (id: OptionId) => target.options.some((o) => o.id === id && o.step === TUTORIAL_STEP && o.status !== 'hidden');
+  const tutorial = (from.choices[TUTORIAL_STEP] ?? []).filter(known);
+  if (tutorial.length === 0 || tutorialStep(target) === undefined) return fresh;
+  const next = { ...fresh, choices: { ...fresh.choices, [TUTORIAL_STEP]: tutorial } };
+  return validateSelection(target, next).length <= validateSelection(target, fresh).length ? next : fresh;
+}
+
+/**
  * The state after switching the wizard to `target`'s language (plan 7a R-T12): the state last used for that language
  * (`saved`, already sanitized against `target`) when there is one, else `target`'s defaults with the current project
- * fields. Either way the selection holds only `target` option ids, the UI language stays and the wizard opens on the
- * first step.
+ * fields and tutorial. Either way the selection holds only `target` option ids, the UI language stays, the wizard opens on the first
+ * step and the visited steps are the ones of `target` (plan y4a).
  */
 export function switchLanguage(target: Catalog, state: AppState, saved: AppState | null): AppState {
-  if (saved !== null) return { ...saved, lang: state.lang, stepIndex: 0 };
+  if (saved !== null) return { ...saved, lang: state.lang, stepIndex: 0, visited: visitedSteps(target, saved.visited, 0) };
   const fresh = initialState(target);
   const project: ProjectInfo = { ...state.selection.project, environments: [...state.selection.project.environments] };
-  return { ...fresh, lang: state.lang, touched: { ...state.touched }, selection: { ...fresh.selection, project } };
+  const selection = withTutorialOf(target, { ...fresh.selection, project }, state.selection);
+  return { ...fresh, lang: state.lang, touched: { ...state.touched }, selection };
 }
 
 /** `{ field, value }` pairs that keep each value typed to its field. */
@@ -116,13 +158,19 @@ export type ProjectFieldChange = {
 
 export type Action =
   | { type: 'toggleOption'; stepId: string; optionId: string }
+  /** Puts `add` in place of `remove` in one step: a conflict between options of the same step (plan w1, R-U206). */
+  | { type: 'replaceOptions'; stepId: StepId; remove: readonly OptionId[]; add: OptionId }
   | { type: 'goToStep'; index: number }
   | ({ type: 'setProjectField' } & ProjectFieldChange)
   | { type: 'setStructure'; structure: Selection['structure'] }
   | { type: 'renameModule'; from: string; to: string }
   | { type: 'setLang'; lang: Lang }
-  /** presetAdded: what a domain preset added to selection (a starter re-applying the domain); default none. */
-  | { type: 'replaceSelection'; selection: Selection; presetAdded?: OptionId[]; explicit?: boolean }
+  /**
+   * presetAdded: what a domain preset added to selection (a starter re-applying the domain); default none.
+   * visited: the steps already opened in the selection's language, used by the App when the language changes.
+   * explicit: every selected option counts as the user's choice (an import, a share link).
+   */
+  | { type: 'replaceSelection'; selection: Selection; presetAdded?: OptionId[]; visited?: readonly StepId[]; explicit?: boolean }
   /** Replaces the whole state (opening a share link in an open tab, restoring the state a link replaced). */
   | { type: 'replaceState'; state: AppState };
 
@@ -238,9 +286,17 @@ export function createReducer(catalog: Catalog): (state: AppState, action: Actio
     switch (action.type) {
       case 'toggleOption':
         return toggleOutcome(catalog, state, action.stepId, action.optionId).state;
+      case 'replaceOptions': {
+        const { stepId, remove, add } = action;
+        // Like a toggle: the options are the user's from now on.
+        const presetAdded = state.presetAdded.filter((id) => id !== add && !remove.includes(id));
+        const userToggled = [...new Set([...(state.userToggled ?? []), ...remove, add])];
+        return { ...state, presetAdded, userToggled, selection: withReplaced(state.selection, stepId, remove, add) };
+      }
       case 'goToStep': {
         const index = Number.isFinite(action.index) ? Math.trunc(action.index) : 0;
-        return { ...state, stepIndex: Math.min(Math.max(index, 0), catalog.steps.length) };
+        const stepIndex = Math.min(Math.max(index, 0), catalog.steps.length);
+        return { ...state, stepIndex, visited: visitedSteps(catalog, state.visited, stepIndex) };
       }
       case 'setProjectField':
         return setProjectField(state, action);

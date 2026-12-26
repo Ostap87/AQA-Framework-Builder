@@ -1,0 +1,49 @@
+id: fhir
+step: protocols
+group: industry
+name: HL7 FHIR (Firely .NET SDK)
+summary:
+  en: >-
+    HL7 FHIR R4 with the Firely .NET SDK, Hl7.Fhir.R4 6.10.0: Protocols/FhirJson.cs serializes and parses resources, and
+    tests read a Patient through FhirClient from a local stub server.
+  uk: >-
+    HL7 FHIR R4 через Firely .NET SDK, Hl7.Fhir.R4 6.10.0: Protocols/FhirJson.cs серіалізує й розбирає ресурси, а тести
+    читають Patient через FhirClient з локальної заглушки сервера.
+details:
+  en: >-
+    Why chosen: the Firely SDK is the reference FHIR library of .NET (the counterpart of HAPI FHIR): typed resources,
+    the FHIR JSON rules (System.Text.Json) and a REST client for the FHIR operations. What is generated:
+    Protocols/FhirJson.cs (FHIR JSON options, Serialize and Deserialize) and, with the examples, Protocols/StubHttpServer.cs
+    and Tests/Protocols/FhirPatientTests.cs (a Patient round trip, a read with FhirClient, NotFound as
+    FhirOperationException). BSD-3-Clause. When not: the product exchanges no healthcare data; for FHIR R5 replace the
+    package with Hl7.Fhir.R5.
+  uk: >-
+    Чому обирають: Firely SDK — еталонна FHIR-бібліотека .NET (відповідник HAPI FHIR): типізовані ресурси, правила FHIR
+    JSON (System.Text.Json) і REST-клієнт для операцій FHIR. Що генерується: Protocols/FhirJson.cs (параметри FHIR JSON,
+    Serialize і Deserialize), з прикладами — Protocols/StubHttpServer.cs і Tests/Protocols/FhirPatientTests.cs (цикл запису й
+    читання Patient, читання через FhirClient, NotFound як FhirOperationException). BSD-3-Clause. Коли не підходить:
+    продукт не обмінюється медичними даними; для FHIR R5 замініть пакет на Hl7.Fhir.R5.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+default: false
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 6.10.0
+    artifacts: []
+    nuget:
+      - id: Hl7.Fhir.R4
+        version: 6.10.0
+templates:
+  - protocols-support
+  - protocols-fhir
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Hl7.Fhir.R4/6.10.0
+  - https://docs.fire.ly/projects/Firely-NET-SDK/en/latest/
+docsUrl: https://docs.fire.ly/projects/Firely-NET-SDK/en/latest/
+githubRepo: FirelyTeam/firely-net-sdk
