@@ -59,7 +59,7 @@ public sealed class AllureResultsTests
             File.WriteAllText(Path.Combine(raw, "table-attachment.csv"), $"user,password,note\nada,{fromColumn},kept\n");
             File.WriteAllText(Path.Combine(raw, "rows-attachment.csv"), $"field,value\nuser,ada\naccess token,{fromRow}\n");
             File.WriteAllText(Path.Combine(raw, "note-attachment.txt"), $"{fromRow} and {fromColumn}");
-            byte[] image = [0x89, 0x50, 0x4E, 0x47, 0xFF];
+            byte[] image = [0x89, 0x50, 0x4E, 0x47, 0xFF, .. Encoding.ASCII.GetBytes("password=x1")];
             File.WriteAllBytes(Path.Combine(raw, "shot-attachment.png"), image);
 
             AllureResults.Publish(raw, published);
@@ -105,7 +105,17 @@ public sealed class AllureResultsTests
         ("url.txt", "https://ada:x1@example.com/a", "https://ada:***@example.com/a"),
         ("bearer.txt", "sent Bearer abcdef123456 twice", "sent Bearer *** twice"),
         ("jwt.txt", "got eyJhbGciOiJub25l.eyJzdWIiOiIxIn0.c2ln back", "got *** back"),
-        ("trace.txt", "at App.Token.Read() in Token.cs:line 5", "at App.Token.Read() in Token.cs:line 5"),
+        ("quotes.txt", "{'password': 'x1', 'pin_token': 12}", "{'password': '***', 'pin_token': '***'}"),
+        ("pair.txt", """{"name":"Authorization","value":"Basic x1"},{"name":"a","value":"b"}""", """{"name":"Authorization","value":"***"},{"name":"a","value":"b"}"""),
+        ("page.html", """<input name="password" type="text" value="x1"><input name="user" value="ada">""", """<input name="password" type="text" value="***"><input name="user" value="ada">"""),
+        ("line.txt", "user: ada\npassword: x1", "user: ada\npassword: ***"),
+        ("message.txt", "Invalid password: must be longer", "Invalid password: must be longer"),
+        ("exception.txt", "SecurityTokenExpiredException: IDX10223", "SecurityTokenExpiredException: IDX10223"),
+        (
+            "trace.txt",
+            "at App.Client.<GetTokenAsync>d__3.MoveNext() in Token.cs:line 5\nat App.Steps.<LogIn>b__0()",
+            "at App.Client.<GetTokenAsync>d__3.MoveNext() in Token.cs:line 5\nat App.Steps.<LogIn>b__0()"
+        ),
         ("header.csv", "password,username\nx1,ada\n", "password,***\nx1,ada\n"),
         ("row.csv", "password,x1\nfeature,payments\n", "password,***\nfeature,payments\n"),
         ("request.csv", "name,value\nAuthorization,Bearer x1\nAccept,json\n", "name,value\nAuthorization,***\nAccept,json\n"),
@@ -134,14 +144,17 @@ public sealed class AllureResultsTests
     {{{cs.attrs.test}}}
     public void HidesASecretInEveryFormAndEncoding()
     {
-        const string secret = "Fake pass&<ї'\"9";
+        const string secret = "Fake pass!&<ї'\"9";
         AllureResults.Hide(secret);
         AllureResults.Hide("fake-line-one\r\nfake-line-two");
         AllureResults.Hide("FAKEABCD");
         AllureResults.Hide("ABCDFAKE");
         string[] forms =
         [
-            secret, Uri.EscapeDataString(secret), WebUtility.UrlEncode(secret), WebUtility.UrlEncode(secret).ToLowerInvariant().Replace("fake", "Fake", StringComparison.Ordinal),
+            secret, Uri.EscapeDataString(secret), Uri.EscapeDataString(secret).ToLowerInvariant().Replace("fake", "Fake", StringComparison.Ordinal),
+            Uri.EscapeDataString(secret).Replace("%20", "+", StringComparison.Ordinal),
+            WebUtility.UrlEncode(secret), WebUtility.UrlEncode(secret).ToLowerInvariant().Replace("fake", "Fake", StringComparison.Ordinal),
+            JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(secret),
             WebUtility.HtmlEncode(secret), HtmlEncoder.Default.Encode(secret), SecurityElement.Escape(secret), JsonSerializer.Serialize(secret).Trim('"'),
             secret.Replace("\"", "\"\"", StringComparison.Ordinal), "FAKEABCDFAKE",
         ];
@@ -177,8 +190,40 @@ public sealed class AllureResultsTests
 
             Holds(Directory.GetFiles(published).Length == 0, "a broken result is not published");
             Holds(Directory.GetFiles(raw).Length == 1, "it stays in the raw folder");
-            AllureResults.Publish(raw, raw);
-            Holds(Directory.GetFiles(raw).Length == 0, "with one folder for both it is removed");
+            File.WriteAllText(Path.Combine(raw, "2-container.json"), """{"uuid":"2","afters":[{"name":"Stop","status":"passed","statusDetails":{"message":"password=x1"}}]}""");
+            // However the settings of the user write the folder.
+            AllureResults.Publish(raw + Path.DirectorySeparatorChar, raw);
+            Holds(Directory.GetFiles(raw).Select(Path.GetFileName).SequenceEqual(["2-container.json"]), "with one folder for both only the broken file is removed");
+            var container = JsonDocument.Parse(File.ReadAllText(Path.Combine(raw, "2-container.json"))).RootElement.GetProperty("afters")[0];
+            Holds(container.GetProperty("statusDetails").GetProperty("message").GetString() == "password=***", "the hooks are masked");
+            Holds(container.GetProperty("status").GetString() == "passed", "their status stays");
+        });
+    }
+
+    {{{cs.attrs.test}}}
+    public void KnowsTheNamesOfSecrets()
+    {
+        string[] secret =
+        [
+            "Password", "passwd", "user_passphrase", "pwd", "DB_PASS", "clientSecret", "CSRF-Token", "credentials", "Authorization", "Cookie",
+            "api key", "accessKey", "ACCOUNT_KEY", "client.key", "encryption-key", "master_key", "privateKey", "signing key", "SSH_KEY",
+            "Connection String", "Пароль", "секрет", "токен",
+        ];
+        string[] ordinary = ["key", "user name", "passed", "compass", "keyboard", "cookies accepted"];
+        InFolders((raw, published) =>
+        {
+            File.WriteAllText(Path.Combine(raw, "names.csv"), "name,value\n" + string.Join('\n', secret.Select((name, i) => $"{name},v{i}")));
+            File.WriteAllText(Path.Combine(raw, "ordinary.csv"), "name,value\n" + string.Join('\n', ordinary.Select((name, i) => $"{name},v{i}")));
+
+            AllureResults.Publish(raw, published);
+
+            var hidden = File.ReadAllLines(Path.Combine(published, "names.csv"));
+            for (var i = 0; i < secret.Length; i++)
+            {
+                Holds(hidden[i + 1] == $"{secret[i]},***", hidden[i + 1]);
+            }
+            var kept = File.ReadAllText(Path.Combine(published, "ordinary.csv"));
+            Holds(!kept.Contains("***", StringComparison.Ordinal), kept);
         });
     }
 

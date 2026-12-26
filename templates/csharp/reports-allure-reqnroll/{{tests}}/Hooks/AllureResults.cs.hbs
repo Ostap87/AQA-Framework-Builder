@@ -23,7 +23,7 @@ namespace {{cs.name}}.Hooks;
 /// name says password, pwd, secret, token, credential, authorization, cookie, API key, private key and the like; the values
 /// such a name has in JSON, XML, form data, connection strings and headers; passwords in URLs, bearer tokens and JSON
 /// web tokens; and every value given to <see cref="Hide"/>. Not hidden: a value no name gives away, values shorter than
-/// four characters outside their own column, and the content of images, videos, archives and PDF files.
+/// four characters in a table column, and the content of images, videos, archives and PDF files.
 /// </para>
 /// </summary>
 [Binding]
@@ -115,7 +115,10 @@ public sealed partial class AllureResults
         var secrets = new SecretForms(SecretsOf(files));
         Directory.CreateDirectory(published);
         // The user's own ALLURE_CONFIG may name allure-results/ itself: the files are masked in place then.
-        var inPlace = Path.GetFullPath(raw) == Path.GetFullPath(published);
+        var inPlace = string.Equals(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(raw)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(published)),
+            OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
         foreach (var file in files)
         {
             var masked = $"{file}.masked";
@@ -373,8 +376,10 @@ public sealed partial class AllureResults
         text = secrets.Mask(text);
         text = JsonSecret().Replace(text, "${name}${quote}" + HiddenValue + "${quote}");
         text = XmlSecret().Replace(text, $"$1{HiddenValue}");
+        text = NamedValue().Replace(text, $"$1{HiddenValue}");
         text = Header().Replace(text, $"$1{HiddenValue}");
         text = Assignment().Replace(text, $"$1{HiddenValue}");
+        text = Field().Replace(text, $"$1{HiddenValue}");
         text = UrlPassword().Replace(text, $"$1{HiddenValue}@");
         text = BearerToken().Replace(text, $"$1{HiddenValue}");
         return WebToken().Replace(text, HiddenValue);
@@ -455,19 +460,28 @@ public sealed partial class AllureResults
     [GeneratedRegex(@"(?<=^|\n)(\uFEFF?""?[^"",\r\n]{0,80}" + Names + @"[^"",\r\n]{0,80}""?,)(?:""(?:[^""]|"""")*""|[^"",\r\n]+)(?=\r|\n|$)", Options, PatternTimeout)]
     private static partial Regex TableRow();
 
-    /// <summary>"password": "value", also inside a JSON string (\"password\": \"value\").</summary>
-    [GeneratedRegex(@"(?<name>(?<quote>\\*"")[^""\\\r\n]{0,80}" + Names + @"[^""\\\r\n]{0,80}\k<quote>\s*:\s*)(?:\k<quote>.*?(?<!\\)\k<quote>|-?\d[\d.]*)", Options, PatternTimeout)]
+    /// <summary>"password": "value", also in single quotes and inside a JSON string (\"password\": \"value\").</summary>
+    [GeneratedRegex(@"(?<name>(?<quote>\\*[""'])[^""'\\\r\n]{0,80}" + Names + @"[^""'\\\r\n]{0,80}\k<quote>\s*:\s*)(?:\k<quote>.*?(?<!\\)\k<quote>|-?\d[\d.]*)", Options, PatternTimeout)]
     private static partial Regex JsonSecret();
 
-    [GeneratedRegex(@"(<[\w:.-]{0,80}" + Names + @"[\w:.-]{0,80}(?:\s[^<>]*)?>)[^<]+", Options, PatternTimeout)]
+    /// <summary>An element with its end tag: the "&lt;GetTokenAsync&gt;d__3" of a stack trace has none.</summary>
+    [GeneratedRegex(@"(<(?<tag>[\w:.-]{0,80}" + Names + @"[\w:.-]{0,80})(?:\s[^<>]*)?>)[^<]+(?=</\k<tag>\s*>)", Options, PatternTimeout)]
     private static partial Regex XmlSecret();
+
+    /// <summary>"name": "password", "value": "x" of JSON and name="password" value="x" of HTML and XML.</summary>
+    [GeneratedRegex(@"(\b(?:name|key)[""']?\s*[:=]\s*[""'][^""'\r\n]{0,80}" + Names + @"[^""'\r\n]{0,80}[""'][^<>{}]{0,200}?\bvalue[""']?\s*[:=]\s*[""'])[^""'\r\n]+", Options, PatternTimeout)]
+    private static partial Regex NamedValue();
 
     [GeneratedRegex(@"(\b(?:authorization|cookie)[""']?\s*[:=]\s*[""']?)[^\r\n""'<]+", Options, PatternTimeout)]
     private static partial Regex Header();
 
-    /// <summary>password=value, Password="a;b"; X-Api-Key: value; not the "Token.cs:line 5" of a stack trace.</summary>
-    [GeneratedRegex(@"((?<![\w.-])[\w.-]{0,80}" + Names + @"[\w.-]{0,80}\s*(?:=(?![=>])|:(?![:/]|line \d))\s*)(?:\{[^}\r\n]*\}|""[^""\r\n]*""|'[^'\r\n]*'|[^;\r\n""'<]+(?=;)|[^;&\s""'<]+)", Options, PatternTimeout)]
+    /// <summary>password=value, Password="a;b"; Pwd=a b;</summary>
+    [GeneratedRegex(@"((?<![\w.-])[\w.-]{0,80}" + Names + @"[\w.-]{0,80}\s*=(?![=>])\s*)(?:\{[^}\r\n]*\}|""[^""\r\n]*""|'[^'\r\n]*'|[^;\r\n""'<]+(?=;)|[^;&\s""'<]+)", Options, PatternTimeout)]
     private static partial Regex Assignment();
+
+    /// <summary>"X-Api-Key: value" anywhere and "password: value" at the start of a line; not the "Invalid password: must be" of a message.</summary>
+    [GeneratedRegex(@"((?:(?<=^|\n)[ \t]*[\w.-]{0,80}|(?<![\w.-])[\w.]{0,80}-[\w.-]{0,80})" + Names + @"[\w.-]{0,80}(?<!Exception)[ \t]*:(?![:/]|line \d)[ \t]*)[^;\s""'<]+", Options, PatternTimeout)]
+    private static partial Regex Field();
 
     [GeneratedRegex(@"(://[^/\s:@]*:)[^/\s@]+@", Options, PatternTimeout)]
     private static partial Regex UrlPassword();
