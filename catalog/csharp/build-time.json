@@ -1,0 +1,29 @@
+{
+  "measuredAt": "2026-12-26",
+  "command": "dotnet restore + dotnet build + dotnet test (smoke tests)",
+  "host": "win32-x64, 22 CPUs, Node.js v24.24.0",
+  "basis": {
+    "en": "Duration of the package restore, the build and the first smoke run (dotnet restore + dotnet build + dotnet test (smoke tests)) of 24 C# harness combos, grouped by complexity level, on one shared developer machine under background load, with a warm NuGet cache. Excludes dotnet format, Docker images and browsers; a first restore on a new machine takes longer.",
+    "uk": "Тривалість відновлення пакетів, збірки й першого smoke-запуску (dotnet restore + dotnet build + dotnet test (smoke tests)) 24 контрольних C#-комбінацій, згрупована за рівнем складності, на одній спільній машині розробника під фоновим навантаженням, з прогрітим кешем NuGet. Не враховує dotnet format, Docker-образи й браузери; перше відновлення на новій машині триває довше."
+  },
+  "levels": {
+    "lean": {
+      "combos": 2,
+      "minSeconds": 15,
+      "medianSeconds": 15,
+      "maxSeconds": 16
+    },
+    "moderate": {
+      "combos": 16,
+      "minSeconds": 24,
+      "medianSeconds": 33,
+      "maxSeconds": 48
+    },
+    "heavy": {
+      "combos": 6,
+      "minSeconds": 28,
+      "medianSeconds": 35,
+      "maxSeconds": 43
+    }
+  }
+}
