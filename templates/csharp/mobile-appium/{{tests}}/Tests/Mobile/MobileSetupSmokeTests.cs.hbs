@@ -157,6 +157,7 @@ public sealed class MobileSetupSmokeTests
         const string secret = "demo-secret-key";
         var withCredentials = Config(DefaultPlatform, $"https://demo-user:{secret}@hub.example.com/wd/hub?key={secret}", "");
         var notAUrl = Config(DefaultPlatform, $"{secret} is not a URL", "");
+        var appWithToken = Config(DefaultPlatform, "", $"https://demo-user:{secret}@files.example.com/app.apk?token={secret}");
         string[] errors =
         [
             ErrorOf<ArgumentException>(() => MobileDriverFactory.ServerUrl(withCredentials)),
@@ -167,7 +168,7 @@ public sealed class MobileSetupSmokeTests
             .. errors,
             withCredentials.ToString(),
             notAUrl.ToString(),
-            Config(DefaultPlatform, "", $"https://demo-user:{secret}@files.example.com/app.apk?token={secret}").ToString(),
+            appWithToken.ToString(),
 {{#if cs.mobileCloud}}
             new MobileConfig(DefaultPlatform, "", "", "", "", "none", "demo-user", secret).ToString(),
 {{/if}}
