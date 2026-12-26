@@ -4,6 +4,39 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.42
+    date: 2026-12-26
+    source: "plan v5: vulnerable transitive libraries"
+    summary:
+      en: "Java: libraries with a known critical or high vulnerability that arrive through another library are pinned to the fixed release: FreeMarker 2.3.35, Bouncy Castle 1.87, Netty 4.1.142.Final, json-smart 2.6.1, jsoup 1.24.1, snappy-java 1.1.10.13 and lz4-java 1.11.4."
+      uk: "Java: бібліотеки з відомою вразливістю critical або high, які приносить інша бібліотека, закріплено на виправленому випуску: FreeMarker 2.3.35, Bouncy Castle 1.87, Netty 4.1.142.Final, json-smart 2.6.1, jsoup 1.24.1, snappy-java 1.1.10.13 і lz4-java 1.11.4."
+    notes:
+      - en: "Existing projects: take over the new entries of dependencyManagement (Maven) or of the constraints and gradle/libs.versions.toml (Gradle). Only projects with Pact, ChainTest, Extent Reports, Selenium-Jupiter, Serenity, Kafka, or Allure 2 together with REST Assured change."
+        uk: "Наявні проєкти: перенесіть нові записи dependencyManagement (Maven) або constraints і gradle/libs.versions.toml (Gradle). Змінюються лише проєкти з Pact, ChainTest, Extent Reports, Selenium-Jupiter, Serenity, Kafka або з Allure 2 разом із REST Assured."
+    changes:
+      options:
+        changed:
+          - id: allure
+            name: Allure Report 2
+            output: true
+          - id: chaintest
+            name: ChainTest
+            output: true
+          - id: extentreports
+            name: ExtentReports
+            output: true
+          - id: kafka-clients
+            name: Apache Kafka (kafka-clients)
+            output: true
+          - id: pact
+            name: Pact JVM
+            output: true
+          - id: selenium-jupiter
+            name: Selenium-Jupiter
+            output: true
+          - id: serenity
+            name: Serenity BDD
+            output: true
   - catalogVersion: 2026.12.41
     date: 2026-12-26
     source: "plan v5: secrets in the reports"

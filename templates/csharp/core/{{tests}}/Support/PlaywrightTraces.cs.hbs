@@ -1,0 +1,38 @@
+{{#if (and cs.playwrightWeb (or has.reportportal has.qase (and has.allure has.allureTestops)))}}
+{{#if has.reportportal}}
+{{#unless has.qase}}
+using ReportPortal.Shared.Configuration;
+
+{{/unless}}
+{{/if}}
+namespace {{cs.name}}.Support;
+
+/// <summary>
+/// Decides whether a failed test hands its Playwright trace on. A trace records the request headers (bearer tokens) and
+/// the values typed into the page (passwords) and cannot be masked, so a service that receives the results gets it only
+/// with SEND_PLAYWRIGHT_TRACES=true. The file always stays in playwright-traces/.
+/// </summary>
+public static class PlaywrightTraces
+{
+{{#if has.qase}}
+    /// <summary>The test result may hold the trace only when sending is allowed: the Qase reporter can read the files of a result.</summary>
+    public static bool InTestResult => SendingAllowed;
+
+{{else if has.reportportal}}
+    // ReportPortal.json and the RP_* variables, read the way ReportPortal reads them.
+    private static readonly Lazy<bool> ReportPortalSends = new(() =>
+        new ConfigurationBuilder().AddDefaults(AppContext.BaseDirectory).Build().GetValue("Enabled", true));
+
+    /// <summary>The test result may hold the trace: ReportPortal does not receive the results of this run, or sending is allowed.</summary>
+    public static bool InTestResult => SendingAllowed || !ReportPortalSends.Value;
+
+{{/if}}
+{{#if (and has.allure has.allureTestops)}}
+    /// <summary>The Allure results may hold the trace: ALLURE_TOKEN is not set (they stay local), or sending is allowed.</summary>
+    public static bool InAllureResults => SendingAllowed || string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ALLURE_TOKEN"));
+
+{{/if}}
+    private static bool SendingAllowed =>
+        string.Equals(Environment.GetEnvironmentVariable("SEND_PLAYWRIGHT_TRACES")?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+}
+{{/if}}

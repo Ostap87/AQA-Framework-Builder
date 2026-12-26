@@ -4,6 +4,35 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.12
+    date: 2026-12-26
+    source: "plan v5: before release 1.0"
+    summary:
+      en: "C#: a Playwright trace, which holds tokens and typed passwords, no longer reaches ReportPortal, Qase or Allure TestOps unless SEND_PLAYWRIGHT_TRACES=true; AGENTS.md is a default, as in the other languages."
+      uk: "C#: трасування Playwright, яке містить токени й введені паролі, більше не потрапляє в ReportPortal, Qase чи Allure TestOps без SEND_PLAYWRIGHT_TRACES=true; AGENTS.md — типова опція, як в інших мовах."
+    notes:
+      - en: "Existing projects: take over Support/PlaywrightTraces.cs together with Support/BaseTest.cs (Reqnroll: Hooks/BrowserHooks.cs). The trace always stays in playwright-traces/."
+        uk: "Наявні проєкти: перенесіть Support/PlaywrightTraces.cs разом із Support/BaseTest.cs (Reqnroll: Hooks/BrowserHooks.cs). Трасування завжди лишається в playwright-traces/."
+      - en: BaseTest keeps the trace when the screenshot of a hanging page times out, and ModbusSimulator can be disposed more than once.
+        uk: BaseTest зберігає трасування, коли знімок сторінки, що зависла, завершується тайм-аутом, а ModbusSimulator можна звільняти повторно.
+    changes:
+      options:
+        changed:
+          - id: allure-testops
+            name: Allure TestOps
+            output: true
+          - id: modbus
+            name: NModbus
+            output: true
+          - id: playwright
+            name: Playwright for .NET
+            output: true
+          - id: qase
+            name: Qase (Qase.NUnit.Reporter)
+            output: true
+          - id: reportportal
+            name: ReportPortal
+            output: true
   - catalogVersion: 2026.12.11
     date: 2026-12-26
     source: plan v4

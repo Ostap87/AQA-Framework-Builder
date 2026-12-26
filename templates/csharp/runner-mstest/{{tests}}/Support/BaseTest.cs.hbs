@@ -84,9 +84,9 @@ public abstract class BaseTest : PageTest
         {
             await Page.ScreenshotAsync(new() { Path = screenshot, FullPage = true });
         }
-        catch (PlaywrightException)
+        catch (Exception e) when (e is PlaywrightException or TimeoutException)
         {
-            // The page is closed or crashed: no screenshot, but the trace below still shows what happened.
+            // The page is closed, crashed or hanging: no screenshot, but the trace below still shows what happened.
         }
         finally
         {
@@ -100,7 +100,7 @@ public abstract class BaseTest : PageTest
             TestContext.AddResultFile(screenshot);
 {{/if}}
         }
-        if (File.Exists(trace))
+        if (File.Exists(trace){{#if (or has.reportportal has.qase)}} && PlaywrightTraces.InTestResult{{/if}})
         {
 {{#if has.reportportal}}
             ResultFiles.Add(TestContext, trace);

@@ -1,5 +1,5 @@
 {{#if has.web}}
-{{#if (and cs.mstest has.reportportal)}}
+{{#if (or (and cs.mstest has.reportportal) (and cs.playwrightWeb (or has.reportportal has.qase)))}}
 using {{cs.name}}.Support;
 {{/if}}
 using Reqnroll;
@@ -28,6 +28,16 @@ public sealed class BrowserHooks(BrowserSession browser, FeatureContext feature,
         {
             try
             {
+{{#if (and cs.playwrightWeb (or has.reportportal has.qase))}}
+                if (Path.GetExtension(file) == ".zip" && !PlaywrightTraces.InTestResult)
+                {
+                    output.WriteLine($"The Playwright trace stays in {file}: the service that gets the results does not receive it.");
+{{#if has.allureReqnroll}}
+                    AllureResults.Attach(file);
+{{/if}}
+                    continue;
+                }
+{{/if}}
 {{#if cs.xunit}}
                 var (title, mediaType) = Kind(file);
                 Xunit.TestContext.Current.AddAttachment(title, await File.ReadAllBytesAsync(file), true, mediaType);

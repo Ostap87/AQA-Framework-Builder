@@ -91,9 +91,9 @@ public abstract class BaseTest : PageTest
         {
             await Page.ScreenshotAsync(new() { Path = screenshot, FullPage = true });
         }
-        catch (PlaywrightException)
+        catch (Exception e) when (e is PlaywrightException or TimeoutException)
         {
-            // The page is closed or crashed: no screenshot, but the trace below still shows what happened.
+            // The page is closed, crashed or hanging: no screenshot, but the trace below still shows what happened.
         }
         finally
         {
@@ -108,8 +108,20 @@ public abstract class BaseTest : PageTest
         }
         if (File.Exists(trace))
         {
+{{#if (or has.reportportal has.qase)}}
+            if (PlaywrightTraces.InTestResult)
+            {
+                TestContext.AddTestAttachment(trace, "Playwright trace");
+            }
+{{else}}
             TestContext.AddTestAttachment(trace, "Playwright trace");
-{{#if has.allure}}
+{{/if}}
+{{#if (and has.allure has.allureTestops)}}
+            if (PlaywrightTraces.InAllureResults)
+            {
+                AllureApi.AddAttachment("Playwright trace", "application/zip", trace);
+            }
+{{else if has.allure}}
             AllureApi.AddAttachment("Playwright trace", "application/zip", trace);
 {{/if}}
         }

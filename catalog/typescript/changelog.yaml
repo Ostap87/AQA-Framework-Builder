@@ -4,6 +4,21 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.43
+    date: 2026-12-26
+    source: "plan v5: vulnerable transitive libraries"
+    summary:
+      en: "TypeScript: with Prisma, effect and mysql2, which the Prisma CLI brings, are pinned to releases without known high vulnerabilities (3.22.6 and 3.26.6)."
+      uk: "TypeScript: з Prisma пакети effect і mysql2, які приносить Prisma CLI, закріплено на випусках без відомих вразливостей high (3.22.6 і 3.26.6)."
+    notes:
+      - en: "Existing projects with Prisma: take over the overrides of package.json or pnpm-workspace.yaml (Yarn: resolutions) and update the lock file. Other projects do not change."
+        uk: "Наявні проєкти з Prisma: перенесіть overrides з package.json або pnpm-workspace.yaml (Yarn: resolutions) і оновіть lock-файл. Решта проєктів не змінюється."
+    changes:
+      options:
+        changed:
+          - id: prisma
+            name: Prisma ORM
+            output: true
   - catalogVersion: 2026.12.42
     date: 2026-12-26
     source: "plan v5: secrets in the reports"

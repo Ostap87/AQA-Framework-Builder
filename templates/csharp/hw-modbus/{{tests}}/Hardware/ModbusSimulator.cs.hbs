@@ -14,6 +14,7 @@ public sealed class ModbusSimulator : IDisposable
     private readonly IModbusSlaveNetwork network;
     private readonly IModbusSlave slave;
     private readonly CancellationTokenSource stop = new();
+    private bool disposed;
 
     public ModbusSimulator(byte unitId)
     {
@@ -45,6 +46,11 @@ public sealed class ModbusSimulator : IDisposable
 
     public void Dispose()
     {
+        if (disposed)
+        {
+            return;
+        }
+        disposed = true;
         stop.Cancel();
         network.Dispose();
         listener.Stop();

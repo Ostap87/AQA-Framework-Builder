@@ -724,8 +724,10 @@ launch gets the path of a file, and the file stays in the build output (and in t
 finishes the launch: do not attach files that way there while `RP_ENABLED=true`.{{/if}}{{#if has.githubActions}}
 The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual runs once the RP_API_KEY secret exists
 (RP_ENDPOINT, an `https://` address, and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}{{#if has.web}}
-The launch also gets the screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test (the attachments of its result{{#if cs.mstest}}, on Windows{{/if}}), which record the
-values typed into the page: run the tests against test accounts, not real credentials.{{/if}}
+The launch also gets the screenshot{{#if cs.selenium}} and page source{{/if}} of a failed test (the attachments of its result{{#if cs.mstest}}, on Windows{{/if}}), which {{#if cs.selenium}}record{{else}}shows{{/if}} the
+values typed into the page: run the tests against test accounts, not real credentials.{{#if cs.playwrightWeb}} The Playwright trace also holds the request
+headers (tokens) and the typed passwords, so with ReportPortal on it stays in `playwright-traces/`. `SEND_PLAYWRIGHT_TRACES=true`
+sends it too: use it only when everybody who can open the launch may see those values.{{/if}}{{/if}}
 {{/if}}
 {{#if (or has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap)}}
 
@@ -827,10 +829,11 @@ once per report.
   `QASE_MODE` is not set or `off`; with `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` (the project code) and
   `QASE_TESTOPS_API_TOKEN` it sends every result to a new test run of that project while the tests run. The namespace
   has an `IgnoreAttribute` of its own: in a file that uses both, write NUnit's as `[NUnit.Framework.Ignore("...")]`.
-  The reporter sends no files unless `QASE_NATIVE_ATTACHMENTS=true`{{#if has.web}}; with it, the screenshot and {{#if cs.selenium}}page
-  source{{else}}Playwright
-  trace{{/if}} of a failed test (NUnit attachments) go to Qase too, which record the values typed into the page: run the tests
-  against test accounts, not real credentials{{/if}}.{{#if has.githubActions}}
+  The reporter sends no files unless `QASE_NATIVE_ATTACHMENTS=true`{{#if has.web}}; with it, the screenshot{{#if cs.selenium}} and page
+  source{{/if}} of a failed test (NUnit attachments) go to Qase too, which {{#if cs.selenium}}record{{else}}shows{{/if}} the values typed into the page: run the tests
+  against test accounts, not real credentials{{/if}}.{{#if cs.playwrightWeb}} The Playwright trace also holds the request headers (tokens) and the
+  typed passwords, so it stays in `playwright-traces/` and is no attachment of the test. `SEND_PLAYWRIGHT_TRACES=true` attaches
+  it: use it only when everybody who can open the Qase project may see those values.{{/if}}{{#if has.githubActions}}
   The GitHub Actions workflow sets `QASE_MODE=testops` once the QASE_TESTOPS_API_TOKEN secret exists, on the nightly
   and manual runs only (never for a pull request; the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}
 {{/if}}
@@ -843,8 +846,11 @@ once per report.
   end of the run, with the secrets hidden (see Reports).{{#if has.web}} They include the screenshot{{#if cs.selenium}} and page source{{/if}} of a failed scenario{{#if cs.playwrightWeb}}
   (the Playwright trace only with `SEND_PLAYWRIGHT_TRACES=true`){{/if}}: run the tests against test accounts, not real
   credentials.{{/if}}{{else}}`[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
-  screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test, which record the values typed into the page: run the tests against
-  test accounts, not real credentials.{{/if}}{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
+  screenshot{{#if cs.selenium}} and page source{{/if}} of a failed test, which {{#if cs.selenium}}record{{else}}shows{{/if}} the values typed into the page: run the tests against
+  test accounts, not real credentials.{{#if cs.playwrightWeb}} The Playwright trace also holds the request headers (tokens) and the typed
+  passwords, so with `ALLURE_TOKEN` set it stays in `playwright-traces/`. `SEND_PLAYWRIGHT_TRACES=true` sends it too: use it
+  only when everybody who can open the TestOps project may see those values. `allurectl upload` after a run without
+  the token sends the trace of that run.{{/if}}{{/if}}{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
   manual test runs (never a pull request) in allurectl once the ALLURE_TOKEN secret exists (ALLURE_ENDPOINT, an
   `https://` address, and ALLURE_PROJECT_ID are variables); it checks the binary's SHA-256 before it runs it.{{/if}}
 {{/if}}

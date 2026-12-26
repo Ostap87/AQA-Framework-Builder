@@ -12,6 +12,16 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.43 - 2026-12-26
+
+TypeScript: with Prisma, effect and mysql2, which the Prisma CLI brings, are pinned to releases without known high vulnerabilities (3.22.6 and 3.26.6). _(plan v5: vulnerable transitive libraries)_
+
+- Existing projects with Prisma: take over the overrides of package.json or pnpm-workspace.yaml (Yarn: resolutions) and update the lock file. Other projects do not change.
+
+### Changed
+
+- **Prisma ORM** (`prisma`): generated output changed (see the notes).
+
 ## 2026.12.42 - 2026-12-26
 
 TypeScript: ReportPortal, Qase and Allure TestOps no longer get Playwright traces (they hold request headers and typed passwords), PW_TEST_CONNECT_WS_ENDPOINT with a password is refused without showing it, and AuthClient masks the secret in the provider's error text. _(plan v5: secrets in the reports)_

@@ -51,5 +51,32 @@ public sealed class ModbusDeviceTests
         }
 {{/if}}
     }
+
+    {{{cs.attrs.test}}}
+    public void ASimulatorCanBeDisposedMoreThanOnce()
+    {
+        var simulator = new ModbusSimulator(unitId: 1);
+        simulator.Dispose();
+
+{{#if has.awesomeAssertions}}
+        var disposeAgain = simulator.Dispose;
+
+        disposeAgain.Should().NotThrow();
+{{else if (or cs.xunit cs.mstest)}}
+        Exception? error = null;
+        try
+        {
+            simulator.Dispose();
+        }
+        catch (ObjectDisposedException e)
+        {
+            error = e;
+        }
+
+        Assert.{{#if cs.xunit}}Null{{else}}IsNull{{/if}}(error);
+{{else}}
+        Assert.DoesNotThrow(simulator.Dispose);
+{{/if}}
+    }
 }
 {{/if}}
