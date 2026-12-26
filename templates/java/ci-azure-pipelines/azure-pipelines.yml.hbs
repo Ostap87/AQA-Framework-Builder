@@ -122,9 +122,9 @@ jobs:
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=regression; fi
           echo "##vso[task.setvariable variable=SUITE]$SUITE"
-{{#if has.qase}}
-          # A pull request sends nothing to Qase, even with QASE_MODE=testops in the pipeline variables.
-          if [ "$BUILD_REASON" = "PullRequest" ]; then export QASE_MODE=off; fi
+{{#if (or has.qase has.reportportal)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the pipeline variables switch it on.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
 {{/if}}
           ./mvnw -B test -P"$SUITE" -Denv='$\{{ parameters.env }}'
         displayName: Run the tests
@@ -440,10 +440,10 @@ jobs:
         displayName: Install the OS libraries for the Playwright browser
 {{/if}}
 
-{{#if has.qase}}
-      # Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{#if (or has.qase has.reportportal)}}
+      # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
 {{/if}}
-      - bash: {{#if has.qase}}export QASE_MODE=off; {{/if}}docker info >/dev/null && ./mvnw -B test -Pdocker -Denv='$\{{ parameters.env }}'
+      - bash: {{#if (or has.qase has.reportportal)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; {{/if}}docker info >/dev/null && ./mvnw -B test -Pdocker -Denv='$\{{ parameters.env }}'
         displayName: Run the docker tests
 
       - task: PublishTestResults@2

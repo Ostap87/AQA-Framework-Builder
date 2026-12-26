@@ -141,6 +141,10 @@ jobs:
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+{{#if (or has.qase has.reportportal)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the pipeline variables switch it on.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
+{{/if}}
           if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
         displayName: Run the tests
 {{#if py.propertyRun}}
@@ -149,6 +153,10 @@ jobs:
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+{{#if (or has.qase has.reportportal)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the pipeline variables switch it on.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
+{{/if}}
           if [ "$SUITE" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
         displayName: Run the property-based tests
 {{/if}}
@@ -440,10 +448,10 @@ jobs:
 {{/if}}
 {{/if}}
 
-{{#if has.qase}}
-      # Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{#if (or has.qase has.reportportal)}}
+      # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
 {{/if}}
-      - bash: {{#if has.qase}}export QASE_MODE=off; {{/if}}{{py.pm.ciRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml
+      - bash: {{#if (or has.qase has.reportportal)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; {{/if}}{{py.pm.ciRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml
         displayName: Run the docker tests
         env:
           # Azure Pipelines sets TF_BUILD, not CI: without Docker the tests fail instead of skipping.

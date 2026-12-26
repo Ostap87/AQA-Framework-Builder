@@ -5,11 +5,13 @@ summary:
   en: >-
     The ReportPortal agent for pytest (pytest-reportportal), switched on only when RP_ENABLE=true, so every test
     runs without a server; set RP_ENABLE, RP_ENDPOINT, RP_API_KEY and RP_PROJECT to send results to your
-    ReportPortal.
+    ReportPortal. The generated CI never sends the
+    results of a pull request.
   uk: >-
     Агент ReportPortal для pytest (pytest-reportportal), що вмикається лише за RP_ENABLE=true, тож тести
     працюють без сервера; щоб надсилати результати у ваш ReportPortal, задайте RP_ENABLE, RP_ENDPOINT, RP_API_KEY і
-    RP_PROJECT.
+    RP_PROJECT. Згенерований CI ніколи не
+    надсилає результатів pull request.
 details:
   en: >-
     Why chosen: ReportPortal is a self-hosted server that keeps the history of launches, groups failures and shows

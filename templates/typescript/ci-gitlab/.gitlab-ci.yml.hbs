@@ -73,9 +73,9 @@ tests:
     # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
     - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 {{/if}}
-{{#if has.qase}}
-    # A merge request sends nothing to Qase, even with QASE_MODE=testops in the CI/CD variables.
-    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export QASE_MODE=off; fi
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, even when the settings in the CI/CD variables switch it on.
+    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}; fi
 {{/if}}
     - if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
   artifacts:
@@ -245,9 +245,9 @@ docker-tests:
 {{#if has.playwrightTest}}
     - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 {{/if}}
-{{#if has.qase}}
-    # Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
-    - export QASE_MODE=off
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+    # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever variables the CI system sets.
+    - export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}
 {{/if}}
     - {{@root.pm.run}} test:docker
   artifacts:

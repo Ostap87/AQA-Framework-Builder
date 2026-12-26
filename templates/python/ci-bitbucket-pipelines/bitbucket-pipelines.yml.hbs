@@ -65,6 +65,10 @@ definitions:
           # The committed client of users.yaml must match a fresh generation (regenerate.py).
           - {{py.pm.ciRun}}{{py.openapiCheck}}
 {{/if}}
+{{#if (or has.qase has.reportportal)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the repository variables switch it on.
+          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
+{{/if}}
           - if [ "${SUITE:-smoke}" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
 {{#if py.propertyRun}}
           # The property-based tests (marked property) are a tagged run of their own, with the full suite.

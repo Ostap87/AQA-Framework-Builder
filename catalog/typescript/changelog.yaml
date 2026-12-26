@@ -6,15 +6,18 @@
 entries:
   - catalogVersion: 2026.12.40
     date: 2026-12-26
-    source: "plan v5: Docker checks in the other CI systems"
+    source: "plan v5: Docker checks in the other CI systems, results of pull requests"
     summary:
-      en: Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request.
-      uk: Згенеровані конфігурації GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI і Bitbucket Pipelines перевіряють контейнерні файли (docker compose config, docker build) вночі та під час ручних запусків, а всі, крім Bitbucket, запускають тести docker, коли RUN_DOCKER_TESTS має значення true. Для pull request цього немає.
+      en: Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. The results of a pull request no longer go to ReportPortal or Azure Test Plans in any CI system.
+      uk: Згенеровані конфігурації GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI і Bitbucket Pipelines перевіряють контейнерні файли (docker compose config, docker build) вночі та під час ручних запусків, а всі, крім Bitbucket, запускають тести docker, коли RUN_DOCKER_TESTS має значення true. Для pull request цього немає. Результати pull request більше не надходять до ReportPortal та Azure Test Plans у жодній CI-системі.
     changes:
       options:
         changed:
           - id: azure-pipelines
             name: Azure Pipelines
+            output: true
+          - id: azure-test-plans
+            name: Azure Test Plans
             output: true
           - id: bitbucket-pipelines
             name: Bitbucket Pipelines
@@ -22,11 +25,17 @@ entries:
           - id: circleci
             name: CircleCI
             output: true
+          - id: github-actions
+            name: GitHub Actions
+            output: true
           - id: gitlab-ci
             name: GitLab CI/CD
             output: true
           - id: jenkins
             name: Jenkins (declarative pipeline)
+            output: true
+          - id: reportportal
+            name: ReportPortal
             output: true
           - id: teamcity
             name: TeamCity (Kotlin DSL)

@@ -100,6 +100,10 @@ tests:
     # The committed client of users.yaml must match a fresh generation (regenerate.py).
     - {{py.pm.ciRun}}{{py.openapiCheck}}
 {{/if}}
+{{#if (or has.qase has.reportportal)}}
+    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the CI/CD variables switch it on.
+    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
+{{/if}}
     - if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
 {{#if py.propertyRun}}
     # The property-based tests (marked property) are a tagged run of their own, with the full suite.
@@ -280,9 +284,9 @@ docker-tests:
 {{#if has.playwrightWeb}}
     - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
-{{#if has.qase}}
-    # Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
-    - export QASE_MODE=off
+{{#if (or has.qase has.reportportal)}}
+    # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
+    - export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}
 {{/if}}
     - {{py.pm.ciRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml
   artifacts:

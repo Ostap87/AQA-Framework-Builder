@@ -1,6 +1,6 @@
 # CircleCI configuration for {{commentText project.name}}; the jobs run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
 # - every push: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}}{{#if has.sonar}}, Sonar{{/if}}{{#if has.gitleaks}}, the secret scan{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke){{#if (or has.sonar has.gitleaks)}} as parallel jobs{{/if}}
-# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if has.qase}}, env and qase (on: send the results){{else}} and env{{/if}}
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if (or has.qase has.reportportal has.azureTestPlans)}}, env and {{listOf has.qase "qase" has.reportportal "reportportal" has.azureTestPlans "test_plans"}} (on: send the results){{else}} and env{{/if}}
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 {{#if (or has.docker has.podman dockerTagged)}}
 # - the nightly pipeline also runs {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the @docker tests when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
@@ -25,6 +25,22 @@ parameters:
   # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
   # project, like the nightly run.
   qase:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
+{{#if has.reportportal}}
+  # A push, with or without a pull request, sends nothing to ReportPortal. "on" lets this run follow the RP_* variables of the
+  # project, like the nightly run.
+  reportportal:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
+{{#if has.azureTestPlans}}
+  # A push, with or without a pull request, sends nothing to Azure Test Plans. "on" lets this run follow the AZURE_* variables of the
+  # project, like the nightly run.
+  test_plans:
     type: enum
     enum: ["off", "on"]
     default: "off"
@@ -79,6 +95,14 @@ jobs:
       qase:
         type: string
 {{/if}}
+{{#if has.reportportal}}
+      reportportal:
+        type: string
+{{/if}}
+{{#if has.azureTestPlans}}
+      test_plans:
+        type: string
+{{/if}}
     environment:
       ENV: << parameters.env >>
     steps:
@@ -91,9 +115,17 @@ jobs:
 {{/if}}
       - run:
           name: Run the << parameters.suite >> suite
-{{#if has.qase}}
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
           command: |
+{{#if has.qase}}
             if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+{{/if}}
+{{#if has.reportportal}}
+            if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
+{{/if}}
+{{#if has.azureTestPlans}}
+            if [ "<< parameters.test_plans >>" != "on" ]; then export AZURE_TEST_PLAN_ID=; fi
+{{/if}}
             if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
 {{else}}
           command: if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
@@ -293,6 +325,12 @@ workflows:
 {{#if has.qase}}
           qase: << pipeline.parameters.qase >>
 {{/if}}
+{{#if has.reportportal}}
+          reportportal: << pipeline.parameters.reportportal >>
+{{/if}}
+{{#if has.azureTestPlans}}
+          test_plans: << pipeline.parameters.test_plans >>
+{{/if}}
 {{#if has.sonar}}
       - sonar
 {{/if}}
@@ -307,6 +345,12 @@ workflows:
           env: {{defaultEnv}}
 {{#if has.qase}}
           qase: "on"
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: "on"
+{{/if}}
+{{#if has.azureTestPlans}}
+          test_plans: "on"
 {{/if}}
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
       - nonfunctional

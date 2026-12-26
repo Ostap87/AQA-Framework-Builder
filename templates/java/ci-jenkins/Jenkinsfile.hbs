@@ -104,16 +104,16 @@ pipeline {
                 env.SUITE = nightly ? 'regression' : (params.SUITE ?: 'smoke')
               }
               sh 'chmod +x mvnw'
-{{#if has.qase}}
-              // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{#if (or has.qase has.reportportal)}}
+              // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the environment of the job switch it on.
 {{/if}}
 {{#if (or has.containers has.dockerTagged)}}
               // A failed test marks the build failed but lets the Docker stages run.
               catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+                sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
               }
 {{else}}
-              sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+              sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
 {{/if}}
             }
             post {
@@ -140,16 +140,16 @@ pipeline {
           env.TEST_ENV = params.ENV ?: '{{defaultEnv}}'
         }
         sh 'chmod +x mvnw'
-{{#if has.qase}}
-        // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{#if (or has.qase has.reportportal)}}
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the environment of the job switch it on.
 {{/if}}
 {{#if (or has.containers has.dockerTagged)}}
         // A failed test marks the build failed but lets the Docker stages run.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+          sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
         }
 {{else}}
-        sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+        sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
 {{/if}}
       }
     }
@@ -248,12 +248,12 @@ pipeline {
         sh 'chmod +x mvnw'
 {{/if}}
         script {
-          // Each check runs even when an earlier one failed; the stage fails if any did.{{#if has.qase}} Every sh step is its own
-          // shell, so each one switches Qase off for a pull request again.{{/if}}
+          // Each check runs even when an earlier one failed; the stage fails if any did.{{#if (or has.qase has.reportportal)}} Every sh step is its own
+          // shell, so each one switches {{listOf has.qase "Qase" has.reportportal "ReportPortal"}} off for a pull request again.{{/if}}
           def runChecks = {
 {{#each nonfunctionalRuns}}
             catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-              sh '{{#if @root.has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
+              sh '{{#if (or @root.has.qase @root.has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if @root.has.qase}} QASE_MODE=off{{/if}}{{#if @root.has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
             }
 {{/each}}
           }
@@ -351,10 +351,10 @@ pipeline {
         sh 'rm -rf main-run && find . -type d \\( -path "*/target/logs"{{#if has.extentreports}} -o -path "*/target/extent"{{/if}}{{#if has.chaintest}} -o -path "*/target/chaintest"{{/if}} \\) -prune | while read -r dir; do mkdir -p "main-run/$(dirname "$dir")" && mv "$dir" "main-run/$dir"; done'
 {{/if}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-{{#if has.qase}}
-          // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{#if (or has.qase has.reportportal)}}
+          // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
 {{/if}}
-          sh '{{#if has.qase}}export QASE_MODE=off; {{/if}}docker info >/dev/null && ./mvnw -B test -Pdocker -Denv={{defaultEnv}}'
+          sh '{{#if (or has.qase has.reportportal)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; {{/if}}docker info >/dev/null && ./mvnw -B test -Pdocker -Denv={{defaultEnv}}'
         }
       }
 {{#if has.browserMatrix}}

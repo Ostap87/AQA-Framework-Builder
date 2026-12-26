@@ -108,6 +108,11 @@ object Tests : BuildType({
         // value hides the env.QASE_MODE of the project, which the nightly build uses.
         select("env.QASE_MODE", "off", label = "Qase mode", options = listOf("off", "testops"))
 {{/if}}
+{{#if has.reportportal}}
+        // Every commit starts this build, pull requests included: it sends nothing to ReportPortal unless "Run..." says true.
+        // The value hides the env.RP_ENABLE of the project, which the nightly build uses.
+        select("env.RP_ENABLE", "false", label = "Send the results to ReportPortal", options = listOf("false", "true"))
+{{/if}}
         select(
             "env.TEST_ENV", "{{defaultEnv}}", label = "Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -374,8 +379,8 @@ object Docker : BuildType({
 {{#if has.dockerTagged}}
         script {
             name = "Run the docker tests"
-{{#if has.qase}}
-            // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{#if (or has.qase has.reportportal)}}
+            // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
 {{/if}}
             // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
             scriptContent = """
@@ -385,8 +390,8 @@ object Docker : BuildType({
                 esac
                 set -e
                 chmod +x mvnw
-{{#if has.qase}}
-                export QASE_MODE=off
+{{#if (or has.qase has.reportportal)}}
+                export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}
 {{/if}}
                 docker info >/dev/null
                 ./mvnw -B test -Pdocker -Denv={{defaultEnv}}

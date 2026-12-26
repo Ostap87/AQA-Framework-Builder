@@ -141,7 +141,8 @@ structlog as the alternative to loguru. Reports: ReportPortal (off until `RP_ENA
 (`npx allure@<version> … --host 127.0.0.1`). The new test management step: Xray, Zephyr Scale and TestRail import the
 JUnit XML in a separate GitHub Actions job; Qase (`QASE_MODE` off by default) and Allure TestOps (`allurectl watch`,
 the binary checked by SHA-256) report while the tests run; Azure Test Plans publishes runs in Azure Pipelines. Uploads
-and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets. All of them work
+and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets; in the other CI
+systems Qase and ReportPortal are switched off for pull requests too (CircleCI and TeamCity: for every push). All of them work
 with uv, Poetry and pip, single and multi-module.
 
 **Python plan 9f.** Four new steps mirror Java and TypeScript. Hardware (QAT): Modbus (pymodbus), MQTT (paho-mqtt),
@@ -509,7 +510,7 @@ What the generated project can use:
   REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
   example tests, a README section with the upload command and, with GitHub Actions, an upload that runs only when its
-  secret is set and never for a pull request. In the other CI systems Qase is switched off for pull requests too
+  secret is set and never for a pull request. In the other CI systems Qase and ReportPortal are switched off for pull requests too
   (CircleCI and TeamCity: for every push). ⚠ The uploads were not run against live services. Azure DevOps Test Plans
   (only with Azure Pipelines): the pipeline always publishes the JUnit results (`PublishTestResults@2`) for
   association with test cases, and the runtime parameter `testPlan` runs a plan's automated tests with

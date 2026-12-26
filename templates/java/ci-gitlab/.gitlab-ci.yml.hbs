@@ -74,9 +74,9 @@ tests:
     # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
     - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
-{{#if has.qase}}
-    # A merge request sends nothing to Qase, even with QASE_MODE=testops in the CI/CD variables.
-    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export QASE_MODE=off; fi
+{{#if (or has.qase has.reportportal)}}
+    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the CI/CD variables switch it on.
+    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
 {{/if}}
     - ./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"
   artifacts:
@@ -243,9 +243,9 @@ docker-tests:
 {{#if has.playwright}}
     - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
 {{/if}}
-{{#if has.qase}}
-    # Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
-    - export QASE_MODE=off
+{{#if (or has.qase has.reportportal)}}
+    # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
+    - export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}
 {{/if}}
     - ./mvnw -B test -Pdocker -Denv="$TEST_ENV"
   artifacts:

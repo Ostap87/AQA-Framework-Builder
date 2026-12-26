@@ -137,10 +137,14 @@ pipeline {
           // The committed client of users.yaml must match a fresh generation (regenerate.py).
           sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
 {{/if}}
-          sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
+{{#if (or has.qase has.reportportal)}}
+          // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the environment of the job switch it on.
+          // Every sh step is its own shell, so each one has the check.
+{{/if}}
+          sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
 {{#if py.propertyRun}}
           // The property-based tests (marked property) are a tagged run of their own, with the full suite.
-          sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
+          sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
 {{/if}}
         }
 {{else}}
@@ -148,10 +152,14 @@ pipeline {
         // The committed client of users.yaml must match a fresh generation (regenerate.py).
         sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
 {{/if}}
-        sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
+{{#if (or has.qase has.reportportal)}}
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the environment of the job switch it on.
+        // Every sh step is its own shell, so each one has the check.
+{{/if}}
+        sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
 {{#if py.propertyRun}}
         // The property-based tests (marked property) are a tagged run of their own, with the full suite.
-        sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
+        sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
 {{/if}}
 {{/if}}
       }
@@ -223,7 +231,7 @@ pipeline {
 {{/if}}
 {{#each ciTaggedRuns}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{@root.py.pm.agentRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml'
+          sh '{{#if (or @root.has.qase @root.has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if @root.has.qase}} QASE_MODE=off{{/if}}{{#if @root.has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}{{@root.py.pm.agentRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml'
         }
 {{/each}}
       }
@@ -276,10 +284,10 @@ pipeline {
       }
       steps {
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-{{#if has.qase}}
-          // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{#if (or has.qase has.reportportal)}}
+          // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
 {{/if}}
-          sh '{{#if has.qase}}export QASE_MODE=off; {{/if}}{{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestHtml}} --html=reports/report-docker.html{{/if}} --junitxml=test-results/junit-docker.xml'
+          sh '{{#if (or has.qase has.reportportal)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; {{/if}}{{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestHtml}} --html=reports/report-docker.html{{/if}} --junitxml=test-results/junit-docker.xml'
         }
       }
     }

@@ -14,7 +14,7 @@ edit this file by hand.
 
 ## 2026.12.39 - 2026-12-26
 
-Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. The Selenium texts name the images that also run on arm64. _(plan v5: Docker checks in the other CI systems)_
+Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. ReportPortal is off for pull requests in these systems. The Selenium texts name the images that also run on arm64. _(plan v5: Docker checks in the other CI systems, results of pull requests)_
 
 ### Changed
 
@@ -23,6 +23,7 @@ Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket 
 - **CircleCI** (`circleci`): generated output changed (see the notes).
 - **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
 - **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **ReportPortal** (`reportportal`): generated output changed (see the notes).
 - **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
 
 ## 2026.12.38 - 2026-12-25

@@ -14,6 +14,5 @@
 
 - Jenkins: помилка етапу `Quality` чи SonarQube, на відміну від падіння тестів, зупиняє конвеєр до етапів Docker.
 - Образ Python у CI має ім'я `<artifactId>:ci`, як у його завданні GitHub Actions (дефіс у кінці імені там уже обрізано); Java і TypeScript — `<artifactId>-tests:ci`, бо дефіс у кінці імені проєкту робить тег хибним.
-- Для Docker-тестів вимкнено лише Qase. Якщо користувач увімкнув ReportPortal змінною CI-системи, Docker-тести створять там власний запуск.
 - Справжні сервери CI не запускалися. Команди GitLab і CircleCI виконано локально в Docker-in-Docker; Azure Pipelines, Jenkins, TeamCity і Bitbucket перевірено лише за текстом і розбором YAML.
 - C# не змінено: його Docker-завдання для інших CI — після етапів v1, v2 і h3.

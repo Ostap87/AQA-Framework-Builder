@@ -6,10 +6,10 @@
 entries:
   - catalogVersion: 2026.12.18
     date: 2026-12-26
-    source: "plan v5: Docker checks in the other CI systems"
+    source: "plan v5: Docker checks in the other CI systems, results of pull requests"
     summary:
-      en: Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request.
-      uk: Згенеровані конфігурації GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI і Bitbucket Pipelines перевіряють контейнерні файли (docker compose config, docker build) вночі та під час ручних запусків, а всі, крім Bitbucket, запускають тести docker, коли RUN_DOCKER_TESTS має значення true. Для pull request цього немає.
+      en: Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. The results of a pull request no longer go to Qase or ReportPortal in these systems.
+      uk: Згенеровані конфігурації GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI і Bitbucket Pipelines перевіряють контейнерні файли (docker compose config, docker build) вночі та під час ручних запусків, а всі, крім Bitbucket, запускають тести docker, коли RUN_DOCKER_TESTS має значення true. Для pull request цього немає. Результати pull request у цих системах більше не надходять до Qase та ReportPortal.
     changes:
       options:
         changed:
@@ -27,6 +27,12 @@ entries:
             output: true
           - id: jenkins
             name: Jenkins (declarative pipeline)
+            output: true
+          - id: qase
+            name: Qase
+            output: true
+          - id: reportportal
+            name: ReportPortal
             output: true
           - id: teamcity
             name: TeamCity (Kotlin DSL)

@@ -1311,6 +1311,17 @@ To report to your ReportPortal, set these environment variables (or the same val
 | `RP_PROJECT` | `-Drp.project=...` | the ReportPortal project that receives the launch |
 
 A system property wins over an environment variable, and an environment variable wins over the file. `rp.launch` (the launch name) is `{{project.artifactId}}`.
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `RP_ENABLE=true`, `RP_ENDPOINT`, `RP_PROJECT` and `RP_API_KEY` as
+variables of the project (`RP_API_KEY` as a secret). The results of a pull request are never sent: the generated
+configuration sets `RP_ENABLE=false` for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
+the results, and a run started by hand with {{#if has.teamcity}}`env.RP_ENABLE` = `true` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `reportportal` = `on` (CircleCI){{/if}}.{{/if}}{{#if has.azurePipelines}} Azure
+Pipelines gives a secret variable only to a step that names it: add `RP_API_KEY: $(RP_API_KEY)` to the
+`env:` of the step `Run the tests`{{#if has.nonfunctional}}
+  and of `Run the non-functional checks`{{/if}}.{{/if}}
+{{/if}}
+
 The ReportPortal server itself is not part of this project: run it separately (the ReportPortal documentation describes the installation with Docker or Kubernetes).
 When reporting is on, the ReportPortal Java client sends anonymous usage statistics to Google Analytics after a launch starts; its documentation names no opt-out switch.
 {{#if has.junit6}}

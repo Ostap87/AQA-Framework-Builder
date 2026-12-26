@@ -126,16 +126,16 @@ pipeline {
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual has.docker has.podman dockerTagged)}}
         // A failed test marks the build failed but lets the {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}non-functional stage{{else}}Docker stages{{/if}} run.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-{{#if has.qase}}
-          // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+          // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, even when the settings in the environment of the job switch it on.
 {{/if}}
-          sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+          sh '{{#if (or has.qase has.reportportal has.azureTestPlans)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
         }
 {{else}}
-{{#if has.qase}}
-        // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, even when the settings in the environment of the job switch it on.
 {{/if}}
-        sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+        sh '{{#if (or has.qase has.reportportal has.azureTestPlans)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
 {{/if}}
       }
     }
@@ -156,8 +156,8 @@ pipeline {
       }
 {{/if}}
       steps {
-        // Each check runs even when an earlier one failed; the stage fails if any did.{{#if has.qase}} Every sh step is its own
-        // shell, so each one switches Qase off for a pull request again.{{/if}}
+        // Each check runs even when an earlier one failed; the stage fails if any did.{{#if (or has.qase has.reportportal has.azureTestPlans)}} Every sh step is its own
+        // shell, so each one switches {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}} off for a pull request again.{{/if}}
 {{#if has.dependencyAudit}}
         // OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database and fails on any known vulnerability.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
@@ -167,7 +167,7 @@ pipeline {
 {{#each taggedRuns}}
 {{#unless (eq this "docker")}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{#if @root.has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}{{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}}'
+          sh '{{#if (or @root.has.qase @root.has.reportportal @root.has.azureTestPlans)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if @root.has.qase}} QASE_MODE=off{{/if}}{{#if @root.has.reportportal}} RP_ENABLE=false{{/if}}{{#if @root.has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}; fi; {{/if}}{{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}}'
         }
 {{/unless}}
 {{/each}}
@@ -250,10 +250,10 @@ pipeline {
         // The run below writes the same report files, so the results of the earlier stages move to main-run/ first.
         sh 'rm -rf main-run && mkdir main-run && for d in test-results{{#if has.playwrightTest}} playwright-report{{/if}}{{#if has.monocartReporter}} monocart-report{{/if}}; do if [ -e "$d" ]; then mv "$d" main-run/; fi; done'
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-{{#if has.qase}}
-          // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+          // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever variables the CI system sets.
 {{/if}}
-          sh '{{#if has.qase}}export QASE_MODE=off; {{/if}}{{@root.pm.run}} test:docker'
+          sh '{{#if (or has.qase has.reportportal has.azureTestPlans)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}; {{/if}}{{@root.pm.run}} test:docker'
         }
       }
     }

@@ -6,10 +6,10 @@
 entries:
   - catalogVersion: 2026.12.39
     date: 2026-12-26
-    source: "plan v5: Docker checks in the other CI systems"
+    source: "plan v5: Docker checks in the other CI systems, results of pull requests"
     summary:
-      en: Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. The Selenium texts name the images that also run on arm64.
-      uk: Згенеровані конфігурації GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI і Bitbucket Pipelines перевіряють контейнерні файли (docker compose config, docker build) вночі та під час ручних запусків, а всі, крім Bitbucket, запускають тести docker, коли RUN_DOCKER_TESTS має значення true. Для pull request цього немає. Тексти Selenium називають образи, що працюють і на arm64.
+      en: Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. ReportPortal is off for pull requests in these systems. The Selenium texts name the images that also run on arm64.
+      uk: Згенеровані конфігурації GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI і Bitbucket Pipelines перевіряють контейнерні файли (docker compose config, docker build) вночі та під час ручних запусків, а всі, крім Bitbucket, запускають тести docker, коли RUN_DOCKER_TESTS має значення true. Для pull request цього немає. ReportPortal у цих системах вимкнено для pull request. Тексти Selenium називають образи, що працюють і на arm64.
     changes:
       options:
         changed:
@@ -27,6 +27,9 @@ entries:
             output: true
           - id: jenkins
             name: Jenkins (declarative pipeline)
+            output: true
+          - id: reportportal
+            name: ReportPortal
             output: true
           - id: teamcity
             name: TeamCity (Kotlin DSL)

@@ -99,6 +99,16 @@ object Tests : BuildType({
 
     params {
         select("env.SUITE", "smoke", label = "Test suite: smoke ({{py.pm.ciRun}}pytest -m smoke) or full ({{py.pm.ciRun}}pytest)", options = listOf("smoke", "full"))
+{{#if has.qase}}
+        // Every commit starts this build, pull requests included: it sends nothing to Qase unless "Run..." says testops. The
+        // value hides the env.QASE_MODE of the project, which the nightly build uses.
+        select("env.QASE_MODE", "off", label = "Qase mode", options = listOf("off", "testops"))
+{{/if}}
+{{#if has.reportportal}}
+        // Every commit starts this build, pull requests included: it sends nothing to ReportPortal unless "Run..." says true.
+        // The value hides the env.RP_ENABLE of the project, which the nightly build uses.
+        select("env.RP_ENABLE", "false", label = "Send the results to ReportPortal", options = listOf("false", "true"))
+{{/if}}
         select(
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -418,8 +428,8 @@ object Docker : BuildType({
 {{#if dockerTagged}}
         script {
             name = "Run the docker tests"
-{{#if has.qase}}
-            // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{#if (or has.qase has.reportportal)}}
+            // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
 {{/if}}
             // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
             scriptContent = """
@@ -429,8 +439,8 @@ object Docker : BuildType({
                 esac
                 set -e
             """.trimIndent() + "\n" + {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent() + "\n" + """
-{{#if has.qase}}
-                export QASE_MODE=off
+{{#if (or has.qase has.reportportal)}}
+                export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}
 {{/if}}
                 {{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml
             """.trimIndent()

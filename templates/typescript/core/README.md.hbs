@@ -486,9 +486,20 @@ ReportPortal: with `RP_ENABLE=true`, `playwright.config.ts` adds the agent of `@
 `RP_ENDPOINT` (the API URL, for example `https://reportportal.example.com/api/v2`), authenticated with `RP_API_KEY` (a
 user's API key; keep it in a secret, never in the repository). Without `RP_ENABLE=true` the agent is not loaded, so the
 tests run without a server; with it, a missing `RP_ENDPOINT`, `RP_API_KEY` or `RP_PROJECT` stops the run at start.{{#if has.githubActions}} The GitHub Actions workflow sets `RP_ENABLE=true` once the
-`RP_API_KEY` secret exists, and reads `RP_ENDPOINT` and `RP_PROJECT` from repository variables.{{/if}} The ReportPortal client
+`RP_API_KEY` secret exists, on the nightly and manual runs only (never for a pull request), and reads `RP_ENDPOINT` and
+`RP_PROJECT` from repository variables.{{/if}} The ReportPortal client
 sends the agent name and version and the Node.js version to Google Analytics when a launch starts; set
 `REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true` to switch that off.
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `RP_ENABLE=true`, `RP_ENDPOINT`, `RP_PROJECT` and `RP_API_KEY` as
+variables of the project (`RP_API_KEY` as a secret). The results of a pull request are never sent: the generated
+configuration sets `RP_ENABLE=false` for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
+the results, and a run started by hand with {{#if has.teamcity}}`env.RP_ENABLE` = `true` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `reportportal` = `on` (CircleCI){{/if}}.{{/if}}{{#if has.azurePipelines}} Azure
+Pipelines gives a secret variable only to a step that names it: add `RP_API_KEY: $(RP_API_KEY)` to the
+`env:` of the step `Run the tests`{{#if (or has.axePlaywright has.playwrightVisual)}}
+  and of `Run the non-functional checks`{{/if}}.{{/if}}
+{{/if}}
 {{/if}}
 
 {{#if (or has.qase has.allureTestops has.xray has.zephyrScale has.testrail has.azureTestPlans)}}
@@ -648,8 +659,15 @@ run. Allow the build service of the project to manage test runs (Test Plans, Sec
 {{/if}}
 {{#if has.githubActions}}
 In GitHub Actions add the `AZURE_DEVOPS_TOKEN` secret and the `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PROJECT` and
-`AZURE_TEST_PLAN_ID` variables; the workflow reports only when the secret exists, so pull requests from forks still
-run the tests.
+`AZURE_TEST_PLAN_ID` variables; the workflow sends the results of the nightly and manual runs once the secret exists, never
+of a pull request.
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PROJECT`, `AZURE_TEST_PLAN_ID` and `AZURE_DEVOPS_TOKEN` as
+variables of the project (`AZURE_DEVOPS_TOKEN` as a secret). The results of a pull request are never sent: the generated
+configuration leaves `AZURE_TEST_PLAN_ID` empty for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
+the results, and a run started by hand with {{#if has.teamcity}}a plan in `env.AZURE_TEST_PLAN_ID` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `test_plans` = `on` (CircleCI){{/if}}.{{/if}}
 {{/if}}
 {{/if}}
 

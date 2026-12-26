@@ -1,7 +1,7 @@
 {{#cmd}}
 # CircleCI configuration for {{commentText project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image.
 # - every push: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}}{{#if has.gitleaks}},{{else}} and{{/if}} Sonar{{/if}}{{#if has.gitleaks}} and the secret scan{{/if}} as parallel jobs
-# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if has.qase}}, env and qase (on: send the results){{else}} and env{{/if}}
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if (or has.qase has.reportportal)}}, env and {{listOf has.qase "qase" has.reportportal "reportportal"}} (on: send the results){{else}} and env{{/if}}
 # - nightly regression: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 {{#if (or has.containers has.dockerTagged)}}
 # - the nightly pipeline also runs {{#if has.containers}}docker compose config and docker build (the docker job){{/if}}{{#if (and has.containers has.dockerTagged)}}, {{/if}}{{#if has.dockerTagged}}the tests tagged docker when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
@@ -24,6 +24,14 @@ parameters:
   # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
   # project, like the nightly run.
   qase:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
+{{#if has.reportportal}}
+  # A push, with or without a pull request, sends nothing to ReportPortal. "on" lets this run follow the RP_* variables of the
+  # project, like the nightly run.
+  reportportal:
     type: enum
     enum: ["off", "on"]
     default: "off"
@@ -59,6 +67,10 @@ jobs:
       qase:
         type: string
 {{/if}}
+{{#if has.reportportal}}
+      reportportal:
+        type: string
+{{/if}}
 {{#if has.browserMatrix}}
       browser:
         type: string
@@ -82,9 +94,14 @@ jobs:
 {{/if}}
       - run:
           name: Run the tests
-{{#if has.qase}}
+{{#if (or has.qase has.reportportal)}}
           command: |
+{{#if has.qase}}
             if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+{{/if}}
+{{#if has.reportportal}}
+            if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
+{{/if}}
             ./mvnw -B test -P"<< parameters.suite >>" -Denv="<< parameters.env >>"
 {{else}}
           command: ./mvnw -B test -P"<< parameters.suite >>" -Denv="<< parameters.env >>"
@@ -290,6 +307,9 @@ workflows:
 {{#if has.qase}}
           qase: << pipeline.parameters.qase >>
 {{/if}}
+{{#if has.reportportal}}
+          reportportal: << pipeline.parameters.reportportal >>
+{{/if}}
 {{#if has.browserMatrix}}
           matrix:
             parameters:
@@ -312,6 +332,9 @@ workflows:
           env: {{defaultEnv}}
 {{#if has.qase}}
           qase: "on"
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: "on"
 {{/if}}
 {{#if has.browserMatrix}}
           matrix:

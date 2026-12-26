@@ -1,6 +1,6 @@
 # CircleCI configuration for {{commentText project.name}}; the jobs run in {{py.pm.ci.imageText}}.
 # - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
-# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if (or has.qase has.reportportal)}}, env and {{listOf has.qase "qase" has.reportportal "reportportal"}} (on: send the results){{else}} and env{{/if}}
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 {{#if (or has.docker has.podman dockerTagged)}}
 # - the nightly pipeline also runs {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the docker tests when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
@@ -28,6 +28,22 @@ parameters:
   nightly:
     type: boolean
     default: false
+{{#if has.qase}}
+  # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
+  # project, like the nightly run.
+  qase:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
+{{#if has.reportportal}}
+  # A push, with or without a pull request, sends nothing to ReportPortal. "on" lets this run follow the RP_* variables of the
+  # project, like the nightly run.
+  reportportal:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
 
 executors:
   {{py.pm.ci.executor}}:
@@ -76,6 +92,14 @@ jobs:
         type: string
       env:
         type: string
+{{#if has.qase}}
+      qase:
+        type: string
+{{/if}}
+{{#if has.reportportal}}
+      reportportal:
+        type: string
+{{/if}}
     environment:
       ENV: << parameters.env >>
     steps:
@@ -109,12 +133,34 @@ jobs:
 {{/if}}
       - run:
           name: Run the << parameters.suite >> suite
+{{#if (or has.qase has.reportportal)}}
+          command: |
+{{#if has.qase}}
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+{{/if}}
+{{#if has.reportportal}}
+            if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
+{{/if}}
+            if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
+{{else}}
           command: if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
+{{/if}}
 {{#if py.propertyRun}}
       # The property-based tests (marked property) are a tagged run of their own, with the full suite.
       - run:
           name: Run the property-based tests
+{{#if (or has.qase has.reportportal)}}
+          command: |
+{{#if has.qase}}
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+{{/if}}
+{{#if has.reportportal}}
+            if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
+{{/if}}
+            if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
+{{else}}
           command: if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
+{{/if}}
 {{/if}}
       - store_test_results:
           path: test-results/junit.xml
@@ -317,12 +363,24 @@ workflows:
       - tests:
           suite: << pipeline.parameters.suite >>
           env: << pipeline.parameters.env >>
+{{#if has.qase}}
+          qase: << pipeline.parameters.qase >>
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: << pipeline.parameters.reportportal >>
+{{/if}}
   nightly-full:
     when: << pipeline.parameters.nightly >>
     jobs:
       - tests:
           suite: full
           env: '{{defaultEnv}}'
+{{#if has.qase}}
+          qase: "on"
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: "on"
+{{/if}}
 {{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
       - nonfunctional
 {{/if}}

@@ -102,6 +102,16 @@ object Tests : BuildType({
         // value hides the env.QASE_MODE of the project, which the nightly build uses.
         select("env.QASE_MODE", "off", label = "Qase mode", options = listOf("off", "testops"))
 {{/if}}
+{{#if has.reportportal}}
+        // Every commit starts this build, pull requests included: it sends nothing to ReportPortal unless "Run..." says true.
+        // The value hides the env.RP_ENABLE of the project, which the nightly build uses.
+        select("env.RP_ENABLE", "false", label = "Send the results to ReportPortal", options = listOf("false", "true"))
+{{/if}}
+{{#if has.azureTestPlans}}
+        // Every commit starts this build, pull requests included: it sends nothing to Azure Test Plans unless "Run..." names a
+        // plan. The value hides the env.AZURE_TEST_PLAN_ID of the project, which the nightly build uses.
+        text("env.AZURE_TEST_PLAN_ID", "", label = "Azure Test Plans: id of the plan", description = "Empty: nothing is sent", allowEmpty = true)
+{{/if}}
         select(
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -365,8 +375,8 @@ object Docker : BuildType({
 {{#if dockerTagged}}
         script {
             name = "Run the docker tests"
-{{#if has.qase}}
-            // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+            // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever variables the CI system sets.
 {{/if}}
             // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
             scriptContent = """
@@ -376,8 +386,8 @@ object Docker : BuildType({
                 esac
                 set -e
             """.trimIndent() + "\n" + Npm.INSTALL.trimIndent() + "\n" + """
-{{#if has.qase}}
-                export QASE_MODE=off
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+                export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}
 {{/if}}
                 {{@root.pm.run}} test:docker
             """.trimIndent()
