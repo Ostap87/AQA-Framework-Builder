@@ -14,15 +14,15 @@
       "maxSeconds": 16
     },
     "moderate": {
-      "combos": 16,
+      "combos": 15,
       "minSeconds": 24,
       "medianSeconds": 33,
       "maxSeconds": 48
     },
     "heavy": {
-      "combos": 6,
-      "minSeconds": 28,
-      "medianSeconds": 35,
+      "combos": 7,
+      "minSeconds": 27,
+      "medianSeconds": 30,
       "maxSeconds": 43
     }
   }
