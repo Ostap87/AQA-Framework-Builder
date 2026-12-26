@@ -779,6 +779,10 @@ describe('databases (plan 10d)', () => {
     const props = text(gen(combo('cs-db-mariadb-mssql-dapper-dbup-tc-single')), 'Directory.Packages.props');
     expect(props).toMatch(/GHSA-jhxf-6qff-p2jg[^]*-->\n {4}<PackageVersion Include="Microsoft\.Bcl\.Cryptography"/);
     expect(text(gen(combo('cs-db-postgresql-ado-configured-single')), 'Directory.Packages.props')).not.toContain('<!-- A transitive pin');
+    // The option jwt pins the package without the SQL Server driver: the comment about the driver stays out.
+    const jwt = text(gen(combo('cs-utilities-offline-single')), 'Directory.Packages.props');
+    expect(jwt).toContain('Include="Microsoft.Bcl.Cryptography"');
+    expect(jwt).not.toContain('Microsoft.Data.SqlClient');
   });
 
   it('passes the database settings through compose.yaml and pulls the images of DbContainers.cs in the docker job', () => {
