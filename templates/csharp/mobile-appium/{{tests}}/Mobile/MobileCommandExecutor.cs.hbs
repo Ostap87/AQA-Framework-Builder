@@ -1,0 +1,81 @@
+using OpenQA.Selenium;
+using OpenQA.Selenium.Internal.Logging;
+using OpenQA.Selenium.Remote;
+
+namespace {{cs.name}}.Mobile;
+
+/// <summary>
+/// The HTTP transport of the Appium session (<see cref="MobileDriverFactory"/>). Unlike Selenium's default it
+/// <list type="bullet">
+/// <item>never follows a redirect: a 3xx answer fails the command, so the session request (which carries the device
+/// cloud credentials in its capabilities) is sent to the configured hub only;</item>
+/// <item>has no request/response body logging (Selenium's diagnostics handler logs bodies at Trace level){{#if cs.mobileCloud}}, and with a
+/// device cloud it also silences Selenium's Debug log of the commands and responses{{/if}};</item>
+/// <item>shows its transport errors, a refused connection included, without any URL or the server's host:port{{#if cs.mobileCloud}} and without the
+/// cloud credentials{{/if}} (<see cref="MobileConfig.Masked"/>).</item>
+/// </list>
+/// It replaces Appium's own executor, so Appium's direct connect (off by default) and its X-Idempotency-Key header of the
+/// session request are not used.
+/// </summary>
+public sealed class MobileCommandExecutor : HttpCommandExecutor
+{
+    private readonly MobileConfig config;
+    private readonly TimeSpan timeout;
+
+    public MobileCommandExecutor(Uri server, TimeSpan timeout, MobileConfig config)
+        : base(server, timeout, enableKeepAlive: true)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        this.config = config;
+        this.timeout = timeout;
+    }
+
+    public override async Task<Response> ExecuteAsync(Command commandToExecute)
+    {
+{{#if cs.mobileCloud}}
+        // Selenium's Debug log shows the responses, which a device cloud may fill with the session's capabilities.
+        using var quiet = config.Cloud != "none" ? Log.CreateContext(LogEventLevel.Warn) : null;
+{{/if}}
+        try
+        {
+            return await base.ExecuteAsync(commandToExecute).ConfigureAwait(false);
+        }
+        catch (WebDriverException e)
+        {
+            // Selenium's message names the full URL of the command; the inner error is dropped for the same reason.
+            throw new WebDriverException(config.Masked(e.Message));
+        }
+    }
+
+    protected override HttpClient CreateHttpClient()
+    {
+        var transport = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false };
+        if (Proxy is not null)
+        {
+            transport.Proxy = Proxy;
+        }
+        var client = new HttpClient(new NoRedirects(transport)) { Timeout = timeout };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/json, image/png");
+        client.DefaultRequestHeaders.ExpectContinue = false;
+        return client;
+    }
+
+    /// <summary>Fails a request that the server answers with a redirect, rather than sending it to another URL.</summary>
+    private sealed class NoRedirects(HttpMessageHandler transport) : DelegatingHandler(transport)
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var status = (int)response.StatusCode;
+            if (status is >= 300 and < 400)
+            {
+                response.Dispose();
+                throw new HttpRequestException(
+                    $"the Appium server answered with a redirect (HTTP {status}), which is not followed: the session request "
+                    + "carries the device capabilities{{#if cs.mobileCloud}} and the cloud credentials{{/if}}. Set APPIUM_URL to the URL that serves the session itself.");
+            }
+            return response;
+        }
+    }
+}

@@ -36,6 +36,16 @@ constraints:
       en: The WebSocket routes are part of Playwright for .NET and run in a browser test, so they need Playwright as a web engine; otherwise choose WebSocket.
       uk: Маршрути WebSocket входять до Playwright for .NET і працюють у тесті з браузером, тому їм потрібен Playwright як вебрушій; інакше оберіть WebSocket.
     fixStep: web
+  - type: conflictsWith
+    options: [reqnroll]
+    reason:
+      en: >-
+        Its example is a classic test class on BaseTest, and with Reqnroll the browser belongs to the scenarios. Choose
+        Classic tests, or call page.RouteWebSocketAsync in a step of your own (it is part of Playwright).
+      uk: >-
+        Його приклад — класичний тестовий клас на BaseTest, а з Reqnroll браузер належить сценаріям. Оберіть класичні
+        тести або викличте page.RouteWebSocketAsync у власному кроці (це частина Playwright).
+    fixStep: approach
 default: false
 depth: full
 module: ui

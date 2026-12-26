@@ -479,7 +479,7 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
   /** A git repository with the version file and the metrics of each language, all committed. */
   function catalogRepository(): string {
     const dir = mkdtempSync(join(tmpdir(), 'fb-bot-'));
-    for (const language of ['java', 'typescript', 'python']) {
+    for (const language of ['java', 'typescript', 'python', 'csharp']) {
       mkdirSync(join(dir, 'catalog', language), { recursive: true });
       for (const name of ['x.yaml', 'metrics.json']) writeFileSync(join(dir, 'catalog', language, name), 'old\n');
     }
@@ -493,7 +493,7 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
   }
 
   it('tells the jobs which languages changed; new metrics alone need no harness (QA W5)', () => {
-    const flags = { java: 'false', typescript: 'false', python: 'false' };
+    const flags = { java: 'false', typescript: 'false', python: 'false', csharp: 'false' };
     for (const flag of ['changed', 'versions', ...Object.keys(flags)]) {
       expect(check.outputs?.[flag], flag).toBe(`\${{ steps.diff.outputs.${flag} }}`);
     }
@@ -503,6 +503,7 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
       JAVA: '${{ steps.diff.outputs.java }}',
       TYPESCRIPT: '${{ steps.diff.outputs.typescript }}',
       PYTHON: '${{ steps.diff.outputs.python }}',
+      CSHARP: '${{ steps.diff.outputs.csharp }}',
     });
     if (noBash) return;
     const script = check.steps.find((s) => s.id === 'diff')!.run!;
@@ -532,7 +533,7 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     if (noBash) return;
     const dir = catalogRepository();
     try {
-      const passed = { TYPECHECK: 'success', UNIT: 'success', HARNESS: 'success', IDENTITY: 'success', JAVA: 'false', TYPESCRIPT: 'true', PYTHON: 'false' };
+      const passed = { TYPECHECK: 'success', UNIT: 'success', HARNESS: 'success', IDENTITY: 'success', JAVA: 'false', TYPESCRIPT: 'true', PYTHON: 'false', CSHARP: 'false' };
       // No report file: the script then needs no jq, which a Windows computer may not have.
       const failed = (env: Record<string, string>) => outputsOf(body.run!, dir, { REPORT: 'no-report', ...passed, ...env })['failed'];
       expect(failed({})).toBe('false');
@@ -549,6 +550,7 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     expect(harness.steps.find((s) => s.uses?.startsWith('actions/setup-java@'))?.if).toBe(java);
     const python = harness.steps.filter((s) => s.id === 'uv-version' || s.run?.startsWith('uv python install'));
     expect(python.map((s) => s.if)).toEqual(Array(2).fill(`${java} || needs.freshness.outputs.python == 'true'`));
+    expect(harness.steps.find((s) => s.uses?.startsWith('actions/setup-dotnet@'))?.if).toBe(`${java} || needs.freshness.outputs.csharp == 'true'`);
     for (const major of [22, 26]) {
       const record = index(harness.steps, (s) => s.run?.includes(`HARNESS_NODE_${major}=`));
       expect(harness.steps[record - 1]?.with?.['node-version'], String(major)).toBe(major);
@@ -582,9 +584,118 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     }
   }, 60_000);
 
+  it('checks the C# catalog like the others: tolerated, restored after a failure, before the patch (plan 10i)', () => {
+    type Tolerant = Step & { 'continue-on-error'?: boolean };
+    const at = (id: string) => index(check.steps, (s) => s.id === id);
+    for (const command of ['freshness', 'metrics', 'status']) {
+      const step = check.steps[at(`${command}_cs`)] as Tolerant;
+      expect(step.run, command).toContain(`main.ts ${command} `);
+      expect(step.run, command).toContain('--catalog catalog/csharp');
+      expect(step['continue-on-error'], command).toBe(true);
+      expect(at(`${command}_cs`), command).toBeLessThan(at('diff'));
+      expect(check.outputs?.[`${command}_cs`], command).toBe(`\${{ steps.${command}_cs.outcome }}`);
+      // The registry needs no key, and the read-only job token is the only secret of the step.
+      expect(Object.keys(step.env ?? {}), command).toEqual(['GITHUB_TOKEN']);
+    }
+    expect(check.steps[at('freshness_cs') + 1]).toMatchObject({ if: "steps.freshness_cs.outcome == 'failure'", run: 'git checkout -- catalog/csharp' });
+    const create = publish.steps.find((s) => s.uses?.startsWith('peter-evans/create-pull-request@'));
+    expect(String(create?.with?.['add-paths']).trim().split('\n')).toEqual(['java', 'typescript', 'python', 'csharp'].map((l) => `catalog/${l}`));
+    expect(check.steps[at('patch')]?.run?.match(/catalog\/java catalog\/typescript catalog\/python catalog\/csharp/g)).toHaveLength(2);
+  });
+
+  it('merges nothing by itself', () => {
+    for (const s of Object.values(bot.jobs).flatMap((job) => job.steps)) expect(s.run ?? '').not.toMatch(/gh pr (merge|review)|--auto\b|git push|enable-pull-request-automerge/);
+  });
+
+  it('proves the languages that did not change identical, C# included (plan 10i)', () => {
+    const identity = check.steps.find((s) => s.id === 'identity')!;
+    expect(identity.if).toBe(
+      "steps.diff.outputs.java != 'true' && (steps.diff.outputs.python == 'true' || steps.diff.outputs.typescript == 'true' || steps.diff.outputs.csharp == 'true')",
+    );
+    expect(identity.env).toEqual({
+      TYPESCRIPT: '${{ steps.diff.outputs.typescript }}',
+      PYTHON: '${{ steps.diff.outputs.python }}',
+      CSHARP: '${{ steps.diff.outputs.csharp }}',
+    });
+    for (const [prefix, flag] of [['py', 'PYTHON'], ['ts', 'TYPESCRIPT'], ['cs', 'CSHARP']]) expect(identity.run).toContain(`${prefix}-*) [ "$${flag}" = "true" ] || cp "$f" "$combos/" ;;`);
+  });
+
+  it('writes a pull request body that names C# and fits into the 65536 characters of GitHub (plan 10i)', () => {
+    if (noBash) return;
+    const body = publish.steps.find((s) => s.id === 'body')!;
+    const dir = catalogRepository();
+    try {
+      mkdirSync(join(dir, 'report'));
+      for (const suffix of ['', '-ts', '-py', '-cs']) writeFileSync(join(dir, 'report', `freshness${suffix}.md`), `report${suffix} ${'x'.repeat(40_000)}\n`);
+      const env = { REPORT: 'report', TYPECHECK: 'success', UNIT: 'success', HARNESS: 'success', IDENTITY: 'success', JAVA: 'false', TYPESCRIPT: 'false', PYTHON: 'false', CSHARP: 'true', FRESHNESS_TS: 'success', FRESHNESS_PY: 'success', FRESHNESS_CS: 'success' };
+      outputsOf(body.run!, dir, env);
+      const text = readFileSync(join(dir, 'pr-body.md'), 'utf8');
+      expect(text.length).toBeLessThan(65_536);
+      expect(text).toContain('**success (cs-* combos only: no Java versions changed), identity of the Java, TypeScript, Python combos (not built) **success****');
+      expect(text).toContain('# C# catalog\n\nreport-cs ');
+      outputsOf(body.run!, dir, { ...env, PYTHON: 'true', FRESHNESS_CS: 'failure' });
+      const failed = readFileSync(join(dir, 'pr-body.md'), 'utf8');
+      expect(failed).toContain('(py-* and cs-* combos only');
+      expect(failed).toContain('catalog/csharp was left unchanged');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('names the C# packages that need a replacement in the issue, and closes it only when C# was checked (R-C23)', () => {
+    const step = issue.steps.find((s) => s.name === 'Open, update or close the status issue')!;
+    expect(step.env?.['FRESHNESS_CS']).toBe('${{ needs.freshness.outputs.freshness_cs }}');
+    expect(step.env?.['STATUS_CS']).toBe('${{ needs.freshness.outputs.status_cs }}');
+    expect(step.run).toContain('actionable=$((actionable + licences))');
+    expect(step.run).toContain('needs a replacement / потребує заміни');
+    expect(step.run).toContain('elif [ -n "$number" ] && [ "$unchecked" -eq 0 ] && [ "$STATUS_TS" = "success" ] && [ "$STATUS_PY" = "success" ] && [ "$STATUS_CS" = "success" ] && [ "$FRESHNESS_CS" = "success" ]; then');
+    // An issue body holds 65536 characters; the fixed texts need far less than 5000.
+    const limits = [...step.run!.matchAll(/head -c (\d+)/g)].map((m) => Number(m[1]));
+    expect(limits).toHaveLength(5);
+    expect(limits.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(60_536);
+  });
+
+  // jq is on the runners of the CI, not on every PC.
+  it.skipIf(spawnSync('bash', ['-c', 'command -v jq']).status !== 0)('keeps the issue open while a package or a repository could not be read, although every command succeeded (R-C23)', () => {
+    const step = issue.steps.find((s) => s.name === 'Open, update or close the status issue')!;
+    const dir = mkdtempSync(join(tmpdir(), 'fb-issue-'));
+    try {
+      const status = (findings: object[] = []) => JSON.stringify({ actionable: 0, repositories: { findings }, packages: { findings: [] } });
+      const group = (extra: object = {}) => ({ coordinates: ['Lib'], version: '1.0.0', status: 'up-to-date', errors: [], ...extra });
+      const licence = [{ version: '2.0.0', licence: 'x', problem: 'Lib 2.0.0: not `allowed`' }];
+      const run = (groups: object[], csharp: object[] = []) => {
+        for (const f of ['status', 'status-ts', 'status-py', 'status-cs']) {
+          writeFileSync(join(dir, `${f}.json`), status(f === 'status-cs' ? csharp : []));
+          writeFileSync(join(dir, `${f}.md`), 'None.\n');
+        }
+        writeFileSync(join(dir, 'freshness-cs.json'), JSON.stringify({ groups }));
+        const gh = 'gh() { if [ "$2" = list ]; then echo 7; else echo "gh $1 $2"; fi; }\n';
+        const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', gh + step.run!], {
+          cwd: dir,
+          encoding: 'utf8',
+          env: { ...process.env, REPORT: '.', RUNNER_TEMP: '.', TITLE: 't', GITHUB_REPOSITORY: 'o/r', RUN_URL: 'u', STATUS_TS: 'success', STATUS_PY: 'success', STATUS_CS: 'success', FRESHNESS_CS: 'success' },
+        });
+        expect(result.status, result.stderr).toBe(0);
+        return { gh: result.stdout.trim(), body: readFileSync(join(dir, 'issue-body.md'), 'utf8') };
+      };
+      const clean = run([group()]);
+      expect(clean.gh).toBe('gh issue close');
+      expect(clean.body).toMatch(/R-C23\)\n\nNone\.\n$/);
+      const outage = run([group({ status: 'error', errors: ['HTTP 503'] })]);
+      expect(outage.gh).toBe('');
+      expect(outage.body).toContain('1 package group(s) could not be checked this run');
+      expect(run([group()], [{ kind: 'error', repo: 'a/b', error: 'HTTP 403' }]).gh).toBe('');
+      const both = run([group({ status: 'error', errors: ['HTTP 503'], licence }), group()]);
+      expect(both.gh).toBe('gh issue edit');
+      expect(both.body).toContain('- `Lib 1.0.0: Lib 2.0.0: not  allowed `');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('gives every registry check a time limit of its own, together within the limit of the job', () => {
     const limited = check.steps.filter((s) => /main\.ts (freshness|metrics|status)/.test(s.run ?? '')) as (Step & { 'timeout-minutes'?: number })[];
-    expect(limited).toHaveLength(9);
+    expect(limited).toHaveLength(12);
     for (const s of limited) expect(s['timeout-minutes'], s.name).toBeGreaterThan(0);
     const total = limited.reduce((sum, s) => sum + s['timeout-minutes']!, 0);
     expect(total).toBeLessThanOrEqual(check['timeout-minutes']! - 30);
@@ -643,7 +754,7 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     expect(publish.steps[apply]?.env?.['PATCH_SHA256']).toBe('${{ needs.freshness.outputs.patch-sha256 }}');
     // Regular .yaml, .json and .md files only, no segment starting with a dot (security review L2).
     expect(script).toContain(
-      "allowed='^catalog/(java|typescript|python)/([A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_.-]*\\.(yaml|json|md)$'",
+      "allowed='^catalog/(java|typescript|python|csharp)/([A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_.-]*\\.(yaml|json|md)$'",
     );
     expect(script).toContain('*/./* | */../* | */.git/*)');
     for (const needle of ['sha256sum', 'git apply --numstat -z', 'git apply --summary', 'git apply --check', 'git status --porcelain']) {
@@ -697,7 +808,8 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
 
 describe('catalog pull-request workflow (plan 5c)', () => {
   const pr = workflow('catalog-pr.yml') as Workflow & { on: { pull_request: { paths: string[] } } };
-  const steps = pr.jobs['validate']!.steps as { uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, string> }[];
+  type Step = { uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, string> };
+  const steps = pr.jobs['validate']!.steps as Step[];
 
   it('runs on pull requests touching the catalog, the combos, the engine, the CLI or itself, read-only', () => {
     expect(Object.keys(pr.on)).toEqual(['pull_request']);
@@ -724,6 +836,28 @@ describe('catalog pull-request workflow (plan 5c)', () => {
     expect(validate).toContain('--format github');
     expect(validate).toContain('--summary "$GITHUB_STEP_SUMMARY"');
     expect(steps.findIndex((s) => s.run === 'npm ci')).toBeLessThan(steps.length - 1);
+  });
+
+  it('audits the licences of the new C# packages by a restore alone, and still validates after a failed audit (plan 10i, R-C23)', () => {
+    const conditional = steps as (Step & { id?: string; if?: string; 'continue-on-error'?: boolean })[];
+    const find = conditional.findIndex((s) => s.id === 'nuget');
+    const audit = conditional.findIndex((s) => s.run?.includes('nuget-catalog-audit.mjs') && s.run.includes('--out'));
+    expect(steps.findIndex((s) => s.run?.includes('git archive'))).toBeLessThan(find);
+    expect(find).toBeLessThan(audit);
+    for (const s of [conditional[find]!, conditional[audit]!]) {
+      expect(s.run).toContain('--base "$RUNNER_TEMP/base/catalog/csharp"');
+      expect(s.env).toBeUndefined();
+    }
+    const wanted = "steps.nuget.outputs.packages != '0'";
+    expect(conditional[audit]?.if).toBe(wanted);
+    const sdk = conditional.find((s) => s.uses?.startsWith('actions/setup-dotnet@'))!;
+    expect(sdk.if).toBe(wanted);
+    expect(sdk.with).toEqual((workflow('ci.yml').jobs['harness']!.steps as Step[]).find((s) => s.uses?.startsWith('actions/setup-dotnet@'))!.with);
+    // Fail closed: without the SDKs or with a problem the check is red.
+    expect(conditional.some((s) => s['continue-on-error'])).toBe(false);
+    expect(conditional.at(-1)?.if).toBe('${{ !cancelled() }}');
+    expect(pr.on.pull_request.paths).toEqual(expect.arrayContaining(['harness/nuget-catalog-audit.mjs', 'harness/nuget-licence-audit.mjs']));
+    expect(readFileSync(join(import.meta.dirname, '..', '..', '..', 'harness', 'nuget-catalog-audit.mjs'), 'utf8')).toContain("['restore', 'audit.slnx', '--disable-build-servers']");
   });
 
   it('validates every language catalog on its own, against its base folder when the target branch has one (plan 7a)', () => {

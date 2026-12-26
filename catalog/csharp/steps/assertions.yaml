@@ -14,6 +14,7 @@ learn:
     (user.Name.Should().Be("demo-user")) і пояснює падіння звичайними словами.
 select: multi
 required: false
+simple: true
 defaults:
   - id: assert-and-expect
     title:

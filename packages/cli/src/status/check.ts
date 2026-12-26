@@ -7,6 +7,9 @@ import { compareNpmVersions } from '../freshness/semver.ts';
 import { comparePep440 } from '../freshness/pep440.ts';
 import { PypiNotFoundError } from '../freshness/pypi.ts';
 import type { PypiClient, PypiStatusClient } from '../freshness/pypi.ts';
+import { compareNugetVersions, isNugetPreRelease, normalizeNugetVersion } from '../freshness/nuget-version.ts';
+import { NugetNotFoundError, nuspecGithubRepo } from '../freshness/nuget.ts';
+import type { NugetClient } from '../freshness/nuget.ts';
 import { collectTargets } from '../freshness/targets.ts';
 import type { CatalogFile, PackageRegistry } from '../freshness/targets.ts';
 import { compareVersions, isPreRelease } from '../freshness/version.ts';
@@ -18,12 +21,13 @@ export type ArtifactFindingKind = 'relocated' | 'relocated-later' | 'pom-not-fou
 /**
  * npm (plan 7i2): the catalog version or the `latest` release deprecated, the package or the version gone. PyPI (plan 9i):
  * the catalog version yanked (PEP 592), the project archived, deprecated or quarantined (PEP 792), the project or the
- * version gone.
+ * version gone. NuGet (plan 10i): the catalog version deprecated or unlisted, the package or the version gone.
  */
 export type PackageFindingKind =
   | 'deprecated'
   | 'deprecated-latest'
   | 'yanked'
+  | 'unlisted'
   | 'project-archived'
   | 'project-deprecated'
   | 'project-quarantined'
@@ -33,7 +37,7 @@ export type PackageFindingKind =
 
 export interface PackageFinding {
   kind: PackageFindingKind;
-  /** The npm package or PyPI project name. */
+  /** The npm package or PyPI project name, or the NuGet package id. */
   name: string;
   /** The catalog version (`deprecated-latest`: the package's highest catalog version). */
   version: string;
@@ -80,7 +84,7 @@ export interface StatusReport {
   /** `checked`: distinct coordinate and version pairs; `coordinates`: distinct coordinates. */
   artifacts: { checked: number; coordinates: number; findings: ArtifactFinding[] };
   /** npm packages (plan 7i2), only for a catalog with packages: `checked` name and version pairs, `names` packages. */
-  packages?: { checked: number; names: number; findings: PackageFinding[]; registry?: 'pypi' };
+  packages?: { checked: number; names: number; findings: PackageFinding[]; registry?: 'pypi' | 'nuget' };
   /** Findings that need a G9 review (R-P5): neither `inactive` nor `error`. */
   actionable: number;
 }
@@ -93,6 +97,8 @@ export interface StatusClients {
   npm?: NpmClient & NpmManifestClient;
   /** PyPI (plan 9i, N3); needed when the catalog's packages are PyPI projects. */
   pypi?: PypiClient & PypiStatusClient;
+  /** nuget.org (plan 10i); needed when the catalog's packages are NuGet packages. */
+  nuget?: NugetClient;
 }
 
 export interface StatusOptions {
@@ -114,6 +120,7 @@ const PACKAGE_ORDER: PackageFindingKind[] = [
   'project-quarantined',
   'project-deprecated',
   'yanked',
+  'unlisted',
   'deprecated',
   'deprecated-latest',
   'error',
@@ -171,7 +178,7 @@ async function checkArtifacts(files: CatalogFile[], clients: StatusClients, regi
   const byVersion = new Map<string, Set<string>>();
   const byCoordinate = new Map<string, Set<string>>();
   for (const t of collectTargets(files, registry).targets) {
-    if (t.registry !== undefined) continue; // npm and PyPI packages: checkPackages (plans 7i2, 9i)
+    if (t.registry !== undefined) continue; // npm, PyPI and NuGet packages: checkPackages (plans 7i2, 9i, 10i)
     for (const c of t.coordinates) {
       add(byVersion, `${c}@${t.version}`, t.optionId);
       add(byCoordinate, c, t.optionId);
@@ -316,11 +323,11 @@ async function checkPackages(
   return { packages: { checked: byVersion.size, names: byName.size, findings }, repos };
 }
 
-/** The GitHub repositories of the `sourceUrls` of every option with packages or a package manager (plans 7i2, 9i). */
+/** The GitHub repositories of the `sourceUrls` of every option with packages or a package manager (plans 7i2, 9i, 10i). */
 function sourceUrlRepos(files: CatalogFile[]): Map<string, Set<string>> {
   const repos = new Map<string, Set<string>>();
   for (const f of files) {
-    if (!(f.option.versions ?? []).some((v) => (v.packages ?? []).length > 0 || v.packageManager !== undefined)) continue;
+    if (!(f.option.versions ?? []).some((v) => (v.packages ?? []).length > 0 || v.packageManager !== undefined || (v.nuget ?? []).length > 0)) continue;
     for (const url of f.option.sourceUrls ?? []) {
       if (!/^https:\/\/github\.com\//.test(url)) continue;
       const repo = githubRepoOf(url);
@@ -395,10 +402,81 @@ async function checkPypiPackages(
   findings.sort((x, y) => PACKAGE_ORDER.indexOf(x.kind) - PACKAGE_ORDER.indexOf(y.kind) || text(x.name, y.name) || pep440Order(x.version, y.version));
   return { packages: { checked: byVersion.size, names: byName.size, findings, registry: 'pypi' }, repos };
 }
+
+/** Why nuget.org shows a version as deprecated: the reasons, the owner's message and the package to use instead. */
+function deprecationText(d: { reasons: string[]; message?: string; alternate?: string }): string {
+  return [d.reasons.join(', '), d.message, d.alternate === undefined ? undefined : `use ${d.alternate}`].filter((t) => t !== undefined && t !== '').join('; ');
+}
+
+/**
+ * The NuGet packages of a C# catalog (plan 10i): every catalog version must be a listed release that is not deprecated;
+ * a deprecated newest stable release is reported too. Plus the GitHub repositories behind them: the nuspec's
+ * `repository` or `projectUrl` and the option's `sourceUrls` on github.com.
+ */
+async function checkNugetPackages(
+  files: CatalogFile[],
+  nuget: NugetClient | undefined,
+): Promise<{ packages: NonNullable<StatusReport['packages']>; repos: Map<string, Set<string>> } | undefined> {
+  const byId = new Map<string, Map<string, Set<string>>>();
+  for (const t of collectTargets(files, 'nuget').targets) {
+    if (t.registry !== 'nuget') continue;
+    const versions = byId.get(t.coordinates[0]!) ?? new Map<string, Set<string>>();
+    byId.set(t.coordinates[0]!, versions);
+    add(versions, t.version, t.optionId);
+  }
+  if (byId.size === 0) return undefined;
+  const repos = sourceUrlRepos(files);
+  const findings: PackageFinding[] = [];
+  await Promise.all(
+    [...byId].map(async ([name, versions]) => {
+      const optionsOf = (version: string): string[] => [...versions.get(version)!].sort();
+      const highest = [...versions.keys()].reduce((a, b) => (compareNugetVersions(a, b) >= 0 ? a : b));
+      const all = [...new Set([...versions.values()].flatMap((ids) => [...ids]))].sort();
+      try {
+        if (nuget === undefined) throw new Error('no NuGet client');
+        let info;
+        try {
+          info = await nuget.package(name);
+        } catch (error) {
+          if (!(error instanceof NugetNotFoundError)) throw error;
+          for (const version of versions.keys()) findings.push({ kind: 'package-not-found', name, version, options: optionsOf(version) });
+          return;
+        }
+        let deprecated = false;
+        for (const version of versions.keys()) {
+          const base = { name, version, options: optionsOf(version) };
+          const release = info.releases.find((r) => r.version === normalizeNugetVersion(version));
+          if (release === undefined) {
+            findings.push({ kind: 'version-not-found', ...base });
+            continue;
+          }
+          if (!release.listed) findings.push({ kind: 'unlisted', ...base });
+          if (release.deprecation !== undefined) {
+            deprecated ||= version === highest;
+            findings.push({ kind: 'deprecated', ...base, message: deprecationText(release.deprecation) });
+          }
+        }
+        const newest = info.releases.filter((r) => r.listed && !isNugetPreRelease(r.version)).at(-1);
+        if (!deprecated && newest?.deprecation !== undefined) {
+          findings.push({ kind: 'deprecated-latest', name, version: highest, options: all, release: newest.version, message: deprecationText(newest.deprecation) });
+        }
+        const nuspec = await nuget.nuspec(name, highest);
+        const repo = nuspec === undefined ? undefined : nuspecGithubRepo(nuspec);
+        if (repo !== undefined) for (const id of all) add(repos, repo, id);
+      } catch (error) {
+        findings.push({ kind: 'error', name, version: highest, options: all, error: errorText(error) });
+      }
+    }),
+  );
+  findings.sort((x, y) => PACKAGE_ORDER.indexOf(x.kind) - PACKAGE_ORDER.indexOf(y.kind) || text(x.name, y.name) || compareNugetVersions(x.version, y.version));
+  const checked = [...byId.values()].reduce((sum, versions) => sum + versions.size, 0);
+  return { packages: { checked, names: byId.size, findings, registry: 'nuget' }, repos };
+}
+
 /** The upstream status of every catalog library (plan 4b); a report only, the catalog is never changed. */
 export async function checkStatus(files: CatalogFile[], clients: StatusClients, options: StatusOptions): Promise<StatusReport> {
   const registry = options.packageRegistry ?? 'npm';
-  const npm = registry === 'pypi' ? await checkPypiPackages(files, clients.pypi) : await checkPackages(files, clients.npm);
+  const npm = registry === 'nuget' ? await checkNugetPackages(files, clients.nuget) : registry === 'pypi' ? await checkPypiPackages(files, clients.pypi) : await checkPackages(files, clients.npm);
   const [repoFindings, artifacts] = await Promise.all([
     checkRepositories(files, clients.github, options, npm?.repos),
     checkArtifacts(files, clients, registry),

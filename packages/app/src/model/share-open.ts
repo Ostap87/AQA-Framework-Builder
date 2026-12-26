@@ -33,7 +33,7 @@ export function openShareLink(
   const shared = fromShareHash(hash, catalogs);
   if (!shared.ok) return { ok: false, error: shared.error };
   const catalog = catalogOf(catalogList(catalogs), shared.selection);
-  const replaced = createReducer(catalog)(current, { type: 'replaceSelection', selection: shared.selection });
+  const replaced = createReducer(catalog)(current, { type: 'replaceSelection', selection: shared.selection, explicit: true });
   const stepIndex = catalog.steps.length;
   const sameLanguage = selectionLanguage(current.selection) === selectionLanguage(shared.selection);
   const opened = !sameLanguage ? savedVisited(catalog) : hasPrevious ? current.visited : [];

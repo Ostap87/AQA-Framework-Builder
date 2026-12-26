@@ -38,6 +38,7 @@ import {
   initialState,
   PROJECT_STEP,
   switchLanguage,
+  toggleOutcome,
   tutorialStep,
   visitedSteps,
 } from './model/state.ts';
@@ -615,6 +616,15 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
     };
   }, [catalog, selection]);
   const optionName = (id: OptionId) => shown.options.find((o) => o.id === id)?.name ?? id;
+  /** Toggles an option; a default that yields to it (R-C189) is deselected and the notice says why. */
+  const toggle = (stepId: StepId, optionId: OptionId) => {
+    const { deselected } = toggleOutcome(catalog, state, stepId, optionId);
+    dispatch({ type: 'toggleOption', stepId, optionId });
+    if (deselected.length === 0) return;
+    const text = (l: Lang) =>
+      deselected.map((d) => translate(l, 'option.autoDeselected', { name: optionName(d.optionId), reason: d.reason[l] })).join(' ');
+    setNotice({ detail: { en: text('en'), uk: text('uk') } });
+  };
   /** Sets the domain preset (plan 3l); the notice lists what it pre-selected or withdrew and offers the old state back. */
   const chooseDomain = (presetId: string | null) => {
     const result = choosePreset(catalog, state, presetId);
@@ -666,7 +676,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
     }
     closeQuestion();
     keepForUndo(result.selection);
-    dispatch({ type: 'replaceSelection', selection: result.selection, visited: visitedIn(catalogOf(catalogs, result.selection)) });
+    dispatch({ type: 'replaceSelection', selection: result.selection, explicit: true, visited: visitedIn(catalogOf(catalogs, result.selection)) });
     setNotice({
       lead: 'transfer.imported',
       dropped: result.dropped,
@@ -905,7 +915,7 @@ export function App({ catalog: single, catalogs: given, source: from, today, tak
               chosen={selection.choices[step.id] ?? []}
               states={states}
               headingRef={headingRef}
-              onToggle={(optionId) => dispatch({ type: 'toggleOption', stepId: step.id, optionId })}
+              onToggle={(optionId) => toggle(step.id, optionId)}
               onGoToStep={goToStepId}
               stepTitle={stepTitle}
               recommendation={recommendation}

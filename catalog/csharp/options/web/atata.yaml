@@ -1,0 +1,77 @@
+id: atata
+step: web
+name: Atata
+summary:
+  en: >-
+    Browser tests with Atata 4.1.0 on Selenium.WebDriver 4.55.0: an Atata context per test with the WebDriver session of
+    the shared DriverFactory, page objects whose controls are declared as properties with attributes, a fluent login
+    test in the Smoke category and a screenshot with the page source when a test fails.
+  uk: >-
+    Браузерні тести з Atata 4.1.0 на Selenium.WebDriver 4.55.0: контекст Atata на кожен тест із сесією WebDriver від
+    спільного DriverFactory, page object, елементи яких оголошено властивостями з атрибутами, плавний тест входу в
+    категорії Smoke і знімок екрана з кодом сторінки, коли тест падає.
+details:
+  en: >-
+    Why chosen: Atata is the .NET counterpart of Selenide: a page object framework on Selenium WebDriver whose controls
+    (TextInput, Button, Text, Link) wait for themselves, whose verifications (Should, WaitTo) retry until a timeout and
+    whose fluent chains read like the test case. It drives the same installed Chrome, Edge or Firefox as Selenium,
+    through Selenium Manager. What is generated: Support/DriverFactory.cs (the BROWSER variable picks chrome, edge or
+    firefox; headless, the window size and locale of the settings), Support/BaseTest.cs (an AtataContext per test with
+    the base URL of the run, a screenshot and the page source on failure), Pages/HomePage.cs and Pages/LoginPage.cs with
+    [FindById] controls, Steps/LoginSteps.cs and the web tests. The runner adapters of Atata (Atata.NUnit and the
+    others) are not used: the base test builds the context itself, the same way for NUnit, xUnit v3 and MSTest.
+    Apache-2.0. When not: you need WebKit or Playwright's automatic waiting and tracing, you prefer plain WebDriver
+    calls (choose Selenium), or the project tests APIs only.
+  uk: >-
+    Чому обирають: Atata — .NET-аналог Selenide: фреймворк page object на Selenium WebDriver, елементи якого (TextInput,
+    Button, Text, Link) самі чекають на себе, перевірки (Should, WaitTo) повторюються до тайм-ауту, а плавні ланцюжки
+    читаються як тест-кейс. Він керує тими самими встановленими Chrome, Edge чи Firefox, що й Selenium, через Selenium
+    Manager. Що генерується: Support/DriverFactory.cs (змінна BROWSER обирає chrome, edge чи firefox; headless, розмір
+    вікна й локаль з налаштувань), Support/BaseTest.cs (AtataContext на кожен тест з базовою URL-адресою запуску,
+    знімок екрана й код сторінки при падінні), Pages/HomePage.cs і Pages/LoginPage.cs з елементами [FindById],
+    Steps/LoginSteps.cs і вебтести. Адаптери раннерів від Atata (Atata.NUnit та інші) не використовуються: базовий тест
+    сам створює контекст, однаково для NUnit, xUnit v3 і MSTest. Apache-2.0. Коли не підходить: потрібен WebKit чи
+    автоматичні очікування й трасування Playwright, ви віддаєте перевагу звичайним викликам WebDriver (оберіть
+    Selenium) або проєкт тестує лише API.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: Atata and Selenium are Apache-2.0; Google Chrome and Microsoft Edge, which they drive, are proprietary freeware.
+    uk: Atata і Selenium — Apache-2.0; Google Chrome і Microsoft Edge, якими вони керують, — пропрієтарне безкоштовне ПЗ.
+constraints:
+  - type: conflictsWith
+    options: [playwright, selenium]
+    reason:
+      en: >-
+        One web engine per project; Atata drives the browser of the web tests through its own WebDriver session. To
+        choose Atata, untick Playwright for .NET or Selenium WebDriver (or untick Atata to keep them).
+      uk: >-
+        Один вебрушій на проєкт; Atata керує браузером вебтестів через власну сесію WebDriver. Щоб обрати Atata, зніміть
+        позначку з Playwright for .NET або Selenium WebDriver (або зніміть її з Atata, щоб лишити їх).
+    fixStep: web
+default: false
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.1.0
+    artifacts: []
+    nuget:
+      - id: Atata
+        version: 4.1.0
+      # Atata 4.1.0 needs Selenium.WebDriver 4.54.0 or later; the catalog keeps one Selenium line (selenium.yaml).
+      - id: Selenium.WebDriver
+        version: 4.55.0
+templates: [web-atata, web-driver]
+verifiedAt: "2026-12-23"
+sourceUrls:
+  - https://www.nuget.org/packages/Atata/4.1.0
+  - https://www.nuget.org/packages/Selenium.WebDriver/4.55.0
+  - https://atata.io/getting-started/
+  - https://atata.io/components/
+  - https://github.com/atata-framework/atata/blob/main/LICENSE
+docsUrl: https://atata.io/
+githubRepo: atata-framework/atata

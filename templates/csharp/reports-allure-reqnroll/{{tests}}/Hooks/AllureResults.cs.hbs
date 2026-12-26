@@ -1,0 +1,495 @@
+using System.Buffers;
+using System.Collections.Concurrent;
+using System.Net;
+using System.Security;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Allure.Net.Commons;
+using Microsoft.VisualBasic.FileIO;
+using Reqnroll;
+
+namespace {{cs.name}}.Hooks;
+
+/// <summary>
+/// Publishes the Allure results of the scenarios without secrets. Allure.Reqnroll writes the steps, the tables, the doc
+/// strings, the examples and the errors as they are, so it writes them to allure-raw/ (allureConfig.json), and after the
+/// run this hook copies them to allure-results/ with "***" for every secret it knows. CI keeps and uploads
+/// allure-results/ only: a run that is killed publishes nothing instead of something unmasked.
+/// <para>
+/// Hidden: the values of the environment variables, the example and table columns and the two-column table rows whose
+/// name says password, pwd, secret, token, credential, authorization, cookie, API key, private key and the like; the values
+/// such a name has in JSON, XML, form data, connection strings and headers; passwords in URLs, bearer tokens and JSON
+/// web tokens; and every value given to <see cref="Hide"/>. Not hidden: a value no name gives away, values shorter than
+/// four characters in a table column, and the content of images, videos, archives and PDF files.
+/// </para>
+/// </summary>
+[Binding]
+public sealed partial class AllureResults
+{
+    private const string HiddenValue = "***";
+    private const string RawFolder = "allure-raw";
+    private const string PublishedFolder = "allure-results";
+    private const int MinSecretLength = 4;
+
+    private static readonly ConcurrentDictionary<string, bool> Registered = new(StringComparer.Ordinal);
+
+    private static readonly HashSet<string> NoSecrets = new(StringComparer.OrdinalIgnoreCase) { "true", "false", "null", "none" };
+
+    /// <summary>The ids, file names and states of a result: the report needs them as they are.</summary>
+    private static readonly HashSet<string> StructureKeys = new(StringComparer.Ordinal)
+    {
+        "uuid", "historyId", "testCaseId", "source", "status", "stage", "type", "children",
+    };
+
+    private static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>The files no text rule can mask; every other attachment is read as text.</summary>
+    private static readonly HashSet<string> BinaryExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".zip", ".webm", ".mp4", ".pdf",
+    };
+
+    private static readonly Encoding[] MarkedEncodings = [Encoding.UTF32, new UTF32Encoding(true, true), Encoding.Unicode, Encoding.BigEndianUnicode];
+
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    /// <summary>Hides a value the names do not give away, for example a password read from a secret store, in the results of this run.</summary>
+    public static void Hide(string? secret)
+    {
+        foreach (var part in PartsOf(secret))
+        {
+            Registered.TryAdd(part, true);
+        }
+    }
+{{#if has.web}}
+
+    /// <summary>
+    /// Attaches a file of a failed scenario.{{#if cs.playwrightWeb}} A Playwright trace records the values typed into the page and cannot be
+    /// masked: with ALLURE_TOKEN (the results go to Allure TestOps) it is left out unless SEND_PLAYWRIGHT_TRACES=true.{{/if}}
+    /// </summary>
+    public static void Attach(string file)
+    {
+{{#if cs.playwrightWeb}}
+        if (Path.GetExtension(file) == ".zip" && !AttachesTraces(Environment.GetEnvironmentVariable))
+        {
+            return;
+        }
+{{/if}}
+        AllureApi.AddAttachment(file);
+    }
+{{#if cs.playwrightWeb}}
+
+    public static bool AttachesTraces(Func<string, string?> variable)
+    {
+        ArgumentNullException.ThrowIfNull(variable);
+        return string.IsNullOrEmpty(variable("ALLURE_TOKEN"))
+            || string.Equals(variable("SEND_PLAYWRIGHT_TRACES"), "true", StringComparison.OrdinalIgnoreCase);
+    }
+{{/if}}
+{{/if}}
+
+    /// <summary>Removes what a killed run left in allure-raw/.</summary>
+    [BeforeTestRun(Order = int.MinValue)]
+    public static void RemoveLeftovers()
+    {
+        var raw = AllureLifecycle.Instance.ResultsDirectory;
+        if (Path.GetFileName(raw) == RawFolder)
+        {
+            AllureLifecycle.Instance.CleanupResultDirectory();
+        }
+    }
+
+    /// <summary>Runs before the other hooks of the end of the run: Reqnroll skips the later ones when one fails.</summary>
+    [AfterTestRun(Order = int.MinValue)]
+    public static void PublishResults() =>
+        Publish(AllureLifecycle.Instance.ResultsDirectory, Path.Combine(AppContext.BaseDirectory, PublishedFolder));
+
+    /// <summary>Moves the results of <paramref name="raw"/> to <paramref name="published"/>, masked; a file that cannot be read stays.</summary>
+    public static void Publish(string raw, string published)
+    {
+        // The results last: whoever watches the folder finds the attachments a result names.
+        var files = Directory.GetFiles(raw).OrderBy(IsResult).ToList();
+        var secrets = new SecretForms(SecretsOf(files));
+        Directory.CreateDirectory(published);
+        // The user's own ALLURE_CONFIG may name allure-results/ itself: the files are masked in place then.
+        var inPlace = string.Equals(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(raw)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(published)),
+            OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+        foreach (var file in files)
+        {
+            var masked = $"{file}.masked";
+            try
+            {
+                File.WriteAllBytes(masked, MaskedContent(file, secrets));
+                // A move: whoever watches the folder never sees half a file.
+                File.Move(masked, Path.Combine(published, Path.GetFileName(file)), overwrite: true);
+                if (!inPlace)
+                {
+                    File.Delete(file);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or RegexMatchTimeoutException)
+            {
+                // Only the type: the message may quote the content.
+                Console.Error.WriteLine($"[allure] {Path.GetFileName(file)} was not published: {e.GetType().Name}");
+                File.Delete(masked);
+                if (inPlace)
+                {
+                    File.Delete(file);
+                }
+            }
+        }
+    }
+
+    private static bool IsResult(string file) =>
+        file.EndsWith("-result.json", StringComparison.Ordinal)
+        || file.EndsWith("-container.json", StringComparison.Ordinal)
+        || file.EndsWith("-globals.json", StringComparison.Ordinal);
+
+    private static byte[] MaskedContent(string file, SecretForms secrets)
+    {
+        var content = File.ReadAllBytes(file);
+        if (IsResult(file))
+        {
+            var result = JsonNode.Parse(content);
+            MaskNode(result, secrets);
+            return StrictUtf8.GetBytes(result?.ToJsonString(Readable) ?? "null");
+        }
+        if (BinaryExtensions.Contains(Path.GetExtension(file)))
+        {
+            return content;
+        }
+        var encoding = EncodingOf(content);
+        var text = encoding.GetString(content);
+        if (Path.GetExtension(file) == ".csv")
+        {
+            text = TableRow().Replace(text, $"$1{HiddenValue}");
+        }
+        return encoding.GetBytes(Mask(text, secrets));
+    }
+
+    /// <summary>The encoding of a text: its byte order mark, else UTF-8, else Latin-1, which keeps every byte as it is.</summary>
+    private static Encoding EncodingOf(byte[] content)
+    {
+        if (Array.Find(MarkedEncodings, encoding => content.AsSpan().StartsWith(encoding.Preamble)) is { } marked)
+        {
+            return marked;
+        }
+        try
+        {
+            StrictUtf8.GetCharCount(content);
+            return StrictUtf8;
+        }
+        catch (DecoderFallbackException)
+        {
+            return Encoding.Latin1;
+        }
+    }
+
+    private static void MaskNode(JsonNode? node, SecretForms secrets)
+    {
+        if (node is JsonArray items)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (TextOf(items[i]) is { } text)
+                {
+                    items[i] = Mask(text, secrets);
+                }
+                else
+                {
+                    MaskNode(items[i], secrets);
+                }
+            }
+        }
+        else if (node is JsonObject item)
+        {
+            // A parameter: an argument of a Scenario Outline or a row of a table.
+            if (IsSecretParameter(item))
+            {
+                item["value"] = HiddenValue;
+            }
+            foreach (var (name, value) in item.ToList())
+            {
+                // The name of a label or a parameter groups the report; its value may be a secret.
+                if (StructureKeys.Contains(name) || (name == "name" && item.ContainsKey("value")))
+                {
+                    continue;
+                }
+                if (TextOf(value) is { } text)
+                {
+                    item[name] = Mask(text, secrets);
+                }
+                else
+                {
+                    MaskNode(value, secrets);
+                }
+            }
+        }
+    }
+
+    private static string? TextOf(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static bool IsSecretParameter(JsonObject item) =>
+        TextOf(item["name"]) is { } name && TextOf(item["value"]) is not null && SecretName().IsMatch(name);
+
+    /// <summary>Every secret of the run that a name gives away.</summary>
+    private static HashSet<string> SecretsOf(IEnumerable<string> files)
+    {
+        var secrets = new HashSet<string>(Registered.Keys, StringComparer.Ordinal);
+        foreach (System.Collections.DictionaryEntry variable in Environment.GetEnvironmentVariables())
+        {
+            // PWD is the working directory of a Unix shell.
+            if ((string)variable.Key != "PWD")
+            {
+                AddNamed(secrets, (string)variable.Key, variable.Value as string);
+            }
+        }
+        foreach (var file in files)
+        {
+            try
+            {
+                if (IsResult(file))
+                {
+                    AddParameters(secrets, JsonNode.Parse(File.ReadAllBytes(file)));
+                }
+                else if (Path.GetExtension(file) == ".csv")
+                {
+                    AddTable(secrets, file);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or MalformedLineException)
+            {
+                // Publish reports a file it cannot read; a table that is not CSV has no columns to name a secret.
+            }
+        }
+        return secrets;
+    }
+
+    private static void AddNamed(HashSet<string> secrets, string name, string? value)
+    {
+        if (SecretName().IsMatch(name))
+        {
+            secrets.UnionWith(PartsOf(value));
+        }
+    }
+
+    private static void AddParameters(HashSet<string> secrets, JsonNode? node)
+    {
+        if (node is JsonArray items)
+        {
+            foreach (var item in items)
+            {
+                AddParameters(secrets, item);
+            }
+        }
+        else if (node is JsonObject item)
+        {
+            if (IsSecretParameter(item))
+            {
+                AddNamed(secrets, TextOf(item["name"])!, Unquoted(TextOf(item["value"])!));
+            }
+            foreach (var (_, value) in item)
+            {
+                AddParameters(secrets, value);
+            }
+        }
+    }
+
+    /// <summary>Allure writes the value of a parameter as JSON, a string in quotes; the steps and the errors have it without them.</summary>
+    private static string Unquoted(string value)
+    {
+        try
+        {
+            return value.StartsWith('"') ? TextOf(JsonNode.Parse(value)) ?? value : value;
+        }
+        catch (JsonException)
+        {
+            return value;
+        }
+    }
+
+    /// <summary>The table of a step: a secret column has a secret name in the header, a secret row of two columns in its first cell.</summary>
+    private static void AddTable(HashSet<string> secrets, string file)
+    {
+        using var table = new TextFieldParser(file, Encoding.UTF8) { TextFieldType = FieldType.Delimited, TrimWhiteSpace = false };
+        table.SetDelimiters(",");
+        var header = table.ReadFields() ?? [];
+        // "password | s3cret" on top is a row, "password | user name" a header: only the second has a name in both cells.
+        var headless = header.Length == 2 && SecretName().IsMatch(header[0]) && !PlainName().IsMatch(header[1]);
+        if (headless)
+        {
+            AddNamed(secrets, header[0], header[1]);
+        }
+        while (!table.EndOfData)
+        {
+            var row = table.ReadFields() ?? [];
+            if (row.Length == 2)
+            {
+                AddNamed(secrets, row[0], row[1]);
+            }
+            // Without a header the top value names no column, even when it is "secret123".
+            for (var i = 0; !headless && i < Math.Min(row.Length, header.Length); i++)
+            {
+                AddNamed(secrets, header[i], row[i]);
+            }
+        }
+    }
+
+    private static bool IsSecret(string? value) =>
+        value is not null && value.Trim().Length >= MinSecretLength && !NoSecrets.Contains(value.Trim());
+
+    /// <summary>The value, its lines (a key file; the report may have other line ends) and the token after "Bearer".</summary>
+    private static IEnumerable<string> PartsOf(string? value)
+    {
+        var parts = (value ?? "").Split('\n').Append(value ?? "").Select(part => part.Trim()).ToList();
+        return parts.Concat(parts.Select(part => AuthorizationScheme().Replace(part, ""))).Where(IsSecret);
+    }
+
+    /// <summary>The value as it is and as a URL, form data, JSON, HTML, XML or a CSV cell writes it.</summary>
+    private static IEnumerable<string> FormsOf(string secret)
+    {
+        var url = Uri.EscapeDataString(secret);
+        var form = WebUtility.UrlEncode(secret);
+        return
+        [
+            secret,
+            url,
+            PercentCode().Replace(url, hex => hex.Value.ToLowerInvariant()),
+            url.Replace("%20", "+", StringComparison.Ordinal),
+            form,
+            PercentCode().Replace(form, hex => hex.Value.ToLowerInvariant()),
+            JavaScriptEncoder.Default.Encode(secret),
+            JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(secret),
+            WebUtility.HtmlEncode(secret),
+            HtmlEncoder.Default.Encode(secret),
+            SecurityElement.Escape(secret),
+            secret.Replace("\"", "\"\"", StringComparison.Ordinal),
+        ];
+    }
+
+    private static string Mask(string text, SecretForms secrets)
+    {
+        text = secrets.Mask(text);
+        text = JsonSecret().Replace(text, "${name}${quote}" + HiddenValue + "${quote}");
+        text = XmlSecret().Replace(text, $"$1{HiddenValue}");
+        text = NamedValue().Replace(text, $"$1{HiddenValue}");
+        text = Header().Replace(text, $"$1{HiddenValue}");
+        text = Assignment().Replace(text, $"$1{HiddenValue}");
+        text = Field().Replace(text, $"$1{HiddenValue}");
+        text = UrlPassword().Replace(text, $"$1{HiddenValue}@");
+        text = BearerToken().Replace(text, $"$1{HiddenValue}");
+        return WebToken().Replace(text, HiddenValue);
+    }
+
+    /// <summary>Finds every form of every secret in one pass; secrets that overlap are hidden together.</summary>
+    private sealed class SecretForms
+    {
+        private readonly SearchValues<string> anyForm;
+        private readonly Dictionary<char, string[]> byFirstChar;
+
+        public SecretForms(IEnumerable<string> secrets)
+        {
+            var forms = secrets.SelectMany(FormsOf).ToHashSet(StringComparer.Ordinal);
+            anyForm = SearchValues.Create([.. forms], StringComparison.Ordinal);
+            byFirstChar = forms.GroupBy(form => form[0]).ToDictionary(group => group.Key, group => group.OrderByDescending(form => form.Length).ToArray());
+        }
+
+        public string Mask(string text)
+        {
+            var rest = text.AsSpan();
+            var start = rest.IndexOfAny(anyForm);
+            if (start < 0)
+            {
+                return text;
+            }
+            var masked = new StringBuilder(text.Length);
+            while (start >= 0)
+            {
+                var end = start;
+                for (var i = start; i == start || i < end; i++)
+                {
+                    end = Math.Max(end, i + LengthAt(rest[i..]));
+                }
+                masked.Append(rest[..start]).Append(HiddenValue);
+                rest = rest[end..];
+                start = rest.IndexOfAny(anyForm);
+            }
+            return masked.Append(rest).ToString();
+        }
+
+        private int LengthAt(ReadOnlySpan<char> text)
+        {
+            foreach (var form in byFirstChar.GetValueOrDefault(text[0], []))
+            {
+                if (text.StartsWith(form, StringComparison.Ordinal))
+                {
+                    return form.Length;
+                }
+            }
+            return 0;
+        }
+    }
+
+    private const string Names =
+        @"(?:passw(?:or)?d|passphrase|(?<![a-z])pwd(?![a-z])|(?<=[_-])pass(?![a-z])|secret|token|credential|authorization"
+        + @"|(?<![a-z])cookie(?![a-z])|(?:api|access|account|client|encryption|master|private|signing|ssh)[ ._-]?key"
+        + "|connection[ ._-]?string|пароль|секрет|токен)";
+
+    private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+
+    /// <summary>A pattern that takes longer stops, and the file is not published.</summary>
+    private const int PatternTimeout = 10_000;
+
+    [GeneratedRegex(Names, Options, PatternTimeout)]
+    private static partial Regex SecretName();
+
+    [GeneratedRegex(@"^[\p{L} _-]+$", Options, PatternTimeout)]
+    private static partial Regex PlainName();
+
+    [GeneratedRegex(@"^(?:bearer|basic|token)\s+", Options, PatternTimeout)]
+    private static partial Regex AuthorizationScheme();
+
+    [GeneratedRegex("%[0-9A-F]{2}", RegexOptions.CultureInvariant, PatternTimeout)]
+    private static partial Regex PercentCode();
+
+    /// <summary>The second cell of a table row "password,value", whatever the other rows say.</summary>
+    [GeneratedRegex(@"(?<=^|\n)(\uFEFF?""?[^"",\r\n]{0,80}" + Names + @"[^"",\r\n]{0,80}""?,)(?:""(?:[^""]|"""")*""|[^"",\r\n]+)(?=\r|\n|$)", Options, PatternTimeout)]
+    private static partial Regex TableRow();
+
+    /// <summary>"password": "value", also in single quotes and inside a JSON string (\"password\": \"value\").</summary>
+    [GeneratedRegex(@"(?<name>(?<quote>\\*[""'])[^""'\\\r\n]{0,80}" + Names + @"[^""'\\\r\n]{0,80}\k<quote>\s*:\s*)(?:\k<quote>.*?(?<!\\)\k<quote>|-?\d[\d.]*)", Options, PatternTimeout)]
+    private static partial Regex JsonSecret();
+
+    /// <summary>An element with its end tag: the "&lt;GetTokenAsync&gt;d__3" of a stack trace has none.</summary>
+    [GeneratedRegex(@"(<(?<tag>[\w:.-]{0,80}" + Names + @"[\w:.-]{0,80})(?:\s[^<>]*)?>)[^<]+(?=</\k<tag>\s*>)", Options, PatternTimeout)]
+    private static partial Regex XmlSecret();
+
+    /// <summary>"name": "password", "value": "x" of JSON and name="password" value="x" of HTML and XML.</summary>
+    [GeneratedRegex(@"(\b(?:name|key)[""']?\s*[:=]\s*[""'][^""'\r\n]{0,80}" + Names + @"[^""'\r\n]{0,80}[""'][^<>{}]{0,200}?\bvalue[""']?\s*[:=]\s*[""'])[^""'\r\n]+", Options, PatternTimeout)]
+    private static partial Regex NamedValue();
+
+    [GeneratedRegex(@"(\b(?:authorization|cookie)[""']?\s*[:=]\s*[""']?)[^\r\n""'<]+", Options, PatternTimeout)]
+    private static partial Regex Header();
+
+    /// <summary>password=value, Password="a;b"; Pwd=a b; and the last field of a connection string: ;Password=a b</summary>
+    [GeneratedRegex(@"((?<![\w.-])[\w.-]{0,80}" + Names + @"[\w.-]{0,80}\s*=(?![=>])\s*)(?:\{(?:[^}\r\n]|\}\})*\}|""""[^""\r\n]+""""|""(?:[^""\r\n]|"""")*""|'(?:[^'\r\n]|'')*'|[^;\r\n""'<]+(?=;)|(?<=;[ \t]*[\w .-]{0,80}=\s*)[^;\r\n""'<]+|[^;&\s""'<]+)", Options, PatternTimeout)]
+    private static partial Regex Assignment();
+
+    /// <summary>"X-Api-Key: value" anywhere and "password: value" at the start of a line; not the "Invalid password: must be" of a message.</summary>
+    [GeneratedRegex(@"((?:(?<=^|\n)[ \t]*(?:- )?[\w.-]{0,80}|(?<![\w.-])[\w.]{0,80}-[\w.-]{0,80})" + Names + @"[\w.-]{0,80}(?<!Exception)[ \t]*:(?![:/]|line \d)[ \t]*)[^;\s""'<]+", Options, PatternTimeout)]
+    private static partial Regex Field();
+
+    [GeneratedRegex(@"(://[^/\s:@]*:)[^/\s@]+@", Options, PatternTimeout)]
+    private static partial Regex UrlPassword();
+
+    [GeneratedRegex(@"(\bbearer\s+)(?=\S*\d)[\w.~+/=-]{8,}", Options, PatternTimeout)]
+    private static partial Regex BearerToken();
+
+    [GeneratedRegex(@"\beyJ[\w-]+\.[\w-]+\.[\w-]*", RegexOptions.None, PatternTimeout)]
+    private static partial Regex WebToken();
+}

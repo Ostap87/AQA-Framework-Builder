@@ -98,7 +98,7 @@ public sealed class CloudBrowserTests
         await using var browser = await CloudBrowser.ConnectAsync(playwright.Chromium, remote.Endpoint, remote.Options);
         var page = await browser.NewPageAsync();
         await page.SetContentAsync("<h1>Hello from the cloud</h1>");
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Hello from the cloud" })).ToBeVisibleAsync();
+        await Microsoft.Playwright.Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Hello from the cloud" })).ToBeVisibleAsync();
 {{else}}
         using var driver = CloudBrowser.Create(DriverFactory.Options());
         if (driver is null)

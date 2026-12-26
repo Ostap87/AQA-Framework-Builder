@@ -4,6 +4,104 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.11
+    date: 2026-12-26
+    source: plan v4
+    summary:
+      en: Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i).
+      uk: Дев'ять нових стартерів, чотирнадцять галузевих пресетів і простий режим для C#; завантаження NuGet у таблиці порівняння (план v4, етап 10i).
+    notes:
+      - en: "Starters and presets select free options only: a paid or restrictive one is a recommendation."
+        uk: "Стартери й пресети вмикають лише безплатні варіанти: платні та з обмежувальною ліцензією лишаються рекомендацією."
+      - en: "Existing selections: only one item of the README changes. It names the IDE versions that can target the .NET version of the project: Visual Studio 2026 18.0 or later (.NET 11: 18.12), Rider 2025.3 or later, or VS Code. Visual Studio 2022 cannot target .NET 10."
+        uk: "Наявні вибори: змінюється лише один пункт README. Він називає версії IDE, які підтримують версію .NET проєкту: Visual Studio 2026 18.0 чи новіша (для .NET 11 — 18.12), Rider 2025.3 чи новіший або VS Code. Visual Studio 2022 не підтримує .NET 10 як цільову версію."
+      - en: "Complexity in the wizard: Moderate ends at 46 instead of 47, the median of the domain presets, so a selection that scores exactly 47 is now Heavy."
+        uk: "Складність у майстрі: «Помірний» тепер до 46 балів замість 47 — це медіана галузевих пресетів, тож вибір рівно на 47 балів стає «Важким»."
+      - en: "Documentation links: AngleSharp, AutoFixture, axe-core for Playwright, StackExchange.Redis, StyleCop.Analyzers and four Testcontainers modules point to working pages again; the ADRs name them."
+        uk: "Посилання на документацію: AngleSharp, AutoFixture, axe-core для Playwright, StackExchange.Redis, StyleCop.Analyzers і чотири модулі Testcontainers знову ведуть на робочі сторінки; їх називають ADR."
+    changes:
+      starters:
+        added: [ api-db, api-only, bdd-reqnroll, extended, hardware-qat, mobile-api, protocols, web-infrastructure, web-nonfunctional ]
+      presets:
+        added: [ automotive, ecommerce, edtech, finance, gaming, government, health-fitness, insurance, logistics, media, medical, sport-betting, telecom, travel ]
+  - catalogVersion: 2026.12.10
+    date: 2026-12-26
+    source: plan v3
+    summary:
+      en: "Allure report for BDD: Allure.Reqnroll 2.15.0 reports every Reqnroll scenario on NUnit, xUnit v3 and MSTest, with the secrets hidden before the results reach CI or Allure TestOps (plan v3)."
+      uk: "Звіт Allure для BDD: Allure.Reqnroll 2.15.0 звітує про кожен сценарій Reqnroll на NUnit, xUnit v3 і MSTest, а секрети приховуються до того, як результати потраплять у CI чи Allure TestOps (план v3)."
+    notes:
+      - en: "Existing selections: only the ADRs change, and with Allure Report 3 one sentence of the README. They name Allure.Reqnroll as an alternative, and the Reqnroll and Allure Report 3 texts say where Allure works."
+        uk: "Наявні вибори: змінюються лише ADR, а з Allure Report 3 — ще одне речення README. Вони називають альтернативою Allure.Reqnroll, а тексти Reqnroll і Allure Report 3 кажуть, де працює Allure."
+    changes:
+      options:
+        added:
+          - id: allure-reqnroll
+            name: Allure Report (Allure.Reqnroll)
+            step: reports
+            status: active
+            versions: [ 2.15.0 ]
+  - catalogVersion: 2026.12.9
+    date: 2026-12-26
+    source: plan 10g
+    summary:
+      en: Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and mobile tests with Appium on Android and iOS, on your own Appium server or on BrowserStack and Sauce Labs devices (plan 10g).
+      uk: Сторінки Atata поверх Selenium WebDriver, BDD з Reqnroll на кожному раннері та мобільні тести з Appium на Android і iOS — на власному сервері Appium або на пристроях BrowserStack і Sauce Labs (план 10g).
+    notes:
+      - en: With Reqnroll the scenarios replace the web tests, the configuration tests and the users tests of RestSharp and of the Playwright request API; the other test classes (databases, protocols, infrastructure, utilities, test data) stay next to them. The scenarios open the browser in the cloud of CLOUD_BROWSER or on the Playwright server, like the classic tests. Retries, Allure and the Playwright WebSocket example cannot be chosen with Reqnroll; the option texts say why.
+        uk: З Reqnroll сценарії замінюють вебтести, тести конфігурації та тести користувачів для RestSharp і request API Playwright; решта тестових класів (бази даних, протоколи, інфраструктура, утиліти, тестові дані) лишається поруч. Сценарії відкривають браузер у хмарі CLOUD_BROWSER або на сервері Playwright, як і класичні тести. Повтори, Allure і приклад Playwright WebSocket не можна обрати разом із Reqnroll; причину вказано в текстах опцій.
+      - en: "A cloud provider has one account for its browsers and its devices: the same BROWSERSTACK_* or SAUCE_* variables. MOBILE_CLOUD chooses the devices, CLOUD_BROWSER the browsers. The device tests were checked without a real cloud session."
+        uk: "Хмарний постачальник має один обліковий запис для браузерів і пристроїв: ті самі змінні BROWSERSTACK_* або SAUCE_*. MOBILE_CLOUD обирає пристрої, CLOUD_BROWSER — браузери. Тести на пристроях перевірено без реального сеансу в хмарі."
+      - en: "More type names are reserved in every C# project: an artifact id such as login, session, button, link, command or binding now gets the suffix Framework."
+        uk: "У кожному C#-проєкті зарезервовано більше імен типів: artifact id на зразок login, session, button, link, command чи binding тепер отримує суфікс Framework."
+      - en: "Existing selections: the README gives the browser commands for PowerShell too, and the ADRs name Reqnroll, Reqnroll with dependency injection and Atata as alternatives. The remote browser tests name Microsoft.Playwright.Assertions in full: with Snapshooter or Shouldly they did not compile. Without examples the README no longer describes the Docker and cloud tests of remote browsers."
+        uk: "Наявні вибори: README наводить команди браузерів також для PowerShell, а ADR називають альтернативами Reqnroll, Reqnroll із впровадженням залежностей і Atata. Тести віддалених браузерів звертаються до Microsoft.Playwright.Assertions за повним іменем: зі Snapshooter або Shouldly вони не компілювалися. Без прикладів README більше не описує Docker- і хмарних тестів віддалених браузерів."
+      - en: "SCPI over TCP: closing ScpiInstrument no longer throws after a timeout or while a command is being sent. Before, an ObjectDisposedException could hide the TimeoutException of the query, and an InvalidOperationException came when a command was still on its way. In a project you already generated, replace Hardware/ScpiInstrument.cs with the new version."
+        uk: "SCPI через TCP: закриття ScpiInstrument більше не кидає винятку після тайм-ауту чи під час надсилання команди. Раніше ObjectDisposedException міг приховати TimeoutException запиту, а незавершена команда спричиняла InvalidOperationException. У вже згенерованому проєкті замініть Hardware/ScpiInstrument.cs новою версією."
+    changes:
+      steps:
+        added: [ mobile ]
+      options:
+        added:
+          - id: appium-android
+            name: Appium — Android (UiAutomator2)
+            step: mobile
+            status: active
+            versions: [ 9.1.0 ]
+          - id: appium-ios
+            name: Appium — iOS (XCUITest)
+            step: mobile
+            status: active
+            versions: [ 9.1.0 ]
+          - id: atata
+            name: Atata
+            step: web
+            status: active
+            versions: [ 4.1.0 ]
+          - id: browserstack
+            name: BrowserStack App Automate
+            step: mobile
+            status: active
+            versions: [ n/a ]
+          - id: reqnroll
+            name: Reqnroll (BDD)
+            step: approach
+            status: active
+            versions: [ 3.3.4 ]
+          - id: reqnroll-di
+            name: Reqnroll with Microsoft.Extensions.DependencyInjection
+            step: config
+            status: active
+            versions: [ 3.3.4 ]
+          - id: sauce-labs
+            name: Sauce Labs Real Device Cloud
+            step: mobile
+            status: active
+            versions: [ n/a ]
+        changed:
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            output: true
   - catalogVersion: 2026.12.8
     date: 2026-12-26
     source: plan 10d

@@ -14,5 +14,18 @@ learn:
     Playwright.BrowserName (chromium, firefox або webkit), а встановлений Chrome чи Edge — зі змінної PW_CHANNEL; CI
     запускає вебтести окремо для кожного обраного браузера. Більше браузерів знаходить помилки конкретного браузера, але
     кожен додатковий браузер подовжує запуск. Якщо не обрано жодного, тести йдуть у Chromium.
+textsWith:
+  reqnroll:
+    learn:
+      en: >-
+        This step decides which browsers the web scenarios run in. With Reqnroll the hooks start the browser and read it
+        from the BROWSER variable; with Playwright an installed Chrome or Edge can also come from the PW_CHANNEL variable.
+        The CI runs the web tests once per chosen browser. More browsers find browser-specific bugs, but every extra
+        browser makes the run longer. With none chosen, the scenarios run in Chromium.
+      uk: >-
+        Цей крок визначає, у яких браузерах ідуть вебсценарії. З Reqnroll браузер запускають хуки й беруть його зі змінної
+        BROWSER; з Playwright встановлений Chrome чи Edge можна також обрати змінною PW_CHANNEL. CI запускає вебтести окремо
+        для кожного обраного браузера. Більше браузерів знаходить помилки конкретного браузера, але кожен додатковий
+        браузер подовжує запуск. Якщо не обрано жодного, сценарії йдуть у Chromium.
 select: multi
 required: false

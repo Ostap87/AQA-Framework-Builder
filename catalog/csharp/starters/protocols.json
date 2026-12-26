@@ -1,0 +1,70 @@
+{
+  "id": "protocols",
+  "order": 8,
+  "title": {
+    "en": "API and protocols",
+    "uk": "API та протоколи"
+  },
+  "summary": {
+    "en": "RestSharp with GraphQL, SOAP, gRPC, Protocol Buffers, WebSocket and Kafka on NUnit with Allure. The protocol tests talk to a local stub or an in-process server, so CI needs no external service; a Kafka broker is needed only for the test that connects to it.",
+    "uk": "RestSharp з GraphQL, SOAP, gRPC, Protocol Buffers, WebSocket і Kafka на NUnit з Allure. Тести протоколів працюють з локальною заглушкою або сервером у процесі, тож CI не потребує зовнішніх сервісів; брокер Kafka потрібен лише тесту, який до нього під'єднується."
+  },
+  "harnessCombo": "cs-starter-protocols-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [
+      "graphql",
+      "soap",
+      "grpc",
+      "protobuf",
+      "websocket",
+      "kafka"
+    ],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

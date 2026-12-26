@@ -1,0 +1,21 @@
+{{#if project.includeExamples}}
+using Atata;
+using _ = {{cs.name}}.Pages.HomePage;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>
+/// The home page of the demo application (an Atata page object): Atata finds each control by its attribute when the
+/// test uses it and waits for it, and [Url] opens the page relative to the base URL of the session.
+/// </summary>
+[Url("/")]
+public sealed class HomePage : Page<_>
+{
+    [FindById("title")]
+    public Text<_> Title { get; private set; } = null!;
+
+    /// <summary>The link to the login page; ClickAndGo() follows it and returns the login page.</summary>
+    [FindById("login-link")]
+    public Link<LoginPage, _> LoginLink { get; private set; } = null!;
+}
+{{/if}}

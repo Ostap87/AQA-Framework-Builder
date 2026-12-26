@@ -1,0 +1,20 @@
+{{#if (and (or has.restsharp has.playwrightApi) project.includeExamples)}}
+@Api
+Feature: Users API
+  The users endpoints of the demo application, without a browser.
+
+  @Smoke
+  Scenario: An existing user is returned
+    When user 1 is requested
+    Then the response status is 200
+    And the user name is "demo-user"
+
+  Scenario: A new user is created
+    When a new user is created
+    Then the response status is 201
+    And the created user has an id
+
+  Scenario: An unknown user is not found
+    When user 404 is requested
+    Then the response status is 404
+{{/if}}

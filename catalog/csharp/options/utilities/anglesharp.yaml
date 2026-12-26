@@ -40,5 +40,5 @@ verifiedAt: "2026-12-25"
 sourceUrls:
   - https://www.nuget.org/packages/AngleSharp/1.11.4
   - https://anglesharp.github.io/
-docsUrl: https://anglesharp.github.io/docs.html
+docsUrl: https://github.com/AngleSharp/AngleSharp/tree/main/docs
 githubRepo: AngleSharp/AngleSharp

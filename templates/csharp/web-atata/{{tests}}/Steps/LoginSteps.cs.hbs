@@ -1,0 +1,40 @@
+{{#if project.includeExamples}}
+using {{cs.name}}.Data;
+using {{cs.name}}.Pages;
+{{#if has.serilog}}
+using {{cs.name}}.Support;
+using Microsoft.Extensions.Logging;
+{{/if}}
+using Atata;
+
+namespace {{cs.name}}.Steps;
+
+/// <summary>
+/// Business steps over the page objects (Facade): a test calls one step instead of repeating the page actions.
+/// </summary>
+public sealed class LoginSteps(WebDriverSession session)
+{
+{{#if has.serilog}}
+    private static readonly ILogger Log = Logging.For<LoginSteps>();
+
+{{/if}}
+    /// <summary>Opens the login page, submits the credentials of the user and waits for the result message.</summary>
+    public LoginPage LogIn(User user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+{{#if has.serilog}}
+        Log.LoggingIn(user.Username);
+{{else if cs.nunitSingle}}
+        TestContext.Out.WriteLine($"Logging in as {user.Username}");
+{{else}}
+        Console.Out.WriteLine($"Logging in as {user.Username}");
+{{/if}}
+        var login = session.Go.To<LoginPage>()
+            .Username.Set(user.Username)
+            .Password.Set(user.Password)
+            .LogIn.Click();
+        login.Message.WaitTo.Not.BeNullOrEmpty();
+        return login;
+    }
+}
+{{/if}}

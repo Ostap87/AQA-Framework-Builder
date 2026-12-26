@@ -1,7 +1,8 @@
 /**
- * The C# (.NET) generator (plans 10a and 10b): a `ResolvedProject` of the C# catalog plus the `templates/csharp` tree →
- * the files of the generated solution (NUnit, xUnit v3 or MSTest; Playwright for .NET or Selenium; `single`: one test
- * project, `multi`: a framework library and test projects, `layout.ts`).
+ * The C# (.NET) generator (plans 10a, 10b and 10g): a `ResolvedProject` of the C# catalog plus the `templates/csharp` tree
+ * → the files of the generated solution (NUnit, xUnit v3 or MSTest; Playwright for .NET, Selenium or Atata; classic tests
+ * or Reqnroll scenarios; Appium for mobile; `single`: one test project, `multi`: a framework library and test projects,
+ * `layout.ts`).
  *
  * Template folders are `core` followed by the `templates` of every resolved option (resolution order, each folder once;
  * the options of the Learning step last, as for the other languages, because a tutorial describes the rest). `*.hbs`
@@ -32,7 +33,7 @@ import { buildGlobalJson } from './global-json.ts';
 import { buildPackagesProps, csPackagesOf } from './packages-props.ts';
 import { buildCsprojs, csReferencedPackages } from './csproj.ts';
 import { buildSlnx } from './solution.ts';
-import { csLayoutOf, csRouteOf, csTestProjects } from './layout.ts';
+import { csLayoutOf, csReqnrollReplaces, csRouteOf, csTestProjects } from './layout.ts';
 import type { CsLayout, CsProject } from './layout.ts';
 import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
@@ -115,7 +116,8 @@ const joinTitles = (titles: string[]): string =>
 
 export function csBrowsersOf(resolved: ResolvedProject): CsBrowsers {
   const chosen = resolved.options.filter(({ option }) => option.step === 'browsers').map(({ option }) => option.id);
-  const selenium = resolved.options.some(({ option }) => option.id === 'selenium');
+  // Atata drives the browser through Selenium WebDriver too (the shared DriverFactory).
+  const selenium = resolved.options.some(({ option }) => option.id === 'selenium' || option.id === 'atata');
   const targets = (chosen.length > 0 ? chosen : ['chrome']).map((id) => {
     const t = BROWSER_TARGETS[id];
     if (t === undefined) throw new Error(`Unknown browser option "${id}".`);
@@ -358,12 +360,41 @@ export interface CsFacts extends CsLayout {
   ctArg: string;
   ctOnlyArg: string;
   /**
-   * NUnit with `single`: the run hooks are NUnit's own set-up fixture `TestRun` (plan 10a); otherwise `TestRun` is a
-   * static class and every test project calls it from `Support/TestRunHooks.cs`.
+   * NUnit with `single` (without Reqnroll): the run hooks are NUnit's own set-up fixture `TestRun` (plan 10a); otherwise
+   * `TestRun` is a static class and every test project calls it from `Support/TestRunHooks.cs` (Reqnroll:
+   * `Hooks/TestRunHooks.cs`).
    */
   nunitSingle: boolean;
-  /** The web tests drive the browser through Selenium WebDriver (`DriverFactory`) instead of Playwright. */
+  /**
+   * The web tests drive the browser through Selenium WebDriver (`DriverFactory`) instead of Playwright: the `selenium`
+   * option, or Atata on top of it.
+   */
   selenium: boolean;
+  /** Atata drives the web tests (page objects with controls, an `AtataContext` per test; plan 10g). */
+  atata: boolean;
+  /**
+   * BDD with Reqnroll (plan 10g): Gherkin features, step definitions and hooks instead of the test classes; the run starts
+   * in `Hooks/TestRunHooks.cs` and the browser of a scenario in `Hooks/BrowserHooks.cs`.
+   */
+  reqnroll: boolean;
+  /** Reqnroll resolves the step classes through Microsoft.Extensions.DependencyInjection (`Hooks/Dependencies.cs`). */
+  reqnrollDi: boolean;
+  /** The mobile step (Appium): `Mobile/` of the framework and the mobile tests. */
+  mobile: boolean;
+  /** The generated mobile test classes: the examples without Reqnroll, whose projects have no mobile scenario. */
+  mobileTests: boolean;
+  /** A device cloud capability preset (BrowserStack or Sauce Labs) is chosen. */
+  mobileCloud: boolean;
+  /**
+   * The `BROWSER` variable picks the browser of a run (Selenium's DriverFactory, or the Playwright browser of the Reqnroll
+   * hooks), so the CI sets it per browser.
+   */
+  browserEnv: boolean;
+  /**
+   * Playwright's test adapter reads the browser from the run settings (`<Playwright>` of `.runsettings`, PW_CHANNEL in
+   * `Directory.Build.props`): Playwright without Reqnroll, whose hooks read the variables themselves.
+   */
+  playwrightSettings: boolean;
   /** The test projects (one with `single`), the main one first. */
   testProjects: { role: CsProject['role']; name: string; dir: string }[];
   /** The folder of the API tests: the API test project with `multi`, otherwise the test project. */
@@ -589,7 +620,10 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     packages = [...packages, { id: 'Microsoft.Playwright', version: playwright.version }].sort(byPackageId);
   }
   const usesPlaywright = has['playwright'] === true || has['playwright-api'] === true;
-  const selenium = has['selenium'] === true;
+  const atata = has['atata'] === true;
+  const selenium = has['selenium'] === true || atata;
+  const reqnroll = has['reqnroll'] === true;
+  const browserEnv = selenium || (reqnroll && has['playwright'] === true);
   const chosen = resolved.options.map(({ option }) => option.id);
   const retries = options.retries ?? (has['retries'] === true ? CS_RETRIES : 0);
   const flaky = has['playwright'] === true ? 'playwright' : selenium ? 'selenium' : usesPlaywright ? 'playwright' : 'other';
@@ -611,7 +645,8 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     imageName: `${resolved.project.artifactId.replace(/-+$/, '')}-tests`,
     demoSut: examples && (web || api),
     // The end-to-end test creates its user with UsersClient (RestSharp) or, next to Playwright, PlaywrightUsersClient (R-C62).
-    e2e: examples && web && (has['restsharp'] === true || (has['playwright'] === true && has['playwright-api'] === true)),
+    // Reqnroll has features instead of the test classes.
+    e2e: examples && web && !reqnroll && (has['restsharp'] === true || (has['playwright'] === true && has['playwright-api'] === true)),
     nunit: resolved.runner === 'nunit',
     xunit: resolved.runner === 'xunit-v3',
     mstest: resolved.runner === 'mstest',
@@ -619,8 +654,16 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     testToken: attrs.cancellationToken,
     ctArg: `, cancellationToken: ${attrs.cancellationToken}`,
     ctOnlyArg: `cancellationToken: ${attrs.cancellationToken}`,
-    nunitSingle: resolved.runner === 'nunit' && !layout.multi,
+    nunitSingle: resolved.runner === 'nunit' && !layout.multi && !reqnroll,
     selenium,
+    atata,
+    reqnroll,
+    reqnrollDi: has['reqnroll-di'] === true,
+    mobile: has['mobile'] === true,
+    mobileTests: has['mobile'] === true && examples && !reqnroll,
+    mobileCloud: has['browserstack'] === true || has['sauce-labs'] === true,
+    browserEnv,
+    playwrightSettings: usesPlaywright && !reqnroll,
     testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),
     apiTestsDir,
     testRun: web || api,
@@ -643,8 +686,10 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
       browsers,
       playwrightWeb: has['playwright'] === true,
       selenium,
+      browserEnv,
+      runSettings: has['playwright'] === true && !reqnroll,
       dotnetFormat: has['dotnet-format'] === true,
-      allure: has['allure'] === true,
+      allure: has['allure'] === true || has['allure-reqnroll'] === true,
       nonfunctionalReports: resolved.options.some(({ option }) => (option.templates ?? []).includes(CS_REPORTS_FOLDER)),
     }),
     dockerTests,
@@ -751,7 +796,9 @@ export function generateCsharp(
       for (const env of envs) {
         for (const adr of records) {
           const expanded = expand({ env, adr: adr?.file ?? '', tests: TESTS_MARK });
-          const paths = expanded.startsWith(`${TESTS_MARK}/`)
+          const inTests = expanded.startsWith(`${TESTS_MARK}/`);
+          if (inTests && cs.reqnroll && csReqnrollReplaces(expanded.slice(TESTS_MARK.length + 1))) continue;
+          const paths = inTests
             ? csRouteOf(cs, expanded.slice(TESTS_MARK.length + 1)).map((dir) => `${dir}${expanded.slice(TESTS_MARK.length)}`)
             : [expanded];
           for (const path of paths) {

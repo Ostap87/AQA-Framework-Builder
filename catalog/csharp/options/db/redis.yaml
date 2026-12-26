@@ -47,5 +47,5 @@ sourceUrls:
   - https://github.com/StackExchange/StackExchange.Redis/blob/main/LICENSE
   - https://github.com/valkey-io/valkey/blob/unstable/COPYING
   - https://redis.io/legal/licenses/
-docsUrl: https://stackexchange.github.io/StackExchange.Redis/
+docsUrl: https://redis.io/docs/latest/develop/clients/dotnet/
 githubRepo: StackExchange/StackExchange.Redis

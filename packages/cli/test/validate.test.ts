@@ -13,7 +13,7 @@ const LANGUAGES = readdirSync(join(REPO, 'catalog')).filter((name) => existsSync
 const ANY_COUNTS = '\\d+ steps, \\d+ starters, \\d+ presets';
 const COUNTS: Record<string, string> = {
   // The C# catalog grows step by step (plan 10), so its step count is the number of its step files.
-  csharp: `${readdirSync(join(REPO, 'catalog', 'csharp', 'steps')).filter((n) => n.endsWith('.yaml')).length} steps, 2 starters, 0 presets`,
+  csharp: `${readdirSync(join(REPO, 'catalog', 'csharp', 'steps')).filter((n) => n.endsWith('.yaml')).length} steps, 11 starters, 14 presets`,
   python: '23 steps, 8 starters, 14 presets',
 };
 

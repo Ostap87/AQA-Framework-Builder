@@ -31,7 +31,7 @@ public static class DriverFactory
 {{#if (or has.seleniumGrid cs.cloudBrowsers)}}
     /// <summary>
     /// A new browser{{#if cs.cloudBrowsers}} in the cloud of CLOUD_BROWSER{{#if has.seleniumGrid}}, else{{/if}}{{/if}}{{#if has.seleniumGrid}} on the Selenium Grid of BROWSER_REMOTE_URL{{/if}}, else on this machine; the caller
-    /// quits it (Support/BaseTest.cs after every test).
+    /// quits it ({{#if cs.reqnroll}}Hooks/BrowserHooks.cs after every web scenario{{else}}Support/BaseTest.cs after every test{{/if}}).
     /// </summary>
     public static IWebDriver Create()
     {
@@ -66,7 +66,13 @@ public static class DriverFactory
         _ => throw new InvalidOperationException($"BROWSER must be chrome, edge or firefox, not \"{Browser}\"."),
     };
 {{else}}
+{{#if cs.reqnroll}}
+    /// <summary>A new browser; the caller quits it (Hooks/BrowserHooks.cs after every web scenario).</summary>
+{{else if cs.atata}}
+    /// <summary>A new browser; the Atata session of a test quits it (Support/BaseTest.cs after every test).</summary>
+{{else}}
     /// <summary>A new browser; the caller quits it (Support/BaseTest.cs after every test).</summary>
+{{/if}}
     public static IWebDriver Create() => Browser switch
     {
         "chrome" => new ChromeDriver(Chromium(new ChromeOptions())),

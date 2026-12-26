@@ -1,0 +1,24 @@
+{{#if project.includeExamples}}
+using Atata;
+using _ = {{cs.name}}.Pages.LoginPage;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>The login page of the demo application (an Atata page object) with its form controls.</summary>
+[Url("/login.html")]
+public sealed class LoginPage : Page<_>
+{
+    [FindById("username")]
+    public TextInput<_> Username { get; private set; } = null!;
+
+    [FindById("password")]
+    public PasswordInput<_> Password { get; private set; } = null!;
+
+    [FindById("login-button")]
+    public Button<_> LogIn { get; private set; } = null!;
+
+    /// <summary>The result of the last submit, a welcome or an error message.</summary>
+    [FindById("message")]
+    public Text<_> Message { get; private set; } = null!;
+}
+{{/if}}

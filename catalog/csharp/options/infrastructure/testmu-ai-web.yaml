@@ -16,7 +16,8 @@ details:
     Why chosen: many desktop browser and OS versions without a browser lab, through the plain WebDriver protocol or
     Playwright's connect, so the generated code only adds the vendor's endpoint and capabilities. What is generated:
     Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER picks the farm; CLOUD_BUILD names the build, default the artifact id;
-    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs, with Selenium DriverFactory.Create),
+    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs or, with
+    Reqnroll, Hooks/PlaywrightHost.cs, with Selenium DriverFactory.Create),
     Infra/Browsers/TestMuAi.cs (TESTMU_PLATFORM, default Windows 11, and TESTMU_TUNNEL for the tunnel),
     Tests/Infra/TestMuAiTests.cs (unit tests with fake keys, no network) and Tests/Infra/CloudBrowserTests.cs (the Cloud
     category: a real session that opens a page; it fails without the keys, because the cloud run is chosen on purpose).
@@ -27,7 +28,8 @@ details:
     Чому обирають: багато версій настільних браузерів і ОС без власної лабораторії через звичайний протокол WebDriver
     або connect від Playwright, тож згенерований код лише додає endpoint і capabilities постачальника. Що генерується:
     Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER обирає ферму; CLOUD_BUILD називає збірку, за замовчуванням — artifact
-    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs, із Selenium — DriverFactory.Create),
+    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs або, з Reqnroll,
+    Hooks/PlaywrightHost.cs, із Selenium — DriverFactory.Create),
     Infra/Browsers/TestMuAi.cs (TESTMU_PLATFORM, за замовчуванням Windows 11, і TESTMU_TUNNEL для тунелю),
     Tests/Infra/TestMuAiTests.cs (модульні тести з фіктивними ключами, без мережі) і Tests/Infra/CloudBrowserTests.cs
     (категорія Cloud: справжня сесія, що відкриває сторінку; без ключів падає, бо хмарний запуск обирають навмисно).

@@ -6,10 +6,10 @@ import { loadCatalogFromDir } from '../src/fs-catalog.ts';
 
 // What the summary of a domain preset promises against what the preset recommends and selects (package W). The other
 // preset tests compare a preset with its combo or with the Java preset, so a promise nobody keeps would pass them, as it
-// did for eleven TypeScript presets (R-YR1). C# is not covered: its presets belong to another stream.
+// did for eleven TypeScript presets (R-YR1). Plan 10i: C# too.
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
-const LANGUAGES = ['java', 'typescript', 'python'] as const;
+const LANGUAGES = ['java', 'typescript', 'python', 'csharp'] as const;
 type Language = (typeof LANGUAGES)[number];
 
 interface PromiseRule {
@@ -22,46 +22,46 @@ interface PromiseRule {
   gap?: Partial<Record<Language, RegExp>>;
 }
 
-const same = (...ids: string[]): Record<Language, string[]> => ({ java: ids, typescript: ids, python: ids });
-const API = { java: ['rest-assured'], typescript: ['playwright-request'], python: ['playwright-request'] };
-const TOKENS = { java: ['nimbus-jose-jwt'], typescript: ['jose'], python: ['joserfc'] };
+const same = (...ids: string[]): Record<Language, string[]> => ({ java: ids, typescript: ids, python: ids, csharp: ids });
+const API = { java: ['rest-assured'], typescript: ['playwright-request'], python: ['playwright-request'], csharp: ['restsharp'] };
+const TOKENS = { java: ['nimbus-jose-jwt'], typescript: ['jose'], python: ['joserfc'], csharp: ['jwt'] };
 
 const PROMISES: Record<string, PromiseRule> = {
   accessibility: { en: /accessib/i, uk: /доступн/i, keeps: same('axe-playwright') },
-  load: { en: /\b(peaks?|performance|load)\b/i, uk: /пік|навантаж|продуктивн/i, keeps: { java: ['gatling'], typescript: ['k6'], python: ['locust'] } },
+  load: { en: /\b(peaks?|performance|load)\b/i, uk: /пік|навантаж|продуктивн/i, keeps: { java: ['gatling'], typescript: ['k6'], python: ['locust'], csharp: ['k6'] } },
   'security scan': { en: /security (checks|scans)/i, uk: /(перевірки|сканування)( доступності й)? безпеки/i, keeps: same('zap') },
   'dependency audit': {
     en: /security (checks|scans)/i,
     uk: /(перевірки|сканування)( доступності й)? безпеки/i,
-    keeps: { java: ['dependency-check'], typescript: ['dependency-audit'], python: ['pip-audit'] },
+    keeps: { java: ['dependency-check'], typescript: ['dependency-audit'], python: ['pip-audit'], csharp: ['nuget-audit'] },
   },
-  'visual layout': { en: /visual layout/i, uk: /візуальн/i, keeps: { java: ['visual-comparator'], typescript: ['playwright-visual'], python: ['visual-comparator'] } },
-  Kafka: { en: /kafka|event-driven|game events/i, uk: /kafka|подієв|ігрові події/i, keeps: { java: ['kafka-clients'], typescript: ['kafka'], python: ['kafka'] } },
-  MQTT: { en: /mqtt|iot/i, uk: /mqtt|iot/i, keeps: { java: ['mqtt-hivemq'], typescript: ['mqtt'], python: ['mqtt'] } },
-  WebSocket: { en: /websocket/i, uk: /websocket/i, keeps: { java: ['websocket-okhttp'], typescript: ['ws'], python: ['websockets'] } },
-  gRPC: { en: /grpc/i, uk: /grpc/i, keeps: { java: ['grpc-java'], typescript: ['grpc-js'], python: ['grpc'] } },
-  SNMP: { en: /snmp/i, uk: /snmp/i, keeps: { java: ['snmp-snmp4j'], typescript: ['net-snmp'], python: ['snmp'] } },
-  SOAP: { en: /\bsoap\b/i, uk: /\bsoap\b/i, keeps: { java: ['soap-rest-assured'], typescript: ['soap'], python: ['soap'] } },
-  PDF: { en: /\bpdf\b|policy documents/i, uk: /\bpdf\b|документи полісів|полісні документи/i, keeps: { java: ['pdfbox'], typescript: ['pdfjs-dist'], python: ['pypdf'] } },
-  'e-mail': { en: /e-mail/i, uk: /лист(и|ами)|пошт/i, keeps: { java: ['greenmail'], typescript: ['mailpit'], python: ['mailpit'] } },
+  'visual layout': { en: /visual layout/i, uk: /візуальн/i, keeps: { java: ['visual-comparator'], typescript: ['playwright-visual'], python: ['visual-comparator'], csharp: ['visual-comparator'] } },
+  Kafka: { en: /kafka|event-driven|game events/i, uk: /kafka|подієв|ігрові події/i, keeps: { java: ['kafka-clients'], typescript: ['kafka'], python: ['kafka'], csharp: ['kafka'] } },
+  MQTT: { en: /mqtt|iot/i, uk: /mqtt|iot/i, keeps: { java: ['mqtt-hivemq'], typescript: ['mqtt'], python: ['mqtt'], csharp: ['mqtt'] } },
+  WebSocket: { en: /websocket/i, uk: /websocket/i, keeps: { java: ['websocket-okhttp'], typescript: ['ws'], python: ['websockets'], csharp: ['websocket'] } },
+  gRPC: { en: /grpc/i, uk: /grpc/i, keeps: { java: ['grpc-java'], typescript: ['grpc-js'], python: ['grpc'], csharp: ['grpc'] } },
+  SNMP: { en: /snmp/i, uk: /snmp/i, keeps: { java: ['snmp-snmp4j'], typescript: ['net-snmp'], python: ['snmp'], csharp: ['snmp'] } },
+  SOAP: { en: /\bsoap\b/i, uk: /\bsoap\b/i, keeps: { java: ['soap-rest-assured'], typescript: ['soap'], python: ['soap'], csharp: ['soap'] } },
+  PDF: { en: /\bpdf\b|policy documents/i, uk: /\bpdf\b|документи полісів|полісні документи/i, keeps: { java: ['pdfbox'], typescript: ['pdfjs-dist'], python: ['pypdf'], csharp: ['pdfpig'] } },
+  'e-mail': { en: /e-mail/i, uk: /лист(и|ами)|пошт/i, keeps: { java: ['greenmail'], typescript: ['mailpit'], python: ['mailpit'], csharp: ['mailpit'] } },
   'tokens and sign-on': { en: /jwt|tokens|single sign-on|\beid\b/i, uk: /jwt|токен|єдин\S+ вхід|\beid\b/i, keeps: TOKENS },
   'signed data': {
     en: /signed/i,
     uk: /підписан/i,
-    keeps: { java: ['bouncy-castle'], typescript: ['jose'], python: ['cryptography'] },
+    keeps: { java: ['bouncy-castle'], typescript: ['jose'], python: ['cryptography'], csharp: ['bouncy-castle'] },
   },
-  FHIR: { en: /fhir/i, uk: /fhir/i, keeps: { java: ['hapi-fhir'], typescript: ['fhir-kit-client'], python: ['fhir'] } },
-  'synthetic data': { en: /synthetic/i, uk: /синтетичн/i, keeps: { java: ['datafaker'], typescript: ['faker'], python: ['faker'] } },
+  FHIR: { en: /fhir/i, uk: /fhir/i, keeps: { java: ['hapi-fhir'], typescript: ['fhir-kit-client'], python: ['fhir'], csharp: ['fhir'] } },
+  'synthetic data': { en: /synthetic/i, uk: /синтетичн/i, keeps: { java: ['datafaker'], typescript: ['faker'], python: ['faker'], csharp: ['bogus'] } },
   'tables of data': { en: /large tables/i, uk: /велик\S+ таблиц/i, keeps: same('data-excel') },
   'bulk data': { en: /bulk data/i, uk: /масов\S+ обмін/i, keeps: same('data-csv') },
-  SWIFT: { en: /swift/i, uk: /swift/i, keeps: { java: ['prowide-swift'], typescript: [], python: [] }, gap: { typescript: /SWIFT/, python: /SWIFT/ } },
+  SWIFT: { en: /swift/i, uk: /swift/i, keeps: { java: ['prowide-swift'], typescript: [], python: [], csharp: [] }, gap: { typescript: /SWIFT/, python: /SWIFT/, csharp: /SWIFT/ } },
   'streaming manifests': { en: /\b(hls|dash)\b/i, uk: /\b(hls|dash)\b/i, keeps: same('streaming-manifests') },
   'every browser': { en: /every browser/i, uk: /(усіх|кожному) браузер/i, keeps: same('firefox') },
   'every browser (WebKit)': { en: /every browser/i, uk: /(усіх|кожному) браузер/i, keeps: same('webkit') },
   'mobile app': {
     en: /mobile automation|companion apps?|courier apps|on mobile/i,
     uk: /мобільн|застосунки[- ]компаньйони|застосунки кур/i,
-    keeps: { java: ['appium-android'], typescript: [], python: [] },
+    keeps: { java: ['appium-android'], typescript: [], python: [], csharp: ['appium-android'] },
     gap: { typescript: /Appium|mobile/i, python: /Appium|mobile/i },
   },
   API: { en: /\bapis?\b/i, uk: /\bapi\b/i, keeps: API },

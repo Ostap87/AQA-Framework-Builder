@@ -1,0 +1,16 @@
+using OpenQA.Selenium;
+using OpenQA.Selenium.Appium;
+
+namespace {{cs.name}}.Mobile.Screens;
+
+/// <summary>
+/// Base class of the screen objects. The elements are found by their accessibility id (content-desc on Android,
+/// accessibilityIdentifier on iOS), so one locator serves both platforms; the driver waits for an element up to the
+/// implicit wait of <see cref="MobileDriverFactory"/>.
+/// </summary>
+public abstract class BaseScreen(IWebDriver driver)
+{
+    protected IWebDriver Driver { get; } = driver;
+
+    protected IWebElement ByAccessibilityId(string accessibilityId) => Driver.FindElement(MobileBy.AccessibilityId(accessibilityId));
+}

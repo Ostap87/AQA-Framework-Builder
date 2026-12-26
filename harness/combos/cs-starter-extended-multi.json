@@ -1,0 +1,96 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Starter Extended Multi",
+    "artifactId": "cs-starter-extended-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstarterextendedmulti",
+    "version": "0.1.0",
+    "description": "The Web UI + API, extended starter",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp",
+      "njsonschema",
+      "pact"
+    ],
+    "protocols": [],
+    "db": [
+      "dapper",
+      "postgresql",
+      "testcontainers"
+    ],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "polly"
+    ],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "renovate",
+      "gitleaks"
+    ],
+    "infrastructure": [
+      "docker"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 30,
+    "fullTestsMax": 30,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "container": true,
+    "dockerTests": 4
+  }
+}

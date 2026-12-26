@@ -30,7 +30,7 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     }
   });
 
-  it('every other language keeps byte-identical copies of the Java schemas (plan 7a, R-T1; except Python build-time, R-P566, and the C# step, R-U113)', () => {
+  it('every other language keeps byte-identical copies of the Java schemas (plan 7a, R-T1; except Python build-time, R-P566, the C# step, R-U113, and the C# metrics, plan 10i)', () => {
     const catalogsDir = join(catalogDir, '..');
     const others = readdirSync(catalogsDir, { withFileTypes: true })
       .filter((d) => d.isDirectory() && d.name !== 'java')
@@ -42,6 +42,7 @@ describe('catalog JSON Schemas (plan 5c)', () => {
       for (const file of schemaFiles) {
         if (language === 'python' && file === 'build-time.schema.json') continue;
         if (language === 'csharp' && file === 'step.schema.json') continue;
+        if (language === 'csharp' && file === 'metrics.schema.json') continue;
         expect(readFileSync(join(catalogsDir, language, 'schema', file), 'utf8'), `${language}/${file}`).toBe(
           readFileSync(join(schemaDir, file), 'utf8'),
         );
@@ -58,6 +59,28 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     const { implicitDefault: a = implicitDefault, simple: b = simple, popularity: c = popularity, ...csharpShared } = csharp.properties;
     expect({ implicitDefault: a, simple: b, popularity: c }).toEqual(newer);
     expect({ ...csharp, properties: csharpShared }).toEqual({ ...readSchema('step.schema.json'), properties: shared });
+  });
+
+  it('the C# metrics schema differs from the Java one only in its id, texts, the package ids and the total downloads (plan 10i)', () => {
+    type Entry = { required: string[]; properties: Record<string, unknown> };
+    type MetricsSchema = {
+      $id: string;
+      properties: {
+        downloadsSource: { description: string };
+        packages: { description: string; propertyNames: { pattern: string }; additionalProperties: Entry };
+      };
+    };
+    const csharp = JSON.parse(readFileSync(join(catalogDir, '..', 'csharp', 'schema', 'metrics.schema.json'), 'utf8')) as MetricsSchema;
+    const expected = structuredClone(readSchema('metrics.schema.json')) as MetricsSchema;
+    expected.$id = expected.$id.replace('/java/', '/csharp/');
+    expected.properties.downloadsSource.description = csharp.properties.downloadsSource.description;
+    const { packages } = expected.properties;
+    packages.description = csharp.properties.packages.description;
+    packages.propertyNames.pattern = '^[A-Za-z0-9_][A-Za-z0-9_.-]*$';
+    const { weeklyDownloads, ...rest } = packages.additionalProperties.properties;
+    expect(weeklyDownloads).toBeDefined();
+    packages.additionalProperties = { ...packages.additionalProperties, required: ['totalDownloads', 'repository'], properties: { totalDownloads: weeklyDownloads, ...rest } };
+    expect(csharp).toEqual(expected);
   });
 
   it('the Python build-time schema differs from the Java one only in its id, texts, package managers and estimates (plan 9i, R-P566)', () => {

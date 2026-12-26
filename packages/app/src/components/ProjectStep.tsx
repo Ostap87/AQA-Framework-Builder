@@ -117,6 +117,7 @@ export function ProjectStep({
         problem={problem}
         stepTitle={stepTitle}
         onGoToStep={onGoToStep}
+        onRemove={(stepId, optionId) => dispatch({ type: 'toggleOption', stepId, optionId })}
       />
 
       <section aria-labelledby="project-details-title">

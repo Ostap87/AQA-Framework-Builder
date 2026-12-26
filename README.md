@@ -250,7 +250,8 @@ npm run fb -- generate --language csharp --selection my-selection.json --out out
 **What a C# project contains.** The generated project needs the .NET 10 SDK, or the .NET 11 SDK with the option `dotnet-11` (`global.json` pins the
 10.0.100 or 11.0.100 feature band with `rollForward: latestFeature`) and PowerShell 7 (`pwsh`) for Playwright's `playwright.ps1`. It is one solution
 (`<Name>.slnx`) with one test project `tests/<Name>.Tests`, or, with the `multi` structure, the library `src/<Name>.Framework`
-and the test projects `tests/<Name>.Web.Tests` and `tests/<Name>.Api.Tests` (`<Name>`, also the root
+and the test projects `tests/<Name>.Web.Tests`, `tests/<Name>.Api.Tests` and `tests/<Name>.Mobile.Tests` (with Reqnroll one
+`tests/<Name>.Tests`; `<Name>`, also the root
 namespace, is the PascalCase of the artifact id, and an id that would shadow a type or namespace the code uses, such
 as `task`, `path` or `serilog`, gets the suffix `Framework`: `TaskFramework`); every NuGet version is
 pinned once in `Directory.Packages.props` (Central Package Management), the shared build settings are in
@@ -259,7 +260,7 @@ pinned once in `Directory.Packages.props` (Central Package Management), the shar
 `TestCategory=Smoke`), Playwright for .NET or Selenium WebDriver drives the browser (page objects in `Pages/`, a
 base test in `Support/`: on Playwright's `PageTest`, or with Selenium on a `DriverFactory`), and the examples run
 against a demo application (`DemoSut/`) the run starts on a free local port. The README of the project lists the IDE
-versions that open `.slnx` (Visual Studio 2022 17.13+ or 2026, Rider 2024.3+, VS Code with C# Dev Kit). The catalog has
+versions for it (Visual Studio 2026 18.0+, for .NET 11 18.12+; Rider 2025.3+; VS Code with C# Dev Kit). The catalog has
 25 options from 10a: .NET 10, NUnit, the classic approach, Playwright (web and API), RestSharp, AwesomeAssertions, Bogus,
 JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, Chrome, Edge, Firefox and WebKit, `dotnet format`,
 Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; 10b adds .NET 11, xUnit.net v3,
@@ -271,10 +272,20 @@ Testcontainers); 10e adds CSV, YAML and Excel test data, AutoFixture, dependency
 Snapshooter, Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps and
 Azure Test Plans); 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML, JWT, mapping, test doubles), hardware
 clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison, NuGet audit),
-StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; only packages that pass
+StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; 10g adds Atata, BDD with
+Reqnroll (scenarios next to the test classes that need no scenario, on every runner) and mobile tests with Appium on Android
+and iOS, on your own server or on BrowserStack or Sauce Labs devices; plan v3 adds Allure.Reqnroll (the Allure report of the
+scenarios on every runner, with the secrets hidden before the results leave the build output); only packages that pass
 the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
-are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
-and `fb upgrade` do not support C# yet (plan 10i adds NuGet).
+are offered, and the harness audits the licence of every resolved package.
+
+**Starters, domains and upgrades for C# (plan 10i).** C# has eleven starters: the Java set with BDD with Reqnroll for
+Cucumber, without TestNG + Selenium on Java 17, plus "Web UI + API, extended" (web and API tests with contract
+and schema checks, a database, accessibility, Polly and Docker files). It has the fourteen domain presets of the other languages with .NET
+libraries (RestSharp, Firely for FHIR, Bogus, k6, Polly, PdfPig) and simple mode in the wizard. Starters and domains
+select free options only; a paid or restrictive one (HashiCorp Vault, TestRail) is named and stays your choice.
+`fb freshness`, `fb metrics`, `fb status` and `fb upgrade` support C# through nuget.org, without a key. Newcomers
+start with [C# for beginners](docs/guides/csharp-beginner.md) ([українською](docs/guides/csharp-beginner.uk.md)).
 
 ## Web app
 
@@ -320,7 +331,8 @@ What the app offers:
   same fourteen domains (plan 7i1b), recommending its own options (for example FHIR through fhir-kit-client, Faker,
   Kafka, gRPC, SOAP, axe-core, ZAP, k6) with notes rewritten for Node.js. Python has them too (plan 9i),
   recommending its own options (for example FHIR through fhir.resources, Faker, Kafka, gRPC, SNMP, Locust); mobile and
-  SWIFT stay notes only.
+  SWIFT stay notes only. C# has them as well (plan 10i): FHIR through Firely, Bogus, Kafka, gRPC, SNMP, k6 and, unlike
+  TypeScript and Python, Appium; SWIFT stays a note.
 - **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
@@ -328,7 +340,8 @@ What the app offers:
   eight of them: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols (plan 7i1a), and
   Web with non-functional checks and Web with containers and infrastructure (TS starters parity, catalog 2026.12.28).
   Python has eight (plan 9i): the Java set without BDD with Cucumber, TestNG + Selenium on Java 17 and Mobile + API;
-  Web with containers and infrastructure uses Playwright.
+  Web with containers and infrastructure uses Playwright. C# has eleven (plan 10i), see "Starters, domains and upgrades
+  for C#" above.
 - **Tutorial on the first screen.** Above the domain and the starters you can add the optional `TUTORIAL.md` (English or Ukrainian).
   It is the same choice as on the Tutorial step. A starter keeps it, and it does not affect "Matches your selection".
 - **Compare options.** Each step with something to compare, the tool used by default included, has a "Compare options" table: license, pricing, status, version,
@@ -370,8 +383,8 @@ What the app offers:
   when you already have saved progress. A link copied in learning mode opens it in a browser without a choice of its own
   (`&learning=on` at the end of the link); your own choice always wins. The preference is separate from the selection, so
   exports and ZIPs do not carry it.
-- **Simple mode** (above the step list, off at first): the step list, Back and Next keep to the key steps (ten with Project; not in the C# wizard
-  yet). The first step, the open one and any step with a problem are always listed; the choices of the other steps stay.
+- **Simple mode** (above the step list, off at first): the step list, Back and Next keep to the key steps (ten with Project).
+  The first step, the open one and any step with a problem are always listed; the choices of the other steps stay.
 - Steps with eight or more options have a search and the conditions "Free only" and "Without deprecated". Where options do the
   same job, a badge marks the one with the most npm / PyPI downloads or GitHub stars, with the number and its date.
 
@@ -877,6 +890,9 @@ templates, new selection) and the file on disk.
 - Python: `fb upgrade` never runs or edits `uv.lock` / `poetry.lock`. When a `pyproject.toml` changes, `UPGRADE.md`
   names the command that refreshes the lockfile (`uv lock` or `poetry lock`, then `uv sync` / `poetry install`): run
   it and commit the lockfile with the upgrade. After a package-manager change, delete the old lockfile. pip has none.
+- C#: the packages of `Directory.Packages.props` and the `.csproj` files are merged one by one, so a package of your own next
+  to an updated one is no conflict. `fb upgrade` never edits a `packages.lock.json`; `UPGRADE.md` names your lock files and
+  the command that refreshes them (`dotnet restore --force-evaluate`).
 - Python projects generated before the Python catalog reached main (catalogVersion below 2026.12.8, from the
   `plan/python-main` branch) have no generating commit on main's first-parent history, so the upgrade falls back to
   two-way mode; pass `--base-ref <commit>` with the `plan/python-main` commit that generated the project to get the
@@ -919,7 +935,7 @@ otherwise the combos of the languages that changed), then opens or updates one p
 A failed check makes the pull request a draft. The checks, bumps and gates run in read-only jobs without stored
 credentials; the first uploads the catalog changes as a patch and seals the patch and the
 reports with their hashes before the gates. Another job checks the hashes, and that the patch touches only
-`.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, then opens the pull
+`.yaml`, `.json` and `.md` files under the four `catalog/<language>` folders, then opens the pull
 request. It runs no repository script or package (plan 9i, security review RN3-1). The bot covers the "current
 versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
 pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
@@ -930,8 +946,12 @@ every option against the npm registry (`packageManager` `yarn@…` as the packag
 newest release on the line that is not deprecated and not above the `latest` dist-tag; a pinned pre-release moves
 only to a later stage of the same release (`1.0.0-rc.6` → `rc.7` or `1.0.0`). A release whose `engines.node` drops a
 Node.js major of the catalog's `build` options is reported under "Held", not applied. The weekly bot checks the
-Java, TypeScript and Python catalogs and opens one pull request; without a Java bump its harness gate runs only the
-`ts-*` and `py-*` combos of the catalogs that changed.
+Java, TypeScript, Python and C# catalogs and opens one pull request; without a Java bump its harness gate runs only the
+`ts-*`, `py-*` and `cs-*` combos of the catalogs that changed.
+
+**NuGet (plan 10i).** With `--catalog catalog/csharp` it checks the packages of every option on nuget.org, without a key: no
+pre-releases, no unlisted or deprecated versions, none that drops a .NET version of the catalog. A version whose licence is
+not allowed is listed as "needs a replacement" and never applied.
 
 ### Catalog validation
 
@@ -1031,7 +1051,9 @@ dependency install of every passed `py-*` combo with the package manager `HARNES
 plus the median difference to uv (whole seconds) and pip as uv times the median ratio to uv, both over the combos
 measured with uv and with them; the `estimates` block records each model and the wizard labels these times "Estimated
 from uv measurements." It fails unless Poetry and pip each have such a pair (`--allow-unpaired` writes the file anyway;
-the wizard then shows the uv time for them). Run every (combo, package manager) once as a warm-up before the measured
+the wizard then shows the uv time for them). For C# (plan 10i) the harness records the restore, the build and the
+first smoke run of every passed `cs-*` combo, and `node harness/build-times.mjs --language csharp --timings <file>` writes
+`catalog/csharp/build-time.json`: their sum per level. Run every (combo, package manager) once as a warm-up before the measured
 run.
 
 ### Publishing to GitHub Pages

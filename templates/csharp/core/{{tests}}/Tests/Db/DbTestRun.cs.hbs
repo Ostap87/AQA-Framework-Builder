@@ -12,7 +12,7 @@ public sealed class DbTestRun : IAsyncDisposable
     public ValueTask DisposeAsync() => new(DbContainers.DisposeAllAsync());
 }
 {{else if cs.mstest}}
-{{#unless (and cs.testRun (or has.restsharp cs.demoSut))}}
+{{#unless (or cs.reqnroll (and cs.testRun (or has.restsharp cs.demoSut)))}}
 using {{cs.name}}.Db;
 
 namespace {{cs.name}}.Tests.Db;

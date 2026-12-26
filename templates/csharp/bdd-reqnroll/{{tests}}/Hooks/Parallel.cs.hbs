@@ -1,0 +1,5 @@
+{{#if cs.nunit}}
+// NUnit runs the features (the test fixtures Reqnroll generates from them) in parallel, at most NumberOfTestWorkers of
+// .runsettings at a time; the scenarios of one feature run one after another.
+[assembly: Parallelizable(ParallelScope.Fixtures)]
+{{/if}}

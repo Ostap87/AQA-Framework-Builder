@@ -20,16 +20,17 @@ const ROOT = join(import.meta.dirname, '..', '..', '..');
 const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'csharp'));
 const META = { generatorVersion: '0.1.0' };
 const COMBOS = join(ROOT, 'harness', 'combos');
+const COMBO_NAMES = readdirSync(COMBOS).filter((n) => n.startsWith('cs-') && n.endsWith('.json')).map((n) => n.replace(/\.json$/, '')).sort();
 
 let catalog: Catalog;
 const combos = new Map<string, Selection>();
 
 beforeAll(async () => {
   catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'csharp'));
-  for (const name of readdirSync(COMBOS).filter((n) => n.startsWith('cs-') && n.endsWith('.json')).sort()) {
-    const parsed = parseSelectionDocument(readFileSync(join(COMBOS, name), 'utf8'));
+  for (const name of COMBO_NAMES) {
+    const parsed = parseSelectionDocument(readFileSync(join(COMBOS, `${name}.json`), 'utf8'));
     if (!parsed.ok) throw new Error(`${name}: ${parsed.error.en}`);
-    combos.set(name.replace(/\.json$/, ''), parsed.selection);
+    combos.set(name, parsed.selection);
   }
 });
 
@@ -38,8 +39,17 @@ const combo = (name: string): Selection => {
   if (selection === undefined) throw new Error(`no combo ${name}`);
   return selection;
 };
-const resolveCs = (selection: Selection): ResolvedProject => resolve(catalog, selection);
-const gen = (selection: Selection): FileTree => generate(resolveCs(selection), TEMPLATES, META);
+/** One result per selection object: many tests walk over every combo, and no test changes a selection or a tree. */
+const once = <T>(make: (selection: Selection) => T): ((selection: Selection) => T) => {
+  const made = new WeakMap<Selection, { value: T }>();
+  return (selection) => {
+    const known = made.get(selection) ?? { value: make(selection) };
+    made.set(selection, known);
+    return known.value;
+  };
+};
+const resolveCs = once((selection): ResolvedProject => resolve(catalog, selection));
+const gen = once((selection): FileTree => generate(resolveCs(selection), TEMPLATES, META));
 const text = (tree: FileTree, path: string): string => {
   const file = tree.get(path);
   if (file === undefined) throw new Error(`missing ${path}`);
@@ -63,7 +73,7 @@ function csTemplateSources(dir: string, prefix = ''): [string, string][] {
 /**
  * Where C# code names a type or a namespace by its simple name: a qualifier (`Path.Combine`), `new`, an attribute, a
  * declaration (`Task RunAsync(`, `ILocator root;`), a base type, a type argument, `typeof`/`nameof`/`is`/`as`/`cref`
- * and the root of a `using`.
+ * the root of a `using`, an `or` pattern, a `foreach` declaration and a cast (also inside an interpolated string).
  */
 const SIMPLE_NAME_USES: RegExp[] = [
   /(?<![.\w])([A-Z]\w*)\.(?=[A-Za-z])/g,
@@ -75,17 +85,24 @@ const SIMPLE_NAME_USES: RegExp[] = [
   /\b(?:typeof|nameof|is|as|cref=")\s*\(?([A-Z]\w*)/g,
   /\busing\s+(?:static\s+)?([A-Z]\w*)/g,
   /\b([A-Z]\w*)\s*\?\s+[A-Za-z_]/g,
+  /\bor\s+([A-Z]\w*)/g,
+  /\bforeach\s*\(\s*([A-Z]\w*)/g,
   /\bcatch\s*\(\s*([A-Z]\w*)\s*\)/g,
 ];
 
+/** A cast before a name or a bracket: `((IPEndPoint)endpoint).Port`; read before the strings are dropped. */
+const CASTS = /\(\(([A-Z]\w*)\)(?=[A-Za-z(])/g;
+
 describe('generateCsharp (plan 10a)', () => {
-  it('writes every text file of every C# combo as UTF-8 without a BOM and with LF line ends only', () => {
-    expect(combos.size).toBeGreaterThanOrEqual(11);
-    for (const [name, selection] of combos) {
-      for (const [path, content] of textFiles(gen(selection))) {
-        expect(content.startsWith('\uFEFF'), `${name}: ${path} starts with a BOM`).toBe(false);
-        expect(content.includes('\r'), `${name}: ${path} has a CR`).toBe(false);
-      }
+  it('reads every C# combo', () => {
+    expect(COMBO_NAMES.length).toBeGreaterThanOrEqual(11);
+    expect([...combos.keys()]).toEqual(COMBO_NAMES);
+  });
+
+  it.each(COMBO_NAMES)('writes every text file of %s as UTF-8 without a BOM and with LF line ends only', (name) => {
+    for (const [path, content] of textFiles(gen(combo(name)))) {
+      expect(content.startsWith('\uFEFF'), `${name}: ${path} starts with a BOM`).toBe(false);
+      expect(content.includes('\r'), `${name}: ${path} has a CR`).toBe(false);
     }
   });
 
@@ -100,7 +117,7 @@ describe('generateCsharp (plan 10a)', () => {
     expect(globalJson.sdk.version).toBe('10.0.100');
     expect(globalJson.test.runner).toBe('VSTest');
     expect(text(tree, 'Directory.Build.props')).toContain('<TargetFramework>net10.0</TargetFramework>');
-    expect(text(tree, 'README.md')).toMatch(/Visual Studio 2022 17\.13\+/);
+    expect(text(tree, 'README.md')).toContain('Visual Studio 2026 (18.0 or later');
   });
 
   it('derives the C# name from the artifact id', () => {
@@ -140,8 +157,11 @@ describe('generateCsharp (plan 10a)', () => {
   it('reserves every simple name the C# templates use as a type, a qualifier or a namespace root', () => {
     const used = new Set<string>();
     for (const [path, source] of csTemplateSources(join(ROOT, 'templates', 'csharp'))) {
+      for (const m of source.matchAll(CASTS)) used.add(`${m[1]!} (${path})`);
       const code = source
         .replace(/\{\{[^}]*\}\}/g, ' ')
+        // A raw string without holes is text, not code.
+        .replace(/(?<![$"])"""(?!")[\s\S]*?"""/g, '""')
         .replace(/@?\$?"(?:[^"\\]|\\.)*"/g, '""')
         .replace(/\/\/(?!\/)[^\n]*/g, '');
       for (const re of SIMPLE_NAME_USES) for (const m of code.matchAll(re)) used.add(`${m[1]!} (${path})`);
@@ -859,7 +879,7 @@ describe('databases (plan 10d)', () => {
     const base = combo('cs-db-sqlite-ado-single');
     const named = (artifactId: string, db: string[]): string =>
       csLayoutOf(resolveCs({ ...base, project: { ...base.project, artifactId }, choices: { ...base.choices, db } })).name;
-    for (const id of ['database', 'session', 'create']) {
+    for (const id of ['database', 'migration', 'create']) {
       const plain = csNameOf(id);
       expect(CS_DB_RESERVED_NAMES.has(plain), id).toBe(true);
       expect(named(id, []), id).toBe(plain);
@@ -1103,6 +1123,310 @@ describe('runners, Selenium, multi and CI (plan 10b)', () => {
     expect(teamcity).toMatch(/`sudo pwsh \S+\/playwright\.ps1 install msedge` once/);
   });
 });
+
+describe('Atata, Reqnroll and Appium (plan 10g)', () => {
+  const codes = (selection: Selection): string[] => validateSelection(catalog, selection).map((issue) => issue.code);
+
+  it('turns the scenarios into tests of each runner through its Reqnroll package, in one test project with multi', () => {
+    const expected: [string, string, string][] = [
+      ['cs-reqnroll-nunit-playwright-single', 'tests/CsReqnrollNunitPlaywrightSingle.Tests/CsReqnrollNunitPlaywrightSingle.Tests.csproj', 'Reqnroll.NUnit'],
+      ['cs-reqnroll-xunit-selenium-multi', 'tests/CsReqnrollXunitSeleniumMulti.Tests/CsReqnrollXunitSeleniumMulti.Tests.csproj', 'Reqnroll.xunit.v3'],
+      ['cs-reqnroll-di-mstest-atata-single', 'tests/CsReqnrollDiMstestAtataSingle.Tests/CsReqnrollDiMstestAtataSingle.Tests.csproj', 'Reqnroll.MSTest'],
+    ];
+    for (const [name, csproj, adapter] of expected) {
+      const tree = gen(combo(name));
+      expect(packageReferences(text(tree, csproj)), name).toContain(adapter);
+      const dir = csproj.slice(0, csproj.lastIndexOf('/'));
+      for (const file of ['reqnroll.json', 'Features/Login.feature', 'StepDefinitions/LoginStepDefinitions.cs', 'Hooks/BrowserHooks.cs']) {
+        expect(tree.has(`${dir}/${file}`), `${name}: ${file}`).toBe(true);
+      }
+      expect(text(tree, `${dir}/Features/Login.feature`)).toMatch(/^@Web\nFeature: Login\n[\s\S]*@Smoke\n {2}Scenario:/);
+    }
+    const multi = csLayoutOf(resolveCs(combo('cs-reqnroll-xunit-selenium-multi')));
+    expect(multi.projects.map((p) => `${p.role} ${p.dir}`)).toEqual([
+      'framework src/CsReqnrollXunitSeleniumMulti.Framework',
+      'tests tests/CsReqnrollXunitSeleniumMulti.Tests',
+    ]);
+  });
+
+  it('keeps the test classes that need no scenario next to the features, and none that derives from a base test (R-C209)', () => {
+    const reqnroll = [...combos.entries()].filter(([, selection]) => selection.choices['approach']?.includes('reqnroll'));
+    expect(reqnroll.length).toBeGreaterThanOrEqual(7);
+    for (const [name, selection] of reqnroll) {
+      const tree = gen(selection);
+      for (const [path, content] of textFiles(tree).filter(([p]) => p.endsWith('.cs'))) {
+        expect(content, `${name}: ${path}`).not.toMatch(/\b(Api)?BaseTest\b/);
+      }
+      expect([...tree.keys()].filter((p) => /\/Tests\/(Web|E2e|Mobile)\/|\/Tests\/ConfigTests\.cs$|\/Api\/(Playwright)?UsersApiTests\.cs$/.test(p)), name).toEqual([]);
+      expect([...tree.keys()].some((p) => p.endsWith('/Tests/DataTests.cs')), name).toBe(true);
+    }
+    const remote = [...gen(combo('cs-reqnroll-remote-nunit-single')).keys()];
+    for (const file of ['Db/SqlDatabaseTests', 'Db/DbTestRun', 'Infra/PlaywrightServerTests', 'Infra/CloudBrowserTests', 'Protocols/WebSocketTests', 'Utilities/JwtTokensTests']) {
+      expect(remote, file).toContain(`tests/CsReqnrollRemoteNunitSingle.Tests/Tests/${file}.cs`);
+    }
+  });
+
+  it('opens the browser of the scenarios in the cloud or on the Playwright server when the project has one (R-C209)', () => {
+    const base = combo('cs-reqnroll-remote-nunit-single');
+    const host = (infrastructure: string[]): string =>
+      text(gen({ ...base, choices: { ...base.choices, infrastructure } }), 'tests/CsReqnrollRemoteNunitSingle.Tests/Hooks/PlaywrightHost.cs');
+    const cloud = 'if (await CloudBrowser.ConnectOptionsAsync(type.Name) is { } cloud)';
+    const server = 'if (PlaywrightServer.FromEnvironment() is { } server)';
+    const both = host(['playwright-server', 'browserstack-web']);
+    expect(both).toContain(cloud);
+    expect(both).toContain('return await CloudBrowser.ConnectAsync(type, cloud.Endpoint, cloud.Options);');
+    expect(both).toContain('return await type.ConnectAsync(server.Endpoint, server.Options);');
+    // The cloud first, then the server, then this machine: the order of BaseTest in the classic projects.
+    expect(both.indexOf(cloud)).toBeLessThan(both.indexOf(server));
+    expect(both.indexOf(server)).toBeLessThan(both.indexOf('type.LaunchAsync('));
+    expect(host(['browserstack-web'])).not.toContain('PlaywrightServer');
+    expect(host(['playwright-server'])).not.toContain('CloudBrowser');
+    expect(host([])).not.toMatch(/CloudBrowser|PlaywrightServer|Infra/);
+    // The Selenium scenarios start their browser with DriverFactory, which knows the cloud and the Grid.
+    const selenium = combo('cs-reqnroll-xunit-selenium-multi');
+    const tree = gen({ ...selenium, choices: { ...selenium.choices, infrastructure: ['selenium-grid', 'sauce-labs-web'] } });
+    expect(text(tree, 'tests/CsReqnrollXunitSeleniumMulti.Tests/Hooks/BrowserSession.cs')).toContain('driver = DriverFactory.Create();');
+    const factory = text(tree, 'src/CsReqnrollXunitSeleniumMulti.Framework/Support/DriverFactory.cs');
+    expect(factory).toContain('CloudBrowser.Create(options)');
+    expect(factory).toContain('SeleniumGrid.FromEnvironment()');
+  });
+
+  it('leaves the one [AssemblyCleanup] of MSTest to Reqnroll and removes the database containers in a hook (R-C209)', () => {
+    const mstest = combo('cs-reqnroll-db-mstest-multi');
+    const withoutRun = { ...mstest, choices: { ...mstest.choices, web: [], api: [], reports: [], config: [] } };
+    for (const [selection, removal] of [
+      [mstest, /\[AfterTestRun\]\n {4}public static async Task StopAsync\(\)[\s\S]*TestRun\.Stop\(\);[\s\S]*finally[\s\S]*await global::CsReqnrollDbMstestMulti\.Db\.DbContainers\.DisposeAllAsync\(\);/],
+      [withoutRun, /\[AfterTestRun\]\n {4}public static Task RemoveContainersAsync\(\) => global::CsReqnrollDbMstestMulti\.Db\.DbContainers\.DisposeAllAsync\(\);/],
+    ] as [Selection, RegExp][]) {
+      const tree = gen(selection);
+      expect(textFiles(tree).filter(([p, content]) => p.endsWith('.cs') && /^\s*\[Assembly(Cleanup|Initialize)\]/m.test(content)).map(([p]) => p)).toEqual([]);
+      const hooks = text(tree, 'tests/CsReqnrollDbMstestMulti.Tests/Hooks/TestRunHooks.cs');
+      expect(hooks).toMatch(removal);
+      expect(hooks.match(/\[AfterTestRun\]/g)).toHaveLength(1);
+    }
+  });
+
+  it('attaches files through ResultFiles where the ReportPortal logger of MSTest needs it (R-C310)', () => {
+    const files = textFiles(gen(combo('cs-reqnroll-db-mstest-multi')));
+    const of = (suffix: string): string => files.find(([p]) => p.endsWith(suffix))?.[1] ?? '';
+    expect(of('/Hooks/BrowserHooks.cs')).toContain('ResultFiles.Add(output, file);');
+    expect(of('/Support/ResultFiles.cs')).toContain('Add(IReqnrollOutputHelper output, string file)');
+    const atata = combo('cs-atata-chrome-mstest-single');
+    const base = text(gen({ ...atata, choices: { ...atata.choices, reports: ['reportportal'] } }), 'tests/CsAtataChromeMstestSingle.Tests/Support/BaseTest.cs');
+    expect(base).toContain('ResultFiles.Add(TestContext, file);');
+    expect(base).not.toContain('TestContext.AddResultFile(file)');
+  });
+
+  it('has the users scenarios only with a client their steps call, and no Playwright WebSocket example', () => {
+    const base = combo('cs-reqnroll-nunit-playwright-single');
+    const paths = (api: string[]): string[] =>
+      [...gen({ ...base, choices: { ...base.choices, api } }).keys()].filter((p) => /Users(StepDefinitions|\.feature)|UsersApiTests/.test(p)).map((p) => p.slice(p.lastIndexOf('/') + 1));
+    expect(paths(['restsharp'])).toEqual(['Users.feature', 'UsersStepDefinitions.cs']);
+    expect(paths(['playwright-api'])).toEqual(['Users.feature', 'UsersStepDefinitions.cs']);
+    expect(paths(['httpclient', 'refit']).sort()).toEqual(['HttpClientUsersApiTests.cs', 'RefitUsersApiTests.cs']);
+    expect(codes({ ...base, choices: { ...base.choices, protocols: ['playwright-websocket'] } })).toEqual(['SELECTED_DISABLED']);
+  });
+
+  it('writes no two blank lines in a row and no blank line before a closing brace into the 10g C# files (StyleCop SA1507, SA1508)', () => {
+    const base = combo('cs-appium-android-nunit-single');
+    const mobiles = [['appium-android'], ['appium-ios'], ['appium-android', 'browserstack'], ['appium-ios', 'sauce-labs'], ['appium-android', 'appium-ios', 'browserstack']];
+    const selections: [string, Selection][] = mobiles.flatMap((mobile) =>
+      ['nunit', 'xunit-v3', 'mstest'].map((runner): [string, Selection] => [`${runner} ${mobile.join('+')}`, { ...base, choices: { ...base.choices, runner: [runner], mobile } }]),
+    );
+    const plan10g = [...combos.entries()].filter(([name]) => /^cs-(atata|reqnroll|appium)-/.test(name));
+    expect(plan10g.length).toBeGreaterThanOrEqual(13);
+    for (const [name, selection] of [...selections, ...plan10g]) {
+      for (const [path, content] of textFiles(gen(selection)).filter(([p]) => p.endsWith('.cs'))) {
+        expect(/\n[ \t]*\n[ \t]*\n|\n\n[ \t]*\}/.test(content), `${name}: ${path}`).toBe(false);
+      }
+    }
+  });
+
+  it('names the Assertions of Playwright in full in the remote browser tests: Tests.Assertions is a namespace with snapshots', () => {
+    const base = combo('cs-reqnroll-remote-nunit-single');
+    const tree = gen({ ...base, choices: { ...base.choices, assertions: ['snapshot'] } });
+    expect([...tree.keys()].some((p) => p.includes('/Tests/Assertions/'))).toBe(true);
+    for (const file of ['CloudBrowserTests', 'PlaywrightServerTests']) {
+      const content = text(tree, `tests/CsReqnrollRemoteNunitSingle.Tests/Tests/Infra/${file}.cs`);
+      expect(content, file).toContain('await Microsoft.Playwright.Assertions.Expect(');
+      expect(content, file).not.toMatch(/(?<!Playwright\.)\bAssertions\.Expect\(/);
+    }
+  });
+
+  it('passes the cancellation token of xUnit v3 to the users client in the end-to-end test of Atata', () => {
+    const flow = (name: string): string => textFiles(gen(combo(name))).find(([p]) => p.endsWith('/Tests/E2e/NewUserTests.cs'))![1];
+    expect(flow('cs-atata-xunit-multi')).toContain('CreateUserAsync(user, cancellationToken: TestContext.Current.CancellationToken)');
+    expect(flow('cs-atata-nunit-single')).not.toContain('CreateUserAsync(user)');
+  });
+
+  it('starts the browser the container image installs, whatever the first browser of the scenarios is', () => {
+    const base = combo('cs-reqnroll-remote-nunit-single');
+    const files = (browsers: string[], infrastructure: string[]): [string, string] => {
+      const tree = gen({ ...base, choices: { ...base.choices, browsers, infrastructure } });
+      return [text(tree, 'Dockerfile'), text(tree, 'compose.yaml')];
+    };
+    const [image, compose] = files(['edge'], ['docker', 'playwright-server']);
+    expect(image).toContain('\nENV BROWSER=chromium\n');
+    expect(image).toMatch(/playwright\.ps1 install --with-deps chromium/);
+    expect(compose).toContain('- BROWSER=${BROWSER:-chromium}\n');
+    expect(files(['firefox'], ['docker'])[0]).toContain('\nENV BROWSER=firefox\n');
+    expect(files(['edge'], ['docker'])[1]).not.toContain('- BROWSER=');
+    const classic = combo('cs-defaults-single');
+    expect(text(gen({ ...classic, choices: { ...classic.choices, infrastructure: ['docker'] } }), 'Dockerfile')).not.toContain('ENV BROWSER');
+  });
+
+  it('describes mobile tests, cloud checks and hooks only where the project has them', () => {
+    const mobile = combo('cs-appium-android-nunit-single');
+    const readme = (selection: Selection): string => text(gen(selection), 'README.md');
+    expect(readme(mobile)).toContain('RUN_MOBILE=1');
+    const empty = { ...mobile, project: { ...mobile.project, includeExamples: false } };
+    for (const [path, content] of textFiles(gen(empty)).filter(([p]) => !p.endsWith('.cs'))) expect(content, path).not.toMatch(/\| `RUN_MOBILE` \||setup tests \(category|Category=Mobile/);
+    const remote = combo('cs-reqnroll-remote-nunit-single');
+    expect(readme(remote)).toContain('Category=Cloud` opens a page');
+    expect(readme({ ...remote, project: { ...remote.project, includeExamples: false } })).not.toMatch(/=Cloud` opens a page in|opens the demo app in it/);
+    expect(readme(remote)).toContain('TestRunHooks (start and end of the run)');
+    expect(readme({ ...mobile, choices: { ...mobile.choices, approach: ['reqnroll'] } })).not.toContain('TestRunHooks');
+  });
+
+  it('keeps the dependency injection package in the framework library that uses it', () => {
+    const tree = gen(combo('cs-reqnroll-db-mstest-multi'));
+    const library = packageReferences(text(tree, 'src/CsReqnrollDbMstestMulti.Framework/CsReqnrollDbMstestMulti.Framework.csproj'));
+    expect(library).toContain('Microsoft.Extensions.DependencyInjection');
+    expect(library.filter((id) => id.startsWith('Reqnroll'))).toEqual([]);
+    expect(packageReferences(text(tree, 'tests/CsReqnrollDbMstestMulti.Tests/CsReqnrollDbMstestMulti.Tests.csproj'))).toContain('Reqnroll.Microsoft.Extensions.DependencyInjection');
+  });
+
+  it('lists the account of a cloud once for its browsers and its devices, and reads .env for the devices too (R-C209)', () => {
+    const base = combo('cs-reqnroll-remote-nunit-single');
+    const count = (content: string, variable: string): number => content.split('\n').filter((line) => /^(# |\s+- )/.test(line) && line.replace(/^(# |\s+- )/, '').replace(/=$/, '') === variable).length;
+    const mobiles: Record<string, string[]> = { both: ['appium-android', 'browserstack'], web: [] };
+    for (const [kind, mobile] of Object.entries(mobiles)) {
+      const tree = gen({ ...base, choices: { ...base.choices, mobile } });
+      for (const file of ['.env.example', 'compose.yaml']) {
+        for (const variable of ['BROWSERSTACK_USERNAME', 'BROWSERSTACK_ACCESS_KEY']) expect(count(text(tree, file), variable), `${kind} ${file} ${variable}`).toBe(1);
+        expect(count(text(tree, file), 'APPIUM_URL'), `${kind} ${file}`).toBe(kind === 'web' ? 0 : 1);
+      }
+    }
+    const devices = gen({ ...base, choices: { ...base.choices, infrastructure: ['docker'] } });
+    for (const file of ['.env.example', 'compose.yaml']) expect(count(text(devices, file), 'BROWSERSTACK_ACCESS_KEY'), file).toBe(1);
+    expect(text(devices, 'tests/CsReqnrollRemoteNunitSingle.Tests/Mobile/MobileConfig.cs')).toContain('_ = TestSettings.Current;');
+    expect(text(gen(combo('cs-appium-android-nunit-single')), 'tests/CsAppiumAndroidNunitSingle.Tests/Mobile/MobileConfig.cs')).not.toContain('TestSettings');
+  });
+
+  it('fills the scenario scope of Microsoft.Extensions.DependencyInjection with reqnroll-di, and requires Reqnroll for it', () => {
+    const tree = gen(combo('cs-reqnroll-di-mstest-atata-single'));
+    const dir = 'tests/CsReqnrollDiMstestAtataSingle.Tests';
+    expect(packageReferences(text(tree, `${dir}/CsReqnrollDiMstestAtataSingle.Tests.csproj`))).toEqual(
+      expect.arrayContaining(['Reqnroll.Microsoft.Extensions.DependencyInjection', 'Microsoft.Extensions.DependencyInjection']),
+    );
+    expect(text(tree, `${dir}/Hooks/Dependencies.cs`)).toContain('[ScenarioDependencies]');
+    for (const [path, content] of textFiles(tree).filter(([p]) => p.includes('/StepDefinitions/'))) {
+      expect(content, path).toMatch(/\[Binding\]\npublic sealed class/);
+    }
+    const classic = combo('cs-reqnroll-nunit-playwright-single');
+    expect(codes({ ...classic, choices: { ...classic.choices, approach: ['classic'], config: ['reqnroll-di'] } })).not.toEqual([]);
+  });
+
+  it('rejects retries and Allure with Reqnroll, Atata next to another web engine and two device clouds', () => {
+    const reqnroll = combo('cs-reqnroll-nunit-playwright-single');
+    expect(codes(reqnroll)).toEqual([]);
+    expect(codes({ ...reqnroll, choices: { ...reqnroll.choices, quality: ['retries'] } })).not.toEqual([]);
+    expect(codes({ ...reqnroll, choices: { ...reqnroll.choices, reports: ['allure'] } })).not.toEqual([]);
+    const atata = combo('cs-atata-nunit-single');
+    expect(codes(atata)).toEqual([]);
+    expect(codes({ ...atata, choices: { ...atata.choices, web: ['atata', 'playwright'] } })).not.toEqual([]);
+    const mobile = combo('cs-appium-ios-sauce-single');
+    expect(codes(mobile)).toEqual([]);
+    expect(codes({ ...mobile, choices: { ...mobile.choices, mobile: ['appium-ios', 'sauce-labs', 'browserstack'] } })).not.toEqual([]);
+    expect(codes({ ...mobile, choices: { ...mobile.choices, mobile: ['sauce-labs'] } })).not.toEqual([]);
+  });
+
+  const ci = '.github/workflows/tests.yml';
+  const allureBdd = ['cs-bdd-allure-nunit-single', 'cs-bdd-allure-xunit-multi', 'cs-bdd-allure-mstest-single', 'cs-bdd-allure-selenium-single'];
+
+  it('reports the Reqnroll scenarios of every runner to Allure and publishes only masked results (R-C370, R-C373)', () => {
+    for (const name of allureBdd) {
+      const layout = csLayoutOf(resolveCs(combo(name)));
+      const tree = gen(combo(name));
+      expect(packageReferences(text(tree, layout.testsCsproj)), name).toContain('Allure.Reqnroll');
+      expect(textFiles(tree).some(([, content]) => content.includes('AllureNUnit')), name).toBe(false);
+      expect(JSON.parse(text(tree, `${layout.testsDir}/allureConfig.json`)), name).toEqual({ allure: { directory: 'allure-raw' } });
+      const hook = text(tree, `${layout.testsDir}/Hooks/AllureResults.cs`);
+      expect(hook, name).toMatch(/\[AfterTestRun\(Order = int\.MinValue\)\]\n    public static void PublishResults\(\)/);
+      expect(hook, name).toContain('PublishedFolder = "allure-results"');
+      expect(tree.has(`${layout.testsDir}/Tests/AllureResultsTests.cs`), name).toBe(true);
+      // The raw folder is in no CI file: neither the artifacts nor allurectl may read it.
+      for (const [path, content] of textFiles(tree).filter(([p]) => /^(\.github|\.teamcity|\.gitlab-ci|azure-|Jenkinsfile)/.test(p))) {
+        expect(content, `${name}: ${path}`).not.toContain('allure-raw');
+      }
+      const ciFile = name.includes('xunit') ? '.teamcity/settings.kts' : ci;
+      expect(text(tree, ciFile), name).toContain('allure-results');
+    }
+    const workflow = text(gen(combo('cs-bdd-allure-nunit-single')), ci);
+    expect(workflow).toContain('allurectl watch --results tests/CsBddAllureNunitSingle.Tests/bin/Debug/net10.0/allure-results -- "$@"');
+  });
+
+  it('keeps the masking hook, not its test, without the examples', () => {
+    const base = combo('cs-bdd-allure-nunit-single');
+    const tree = gen({ ...base, project: { ...base.project, includeExamples: false } });
+    const { testsDir } = csLayoutOf(resolveCs(base));
+    expect(tree.has(`${testsDir}/Hooks/AllureResults.cs`)).toBe(true);
+    expect(tree.has(`${testsDir}/Tests/AllureResultsTests.cs`)).toBe(false);
+  });
+
+  it('keeps a Playwright trace out of Allure TestOps unless SEND_PLAYWRIGHT_TRACES allows it (R-C376)', () => {
+    const base = combo('cs-bdd-allure-nunit-single');
+    const { testsDir } = csLayoutOf(resolveCs(base));
+    for (const web of ['playwright', 'selenium']) {
+      const tree = gen({ ...base, choices: { ...base.choices, web: [web] } });
+      expect(text(tree, `${testsDir}/Hooks/BrowserHooks.cs`), web).toContain('AllureResults.Attach(file);');
+      const playwright = web === 'playwright';
+      expect(text(tree, `${testsDir}/Hooks/AllureResults.cs`).includes('SEND_PLAYWRIGHT_TRACES'), web).toBe(playwright);
+      expect(text(tree, 'README.md').includes('SEND_PLAYWRIGHT_TRACES=true'), web).toBe(playwright);
+    }
+    const noWeb = gen({ ...base, choices: { ...base.choices, web: [] } });
+    expect(text(noWeb, `${testsDir}/Hooks/AllureResults.cs`)).not.toContain('Attach');
+    expect(textFiles(gen(combo('cs-reqnroll-nunit-playwright-single'))).some(([, content]) => content.includes('AllureResults'))).toBe(false);
+  });
+
+  it('offers Allure.Reqnroll with Reqnroll only and never next to Allure.NUnit (R-C371)', () => {
+    const base = combo('cs-bdd-allure-nunit-single');
+    expect(codes(base)).toEqual([]);
+    expect(codes({ ...base, choices: { ...base.choices, approach: ['classic'], config: ['ms-configuration'] } })).not.toEqual([]);
+    expect(codes({ ...base, choices: { ...base.choices, reports: ['allure', 'allure-reqnroll'] } })).not.toEqual([]);
+  });
+
+  it('builds Atata page objects on the WebDriver of the shared DriverFactory, without a Playwright package', () => {
+    const tree = gen(combo('cs-atata-xunit-multi'));
+    const framework = 'src/CsAtataXunitMulti.Framework';
+    expect(packageReferences(text(tree, `${framework}/CsAtataXunitMulti.Framework.csproj`))).toEqual(
+      expect.arrayContaining(['Atata', 'Selenium.WebDriver']),
+    );
+    expect(text(tree, 'Directory.Packages.props')).not.toContain('Microsoft.Playwright');
+    expect(text(tree, `${framework}/Pages/LoginPage.cs`)).toMatch(/: Page<_>/);
+    expect(tree.has(`${framework}/Pages/BasePage.cs`)).toBe(false);
+    expect(text(tree, 'tests/CsAtataXunitMulti.Web.Tests/Support/BaseTest.cs')).toContain('DriverFactory');
+  });
+
+  it('reads the mobile session from environment variables only and puts the device tests in their own project with multi', () => {
+    const tree = gen(combo('cs-appium-android-browserstack-multi'));
+    const framework = 'src/CsAppiumAndroidBrowserstackMulti.Framework';
+    expect(packageReferences(text(tree, `${framework}/CsAppiumAndroidBrowserstackMulti.Framework.csproj`))).toContain('Appium.WebDriver');
+    for (const file of ['Mobile/MobileConfig.cs', 'Mobile/MobileCapabilities.cs', 'Mobile/MobileDriverFactory.cs', 'Mobile/Screens/LoginScreen.cs']) {
+      expect(tree.has(`${framework}/${file}`), file).toBe(true);
+    }
+    expect(tree.has('tests/CsAppiumAndroidBrowserstackMulti.Mobile.Tests/Tests/Mobile/MobileSetupSmokeTests.cs')).toBe(true);
+    const config = text(tree, `${framework}/Mobile/MobileConfig.cs`);
+    for (const variable of ['APPIUM_URL', 'MOBILE_PLATFORM', 'MOBILE_APP', 'BROWSERSTACK_USERNAME', 'BROWSERSTACK_ACCESS_KEY']) {
+      expect(config, variable).toContain(`"${variable}"`);
+    }
+    expect(text(tree, 'README.md')).toContain('## Mobile tests');
+    const sauce = gen(combo('cs-appium-ios-sauce-single'));
+    expect(text(sauce, 'tests/CsAppiumIosSauceSingle.Tests/Mobile/MobileConfig.cs')).toContain('"SAUCE_ACCESS_KEY"');
+    expect(textFiles(sauce).some(([, content]) => content.includes('BROWSERSTACK'))).toBe(false);
+  });
+});
+
 describe('API clients and protocols with every runner and multi (plan 10c after 10b)', () => {
   const NUNIT_API = /\[(Test|TestFixture|SetUp|TearDown|OneTimeSetUp|OneTimeTearDown|Category|AllureNUnit)\b|Assert\.(That|Ignore|Catch)\b|Is\.EqualTo|TestContext\.CurrentContext/;
   const examples = (tree: FileTree): [string, string][] =>
@@ -1470,13 +1794,19 @@ describe('reports, test management and snapshots (plan 10e)', () => {
   it('refuses the reporters that do not work on VSTest or have no stable package for a runner (R-C300)', () => {
     const conflictsOf = (id: string) =>
       (catalog.options.find((o) => o.id === id)?.constraints ?? []).flatMap((c) => (c.type === 'conflictsWith' ? c.options : []));
-    const nunitOnly = [['reports', 'allure3'], ['tms', 'allure-testops'], ['tms', 'qase']] as const;
+    // Allure Report 3 and Allure TestOps need an adapter: Allure.NUnit names the runner, Allure.Reqnroll needs Reqnroll (R-C372).
+    const nunitOnly = [['reports', 'allure3', 'allure'], ['tms', 'allure-testops', 'allure'], ['tms', 'qase', 'qase']] as const;
     for (const runner of ['xunit-v3', 'mstest']) {
-      for (const [step, id] of nunitOnly) {
+      for (const [step, id, names] of nunitOnly) {
         const base = combo('cs-tms-xray-mstest-single');
         const selection = { ...base, choices: { ...base.choices, runner: [runner], [step]: [id] } };
         expect(() => resolveCs(selection), `${runner} ${id}`).toThrow(new RegExp(`SELECTED_DISABLED\\([^)]*${id}`));
-        expect(conflictsOf(id), `${runner} ${id}`).toContain(runner);
+        expect(conflictsOf(names), `${runner} ${id}`).toContain(runner);
+        for (const adapter of ['allure', 'allure-reqnroll']) {
+          const reports = id === 'allure3' ? [adapter, id] : [adapter];
+          const withAdapter = { ...selection, choices: { ...selection.choices, reports } };
+          expect(() => resolveCs(withAdapter), `${runner} ${id} ${adapter}`).toThrow(new RegExp(`SELECTED_DISABLED\\([^)]*${adapter}\\)`));
+        }
       }
     }
     const mstest = combo('cs-data-files-mstest-multi');

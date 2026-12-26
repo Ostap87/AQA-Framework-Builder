@@ -1,0 +1,66 @@
+{
+  "id": "bdd-reqnroll",
+  "order": 3,
+  "title": {
+    "en": "BDD with Reqnroll",
+    "uk": "BDD із Reqnroll"
+  },
+  "summary": {
+    "en": "Gherkin scenarios with Reqnroll on NUnit, Playwright for the web and the Playwright API client, step classes that get their dependencies from a container (Reqnroll dependency injection), with Allure and GitHub Actions.",
+    "uk": "Gherkin-сценарії з Reqnroll на NUnit, Playwright для вебу й API-клієнт Playwright, класи кроків, які отримують залежності з контейнера (впровадження залежностей Reqnroll), з Allure і GitHub Actions."
+  },
+  "harnessCombo": "cs-starter-bdd-reqnroll-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "playwright-api"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv",
+      "reqnroll-di"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure-reqnroll"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

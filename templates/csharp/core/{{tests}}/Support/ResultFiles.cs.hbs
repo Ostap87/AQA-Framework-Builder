@@ -1,12 +1,19 @@
 {{#if (and has.reportportal cs.mstest has.web)}}
 using ReportPortal.Shared.Configuration;
+{{#if cs.reqnroll}}
+using Reqnroll;
+{{/if}}
 
 namespace {{cs.name}}.Support;
 
 /// <summary>
 /// Attaches a file to the result of a test. While ReportPortal receives the results on Linux or macOS, the result gets the
 /// path of the file instead: the logger (ReportPortal.VSTest.TestLogger 3.9.0) stops at a file of
+{{#if cs.reqnroll}}
+/// TestContext.AddResultFile there and never finishes the launch. Use it in your hooks and steps instead of AddAttachment.
+{{else}}
 /// TestContext.AddResultFile there and never finishes the launch. Use it in your tests instead of AddResultFile.
+{{/if}}
 /// </summary>
 public static class ResultFiles
 {
@@ -14,6 +21,18 @@ public static class ResultFiles
     private static readonly Lazy<bool> PathOnly = new(() => !OperatingSystem.IsWindows()
         && new ConfigurationBuilder().AddDefaults(AppContext.BaseDirectory).Build().GetValue("Enabled", true));
 
+{{#if cs.reqnroll}}
+    public static void Add(IReqnrollOutputHelper output, string file)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        if (PathOnly.Value)
+        {
+            output.WriteLine($"File of the test: {file}");
+            return;
+        }
+        output.AddAttachment(file);
+    }
+{{else}}
     public static void Add(TestContext context, string file)
     {
         if (PathOnly.Value)
@@ -23,5 +42,6 @@ public static class ResultFiles
         }
         context.AddResultFile(file);
     }
+{{/if}}
 }
 {{/if}}

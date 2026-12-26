@@ -14,12 +14,17 @@ name: catalog-freshness
 # the Python generator pins (setup-uv by commit, setup-python) and the Python minors on endoflife.date, report-only.
 # After a Python-only bump the harness runs only the py-* combos; whenever Java did not change, a cheap identity check
 # proves that the combos of the languages that did not change generate the same files.
+# Plan 10i: the same for catalog/csharp against nuget.org (freshness with the target frameworks and the licence rules of
+# harness/nuget-licence-audit.mjs, metrics with total downloads, status with deprecated and unlisted versions). A version
+# whose licence is not allowed is never applied; it is in the report and in the issue as "needs a replacement" (R-C23). Its
+# report also lists the setup-dotnet pins, the container images and the .NET versions, report-only. After a C#-only bump the
+# harness runs only the cs-* combos.
 # Plan 9i (security review RN3-1): separate jobs. `freshness` reads only (contents: read, no persisted git credentials,
 # no cache saved by configuration): it runs the checks, the bumps and the gates, which run freshly bumped third-party
 # packages. Before any gate runs, it uploads the catalog changes as a binary-safe patch and the reports, and fixes the
 # hash of each as a job output. `publish` (contents and pull-requests write, no persisted credentials) runs no
 # repository script and installs nothing. It checks both hashes and that the patch only touches regular .yaml, .json
-# and .md files under catalog/java, catalog/typescript and catalog/python (fail closed). It then applies the patch,
+# and .md files under the catalog/<language> folders of these four languages (fail closed). It then applies the patch,
 # writes the pull request body from the reports and the gate outcomes, and opens or updates the pull request.
 # `status-issue` (issues write) checks the reports' hash and updates the status issue from them. Without catalog
 # changes `publish` is skipped. The security boundary is the allowlist plus human review of the pull request.
@@ -39,9 +44,9 @@ concurrency:
 jobs:
   freshness:
     runs-on: ubuntu-26.04
-    # The registry checks may take 125 min together (a limit per step; about 5 min in Dec 2026), typecheck and unit tests
+    # The registry checks may take 170 min together (a limit per step; about 5 min in Dec 2026 without C#), typecheck and unit tests
     # about 5, the identity check about 20.
-    timeout-minutes: 160
+    timeout-minutes: 205
     # Read-only (security review RN3-1): the API calls of the checks need no more, and the publish jobs write.
     permissions:
       contents: read
@@ -52,6 +57,7 @@ jobs:
       java: ${{ steps.diff.outputs.java }}
       typescript: ${{ steps.diff.outputs.typescript }}
       python: ${{ steps.diff.outputs.python }}
+      csharp: ${{ steps.diff.outputs.csharp }}
       versions: ${{ steps.diff.outputs.versions }}
       harness-combos: ${{ steps.shards.outputs.combos }}
       harness-matrix: ${{ steps.shards.outputs.matrix }}
@@ -59,12 +65,15 @@ jobs:
       reports-sha256: ${{ steps.reports.outputs.sha256 }}
       freshness_ts: ${{ steps.freshness_ts.outcome }}
       freshness_py: ${{ steps.freshness_py.outcome }}
+      freshness_cs: ${{ steps.freshness_cs.outcome }}
       metrics: ${{ steps.metrics.outcome }}
       metrics_ts: ${{ steps.metrics_ts.outcome }}
       metrics_py: ${{ steps.metrics_py.outcome }}
+      metrics_cs: ${{ steps.metrics_cs.outcome }}
       status: ${{ steps.status.outcome }}
       status_ts: ${{ steps.status_ts.outcome }}
       status_py: ${{ steps.status_py.outcome }}
+      status_cs: ${{ steps.status_cs.outcome }}
       typecheck: ${{ steps.typecheck.outcome }}
       unit: ${{ steps.unit.outcome }}
       identity: ${{ steps.identity.outcome }}
@@ -120,6 +129,23 @@ jobs:
         if: steps.freshness_py.outcome == 'failure'
         run: git checkout -- catalog/python
 
+      # Plan 10i: the C# catalog against nuget.org, no key; GitHub (action pins), the Microsoft container registry and
+      # endoflife.date are report-only. A failure does not block the other bumps: the C# catalog is restored and the pull
+      # request body names the outcome.
+      - name: Check nuget.org and apply the C# bumps
+        id: freshness_cs
+        continue-on-error: true
+        timeout-minutes: 20
+        run: >-
+          node packages/cli/src/main.ts freshness --apply --catalog catalog/csharp
+          --json "$RUNNER_TEMP/freshness-cs.json" --markdown "$RUNNER_TEMP/freshness-cs.md"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Restore the C# catalog after a failed check
+        if: steps.freshness_cs.outcome == 'failure'
+        run: git checkout -- catalog/csharp
+
       # A failed refresh keeps the old metrics.json and does not block the version bumps (plan 4b).
       - name: Refresh GitHub metrics (every 28 days)
         id: metrics
@@ -143,6 +169,15 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         run: node packages/cli/src/main.ts metrics --write --older-than-days 28 --catalog catalog/python
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # nuget.org has the total downloads of a package only, no weekly number (plan 10i).
+      - name: Refresh GitHub and NuGet metrics of the C# catalog (every 28 days)
+        id: metrics_cs
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node packages/cli/src/main.ts metrics --write --older-than-days 28 --catalog catalog/csharp
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -179,14 +214,25 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: Check the upstream status of the C# catalog
+        id: status_cs
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 15
+        run: >-
+          node packages/cli/src/main.ts status --catalog catalog/csharp
+          --json "$RUNNER_TEMP/status-cs.json" --markdown "$RUNNER_TEMP/status-cs.md"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - name: Detect catalog changes
         id: diff
         run: |
-          if git diff --quiet -- catalog/java catalog/typescript catalog/python; then
+          if git diff --quiet -- catalog/java catalog/typescript catalog/python catalog/csharp; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- catalog/java catalog/typescript catalog/python
+            git diff --stat -- catalog/java catalog/typescript catalog/python catalog/csharp
           fi
           # metrics.json is authoring-time data that no generated project reads, so it alone needs no harness.
           if git diff --quiet -- catalog/java ':(exclude)catalog/java/metrics.json'; then
@@ -204,7 +250,12 @@ jobs:
           else
             echo "python=true" >> "$GITHUB_OUTPUT"
           fi
-          if git diff --quiet -- catalog/java catalog/typescript catalog/python ':(exclude)catalog/java/metrics.json' ':(exclude)catalog/typescript/metrics.json' ':(exclude)catalog/python/metrics.json'; then
+          if git diff --quiet -- catalog/csharp ':(exclude)catalog/csharp/metrics.json'; then
+            echo "csharp=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "csharp=true" >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --quiet -- catalog/java catalog/typescript catalog/python catalog/csharp ':(exclude)catalog/java/metrics.json' ':(exclude)catalog/typescript/metrics.json' ':(exclude)catalog/python/metrics.json' ':(exclude)catalog/csharp/metrics.json'; then
             echo "versions=false" >> "$GITHUB_OUTPUT"
           else
             echo "versions=true" >> "$GITHUB_OUTPUT"
@@ -219,6 +270,7 @@ jobs:
           JAVA: ${{ steps.diff.outputs.java }}
           TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
           PYTHON: ${{ steps.diff.outputs.python }}
+          CSHARP: ${{ steps.diff.outputs.csharp }}
 
       # Security review RN3-1: the catalog changes leave this job as one patch, made and uploaded before any gate runs
       # freshly bumped packages. Its hash is a job output fixed here, so the publish job applies the tree as it was before
@@ -235,9 +287,9 @@ jobs:
           patch="$RUNNER_TEMP/catalog-patch/catalog.patch"
           index="$RUNNER_TEMP/catalog-patch.index"
           GIT_INDEX_FILE="$index" git read-tree HEAD
-          GIT_INDEX_FILE="$index" git add --all -- catalog/java catalog/typescript catalog/python
+          GIT_INDEX_FILE="$index" git add --all -- catalog/java catalog/typescript catalog/python catalog/csharp
           GIT_INDEX_FILE="$index" git diff --cached --binary --full-index --no-renames --no-color --no-ext-diff --no-textconv \
-            HEAD -- catalog/java catalog/typescript catalog/python > "$patch"
+            HEAD -- catalog/java catalog/typescript catalog/python catalog/csharp > "$patch"
           rm -f "$index"
           git apply --stat "$patch"
           echo "sha256=$(sha256sum "$patch" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
@@ -271,6 +323,10 @@ jobs:
             ${{ runner.temp }}/freshness-py.md
             ${{ runner.temp }}/status-py.json
             ${{ runner.temp }}/status-py.md
+            ${{ runner.temp }}/freshness-cs.json
+            ${{ runner.temp }}/freshness-cs.md
+            ${{ runner.temp }}/status-cs.json
+            ${{ runner.temp }}/status-cs.md
           if-no-files-found: ignore
 
       # Security review M2: the reports' hash is a job output fixed before the gates, as the patch's; the publish and
@@ -282,7 +338,7 @@ jobs:
         shell: bash
         run: |
           cd "$RUNNER_TEMP" || exit 1
-          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md)
+          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md freshness-cs.json freshness-cs.md status-cs.json status-cs.md)
           sum=$(for f in "${reports[@]}"; do if [ -f "$f" ]; then sha256sum -- "$f"; fi; done | sha256sum | cut -d ' ' -f 1)
           echo "sha256=$sum" >> "$GITHUB_OUTPUT"
 
@@ -301,11 +357,11 @@ jobs:
 
       # Plan 9i (answer 12): when Java did not change, the combos of the languages that did not change are not built;
       # instead they are generated with the catalogs before the bump (a worktree of HEAD) and after it, and the trees
-      # must be byte-identical: Java and TypeScript after a Python-only bump, Java after a TypeScript and/or Python bump
-      # (QA QN3-4). The worktree shares this checkout's node_modules; nothing is built.
+      # must be byte-identical: Java, TypeScript and C# after a Python-only bump, Java alone after a bump of all the others
+      # (QA QN3-4, plan 10i). The worktree shares this checkout's node_modules; nothing is built.
       - name: 'Gate: identity of the unchanged languages'
         id: identity
-        if: steps.diff.outputs.java != 'true' && (steps.diff.outputs.python == 'true' || steps.diff.outputs.typescript == 'true')
+        if: steps.diff.outputs.java != 'true' && (steps.diff.outputs.python == 'true' || steps.diff.outputs.typescript == 'true' || steps.diff.outputs.csharp == 'true')
         continue-on-error: true
         shell: bash
         run: |
@@ -315,6 +371,7 @@ jobs:
             case "$(basename "$f")" in
               py-*) [ "$PYTHON" = "true" ] || cp "$f" "$combos/" ;;
               ts-*) [ "$TYPESCRIPT" = "true" ] || cp "$f" "$combos/" ;;
+              cs-*) [ "$CSHARP" = "true" ] || cp "$f" "$combos/" ;;
               *) cp "$f" "$combos/" ;;
             esac
           done
@@ -329,11 +386,12 @@ jobs:
         env:
           TYPESCRIPT: ${{ steps.diff.outputs.typescript }}
           PYTHON: ${{ steps.diff.outputs.python }}
+          CSHARP: ${{ steps.diff.outputs.csharp }}
 
       - name: Job summary
         if: always()
         run: |
-          for f in freshness freshness-ts freshness-py status status-ts status-py; do
+          for f in freshness freshness-ts freshness-py freshness-cs status status-ts status-py status-cs; do
             if [ -f "$RUNNER_TEMP/$f.md" ]; then cat "$RUNNER_TEMP/$f.md" >> "$GITHUB_STEP_SUMMARY"; fi
           done
 
@@ -463,9 +521,10 @@ jobs:
         continue-on-error: true
         run: uv python install 3.12 3.13 3.14 3.15
 
-      # The C# combos run with every combo, after a Java bump: both SDKs, as in ci.yml (dotnet-11 needs the second).
+      # The C# combos (cs-*) run with every combo, after a Java bump, and after a C# bump (plan 10i): both SDKs, as in ci.yml
+      # (dotnet-11 needs the second).
       - name: Set up the .NET SDK
-        if: needs.freshness.outputs.java == 'true'
+        if: needs.freshness.outputs.java == 'true' || needs.freshness.outputs.csharp == 'true'
         continue-on-error: true
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -490,7 +549,7 @@ jobs:
           HARNESS_REQUIRE_ALL: '1'
           HARNESS_DOCKER: '1'
           HARNESS_COMBO_TIMEOUT_MINUTES: '20'
-          # The TypeScript (ts-*) and Python (py-*) combos use the runner's Google Chrome, as in ci.yml.
+          # The TypeScript (ts-*), Python (py-*) and C# (cs-*) combos use the runner's Google Chrome, as in ci.yml.
           PW_CHANNEL: chrome
           HARNESS_UV: ${{ steps.uv.outputs.uv-path }}
 
@@ -544,7 +603,7 @@ jobs:
           REPORTS_SHA256: ${{ needs.freshness.outputs.reports-sha256 }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
-          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md)
+          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md freshness-cs.json freshness-cs.md status-cs.json status-cs.md)
           [[ "$REPORTS_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "the freshness job reported no hash of the reports"
           cd "$REPORT" || exit 1
           while IFS= read -r -d '' entry; do
@@ -557,7 +616,7 @@ jobs:
           [ "$sum" = "$REPORTS_SHA256" ] || fail "the reports are not the ones the freshness job sealed"
 
       # Fail closed: the patch the freshness job made (its hash), at most 5 MiB, regular files (mode 100644) named
-      # *.yaml, *.json or *.md under catalog/java, catalog/typescript and catalog/python only, no segment starting with a
+      # *.yaml, *.json or *.md under catalog/java, /typescript, /python and /csharp only, no segment starting with a
       # dot (security review L2), no rename, copy, mode change or symlink; after applying it, the checkout differs in
       # those paths only.
       - name: Check and apply the catalog patch
@@ -567,9 +626,9 @@ jobs:
           PATCH_SHA256: ${{ needs.freshness.outputs.patch-sha256 }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
-          allowed='^catalog/(java|typescript|python)/([A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.(yaml|json|md)$'
+          allowed='^catalog/(java|typescript|python|csharp)/([A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.(yaml|json|md)$'
           check_path() {
-            [[ "$1" =~ $allowed ]] || fail "the catalog patch touches a path that is not a .yaml, .json or .md file under catalog/java, catalog/typescript or catalog/python: $1"
+            [[ "$1" =~ $allowed ]] || fail "the catalog patch touches a path that is not a .yaml, .json or .md file under catalog/java, catalog/typescript, catalog/python or catalog/csharp: $1"
             case "/${1,,}/" in */./* | */../* | */.git/*) fail "the catalog patch has a path with a ., .. or .git segment: $1" ;; esac
           }
           patch="$PATCH_DIR/catalog.patch"
@@ -610,15 +669,19 @@ jobs:
           METRICS: ${{ needs.freshness.outputs.metrics }}
           METRICS_TS: ${{ needs.freshness.outputs.metrics_ts }}
           METRICS_PY: ${{ needs.freshness.outputs.metrics_py }}
+          METRICS_CS: ${{ needs.freshness.outputs.metrics_cs }}
           STATUS: ${{ needs.freshness.outputs.status }}
           STATUS_TS: ${{ needs.freshness.outputs.status_ts }}
           STATUS_PY: ${{ needs.freshness.outputs.status_py }}
+          STATUS_CS: ${{ needs.freshness.outputs.status_cs }}
           FRESHNESS_TS: ${{ needs.freshness.outputs.freshness_ts }}
           FRESHNESS_PY: ${{ needs.freshness.outputs.freshness_py }}
+          FRESHNESS_CS: ${{ needs.freshness.outputs.freshness_cs }}
           IDENTITY: ${{ needs.freshness.outputs.identity }}
           JAVA: ${{ needs.freshness.outputs.java }}
           TYPESCRIPT: ${{ needs.freshness.outputs.typescript }}
           PYTHON: ${{ needs.freshness.outputs.python }}
+          CSHARP: ${{ needs.freshness.outputs.csharp }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           failed=false
@@ -632,29 +695,35 @@ jobs:
             only=""
             if [ "$TYPESCRIPT" = "true" ]; then only="ts-*"; fi
             if [ "$PYTHON" = "true" ]; then only="${only:+$only and }py-*"; fi
+            if [ "$CSHARP" = "true" ]; then only="${only:+$only and }cs-*"; fi
             HARNESS="$HARNESS ($only combos only: no Java versions changed)"
           fi
           if [ "$IDENTITY" != "skipped" ]; then
             same="Java"
-            if [ "$TYPESCRIPT" != "true" ]; then same="Java and TypeScript"; fi
-            if [ "$PYTHON" != "true" ]; then same="Java and Python"; fi
+            if [ "$TYPESCRIPT" != "true" ]; then same="$same, TypeScript"; fi
+            if [ "$PYTHON" != "true" ]; then same="$same, Python"; fi
+            if [ "$CSHARP" != "true" ]; then same="$same, C#"; fi
             HARNESS="$HARNESS, identity of the $same combos (not built) **$IDENTITY**"
           fi
           if git diff --quiet -- catalog/java/metrics.json; then metrics_line="Java not refreshed this week ($METRICS)"; else metrics_line="Java refreshed ($METRICS)"; fi
           if git diff --quiet -- catalog/typescript/metrics.json; then metrics_line="$metrics_line, TypeScript not refreshed this week ($METRICS_TS)"; else metrics_line="$metrics_line, TypeScript refreshed ($METRICS_TS)"; fi
           if git diff --quiet -- catalog/python/metrics.json; then metrics_line="$metrics_line, Python not refreshed this week ($METRICS_PY)"; else metrics_line="$metrics_line, Python refreshed ($METRICS_PY)"; fi
+          if git diff --quiet -- catalog/csharp/metrics.json; then metrics_line="$metrics_line, C# not refreshed this week ($METRICS_CS)"; else metrics_line="$metrics_line, C# refreshed ($METRICS_CS)"; fi
           actionable=0
           status_line=""
-          for f in status status-ts status-py; do
+          for f in status status-ts status-py status-cs; do
             if [ -f "$REPORT/$f.json" ]; then
               n=$(jq -r '.actionable' "$REPORT/$f.json")
               if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of findings to review"; exit 1; fi
               actionable=$((actionable + n))
+              n=$(jq -r '[.. | objects | select(.kind? == "error")] | length' "$REPORT/$f.json")
+              if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of errors"; exit 1; fi
+              if [ "$n" -gt 0 ]; then status_line="$status_line ($f: $n not checked)"; fi
             else
               status_line="$status_line ($f not checked)"
             fi
           done
-          status_line="$actionable to review (the issue \"Catalog status: libraries to review\" and the run's job summary)$status_line; Java $STATUS, TypeScript $STATUS_TS, Python $STATUS_PY"
+          status_line="$actionable to review (the issue \"Catalog status: libraries to review\" and the run's job summary)$status_line; Java $STATUS, TypeScript $STATUS_TS, Python $STATUS_PY, C# $STATUS_CS"
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
           {
             echo "Weekly catalog freshness check (plan 4, C2). Review it as a G9 check: release notes, compatibility, \"most used\" (G11)."
@@ -670,7 +739,11 @@ jobs:
               echo
               echo "The PyPI check of the Python catalog did not finish (**$FRESHNESS_PY**); catalog/python was left unchanged, see the run's log."
             fi
-            for language in java typescript python; do
+            if [ "$FRESHNESS_CS" != "success" ]; then
+              echo
+              echo "The nuget.org check of the C# catalog did not finish (**$FRESHNESS_CS**); catalog/csharp was left unchanged, see the run's log."
+            fi
+            for language in java typescript python csharp; do
               if ! git diff --quiet -- "catalog/$language/changelog.yaml"; then
                 echo
                 echo "The catalog changelog (catalog/$language/CHANGELOG.md, plan 5b) has a generated entry for this release; to refine its texts, edit changelog.yaml on this branch and run \`npm run catalog:changelog\`."
@@ -683,9 +756,9 @@ jobs:
             echo
             echo "This pull request was opened with GITHUB_TOKEN, so ci.yml does not run on it; the gates above replace it (the Windows harness does not run here)."
             echo
-            # A pull request body holds 65536 characters; the full reports are the run's artifact (plans 7i2 and 9i: Java,
-            # TypeScript and Python).
-            for report in "freshness.md 30000 Java" "freshness-ts.md 14000 TypeScript" "freshness-py.md 14000 Python"; do
+            # A pull request body holds 65536 characters; the full reports are the run's artifact (plans 7i2, 9i and
+            # 10i: Java, TypeScript, Python and C#).
+            for report in "freshness.md 25000 Java" "freshness-ts.md 11000 TypeScript" "freshness-py.md 11000 Python" "freshness-cs.md 11000 C#"; do
               set -- $report
               [ -f "$REPORT/$1" ] || continue
               echo
@@ -709,6 +782,7 @@ jobs:
             catalog/java
             catalog/typescript
             catalog/python
+            catalog/csharp
           commit-message: 'chore(catalog): weekly freshness check (plan 4, C2; plan 4b)'
           title: 'chore(catalog): weekly freshness check'
           body-path: ${{ runner.temp }}/pr-body.md
@@ -738,7 +812,7 @@ jobs:
           REPORTS_SHA256: ${{ needs.freshness.outputs.reports-sha256 }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
-          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md)
+          reports=(freshness.json freshness.md status.json status.md freshness-ts.json freshness-ts.md status-ts.json status-ts.md freshness-py.json freshness-py.md status-py.json status-py.md freshness-cs.json freshness-cs.md status-cs.json status-cs.md)
           [[ "$REPORTS_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "the freshness job reported no hash of the reports"
           cd "$REPORT" || exit 1
           while IFS= read -r -d '' entry; do
@@ -757,33 +831,74 @@ jobs:
           REPORT: ${{ runner.temp }}/report
           STATUS_TS: ${{ needs.freshness.outputs.status_ts }}
           STATUS_PY: ${{ needs.freshness.outputs.status_py }}
+          STATUS_CS: ${{ needs.freshness.outputs.status_cs }}
+          FRESHNESS_CS: ${{ needs.freshness.outputs.freshness_cs }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
-          # Plans 7i2 and 9i: the TypeScript and Python reports join when their check ran (a failed one is named in the issue).
+          # Plans 7i2, 9i and 10i: the TypeScript, Python and C# reports join when their check ran (a failed one is named in the
+          # issue).
           actionable=0
-          for f in status status-ts status-py; do
+          # What a check could not read (an outage of a registry or of GitHub): the command still succeeds, so it is counted here.
+          unchecked=0
+          for f in status status-ts status-py status-cs; do
             if [ -f "$REPORT/$f.json" ]; then
               n=$(jq -r '.actionable' "$REPORT/$f.json")
               if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of findings to review"; exit 1; fi
               actionable=$((actionable + n))
+              n=$(jq -r '[.. | objects | select(.kind? == "error")] | length' "$REPORT/$f.json")
+              if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of errors"; exit 1; fi
+              unchecked=$((unchecked + n))
             fi
           done
+          # Plan 10i (R-C23): the C# packages whose newer version has a licence that is not allowed. The bot never applies such a
+          # version. The texts come from nuget.org, so each is one line of code in the issue.
+          licences=0
+          licence_errors=0
+          if [ "$FRESHNESS_CS" = "success" ] && [ -f "$REPORT/freshness-cs.json" ]; then
+            licences=$(jq -r '[.groups[] | select((.licence // []) | length > 0)] | length' "$REPORT/freshness-cs.json")
+            if ! [[ "$licences" =~ ^[0-9]{1,6}$ ]]; then echo "::error::freshness-cs.json has no count of licence findings"; exit 1; fi
+            actionable=$((actionable + licences))
+            licence_errors=$(jq -r '[.groups[] | select(.status == "error")] | length' "$REPORT/freshness-cs.json")
+            if ! [[ "$licence_errors" =~ ^[0-9]{1,6}$ ]]; then echo "::error::freshness-cs.json has no count of errors"; exit 1; fi
+            unchecked=$((unchecked + licence_errors))
+            jq -r '.groups[] | select((.licence // []) | length > 0) | "\(.coordinates[0]) \(.version): \(.licence[0].problem)" | gsub("[`[:cntrl:]]"; " ") | "- `\(.[0:400])`"' "$REPORT/freshness-cs.json" > "$RUNNER_TEMP/licences.md"
+          fi
           {
             echo "Updated by the weekly catalog check ([run]($RUN_URL)). Review each finding as a G9 check; the bot never removes an option."
             # An issue body holds 65536 characters; the full reports are the run's artifact.
             echo
             echo "# Java catalog"
             echo
-            head -c 30000 "$REPORT/status.md"
+            head -c 24000 "$REPORT/status.md"
             echo
             echo "# TypeScript catalog"
             echo
-            if [ -f "$REPORT/status-ts.md" ]; then head -c 14000 "$REPORT/status-ts.md"; else echo "Not checked this run ($STATUS_TS)."; fi
+            if [ -f "$REPORT/status-ts.md" ]; then head -c 10000 "$REPORT/status-ts.md"; else echo "Not checked this run ($STATUS_TS)."; fi
             echo
             echo "# Python catalog"
             echo
-            if [ -f "$REPORT/status-py.md" ]; then head -c 14000 "$REPORT/status-py.md"; else echo "Not checked this run ($STATUS_PY)."; fi
+            if [ -f "$REPORT/status-py.md" ]; then head -c 10000 "$REPORT/status-py.md"; else echo "Not checked this run ($STATUS_PY)."; fi
+            echo
+            echo "# C# catalog"
+            echo
+            if [ -f "$REPORT/status-cs.md" ]; then head -c 10000 "$REPORT/status-cs.md"; else echo "Not checked this run ($STATUS_CS)."; fi
+            echo
+            echo "## C# packages whose new version needs a replacement / потребує заміни (licence not allowed, R-C23)"
+            echo
+            if [ "$FRESHNESS_CS" != "success" ]; then
+              echo "Not checked this run ($FRESHNESS_CS)."
+            else
+              if [ "$licence_errors" -gt 0 ]; then
+                echo "$licence_errors package group(s) could not be checked this run: an earlier finding about them may still hold."
+                echo
+              fi
+              if [ "$licences" -gt 0 ]; then
+                head -c 6000 "$RUNNER_TEMP/licences.md"
+              elif [ "$licence_errors" -eq 0 ]; then
+                echo "None."
+              fi
+            fi
           } > "$RUNNER_TEMP/issue-body.md"
           if [ "$actionable" -gt 0 ]; then
             if [ -n "$number" ]; then
@@ -791,7 +906,8 @@ jobs:
             else
               gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/issue-body.md"
             fi
-          elif [ -n "$number" ] && [ "$STATUS_TS" = "success" ] && [ "$STATUS_PY" = "success" ]; then
-            # An issue is closed only when every catalog was checked: a failed TypeScript or Python check keeps its old findings.
+          elif [ -n "$number" ] && [ "$unchecked" -eq 0 ] && [ "$STATUS_TS" = "success" ] && [ "$STATUS_PY" = "success" ] && [ "$STATUS_CS" = "success" ] && [ "$FRESHNESS_CS" = "success" ]; then
+            # An issue is closed only when every catalog was checked in full: a failed check, or a package or repository that could
+            # not be read, keeps the old findings.
             gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Nothing left to review ([run]($RUN_URL))."
           fi

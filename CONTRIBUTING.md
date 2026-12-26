@@ -223,6 +223,17 @@ commit) and setup-python, and the Python minors on endoflife.date, are report-on
 `packages/generator/src/python/package-manager.ts` and the workflows by hand. Run it locally with
 `npm run fb -- freshness --catalog catalog/python`.
 
+**nuget.org: the freshness bot, the licence gate and metrics (plan 10i).** The bot checks `catalog/csharp` on nuget.org,
+without a key: no pre-releases, no unlisted or deprecated versions, G11 on the publish date, the version line of the catalog
+kept, and no release that drops a target framework of the `build` options. A new version whose licence the rules of
+`packages/cli/src/nuget-licence.ts` do not allow is never applied; the report and the status issue list it as "needs a
+replacement" (R-C23). The bot's gate reads the package and the direct dependencies the rules name; the whole graph is
+audited by the harness. "Catalog PR check" runs `harness/nuget-catalog-audit.mjs`: every new or re-versioned package gets
+an empty project, and the licences of everything `dotnet restore` resolves are checked. The setup-dotnet pins, the
+Microsoft container images and the .NET versions on endoflife.date are report-only. nuget.org gives total downloads only,
+no weekly number, so the wizard shows them as totals and no C# step has `popularity: true` (R-C407). Run it locally with
+`npm run fb -- freshness --catalog catalog/csharp` and `npm run fb -- metrics --write --catalog catalog/csharp`.
+
 **The bot's jobs (plan 9i, security review RN3-1).** The job `freshness` of the workflow fetches, bumps and runs
 the gates with `contents: read` and a checkout without stored credentials. Before any gate runs the bumped packages,
 it uploads the catalog changes as the artifact `catalog-freshness-patch` (`git diff --binary`, kept for 7 days) and the
@@ -234,7 +245,7 @@ a failed shard turns the run red and the pull request into a draft. "Re-run fail
 overwrites commits you made on `bot/catalog-freshness`. The job `publish` (`contents: write`, `pull-requests: write`, a checkout without stored credentials;
 create-pull-request gets the job token) runs only when the catalogs changed. It checks both hashes and that the
 artifacts hold only the expected files. It also checks that the patch only creates, changes or deletes regular
-`.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, with no path segment
+`.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript`, `catalog/python` and `catalog/csharp`, with no path segment
 starting with a dot, and that it is at most 5 MiB, failing otherwise. It then applies the patch and opens or updates
 the pull request. The job `status-issue` (`issues: write`) checks the reports' hash and updates the status issue from
 them. Neither runs a repository script or installs a package. The hashes bind these jobs to what `freshness` had
@@ -249,6 +260,10 @@ keep each run's `timings.json`), then `node harness/build-times.mjs --language p
 <file> …]` and commit `catalog/python/build-time.json`. Over the combos timed with uv and with them, Poetry is uv plus
 the median difference (whole seconds) and pip is uv times the median ratio (`PYTHON_MODELS` in
 `harness/python-build-time.mjs`, recorded in the file's `estimates`); the command fails unless each has such a pair.
+
+**C#: the build-time estimate (plan 10i).** Run `cs-*` combos of every complexity level; the harness records the restore,
+the build and the first smoke run. Then `node harness/build-times.mjs --language csharp --timings <file> [--timings
+<file> …]` and commit `catalog/csharp/build-time.json`. A combo timed more than once counts as its median.
 
 **Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in
 `packages` (`name` normalized as PEP 503 — lowercase, `-` — the exact `version` from PyPI, `dev: true` for the `dev`
@@ -431,7 +446,10 @@ structure (one licence audit per test project, Allure results summed over them),
 API clients, the protocols and Polly (with `multi` the framework library holds their clients, helpers, schemas and
 `.proto` files, the test projects their tests; their examples take attributes from `runner-attrs.ts` and work with
 every runner).
-`fb freshness`, `fb metrics`, `fb status` and `fb upgrade` refuse C# until plan 10i (NuGet). Run the combos locally
+The licence lists named above live in `packages/cli/src/nuget-licence.ts` (plan 10i), shared by the harness and the bot.
+Starters and presets (plan 10i) select free options without a restrictive licence only. A preset of a new domain gets
+the texts of the other languages and a `cs-preset-<id>-single` combo; `csharp-starters.test.ts`, `csharp-presets.test.ts`,
+`preset-wording.test.ts` and `preset-promises.test.ts` check them. Run the combos locally
 with a .NET 10 and 11 SDK (`dotnet` on PATH or `HARNESS_DOTNET`) and an installed browser (`PW_CHANNEL=msedge`; never
 `playwright install`); the Firefox and WebKit runs need CI or `HARNESS_PLAYWRIGHT_INSTALL=1`.
 `generate-csharp.test.ts`, `csharp-combo.test.ts` and `nuget-licence-audit.test.ts` cover the generator and the harness
@@ -608,7 +626,7 @@ text), applied in the listed order.
 
 ## Adding a language
 
-Java, TypeScript (plan 7a) and Python (plan 9a) are the three languages today; the next one follows the same steps.
+Java, TypeScript (plan 7a), Python (plan 9a) and C# (plan 10a) are the four languages today; the next one follows the same steps.
 Nothing in the engine knows an option id, so a language is mostly data plus one generator module.
 
 ### Catalog metadata
@@ -665,6 +683,10 @@ npm run app:e2e                          # the web app in a browser
 that `uv.lock` / `poetry.lock` stay byte-identical and that the `- Lockfile:` note of `UPGRADE.md` names the refresh
 command, then lock, install and run `pytest -m smoke`. A new `from` commit of a case must be a first-parent commit of
 main.
+
+The C# cases `cs-single`, `cs-multi`, `cs-add-option` and `cs-conflict` (plan 10i) need a .NET 10 SDK. They check that
+`fb upgrade` merges `Directory.Packages.props` and the `.csproj` files package by package, keeps the team's own package and
+never edits a `packages.lock.json`, only names `dotnet restore --force-evaluate`.
 
 ## Commits and pull requests
 

@@ -1,0 +1,83 @@
+{
+  "id": "extended",
+  "order": 1,
+  "title": {
+    "en": "Web UI + API, extended",
+    "uk": "Web UI + API, розширений"
+  },
+  "summary": {
+    "en": "The Web UI + API starter with the parts a mature project adds: contract tests (Pact), JSON Schema validation, Dapper on PostgreSQL in Testcontainers, accessibility checks (axe-core), waiting and retries (Polly), a Dockerfile and compose.yaml, and Renovate instead of Dependabot. The database tests need Docker.",
+    "uk": "Стартер Web UI + API з частинами, які додає зрілий проєкт: контрактні тести (Pact), перевірка JSON Schema, Dapper до PostgreSQL у Testcontainers, перевірки доступності (axe-core), очікування й повтори (Polly), Dockerfile і compose.yaml, а також Renovate замість Dependabot. Тестам бази даних потрібен Docker."
+  },
+  "harnessCombo": "cs-starter-extended-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp",
+      "njsonschema",
+      "pact"
+    ],
+    "protocols": [],
+    "db": [
+      "dapper",
+      "postgresql",
+      "testcontainers"
+    ],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "polly"
+    ],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "renovate",
+      "gitleaks"
+    ],
+    "infrastructure": [
+      "docker"
+    ],
+    "learning": []
+  }
+}

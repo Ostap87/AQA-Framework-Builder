@@ -1,0 +1,82 @@
+id: appium-android
+step: mobile
+group: platform
+name: Appium — Android (UiAutomator2)
+summary:
+  en: >-
+    Appium .NET client 9.1.0 for native Android apps through the UiAutomator2 driver: capabilities, a driver factory and
+    screen objects in Mobile/ of the framework. The smoke tests run without a device; the device test is opt-in
+    (RUN_MOBILE=1 and an Appium server at APPIUM_URL).
+  uk: >-
+    .NET-клієнт Appium 9.1.0 для нативних Android-застосунків через драйвер UiAutomator2: capabilities, фабрика
+    драйвера й об'єкти екранів у Mobile/ фреймворку. Smoke-тести працюють без пристрою; тест на пристрої вмикається
+    явно (RUN_MOBILE=1 і сервер Appium в APPIUM_URL).
+details:
+  en: >-
+    Why chosen: Appium is the W3C WebDriver standard for mobile automation, the same client drives a local emulator, a
+    real device or a device cloud, and the .NET client (Appium.WebDriver) builds on Selenium WebDriver, so the project
+    keeps one Selenium line (Selenium.WebDriver 4.55.0; Appium.WebDriver 9.1.0 asks for 4.50.0 or later). Apache-2.0
+    (the package ships the licence as a file). What is generated: MobileConfig (the platform, APPIUM_URL, MOBILE_APP,
+    MOBILE_DEVICE_NAME, MOBILE_PLATFORM_VERSION and MOBILE_CLOUD from the environment), MobileCapabilities
+    (AppiumOptions with UiAutomator2), MobileDriverFactory (an AndroidDriver), a BaseScreen and an example LoginScreen
+    with accessibility-id locators. The smoke tests check the configuration, the capabilities and the screen wiring
+    without any device; the device test (category Mobile) runs only with RUN_MOBILE=1 and APPIUM_URL,
+    so a plain dotnet test never opens a device session. With multi the mobile
+    tests are the project tests/<Name>.Mobile.Tests. With Reqnroll no mobile tests are generated (the mobile layer is
+    ready for your own steps). You install the Appium server (npm i -g appium) and the driver (appium driver install
+    uiautomator2) yourself, plus the Android SDK and an emulator or a device. CI runs no device test. When not: a
+    Flutter, React Native or .NET MAUI app with its own test tooling, or Espresso-only white-box tests inside the app.
+  uk: >-
+    Чому обирають: Appium — стандарт W3C WebDriver для мобільної автоматизації, той самий клієнт керує локальним
+    емулятором, реальним пристроєм чи хмарою пристроїв, а .NET-клієнт (Appium.WebDriver) побудований на Selenium
+    WebDriver, тож проєкт тримає одну лінію Selenium (Selenium.WebDriver 4.55.0; Appium.WebDriver 9.1.0 просить 4.50.0
+    або новіший). Apache-2.0 (пакет постачає ліцензію файлом). Що генерується: MobileConfig (платформа, APPIUM_URL,
+    MOBILE_APP, MOBILE_DEVICE_NAME, MOBILE_PLATFORM_VERSION і MOBILE_CLOUD із середовища), MobileCapabilities
+    (AppiumOptions з UiAutomator2), MobileDriverFactory (AndroidDriver), BaseScreen і приклад LoginScreen з локаторами
+    accessibility id. Smoke-тести перевіряють конфігурацію, capabilities і зв'язування екранів без пристрою; тест на
+    пристрої (категорія Mobile) запускається лише з RUN_MOBILE=1 і APPIUM_URL, тож звичайний dotnet test не
+    відкриває сесії на пристрої. З multi мобільні тести — це проєкт
+    tests/<Name>.Mobile.Tests. З Reqnroll мобільні тести не генеруються (мобільний шар готовий для ваших кроків).
+    Сервер Appium (npm i -g appium) і драйвер (appium driver install uiautomator2) ви встановлюєте самі, а також
+    Android SDK та емулятор чи пристрій. CI не запускає тестів на пристрої. Коли не підходить: застосунок на Flutter,
+    React Native чи .NET MAUI із власними засобами тестування або лише white-box тести Espresso всередині застосунку.
+textsWith:
+  reqnroll:
+    summary:
+      en: >-
+        Appium .NET client 9.1.0 for native Android apps through the UiAutomator2 driver: capabilities, a driver
+        factory and screen objects in Mobile/ of the framework, ready for the steps you add (Reqnroll generates no
+        mobile scenarios).
+      uk: >-
+        .NET-клієнт Appium 9.1.0 для нативних Android-застосунків через драйвер UiAutomator2: capabilities, фабрика
+        драйвера й об'єкти екранів у Mobile/ фреймворку, готові для ваших кроків (мобільних сценаріїв Reqnroll не
+        генерує).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: The package ships its licence as a file (Apache License 2.0).
+    uk: Пакет постачає ліцензію файлом (Apache License 2.0).
+depth: full
+module: mobile
+versions:
+  - label: current
+    version: 9.1.0
+    artifacts: []
+    nuget:
+      - id: Appium.WebDriver
+        version: 9.1.0
+      # Appium.WebDriver 9.1.0 depends on Selenium.WebDriver 4.50.0 or later; the catalog's Selenium line (selenium.yaml).
+      - id: Selenium.WebDriver
+        version: 4.55.0
+templates: [mobile-appium]
+verifiedAt: "2026-12-23"
+sourceUrls:
+  - https://www.nuget.org/packages/Appium.WebDriver/9.1.0
+  - https://github.com/appium/dotnet-client/blob/main/LICENSE.txt
+  - https://github.com/appium/dotnet-client/blob/main/README.md
+  - https://appium.github.io/appium-uiautomator2-driver/
+docsUrl: https://github.com/appium/dotnet-client
+githubRepo: appium/dotnet-client

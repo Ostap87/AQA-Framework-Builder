@@ -216,6 +216,17 @@
 //   test project that has `playwright.ps1`. Selenium combos run with BROWSER (DriverFactory) from PW_CHANNEL (msedge: edge,
 //   else chrome) unless BROWSER is set; their Firefox smoke run (BROWSER=firefox, Selenium Manager downloads the browser
 //   when it is missing) follows the download rule above.
+//   Review 10g (R-C187, R-C191): a Reqnroll web combo with the examples then runs the evidence check: the harness adds
+//   Features/HarnessEvidenceCheck.feature (tag EvidenceCheck, two Scenario Outline rows that fail on purpose), rebuilds,
+//   runs only that tag (both rows must fail), checks that each row kept its own screenshot and trace or page source and
+//   that the TRX report holds them as result files, then removes the feature and rebuilds. A Selenium or Atata combo
+//   with Chrome in the browsers step runs its smoke tests once more with BROWSER=chrome when Chrome is installed (else
+//   under the download rule above).
+//   Plan v3 (R-C375..R-C377): with Allure.Reqnroll the full run must leave one Allure result per scenario, and the secret
+//   check adds Features/HarnessSecretCheck.feature with its step definitions (tag SecretCheck, one row that fails on
+//   purpose), runs only that tag and searches allure-results for the secrets of its table, doc string, example, error
+//   and environment variable; both files are removed and the project is rebuilt. The evidence check runs with
+//   ALLURE_TOKEN set: the Allure results must hold the screenshots (with Selenium also the page sources) and no trace.
 //   Plan 10h: Directory.Build.props leaves the Docker and Cloud categories out of a run without filter, so the smoke and full
 //   runs never start a container or reach a paid service. `docker` must be set exactly when it leaves Docker out; with
 //   HARNESS_DOCKER=1 a further run (filter Category=Docker, TestCategory with MSTest, REQUIRE_DOCKER=1) must pass and execute
@@ -228,16 +239,18 @@ import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
+import { basename, delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { comboRetries, combineAttempts, countResults, reportToGitHub, retryBudget, withCommandTimeouts, writeResults } from './attempts.mjs';
 import { readCombo } from './combo.mjs';
 import { commandLine, endLine, installHooks, redact, stackEnvironment, stackTime, startLine, writeLogLine } from './hang-evidence.mjs';
 import { commandTimeoutMinutes, gradleEnvironment, markedEnvironment, stopCommand, waitForCommand } from './command-limit.mjs';
 import {
-  csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpFullFilter, csharpGatedCategories, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpFullFilter, csharpGatedCategories, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesReqnroll, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   DOCKER_SYSTEM_TIME_ARGS, DOCKER_WAKE_ARGS, dockerSystemSeconds, testcontainersCreatedArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, reportPortalLoadProblem, reportPortalRegistryProblem, targetFrameworkOf, testProjectDirs,
+  allureEvidenceProblem, allureSecretCheck, allureSecretProblem, chromeInstalled, EVIDENCE_CHECK_FEATURE, evidenceCheckProblem, junitFailedTests, reqnrollEvidenceCheck, reqnrollScenarios, SECRET_CHECK_FEATURE,
+  SECRET_CHECK_STEPS, seleniumChromeRun, trxFailedResultFiles,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
@@ -1561,7 +1574,10 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
   const selenium = usesSelenium(selection.choices);
   const webDriver = selenium ? seleniumBrowser({ ...process.env, PW_CHANNEL: channel }) : undefined;
-  const env = { ...baseEnv, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir, ...(webDriver ? { BROWSER: webDriver } : {}) };
+  // The Playwright hooks of Reqnroll read BROWSER: the main runs use chromium with the PW_CHANNEL channel, as below.
+  const reqnrollPlaywright = usesReqnroll(selection.choices) && (selection.choices?.web ?? []).includes('playwright');
+  const mainBrowser = webDriver ?? (reqnrollPlaywright ? 'chromium' : undefined);
+  const env = { ...baseEnv, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir, ...(mainBrowser ? { BROWSER: mainBrowser } : {}) };
   const exec = async (args, run, runEnv = env) => {
     const outcome = await runLogged(sdk.dotnet, args, { cwd: projectDir, env: runEnv }, logPath);
     const problem = dotnetExitProblem(outcome, run);
@@ -1585,15 +1601,19 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   // Licence policy (section 2): every package of the resolved graph of every test project; the non-OSI exceptions only
   // with their restrictive option chosen.
   const chosenOptions = new Set(Object.values(selection.choices ?? {}).flat());
+  const licenceCounts = [];
   for (const dir of testDirs) {
     const assets = JSON.parse(readFileSync(join(projectDir, dir, 'obj', 'project.assets.json'), 'utf8'));
     const audit = auditAssets(assets, assetsPackagesFolder(assets), tfm, chosenOptions);
     appendLog(logPath, `> nuget-licence-audit ${dir}\n${audit.packages.map((p) => `${p.problem ? 'DENY' : 'ok  '} ${p.id} ${p.version}: ${p.licence}`).join('\n')}\n`);
     if (audit.problems.length > 0) return fail(`licence audit: ${audit.problems.join('; ')}`);
-    counts.push(`licences: ${audit.packages.length} packages allowed`);
+    licenceCounts.push(testDirs.length > 1 ? `${basename(dir)} ${audit.packages.length}` : `${audit.packages.length}`);
   }
+  counts.push(`licences: ${licenceCounts.join(', ')} packages allowed`);
+  const buildStarted = performance.now();
   const built = await exec(dotnetBuildArgs(), 'dotnet build -warnaserror');
   if (built) return built;
+  const buildSeconds = Number(((performance.now() - buildStarted) / 1000).toFixed(1));
   const formatted = await exec(['format', '--verify-no-changes', '--no-restore'], 'dotnet format --verify-no-changes');
   if (formatted) return formatted;
   counts.push('build -warnaserror, format clean');
@@ -1605,7 +1625,8 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     const failed = await exec(dotnetTestArgs({ filter, resultsDir, settings }), `${run} run`, runEnv);
     if (failed) return { failed };
     try {
-      return { executed: csharpExecutedTests(junitReportsIn(resultsDir).map((path) => readFileSync(path, 'utf8'))) };
+      const reports = junitReportsIn(resultsDir).map((path) => readFileSync(path, 'utf8'));
+      return { executed: csharpExecutedTests(reports), scenarios: reqnrollScenarios(reports) };
     } catch (error) {
       return { failed: fail(`the ${run} run's JUnit XML report: ${error instanceof Error ? error.message : error}`) };
     }
@@ -1655,6 +1676,16 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     if (results < full.executed) return fail(`allure-results holds ${results} results, fewer than the ${full.executed} tests of the full run (${allureDirs.join(', ')})`);
     counts.push('allure-results');
   }
+  const secretCheck = allureSecretCheck(selection.choices, tfm);
+  if (secretCheck) {
+    // Allure.Reqnroll writes a result per scenario, none for the test classes next to them (plan v3, R-C377).
+    const results = allureDirs.reduce((sum, dir) => sum + (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('-result.json')).length : 0), 0);
+    if (results !== full.scenarios || results === 0) return fail(`allure-results holds ${results} results, expected one per scenario of the full run (${full.scenarios})`);
+    counts.push(`allure-results: ${results} scenarios`);
+    const failed = await runSecretCheck({ name, check: secretCheck, projectDir, testDir: testDirs[0], exec, env, logPath, sdk, fail });
+    if (failed) return failed;
+    counts.push('secret check: no secret in allure-results');
+  }
   if ((selection.choices?.reports ?? []).includes('reportportal')) {
     // Plan 10e, R-C304: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
     // without a server URL it stops the run, while the runs above (ReportPortal.json "enabled": false) passed. Only
@@ -1692,7 +1723,10 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       const installed = await runLogged('pwsh', playwrightInstallArgs(script, downloads), { cwd: projectDir, env: browserEnv }, logPath);
       if (installed.code !== 0) return fail(installed.error ? `pwsh: ${installed.error}` : `playwright.ps1 install ${downloads.join(' ')}: exit code ${installed.code}`);
       for (const browser of downloads) {
-        const run = await countedRun(browser, { filter: smokeFilter, settings: [`Playwright.BrowserName=${browser}`], runEnv: browserEnv });
+        // The Reqnroll hooks launch the browser themselves (Hooks/PlaywrightHost.cs) and read it from BROWSER.
+        const run = usesReqnroll(selection.choices)
+          ? await countedRun(browser, { filter: smokeFilter, runEnv: { ...browserEnv, BROWSER: browser } })
+          : await countedRun(browser, { filter: smokeFilter, settings: [`Playwright.BrowserName=${browser}`], runEnv: browserEnv });
         if (run.failed) return run.failed;
         if (run.executed !== smoke.executed) return fail(`the ${browser} smoke run executed ${run.executed} tests, the smoke run ${smoke.executed}`);
       }
@@ -1701,6 +1735,27 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       console.log(`  ${downloads.join(', ')} runs skipped (downloads only on CI or with HARNESS_PLAYWRIGHT_INSTALL=1)`);
       counts.push(`${downloads.join(', ')} runs skipped`);
     }
+  }
+  if (seleniumChromeRun(selection.choices, webDriver)) {
+    if (chromeInstalled(process.platform, process.env, existsSync) || playwrightDownloadsAllowed(process.env)) {
+      const run = await countedRun('chrome', { filter: smokeFilter, runEnv: { ...env, BROWSER: 'chrome' } });
+      if (run.failed) return run.failed;
+      if (run.executed !== smoke.executed) return fail(`the chrome smoke run executed ${run.executed} tests, the smoke run ${smoke.executed}`);
+      counts.push('smoke in chrome');
+    } else {
+      console.log('  chrome run skipped (Chrome is not installed; downloads only on CI or with HARNESS_PLAYWRIGHT_INSTALL=1)');
+      counts.push('chrome run skipped');
+    }
+  }
+  const evidenceCheck = reqnrollEvidenceCheck(selection.choices, tfm);
+  const featuresDir = testDirs.map((dir) => join(projectDir, dir, 'Features')).find((dir) => existsSync(join(dir, 'Login.feature')));
+  if (evidenceCheck && featuresDir) {
+    // With Allure.Reqnroll the run has a token, so the results must leave a Playwright trace out (R-C376).
+    const allureDir = secretCheck ? join(projectDir, testDirs[0], secretCheck.published) : undefined;
+    const evidenceEnv = allureDir ? { ...env, ALLURE_TOKEN: 'harness-not-a-token' } : env;
+    const failed = await runEvidenceCheck({ name, check: evidenceCheck, projectDir, featuresDir, exec, env: evidenceEnv, logPath, sdk, fail, allureDir });
+    if (failed) return failed;
+    counts.push(`evidence check: ${evidenceCheck.rows} failed rows kept and attached ${evidenceCheck.extensions.join(' + ')}`);
   }
   if (testcontainers) {
     // A plain `dotnet test` (10d-int expert): it must pass with the full run's tests and start no container. Without a
@@ -1758,7 +1813,83 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
       counts.push('container check skipped');
     }
   }
-  return { result: 'PASS', note: `${webDriver ? `BROWSER=${webDriver}` : channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, smokeSeconds } };
+  return { result: 'PASS', note: `${webDriver ? `BROWSER=${webDriver}` : channel}, ${counts.join(', ')}`, csharpTiming: { restoreSeconds, buildSeconds, smokeSeconds } };
+}
+
+/**
+ * Review 10g item 4 (R-C187): adds the feature of the evidence check next to Features/Login.feature, runs only its tag
+ * (both rows must fail) and checks the evidence; returns the failed result, or undefined. The feature is removed in any
+ * case and the project is rebuilt without it.
+ */
+async function runEvidenceCheck({ name, check, projectDir, featuresDir, exec, env, logPath, sdk, fail, allureDir }) {
+  const feature = join(featuresDir, 'HarnessEvidenceCheck.feature');
+  const evidenceDir = join(dirname(featuresDir), check.folder);
+  const resultsDir = join(OUT_DIR, `${name}.evidence`);
+  rmSync(evidenceDir, { recursive: true, force: true });
+  if (allureDir) rmSync(allureDir, { recursive: true, force: true });
+  rmSync(resultsDir, { recursive: true, force: true });
+  writeFileSync(feature, EVIDENCE_CHECK_FEATURE);
+  let problem;
+  try {
+    const built = await exec(dotnetBuildArgs(), 'dotnet build with the evidence check');
+    if (built) return built;
+    const outcome = await runLogged(sdk.dotnet, dotnetTestArgs({ filter: check.filter, resultsDir }), { cwd: projectDir, env }, logPath);
+    if (outcome.error) return fail(`the evidence check run: ${outcome.error instanceof Error ? outcome.error.message : outcome.error}`);
+    if (outcome.code === 0) return fail('the evidence check run passed: its rows must fail');
+    const reports = existsSync(resultsDir) ? readdirSync(resultsDir) : [];
+    const read = (file) => readFileSync(join(resultsDir, file), 'utf8');
+    problem = evidenceCheckProblem(check, {
+      files: existsSync(evidenceDir) ? readdirSync(evidenceDir) : [],
+      failed: junitFailedTests(reports.filter((file) => file.endsWith('.junit.xml')).map(read)),
+      attached: trxFailedResultFiles(reports.filter((file) => file.endsWith('.trx')).map(read)),
+    });
+    if (allureDir) problem ??= allureEvidenceProblem(check, existsSync(allureDir) ? readdirSync(allureDir) : []);
+  } catch (error) {
+    problem = `the evidence check: ${error instanceof Error ? error.message : error}`;
+  } finally {
+    rmSync(feature, { force: true });
+  }
+  if (problem) return fail(problem);
+  return exec(dotnetBuildArgs(), 'dotnet build after the evidence check');
+}
+
+/**
+ * Plan v3 (R-C375): adds the feature and the step definitions of the secret check to the test project, runs only its tag
+ * (the row must fail) and searches the Allure results for its secrets; returns the failed result, or undefined. Both
+ * files are removed in any case and the project is rebuilt without them.
+ */
+async function runSecretCheck({ name, check, projectDir, testDir, exec, env, logPath, sdk, fail }) {
+  const root = join(projectDir, testDir);
+  const feature = join(root, 'Features', 'HarnessSecretCheck.feature');
+  const steps = join(root, 'StepDefinitions', 'HarnessSecretCheckSteps.cs');
+  const published = join(root, check.published);
+  const raw = join(root, check.raw);
+  const resultsDir = join(OUT_DIR, `${name}.secret`);
+  for (const dir of [published, resultsDir]) rmSync(dir, { recursive: true, force: true });
+  let problem;
+  try {
+    mkdirSync(dirname(steps), { recursive: true });
+    writeFileSync(feature, SECRET_CHECK_FEATURE);
+    writeFileSync(steps, SECRET_CHECK_STEPS);
+    const built = await exec(dotnetBuildArgs(), 'dotnet build with the secret check');
+    if (built) return built;
+    const runEnv = { ...env, [check.variable]: check.secrets.at(-1) };
+    const outcome = await runLogged(sdk.dotnet, dotnetTestArgs({ filter: check.filter, resultsDir }), { cwd: projectDir, env: runEnv }, logPath);
+    if (outcome.error) return fail(`the secret check run: ${outcome.error instanceof Error ? outcome.error.message : outcome.error}`);
+    if (outcome.code === 0) return fail('the secret check run passed: its row must fail');
+    const names = existsSync(published) ? readdirSync(published) : [];
+    problem = allureSecretProblem(check, {
+      files: Object.fromEntries(names.map((file) => [file, readFileSync(join(published, file), 'utf8')])),
+      raw: existsSync(raw) ? readdirSync(raw) : [],
+    });
+  } catch (error) {
+    problem = `the secret check: ${error instanceof Error ? error.message : error}`;
+  } finally {
+    rmSync(feature, { force: true });
+    rmSync(steps, { force: true });
+  }
+  if (problem) return fail(problem);
+  return exec(dotnetBuildArgs(), 'dotnet build after the secret check');
 }
 
 function allCombos() {
@@ -1933,7 +2064,7 @@ function writeTimings(rows) {
   // Plan 9i (N4): Python combos likewise under `python`.
   const py = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.pythonTiming !== undefined).map((r) => [r.name, r.pythonTiming]));
   const python = Object.keys(py).length === 0 ? {} : { python: py };
-  // Plan 10a: C# combos likewise under `csharp` (restore and first smoke-run seconds).
+  // Plans 10a, 10i: C# combos likewise under `csharp` (restore, build and first smoke-run seconds; build-times.mjs --language csharp).
   const cs = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.csharpTiming !== undefined).map((r) => [r.name, r.csharpTiming]));
   const csharp = Object.keys(cs).length === 0 ? {} : { csharp: cs };
   mkdirSync(OUT_DIR, { recursive: true });

@@ -46,5 +46,5 @@ sourceUrls:
   - https://www.nuget.org/packages/AutoFixture/4.18.1
   - https://www.nuget.org/packages/Fare/2.2.2
   - https://github.com/AutoFixture/AutoFixture
-docsUrl: https://autofixture.github.io/docs/quick-start/
+docsUrl: https://autofixture.com/docs
 githubRepo: AutoFixture/AutoFixture

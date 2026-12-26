@@ -1,0 +1,61 @@
+id: logistics
+order: 9
+title:
+  en: Logistics
+  uk: Логістика
+summary:
+  en: >-
+    Shipping, warehousing and fleet tracking: event-driven order and parcel flows, IoT trackers, courier apps and bulk
+    data exchange.
+  uk: >-
+    Доставка, складування й відстеження транспорту: подієві потоки замовлень і посилок, IoT-трекери, застосунки
+    кур'єрів і масовий обмін даними.
+notes:
+  - en: >-
+      Partners still exchange EDI messages (EDIFACT, ANSI X12): keep approved sample files and compare generated
+      messages field by field; no EDI library is offered here.
+    uk: >-
+      Партнери досі обмінюються EDI-повідомленнями (EDIFACT, ANSI X12): зберігайте погоджені файли-зразки й порівнюйте
+      згенеровані повідомлення поле за полем; EDI-бібліотека тут не пропонується.
+  - en: >-
+      Parcel and vehicle status is eventually consistent across services: assert with Eventually of the Polly option
+      and use fixed clocks for delivery-time windows (the FakeTimeProvider option in C# code, Playwright's Page.Clock
+      in the browser).
+    uk: >-
+      Статус посилок і транспорту узгоджується між сервісами з затримкою: перевіряйте через Eventually з варіанта
+      Polly й використовуйте фіксований годинник для вікон доставки (варіант FakeTimeProvider у C#-коді, Page.Clock з
+      Playwright у браузері).
+recommends:
+  - option: restsharp
+    reason:
+      en: Booking, tracking and carrier integrations are HTTP APIs.
+      uk: Бронювання, відстеження й інтеграції з перевізниками — це HTTP API.
+    unlessSelected:
+      - httpclient
+      - refit
+      - playwright-api
+  - option: kafka
+    reason:
+      en: Order and parcel events flow through Kafka.
+      uk: Події замовлень і посилок проходять через Kafka.
+  - option: rabbitmq
+    reason:
+      en: Warehouse and routing services often use RabbitMQ queues.
+      uk: Складські сервіси й сервіси маршрутизації часто використовують черги RabbitMQ.
+  - option: mqtt
+    reason:
+      en: GPS and temperature trackers report over MQTT.
+      uk: GPS- і температурні трекери надсилають дані через MQTT.
+  - option: appium-android
+    reason:
+      en: Couriers and warehouse staff use Android handhelds.
+      uk: Кур'єри й працівники складу користуються Android-терміналами.
+  - option: polly
+    reason:
+      en: Statuses update asynchronously across services.
+      uk: Статуси оновлюються асинхронно між сервісами.
+  - option: data-csv
+    reason:
+      en: Manifests and rate tables are exchanged as CSV.
+      uk: Маніфести й тарифні таблиці передаються у CSV.
+harnessCombo: cs-preset-logistics-single

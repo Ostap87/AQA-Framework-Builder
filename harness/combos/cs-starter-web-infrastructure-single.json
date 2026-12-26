@@ -1,0 +1,84 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Starter Web Infrastructure Single",
+    "artifactId": "cs-starter-web-infrastructure-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csstarterwebinfrastructuresingle",
+    "version": "0.1.0",
+    "description": "The Web with containers and infrastructure starter",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "keycloak"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 25,
+    "fullTestsMax": 25,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "container": true
+  }
+}

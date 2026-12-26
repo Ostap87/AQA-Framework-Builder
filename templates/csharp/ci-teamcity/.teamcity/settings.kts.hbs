@@ -62,7 +62,7 @@ object DotNet {
 
     const val REPORTS = """
         +:**/TestResults/** => test-results.zip
-{{#if has.allure}}
+{{#if (or has.allure has.allureReqnroll)}}
         +:**/allure-results/** => allure-results.zip
 {{/if}}
 {{#if cs.playwrightWeb}}

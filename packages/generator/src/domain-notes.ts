@@ -7,7 +7,8 @@ export function domainNotes(resolved: ResolvedProject): DomainNotes | null {
   if (id === undefined) return null;
   const preset = resolved.catalog.presets?.find((p) => p.id === id);
   if (!preset) throw new Error(`Unknown domain preset "${id}".`);
-  const flat = (s: string): string => s.replace(/\s+/g, ' ').trim();
+  // `<` escaped: Markdown drops an unknown element such as <IgnoreDefaultArgs>.
+  const flat = (s: string): string => s.replace(/\s+/g, ' ').trim().replace(/</g, '&lt;');
   const selected = new Set(resolved.options.map((o) => o.option.id));
   const names = new Map(resolved.catalog.options.map((o) => [o.id, o.name]));
   return {

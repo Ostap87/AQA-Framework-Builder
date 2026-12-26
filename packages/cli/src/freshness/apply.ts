@@ -147,9 +147,9 @@ export function packageKeyword(name: string): string {
 }
 
 /**
- * Template lines that mention the old version of a bumped npm or PyPI package (plans 7i2, R-T606, and 9i): a version
+ * Template lines that mention the old version of a bumped npm, PyPI or NuGet package (plans 7i2, R-T606, 9i and 10i): a version
  * written outside the catalog (a Docker image tag, a CI cache key) that `--apply` does not rewrite. Only package groups
- * (npm, PyPI) are matched.
+ * (npm, PyPI, NuGet) are matched.
  */
 export function templateNotes(templates: TemplateFile[], report: FreshnessReport): ReviewNote[] {
   const notes: ReviewNote[] = [];

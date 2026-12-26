@@ -1,0 +1,87 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reqnroll Db Mstest Multi",
+    "artifactId": "cs-reqnroll-db-mstest-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreqnrolldbmstestmulti",
+    "version": "0.1.0",
+    "description": "Reqnroll on MSTest with Playwright, RestSharp and HttpClient, SQLite and the PostgreSQL container, both dependency injection options and ReportPortal, all analyzers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp",
+      "httpclient"
+    ],
+    "protocols": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [
+      "data-json"
+    ],
+    "db": [
+      "ado-net",
+      "dapper",
+      "sqlite",
+      "postgresql",
+      "testcontainers"
+    ],
+    "config": [
+      "ms-di",
+      "reqnroll-di"
+    ],
+    "logging": [],
+    "utilities": [],
+    "reports": [
+      "reportportal"
+    ],
+    "nonfunctional": [],
+    "tms": [],
+    "patterns": [
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
+    "infrastructure": [],
+    "learning": [],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 33,
+    "fullTestsMax": 33,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "dockerTests": 7
+  }
+}

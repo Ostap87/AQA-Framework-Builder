@@ -221,6 +221,17 @@ notes» його звіту: оновіть їх у pull request бота. Ло�
 Python на endoflife.date — лише у звіті: змінюйте `packages/generator/src/python/package-manager.ts` і workflow
 вручну. Локально: `npm run fb -- freshness --catalog catalog/python`.
 
+**nuget.org: бот свіжості, перевірка ліцензій і метрики (план 10i).** Бот перевіряє `catalog/csharp` на nuget.org без ключа:
+без попередніх, прихованих і застарілих версій, G11 за датою публікації, у межах лінійки версій каталогу і без релізу, який
+відкидає цільовий фреймворк з опцій `build`. Нову версію, ліцензію якої не дозволяють правила
+`packages/cli/src/nuget-licence.ts`, бот ніколи не застосовує: звіт і issue статусу позначають її «потребує заміни» (R-C23).
+Бот читає сам пакет і ті прямі залежності, які названо в правилах; повний граф перевіряє harness. «Catalog PR check»
+запускає `harness/nuget-catalog-audit.mjs`: кожен новий пакет або нова версія отримує порожній проєкт, і перевіряються
+ліцензії всього, що розв'язує `dotnet restore`. Піни setup-dotnet, образи Microsoft і версії .NET на endoflife.date — лише
+у звіті. nuget.org віддає тільки загальну кількість завантажень, без тижневої, тож майстер показує саме її, а жоден крок
+C# не має `popularity: true` (R-C407). Локально: `npm run fb -- freshness --catalog catalog/csharp` і
+`npm run fb -- metrics --write --catalog catalog/csharp`.
+
 **Задачі бота (план 9i, ревʼю безпеки RN3-1).** Задача `freshness` workflow завантажує дані, оновлює версії й
 запускає перевірки з `contents: read` і checkout без збережених облікових даних. Перш ніж будь-яка перевірка запустить
 оновлені пакети, вона вивантажує зміни каталогів як артефакт `catalog-freshness-patch` (`git diff --binary`,
@@ -232,8 +243,8 @@ Actions; це відстежуване доопрацювання). Після �
 перезаписує ваші коміти в `bot/catalog-freshness`. Задача `publish` (`contents: write`, `pull-requests: write`, checkout без
 збережених облікових даних; create-pull-request отримує токен задачі) запускається лише тоді, коли каталоги змінилися.
 Вона перевіряє обидва хеші й те, що артефакти містять лише очікувані файли. Вона також перевіряє, що патч лише
-створює, змінює чи видаляє звичайні файли `.yaml`, `.json` і `.md` у `catalog/java`, `catalog/typescript` і
-`catalog/python`, без сегмента шляху, що починається з крапки, і що він не більший за 5 МіБ, інакше падає. Потім вона
+створює, змінює чи видаляє звичайні файли `.yaml`, `.json` і `.md` у `catalog/java`, `catalog/typescript`,
+`catalog/python` і `catalog/csharp`, без сегмента шляху, що починається з крапки, і що він не більший за 5 МіБ, інакше падає. Потім вона
 застосовує патч і відкриває або оновлює pull request. Задача `status-issue` (`issues: write`) перевіряє хеш звітів і
 оновлює з них issue статусу. Жодна з них не запускає скриптів репозиторію й не встановлює пакетів. Хеші привʼязують ці
 задачі до того, що `freshness` мала до своїх перевірок; межа безпеки — це список дозволених шляхів плюс ваше ревʼю
@@ -248,6 +259,10 @@ pull request. Новий файл каталогу іншого типу вал�
 Poetry — це час uv плюс медіана різниці (цілі секунди), а pip — час uv, помножений на медіану відношення
 (`PYTHON_MODELS` у `harness/python-build-time.mjs`, записано в `estimates` файлу); без такої пари для кожного команда
 завершується з помилкою.
+
+**C#: оцінка часу збирання (план 10i).** Запустіть комбінації `cs-*` кожного рівня складності; harness записує відновлення
+пакетів, збирання і перший smoke-запуск. Далі `node harness/build-times.mjs --language csharp --timings <файл> [--timings
+<файл> …]` і закомітьте `catalog/csharp/build-time.json`. Комбінація, виміряна кілька разів, рахується як медіана.
 
 **Опції Python (план 9a).** Опція з `catalog/python/` має `artifacts: []` і перелічує свої пакети PyPI у `packages`
 (`name`, нормалізована за PEP 503 — малі літери, `-`, точна `version` з PyPI, `dev: true` для групи залежностей `dev`,
@@ -428,8 +443,11 @@ NuGet (`harness/nuget-licence-audit.mjs`: SPDX-вирази з дозволен�
 Selenium, .NET 11 (комбінаціям `cs-dotnet11-*` і `cs-selenium-mstest-single` потрібен SDK .NET 11) та інші CI- і
 VCS-хости; план 10c — API-клієнти, протоколи і Polly (з `multi` їхні клієнти, хелпери, схеми і `.proto`-файли лежать у
 бібліотеці фреймворку, тести — у тестових проєктах; їхні приклади беруть атрибути з `runner-attrs.ts` і
-працюють з кожним раннером). `fb freshness`, `fb metrics`, `fb status` і `fb upgrade`
-відмовляють для C# до плану 10i (NuGet). Локально запускайте комбінації з SDK .NET 10 і 11 (`dotnet` у PATH або
+працюють з кожним раннером). Названі вище списки ліцензій лежать у
+`packages/cli/src/nuget-licence.ts` (план 10i), їх спільно читають harness і бот. Стартери й пресети (план 10i) вмикають лише
+безплатні опції без обмежувальної ліцензії. Пресет нової галузі отримує тексти інших мов і комбінацію
+`cs-preset-<id>-single`; їх перевіряють `csharp-starters.test.ts`, `csharp-presets.test.ts`, `preset-wording.test.ts` і
+`preset-promises.test.ts`. Локально запускайте комбінації з SDK .NET 10 і 11 (`dotnet` у PATH або
 `HARNESS_DOTNET`) і встановленим браузером (`PW_CHANNEL=msedge`; ніколи `playwright install`); запуски у Firefox і WebKit
 потребують CI або `HARNESS_PLAYWRIGHT_INSTALL=1`. `generate-csharp.test.ts`, `csharp-combo.test.ts` і
 `nuget-licence-audit.test.ts` покривають генератор і допоміжні функції harness.
@@ -606,7 +624,7 @@ docsUrl: https://example.org/my-tool/docs
 
 ## Додавання мови
 
-Сьогодні мов три — Java, TypeScript (план 7a) і Python (план 9a); наступна пройде ті самі кроки. Рушій не знає жодного
+Сьогодні мов чотири — Java, TypeScript (план 7a), Python (план 9a) і C# (план 10a); наступна пройде ті самі кроки. Рушій не знає жодного
 id опції, тож мова — це переважно дані й один модуль генератора.
 
 ### Метадані каталогу
@@ -661,6 +679,10 @@ npm run app:e2e                          # the web app in a browser
 керує uv; вони перевіряють, що `uv.lock` / `poetry.lock` лишаються байт у байт тими самими і що нотатка `- Lockfile:`
 в `UPGRADE.md` називає команду оновлення, потім пишуть lock-файл, встановлюють залежності й запускають `pytest -m smoke`.
 Новий коміт `from` випадку має бути комітом першого батька (first-parent) main.
+
+C#-випадки `cs-single`, `cs-multi`, `cs-add-option` і `cs-conflict` (план 10i) потребують SDK .NET 10. Вони перевіряють, що
+`fb upgrade` зливає `Directory.Packages.props` і файли `.csproj` за пакетами, зберігає власний пакет команди й ніколи не
+змінює `packages.lock.json`, а лише називає `dotnet restore --force-evaluate`.
 
 ## Коміти й pull request
 

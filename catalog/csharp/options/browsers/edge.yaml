@@ -3,24 +3,30 @@ step: browsers
 name: Microsoft Edge
 summary:
   en: >-
-    The web tests run in the installed Microsoft Edge through Playwright's msedge channel (PW_CHANNEL=msedge). With
-    another browser chosen too, the CI runs the web tests once per browser.
+    The web tests run in the installed Microsoft Edge: with Playwright through its msedge channel (PW_CHANNEL=msedge),
+    with Selenium or Atata through BROWSER=edge and the driver from Selenium Manager. With another browser chosen too,
+    the CI runs the web tests once per browser.
   uk: >-
-    Вебтести працюють у встановленому Microsoft Edge через канал msedge у Playwright (PW_CHANNEL=msedge). Якщо обрано ще
-    один браузер, CI запускає вебтести окремо для кожного браузера.
+    Вебтести працюють у встановленому Microsoft Edge: з Playwright — через канал msedge (PW_CHANNEL=msedge), із Selenium
+    чи Atata — через BROWSER=edge і драйвер від Selenium Manager. Якщо обрано ще один браузер, CI запускає вебтести
+    окремо для кожного браузера.
 details:
   en: >-
     Why chosen: the default browser of Windows and of many corporate users. Playwright does not download Edge, it runs
     the installed one: Windows has it, and playwright.ps1 install msedge installs it on Linux and macOS (with
-    administrator rights). What is generated: an edge entry in the browser matrix of the CI file (the Chromium engine
-    with PW_CHANNEL=msedge, which Directory.Build.props passes to Playwright) and the PW_CHANNEL line in the README and
-    the tutorial. When not: Chromium already covers the engine of Edge for you, or your CI agents cannot install Edge.
+    administrator rights). PW_CHANNEL is Playwright's setting only: Selenium and Atata read BROWSER=edge and get
+    msedgedriver from Selenium Manager (no separate download). What is generated: an edge entry in the browser matrix of
+    the CI file (with Playwright the Chromium engine with PW_CHANNEL=msedge, which Directory.Build.props passes to
+    Playwright; with Selenium or Atata BROWSER=edge) and the matching line in the README and the tutorial. When not:
+    Chromium already covers the engine of Edge for you, or your CI agents cannot install Edge.
   uk: >-
     Чому обирають: браузер за замовчуванням у Windows і в багатьох корпоративних користувачів. Playwright не завантажує
     Edge, а запускає встановлений: у Windows він є, а в Linux і macOS його встановлює playwright.ps1 install msedge (з
-    правами адміністратора). Що генерується: запис edge у матриці браузерів файлу CI (рушій Chromium з
-    PW_CHANNEL=msedge, яку Directory.Build.props передає в Playwright) і рядок PW_CHANNEL у README й туторіалі. Коли не
-    підходить: рушій Edge вам уже покриває Chromium або на агентах CI не можна встановити Edge.
+    правами адміністратора). PW_CHANNEL — налаштування лише Playwright: Selenium і Atata читають BROWSER=edge, а
+    msedgedriver отримують від Selenium Manager (без окремого завантаження). Що генерується: запис edge у матриці
+    браузерів файлу CI (з Playwright — рушій Chromium з PW_CHANNEL=msedge, яку Directory.Build.props передає в
+    Playwright; із Selenium чи Atata — BROWSER=edge) і відповідний рядок у README й туторіалі. Коли не підходить:
+    рушій Edge вам уже покриває Chromium або на агентах CI не можна встановити Edge.
 status: active
 pricing:
   model: free
@@ -31,10 +37,10 @@ license:
     uk: Microsoft Edge — пропрієтарне безкоштовне ПЗ.
 constraints:
   - type: requiresAnyOf
-    options: [playwright, selenium]
+    options: [playwright, selenium, atata]
     reason:
-      en: A browser runs the web tests; choose Playwright for .NET or Selenium WebDriver in the Web UI step.
-      uk: Браузер запускає вебтести; оберіть Playwright for .NET або Selenium WebDriver на кроці Web UI.
+      en: A browser runs the web tests; choose Playwright for .NET, Selenium WebDriver or Atata in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright for .NET, Selenium WebDriver або Atata на кроці Web UI.
     fixStep: web
 default: false
 depth: wired

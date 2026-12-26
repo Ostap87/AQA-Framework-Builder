@@ -26,6 +26,14 @@
       "description": "The project needs an option of this step; requires a non-hidden default option.",
       "type": "boolean"
     },
+    "simple": {
+      "description": "Plan v5: a key step, listed in the wizard's simple mode; the other steps keep what is chosen there and are listed only while open or with a problem.",
+      "const": true
+    },
+    "popularity": {
+      "description": "Plan v5: the options of the step do the same job, so the wizard marks the one with the most weekly downloads or GitHub stars (metrics.json). Only for a step whose default option and every option that needs no other one have metrics.",
+      "const": true
+    },
     "overloadAt": {
       "description": "The wizard warns (too many tools in one step) when this many standalone options of the step are chosen; add-ons do not count.",
       "type": "integer",

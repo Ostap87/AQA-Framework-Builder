@@ -83,7 +83,7 @@ public sealed class PlaywrightServerTests
         await using var browser = await playwright.Chromium.ConnectAsync(endpoint, options);
         var page = await browser.NewPageAsync();
         await page.GotoAsync($"{TestRun.BaseUrl}/login.html");
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Log in" })).ToBeVisibleAsync();
+        await Microsoft.Playwright.Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Log in" })).ToBeVisibleAsync();
     }
 }
 {{/if}}

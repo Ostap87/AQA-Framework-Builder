@@ -1,0 +1,93 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Preset Gaming Single",
+    "artifactId": "cs-preset-gaming-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cspresetgamingsingle",
+    "version": "0.1.0",
+    "description": "The Gaming domain preset applied to the default C# selection in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "preset": "gaming",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [
+      "websocket",
+      "grpc",
+      "protobuf",
+      "kafka"
+    ],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "dotnetenv",
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "jwt",
+      "polly"
+    ],
+    "tms": [],
+    "nonfunctional": [
+      "k6"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dependabot",
+      "dotnet-format",
+      "gitleaks"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 38,
+    "fullTestsMax": 38,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

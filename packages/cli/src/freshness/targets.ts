@@ -2,12 +2,15 @@ import type { Option } from '@fb/engine';
 import { PACKAGE_MANAGER_PACKAGES } from './npm.ts';
 import { PYPI_PACKAGE_MANAGER_PACKAGES } from './pypi.ts';
 
-/** The registry of a catalog's packages (plan 9i, N3): npm for TypeScript, PyPI for Python, from catalog.json `language`. */
-export type PackageRegistry = 'npm' | 'pypi';
+/**
+ * The registry of a catalog's packages (plans 9i, N3, and 10i), from catalog.json `language`: npm for TypeScript, PyPI for
+ * Python, nuget.org for C#.
+ */
+export type PackageRegistry = 'npm' | 'pypi' | 'nuget';
 
 /** The registry of the packages of a catalog in `language`. */
 export function packageRegistryOf(language: string): PackageRegistry {
-  return language === 'python' ? 'pypi' : 'npm';
+  return language === 'python' ? 'pypi' : language === 'csharp' ? 'nuget' : 'npm';
 }
 
 /** One option file of the catalog: its path relative to the catalog folder (`/` separators), text and parsed value. */
@@ -26,7 +29,8 @@ export interface CatalogFile {
  *   mirrors another version and follows the group it is linked to;
  * - `package` (plan 7i2): an npm package's `version`, or the version of a variant's `packageManager` (`pnpm@<v>`,
  *   whose `prefix` the scalar keeps), checked on the npm registry (`registry: 'npm'`); in a Python catalog a PyPI
- *   package or the `uv@<v>`, `poetry@<v>`, `pip@<v>` of a `packageManager`, checked on PyPI (`registry: 'pypi'`, plan 9i).
+ *   package or the `uv@<v>`, `poetry@<v>`, `pip@<v>` of a `packageManager`, checked on PyPI (`registry: 'pypi'`, plan 9i);
+ *   in a C# catalog a NuGet package (`registry: 'nuget'`, plan 10i).
  */
 export interface Target {
   id: string;
@@ -39,7 +43,7 @@ export interface Target {
   version: string;
   /** `groupId:artifactId` the version applies to (none for a display target); the npm package name of a package. */
   coordinates: string[];
-  /** `npm` or `pypi` for a package target (plans 7i2, 9i); absent: Maven Central or the Gradle Plugin Portal. */
+  /** `npm`, `pypi` or `nuget` for a package target (plans 7i2, 9i, 10i); absent: Maven Central or the Gradle Plugin Portal. */
   registry?: PackageRegistry;
   /** Text before the version in the scalar (`pnpm@` of a `packageManager`); absent: the scalar is the version. */
   prefix?: string;
@@ -69,7 +73,7 @@ export interface Group {
   /** Distinct `versionLine` values of the members, sorted. */
   lines: string[];
   pinOnly: boolean;
-  /** `npm` or `pypi` when the members are packages (plans 7i2, 9i). */
+  /** `npm`, `pypi` or `nuget` when the members are packages (plans 7i2, 9i, 10i). */
   registry?: PackageRegistry;
 }
 
@@ -93,6 +97,8 @@ export function pluginMarkerOf(pluginId: string): string {
 export function collectTargets(files: CatalogFile[], registry: PackageRegistry = 'npm'): { targets: Target[]; unchecked: UncheckedVersion[] } {
   const targets: Target[] = [];
   const unchecked: UncheckedVersion[] = [];
+  // NuGet ids are case-insensitive: every spelling of an id counts as the first one, so it stays one coordinate.
+  const nugetIds = new Map<string, string>();
   for (const file of files) {
     const option = file.option;
     (option.versions ?? []).forEach((variant, vi) => {
@@ -135,7 +141,8 @@ export function collectTargets(files: CatalogFile[], registry: PackageRegistry =
         ...(variant.versionLine === undefined ? {} : { line: variant.versionLine }),
       };
       const path = ['versions', vi, 'version'];
-      // Packages (plans 7i2, 9i): `packages` and `packageManager` are npm or PyPI by the catalog's language, `artifacts` Maven.
+      // Packages (plans 7i2, 9i): `packages` and `packageManager` are npm or PyPI by the catalog's language, `artifacts` Maven;
+      // `nuget` (plan 10i) holds the packages of a C# catalog.
       const packageTargets: Target[] = [];
       (variant.packages ?? []).forEach((p, pi) => {
         packageTargets.push({
@@ -150,6 +157,23 @@ export function collectTargets(files: CatalogFile[], registry: PackageRegistry =
           path: ['versions', vi, 'packages', pi, 'version'],
         });
       });
+      if (registry === 'nuget') {
+        (variant.nuget ?? []).forEach((p, pi) => {
+          const key = p.id.toLowerCase();
+          if (!nugetIds.has(key)) nugetIds.set(key, p.id);
+          packageTargets.push({
+            ...base,
+            id: `${variantId}.nuget${pi}`,
+            kind: 'package',
+            registry,
+            version: p.version,
+            coordinates: [nugetIds.get(key)!],
+            pin: false,
+            bomGroupIds: [],
+            path: ['versions', vi, 'nuget', pi, 'version'],
+          });
+        });
+      }
       const manager = variant.packageManager === undefined ? null : /^([a-z]+)@(.+)$/.exec(variant.packageManager);
       const managerPackage = manager === null ? undefined : (registry === 'pypi' ? PYPI_PACKAGE_MANAGER_PACKAGES : PACKAGE_MANAGER_PACKAGES)[manager[1]!];
       if (manager !== null && managerPackage !== undefined) {

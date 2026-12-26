@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { navButton, nextButton, openApp, stepHeading, stepNav } from './helpers.ts';
+import { CS_STEP_TITLES, navButton, nextButton, openApp, stepHeading, stepNav } from './helpers.ts';
 
 // Plan v5: simple mode, the filter of a long step and the most popular option, in a real browser.
 
@@ -22,6 +22,16 @@ test('simple mode leads through the ten key steps to a project, survives a reloa
   await expect(stepHeading(page)).toHaveText('Project');
   await page.getByRole('button', { name: 'Show all steps' }).click();
   await expect(stepNav(page).locator('ol > li')).toHaveCount(all);
+});
+
+test('C# has simple mode too: ten key steps, Project the last (plan 10i)', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('group', { name: 'Programming language' }).getByText('C#', { exact: true }).click();
+  await page.getByRole('button', { name: 'Simple mode' }).click();
+  const titles = stepNav(page).locator('ol > li .step-title');
+  await expect(titles).toHaveCount(KEY_STEPS.length);
+  await expect(titles.first()).toHaveText(CS_STEP_TITLES[0]!);
+  await expect(titles.last()).toHaveText('Project');
 });
 
 test('the filter of a long step narrows the options; the step, the badge and the short list have no axe violations', async ({ page }) => {

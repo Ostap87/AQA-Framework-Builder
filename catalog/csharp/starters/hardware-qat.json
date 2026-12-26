@@ -1,0 +1,68 @@
+{
+  "id": "hardware-qat",
+  "order": 7,
+  "title": {
+    "en": "Hardware QAT",
+    "uk": "QAT для обладнання"
+  },
+  "summary": {
+    "en": "Qualification and acceptance tests for devices over Modbus TCP, MQTT, OPC UA, SNMP, a serial port and SCPI on NUnit with Allure. The tests run against in-process simulators, and OPC UA against a simulator container (needs Docker), so no hardware is needed in CI.",
+    "uk": "Кваліфікаційні та приймальні тести пристроїв через Modbus TCP, MQTT, OPC UA, SNMP, послідовний порт і SCPI на NUnit з Allure. Тести працюють із симуляторами в процесі, а OPC UA — із контейнером-симулятором (потрібен Docker), тож у CI обладнання не потрібне."
+  },
+  "harnessCombo": "cs-starter-hardware-qat-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [],
+    "api": [],
+    "protocols": [],
+    "db": [],
+    "hardware": [
+      "modbus",
+      "mqtt",
+      "opcua",
+      "snmp",
+      "serial",
+      "scpi-socket"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}
