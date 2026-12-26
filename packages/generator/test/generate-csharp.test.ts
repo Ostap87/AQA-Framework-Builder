@@ -1158,11 +1158,15 @@ describe('Atata, Reqnroll and Appium (plan 10g)', () => {
   it('leaves the one [AssemblyCleanup] of MSTest to Reqnroll and removes the database containers in a hook (R-C209)', () => {
     const mstest = combo('cs-reqnroll-db-mstest-multi');
     const withoutRun = { ...mstest, choices: { ...mstest.choices, web: [], api: [], reports: [], config: [] } };
-    for (const selection of [mstest, withoutRun]) {
+    for (const [selection, removal] of [
+      [mstest, /\[AfterTestRun\]\n {4}public static async Task StopAsync\(\)[\s\S]*TestRun\.Stop\(\);[\s\S]*finally[\s\S]*await global::CsReqnrollDbMstestMulti\.Db\.DbContainers\.DisposeAllAsync\(\);/],
+      [withoutRun, /\[AfterTestRun\]\n {4}public static Task RemoveContainersAsync\(\) => global::CsReqnrollDbMstestMulti\.Db\.DbContainers\.DisposeAllAsync\(\);/],
+    ] as [Selection, RegExp][]) {
       const tree = gen(selection);
       expect(textFiles(tree).filter(([p, content]) => p.endsWith('.cs') && /^\s*\[Assembly(Cleanup|Initialize)\]/m.test(content)).map(([p]) => p)).toEqual([]);
       const hooks = text(tree, 'tests/CsReqnrollDbMstestMulti.Tests/Hooks/TestRunHooks.cs');
-      expect(hooks).toMatch(/\[AfterTestRun\]\n {4}public static Task RemoveContainersAsync\(\) => global::CsReqnrollDbMstestMulti\.Db\.DbContainers\.DisposeAllAsync\(\);/);
+      expect(hooks).toMatch(removal);
+      expect(hooks.match(/\[AfterTestRun\]/g)).toHaveLength(1);
     }
   });
 
@@ -1185,6 +1189,56 @@ describe('Atata, Reqnroll and Appium (plan 10g)', () => {
     expect(paths(['playwright-api'])).toEqual(['Users.feature', 'UsersStepDefinitions.cs']);
     expect(paths(['httpclient', 'refit']).sort()).toEqual(['HttpClientUsersApiTests.cs', 'RefitUsersApiTests.cs']);
     expect(codes({ ...base, choices: { ...base.choices, protocols: ['playwright-websocket'] } })).toEqual(['SELECTED_DISABLED']);
+  });
+
+  it('writes no two blank lines in a row and no blank line before a closing brace into the 10g C# files (StyleCop SA1507, SA1508)', () => {
+    const base = combo('cs-appium-android-nunit-single');
+    const mobiles = [['appium-android'], ['appium-ios'], ['appium-android', 'browserstack'], ['appium-ios', 'sauce-labs'], ['appium-android', 'appium-ios', 'browserstack']];
+    const selections: [string, Selection][] = mobiles.flatMap((mobile) =>
+      ['nunit', 'xunit-v3', 'mstest'].map((runner): [string, Selection] => [`${runner} ${mobile.join('+')}`, { ...base, choices: { ...base.choices, runner: [runner], mobile } }]),
+    );
+    const plan10g = [...combos.entries()].filter(([name]) => /^cs-(atata|reqnroll|appium)-/.test(name));
+    expect(plan10g.length).toBeGreaterThanOrEqual(13);
+    for (const [name, selection] of [...selections, ...plan10g]) {
+      for (const [path, content] of textFiles(gen(selection)).filter(([p]) => p.endsWith('.cs'))) {
+        expect(/\n[ \t]*\n[ \t]*\n|\n\n[ \t]*\}/.test(content), `${name}: ${path}`).toBe(false);
+      }
+    }
+  });
+
+  it('passes the cancellation token of xUnit v3 to the users client in the end-to-end test of Atata', () => {
+    const flow = (name: string): string => textFiles(gen(combo(name))).find(([p]) => p.endsWith('/Tests/E2e/NewUserTests.cs'))![1];
+    expect(flow('cs-atata-xunit-multi')).toContain('CreateUserAsync(user, cancellationToken: TestContext.Current.CancellationToken)');
+    expect(flow('cs-atata-nunit-single')).not.toContain('CreateUserAsync(user)');
+  });
+
+  it('starts the browser the container image installs, whatever the first browser of the scenarios is', () => {
+    const base = combo('cs-reqnroll-remote-nunit-single');
+    const files = (browsers: string[], infrastructure: string[]): [string, string] => {
+      const tree = gen({ ...base, choices: { ...base.choices, browsers, infrastructure } });
+      return [text(tree, 'Dockerfile'), text(tree, 'compose.yaml')];
+    };
+    const [image, compose] = files(['edge'], ['docker', 'playwright-server']);
+    expect(image).toContain('\nENV BROWSER=chromium\n');
+    expect(image).toMatch(/playwright\.ps1 install --with-deps chromium/);
+    expect(compose).toContain('- BROWSER=${BROWSER:-chromium}\n');
+    expect(files(['firefox'], ['docker'])[0]).toContain('\nENV BROWSER=firefox\n');
+    expect(files(['edge'], ['docker'])[1]).not.toContain('- BROWSER=');
+    const classic = combo('cs-defaults-single');
+    expect(text(gen({ ...classic, choices: { ...classic.choices, infrastructure: ['docker'] } }), 'Dockerfile')).not.toContain('ENV BROWSER');
+  });
+
+  it('describes mobile tests, cloud checks and hooks only where the project has them', () => {
+    const mobile = combo('cs-appium-android-nunit-single');
+    const readme = (selection: Selection): string => text(gen(selection), 'README.md');
+    expect(readme(mobile)).toContain('RUN_MOBILE=1');
+    const empty = { ...mobile, project: { ...mobile.project, includeExamples: false } };
+    for (const [path, content] of textFiles(gen(empty)).filter(([p]) => !p.endsWith('.cs'))) expect(content, path).not.toMatch(/\| `RUN_MOBILE` \||setup tests \(category|Category=Mobile/);
+    const remote = combo('cs-reqnroll-remote-nunit-single');
+    expect(readme(remote)).toContain('Category=Cloud` opens a page');
+    expect(readme({ ...remote, project: { ...remote.project, includeExamples: false } })).not.toMatch(/=Cloud` opens a page in|opens the demo app in it/);
+    expect(readme(remote)).toContain('TestRunHooks (start and end of the run)');
+    expect(readme({ ...mobile, choices: { ...mobile.choices, approach: ['reqnroll'] } })).not.toContain('TestRunHooks');
   });
 
   it('keeps the dependency injection package in the framework library that uses it', () => {

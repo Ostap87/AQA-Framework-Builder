@@ -244,8 +244,8 @@ defaults:
     appliesWhen:
       anyOf: [reqnroll]
     summary:
-      en: "Reqnroll runs every scenario as one template: the [BeforeScenario] hooks, the Given/When/Then steps, the [AfterScenario] hooks. Hooks/TestRunHooks.cs starts and ends the run; with web scenarios the hooks of the browser open it before a scenario tagged @Web and close it after, so the steps only add their actions."
-      uk: "Reqnroll виконує кожен сценарій за одним шаблоном: хуки [BeforeScenario], кроки Given/When/Then, хуки [AfterScenario]. Hooks/TestRunHooks.cs починає й завершує запуск; з вебсценаріями хуки браузера відкривають його перед сценарієм із тегом @Web і закривають після, тож кроки додають лише свої дії."
+      en: "Reqnroll runs every scenario as one template: the [BeforeScenario] hooks, the Given/When/Then steps, the [AfterScenario] hooks. A run that needs a start or an end has it in [BeforeTestRun] and [AfterTestRun] hooks; with web scenarios the hooks of the browser open it before a scenario tagged @Web and close it after, so the steps only add their actions."
+      uk: "Reqnroll виконує кожен сценарій за одним шаблоном: хуки [BeforeScenario], кроки Given/When/Then, хуки [AfterScenario]. Якщо запуск треба підготувати чи завершити, це роблять хуки [BeforeTestRun] і [AfterTestRun]; з вебсценаріями хуки браузера відкривають його перед сценарієм із тегом @Web і закривають після, тож кроки додають лише свої дії."
   - id: reporters
     title:
       en: Observer (test loggers; trace and screenshot on failure)

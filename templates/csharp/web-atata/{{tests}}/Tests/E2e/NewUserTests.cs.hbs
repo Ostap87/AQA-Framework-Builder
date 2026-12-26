@@ -19,7 +19,7 @@ public sealed class NewUserTests : BaseTest
     public async Task UserCreatedThroughTheApiCanLogIn()
     {
         var user = new UserBuilder().Build();
-        var response = await new UsersClient(RestClientFactory.Shared).CreateUserAsync(user);
+        var response = await new UsersClient(RestClientFactory.Shared).CreateUserAsync(user{{{cs.ctArg}}});
         var created = response.Data;
 {{#if has.awesomeAssertions}}
         created.Should().NotBeNull();

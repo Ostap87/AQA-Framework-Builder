@@ -59,7 +59,8 @@ export function playwrightDownloadsAllowed(env: Record<string, string | undefine
 /** HARNESS_PLAYWRIGHT_BROWSERS when set, else `fallback`: where the Firefox and WebKit runs find their browsers. */
 export function downloadedBrowsersPath(env: Record<string, string | undefined>, fallback: string): string;
 /** The `pwsh` arguments that install `browsers` with the project's playwright.ps1. */
-export function playwrightInstallArgs(script: string, browsers: string[]): string[];/** Whether the smoke tests also run with BROWSER=chrome (Selenium or Atata, Chrome chosen, main runs on another browser). */
+export function playwrightInstallArgs(script: string, browsers: string[]): string[];
+/** Whether the smoke tests also run with BROWSER=chrome (Selenium or Atata, Chrome chosen, main runs on another browser). */
 export function seleniumChromeRun(choices: Record<string, string[]> | undefined, mainBrowser: string | undefined): boolean;
 /** Whether Google Chrome is installed where Selenium Manager looks for it first (`exists`: a file check). */
 export function chromeInstalled(

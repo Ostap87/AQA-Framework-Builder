@@ -381,6 +381,8 @@ export interface CsFacts extends CsLayout {
   reqnrollDi: boolean;
   /** The mobile step (Appium): `Mobile/` of the framework and the mobile tests. */
   mobile: boolean;
+  /** The generated mobile test classes: the examples without Reqnroll, whose projects have no mobile scenario. */
+  mobileTests: boolean;
   /** A device cloud capability preset (BrowserStack or Sauce Labs) is chosen. */
   mobileCloud: boolean;
   /**
@@ -658,6 +660,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     reqnroll,
     reqnrollDi: has['reqnroll-di'] === true,
     mobile: has['mobile'] === true,
+    mobileTests: has['mobile'] === true && examples && !reqnroll,
     mobileCloud: has['browserstack'] === true || has['sauce-labs'] === true,
     browserEnv,
     playwrightSettings: usesPlaywright && !reqnroll,

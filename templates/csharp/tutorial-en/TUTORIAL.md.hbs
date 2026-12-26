@@ -8,9 +8,9 @@ and exercises to write your first tests. It assumes you know a little C#; you ne
 A test automation framework on .NET {{runtimeVersion}} with {{cs.runnerTitle}}{{#if cs.playwrightWeb}} and Playwright for .NET{{/if}}{{#if cs.atata}} and Atata (on Selenium WebDriver){{else if cs.selenium}} and Selenium WebDriver{{/if}}{{#if cs.mobile}} and Appium{{/if}}{{#if cs.reqnroll}}, with scenarios written in Gherkin and run by Reqnroll{{/if}}: one solution (`{{cs.solution}}`) with
 {{#if cs.multi}}
 a framework library (`{{cs.frameworkDir}}`, the code all tests share) and the test projects {{#each cs.testProjects}}`{{dir}}`{{#unless @last}}, {{/unless}}{{/each}},
-which use it. {{#if cs.reqnroll}}Reqnroll turns every scenario into a {{cs.runnerTitle}} test{{else}}{{cs.runnerTitle}} finds the test classes and runs them{{/if}}; `dotnet test` runs every test project.
+which use it. {{#if cs.reqnroll}}Reqnroll turns every scenario into an {{cs.runnerTitle}} test{{else}}{{cs.runnerTitle}} finds the test classes and runs them{{/if}}; `dotnet test` runs every test project.
 {{else}}
-one test project (`{{cs.testsDir}}`). {{#if cs.reqnroll}}Reqnroll turns every scenario into a {{cs.runnerTitle}} test{{else}}{{cs.runnerTitle}} finds the test classes and runs them{{/if}}; `dotnet test` is the only command you need.
+one test project (`{{cs.testsDir}}`). {{#if cs.reqnroll}}Reqnroll turns every scenario into an {{cs.runnerTitle}} test{{else}}{{cs.runnerTitle}} finds the test classes and runs them{{/if}}; `dotnet test` is the only command you need.
 {{/if}}
 {{#if project.includeExamples}}
 {{#if cs.demoSut}}
@@ -147,7 +147,7 @@ public sealed class MyFirstStepDefinitions
 }
 ```
 
-Reqnroll generates a {{cs.runnerTitle}} test class from the feature when the project builds; run only it:
+Reqnroll generates an {{cs.runnerTitle}} test class from the feature when the project builds; run only it:
 `dotnet test --filter "FullyQualifiedName~MyFirstFeature"`.
 
 </details>

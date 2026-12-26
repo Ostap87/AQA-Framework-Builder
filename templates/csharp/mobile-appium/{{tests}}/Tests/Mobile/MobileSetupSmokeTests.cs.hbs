@@ -370,7 +370,8 @@ public sealed class MobileSetupSmokeTests
         Assert.That(MobileCloudStatus.Sanitize(reason, config), Has.Length.EqualTo(256), "a long reason is cut");
 {{/if}}
     }
-{{/if}}{{#if has.browserstack}}
+{{/if}}
+{{#if has.browserstack}}
 
     {{{cs.attrs.test}}}
 {{#if cs.attrs.retry}}
@@ -491,7 +492,6 @@ public sealed class MobileSetupSmokeTests
     private static MobileConfig CloudConfig(string cloud, string user, string accessKey) =>
         new(DefaultPlatform, "", "", "", "", cloud, user, accessKey);
 {{/if}}
-
 {{#if cs.mobileCloud}}
 
     /// <summary>The hub of the cloud is accepted; http and other hosts are rejected before any credential is sent.</summary>

@@ -5,11 +5,11 @@ name: Playwright server (Docker)
 summary:
   en: >-
     The Playwright tests connect to a Playwright server when PW_TEST_CONNECT_WS_ENDPOINT is set (the ConnectOptionsAsync
-    of the base test). A Docker test starts the server in the official Playwright image of the project's version through
+    of the base test; with Reqnroll the hook that starts the browser). A Docker test starts the server in the official Playwright image of the project's version through
     Testcontainers 4.17.0 and opens a page in its browser.
   uk: >-
     Тести Playwright підключаються до сервера Playwright, коли задано PW_TEST_CONNECT_WS_ENDPOINT (ConnectOptionsAsync
-    базового тесту). Docker-тест запускає сервер в офіційному образі Playwright версії проєкту через Testcontainers
+    базового тесту; з Reqnroll — хук, який запускає браузер). Docker-тест запускає сервер в офіційному образі Playwright версії проєкту через Testcontainers
     4.17.0 і відкриває сторінку в його браузері.
 details:
   en: >-

@@ -24,18 +24,32 @@ public sealed class TestRunHooks
 {{#if cs.testRun}}
     [BeforeTestRun]
     public static void Start() => TestRun.Start();
-{{#if (or has.restsharp cs.demoSut)}}
-
-    [AfterTestRun]
-    public static void Stop() => TestRun.Stop();
-{{/if}}
 {{/if}}
 {{#if (and cs.mstest has.testcontainers)}}
 {{#if cs.testRun}}
 
 {{/if}}
     [AfterTestRun]
+{{#if (and cs.testRun (or has.restsharp cs.demoSut))}}
+    public static async Task StopAsync()
+    {
+        // Reqnroll skips the later hooks when one fails: the containers go in the same hook, whatever Stop does.
+        try
+        {
+            TestRun.Stop();
+        }
+        finally
+        {
+            await global::{{cs.name}}.Db.DbContainers.DisposeAllAsync();
+        }
+    }
+{{else}}
     public static Task RemoveContainersAsync() => global::{{cs.name}}.Db.DbContainers.DisposeAllAsync();
+{{/if}}
+{{else if (or has.restsharp cs.demoSut)}}
+
+    [AfterTestRun]
+    public static void Stop() => TestRun.Stop();
 {{/if}}
 }
 {{/if}}

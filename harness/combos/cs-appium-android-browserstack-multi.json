@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.csappiumandroidbrowserstackmulti",
     "version": "0.1.0",
-    "description": "Appium for Android and iOS with the BrowserStack preset next to Playwright on xUnit v3, in a framework library and test projects",
+    "description": "Appium for Android and iOS with the BrowserStack preset next to Playwright on xUnit v3, in a framework library and test projects, with all analyzers",
     "environments": [
       "dev",
       "stage"
@@ -41,7 +41,12 @@
     "ci": [
       "github-actions"
     ],
-    "quality": [],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
     "infrastructure": [],
     "learning": [],
     "mobile": [

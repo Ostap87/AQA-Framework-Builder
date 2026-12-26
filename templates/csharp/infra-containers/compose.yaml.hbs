@@ -16,6 +16,10 @@ services:
     environment:
       # The image has Playwright's own browser only: a PW_CHANNEL of your shell (e.g. msedge) is cleared.
       - PW_CHANNEL=
+{{#if (and cs.reqnroll cs.remotePlaywright)}}
+      # Another BROWSER of your shell works only with a remote browser: the image has {{cs.browsers.first.browserName}} alone.
+      - BROWSER=${BROWSER:-{{cs.browsers.first.browserName}}{{! closes the default }}}
+{{/if}}
       - ENV
       # Passed through from your shell when set; never write secrets into this file.
       - TEST_BASEURL
@@ -42,9 +46,9 @@ services:
 {{#if cs.mobile}}
       # localhost is this container here: name the host of the Appium server (host.docker.internal with Docker Desktop).
       - APPIUM_URL
-{{#unless cs.reqnroll}}
+{{#if cs.mobileTests}}
       - RUN_MOBILE
-{{/unless}}
+{{/if}}
       - MOBILE_PLATFORM
       - MOBILE_APP
       - MOBILE_DEVICE_NAME
