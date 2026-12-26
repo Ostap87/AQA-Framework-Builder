@@ -90,8 +90,8 @@ describe('Test data and Configuration steps', () => {
     });
   });
 
-  it('the catalog version is 2026.12.41', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.41');
+  it('the catalog version is 2026.12.42', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.42');
   });
 });
 

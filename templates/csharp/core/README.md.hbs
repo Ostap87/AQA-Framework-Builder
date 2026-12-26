@@ -302,7 +302,7 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{/if}}
 {{else}}
 {{#if @root.cs.testRun}}
-  Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{#if (and @root.has.reportportal @root.cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
+  Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{#if (and @root.has.reportportal @root.cs.mstest)}}, ResultFiles (attachments){{/if}}{{#if (and @root.cs.playwrightWeb (or @root.has.reportportal @root.has.qase (and @root.has.allure @root.has.allureTestops)))}}, PlaywrightTraces (who gets a trace){{/if}}{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
 {{/if}}
 {{#if @root.project.includeExamples}}
   Tests/                        the test classes
@@ -319,7 +319,7 @@ renovate.json                   the Renovate configuration (one grouped pull req
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.reqnroll}}{{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{/unless}}{{#if (and has.web has.reportportal cs.mstest)}}, ResultFiles (attachments){{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#unless cs.reqnroll}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{/unless}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.reqnroll}}{{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{/unless}}{{#if (and has.web has.reportportal cs.mstest)}}, ResultFiles (attachments){{/if}}{{#if (and cs.playwrightWeb (or has.reportportal has.qase (and has.allure has.allureTestops)))}}, PlaywrightTraces (who gets a trace){{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#unless cs.reqnroll}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{/unless}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
 {{else}}
 {{#if (or has.logging has.polly has.msDi)}}
   Support/                      {{listOf has.polly "Eventually (waiting)" has.logging "logging" has.msDi "Services (dependency injection)"}}
@@ -640,8 +640,9 @@ The files of `TestData/` are copied next to the test assembly on build; add a fi
 `dotnet test` writes a TRX file and a JUnit XML file per run to `{{cs.testsDir}}/TestResults/` (the loggers of
 `.runsettings`{{#if cs.multi}}; every other test project writes to its own `TestResults/`{{/if}}); CI uploads them.
 {{#if cs.playwrightWeb}}
-A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screenshot and a Playwright trace in `playwright-traces/` of the test output and attaches them to
-its result; open the trace with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip`.
+A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screenshot and a Playwright trace in `playwright-traces/` of the test output{{#if (or has.reportportal has.qase)}}. The
+screenshot is attached to its result, the trace only as described under {{#if has.reportportal}}ReportPortal{{else}}Qase{{/if}} below. Open the trace with{{else}} and attaches them to
+its result; open the trace with{{/if}} `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip`.
 {{/if}}
 {{#if cs.selenium}}
 A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screenshot and the page source in `screenshots/` of the test output
@@ -724,8 +725,10 @@ launch gets the path of a file, and the file stays in the build output (and in t
 finishes the launch: do not attach files that way there while `RP_ENABLED=true`.{{/if}}{{#if has.githubActions}}
 The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual runs once the RP_API_KEY secret exists
 (RP_ENDPOINT, an `https://` address, and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}{{#if has.web}}
-The launch also gets the screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test (the attachments of its result{{#if cs.mstest}}, on Windows{{/if}}), which record the
-values typed into the page: run the tests against test accounts, not real credentials.{{/if}}
+The launch also gets the screenshot{{#if cs.selenium}} and page source{{/if}} of a failed test (the attachments of its result{{#if cs.mstest}}, on Windows{{/if}}), which {{#if cs.selenium}}record{{else}}shows{{/if}} the
+values typed into the page: run the tests against test accounts, not real credentials.{{#if cs.playwrightWeb}} The Playwright trace also holds the request
+headers (tokens) and the typed passwords, so with ReportPortal on it stays in `playwright-traces/`. `SEND_PLAYWRIGHT_TRACES=true`
+sends it too: use it only when everybody who can open the launch may see those values.{{/if}}{{/if}}
 {{/if}}
 {{#if (or has.axePlaywright has.axeSelenium has.visualComparator has.k6 has.zap)}}
 
@@ -827,10 +830,12 @@ once per report.
   `QASE_MODE` is not set or `off`; with `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` (the project code) and
   `QASE_TESTOPS_API_TOKEN` it sends every result to a new test run of that project while the tests run. The namespace
   has an `IgnoreAttribute` of its own: in a file that uses both, write NUnit's as `[NUnit.Framework.Ignore("...")]`.
-  The reporter sends no files unless `QASE_NATIVE_ATTACHMENTS=true`{{#if has.web}}; with it, the screenshot and {{#if cs.selenium}}page
-  source{{else}}Playwright
-  trace{{/if}} of a failed test (NUnit attachments) go to Qase too, which record the values typed into the page: run the tests
-  against test accounts, not real credentials{{/if}}.{{#if has.githubActions}}
+  The reporter sends no files unless `QASE_NATIVE_ATTACHMENTS=true`{{#if has.web}}; with it, the screenshot{{#if cs.selenium}} and page
+  source{{/if}} of a failed test (NUnit attachments)
+  {{#if cs.selenium}}go to Qase too, which record{{else}}goes to Qase too, which shows{{/if}} the values typed into the page: run the tests against test
+  accounts, not real credentials{{/if}}.{{#if cs.playwrightWeb}} The Playwright trace also holds the request headers (tokens) and the
+  typed passwords, so it stays in `playwright-traces/` and is no attachment of the test. `SEND_PLAYWRIGHT_TRACES=true` attaches
+  it: use it only when everybody who can open the Qase project may see those values.{{/if}}{{#if has.githubActions}}
   The GitHub Actions workflow sets `QASE_MODE=testops` once the QASE_TESTOPS_API_TOKEN secret exists, on the nightly
   and manual runs only (never for a pull request; the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}
 {{/if}}
@@ -843,8 +848,11 @@ once per report.
   end of the run, with the secrets hidden (see Reports).{{#if has.web}} They include the screenshot{{#if cs.selenium}} and page source{{/if}} of a failed scenario{{#if cs.playwrightWeb}}
   (the Playwright trace only with `SEND_PLAYWRIGHT_TRACES=true`){{/if}}: run the tests against test accounts, not real
   credentials.{{/if}}{{else}}`[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
-  screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test, which record the values typed into the page: run the tests against
-  test accounts, not real credentials.{{/if}}{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
+  screenshot{{#if cs.selenium}} and page source{{/if}} of a failed test, which {{#if cs.selenium}}record{{else}}shows{{/if}} the values typed into the page: run the tests against
+  test accounts, not real credentials.{{#if cs.playwrightWeb}} The Playwright trace also holds the request headers (tokens) and the typed
+  passwords, so with `ALLURE_TOKEN` set it stays in `playwright-traces/`. `SEND_PLAYWRIGHT_TRACES=true` sends it too: use it
+  only when everybody who can open the TestOps project may see those values. `allurectl upload` after a run without
+  the token sends the trace of that run.{{/if}}{{/if}}{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
   manual test runs (never a pull request) in allurectl once the ALLURE_TOKEN secret exists (ALLURE_ENDPOINT, an
   `https://` address, and ALLURE_PROJECT_ID are variables); it checks the binary's SHA-256 before it runs it.{{/if}}
 {{/if}}
@@ -865,6 +873,11 @@ once per report.
       testResultsFormat: VSTest
       testResultsFiles: '**/TestResults/*.trx'
   ```
+{{#if cs.playwrightWeb}}
+
+  The TRX file can carry the attachments of a failed test. A Playwright trace holds the request headers (tokens) and the
+  typed passwords: publish it only when everybody who can open the test runs of the project may see those values.
+{{/if}}
 
   To report to a test plan, associate a test with its test case in Visual Studio (Test Explorer > the test > Associate
   to Test Case); a test plan run with a build of the pipeline then runs the associated tests and records their results

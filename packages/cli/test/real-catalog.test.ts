@@ -302,7 +302,7 @@ describe('real java catalog slice', () => {
       ['infrastructure', 'multi', false],
       ['learning', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.41');
+    expect(catalog.catalogVersion).toBe('2026.12.42');
     expect(catalog.language).toBe('java');
   });
 
@@ -336,7 +336,7 @@ describe('real java catalog slice', () => {
     const current = allure?.versions.filter((v) => v.label === 'current') ?? [];
     expect(current.map((v) => [v.requiresAnyOf, v.artifacts.map((a) => a.artifactId)])).toEqual([
       [['junit6'], ['allure-bom', 'allure-jupiter']],
-      [['junit5'], ['allure-bom', 'allure-jupiter']],
+      [['junit5'], ['allure-bom', 'allure-jupiter', 'freemarker']],
       [['testng'], ['allure-bom', 'allure-testng']],
     ]);
   });

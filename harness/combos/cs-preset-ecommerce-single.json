@@ -62,7 +62,8 @@
       "visual-comparator"
     ],
     "patterns": [
-      "adr"
+      "adr",
+      "agents-md"
     ],
     "vcs": [
       "github"

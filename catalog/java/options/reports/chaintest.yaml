@@ -79,6 +79,27 @@ versions:
       - groupId: com.aventstack
         artifactId: chaintest-junit5
         scope: test
+      # ChainTest brings a Netty 4.1 with known critical and high vulnerabilities; the BOM moves every module to 4.1.142
+      # (R-J670). The options on the Netty 4.2 line import that BOM themselves.
+      - groupId: io.netty
+        artifactId: netty-bom
+        version: 4.1.142.Final
+        versionLine: "4.1"
+        scope: import
+        type: pom
+        unlessSelected: [azure-sdk, mqtt-hivemq, opcua-milo, lettuce, gatling]
+      # ChainTest brings FreeMarker with CVE-2026-84939 (critical); 2.3.35 closes it (R-J670).
+      - groupId: org.freemarker
+        artifactId: freemarker
+        version: 2.3.35
+        scope: compile
+        managedOnly: true
+      # ChainTest brings json-smart 2.5.0 with GHSA-pq2g-wx69-c263 (high); 2.6.1 closes it (R-J670).
+      - groupId: net.minidev
+        artifactId: json-smart
+        version: 2.6.1
+        scope: compile
+        managedOnly: true
   - label: current
     version: 1.0.12
     requiresAnyOf: [testng]
@@ -86,6 +107,27 @@ versions:
       - groupId: com.aventstack
         artifactId: chaintest-testng
         scope: test
+      # ChainTest brings a Netty 4.1 with known critical and high vulnerabilities; the BOM moves every module to 4.1.142
+      # (R-J670). The options on the Netty 4.2 line import that BOM themselves.
+      - groupId: io.netty
+        artifactId: netty-bom
+        version: 4.1.142.Final
+        versionLine: "4.1"
+        scope: import
+        type: pom
+        unlessSelected: [azure-sdk, mqtt-hivemq, opcua-milo, lettuce, gatling]
+      # ChainTest brings FreeMarker with CVE-2026-84939 (critical); 2.3.35 closes it (R-J670).
+      - groupId: org.freemarker
+        artifactId: freemarker
+        version: 2.3.35
+        scope: compile
+        managedOnly: true
+      # ChainTest brings json-smart 2.5.0 with GHSA-pq2g-wx69-c263 (high); 2.6.1 closes it (R-J670).
+      - groupId: net.minidev
+        artifactId: json-smart
+        version: 2.6.1
+        scope: compile
+        managedOnly: true
 templates:
   - reports-chaintest
 verifiedAt: "2026-12-05"

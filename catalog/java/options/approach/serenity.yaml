@@ -105,6 +105,12 @@ versions:
         artifactId: junit-platform-suite
         bomManaged: true
         scope: test
+      # Serenity brings jsoup 1.21.2 with GHSA-65r4-943x-97jj (high); the pin equals the jsoup option (R-J670).
+      - groupId: org.jsoup
+        artifactId: jsoup
+        version: 1.24.1
+        scope: compile
+        managedOnly: true
 templates:
   # Feature files and the config / users steps are shared with Cucumber.
   - bdd-scenarios

@@ -78,8 +78,11 @@ interface Collected {
   packages: Map<string, { version: string; dev: boolean; option: string }>;
   /** package → accepted peers, in catalog order. */
   peers: Map<string, string[]>;
-  /** package to dependencies that take the project's version (plan 7d4), in catalog order. */
-  pins: Map<string, string[]>;
+  /**
+   * package to dependencies with a fixed version, in catalog order: the project's version of a `pinDependencies` entry
+   * (plan 7d4) or the version of a `transitivePins` entry (R-T793).
+   */
+  pins: Map<string, Map<string, { version: string; own: boolean }>>;
   /** Packages whose install scripts never run, sorted. */
   blocked: string[];
   /** Packages whose install scripts must run (plan 7c3), sorted. */
@@ -92,6 +95,7 @@ function collect(resolved: ResolvedProject): Collected {
   const packages: Collected['packages'] = new Map();
   const peers: Collected['peers'] = new Map();
   const pins: Collected['pins'] = new Map();
+  const ownPins = new Map<string, string[]>();
   const blocked = new Set<string>();
   const allowed = new Set<string>();
   const layout = tsLayoutOf(resolved);
@@ -124,9 +128,9 @@ function collect(resolved: ResolvedProject): Collected {
         peers.set(p.name, list);
       }
       if (p.pinDependencies !== undefined) {
-        const list = pins.get(p.name) ?? [];
+        const list = ownPins.get(p.name) ?? [];
         for (const dependency of p.pinDependencies) if (!list.includes(dependency)) list.push(dependency);
-        pins.set(p.name, list);
+        ownPins.set(p.name, list);
       }
       const dev = p.dev === true;
       const earlier = packages.get(p.name);
@@ -152,13 +156,24 @@ function collect(resolved: ResolvedProject): Collected {
       }
     }
   }
-  for (const [name, list] of pins) {
+  for (const [name, list] of ownPins) {
+    const versions = new Map<string, { version: string; own: boolean }>();
+    pins.set(name, versions);
     for (const dependency of list) {
-      if (!packages.has(dependency)) {
+      const version = packages.get(dependency)?.version;
+      if (version === undefined) {
         throw new Error(
           `npm package "${name}" (option "${packages.get(name)?.option}") pins its dependency "${dependency}", which is not a package of the project.`,
         );
       }
+      versions.set(dependency, { version, own: true });
+    }
+  }
+  for (const { variant } of resolved.options) {
+    for (const { name, version, dependencyOf } of variant.transitivePins ?? []) {
+      const versions = pins.get(dependencyOf) ?? new Map<string, { version: string; own: boolean }>();
+      pins.set(dependencyOf, versions);
+      if (!versions.has(name)) versions.set(name, { version, own: false });
     }
   }
   for (const name of allowed) {
@@ -199,13 +214,16 @@ export function buildPackageJson(resolved: ResolvedProject): string {
   const overrides = Object.fromEntries(
     overridden.map((name) => [
       name,
-      Object.fromEntries([...(peers.get(name) ?? []), ...(pins.get(name) ?? [])].map((dependency) => [dependency, `$${dependency}`])),
+      Object.fromEntries([
+        ...(peers.get(name) ?? []).map((peer) => [peer, `$${peer}`]),
+        ...[...(pins.get(name) ?? [])].map(([dependency, { version, own }]) => [dependency, own ? `$${dependency}` : version]),
+      ]),
     ]),
   );
   const resolutions = Object.fromEntries(
     [...pins.entries()]
       .sort(([a], [b]) => byName(a, b))
-      .flatMap(([name, list]) => list.map((dependency) => [`${name}/${dependency}`, packages.get(dependency)!.version])),
+      .flatMap(([name, list]) => [...list].map(([dependency, { version }]) => [`${name}/${dependency}`, version])),
   );
   const allowScripts = Object.fromEntries(
     [...blocked.map((name) => [name, false] as const), ...allowed.map((name) => [name, true] as const)].sort(([a], [b]) => byName(a, b)),
@@ -235,7 +253,7 @@ export function buildPackageJson(resolved: ResolvedProject): string {
 
 /**
  * The settings of pnpm (plan 7c) in `pnpm-workspace.yaml`: `overrides` `<package>><peer>:peer` with the project's version
- * of the peer, then `<package>><dependency>` with the project's version of every pinned dependency (plan 7d4), and `allowBuilds`: `<name>: true` for the allowed builds (plan 7c3), then `<name>: false`. Empty when no
+ * of the peer, then `<package>><dependency>` with the project's version of every pinned dependency (plan 7d4) or the version of a transitive pin (R-T793), and `allowBuilds`: `<name>: true` for the allowed builds (plan 7c3), then `<name>: false`. Empty when no
  * option needs them.
  */
 function pnpmSettings(resolved: ResolvedProject): string {
@@ -252,7 +270,7 @@ function pnpmSettings(resolved: ResolvedProject): string {
     for (const peer of list) yaml += `  '${name}>${peer}:peer': ${packages.get(peer)!.version}\n`;
   }
   for (const [name, list] of [...pins.entries()].sort(([a], [b]) => byName(a, b))) {
-    for (const dependency of list) yaml += `  '${name}>${dependency}': ${packages.get(dependency)!.version}\n`;
+    for (const [dependency, { version }] of list) yaml += `  '${name}>${dependency}': ${version}\n`;
   }
   if (allowed.length > 0) {
     yaml +=

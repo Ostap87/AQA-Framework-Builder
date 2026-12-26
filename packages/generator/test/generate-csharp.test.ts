@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DENIED_NUGET_PACKAGES, parseSelectionDocument, resolve, validateSelection } from '@fb/engine';
+import { DENIED_NUGET_PACKAGES, defaultSelection, parseSelectionDocument, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
@@ -416,6 +416,13 @@ describe('runner attributes (R-C30)', () => {
     expect(testClasses.length).toBeGreaterThan(0);
     for (const [path, content] of testClasses) expect(content, path).toContain('[Parallelizable(ParallelScope.Self)]');
     expect(textFiles(tree).some(([, content]) => /\[Retry\(/.test(content))).toBe(false);
+  });
+});
+
+describe('AGENTS.md (R-C453)', () => {
+  it('is a default of the patterns step, as in the other catalogs, and part of the default starter', () => {
+    expect(defaultSelection(catalog, combo('cs-reportportal-single').project).choices['patterns']).toEqual(['adr', 'agents-md']);
+    expect(catalog.starters?.find((s) => s.id === 'web-api')?.choices['patterns']).toEqual(['adr', 'agents-md']);
   });
 });
 
@@ -1389,6 +1396,75 @@ describe('Atata, Reqnroll and Appium (plan 10g)', () => {
     expect(textFiles(gen(combo('cs-reqnroll-nunit-playwright-single'))).some(([, content]) => content.includes('AllureResults'))).toBe(false);
   });
 
+  it('keeps a Playwright trace away from ReportPortal, Qase and Allure TestOps unless SEND_PLAYWRIGHT_TRACES allows it (R-C450)', () => {
+    const base = combo('cs-reportportal-single');
+    const { testsDir } = csLayoutOf(resolveCs(base));
+    const files = (choices: Record<string, string[]>) => {
+      const tree = gen({ ...base, choices: { ...base.choices, reports: [], tms: [], ...choices } });
+      const at = (path: string): string => (tree.has(`${testsDir}/${path}`) ? text(tree, `${testsDir}/${path}`) : '');
+      return { rule: at('Support/PlaywrightTraces.cs'), base: at('Support/BaseTest.cs'), hooks: at('Hooks/BrowserHooks.cs'), readme: text(tree, 'README.md') };
+    };
+    for (const runner of ['nunit', 'mstest', 'xunit-v3']) {
+      const rp = files({ runner: [runner], reports: ['reportportal'] });
+      expect(rp.rule, runner).toContain('SEND_PLAYWRIGHT_TRACES');
+      expect(rp.rule, runner).toContain('ReportPortalSends');
+      expect(rp.base, runner).toContain(runner === 'nunit' ? 'if (PlaywrightTraces.InTestResult)' : 'if (File.Exists(trace) && PlaywrightTraces.InTestResult)');
+      expect(rp.readme, runner).toContain('SEND_PLAYWRIGHT_TRACES=true');
+    }
+    const qase = files({ runner: ['nunit'], tms: ['qase'] });
+    expect(qase.rule).toContain('InTestResult => SendingAllowed;');
+    expect(qase.base).toContain('if (PlaywrightTraces.InTestResult)');
+    expect(qase.readme).toContain('SEND_PLAYWRIGHT_TRACES=true');
+
+    const testops = files({ runner: ['nunit'], reports: ['allure'], tms: ['allure-testops'] });
+    expect(testops.rule).toContain('ALLURE_TOKEN');
+    expect(testops.base).toMatch(/if \(PlaywrightTraces\.InAllureResults\)\n\s+\{\n\s+AllureApi\.AddAttachment\("Playwright trace"/);
+    expect(testops.readme).toContain('SEND_PLAYWRIGHT_TRACES=true');
+
+    const bdd = files({ runner: ['nunit'], approach: ['reqnroll'], reports: ['reportportal'] });
+    expect(bdd.hooks).toContain('if (Path.GetExtension(file) == ".zip" && !PlaywrightTraces.InTestResult)');
+
+    // No service receives the results: the rule is not generated and the trace is attached as before.
+    const local = files({ runner: ['nunit'], reports: ['allure'] });
+    expect(local.rule).toBe('');
+    expect(local.base).not.toContain('PlaywrightTraces');
+    expect(files({ runner: ['nunit'], web: ['selenium'], reports: ['reportportal'] }).rule).toBe('');
+  });
+
+  it('puts the trace rule next to its users in multi, where the ReportPortal package is (R-C450)', () => {
+    for (const name of ['cs-reportportal-xunit-multi', 'cs-reqnroll-db-mstest-multi']) {
+      const base = combo(name);
+      const layout = csLayoutOf(resolveCs(base));
+      const tree = gen(base);
+      const users = ['Support/BaseTest.cs', 'Hooks/BrowserHooks.cs'];
+      const path = [...tree.keys()].filter((p) => p.endsWith('/Support/PlaywrightTraces.cs'));
+      expect(path, name).toHaveLength(1);
+      const dir = path[0]!.replace('/Support/PlaywrightTraces.cs', '');
+      expect(dir, name).not.toBe(layout.frameworkDir);
+      expect(users.some((u) => tree.has(`${dir}/${u}`)), name).toBe(true);
+      const csproj = [...tree.keys()].find((p) => p.startsWith(`${dir}/`) && p.endsWith('.csproj'))!;
+      expect(packageReferences(text(tree, csproj)).some((p) => p.startsWith('ReportPortal.')), name).toBe(true);
+    }
+  });
+
+  it('does not promise the trace to the test result when a service may get it (R-C450)', () => {
+    const sent = text(gen(combo('cs-reportportal-single')), 'README.md').replace(/\s+/g, ' ');
+    expect(sent).toContain('The screenshot is attached to its result');
+    expect(sent).not.toContain('attaches them to its result');
+    const base = combo('cs-reportportal-single');
+    const local = text(gen({ ...base, choices: { ...base.choices, reports: [] } }), 'README.md').replace(/\s+/g, ' ');
+    expect(local).toContain('attaches them to its result');
+  });
+
+  it('keeps the trace when the screenshot of a hanging page times out (R-C451)', () => {
+    const base = combo('cs-reportportal-single');
+    const { testsDir } = csLayoutOf(resolveCs(base));
+    for (const runner of ['nunit', 'mstest', 'xunit-v3']) {
+      const tree = gen({ ...base, choices: { ...base.choices, runner: [runner], reports: [] } });
+      expect(text(tree, `${testsDir}/Support/BaseTest.cs`), runner).toContain('catch (Exception e) when (e is PlaywrightException or TimeoutException)');
+    }
+  });
+
   it('offers Allure.Reqnroll with Reqnroll only and never next to Allure.NUnit (R-C371)', () => {
     const base = combo('cs-bdd-allure-nunit-single');
     expect(codes(base)).toEqual([]);
@@ -1747,7 +1823,7 @@ describe('reports, test management and snapshots (plan 10e)', () => {
       const baseTest = text(tree, `${dir}/Support/BaseTest.cs`);
       expect(baseTest, web).toContain('ResultFiles.Add(TestContext, ');
       expect(baseTest, web).not.toContain('TestContext.AddResultFile(');
-      expect(text(tree, 'README.md'), web).toContain(`screenshot and ${web === 'selenium' ? 'page source' : 'Playwright trace'} of a failed test`);
+      expect(text(tree, 'README.md'), web).toContain(web === 'selenium' ? 'screenshot and page source of a failed test' : 'screenshot of a failed test');
     }
     const multi = gen({ ...base, structure: 'multi' });
     expect([...multi.keys()].filter((p) => p.endsWith('/ResultFiles.cs'))).toEqual(['tests/CsReportportalMstestSingle.Web.Tests/Support/ResultFiles.cs']);
@@ -1760,7 +1836,7 @@ describe('reports, test management and snapshots (plan 10e)', () => {
       const base = combo(name);
       for (const web of ['playwright', 'selenium']) {
         const readme = text(gen({ ...base, choices: { ...base.choices, web: [web] } }), 'README.md').replace(/\s+/g, ' ');
-        expect(readme, `${name} ${web}`).toContain(`screenshot and ${web === 'selenium' ? 'page source' : 'Playwright trace'} of a failed test`);
+        expect(readme, `${name} ${web}`).toContain(web === 'selenium' ? 'screenshot and page source of a failed test' : 'screenshot of a failed test');
       }
     }
   });

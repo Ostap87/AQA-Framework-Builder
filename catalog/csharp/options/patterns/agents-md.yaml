@@ -28,6 +28,7 @@ details:
     версій Claude Code, які читають лише CLAUDE.md. Коли не підходить: ніхто в команді не користується агентами —
     видаліть обидва файли або зніміть опцію. Безкоштовно, платного плану немає.
 status: active
+default: true
 pricing:
   model: free
 license:

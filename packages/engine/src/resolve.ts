@@ -3,7 +3,7 @@ import { validateSelection } from './evaluate.ts';
 import type { SelectionIssue } from './evaluate.ts';
 import { buildModuleTree } from './modules.ts';
 import type { ModuleNode } from './modules.ts';
-import { pickVariant } from './versions.ts';
+import { activeVariant, pickVariant } from './versions.ts';
 import { autoIncludeTargets } from './auto-include.ts';
 
 export interface ResolvedProject {
@@ -91,7 +91,7 @@ export function resolve(
   const options: ResolvedOption[] = ordered.map(({ option, auto }) => ({
     option,
     auto,
-    variant: pickVariant(option, allIds, versionPrefs[option.id]),
+    variant: activeVariant(pickVariant(option, allIds, versionPrefs[option.id]), allIds),
   }));
 
   const build = options.find((o) => o.option.step === 'build');

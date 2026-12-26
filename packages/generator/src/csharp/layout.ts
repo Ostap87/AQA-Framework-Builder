@@ -124,12 +124,12 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'OperatingSystem', 'OperationCanceledException', 'Options', 'Order', 'OrderLine', 'OtherRoles', 'Pact', 'PactConfig',
   'PactNet', 'PactVerifier', 'PactVerifierConfig', 'Page', 'Pages', 'PageTest', 'Parallelizable', 'Parallelize',
   'Parameters', 'Password', 'PasswordTokenRequest', 'Path', 'PathOnly', 'Patient', 'Patient1', 'Playwright',
-  'PlaywrightException', 'PlaywrightServer', 'PlaywrightTest', 'PlaywrightUsersClient', 'Policy', 'Polly', 'Post',
+  'PlaywrightException', 'PlaywrightServer', 'PlaywrightTest', 'PlaywrightTraces', 'PlaywrightUsersClient', 'Policy', 'Polly', 'Post',
   'PostProcessHttpClientHandlerAction', 'PredicateBuilder', 'Prefix', 'Presets', 'ProducerBuilder', 'ProducerConfig',
   'Property', 'Provider', 'ProviderPreset', 'Qase', 'QaseIds', 'QaseIdsAttribute', 'Quantity', 'RabbitMQ',
   'RabbitMqSettings', 'Random', 'RandomNumberGenerator', 'Read', 'ReadOnlySpan', 'RecordSchema', 'Refit', 'Refusals',
   'Regex', 'RegexOptions', 'RegionEndpoint', 'Regions', 'Registered', 'RemoteWebDriver', 'Reordered',
-  'ReplicationFactor', 'ReportPortal', 'Request', 'RequestedConnectionTimeout', 'RequestFailedException', 'Requests',
+  'ReplicationFactor', 'ReportPortal', 'ReportPortalSends', 'Request', 'RequestedConnectionTimeout', 'RequestFailedException', 'Requests',
   'RequestTimeout', 'ResilienceHandler', 'ResiliencePipelineBuilder', 'Resource', 'ResourceFormat',
   'ResourceOwnerTokenRequest', 'Response', 'ResponseErrorType', 'RestClient', 'RestClientFactory', 'RestClientOptions',
   'RestRequest', 'RestResponse', 'RestSharp', 'ResultFiles', 'Retry', 'RetryFact', 'RetryStrategyOptions',
@@ -249,7 +249,7 @@ export function csRouteOf(layout: CsLayout, rel: string): string[] {
   const tests = csTestProjects(layout);
   const dirOf = (role: CsProject['role']): string => (tests.find((p) => p.role === role) ?? tests[0]!).dir;
   if (PER_TEST_PROJECT.has(rel)) return tests.map((p) => p.dir);
-  if (/^Tests\/(Web|E2e)\//.test(rel) || rel === 'Support/BaseTest.cs' || rel === 'Support/ResultFiles.cs') return [dirOf('web')];
+  if (/^Tests\/(Web|E2e)\//.test(rel) || /^Support\/(BaseTest|ResultFiles|PlaywrightTraces)\.cs$/.test(rel)) return [dirOf('web')];
   if (/^Tests\/(Api|Protocols|Db)\//.test(rel) || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
   if (rel.startsWith('Tests/Mobile/')) return [dirOf('mobile')];
   if (rel.startsWith('Tests/') || REQNROLL_TESTS.test(rel)) return [layout.testsDir];

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { defaultSelection, evaluate, parseSelectionDocument, resolve } from '@fb/engine';
-import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
+import type { Catalog, ResolvedProject, Selection, TransitivePin } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { coreSelection, readCombo } from '../../../harness/combo.mjs';
@@ -299,7 +299,7 @@ describe('peer overrides, blocked install scripts and placed paths (plan 7c)', (
   // dependency with an install analytics script.
   const patched = (
     selection: Selection,
-    patch: { acceptPeers?: string[]; pinDependencies?: string[]; blockedScripts?: string[]; scripts?: Record<string, string> },
+    patch: { transitivePins?: TransitivePin[]; acceptPeers?: string[]; pinDependencies?: string[]; blockedScripts?: string[]; scripts?: Record<string, string> },
   ): ResolvedProject => {
     const resolved = resolveTs(selection);
     return {
@@ -323,6 +323,7 @@ describe('peer overrides, blocked install scripts and placed paths (plan 7c)', (
                 ],
                 ...(patch.blockedScripts ? { blockedScripts: patch.blockedScripts } : {}),
                 ...(patch.scripts ? { scripts: patch.scripts } : {}),
+                ...(patch.transitivePins ? { transitivePins: patch.transitivePins } : {}),
               },
             },
       ),
@@ -403,6 +404,32 @@ describe('peer overrides, blocked install scripts and placed paths (plan 7c)', (
     expect(yarn['resolutions']).toEqual({ 'tool/axios': axios });
     expect(yarn).not.toHaveProperty('overrides');
     expect(Object.keys(yarn).indexOf('resolutions')).toBe(Object.keys(yarn).indexOf('devDependencies') + 1);
+  });
+
+  it('transitive pins (R-T793) join the overrides of the same package', () => {
+    const transitivePins = [
+      { name: 'effect', version: '3.22.6', dependencyOf: 'tool' },
+      { name: 'nanoid', version: '5.1.6', dependencyOf: '@scope/deep' },
+    ];
+    const npm = manifestOf(patched(withChoices(api), { pinDependencies: ['axios'], transitivePins }));
+    const axios = (npm['dependencies'] as Record<string, string>)['axios'];
+    expect(JSON.stringify(npm['overrides'])).toBe('{"@scope/deep":{"nanoid":"5.1.6"},"tool":{"axios":"$axios","effect":"3.22.6"}}');
+
+    const pnpm = patched(withChoices({ ...api, buildtool: ['pnpm'] }), { pinDependencies: ['axios'], transitivePins });
+    expect(pnpmYaml(pnpm)).toBe(
+      [
+        '# Dependencies of a package that take the version this project pins instead of their own.',
+        'overrides:',
+        "  '@scope/deep>nanoid': 5.1.6",
+        `  'tool>axios': ${axios}`,
+        "  'tool>effect': 3.22.6",
+        '',
+      ].join('\n'),
+    );
+    expect(pnpmSettingsSummary(pnpm)).toBe('dependency overrides');
+
+    const yarn = manifestOf(patched(withChoices({ ...api, buildtool: ['yarn'] }), { pinDependencies: ['axios'], transitivePins }));
+    expect(yarn['resolutions']).toEqual({ '@scope/deep/nanoid': '5.1.6', 'tool/axios': axios, 'tool/effect': '3.22.6' });
   });
 
   it('throws when a pinned dependency is not a package of the project', () => {
@@ -2140,7 +2167,11 @@ describe('Prisma ORM (plan 7d4)', () => {
       'better-sqlite3': '13.2.0',
     });
     expect(json['devDependencies']).toHaveProperty('prisma', '7.10.1');
-    expect(json['overrides']).toEqual({ '@prisma/adapter-better-sqlite3': { 'better-sqlite3': '$better-sqlite3' } });
+    expect(json['overrides']).toEqual({
+      '@prisma/adapter-better-sqlite3': { 'better-sqlite3': '$better-sqlite3' },
+      '@prisma/config': { effect: '3.22.6' },
+      prisma: { mysql2: '3.26.6' },
+    });
     expect(json['scripts']).toMatchObject({ 'db:generate': 'node src/db/prisma/generate.mjs', postinstall: 'node src/db/prisma/generate.mjs' });
     expect(json['allowScripts']).toMatchObject({ '@prisma/engines': true, prisma: true, 'better-sqlite3': false });
     const postgres = JSON.stringify(pkg(withChoices({ db: ['postgresql', 'prisma'] })));

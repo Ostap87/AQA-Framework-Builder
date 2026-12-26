@@ -19,7 +19,7 @@ namespace {{cs.name}}.Support;
 /// The base class of browser tests: Playwright gives each test its own browser context and page (PageTest); this class
 /// sets the context from the settings and records a trace. On a failure it keeps a screenshot and the trace
 /// (playwright-traces/*.zip, open with "pwsh bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace &lt;file&gt;") and
-/// attaches both to the test result{{#if has.allure}} and the Allure report{{/if}}. A failed screenshot (a closed or crashed
+/// attaches {{#if (or has.reportportal has.qase)}}the screenshot (the trace: see PlaywrightTraces){{else}}both{{/if}} to the test result{{#if has.allure}} and the Allure report{{/if}}. A failed screenshot (a closed or crashed
 /// page) never costs the trace.
 /// </summary>
 {{#if has.allure}}
@@ -91,9 +91,9 @@ public abstract class BaseTest : PageTest
         {
             await Page.ScreenshotAsync(new() { Path = screenshot, FullPage = true });
         }
-        catch (PlaywrightException)
+        catch (Exception e) when (e is PlaywrightException or TimeoutException)
         {
-            // The page is closed or crashed: no screenshot, but the trace below still shows what happened.
+            // The page is closed, crashed or hanging: no screenshot, but the trace below still shows what happened.
         }
         finally
         {
@@ -108,8 +108,20 @@ public abstract class BaseTest : PageTest
         }
         if (File.Exists(trace))
         {
+{{#if (or has.reportportal has.qase)}}
+            if (PlaywrightTraces.InTestResult)
+            {
+                TestContext.AddTestAttachment(trace, "Playwright trace");
+            }
+{{else}}
             TestContext.AddTestAttachment(trace, "Playwright trace");
-{{#if has.allure}}
+{{/if}}
+{{#if (and has.allure has.allureTestops)}}
+            if (PlaywrightTraces.InAllureResults)
+            {
+                AllureApi.AddAttachment("Playwright trace", "application/zip", trace);
+            }
+{{else if has.allure}}
             AllureApi.AddAttachment("Playwright trace", "application/zip", trace);
 {{/if}}
         }

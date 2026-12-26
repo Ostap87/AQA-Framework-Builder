@@ -85,6 +85,12 @@ versions:
         version: 2.15.0
         scope: compile
         managedOnly: true
+      # ExtentReports brings FreeMarker with CVE-2026-84939 (critical); 2.3.35 closes it (R-J670).
+      - groupId: org.freemarker
+        artifactId: freemarker
+        version: 2.3.35
+        scope: compile
+        managedOnly: true
 templates:
   - reports-extent
 verifiedAt: "2026-12-05"

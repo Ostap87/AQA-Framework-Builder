@@ -12,6 +12,24 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.12 - 2026-12-26
+
+C#: a Playwright trace, which holds tokens and typed passwords, no longer reaches ReportPortal, Qase or Allure TestOps unless SEND_PLAYWRIGHT_TRACES=true; AGENTS.md is a default, as in the other languages. _(plan v5: before release 1.0)_
+
+- Existing projects: take over Support/PlaywrightTraces.cs together with Support/BaseTest.cs (Reqnroll: Hooks/BrowserHooks.cs). The trace always stays in playwright-traces/.
+- BaseTest keeps the trace when the screenshot of a hanging page times out, and ModbusSimulator can be disposed more than once.
+- Complexity in the wizard: AGENTS.md adds one point to the defaults and the presets, so Moderate ends at 47 instead of 46.
+
+### Changed
+
+- **Allure Report (Allure.Reqnroll)** (`allure-reqnroll`): generated output changed (see the notes).
+- **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
+- **Azure Test Plans** (`azure-test-plans`): generated output changed (see the notes).
+- **NModbus** (`modbus`): generated output changed (see the notes).
+- **Playwright for .NET** (`playwright`): generated output changed (see the notes).
+- **Qase (Qase.NUnit.Reporter)** (`qase`): generated output changed (see the notes).
+- **ReportPortal** (`reportportal`): generated output changed (see the notes).
+
 ## 2026.12.11 - 2026-12-26
 
 Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i). _(plan v4)_

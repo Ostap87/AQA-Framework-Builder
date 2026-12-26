@@ -14,7 +14,7 @@ namespace {{cs.name}}.Support;
 /// The base class of browser tests: Playwright gives each test its own browser context and page (PageTest); this class
 /// sets the context from the settings and records a trace. On a failure it keeps a screenshot and the trace
 /// (playwright-traces/*.zip in the build output, open with "pwsh bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace &lt;file&gt;")
-/// and attaches both to the test result. A failed screenshot (a closed or crashed page) never costs the trace.
+/// and attaches {{#if (or has.reportportal has.qase)}}the screenshot (the trace: see PlaywrightTraces){{else}}both{{/if}} to the test result. A failed screenshot (a closed or crashed page) never costs the trace.
 /// </summary>
 public abstract class BaseTest : PageTest
 {
@@ -99,9 +99,9 @@ public abstract class BaseTest : PageTest
         {
             await Page.ScreenshotAsync(new() { Path = screenshot, FullPage = true });
         }
-        catch (PlaywrightException)
+        catch (Exception e) when (e is PlaywrightException or TimeoutException)
         {
-            // The page is closed or crashed: no screenshot, but the trace below still shows what happened.
+            // The page is closed, crashed or hanging: no screenshot, but the trace below still shows what happened.
         }
         finally
         {
@@ -112,7 +112,7 @@ public abstract class BaseTest : PageTest
         {
             TestContext.Current.AddAttachment("Screenshot at the failure", await File.ReadAllBytesAsync(screenshot), true, "image/png");
         }
-        if (File.Exists(trace))
+        if (File.Exists(trace){{#if (or has.reportportal has.qase)}} && PlaywrightTraces.InTestResult{{/if}})
         {
             TestContext.Current.AddAttachment("Playwright trace", await File.ReadAllBytesAsync(trace), true, "application/zip");
         }

@@ -1,4 +1,4 @@
-import type { Option, OptionId, VersionVariant } from './types.ts';
+import type { MavenArtifact, Option, OptionId, VersionVariant } from './types.ts';
 
 type Preference = VersionVariant['label'];
 
@@ -15,4 +15,11 @@ export function pickVariant(option: Option, selected: Set<OptionId>, preference:
     if (found) return found;
   }
   throw new Error(`No version variant of option "${option.id}" matches the selection`);
+}
+
+/** `variant` with only the artifacts whose `ifSelected` and `unlessSelected` hold for `selected` (R-J670); the same object when all do. */
+export function activeVariant(variant: VersionVariant, selected: Set<OptionId>): VersionVariant {
+  const active = (a: MavenArtifact): boolean =>
+    (a.ifSelected === undefined || a.ifSelected.some((id) => selected.has(id))) && !(a.unlessSelected ?? []).some((id) => selected.has(id));
+  return variant.artifacts.every(active) ? variant : { ...variant, artifacts: variant.artifacts.filter(active) };
 }

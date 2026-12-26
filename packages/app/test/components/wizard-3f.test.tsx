@@ -144,10 +144,10 @@ describe("what's new in the catalog (plan 5b)", () => {
     await user.click(summary);
     expect(details.open).toBe(true);
     expect(details.textContent).toContain(latest.summary.en);
-    // The newest release (secrets in the reports) added no option and changed the output of Selenium Grid.
+    // The newest release (vulnerable transitive libraries) added no option and changed the output of Serenity.
     expect(within(details).queryByText('New options')).toBeNull();
     const output = within(details).getByText('Generated output changed (see the notes)').nextElementSibling?.textContent;
-    expect(output).toContain('Selenium Grid');
+    expect(output).toContain('Serenity');
     expect(details.textContent).not.toContain('No options, steps, presets or domains changed in this release.');
   });
 

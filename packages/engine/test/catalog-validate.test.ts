@@ -1128,4 +1128,56 @@ describe('validateCatalog', () => {
       ]);
     });
   });
+
+  describe('conditional pins (R-J670)', () => {
+    const lib = (id: string, version: string, over: Record<string, unknown> = {}) =>
+      option({ id, default: false, versions: [{ label: 'current', version: '1.0.0', artifacts: [{ groupId: 'org.example', artifactId: 'line-bom', version, scope: 'import', type: 'pom', ...over }] }] });
+
+    it('accepts two lines of one BOM that unlessSelected keeps apart, in either order', () => {
+      const a = lib('lib-a', '1.0.0', { unlessSelected: ['lib-b'] });
+      const b = lib('lib-b', '2.0.0');
+      expect(messages(catalog({ options: [option(), a, b] }))).toBe('');
+      expect(messages(catalog({ options: [option(), b, a] }))).toBe('');
+    });
+
+    it('still compares the requests that can meet', () => {
+      const a = lib('lib-a', '1.0.0', { unlessSelected: ['lib-b', 'lib-c'] });
+      const text = messages(catalog({ options: [option(), a, lib('lib-b', '2.0.0'), lib('lib-c', '3.0.0')] }));
+      expect(text).toBe("org.example:line-bom:pom is requested in version 2.0.0 by 'lib-b' and 3.0.0 by 'lib-c'; every option must use one version");
+    });
+
+    it('compares a request with every earlier one it can meet, not only with the first', () => {
+      const a = lib('lib-a', '1.0.0', { unlessSelected: ['lib-b'] });
+      const text = messages(catalog({ options: [option(), a, lib('lib-b', '2.0.0'), lib('lib-c', '1.0.0')] }));
+      expect(text).toBe("org.example:line-bom:pom is requested in version 2.0.0 by 'lib-b' and 1.0.0 by 'lib-c'; every option must use one version");
+    });
+
+    it.each(['ifSelected', 'unlessSelected'])('reports an unknown option in %s, and the field on a real dependency', (field) => {
+      expect(messages(catalog({ options: [option(), lib('lib-a', '1.0.0', { [field]: ['nope'] })] }))).toContain('nope');
+      const direct = lib('lib-a', '1.0.0', { [field]: ['java-21'], scope: 'test', type: 'jar' });
+      expect(messages(catalog({ options: [option(), direct] }))).toBe(
+        `org.example:line-bom has ${field}; only a version pin (managedOnly) or a BOM import can depend on other options`,
+      );
+    });
+  });
+
+  describe('transitive npm pins (R-T793)', () => {
+    const pins = (version: string) => [{ name: 'effect', version, dependencyOf: '@prisma/config' }];
+    const withPins = (over: Record<string, unknown>) => option({ versions: [{ label: 'current', version: '1', artifacts: [], ...over }] });
+
+    it('accepts them in a TypeScript catalog only', () => {
+      const o = withPins({ transitivePins: pins('3.22.6') });
+      expect(validateCatalog(catalog({ language: 'typescript', options: [o] }), schemas)).toEqual([]);
+      for (const language of ['java', 'python', 'csharp'] as const) {
+        expect(messages(catalog({ language, options: [o] }))).toContain('option java-21 has transitivePins; only the TypeScript generator uses transitivePins');
+      }
+    });
+
+    it('reports a version other than the one the catalog adds itself', () => {
+      const o = withPins({ packages: [{ name: 'effect', version: '3.22.5' }], transitivePins: pins('3.22.6') });
+      expect(messages(catalog({ language: 'typescript', options: [o] }))).toBe(
+        'npm package effect is pinned to 3.22.6 for @prisma/config, but the catalog has version 3.22.5; every option must use one version',
+      );
+    });
+  });
 });

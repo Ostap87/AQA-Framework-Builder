@@ -290,6 +290,21 @@
               }
             }
           },
+          "transitivePins": {
+            "description": "Fixed versions of npm packages that arrive only through another package (TypeScript catalog), e.g. the release that closes a vulnerability. npm: overrides in package.json; pnpm: overrides <dependencyOf>><name> in pnpm-workspace.yaml; Yarn: resolutions <dependencyOf>/<name> in package.json.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "version", "dependencyOf"],
+              "properties": {
+                "name": { "description": "The transitive package, e.g. effect.", "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" },
+                "version": { "description": "Exact version from the npm registry (no range).", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" },
+                "dependencyOf": { "description": "The package whose dependency is pinned, e.g. @prisma/config; it may be transitive itself.", "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
+              }
+            }
+          },
           "nuget": {
             "description": "NuGet packages the variant adds to the generated C# test project (C# catalog, plan 10a): a PackageReference without a version in the .csproj and a PackageVersion in Directory.Packages.props (central package management). One package id (case-insensitive) has one version across every option; fb validate rejects a prerelease and the denied ids of the licence policy.",
             "type": "array",
@@ -371,6 +386,20 @@
                 "managedOnly": {
                   "description": "Only a dependencyManagement entry, not a <dependency>: fixes the version of a transitive library. Every option must pin the same version.",
                   "type": "boolean"
+                },
+                "ifSelected": {
+                  "description": "A version pin (managedOnly) or a BOM import that applies only when any of these options is selected.",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "unlessSelected": {
+                  "description": "A version pin (managedOnly) or a BOM import that is left out when any of these options is selected.",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1 }
                 },
                 "annotationProcessor": {
                   "description": "Written to <annotationProcessorPaths> of maven-compiler-plugin; also a <dependency> unless managedOnly is set.",

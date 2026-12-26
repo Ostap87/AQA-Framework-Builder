@@ -45,7 +45,8 @@
       "allure"
     ],
     "patterns": [
-      "adr"
+      "adr",
+      "agents-md"
     ],
     "vcs": [
       "github"
