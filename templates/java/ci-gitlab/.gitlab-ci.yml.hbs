@@ -71,6 +71,10 @@ tests:
     # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
     - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
+{{#if has.qase}}
+    # A merge request sends nothing to Qase, even with QASE_MODE=testops in the CI/CD variables.
+    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export QASE_MODE=off; fi
+{{/if}}
     - ./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"
   artifacts:
     when: always

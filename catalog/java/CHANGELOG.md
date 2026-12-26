@@ -12,6 +12,19 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.38 - 2026-12-25
+
+Generated CI: a run started by a pull request no longer sends results to Qase or Allure TestOps. In GitHub Actions their tokens reach only the nightly and the manual runs, as already with TestRail, Xray and Zephyr Scale. _(plan v5: Qase and Allure TestOps on pull requests)_
+
+- Qase in the other CI systems: GitLab, Bitbucket, Azure Pipelines and Jenkins set `QASE_MODE=off` in a run of a pull request, even when the variables of the project say `testops`. CircleCI and TeamCity build every push, so Qase stays off there except in the nightly run and in a run started by hand that asks for it (`qase` = `on`, `env.QASE_MODE` = `testops`).
+- Allure TestOps outside GitHub Actions: the generated configuration does not run allurectl; the README asks to run it only in nightly and manual runs.
+- No versions change.
+
+### Changed
+
+- **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
+- **Qase** (`qase`): generated output changed (see the notes).
+
 ## 2026.12.37 - 2026-12-25
 
 Generated CI: a pull request run no longer uploads results to TestRail, Xray or Zephyr Scale, the Xray and Zephyr Scale secrets are no longer process arguments, and GitLab keeps artifacts 7 days. _(plan h2: test management uploads and GitLab artifacts)_

@@ -500,8 +500,36 @@ Qase: `playwright-qase-reporter` sends the results to a test run of your Qase pr
 (the project code) and `QASE_TESTOPS_API_TOKEN` (an API token; keep it in a secret); the reporter reads these
 variables itself. Link a test to a case with the annotation `{ type: 'QaseID', description: '<case id>' }`{{#if project.includeExamples}}, as in
 `{{pathOf "tests/tms/qase.spec.ts"}}`{{/if}}; a test without it creates a case from its title.{{#if has.githubActions}} The GitHub Actions workflow sets
-`QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, and reads `QASE_TESTOPS_PROJECT` from a repository
-variable.{{/if}}
+`QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, on the nightly and manual runs only (never for a pull
+request), and reads `QASE_TESTOPS_PROJECT` from a repository variable.{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and
+`QASE_TESTOPS_API_TOKEN` (a secret) as environment variables of the project. The results of a pull request are never sent:
+
+{{#if has.jenkins}}
+- Jenkins switches Qase off in the builds of pull requests (`CHANGE_ID` is set).
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD switches Qase off in merge request pipelines.
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines switches Qase off in pull request runs. It gives a secret variable only to a step that names it: add
+  `QASE_TESTOPS_API_TOKEN: $(QASE_TESTOPS_API_TOKEN)` to the `env:` of the step `Run the tests`{{#if (or has.axePlaywright has.playwrightVisual)}}
+  and of `Run the non-functional checks`{{/if}}.
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines switches Qase off in pull request pipelines.
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity (parameters `env.QASE_*`): the `Tests` build of every commit keeps Qase off unless "Run..." chooses
+  `testops`; the nightly build uses the values of the project.
+{{/if}}
+{{#if has.circleci}}
+- CircleCI keeps Qase off for every push; the nightly run and a pipeline triggered with the parameter `qase` = `on` use
+  the variables of the project.
+{{/if}}
+{{/if}}
 {{/if}}
 {{#if has.allureTestops}}
 {{#if has.qase}}
@@ -518,8 +546,13 @@ allurectl watch -- {{@root.pm.test}}
 Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
 `test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
 {{#if has.githubActions}}
-The GitHub Actions workflow installs allurectl, checks its SHA-256 and wraps the test run in `allurectl watch`
-once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+The GitHub Actions workflow installs allurectl, checks its SHA-256 and wraps the nightly and manual test runs (never for a
+pull request) in `allurectl watch` once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run the same command only in the nightly and manual runs, never for a pull request: its
+results are not the branch's. The generated configuration does not run allurectl.
 {{/if}}
 {{/if}}
 {{#if has.xray}}

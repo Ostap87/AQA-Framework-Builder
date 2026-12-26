@@ -104,6 +104,10 @@ jobs:
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+{{#if has.qase}}
+          # A pull request sends nothing to Qase, even with QASE_MODE=testops in the pipeline variables.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export QASE_MODE=off; fi
+{{/if}}
           if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
         displayName: Run the tests
 {{#if has.azureTestPlans}}
