@@ -344,9 +344,11 @@ pipeline {
 {{#if has.browserMatrix}}
         sh 'chmod +x mvnw'
 {{else}}
-        // The run below writes to the same folders: the results of the earlier stages are published first.
+        // The run below writes to the same files: the results of the earlier stages are published first, their logs and
+        // reports move to main-run/.
         junit testResults: '**/target/surefire-reports/*.xml', allowEmptyResults: true
         sh 'find . -path "*/target/surefire-reports/*.xml" -delete'
+        sh 'rm -rf main-run && find . -type d \\( -path "*/target/logs"{{#if has.extentreports}} -o -path "*/target/extent"{{/if}}{{#if has.chaintest}} -o -path "*/target/chaintest"{{/if}} \\) -prune | while read -r dir; do mkdir -p "main-run/$(dirname "$dir")" && mv "$dir" "main-run/$dir"; done'
 {{/if}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
 {{#if has.qase}}

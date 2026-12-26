@@ -279,7 +279,7 @@ pipeline {
 {{#if has.qase}}
           // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
 {{/if}}
-          sh '{{#if has.qase}}export QASE_MODE=off; {{/if}}{{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml'
+          sh '{{#if has.qase}}export QASE_MODE=off; {{/if}}{{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestHtml}} --html=reports/report-docker.html{{/if}} --junitxml=test-results/junit-docker.xml'
         }
       }
     }

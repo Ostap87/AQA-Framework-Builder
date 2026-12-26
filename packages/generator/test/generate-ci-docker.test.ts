@@ -129,6 +129,9 @@ describe.each(LANGUAGES)('Docker checks in the CI of a %s project', (language) =
       expect(docker.indexOf('junit testResults:')).toBeGreaterThan(-1);
       expect(docker.indexOf('junit testResults:')).toBeLessThan(docker.indexOf('-delete'));
       expect(docker.indexOf('-delete')).toBeLessThan(docker.indexOf(TESTS[language]));
+      // The run log is opened anew by every run.
+      expect(docker).toContain('-path "*/target/logs"');
+      expect(docker.indexOf('"main-run/$dir"')).toBeLessThan(docker.indexOf(TESTS[language]));
     }
     if (language === 'typescript') {
       // test:docker writes the same report files: the results of the main run move away first and are still published.

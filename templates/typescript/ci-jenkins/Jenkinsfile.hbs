@@ -248,7 +248,7 @@ pipeline {
       }
       steps {
         // The run below writes the same report files, so the results of the earlier stages move to main-run/ first.
-        sh 'rm -rf main-run && mkdir main-run && for d in test-results{{#if has.playwrightTest}} playwright-report{{/if}}; do if [ -e "$d" ]; then mv "$d" main-run/; fi; done'
+        sh 'rm -rf main-run && mkdir main-run && for d in test-results{{#if has.playwrightTest}} playwright-report{{/if}}{{#if has.monocartReporter}} monocart-report{{/if}}; do if [ -e "$d" ]; then mv "$d" main-run/; fi; done'
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
 {{#if has.qase}}
           // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
