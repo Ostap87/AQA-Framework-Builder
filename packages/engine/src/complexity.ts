@@ -19,7 +19,7 @@ export type ComplexityLevel = 'lean' | 'moderate' | 'heavy';
  *   R-YR7, when the presets got their non-functional checks).
  * - Python: defaults 21 → lean ≤ 10; presets 23–39, median 30 → moderate ≤ 30 (+43 %; 8 of 14 moderate).
  * - C#: defaults 38 → lean ≤ 19; presets 44–55, median 46.5 → moderate ≤ 46 (+21 %; 7 of 14 moderate; R-C418, which
- *   replaces the temporary 47 of R-T621, counted before the catalog had presets).
+ *   replaces the temporary 47, the defaults plus a quarter of R-T621, set before the catalog had presets).
  * The approximate build time of each level (`catalog/<language>/build-time.json`) is measured with these limits,
  * except TypeScript: its times were grouped with the former limit 32 and need a new measurement (R-YR7).
  */

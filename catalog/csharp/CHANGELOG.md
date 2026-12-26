@@ -18,6 +18,7 @@ Nine new starters, the fourteen domain presets and simple mode for C#; NuGet dow
 
 - Starters and presets select free options only: a paid or restrictive one is a recommendation.
 - Existing selections: only one item of the README changes. It names the IDE versions that can target the .NET version of the project: Visual Studio 2026 18.0 or later (.NET 11: 18.12), Rider 2025.3 or later, or VS Code. Visual Studio 2022 cannot target .NET 10.
+- Complexity in the wizard: Moderate ends at 46 instead of 47, the median of the domain presets, so a selection that scores exactly 47 is now Heavy.
 
 ### Added
 
